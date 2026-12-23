@@ -3,7 +3,7 @@
   // key first, then its two models, read from its own list: the usual one
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.
-  import type { ComponentProps, Snippet } from "svelte";
+  import type { ComponentProps } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { cheaper, perMillion } from "../../lib/prices";
@@ -12,13 +12,16 @@
   import { newest, STALE } from "../../lib/newest";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
+  import Seg from "../../ds/page/Seg.svelte";
+  import Step from "../../ds/page/Step.svelte";
+  import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
   import { pretty } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
 
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
   type Offer = components["schemas"]["OfferedModels"];
-  let { provider, first, asks = false, tip, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** Under the form, as long as it asks for a key. */ tip?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
+  let { provider, first, asks = false, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
   const msg = (e: unknown) => {
     const t = e instanceof Error ? e.message : String(e);
@@ -45,6 +48,20 @@
   // A fast model the admin picked stays when the usual one changes.
   // svelte-ignore state_referenced_locally
   let picked = $state(!!provider?.fast);
+
+  // The first setup names the services people know and leads to their keys;
+  // any other one is an address and a key.
+  let service = $state(AI_SERVICES[0]!.id);
+  let went = $state(false);
+  const guide = $derived(!asks ? undefined : f.provider === "anthropic" ? ANTHROPIC : f.provider === "openai" ? AI_SERVICES.find((s) => s.id === service) : undefined);
+  $effect(() => {
+    if (!asks || f.provider !== "openai") return;
+    f.baseUrl = guide?.baseUrl ?? "";
+    f.name = guide?.id ?? "";
+    f.apiKey = "";
+    went = false;
+    offer = null;
+  });
 
   const own = $derived(f.provider === "cell");
   // A saved provider at another type or address is asked like a new one.
@@ -92,9 +109,10 @@
   }
   // Where the answers come from, by logo; any provider that speaks the same
   // API as OpenAI goes under the second.
+  // svelte-ignore state_referenced_locally
   const KINDS: ComponentProps<typeof Kinds<Provider["provider"]>>["options"] = [
     { v: "anthropic", title: "Anthropic", note: "Claude", logos: ["claude"] },
-    { v: "openai", title: "Another provider", note: "Any with an OpenAI-style API", logos: ["openai", "openrouter", "mistralai"] },
+    { v: "openai", title: "Another provider", note: asks ? "OpenAI, Mistral and others" : "Any with an OpenAI-style API", logos: ["openai", "openrouter", "mistralai"] },
     { v: "cell", title: "Your own cell", note: "Nothing leaves it", icon: "home" },
   ];
   // Its address names it, unless it has a name already.
@@ -103,6 +121,9 @@
   }
   function changeKind() {
     if (!known && f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
+    if (asks && f.provider === "anthropic") [f.name, f.baseUrl] = ["anthropic", ""];
+    f.apiKey = "";
+    went = false;
     reset();
   }
 
@@ -119,7 +140,9 @@
         f.model = o.usual ?? "";
         f.fast = o.fast ?? "";
         picked = false;
-        return;
+        // The first setup takes what the list suggests; AI changes it at any time.
+        if (!asks || !f.model) return;
+        busy = "saving";
       }
       await save({
         name: f.name.trim() || undefined,
@@ -147,16 +170,32 @@
     <legend>Where do the answers come from?</legend>
     <Kinds bind:value={f.provider} options={KINDS} label="Where the answers come from" onchange={changeKind} />
   </fieldset>
-  {#if !asks || f.provider === "openai"}<div class:two={f.provider === "openai"}>
-    {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
-    <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>
-  </div>{/if}
-  {#if own}
-    <p class="sh-said">Slower than a provider, one task at a time. Downloads 2.5 GB once.</p>
+  {#if asks && f.provider === "openai"}<span class="which"><Seg bind:value={service} options={[...AI_SERVICES.map((s): [string, string, string] => [s.id, s.title, s.logo]), ["other", "Another"]]} label="Which provider" /></span>{/if}
+  {#if guide}
+    {@const pasted = !!f.apiKey.trim()}
+    <ol class="steps">
+      <Step n={1} title="Open {guide.title} and sign in" note="Or make an account there, with your mail address." state={went || pasted ? "done" : "now"} always>
+        <a class="b" href={guide.keys} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open {guide.title} <span aria-hidden="true">↗</span></a>
+      </Step>
+      <Step n={2} title="Press “{guide.press}” and copy the key" note="It shows only once." state={pasted ? "done" : went ? "now" : "later"} always>
+        {#if guide.credit}<p class="pay">You pay {guide.title} for what I use. Without some credit there I stay silent. <a class="lk" href={guide.credit} target="_blank" rel="noreferrer">Add credit ↗</a></p>{/if}
+      </Step>
+      <Step n={3} title="Paste it here" state={pasted ? "now" : "later"} always>
+        <label><span class="vh">Key</span><input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required autocomplete="new-password" /><small>Stays in the cell. No agent or app sees it.</small></label>
+      </Step>
+    </ol>
   {:else}
-    <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>
-    {#if f.provider === "anthropic"}
-      <details open={!!f.baseUrl}><summary>Another address than Anthropic's own</summary><label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} placeholder="https://api.anthropic.com" autocomplete="off" /></label></details>
+    {#if !asks || f.provider === "openai"}<div class:two={f.provider === "openai"}>
+      {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
+      <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>
+    </div>{/if}
+    {#if own}
+      <p class="sh-said">Slower than a provider, one task at a time. Downloads 2.5 GB once.</p>
+    {:else}
+      <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>
+      {#if f.provider === "anthropic"}
+        <details open={!!f.baseUrl}><summary>Another address than Anthropic's own</summary><label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} disabled={!!busy} placeholder="https://api.anthropic.com" autocomplete="off" /></label></details>
+      {/if}
     {/if}
   {/if}
   {#if choosing}
@@ -199,13 +238,31 @@
     </fieldset>
   {/if}
   <div class="acts">
-    <button class="b p" disabled={!!busy || following}>{busy === "asking" ? "Asking the provider …" : busy ? "Saving …" : own ? "Save" : !choosing ? "See its models" : fresh ? "Use these models" : "Save"}</button>
+    <button class="b p" disabled={!!busy || following}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
   </div>
-  {#if !own}{@render tip?.()}{/if}
 </form>
 
 <style>
+  .which :global(.seg2) {
+    flex-wrap: wrap;
+    background: var(--bg-page);
+  }
+  .steps {
+    margin: var(--s2) 0 0;
+    padding: 0;
+  }
+  .steps a.b {
+    justify-self: start;
+    text-decoration: none;
+  }
+  .pay {
+    margin: 0;
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    color: var(--mute);
+    text-wrap: pretty;
+  }
   details {
     font-size: var(--t-cap);
     color: var(--mute);
