@@ -4462,7 +4462,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     delete:
       operationId: removeModelKey
-      description: Removes a key from outside; the gateway refuses it within a minute.
+      description: Removes a key from outside; the gateway refuses it within seconds.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

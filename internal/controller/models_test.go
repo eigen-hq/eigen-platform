@@ -373,6 +373,51 @@ func TestModelsAppStopped(t *testing.T) {
 	}
 }
 
+// A removed key leaves the running gateway at once (E-875): its pod is told
+// of each new configuration, and only of a new one.
+func TestModelsTellGateway(t *testing.T) {
+	ctx := context.Background()
+	hash := "sha256:" + strings.Repeat("ab", 32)
+	keys := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.ModelKeys}, Data: map[string]string{"laptop": hash + " 2026-12-23T08:00:00Z anna"}}
+	pod := func(name, app string) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: name, Labels: map[string]string{"app.kubernetes.io/name": app}}}
+	}
+	gw, other := pod("cell-models-1", "cell-models"), pod("cell-api-1", "cell-api")
+	c := fakeClient(k8s.Scheme(), keys, gw, other)
+	told := func() (string, string) {
+		t.Helper()
+		if _, err := (&ModelsReconciler{Client: c}).Reconcile(ctx, ctrl.Request{}); err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range []*corev1.Pod{gw, other} {
+			if err := c.Get(ctx, client.ObjectKeyFromObject(p), p); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if len(other.Annotations) > 0 {
+			t.Errorf("another pod was told: %v", other.Annotations)
+		}
+		return gw.Annotations[annotationConfig], gw.ResourceVersion
+	}
+	with, version := told()
+	if with == "" {
+		t.Fatal("the gateway was not told")
+	}
+	if again, v := told(); again != with || v != version {
+		t.Error("told again of the same configuration")
+	}
+	if err := c.Get(ctx, client.ObjectKeyFromObject(keys), keys); err != nil {
+		t.Fatal(err)
+	}
+	keys.Data = nil
+	if err := c.Update(ctx, keys); err != nil {
+		t.Fatal(err)
+	}
+	if without, _ := told(); without == with {
+		t.Error("the gateway was not told of the removed key")
+	}
+}
+
 // A provider of type cell runs the open model (E-211): the operator starts
 // it, agents get it once it runs, and it stops when no provider names it.
 func TestOpenModel(t *testing.T) {

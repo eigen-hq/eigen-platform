@@ -192,6 +192,9 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	if err := r.tellGateway(ctx, conf); err != nil {
+		return ctrl.Result{}, err
+	}
 	// The key is part of the route: a running gateway may hold the key
 	// before, which the provider no longer takes after a rotation.
 	var route []string
@@ -222,11 +225,38 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 }
 
 // modelGateway is the model gateway's Deployment; annotationRoute on its
-// pods is a hash of the route they were started with.
+// pods is a hash of the route they were started with, annotationConfig one
+// of the configuration they were last told of.
 var (
-	modelGateway    = cell.ModelsSecret
-	annotationRoute = cellv1.GroupVersion.Group + "/route"
+	modelGateway     = cell.ModelsSecret
+	annotationRoute  = cellv1.GroupVersion.Group + "/route"
+	annotationConfig = cellv1.GroupVersion.Group + "/config"
 )
+
+// tellGateway brings a new configuration into the running gateway within
+// seconds (E-875): left alone, the kubelet refreshes a mounted Secret about
+// once a minute, and so long a removed key would still work. A changed
+// annotation on the pod makes it refresh at once, and the gateway reloads
+// the file without a restart, so no call is cut off.
+func (r *ModelsReconciler) tellGateway(ctx context.Context, conf []byte) error {
+	var pods corev1.PodList
+	if err := r.List(ctx, &pods, client.InNamespace(cell.SystemNamespace), client.MatchingLabels{"app.kubernetes.io/name": modelGateway}); err != nil {
+		return err
+	}
+	h := sha256.Sum256(conf)
+	sum := hex.EncodeToString(h[:])[:16]
+	for _, pod := range pods.Items {
+		if pod.DeletionTimestamp != nil || pod.Annotations[annotationConfig] == sum {
+			continue
+		}
+		patch := client.MergeFrom(pod.DeepCopy())
+		metav1.SetMetaDataAnnotation(&pod.ObjectMeta, annotationConfig, sum)
+		if err := r.Patch(ctx, &pod, patch); client.IgnoreNotFound(err) != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // rollGateway restarts the model gateway when its route changed: a mounted
 // Secret reaches a running pod only within the kubelet's sync period, a new
