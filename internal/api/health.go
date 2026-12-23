@@ -34,6 +34,10 @@ func (s *Server) cellHealth(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
+	var fine []string
+	if app == "" { // a task about one app sees no other's findings
+		fine = st.Fine()
+	}
 	if forViewer(c) || app != "" {
 		for i := range st.Findings {
 			st.Findings[i].Detail, st.Findings[i].Task, st.Findings[i].Warned = "", "", ""
@@ -42,7 +46,8 @@ func (s *Server) cellHealth(w http.ResponseWriter, r *http.Request, c *Caller) e
 	writeJSON(w, http.StatusOK, struct {
 		Says string `json:"says"`
 		health.Status
-	}{says, st})
+		Fine []string `json:"fine,omitempty"`
+	}{says, st, fine})
 	return nil
 }
 

@@ -242,6 +242,9 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 				return ctrl.Result{}, err
 			}
 			if why != "" {
+				if packing(&t) {
+					changes = nil // they carry out a person's deploy
+				}
 				changed, err := r.takeBack(ctx, &t, changes, why, now)
 				if err != nil || !changed {
 					return ctrl.Result{}, err

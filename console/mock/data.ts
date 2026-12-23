@@ -2586,6 +2586,7 @@ export function cell(now: number, domain: string): Cell {
     })(),
     health: {
       says: "Not quite: the apps run, but the cell itself has a problem. 3 things need a look, this one first: Machine m3 has trouble running its apps.",
+      fine: ["mail", "addresses"],
       state: "degraded",
       checked: at(20_000),
       since: at(4 * MIN),

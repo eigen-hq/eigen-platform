@@ -3231,7 +3231,7 @@ export function mock(): Plugin {
           if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
           return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
         }
-        // An export as the browser fetches it, a little at a time (E-843); it holds only a word.
+        // An export as the browser fetches it, a little at a time (E-850); it holds only a word.
         const taken = /^\/v0\/exports\/([^/]+)\/download$/.exec(path)?.[1];
         if (taken && req.method === "POST") res.setHeader("Set-Cookie", `cell-download=${taken}; Path=${path}; Max-Age=60; HttpOnly; Secure; SameSite=Strict`);
         if (taken && req.method === "GET") {

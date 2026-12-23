@@ -1,5 +1,5 @@
 // An export goes straight into the browser's downloads, whatever its size
-// (E-843): the API lets this browser fetch it once, and a plain link does
+// (E-850): the API lets this browser fetch it once, and a plain link does
 // the rest. What the API refuses is said here, before the browser starts.
 import { api, must } from "./api/client.ts";
 

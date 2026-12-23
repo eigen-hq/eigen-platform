@@ -12,7 +12,7 @@ import (
 
 // A browser saves a file of many gigabytes only when it fetches the file
 // itself, and then it cannot send the bearer token along. So the person's
-// console asks first, signed in, and gets a pass (E-843): a cookie no script
+// console asks first, signed in, and gets a pass (E-850): a cookie no script
 // reads, for this one export, this person, one download and one minute. The
 // address carries nothing, so a copied link opens for nobody.
 const (
