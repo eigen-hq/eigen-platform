@@ -689,7 +689,7 @@ Licenses, duties and outside calls of each block: `docs/licenses.md` (E-550). Pi
 | kubectl | v1.37.2 | matches k3s |
 | cert-manager | v1.21.3 | |
 | CloudNativePG | 1.30.2 | |
-| Keycloak | 26.8.2 (image) | own CloudNativePG database (E-235) |
+| Keycloak | 26.8.3 (image) | own CloudNativePG database (E-235) |
 | oauth2-proxy | v7.15.6 (image) | one per app with `auth.mode: proxy` (E-235) |
 | Longhorn | 1.13.0 | VM only |
 | external-snapshotter | v8.7.0 | k3s ships no snapshot controller |
@@ -699,7 +699,7 @@ Licenses, duties and outside calls of each block: `docs/licenses.md` (E-550). Pi
 | barman-cloud plugin | 0.16.0 | CloudNativePG backups; its sidecar image checks a base backup before a restore (E-174) |
 | restic | 0.19.1 | volume backups |
 | rclone | 1.76.0 | the cell's backup gateway and local backup target (`serve s3`) |
-| Valkey | 9.2.1 (alpine image) | the cache of apps (`needs.cache`, E-111), checked 2026-11-29 |
+| Valkey | 9.2.2 (alpine image) | the cache of apps (`needs.cache`, E-111), checked 2026-12-23 |
 | Garage | v2.6.0 | the object storage of apps (`needs.bucket`, E-300), checked 2026-12-05 |
 | blackbox_exporter | v0.29.1 (image) | the probes of every app (E-310), checked 2026-12-05 |
 | CrowdSec | v1.8.3 (image `crowdsecurity/crowdsec`, multi-arch, by digest) | the detection at the edge with its local API and AppSec (E-541), checked 2026-12-13 |
