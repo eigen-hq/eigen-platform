@@ -23,7 +23,7 @@ func config(name string, data map[string]string) *corev1.ConfigMap {
 func configData(t *testing.T, h *harness, name string) map[string]string {
 	t.Helper()
 	var cm corev1.ConfigMap
-	if err := h.server.Kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &cm); err != nil {
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &cm); err != nil {
 		t.Fatal(err)
 	}
 	return cm.Data

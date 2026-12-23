@@ -215,7 +215,7 @@ func TestDeleteGroupCleansPersonalApps(t *testing.T) {
 	for _, a := range []*cellv1.App{own, assistant} {
 		a.Spec.Access.AppTools = []cellv1.AppTools{{App: "billing", Groups: []string{"finance"}}}
 		a.Spec.Rules = []cellv1.Rule{{Name: "r", Effect: cellv1.RuleAllow, When: []cellv1.Match{{Groups: []string{"finance"}}}}}
-		if err := h.server.Kube.Create(t.Context(), a); err != nil {
+		if err := h.kube.Create(t.Context(), a); err != nil {
 			t.Fatal(err)
 		}
 	}

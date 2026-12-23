@@ -37,7 +37,7 @@ func TestMailRestore(t *testing.T) {
 	f.mu.Unlock()
 	own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
 		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}
-	if err := h.server.Kube.Create(ctx, own); err != nil {
+	if err := h.kube.Create(ctx, own); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range []string{"bob", "dave", "erin"} {
@@ -79,7 +79,7 @@ func TestMailRestore(t *testing.T) {
 	// Only copies the target holds, and only admins.
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailBackupStatus},
 		Data: cell.MailBackup{Copy: "backup-20261205T023000Z", Copies: []string{"backup-20261205T023000Z", "backup-20261204T023000Z"}}.Data()}
-	if err := h.server.Kube.Create(ctx, status); err != nil {
+	if err := h.kube.Create(ctx, status); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := h.do("GET", "/v0/mail/backup", "admin", nil); code != 200 || len(field(body, "copies").([]any)) != 2 {
@@ -98,18 +98,18 @@ func TestMailRestore(t *testing.T) {
 		t.Fatalf("restore: %d %v", code, body)
 	}
 	var cr cellv1.ChangeRequest
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || cr.Spec.Backup != "backup-20261204T023000Z" || cr.Spec.Approval.By != "admin-user" {
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || cr.Spec.Backup != "backup-20261204T023000Z" || cr.Spec.Approval.By != "admin-user" {
 		t.Fatalf("change: %v %+v", err, cr.Spec)
 	}
 
 	// The operator notes the check while the server is stopped; the server
 	// starts closed, and a drain with nobody held keeps the note.
 	sec := &corev1.Secret{}
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, sec); err != nil {
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, sec); err != nil {
 		t.Fatal(err)
 	}
 	sec.Data[cell.MailRevokeCheck] = []byte(cr.Name)
-	if err := h.server.Kube.Update(ctx, sec); err != nil {
+	if err := h.kube.Update(ctx, sec); err != nil {
 		t.Fatal(err)
 	}
 	mail.restart(t, h.server.Kube)

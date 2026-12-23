@@ -70,7 +70,7 @@ func TestMailAndInvites(t *testing.T) {
 	// The API writes only Secret cell-mail; the operator sets the identity
 	// from it (TestMailSync).
 	var s corev1.Secret
-	if err := h.server.Kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err != nil || string(s.Data["password"]) != "pw" || string(s.Data["port"]) != "587" {
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err != nil || string(s.Data["password"]) != "pw" || string(s.Data["port"]) != "587" {
 		t.Fatalf("mail settings for the operator: %v %v", err, s.Data)
 	}
 	// An empty password keeps the one set before, but only for the same
@@ -78,7 +78,7 @@ func TestMailAndInvites(t *testing.T) {
 	if code, body = h.do("PUT", "/v0/mail", "admin", map[string]any{"host": "smtp.example.org", "username": "cell", "from": "it@example.org"}); code != 200 {
 		t.Fatalf("change sender only: %d %v", code, body)
 	}
-	if err := h.server.Kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err != nil || string(s.Data["password"]) != "pw" || string(s.Data["from"]) != "it@example.org" {
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err != nil || string(s.Data["password"]) != "pw" || string(s.Data["from"]) != "it@example.org" {
 		t.Fatalf("password kept: %v %v", err, s.Data)
 	}
 	if code, _ = h.do("PUT", "/v0/mail", "admin", map[string]any{"host": "smtp.other.example", "username": "cell", "from": "it@example.org"}); code != 400 {
@@ -188,7 +188,7 @@ func TestOwnMail(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(ctx, cm); err != nil {
+	if err := h.kube.Create(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	h.server.DNS = fakeDNS{"example.org": {"v=spf1 ip4:192.0.2.1 -all"}, "mail._domainkey.example.org": {"v=DKIM1; k=rsa; p=OTHER"},
@@ -236,14 +236,14 @@ func TestOwnMail(t *testing.T) {
 		t.Errorf("null MX only: %d %v", code, body)
 	}
 	var s corev1.Secret
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err == nil {
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err == nil {
 		t.Errorf("settings changed after a failed check: %v", s.Data)
 	}
 	h.server.CheckDelivery = func(context.Context, []string) error { return nil }
 	if code, body = h.do("PUT", "/v0/mail", "admin", map[string]any{"own": true}); code != 200 || field(body, "own") != true || !checked.Own() {
 		t.Fatalf("own: %d %v %+v", code, body, checked)
 	}
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err != nil || string(s.Data["host"]) != cell.OwnMailHost || string(s.Data["from"]) != "cell@example.org" || string(s.Data["username"]) != "" {
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-mail"}, &s); err != nil || string(s.Data["host"]) != cell.OwnMailHost || string(s.Data["from"]) != "cell@example.org" || string(s.Data["username"]) != "" {
 		t.Fatalf("own settings: %v %v", err, s.Data)
 	}
 }
@@ -258,12 +258,12 @@ func TestOwnMailDomain(t *testing.T) {
 	ctx := context.Background()
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
 	h.server.Mailboxes = mail
-	if err := h.server.Kube.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.OwnMail},
+	if err := h.kube.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.OwnMail},
 		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}); err != nil {
 		t.Fatal(err)
 	}
 	own := keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: "cell@example.org"}
-	if err := h.server.Kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.MailSettings}, Data: own.Data()}); err != nil {
+	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.MailSettings}, Data: own.Data()}); err != nil {
 		t.Fatal(err)
 	}
 	dns := fakeDNS{}
@@ -325,7 +325,7 @@ func TestOwnMailDomain(t *testing.T) {
 		t.Errorf("mail server on %q after %d setups", mail.domain, mail.setups)
 	}
 	var s corev1.Secret
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.MailSettings}, &s); err != nil || string(s.Data["from"]) != "cell@example.com" {
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.MailSettings}, &s); err != nil || string(s.Data["from"]) != "cell@example.com" {
 		t.Errorf("the cell's sender: %v %s", err, s.Data["from"])
 	}
 	if code, body = h.do("GET", "/v0/mailboxes", "admin", nil); code != 200 || field(body, "domain") != "example.com" || field(body, "host") != "mail.example.org" {
@@ -347,7 +347,7 @@ func TestOwnMailDomain(t *testing.T) {
 		t.Fatalf("back: %d %v %q", code, body, mail.domain)
 	}
 	var cm corev1.ConfigMap
-	if err := h.server.Kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.OwnMail}, &cm); err != nil || cm.Data[cell.OwnMailDomain] != "" || cm.Data["domain"] != "example.org" {
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: cell.OwnMail}, &cm); err != nil || cm.Data[cell.OwnMailDomain] != "" || cm.Data["domain"] != "example.org" {
 		t.Errorf("configmap: %v %v", err, cm.Data)
 	}
 }
@@ -357,7 +357,7 @@ func TestOwnMailDomain(t *testing.T) {
 func TestMailHealthView(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	if err := h.server.Kube.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.OwnMail},
+	if err := h.kube.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.OwnMail},
 		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +367,7 @@ func TestMailHealthView(t *testing.T) {
 		Policy:     mailcheck.Policy{State: mailcheck.None}, Certificate: time.Now().Add(60 * 24 * time.Hour).UTC()}
 	raw, _ := json.Marshal(report)
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: mailcheck.ReportConfigMap}, Data: map[string]string{mailcheck.ReportKey: string(raw)}}
-	if err := h.server.Kube.Create(ctx, cm); err != nil {
+	if err := h.kube.Create(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	code, body := h.do("GET", "/v0/mail", "admin", nil)
@@ -380,7 +380,7 @@ func TestMailHealthView(t *testing.T) {
 	report.Lists, report.Blocklists = nil, nil
 	raw, _ = json.Marshal(report)
 	cm.Data[mailcheck.ReportKey] = string(raw)
-	if err := h.server.Kube.Update(ctx, cm); err != nil {
+	if err := h.kube.Update(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	_, body = h.do("GET", "/v0/mail", "admin", nil)
@@ -391,7 +391,7 @@ func TestMailHealthView(t *testing.T) {
 	report.Domain = "example.com"
 	raw, _ = json.Marshal(report)
 	cm.Data[mailcheck.ReportKey] = string(raw)
-	if err := h.server.Kube.Update(ctx, cm); err != nil {
+	if err := h.kube.Update(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	if _, body = h.do("GET", "/v0/mail", "admin", nil); field(body, "ownServer").(map[string]any)["health"] != nil {

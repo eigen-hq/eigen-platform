@@ -118,7 +118,7 @@ func TestSendTraces(t *testing.T) {
 
 	// One it refuses for good is left out, the next one goes.
 	for _, name := range []string{"n1", "n2"} {
-		if err := h.server.Kube.(client.Client).Create(ctx, task(name, 30*time.Minute)); err != nil {
+		if err := h.kube.(client.Client).Create(ctx, task(name, 30*time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 	}

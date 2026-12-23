@@ -237,7 +237,7 @@ func TestMailboxes(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+	if err := h.kube.Create(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
@@ -303,7 +303,7 @@ func TestMailboxes(t *testing.T) {
 	// A server that runs but does not answer still takes the passwords.
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
-	if err := h.server.Kube.Create(context.Background(), pod); err != nil {
+	if err := h.kube.Create(context.Background(), pod); err != nil {
 		t.Fatal(err)
 	}
 	mail.revokeErr = errors.New("mail server down")
@@ -370,7 +370,7 @@ func TestMailboxes(t *testing.T) {
 
 	// A mailbox whose record fails is taken back.
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "dan", "name": "Dan"})
-	if err := h.server.Kube.Delete(context.Background(), mailboxOwners()); err != nil {
+	if err := h.kube.Delete(context.Background(), mailboxOwners()); err != nil {
 		t.Fatal(err)
 	}
 	if code, _ := h.do("POST", "/v0/users/dan/mailbox", "admin", nil); code == 201 || mail.boxes["dan"] != nil {
@@ -388,7 +388,7 @@ func TestMailRevokedAcrossRestart(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(ctx, cm); err != nil {
+	if err := h.kube.Create(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
@@ -405,7 +405,7 @@ func TestMailRevokedAcrossRestart(t *testing.T) {
 		}
 	}
 
-	if err := h.server.Kube.Delete(ctx, cm); err != nil {
+	if err := h.kube.Delete(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	mail.revokeErr = errors.New("dial tcp: connection refused")
@@ -455,7 +455,7 @@ func TestMailRevokedAcrossRestart(t *testing.T) {
 	// vanish in the next pass: it is refused instead.
 	back := &corev1.ConfigMap{}
 	back.Namespace, back.Name, back.Data = cm.Namespace, cm.Name, cm.Data
-	if err := h.server.Kube.Create(ctx, back); err != nil {
+	if err := h.kube.Create(ctx, back); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := h.do("POST", "/v0/users/dave/mailbox/passwords", "admin", map[string]any{"description": "Laptop"}); code != 409 || len(mail.boxes["dave"].Passwords) != 1 {
@@ -653,14 +653,14 @@ func TestMailQueueMalformed(t *testing.T) {
 		mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"bob": {Name: "bob", Passwords: []stalwart.Password{{ID: "bob"}}}}}
 		h.server.Mailboxes = mail
 		sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, Data: map[string][]byte{cell.MailRevokeNames: []byte(raw)}}
-		if err := h.server.Kube.Create(ctx, sec); err != nil {
+		if err := h.kube.Create(ctx, sec); err != nil {
 			t.Fatal(err)
 		}
 		if err := h.server.DrainMail(ctx); err == nil {
 			t.Errorf("%s: the pass succeeds", raw)
 		}
 		var kept corev1.Secret
-		if err := h.server.Kube.Get(ctx, client.ObjectKeyFromObject(sec), &kept); err != nil || string(kept.Data[cell.MailRevokeNames]) != raw {
+		if err := h.kube.Get(ctx, client.ObjectKeyFromObject(sec), &kept); err != nil || string(kept.Data[cell.MailRevokeNames]) != raw {
 			t.Errorf("%s: the list after the pass: %v %q", raw, err, kept.Data)
 		}
 		mail.restart(t, h.server.Kube)
@@ -1004,7 +1004,7 @@ func TestMailPasswordDuringLock(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+	if err := h.kube.Create(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
@@ -1053,7 +1053,7 @@ func TestAddressDuringInvite(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+	if err := h.kube.Create(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "email": "bob@example.org"})
@@ -1115,7 +1115,7 @@ func TestAdminMail(t *testing.T) {
 	cm := &corev1.ConfigMap{}
 	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
 	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
-	if err := h.server.Kube.Create(context.Background(), cm); err != nil {
+	if err := h.kube.Create(context.Background(), cm); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range []string{"alice", "erin"} {
@@ -1143,14 +1143,14 @@ func TestMailboxApps(t *testing.T) {
 	ctx := context.Background()
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.OwnMail},
 		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}}
-	if err := h.server.Kube.Create(ctx, cm); err != nil {
+	if err := h.kube.Create(ctx, cm); err != nil {
 		t.Fatal(err)
 	}
 	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
 	office, wiki := installed("office", "oidc"), installed("wiki", "oidc")
 	office.Spec.Title, office.Spec.Needs.Mailboxes = "Office", true
 	for _, a := range []*cellv1.App{office, wiki} {
-		if err := h.server.Kube.Create(ctx, a); err != nil {
+		if err := h.kube.Create(ctx, a); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1256,7 +1256,7 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 	h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice"})
 	wish := func() string {
 		t.Helper()
-		if err := h.server.Kube.Get(ctx, client.ObjectKeyFromObject(own), own); err != nil {
+		if err := h.kube.Get(ctx, client.ObjectKeyFromObject(own), own); err != nil {
 			t.Fatal(err)
 		}
 		return own.Data[cell.OwnMailWanted]
@@ -1282,7 +1282,7 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 		t.Errorf("room for the mail server: %s %v", f, ways)
 	}
 	node.Status.Allocatable[corev1.ResourceMemory] = resource.MustParse("2Gi")
-	if err := h.server.Kube.Status().Update(ctx, node); err != nil {
+	if err := h.kube.Status().Update(ctx, node); err != nil {
 		t.Fatal(err)
 	}
 	if f, _ := fits(); f != "yes" || wish() != "" {
@@ -1294,14 +1294,14 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 		}
 	}
 	delete(own.Data, cell.OwnMailAsleep) // the operator started it
-	if err := h.server.Kube.Update(ctx, own); err != nil {
+	if err := h.kube.Update(ctx, own); err != nil {
 		t.Fatal(err)
 	}
 	if !h.server.MailStarting(ctx) {
 		t.Error("its pod is not there yet: it is starting")
 	}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}, CreationTimestamp: metav1.NewTime(h.server.now().Add(-time.Hour))}}
-	if err := h.server.Kube.Create(ctx, pod); err != nil {
+	if err := h.kube.Create(ctx, pod); err != nil {
 		t.Fatal(err)
 	}
 	if h.server.MailStarting(ctx) {
@@ -1327,10 +1327,10 @@ func TestAsleepIsNoAnswer(t *testing.T) {
 	if err := h.server.syncAdminMail(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.server.Kube.Get(ctx, client.ObjectKeyFromObject(revoke), revoke); err != nil || revoke.Data[cell.MailRevokeCheck] == nil {
+	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(revoke), revoke); err != nil || revoke.Data[cell.MailRevokeCheck] == nil {
 		t.Errorf("the restore's check is gone before the server answered: %v %v", revoke.Data, err)
 	}
-	if err := h.server.Kube.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}}}); err != nil {
+	if err := h.kube.Create(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "mail-1", Labels: map[string]string{"app.kubernetes.io/name": cell.OwnMailApp}}}); err != nil {
 		t.Fatal(err)
 	}
 	if h.server.MailAsleep(ctx) {

@@ -137,7 +137,7 @@ func TestExtras(t *testing.T) {
 	// An app that speaks brings both, without anyone switching them on (E-797).
 	phone := installed("phone", "oidc")
 	phone.Spec.Needs.Speech = true
-	if err := h.server.Kube.Create(t.Context(), phone); err != nil {
+	if err := h.kube.Create(t.Context(), phone); err != nil {
 		t.Fatal(err)
 	}
 	if list, err = h.server.extras(t.Context()); err != nil || list[1].Mode != "on" || list[2].Mode != "auto" || list[2].Chosen {

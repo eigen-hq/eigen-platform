@@ -103,7 +103,7 @@ func TestFirstLink(t *testing.T) {
 	}
 
 	key := client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.FirstLink}
-	if err := h.server.endFirstLink(ctx); err != nil || h.server.Kube.Get(ctx, key, &corev1.Secret{}) != nil {
+	if err := h.server.endFirstLink(ctx); err != nil || h.kube.Get(ctx, key, &corev1.Secret{}) != nil {
 		t.Errorf("the link went before anyone came in: %v", err)
 	}
 	now = made.Add(cell.FirstLinkValid + time.Minute)
@@ -117,7 +117,7 @@ func TestFirstLink(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := h.server.Kube.Get(ctx, key, &corev1.Secret{}); !apierrors.IsNotFound(err) {
+	if err := h.kube.Get(ctx, key, &corev1.Secret{}); !apierrors.IsNotFound(err) {
 		t.Errorf("the link is still there: %v", err)
 	}
 	over("a used link", "the-token")

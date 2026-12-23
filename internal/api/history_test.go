@@ -268,7 +268,7 @@ func TestAIUnusual(t *testing.T) {
 		}
 	}
 	var tasks cellv1.TaskList
-	if err := h.server.Kube.List(ctx, &tasks); err != nil {
+	if err := h.kube.List(ctx, &tasks); err != nil {
 		t.Fatal(err)
 	}
 	var got []string

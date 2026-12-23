@@ -179,6 +179,9 @@ func (s *Server) closed(ctx context.Context, a *cellv1.Alert, app *cellv1.App) b
 // hitPod is the pod h was seen in: by its name, or by its container for
 // one seen in the sandbox; nil when it is gone.
 func (s *Server) hitPod(ctx context.Context, h sensor.Hit) (*corev1.Pod, error) {
+	if h.Namespace != "" && !strings.HasPrefix(h.Namespace, "app-") {
+		return nil, nil // the API reads pods in the apps' namespaces only
+	}
 	if h.Namespace != "" && h.Pod != "" {
 		var p corev1.Pod
 		err := s.Kube.Get(ctx, client.ObjectKey{Namespace: h.Namespace, Name: h.Pod}, &p)
@@ -190,7 +193,6 @@ func (s *Server) hitPod(ctx context.Context, h sensor.Hit) (*corev1.Pod, error) 
 	if h.Container == "" {
 		return nil, nil
 	}
-	// The API reads pods in the apps' namespaces only.
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
