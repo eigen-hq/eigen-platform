@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -1334,5 +1335,36 @@ func TestAsleepIsNoAnswer(t *testing.T) {
 	}
 	if h.server.MailAsleep(ctx) {
 		t.Error("it has a pod: it runs, and its silence is no answer")
+	}
+}
+
+// A person goes at once and whole while the mail server is stopped: nothing
+// is sent to it, since the cell drops that and the call would hang (E-797).
+func TestRemoveWhileMailServerSleeps(t *testing.T) {
+	own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
+		Data: map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY", cell.OwnMailAsleep: "268435456"}}
+	h := newHarness(t, own)
+	dials := 0
+	h.server.Mailboxes = &stalwart.Client{URL: "http://mail.invalid", Password: "pw", Domain: "example.org", Asleep: h.server.MailAsleep, Starting: h.server.MailStarting,
+		HTTP: &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			dials++
+			<-ctx.Done()
+			return nil, ctx.Err()
+		}}}}
+	for _, name := range []string{"alice", "carol"} {
+		if code, out := h.do("POST", "/v0/users", "admin", map[string]any{"username": name, "name": name}); code != 201 {
+			t.Fatalf("%s: %d %v", name, code, out)
+		}
+	}
+	if code, out := h.do("GET", "/v0/mailboxes", "admin", nil); code != 200 {
+		t.Errorf("mailboxes: %d %v", code, out)
+	}
+	for _, path := range []string{"/v0/users/alice", "/v0/users/carol?now=true&mailbox=true"} {
+		if code, out := h.do("DELETE", path, "admin", nil); code >= 300 {
+			t.Errorf("DELETE %s: %d %v", path, code, out)
+		}
+	}
+	if dials != 0 {
+		t.Errorf("%d connections tried to a server that is stopped", dials)
 	}
 }

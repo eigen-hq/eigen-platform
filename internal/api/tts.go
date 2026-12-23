@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -136,8 +135,7 @@ func synthesize(ctx context.Context, addr, text, voice string) (_ *os.File, err 
 	if _, err := wav.Seek(wavHeader, io.SeekStart); err != nil {
 		return nil, err
 	}
-	var d net.Dialer
-	conn, err := d.DialContext(ctx, "tcp", addr)
+	conn, err := cell.Dialer().DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return nil, err
 	}

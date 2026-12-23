@@ -16,7 +16,7 @@ import (
 
 // speechClient calls the speech model in the cell. A long recording takes a
 // while on a CPU.
-var speechClient = &http.Client{Timeout: 5 * time.Minute}
+var speechClient = cell.InsideHTTP(5 * time.Minute)
 
 // maxRecording caps one recording: far more than the console's five minutes.
 const maxRecording = 25 << 20

@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -649,10 +651,16 @@ func TestReloadIdentity(t *testing.T) {
 // A server nobody listens at is asleep only if the platform says so (E-797):
 // then it holds nothing, but what has to be set is due once it runs.
 func TestAsleep(t *testing.T) {
-	srv := httptest.NewServer(http.NotFoundHandler())
-	srv.Close()
-	asleep := true
-	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: http.DefaultClient, Asleep: func(context.Context) bool { return asleep }}
+	// The cell drops what is sent to a server without a pod: a connection
+	// opens only until its own limit, or else until the call is over.
+	asleep, dials := true, 0
+	drops := &http.Client{Timeout: time.Minute, Transport: &http.Transport{DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+		if dials++; asleep {
+			<-ctx.Done()
+		}
+		return nil, &net.OpError{Op: "dial", Net: network, Err: os.ErrDeadlineExceeded}
+	}}}
+	c := &Client{URL: "http://mail.invalid", Password: "pw", Domain: "example.org", Issuer: "https://auth.example.org", HTTP: drops, Asleep: func(context.Context) bool { return asleep }}
 	ctx := context.Background()
 	if l, err := c.List(ctx); err != nil || len(l) != 0 {
 		t.Errorf("list: %v %v", l, err)
@@ -668,6 +676,9 @@ func TestAsleep(t *testing.T) {
 	}
 	if err := c.Remove(ctx, "jane"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("remove: %v", err)
+	}
+	if err := c.ReloadIdentity(ctx); err != nil || dials != 0 {
+		t.Errorf("reload: %v, %d connections tried to a server that is stopped", err, dials)
 	}
 	asleep = false
 	if _, err := c.List(ctx); !errors.Is(err, ErrDown) {

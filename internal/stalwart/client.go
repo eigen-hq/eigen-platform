@@ -56,7 +56,7 @@ type Client struct {
 	Issuer, Audience string
 	HTTP             *http.Client
 	// Asleep tells whether the platform stopped the server because nothing
-	// uses it (E-797); it is asked only when the server does not answer.
+	// uses it (E-797); it is asked before every request.
 	Asleep func(context.Context) bool
 	// Starting tells whether a server that takes no connection may still be
 	// starting; nil: it always may.
@@ -152,9 +152,9 @@ func (c *Client) callWith(ctx context.Context, using []string, method string, ar
 	}
 	req.SetBasicAuth("admin", c.Password)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := c.HTTP.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
-		return c.away(ctx, err)
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
@@ -188,23 +188,26 @@ func (c *Client) callWith(ctx context.Context, using []string, method string, ar
 	return json.Unmarshal(r.MethodResponses[0][1], out)
 }
 
-// away is why a request got no answer: a server that takes no connection
-// sleeps or is starting.
-func (c *Client) away(ctx context.Context, err error) error {
-	if err == nil {
-		return nil
-	}
-	var op *net.OpError
-	if !errors.As(err, &op) || op.Op != "dial" {
-		return fmt.Errorf("mail server: %w", err)
-	}
+// do sends a request, unless the server sleeps: the cell drops what is sent to
+// a stopped one, so it would only wait. One that takes no connection is
+// starting or broken; HTTP needs a dial limit of its own to tell
+// (cell.InsideHTTP).
+func (c *Client) do(req *http.Request) (*http.Response, error) {
+	ctx := req.Context()
 	if c.Asleep != nil && c.Asleep(ctx) {
-		return ErrAsleep
+		return nil, ErrAsleep
 	}
-	if c.Starting != nil && !c.Starting(ctx) {
-		return fmt.Errorf("%w: %w", ErrSilent, err)
+	resp, err := c.HTTP.Do(req)
+	var op *net.OpError
+	switch {
+	case err == nil:
+		return resp, nil
+	case !errors.As(err, &op) || op.Op != "dial":
+		return nil, fmt.Errorf("mail server: %w", err)
+	case c.Starting != nil && !c.Starting(ctx):
+		return nil, fmt.Errorf("%w: %w", ErrSilent, err)
 	}
-	return fmt.Errorf("%w: %w", ErrDown, err)
+	return nil, fmt.Errorf("%w: %w", ErrDown, err)
 }
 
 // AppsPortOpen tells whether the server takes connections on AppsPort. A
