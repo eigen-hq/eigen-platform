@@ -155,6 +155,11 @@ func TestWidens(t *testing.T) {
 	if len(kinds) != 2 || !strings.Contains(kinds[0], "more places") || !strings.Contains(kinds[1], "internet") {
 		t.Errorf("kinds %v", kinds)
 	}
+	shown := *cur.DeepCopy()
+	shown.TraceModels = true
+	if _, kinds := Widens("wiki", cur, shown); len(kinds) != 1 || !strings.Contains(kinds[0], "write to the app's AI") {
+		t.Errorf("model calls shown: %v", kinds)
+	}
 	if named, kinds := Widens("wiki", cur, cur); named != nil || kinds != nil {
 		t.Errorf("nothing changed: %v %v", named, kinds)
 	}

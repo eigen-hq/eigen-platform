@@ -335,6 +335,8 @@ export class AppPage {
   setAutoUpdate = (on: boolean) => this.change({ autoUpdate: on }, on ? "updates from the catalog turned on in the console" : "held at its version in the console: no more updates from the catalog");
   // A second copy of its data on another machine (E-244).
   setCopy = (on: boolean) => this.change({ secondCopy: on }, on ? "second copy of the data turned on in the console" : "second copy of the data turned off in the console");
+  // What it asks its AI, shown in the apps that take traces (E-777).
+  setTraced = (on: boolean) => this.change({ traceModels: on }, on ? "what it asks its AI is shown for looking into, turned on in the console" : "what it asks its AI is no longer shown, turned off in the console");
   undo = (c: Change) => this.act(async () => this.outcome(must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: c.name } } }))));
   // What its Git source brings by itself (E-363), and whether a new build applies itself (E-385).
   setUpdates = (to: "hold" | "commits" | "releases", apply: "apply" | "wait" | undefined) =>
@@ -444,6 +446,7 @@ export class AppPage {
   lastOk = $derived(this.backups?.filter((b) => b.phase === "Completed").reduce<Backup | undefined>((n, b) => (!n || doneAt(b) > doneAt(n) ? b : n), undefined));
   copyOn = $derived(this.spec.secondCopy === true);
   copyAsked = $derived(this.#asked((p) => typeof p.secondCopy === "boolean"));
+  tracedAsked = $derived(this.#asked((p) => typeof p.traceModels === "boolean"));
   placementAsked = $derived(this.#asked((p) => "placement" in p));
   growAsked = $derived(this.#asked((p) => "volumes" in obj(p.needs) || "database" in obj(p.needs)));
   vols = $derived((Array.isArray(this.needs.volumes) ? (this.needs.volumes as unknown[]) : []).map(obj));

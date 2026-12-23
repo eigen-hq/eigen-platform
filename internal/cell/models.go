@@ -104,6 +104,15 @@ const (
 	SpeechModel        = "text-to-speech"
 	VoiceURL           = "http://cell-api.cell-system.svc.cluster.local:8081/v1"
 	VoicePort          = 8081
+	// ModelTracesHost and ModelTracesPath, on the same port, take the model
+	// calls of the apps an admin wants to look into (E-777), as the gateway
+	// tells them: OTLP with these attributes of its own.
+	ModelTracesHost = "cell-api.cell-system.svc.cluster.local:8081"
+	ModelTracesPath = "/v1/traces"
+	TraceAccount    = "cell.account"
+	TracePrompt     = "cell.prompt"
+	TraceCompletion = "cell.completion"
+	TraceToolCalls  = "cell.toolCalls"
 	// SpeechPerHour is how many recordings and texts an app may send in an
 	// hour: far more than people dictate and listen to, and an end to an
 	// app stuck in a loop.

@@ -29,6 +29,10 @@ For the app's tokens per day over the last 30 days, and whether it suddenly uses
 
 Result: a change of the app, which may wait for approval like any other. Once it runs, the app's next request goes to the new model. The app keeps sending the same name, so it does not restart.
 
+## See each question and answer
+
+With Langfuse in the cell, an admin can have every question to the app's AI and its answer shown there: press **AI** in the app's picture, then **Show them** (Guide: Look into and score the AI's answers).
+
 ## Good to know
 
 - The first name also answers any name the app sends that it did not declare, so software with a model name of its own still works.

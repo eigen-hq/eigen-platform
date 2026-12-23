@@ -2,7 +2,8 @@
 # without its ee/ folders, whose features stay off without a key, E-775): its
 # web app, its worker and ClickHouse in one pod; Postgres, the cache and the
 # bucket from the platform. It gets what the cell's agents did by itself
-# (needs.traces, E-774) in the project "Cell agents". People sign in with
+# (needs.traces, E-774) in the project "AI in this cell", and what apps ask
+# their models where an admin shows it (E-777). People sign in with
 # their cell account and are admins of Langfuse, so only the cell's admins
 # reach it by default. It reaches nothing outside the cell: Langfuse's usage
 # reports and update check and ClickHouse's crash reports are off, and would
@@ -143,7 +144,7 @@ spec:
         - name: LANGFUSE_INIT_PROJECT_ID
           value: cell-agents
         - name: LANGFUSE_INIT_PROJECT_NAME
-          value: Cell agents
+          value: AI in this cell
         - name: LANGFUSE_INIT_PROJECT_PUBLIC_KEY
           value: pk-lf-cell
         - name: LANGFUSE_INIT_PROJECT_SECRET_KEY

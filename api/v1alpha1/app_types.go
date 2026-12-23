@@ -61,6 +61,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'network' || ((!has(self.access.ports) || size(self.access.ports) == 0) && (!has(self.access.hosts) || self.access.hosts.all(h, !has(h.kind) || h.kind == 'http')) && (!has(self.needs) || !has(self.needs.sfu)))",message="reach network closes the app to the internet: it has no ports, tcp hosts or call server, which answer the internet past the web"
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'signedIn' || self.access.auth.mode == 'proxy' || ((!has(self.access.clients) || size(self.access.clients) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0))",message="reach signedIn puts the cell login in front of the app: its clients on devices and extra hosts could not pass it"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.traces)",message="only a company app gets the traces of the cell's agents (needs.traces): they hold what people ask them"
+// +kubebuilder:validation:XValidation:rule="!has(self.traceModels) || !self.traceModels || (!has(self.owner) && !has(self.copyOf))",message="only a company app shows what it asks AI models (traceModels): a personal app's words are its owner's"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
 // +kubebuilder:validation:XValidation:rule="!has(self.paused) || !self.paused || (!has(self.owner) && !has(self.copyOf) && (has(self.source.helm) || has(self.source.image)))",message="only a company app that runs something pauses: a personal app, a copy or a database of the cell on its own does not (E-569)"
 type AppSpec struct {
@@ -129,6 +130,11 @@ type AppSpec struct {
 	// of its image in the cell's update window (E-380). The catalog's
 	// manifests set it; turning it off holds the app at its version.
 	AutoUpdate bool `json:"autoUpdate,omitempty"`
+	// TraceModels shows what the app asks its AI models and what they answer
+	// in the apps that take traces (needs.traces, E-777): whoever opens those
+	// reads it. Only its calls through the cell's model gateway; off until an
+	// admin wants it.
+	TraceModels bool `json:"traceModels,omitempty"`
 	// Paused stops the app on purpose until an admin starts it again
 	// (E-569): nothing of it runs, its data and settings stay. A pause is
 	// a change, backed up first; nothing is backed up while it lasts.
@@ -1243,6 +1249,12 @@ type AppModel struct {
 // ModelKey tells whether the app gets a key to the model gateway: for
 // its models or its speech.
 func (n Needs) ModelKey() bool { return len(n.Models) > 0 || n.Speech }
+
+// TracesModels tells whether the app's model calls are shown in the apps
+// that take traces (E-777): never a person's own app or a copy.
+func (s *AppSpec) TracesModels() bool {
+	return s.TraceModels && s.Owner == "" && s.CopyOf == nil && s.Needs.ModelKey()
+}
 
 // Target is the model that answers m.
 func (m AppModel) Target() string {
