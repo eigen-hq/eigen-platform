@@ -24,7 +24,7 @@ Result: new containers start; settings and data stay. The page says "Running now
 
 ## Let the ops agent find out why
 
-1. Press **Repair it** under **Waits for you**. Without an AI model it says **Connect an AI** instead (Guide: Connect a model provider). Or say what you noticed in the ask box under **Something wrong with** the app.
+1. Press **Repair it** under **Waits for you**. Without an AI model it says **Connect an AI** instead (Guide: Choose the AI models). Or say what you noticed in the ask box under **Something wrong with** the app.
 2. Follow the task from "Ops is looking into it."
 
 Result: the agent answers with what it understood, the causes it checked, its plan, and proof of the result. A fix the platform can undo, such as a restart, may apply itself; anything else waits for you.
