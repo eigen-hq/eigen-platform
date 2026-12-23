@@ -198,6 +198,10 @@ type backupGap struct {
 	Running  bool       `json:"running"`
 }
 
+// backupNew is the state of an app installed within the hour that has no
+// copy yet: its first backup comes once it runs.
+const backupNew = "new"
+
 // listBackupGaps lists the apps without a working backup by the rule the
 // health warnings use (E-262), whatever their schedule: no copy an hour
 // after the install, the last backup failed, or the newest copy is older
@@ -221,6 +225,11 @@ func (s *Server) listBackupGaps(w http.ResponseWriter, r *http.Request, c *Calle
 			continue
 		}
 		h := cellv1.BackupHealthOf(a, backups.Items, now)
+		if h.State == cellv1.BackupOK && h.Last == nil && !a.Spec.Paused {
+			// No gap to warn of, but not backed up either: whoever says
+			// that everything is must know.
+			h.State = backupNew
+		}
 		if h.State == cellv1.BackupOK {
 			continue
 		}

@@ -1,6 +1,6 @@
 <script lang="ts">
   // The last nights as buttons (E-552, E-587): a moon per night, a crescent
-  // where a backup failed first and was caught up, a red ring where none
+  // where a backup failed, a red ring where none
   // completed. The picked night is what the restore below brings back.
   import Moon from "./Moon.svelte";
   let { nights, pick = $bindable() }: { nights: { at: number; state: "ok" | "late" | "miss"; label: string }[]; pick: number } = $props();

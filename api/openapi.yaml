@@ -6970,7 +6970,8 @@ paths:
         the install (none), the backup that ended last failed (failed), or
         the newest copy is older than the schedule plus an hour (late) or
         holds no keys of the app, so a new cell may not open its data
-        (incomplete, E-501). Apps without data and personal apps keep no backups and are never
+        (incomplete, E-501). An app installed within the hour that has no copy
+        yet is listed as new: its first backup comes once it runs. Apps without data and personal apps keep no backups and are never
         listed. An agent working on one app sees only that app.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -15115,7 +15116,7 @@ components:
       required: [app, state, schedule, running]
       properties:
         app: {type: string}
-        state: {type: string, enum: [none, failed, late, incomplete], description: "none: no copy an hour after the install; failed: the backup that ended last failed; late: the newest copy is older than the schedule plus an hour; incomplete: the newest copy holds no keys of the app, so a new cell may not open its data."}
+        state: {type: string, enum: [none, failed, late, incomplete, new], description: "new: installed within the hour, its first backup comes once it runs; none: no copy an hour after the install; failed: the backup that ended last failed; late: the newest copy is older than the schedule plus an hour; incomplete: the newest copy holds no keys of the app, so a new cell may not open its data."}
         schedule: {type: string, enum: [none, hourly, daily, weekly], description: "none: only backups started by hand."}
         lastCopy: {type: string, format: date-time, description: When the newest copy was done; absent without one.}
         failedAt: {type: string, format: date-time, description: "failed: when the last backup failed."}
