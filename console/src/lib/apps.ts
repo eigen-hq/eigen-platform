@@ -3,7 +3,7 @@
 // every number is the platform's and the logic is tested.
 import { byWhom } from "./who.ts";
 import type { components } from "./api/schema";
-import { isDown, isUp, waitsForCert } from "./home.ts";
+import { isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
 import { ago, lastDays } from "./time.ts";
 import { plural } from "./text.ts";
 
@@ -82,8 +82,9 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const paused = apps.filter((a) => a.phase === "Paused");
   const busy = apps.filter((a) => !isUp(a) && ["Updating", "RollingBack", "Restoring", "Removing"].includes(a.phase));
   const cert = apps.filter((a) => !isUp(a) && !busy.includes(a) && waitsForCert(a));
-  const silent = apps.filter((a) => !isUp(a) && !busy.includes(a) && !cert.includes(a) && !paused.includes(a));
-  const parts = [`${up} running`, paused.length && `${paused.length === 1 ? `${title(paused[0]!)} is` : `${paused.length} are`} paused`, busy.length && `${busy.length} changing`, cert.length && `${cert.length} waiting for ${cert.length === 1 ? "its certificate" : "their certificates"}`, silent.length && `${silent.length} not answering`].filter(Boolean);
+  const again = apps.filter(startsAgain);
+  const silent = apps.filter((a) => !isUp(a) && ![...busy, ...cert, ...again, ...paused].includes(a));
+  const parts = [`${up} running`, paused.length && `${paused.length === 1 ? `${title(paused[0]!)} is` : `${paused.length} are`} paused`, busy.length && `${busy.length} changing`, cert.length && `${cert.length} waiting for ${cert.length === 1 ? "its certificate" : "their certificates"}`, again.length && `${again.length} starting again`, silent.length && `${silent.length} not answering`].filter(Boolean);
   const sub = `${parts.join(", ")}.`;
   if (silent.length) return { title: `${name(silent)} ${silent.length === 1 ? "does" : "do"} not answer.`, sub, acting: false, dot: "warn" };
   if (up < apps.length) return { title: "Your apps are running.", sub, acting: false, dot: "" };

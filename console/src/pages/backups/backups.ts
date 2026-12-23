@@ -109,10 +109,16 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
   const says: string[] = [];
   const late = ok.filter((k) => k.failed);
   const second = late.length ? `, ${named(late.map((k) => k.app))} after a second try` : "";
-  if (ok.length === total) says.push(total === 1 ? `${named([ok[0]!.app])} ${is} backed up${late.length ? ", after a second try" : ""}.` : `${total === 2 ? "Both" : `All ${total}`} apps ${are} backed up${second}.`);
+  // An app whose next backup is not due yet has a current one, as the page's head says.
+  const safe = ok.length + due.length;
+  if (due.length && (safe > 1 || ok.length)) {
+    says.push(safe === total ? `${total === 2 ? "Both" : `All ${total}`} apps are backed up.` : `${safe} of ${total} apps ${safe === 1 ? "is" : "are"} backed up.`);
+    const rest = due.length > 2 && ok.length ? `the other ${due.length} follow` : `${named(due.map((k) => k.app))} ${due.length === 1 ? "follows" : "follow"}`;
+    says.push(ok.length ? `Today's backup is done for ${named(ok.map((k) => k.app))}${second}, ${rest} on schedule.` : `Today's backups follow on schedule.`);
+  } else if (due.length) says.push(`${named(due.map((k) => k.app))} is backed up. Today's backup follows on schedule.`);
+  else if (ok.length === total) says.push(total === 1 ? `${named([ok[0]!.app])} ${is} backed up${late.length ? ", after a second try" : ""}.` : `${total === 2 ? "Both" : `All ${total}`} apps ${are} backed up${second}.`);
   else if (ok.length) says.push(`${ok.length} of ${total} apps ${ok.length === 1 ? is : are} backed up${second}.`);
   if (busy.length) says.push(`${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backed up now.`);
-  if (due.length) says.push(`${named(due.map((k) => k.app))} ${due.length === 1 ? "follows" : "follow"} on schedule.`);
   if (out.length) {
     const who = named(out.map((k) => k.app));
     // Only the app's newest backup is tried again, also when midnight has passed since.
@@ -120,7 +126,7 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
     const tries = out.flatMap((k) => (last(k) ? (nextTry(k.failed!, gap(k.app)?.schedule ?? "daily") ?? []) : []));
     const next = Math.min(...tries);
     const again = !tries.length ? "" : next <= now + 6e4 ? ", I try again in a moment" : `, I try again at about ${clock(new Date(next).toISOString())}`;
-    says.push(`${who} ${out.length === 1 ? is : are} not${ok.length ? "" : " backed up"}${again}.`);
+    says.push(`${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.`);
   }
   return { said: says.join(" "), out: out.map((k) => k.app) };
 }

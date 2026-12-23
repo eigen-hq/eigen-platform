@@ -9,7 +9,7 @@
   import { misfits } from "../../lib/adapted";
   import { deciders, ended, headline } from "../../lib/change";
   import { mb } from "../../lib/container";
-  import { isUp } from "../../lib/home";
+  import { isUp, startsAgain } from "../../lib/home";
   import { itemPath } from "../../lib/route";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -53,7 +53,8 @@
     if (!app) return "";
     if (app.cutOff) return `What could ${t} have read before it was cut off?`;
     if (s.certWait && !s.certCalm) return `Why does ${t} get no certificate?`;
-    if (!s.certCalm && !s.paused && (s.trouble.length || !isUp(app))) return `Why does ${t} fail?`;
+    if (startsAgain(app)) return `Why is ${t} starting again?`;
+    if (!s.certCalm && !s.paused && (s.wrong.length || !isUp(app))) return `Why does ${t} fail?`;
     if (app.adapted && misfits(app.adapted.state)) return `Do our changes to ${t} still fit the new version?`;
     return `${t} is slow today`;
   });
