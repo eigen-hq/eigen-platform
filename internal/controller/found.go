@@ -240,6 +240,11 @@ func (f *BackupFinder) collect(ctx context.Context, cm *corev1.ConfigMap, found 
 
 // write saves what the cell found, beside the API's request.
 func (f *BackupFinder) write(ctx context.Context, cm *corev1.ConfigMap, found cell.FoundBackups) error {
+	from, _, err := accountsFrom(ctx, apiReader(f.Reader, f))
+	if err != nil {
+		return err
+	}
+	found.People = from != ""
 	raw, err := json.Marshal(found)
 	if err != nil {
 		return err

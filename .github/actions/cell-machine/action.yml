@@ -1,0 +1,55 @@
+# What a test of a whole cell needs (update-test, restore-test): the platform
+# image of this commit and a machine as bare as a rented one.
+name: cell-machine
+description: The platform image of this commit, and the runner as a bare machine
+inputs:
+  token:
+    description: The job's token, which may push the image of a branch
+    required: true
+outputs:
+  image:
+    description: The image, by digest
+    value: ${{ steps.image.outputs.ref }}
+runs:
+  using: composite
+  steps:
+    # platform-image builds main and tags; the branch of a pull request has
+    # its image only from here, for this machine's kind alone.
+    - name: The platform image of this commit
+      id: image
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        BUILD: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+      run: |
+        image=$(sed -n 's/^PLATFORM_IMAGE=//p' deploy/versions.env)
+        commit=$(git rev-parse HEAD)
+        digest() { docker buildx imagetools inspect "$1" 2>/dev/null | awk '/^Digest:/ {print $2}'; }
+        if [ "$BUILD" = true ] && [ -z "$(digest "$image:$commit")" ]; then
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -q --target operator -t "$image:try-$commit" .
+          # The registry at times loses a layer of a push ("unknown blob").
+          for try in 1 2 3; do
+            ! docker push -q "$image:try-$commit" || break
+            [ "$try" -lt 3 ] || exit 1
+            sleep 20
+          done
+          ref=$image:try-$commit
+        else
+          ref=$image:$commit
+          for _ in $(seq 60); do [ -z "$(digest "$ref")" ] || break; sleep 30; done
+        fi
+        [ -n "$(digest "$ref")" ] || { echo "no image $ref" >&2; exit 1; }
+        echo "ref=$ref@$(digest "$ref")" >>"$GITHUB_OUTPUT"
+    # A cell has its machine to itself: what the runner brings goes, for the
+    # disk and so that nothing else filters its network.
+    - name: Make it a bare machine
+      shell: bash
+      run: |
+        sudo systemctl disable --now docker docker.socket containerd 2>/dev/null || true
+        sudo ip link delete docker0 2>/dev/null || true
+        sudo iptables -P FORWARD ACCEPT
+        for t in filter nat mangle raw; do sudo iptables -t "$t" -F; sudo iptables -t "$t" -X; done
+        sudo rm -rf /var/lib/docker /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/boost
+        df -h / | tail -1
+        free -g | sed -n 2p

@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# The loss of a cell's only machine (E-871): this machine becomes a cell with
+# a backup target, a person with a password and a second factor works on it,
+# then the whole cell goes. A new one installed with the same target and
+# backup key must let the same person in, with the same password and second
+# factor, in the same role and under the same id, by which apps know them.
+# What someone set on the first cell must be set on the new one (E-872).
+#
+#   sudo test/restore.sh <image>    on a fresh Ubuntu machine it may keep
+#
+# <image> is the platform image of this commit, by digest. The target is an
+# S3 server on this machine beside the cell, which outlives it, as a bucket
+# at a provider does.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+image=${1:?usage: test/restore.sh <image>@sha256:<digest>}
+[[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
+source "$root/deploy/versions.env"
+domain=cell.test
+work=$(mktemp -d)
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+log() { printf '\n\033[1m==> %s (%s min)\033[0m\n' "$*" "$((SECONDS / 60))"; }
+kc() { kubectl --request-timeout=30s "$@"; }
+fail() {
+  echo "FAIL: $*" >&2
+  kc -n cell-system get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io,objectstores.barmancloud.cnpg.io >&2 || true
+  kc -n cell-system get clusters.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
+  kc get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
+  kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
+  kc -n cell-system logs deploy/keycloak -c database --tail=20 >&2 || true
+  kc -n cell-system logs deploy/keycloak --tail=40 >&2 || true
+  kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
+  exit 1
+}
+# within <minutes> <what is wrong> <command...> waits for the command.
+within() {
+  local end=$((SECONDS + $1 * 60)) what=$2
+  shift 2
+  until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
+}
+rand() { openssl rand -hex 16; }
+
+ip=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+echo "$ip auth.$domain api.$domain console.$domain" >>/etc/hosts
+
+log "a backup target beside the cell"
+curl -fsSL -o "$work/rclone.zip" "https://github.com/rclone/rclone/releases/download/v$RCLONE_VERSION/rclone-v$RCLONE_VERSION-linux-$(dpkg --print-architecture).zip"
+python3 -m zipfile -e "$work/rclone.zip" "$work/rclone"
+rclone=$(echo "$work"/rclone/*/rclone)
+chmod +x "$rclone"
+mkdir -p "$work/target/cell-backups"
+export CELL_BACKUP_S3_ENDPOINT=http://$ip:8098 CELL_BACKUP_S3_BUCKET=cell-backups CELL_BACKUP_S3_REGION=us-east-1 CELL_BACKUP_S3_PRIVATE_NETWORK=true
+CELL_BACKUP_S3_ACCESS_KEY=$(rand) CELL_BACKUP_S3_SECRET_KEY=$(rand) CELL_BACKUP_PASSWORD=$(rand)
+export CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY CELL_BACKUP_PASSWORD
+# The value is a list in CSV: quoted, the pair is one entry of it.
+RCLONE_AUTH_KEY="\"$CELL_BACKUP_S3_ACCESS_KEY,$CELL_BACKUP_S3_SECRET_KEY\"" "$rclone" serve s3 "$work/target" --addr ":8098" >"$work/s3.log" 2>&1 &
+s3=$!
+trap 'kill "$s3" 2>/dev/null || true' EXIT
+# Without its key it answers 403.
+answers() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$CELL_BACKUP_S3_ENDPOINT/")" = 403 ]; }
+for _ in {1..20}; do ! answers || break; sleep 1; done
+answers || { cat "$work/s3.log" >&2; fail "the backup target does not run"; }
+
+cell_install() {
+  CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
+  kc -n cert-manager get secret cell-ca -o jsonpath='{.data.ca\.crt}' | base64 -d >"$work/ca.crt"
+}
+person() { python3 "$root/test/person.py" "$domain" "$work/ca.crt" "$work/person.json" "$@"; }
+
+log "the first cell"
+cell_install
+
+log "someone works here, with a password and a second factor of their own"
+pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)
+CELL_PLATFORM_SECRET=$pt person make "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person could not be made"
+person sign-in || fail "the person cannot sign in on the first cell"
+
+log "someone sets the cell up: a model provider, the company's name, an agent that asks first"
+llm=sk-$(rand)
+kc -n cell-system create secret generic cell-agent-llm --from-literal=order=anthropic --from-literal=anthropic.provider=anthropic --from-literal=anthropic.apiKey="$llm" >/dev/null
+kc -n cell-system patch configmap cell-company --type merge -p '{"data":{"name":"Bakery Berg"}}' >/dev/null
+since=$(date -u +%FT%TZ)
+kc patch agents.cell.internal ops --type merge -p '{"spec":{"askFirst":["restart"]}}' >/dev/null
+settings() { kc -n cell-system get configmap cell-settings-backup -o jsonpath="{.data.$1}"; }
+copied() { [[ $(settings saved) > $since ]]; }
+within 8 "what was set does not reach the target" copied
+
+log "the database of the sign-in reaches the backup target"
+completed() { kc -n cell-system get backups.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.spec.cluster.name}={.status.phase}{"\n"}{end}' | grep -qx "$1=completed"; }
+within 10 "no base backup of the accounts" completed identity-db
+within 10 "no base backup of the platform's records" completed cell-db
+primary=$(kc -n cell-system get cluster identity-db -o jsonpath='{.status.currentPrimary}')
+sql() { kc -n cell-system exec "$primary" -c postgres -- psql -U postgres -Atc "$1"; }
+# What was written since goes with the next file of the log, at the latest
+# after 5 minutes; now, for the test.
+wal=$(sql "select pg_walfile_name(pg_switch_wal())")
+archived() { [ "$(sql "select last_archived_wal >= '$wal' from pg_stat_archiver")" = t ]; }
+within 5 "the last changes do not reach the target" archived
+[ -d "$work/target/cell-backups/$domain/apps/cell-identity/crypt" ] || fail "nothing at apps/cell-identity in the target"
+# Encrypted before it leaves the cell: neither the person nor a name of the
+# database's files is to be read there.
+! grep -rqa "$(person name)" "$work/target" || fail "the target holds the person's name in the clear"
+! grep -rqa "$llm" "$work/target" || fail "the target holds the provider's key in the clear"
+[ -z "$(find "$work/target/cell-backups/$domain/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
+
+log "the machine is lost"
+cell-remove --yes || fail "the cell did not go"
+[ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the first cell is still here"
+
+log "a new cell with the same target and backup key"
+cell_install
+from=$(kc -n cell-system get cluster identity-db -o jsonpath='{.metadata.annotations.cell\.internal/restored-from}')
+[ -n "$from" ] || fail "the new cell began without the accounts of the lost one"
+[ "$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)" != "$pt" ] || fail "the new cell has the lost one's secret: this proves nothing"
+person sign-in || fail "the person cannot sign in on the new cell"
+[ -z "$(kc -n cell-system get secret cell-first-link --ignore-not-found -o name)" ] || fail "the link for a first admin is still open"
+[[ $(settings from) == 2* && -z $(settings missing) ]] || fail "the settings did not come back whole: $(kc -n cell-system get configmap cell-settings-backup -o jsonpath='{.data}')"
+[ "$(kc -n cell-system get secret cell-agent-llm -o jsonpath='{.data.anthropic\.apiKey}' | base64 -d)" = "$llm" ] || fail "the provider's key did not come back"
+[ "$(kc -n cell-system get configmap cell-company -o jsonpath='{.data.name}')" = "Bakery Berg" ] || fail "the company's name did not come back"
+[ "$(kc get agents.cell.internal ops -o jsonpath='{.spec.askFirst}')" = '["restart"]' ] || fail "the agent does not ask first any more"
+within 10 "no base backup of the accounts from the new cell" completed identity-db
+healthy() { ! kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'identity-db-backup'; }
+within 5 "the new cell warns about the backup of the accounts" healthy
+
+log "passed: the accounts came back from $from, what was set from $(settings from)"

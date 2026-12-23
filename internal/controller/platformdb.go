@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -26,40 +27,68 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
-// The platform database (E-98, E-537): the operator makes cell-db and keeps
-// it. A cell with a backup target archives it like an app's database
-// (E-23, E-25), to apps/cell-db at the gateway (no app takes a cell-
-// name, and the finder of a lost cell's apps skips them), with a base
-// backup at once and then daily. A cell made where a lost cell's archive
-// lies starts its platform database from the newest one, to the end of its
-// WAL. A cell of two or more machines runs a standby on another machine,
-// which CloudNativePG promotes when the primary or its machine goes.
+// The databases the platform itself lives on: cell-db, its records (E-98,
+// E-537), and identity-db, the accounts with their passwords and second
+// factors (E-871). The operator makes and keeps both. A cell with a backup
+// target archives them like an app's database (E-23, E-25), encrypted by
+// the gateway, with a base backup at once and then daily. A cell made where
+// a lost cell's archive lies starts each from the newest one, to the end of
+// its WAL. A cell of two or more machines runs a standby of cell-db on
+// another machine, which CloudNativePG promotes when the primary or its
+// machine goes; identity-db stays beside Keycloak, which runs on the first
+// machine alone.
+
+// platformDatabase is one of them.
+type platformDatabase struct {
+	// name is its Cluster. name-backup is its ObjectStore and the Secret
+	// with its keys, name-daily its ScheduledBackup.
+	name string
+	// folder is where its archive lies at the gateway: apps/<folder>. No app
+	// takes a cell- name, and the finder of a lost cell's apps skips them.
+	folder string
+	// daily is when its base backup starts, in cron's six fields (UTC).
+	daily string
+	// holds is the database in it and who owns it, as CloudNativePG takes
+	// them for an empty one and for one from an archive alike.
+	holds map[string]any
+	// spec is the rest of the Cluster on a cell of so many machines.
+	spec func(machines int) map[string]any
+}
+
+var (
+	platformDB = platformDatabase{name: "cell-db", folder: "cell-db", daily: "0 0 3 * * *",
+		holds: map[string]any{"database": "cell", "owner": "cell"}, spec: platformSpec}
+	// Its owner's password is the cell's own, also on a database from an
+	// archive: CloudNativePG sets the one in the Secret.
+	identityDB = platformDatabase{name: "identity-db", folder: "cell-identity", daily: "0 20 3 * * *",
+		holds: map[string]any{"database": "keycloak", "owner": "keycloak", "secret": map[string]any{"name": "identity-db-credentials"}}, spec: identitySpec}
+	platformDatabases = []platformDatabase{platformDB, identityDB}
+)
 
 const (
-	platformDB = "cell-db"
-	// platformDBStore is its ObjectStore and the Secret with its keys.
-	platformDBStore = "cell-db-backup"
-	// platformDBDaily is its ScheduledBackup.
-	platformDBDaily = "cell-db-daily"
-	// platformDBRestored names the archive the database started from.
+	// platformDBRestored names the archive a database started from.
 	platformDBRestored = "cell.internal/restored-from"
 	platformDBTick     = 30 * time.Second
 )
 
-// platformDBKey is the database's key at the gateway: its archive is the
-// crypt remote of "app" cell-db; ".read" only reads it.
-var platformDBKey = platformDB + ".db"
+func (d platformDatabase) store() string { return d.name + "-backup" }
+
+func (d platformDatabase) schedule() string { return d.name + "-daily" }
+
+// key is the database's key at the gateway: its archive is the crypt
+// remote of "app" folder; ".read" only reads it.
+func (d platformDatabase) key() string { return d.folder + ".db" }
 
 var gvkScheduledBackup = schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "ScheduledBackup"}
 
-// PlatformDB makes and keeps the platform database.
+// PlatformDB makes and keeps the platform's databases.
 type PlatformDB struct {
 	client.Client
 	Reader client.Reader
 	Now    func() time.Time
-	// Archives lists the archives of the target; nil reads them through
-	// the gateway. Tests set it.
-	Archives func(ctx context.Context, t *backupTarget) ([]string, error)
+	// Archives lists a database's archives in the target; nil reads them
+	// through the gateway. Tests set it.
+	Archives func(ctx context.Context, t *backupTarget, db platformDatabase) ([]string, error)
 }
 
 func (p *PlatformDB) now() time.Time {
@@ -69,11 +98,11 @@ func (p *PlatformDB) now() time.Time {
 	return time.Now()
 }
 
-// Start keeps the database every platformDBTick.
+// Start keeps the databases every platformDBTick.
 func (p *PlatformDB) Start(ctx context.Context) error {
 	for {
 		if err := p.step(ctx); err != nil {
-			ctrl.Log.Error(err, "keeping the platform database")
+			ctrl.Log.Error(err, "keeping the platform's databases")
 		}
 		select {
 		case <-ctx.Done():
@@ -83,7 +112,7 @@ func (p *PlatformDB) Start(ctx context.Context) error {
 	}
 }
 
-// NeedLeaderElection: one operator keeps it.
+// NeedLeaderElection: one operator keeps them.
 func (p *PlatformDB) NeedLeaderElection() bool { return true }
 
 func (p *PlatformDB) step(ctx context.Context) error {
@@ -99,42 +128,52 @@ func (p *PlatformDB) step(ctx context.Context) error {
 	if err := keepAPI(ctx, p, machines); err != nil {
 		ctrl.Log.Error(err, "keeping the API's pods")
 	}
+	var errs []error
+	for _, db := range platformDatabases {
+		if err := p.stepOf(ctx, rd, db, t, machines); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", db.name, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (p *PlatformDB) stepOf(ctx context.Context, rd client.Reader, db platformDatabase, t *backupTarget, machines int) error {
 	if t != nil {
-		if err := p.ensureStore(ctx, t); err != nil {
+		if err := p.ensureStore(ctx, db, t); err != nil {
 			return err
 		}
 	}
 	cluster := &unstructured.Unstructured{}
 	cluster.SetGroupVersionKind(gvkCluster)
-	err = rd.Get(ctx, system(platformDB), cluster)
+	err := rd.Get(ctx, system(db.name), cluster)
 	if apierrors.IsNotFound(err) {
-		return p.create(ctx, t, machines)
+		return p.create(ctx, db, t, machines)
 	}
 	if err != nil {
 		return err
 	}
-	if err := p.keep(ctx, cluster, t, machines); err != nil {
+	if err := p.keep(ctx, db, cluster, t, machines); err != nil {
 		return err
 	}
 	if t == nil {
 		return nil
 	}
-	return p.ensureDaily(ctx, rd, cluster)
+	return p.ensureDaily(ctx, rd, db, cluster)
 }
 
-// create makes the database: from the newest archive in the backup target
+// create makes a database: from the newest archive in the backup target
 // that holds a base backup, else empty. A target that cannot be read holds
 // it off: an empty database made then would hide a lost cell's data.
-func (p *PlatformDB) create(ctx context.Context, t *backupTarget, machines int) error {
+func (p *PlatformDB) create(ctx context.Context, db platformDatabase, t *backupTarget, machines int) error {
 	from, archive := "", ""
 	if t != nil {
 		list := p.Archives
 		if list == nil {
 			list = gatewayArchives
 		}
-		names, err := list(ctx, t)
+		names, err := list(ctx, t, db)
 		if err != nil {
-			return fmt.Errorf("the platform database waits for the backup target, which could not be read: %w", err)
+			return fmt.Errorf("the database waits for the backup target, which could not be read: %w", err)
 		}
 		if len(names) > 0 {
 			from = names[0]
@@ -142,23 +181,32 @@ func (p *PlatformDB) create(ctx context.Context, t *backupTarget, machines int) 
 		archive = newServerName(p.now())
 	}
 	if from != "" {
-		ctrl.Log.Info("starting the platform database from a backup", "archive", from)
+		ctrl.Log.Info("starting a database of the platform from a backup", "database", db.name, "archive", from)
 	}
-	err := p.Create(ctx, platformCluster(machines, archive, from))
+	err := p.Create(ctx, platformCluster(db, machines, archive, from))
 	if apierrors.IsAlreadyExists(err) {
 		return nil
 	}
 	return err
 }
 
+// accountsFrom is the archive of a lost cell the accounts came from, empty
+// for a cell that began without; there is false until they are here.
+func accountsFrom(ctx context.Context, rd client.Reader) (from string, there bool, err error) {
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(gvkCluster)
+	err = rd.Get(ctx, system(identityDB.name), u)
+	return u.GetAnnotations()[platformDBRestored], err == nil, client.IgnoreNotFound(err)
+}
+
 // keep patches in what the cluster lacks: archiving once the cell has a
 // target, the instances its machines allow, placement, memory and image.
 // The rest stays as created.
-func (p *PlatformDB) keep(ctx context.Context, cluster *unstructured.Unstructured, t *backupTarget, machines int) error {
-	want := platformCluster(machines, "", "").Object["spec"].(map[string]any)
+func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *unstructured.Unstructured, t *backupTarget, machines int) error {
+	want := db.spec(machines)
 	spec := map[string]any{}
 	if t != nil && serverName(cluster) == "" {
-		spec["plugins"] = []any{storePlugin(platformDBStore, newServerName(p.now()))}
+		spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
 	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName"} {
@@ -166,21 +214,24 @@ func (p *PlatformDB) keep(ctx context.Context, cluster *unstructured.Unstructure
 			spec[k] = want[k]
 		}
 	}
-	// Placement as a whole: the node selector of before goes.
-	if aff, _ := cur["affinity"].(map[string]any); !hasAll(aff, want["affinity"]) || aff["nodeSelector"] != nil {
-		a := want["affinity"].(map[string]any)
-		a["nodeSelector"] = nil
+	// Placement as a whole: a node selector of before goes.
+	a := want["affinity"].(map[string]any)
+	if aff, _ := cur["affinity"].(map[string]any); !hasAll(aff, a) || aff["nodeSelector"] != nil && a["nodeSelector"] == nil {
+		if _, pinned := a["nodeSelector"]; !pinned {
+			a["nodeSelector"] = nil // a merge patch removes it so
+		}
 		spec["affinity"] = a
 	}
-	pg, _ := cur["postgresql"].(map[string]any)
-	wantPG := want["postgresql"].(map[string]any)
-	syncOK := pg["synchronous"] == nil
-	if wantPG["synchronous"] != nil {
-		syncOK = hasAll(pg["synchronous"], wantPG["synchronous"])
-	}
-	if !hasAll(pg["parameters"], wantPG["parameters"]) || !syncOK {
-		// nil drops synchronous replication with the standby.
-		spec["postgresql"] = map[string]any{"parameters": wantPG["parameters"], "synchronous": wantPG["synchronous"]}
+	if wantPG, ok := want["postgresql"].(map[string]any); ok {
+		pg, _ := cur["postgresql"].(map[string]any)
+		syncOK := pg["synchronous"] == nil
+		if wantPG["synchronous"] != nil {
+			syncOK = hasAll(pg["synchronous"], wantPG["synchronous"])
+		}
+		if !hasAll(pg["parameters"], wantPG["parameters"]) || !syncOK {
+			// nil drops synchronous replication with the standby.
+			spec["postgresql"] = map[string]any{"parameters": wantPG["parameters"], "synchronous": wantPG["synchronous"]}
+		}
 	}
 	if len(spec) == 0 {
 		return nil
@@ -226,16 +277,16 @@ func archiving(cluster *unstructured.Unstructured) bool {
 	return false
 }
 
-// ensureStore keeps the database's keys and object store, with the cell's
+// ensureStore keeps a database's keys and object store, with the cell's
 // retention.
-func (p *PlatformDB) ensureStore(ctx context.Context, t *backupTarget) error {
-	if err := ensureSystemSecret(ctx, p, platformDBStore, map[string][]byte{
-		"REGION": []byte(gatewayRegion), "CRYPT_ACCESS_KEY_ID": []byte(platformDBKey),
-		"CRYPT_ACCESS_SECRET_KEY": []byte(t.appSecret(platformDBKey)),
+func (p *PlatformDB) ensureStore(ctx context.Context, db platformDatabase, t *backupTarget) error {
+	if err := ensureSystemSecret(ctx, p, db.store(), map[string][]byte{
+		"REGION": []byte(gatewayRegion), "CRYPT_ACCESS_KEY_ID": []byte(db.key()),
+		"CRYPT_ACCESS_SECRET_KEY": []byte(t.appSecret(db.key())),
 	}); err != nil {
 		return err
 	}
-	_, err := serverApply(ctx, p, objectStore(platformDBStore, cell.SystemNamespace, platformDBStore, t.KeepDays, nil))
+	_, err := serverApply(ctx, p, objectStore(db.store(), cell.SystemNamespace, db.store(), t.KeepDays, nil))
 	return err
 }
 
@@ -243,7 +294,7 @@ func (p *PlatformDB) ensureStore(ctx context.Context, t *backupTarget) error {
 // then daily: WAL without one restores nothing. A new archive gets a new
 // schedule, and with it a base backup at once. Backup records older than
 // the retention go.
-func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, cluster *unstructured.Unstructured) error {
+func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, db platformDatabase, cluster *unstructured.Unstructured) error {
 	sn := serverName(cluster)
 	if sn == "" {
 		return nil
@@ -256,7 +307,7 @@ func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, cluster 
 	}
 	sb := &unstructured.Unstructured{}
 	sb.SetGroupVersionKind(gvkScheduledBackup)
-	err := rd.Get(ctx, system(platformDBDaily), sb)
+	err := rd.Get(ctx, system(db.schedule()), sb)
 	switch {
 	case err == nil && sb.GetAnnotations()[annotationServer] == sn:
 	case err == nil:
@@ -266,10 +317,10 @@ func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, cluster 
 	case apierrors.IsNotFound(err):
 		if err := p.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
 			"apiVersion": "postgresql.cnpg.io/v1", "kind": "ScheduledBackup",
-			"metadata": map[string]any{"name": platformDBDaily, "namespace": cell.SystemNamespace,
+			"metadata": map[string]any{"name": db.schedule(), "namespace": cell.SystemNamespace,
 				"annotations": map[string]any{annotationServer: sn}},
 			"spec": map[string]any{
-				"cluster": map[string]any{"name": platformDB}, "schedule": "0 0 3 * * *", "immediate": true,
+				"cluster": map[string]any{"name": db.name}, "schedule": db.daily, "immediate": true,
 				"backupOwnerReference": "self", "method": "plugin",
 				"pluginConfiguration": map[string]any{"name": barmanPlugin},
 			},
@@ -279,12 +330,12 @@ func (p *PlatformDB) ensureDaily(ctx context.Context, rd client.Reader, cluster 
 	default:
 		return err
 	}
-	return p.pruneRecords(ctx, rd)
+	return p.pruneRecords(ctx, rd, db)
 }
 
-// pruneRecords deletes the database's Backup records older than the
+// pruneRecords deletes a database's Backup records older than the
 // retention; barman keeps the archive itself.
-func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader) error {
+func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader, db platformDatabase) error {
 	days, err := cell.RetentionDays(ctx, rd)
 	if err != nil {
 		return err
@@ -296,7 +347,7 @@ func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader) error {
 	}
 	for i := range list.Items {
 		b := &list.Items[i]
-		if c, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name"); c != platformDB ||
+		if c, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name"); c != db.name ||
 			p.now().Sub(b.GetCreationTimestamp().Time) < time.Duration(days+1)*24*time.Hour {
 			continue
 		}
@@ -307,9 +358,35 @@ func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader) error {
 	return nil
 }
 
-// platformCluster is the database as created: from archive from when it
+// platformCluster is a database as created: from archive from when it
 // names one, archiving to archive when the cell has a target.
-func platformCluster(machines int, archive, from string) *unstructured.Unstructured {
+func platformCluster(db platformDatabase, machines int, archive, from string) *unstructured.Unstructured {
+	spec := db.spec(machines)
+	spec["bootstrap"] = map[string]any{"initdb": maps.Clone(db.holds)}
+	if archive != "" {
+		spec["plugins"] = []any{storePlugin(db.store(), archive)}
+	}
+	meta := map[string]any{"name": db.name, "namespace": cell.SystemNamespace}
+	if from != "" {
+		// To the end of the archive: no target, so every WAL it holds.
+		recovery := maps.Clone(db.holds)
+		recovery["source"] = "origin"
+		spec["bootstrap"] = map[string]any{"recovery": recovery}
+		spec["externalClusters"] = []any{map[string]any{
+			"name": "origin",
+			"plugin": map[string]any{"name": barmanPlugin, "parameters": map[string]any{
+				"barmanObjectName": db.store(), "serverName": from,
+			}},
+		}}
+		meta["annotations"] = map[string]any{platformDBRestored: from}
+	}
+	return &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": meta, "spec": spec,
+	}}
+}
+
+// platformSpec is cell-db.
+func platformSpec(machines int) map[string]any {
 	instances := int64(1)
 	var sync any
 	if machines >= 2 {
@@ -317,7 +394,7 @@ func platformCluster(machines int, archive, from string) *unstructured.Unstructu
 		// loses no audit row; without it the primary goes on alone.
 		instances, sync = 2, map[string]any{"method": "any", "number": int64(1), "dataDurability": "preferred"}
 	}
-	spec := map[string]any{
+	return map[string]any{
 		"instances": instances,
 		"imageName": PostgresImage,
 		"storage":   map[string]any{"size": "2Gi"},
@@ -344,26 +421,24 @@ func platformCluster(machines int, archive, from string) *unstructured.Unstructu
 			"parameters":  map[string]any{"shared_buffers": "64MB"},
 			"synchronous": sync,
 		},
-		"bootstrap": map[string]any{"initdb": map[string]any{"database": "cell", "owner": "cell"}},
 	}
-	if archive != "" {
-		spec["plugins"] = []any{storePlugin(platformDBStore, archive)}
+}
+
+// identitySpec is identity-db: one instance on the first machine, where
+// Keycloak runs (E-233, E-240).
+func identitySpec(int) map[string]any {
+	return map[string]any{
+		"instances": int64(1),
+		"imageName": PostgresImage,
+		"storage":   map[string]any{"size": "2Gi"},
+		// Keycloak's pooled connections never end by themselves either.
+		"smartShutdownTimeout": int64(0),
+		"affinity":             map[string]any{"nodeSelector": map[string]any{"node-role.kubernetes.io/control-plane": "true"}},
+		// It asks for what it uses (about 200 MiB, E-601), and the login
+		// lives on it: the kubelet never stops it for room.
+		"resources":         map[string]any{"requests": map[string]any{"memory": "256Mi"}, "limits": map[string]any{"memory": "1Gi"}},
+		"priorityClassName": "system-cluster-critical",
 	}
-	meta := map[string]any{"name": platformDB, "namespace": cell.SystemNamespace}
-	if from != "" {
-		// To the end of the archive: no target, so every WAL it holds.
-		spec["bootstrap"] = map[string]any{"recovery": map[string]any{"source": "origin", "database": "cell", "owner": "cell"}}
-		spec["externalClusters"] = []any{map[string]any{
-			"name": "origin",
-			"plugin": map[string]any{"name": barmanPlugin, "parameters": map[string]any{
-				"barmanObjectName": platformDBStore, "serverName": from,
-			}},
-		}}
-		meta["annotations"] = map[string]any{platformDBRestored: from}
-	}
-	return &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": meta, "spec": spec,
-	}}
 }
 
 // platformAPI is the platform API's Deployment.
@@ -419,11 +494,11 @@ func cellMachines(ctx context.Context, rd client.Reader) (int, error) {
 // baseBackupInfo is where barman keeps a base backup's description.
 var baseBackupInfo = regexp.MustCompile(`^(` + cryptArchive + `[0-9]{8}t[0-9]{6})/base/[^/]+/backup\.info$`)
 
-// gatewayArchives lists the platform database's archives in the target
+// gatewayArchives lists a platform database's archives in the target
 // that hold a finished base backup, newest first, with the gateway's key
 // that only reads them.
-func gatewayArchives(ctx context.Context, t *backupTarget) ([]string, error) {
-	key := platformDBKey + ".read"
+func gatewayArchives(ctx context.Context, t *backupTarget, db platformDatabase) ([]string, error) {
+	key := db.key() + ".read"
 	st := &s3.Client{URL: gatewayURL, Region: gatewayRegion, KeyID: key, Secret: t.appSecret(key), HTTP: &http.Client{Timeout: 5 * time.Minute}}
 	objs, err := st.List(ctx, "postgres", "")
 	if err != nil {

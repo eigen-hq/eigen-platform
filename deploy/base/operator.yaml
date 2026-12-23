@@ -50,14 +50,19 @@ rules:
   # The cell's agents (E-97): their Secrets and Deployments belong to them.
   - apiGroups: [cell.internal]
     resources: [agents]
-    verbs: [get, list, watch, patch]
+    verbs: [get, list, watch, create, patch]
   - apiGroups: [cell.internal]
     resources: [agents/finalizers]
     verbs: [update]
   # The cell's models (E-230): their copies belong to them.
   - apiGroups: [cell.internal]
     resources: [models]
-    verbs: [get, list, watch]
+    verbs: [get, list, watch, create]
+  # A copy of what people set goes into the backup target, and a new cell
+  # takes a lost one's back (E-872): the agents and models above, and these.
+  - apiGroups: [cell.internal]
+    resources: [mcpservers, remoteagents]
+    verbs: [list, create]
   - apiGroups: [cell.internal]
     resources: [models/status]
     verbs: [patch]
@@ -243,9 +248,9 @@ rules:
     verbs: [get, list, watch, create]
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-models, backup-target, backup-target-request, backup-places, mail-backup, names-backup, cell-found-backups, cell-db-backup, cell-exports-key]
+    resourceNames: [cell-models, backup-target, backup-target-request, backup-places, mail-backup, names-backup, cell-found-backups, cell-db-backup, identity-db-backup, cell-exports-key]
     verbs: [update, delete]
-  # The platform database, its archive and its base backups (E-537).
+  # The platform's databases, their archives and base backups (E-537, E-871).
   - apiGroups: [postgresql.cnpg.io]
     resources: [clusters]
     verbs: [create, patch]
@@ -277,6 +282,12 @@ rules:
   - apiGroups: [""]
     resources: [secrets]
     resourceNames: [cell-mail-revoke]
+    verbs: [patch]
+  # What people set and a new cell takes back from a lost one's copy
+  # (E-872): the ones that are there and empty.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-dns-zones, cell-reputation, cell-devices]
     verbs: [patch]
   # delete: the platform's pods leave a machine an admin removes (E-352).
   - apiGroups: [""]

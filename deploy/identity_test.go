@@ -79,7 +79,9 @@ func TestPlatformClientSecret(t *testing.T) {
 	}
 }
 
-// Keycloak starts only once the database it signs in to answers (E-622).
+// Keycloak starts only once the database it signs in to answers (E-622), and
+// one from a lost cell's archive has this cell's secret of the platform's own
+// client by then (E-871).
 func TestKeycloakWaitsForItsDatabase(t *testing.T) {
 	for _, d := range deployments(t, "identity.yaml") {
 		spec := d.Spec.Template.Spec
@@ -91,9 +93,21 @@ func TestKeycloakWaitsForItsDatabase(t *testing.T) {
 				continue
 			}
 			host, _, _ := strings.Cut(strings.TrimPrefix(e.Value, "jdbc:postgresql://"), "/")
-			if cmd := strings.Join(spec.InitContainers[0].Command, " "); !strings.Contains(cmd, "/dev/tcp/"+strings.Replace(host, ":", "/", 1)) {
-				t.Errorf("Keycloak uses %s, its init container waits with %q", host, cmd)
+			first := spec.InitContainers[0]
+			waits := ""
+			for _, e := range first.Env {
+				if e.Name == "PGHOST" {
+					waits = e.Value + ":5432"
+				}
 			}
+			cmd := strings.Join(first.Command, " ")
+			if waits != host || !strings.Contains(cmd, "until psql") {
+				t.Errorf("Keycloak uses %s, its init container waits for %s with %q", host, waits, cmd)
+			}
+			if !strings.Contains(cmd, "update client set secret = :'token' where client_id = 'cell-platform'") {
+				t.Errorf("a restored database keeps the lost cell's secret: %q", cmd)
+			}
+			platformToken(t, "Keycloak's start", first.Env, "cell_platform_token")
 			return
 		}
 	}

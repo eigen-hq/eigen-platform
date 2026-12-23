@@ -221,6 +221,10 @@ func run() error {
 	if err := mgr.Add(&controller.PlatformDB{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
 		return err
 	}
+	// What people set in the cell, and a lost cell's back (E-872).
+	if err := mgr.Add(&controller.SettingsBackup{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
+		return err
+	}
 	// A lost cell's backups (E-522).
 	if err := mgr.Add(&controller.BackupFinder{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: restic, Logs: r.Logs}); err != nil {
 		return err

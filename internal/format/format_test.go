@@ -141,3 +141,27 @@ func TestAppsOfFormat2(t *testing.T) {
 		}
 	}
 }
+
+// A setting or resource of a lost cell comes in today's form, also one an
+// older release wrote.
+func TestStored(t *testing.T) {
+	steps := [][]Change{{Rename("ConfigMap/cell-places/places.json", "addr", "address"), Rename("Agent", "spec.halted", "spec.paused")}}
+	for raw, want := range map[string]string{
+		`{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"cell-places"},"data":{"places.json":"{\"addr\":\"1.2.3.4\"}"}}`: `{"apiVersion":"v1","data":{"places.json":"{\"address\":\"1.2.3.4\"}"},"kind":"ConfigMap","metadata":{"name":"cell-places"}}`,
+		`{"apiVersion":"cell.internal/v1alpha1","kind":"Agent","metadata":{"name":"ops"},"spec":{"halted":true,"maxTasks":3}}`:     `{"apiVersion":"cell.internal/v1alpha1","kind":"Agent","metadata":{"name":"ops"},"spec":{"maxTasks":3,"paused":true}}`,
+	} {
+		o, err := storedIn(steps, []byte(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		js, err := o.MarshalJSON()
+		if err != nil || strings.TrimSpace(string(js)) != want {
+			t.Errorf("%s\nwant %s\nerr %v", js, want, err)
+		}
+	}
+	for _, raw := range []string{`"text"`, `null`, `[]`, `{"spec":{}}`, `{`} {
+		if o, err := storedIn(steps, []byte(raw)); err == nil {
+			t.Errorf("%s is no object: %v", raw, o)
+		}
+	}
+}

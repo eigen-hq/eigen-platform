@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -378,6 +379,35 @@ func appJSON(steps [][]Change, raw []byte) ([]byte, error) {
 // JSON is the document raw of kind, a file of an export say, in today's
 // form. A list of objects takes the steps item by item.
 func JSON(kind string, raw []byte) ([]byte, error) { return convertJSON(steps, kind, raw) }
+
+// Stored is one object as a cell stored it (JSON), in today's form: of the
+// cell's API, or a ConfigMap or Secret with settings. The backup of the
+// settings holds them (E-872).
+func Stored(raw []byte) (*unstructured.Unstructured, error) { return storedIn(steps, raw) }
+
+func storedIn(steps [][]Change, raw []byte) (*unstructured.Unstructured, error) {
+	v, err := object(raw)
+	if err != nil {
+		return nil, err
+	}
+	d := doc{Object: v}
+	d.Kind, _ = v["kind"].(string)
+	if d.Kind != "ConfigMap" && d.Kind != "Secret" {
+		d.Resource = d.Kind
+	}
+	if err := d.convert(steps); err != nil {
+		return nil, err
+	}
+	js, err := json.Marshal(d.Object)
+	if err != nil {
+		return nil, err
+	}
+	o := &unstructured.Unstructured{}
+	if err := o.UnmarshalJSON(js); err != nil {
+		return nil, err
+	}
+	return o, nil
+}
 
 func convertJSON(steps [][]Change, kind string, raw []byte) ([]byte, error) {
 	if len(steps) == 0 || len(bytes.TrimSpace(raw)) == 0 {

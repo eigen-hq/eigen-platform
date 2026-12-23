@@ -39,7 +39,7 @@ func platformCell(t *testing.T, c client.Client) *unstructured.Unstructured {
 	t.Helper()
 	u := &unstructured.Unstructured{}
 	u.SetGroupVersionKind(gvkCluster)
-	if err := c.Get(context.Background(), system(platformDB), u); err != nil {
+	if err := c.Get(context.Background(), system(platformDB.name), u); err != nil {
 		t.Fatal(err)
 	}
 	return u
@@ -49,7 +49,7 @@ func platformCell(t *testing.T, c client.Client) *unstructured.Unstructured {
 // instance on one machine (E-537).
 func TestPlatformDBEmpty(t *testing.T) {
 	c := platformDBFixture(t, []string{"server"}, nil, false)
-	p := &PlatformDB{Client: c, Archives: func(context.Context, *backupTarget) ([]string, error) {
+	p := &PlatformDB{Client: c, Archives: func(context.Context, *backupTarget, platformDatabase) ([]string, error) {
 		t.Fatal("no target: nothing to look up")
 		return nil, nil
 	}}
@@ -77,7 +77,7 @@ func TestPlatformDBEmpty(t *testing.T) {
 func TestPlatformDBRestore(t *testing.T) {
 	ctx := context.Background()
 	c := platformDBFixture(t, []string{"server", "second", "dead"}, []string{"dead"}, true)
-	broken := &PlatformDB{Client: c, Archives: func(context.Context, *backupTarget) ([]string, error) {
+	broken := &PlatformDB{Client: c, Archives: func(context.Context, *backupTarget, platformDatabase) ([]string, error) {
 		return nil, errors.New("403 Forbidden")
 	}}
 	if err := broken.step(ctx); err == nil {
@@ -85,13 +85,16 @@ func TestPlatformDBRestore(t *testing.T) {
 	}
 	u := &unstructured.Unstructured{}
 	u.SetGroupVersionKind(gvkCluster)
-	if err := c.Get(ctx, system(platformDB), u); err == nil {
+	if err := c.Get(ctx, system(platformDB.name), u); err == nil {
 		t.Fatal("an unreadable target made an empty database")
 	}
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(_ context.Context, tg *backupTarget) ([]string, error) {
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(_ context.Context, tg *backupTarget, db platformDatabase) ([]string, error) {
 		if tg.GatewayKey != "gk" {
 			t.Errorf("target %+v", tg)
+		}
+		if db.name != platformDB.name {
+			return nil, nil
 		}
 		return []string{"crypt-20261212t080000", "crypt-20261101t000000"}, nil
 	}}
@@ -126,11 +129,11 @@ func TestPlatformDBRestore(t *testing.T) {
 	}
 	var store unstructured.Unstructured
 	store.SetGroupVersionKind(gvkObjectStore)
-	if err := c.Get(ctx, system(platformDBStore), &store); err != nil {
+	if err := c.Get(ctx, system(platformDB.store()), &store); err != nil {
 		t.Fatalf("object store: %v", err)
 	}
 	var keys corev1.Secret
-	if err := c.Get(ctx, system(platformDBStore), &keys); err != nil || string(keys.Data["CRYPT_ACCESS_KEY_ID"]) != "cell-db.db" {
+	if err := c.Get(ctx, system(platformDB.store()), &keys); err != nil || string(keys.Data["CRYPT_ACCESS_KEY_ID"]) != "cell-db.db" {
 		t.Errorf("keys %v %v", keys.Data, err)
 	}
 }
@@ -143,7 +146,7 @@ func TestPlatformDBKeep(t *testing.T) {
 	ctx := context.Background()
 	old := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster",
-		"metadata": map[string]any{"name": platformDB, "namespace": cell.SystemNamespace},
+		"metadata": map[string]any{"name": platformDB.name, "namespace": cell.SystemNamespace},
 		"spec": map[string]any{
 			"instances": int64(1), "imageName": "registry.example/pg:18@sha256:abc", "storage": map[string]any{"size": "2Gi"},
 			"affinity":  map[string]any{"nodeSelector": map[string]any{"node-role.kubernetes.io/control-plane": "true"}},
@@ -153,7 +156,8 @@ func TestPlatformDBKeep(t *testing.T) {
 	}}
 	c := platformDBFixture(t, []string{"server", "second"}, nil, true, old)
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	p := &PlatformDB{Client: c, Now: func() time.Time { return now }}
+	// The sign-in's database is not there yet, and the target holds none.
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(context.Context, *backupTarget, platformDatabase) ([]string, error) { return nil, nil }}
 	for range 2 {
 		if err := p.step(ctx); err != nil {
 			t.Fatal(err)
@@ -180,7 +184,7 @@ func TestPlatformDBKeep(t *testing.T) {
 	// would fail at once.
 	sb := &unstructured.Unstructured{}
 	sb.SetGroupVersionKind(gvkScheduledBackup)
-	if err := c.Get(ctx, system(platformDBDaily), sb); !apierrors.IsNotFound(err) {
+	if err := c.Get(ctx, system(platformDB.schedule()), sb); !apierrors.IsNotFound(err) {
 		t.Fatalf("a base backup before archiving works: %v", err)
 	}
 	if err := unstructured.SetNestedSlice(u.Object, []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}, "status", "conditions"); err != nil {
@@ -192,7 +196,7 @@ func TestPlatformDBKeep(t *testing.T) {
 	if err := p.step(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Get(ctx, system(platformDBDaily), sb); err != nil {
+	if err := c.Get(ctx, system(platformDB.schedule()), sb); err != nil {
 		t.Fatalf("daily base backup: %v", err)
 	}
 	if imm, _, _ := unstructured.NestedBool(sb.Object, "spec", "immediate"); !imm || sb.GetAnnotations()[annotationServer] != sn {
@@ -211,6 +215,107 @@ func TestPlatformDBKeep(t *testing.T) {
 	}
 	if s, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "postgresql", "synchronous"); s != nil {
 		t.Errorf("synchronous without a standby: %v", s)
+	}
+}
+
+// The accounts (E-871): a new cell without a lost cell's archive makes the
+// database of the sign-in empty, one with it starts from the newest, with
+// this cell's own password for Keycloak; it stays one instance beside
+// Keycloak on the first machine, also on a cell of two. Its keys open its
+// own archive alone.
+func TestIdentityDBRestore(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	for _, from := range []string{"", "crypt-20261212t080000"} {
+		c := platformDBFixture(t, []string{"server", "second"}, nil, true)
+		p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(_ context.Context, _ *backupTarget, db platformDatabase) ([]string, error) {
+			if db.name != identityDB.name || from == "" {
+				return nil, nil
+			}
+			return []string{from, "crypt-20261101t000000"}, nil
+		}}
+		if err := p.step(ctx); err != nil {
+			t.Fatal(err)
+		}
+		u := &unstructured.Unstructured{}
+		u.SetGroupVersionKind(gvkCluster)
+		if err := c.Get(ctx, system("identity-db"), u); err != nil {
+			t.Fatal(err)
+		}
+		how := "initdb"
+		if from != "" {
+			how = "recovery"
+			ext, _, _ := unstructured.NestedSlice(u.Object, "spec", "externalClusters")
+			if len(ext) != 1 {
+				t.Fatalf("external clusters %v", ext)
+			}
+			params, _, _ := unstructured.NestedStringMap(ext[0].(map[string]any), "plugin", "parameters")
+			if params["serverName"] != from || params["barmanObjectName"] != "identity-db-backup" {
+				t.Errorf("reads %v", params)
+			}
+		}
+		boot, _, _ := unstructured.NestedMap(u.Object, "spec", "bootstrap", how)
+		if boot["database"] != "keycloak" || boot["owner"] != "keycloak" || boot["secret"].(map[string]any)["name"] != "identity-db-credentials" {
+			t.Errorf("from %q: %s %v", from, how, u.Object["spec"].(map[string]any)["bootstrap"])
+		}
+		if back, there, err := accountsFrom(ctx, c); err != nil || !there || back != from {
+			t.Errorf("from %q: the accounts came from %q %v %v", from, back, there, err)
+		}
+		if sn := serverName(u); sn != "crypt-20261213t100000" {
+			t.Errorf("archives to %q, want a new archive", sn)
+		}
+		n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances")
+		pin, _, _ := unstructured.NestedStringMap(u.Object, "spec", "affinity", "nodeSelector")
+		if n != 1 || pin["node-role.kubernetes.io/control-plane"] != "true" {
+			t.Errorf("%d instances on %v, want one beside Keycloak", n, pin)
+		}
+		var keys corev1.Secret
+		if err := c.Get(ctx, system("identity-db-backup"), &keys); err != nil || string(keys.Data["CRYPT_ACCESS_KEY_ID"]) != "cell-identity.db" {
+			t.Errorf("keys %v %v", keys.Data, err)
+		}
+	}
+}
+
+// The sign-in's database of a cell from before E-871 only gains its archive
+// and its daily base backup: nothing else of it changes, so an update
+// restarts it once.
+func TestIdentityDBKeep(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	old := platformCluster(identityDB, 1, "", "")
+	c := platformDBFixture(t, []string{"server"}, nil, true)
+	old.Object["spec"].(map[string]any)["imageName"] = PostgresImage
+	delete(old.Object["spec"].(map[string]any), "smartShutdownTimeout")
+	if err := unstructured.SetNestedSlice(old.Object, []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}, "status", "conditions"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Create(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(context.Context, *backupTarget, platformDatabase) ([]string, error) { return nil, nil }}
+	for range 3 {
+		if err := p.step(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(gvkCluster)
+	if err := c.Get(ctx, system("identity-db"), u); err != nil {
+		t.Fatal(err)
+	}
+	if sn := serverName(u); sn != "crypt-20261213t100000" {
+		t.Errorf("archive %q", sn)
+	}
+	if from := u.GetAnnotations()[platformDBRestored]; from != "" {
+		t.Errorf("a running database started over from %q", from)
+	}
+	sb := &unstructured.Unstructured{}
+	sb.SetGroupVersionKind(gvkScheduledBackup)
+	if err := c.Get(ctx, system("identity-db-daily"), sb); err != nil {
+		t.Fatalf("daily base backup: %v", err)
+	}
+	if name, _, _ := unstructured.NestedString(sb.Object, "spec", "cluster", "name"); name != "identity-db" {
+		t.Errorf("backs up %q", name)
 	}
 }
 

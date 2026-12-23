@@ -608,6 +608,16 @@ func TestMoveInFromBackups(t *testing.T) {
 	if left := field(body, "left").([]any); len(left) == 0 || field(left[0], "what") != "People and groups" {
 		t.Errorf("left: %v", left)
 	}
+	// Its accounts came back with the install (E-871): nobody is to be added.
+	for settings, want := range map[bool]string{true: "The mailboxes, DNS records", false: "The mailboxes, The cell's settings, DNS records"} {
+		var what []string
+		for _, l := range backupsLeft(true, settings) {
+			what = append(what, l.What)
+		}
+		if got := strings.Join(what, ", "); got != want {
+			t.Errorf("people are here, settings %v: left %s, want %s", settings, got, want)
+		}
+	}
 	if code, body := h.do("POST", "/v0/move-in", "admin", map[string]any{"backups": true}); code != 202 {
 		t.Fatalf("move: %d %v", code, body)
 	}

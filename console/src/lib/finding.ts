@@ -9,6 +9,8 @@ const names: Record<string, string> = {
   "tls-issuer": "Certificate issuer",
   "identity-db": "Login database",
   "platform-db": "Platform database",
+  "platform-db-backup": "The platform's own data has no working backup",
+  "identity-db-backup": "The accounts and passwords have no working backup",
   "login-cert": "Login certificate",
   "cell-cert": "Certificate of every address",
   storage: "Storage",

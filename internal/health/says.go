@@ -101,7 +101,7 @@ type area struct {
 // areas are all of them but the platform's own services, which have the
 // other kinds.
 var areas = []area{
-	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup"}},
+	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup", "identity-db-backup"}},
 	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
@@ -220,9 +220,10 @@ func Headline(r Result) string {
 		return "The cell has stopped checking itself"
 	case "scheduling":
 		return "Something waits for room on a machine"
-	case "platform-db", "platform-db-backup", "storage", "volumes":
+	case "platform-db", "platform-db-backup", "identity-db-backup", "storage", "volumes":
 		return map[string]string{"platform-db": "The platform's database runs without its reserve", "platform-db-backup": "The platform's own data has no working backup",
-			"storage": "The cell's storage has a problem", "volumes": "The storage of some apps has a problem"}[r.ID]
+			"identity-db-backup": "The accounts and passwords have no working backup",
+			"storage":            "The cell's storage has a problem", "volumes": "The storage of some apps has a problem"}[r.ID]
 	}
 	if p, ok := strings.CutPrefix(r.ID, "backup/place-"); ok {
 		return "The copy of the backups to " + p + " is behind"
