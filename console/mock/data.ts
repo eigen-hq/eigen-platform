@@ -2662,13 +2662,13 @@ export function disk(u: S["Usage"], used: number, size: number, growth: number):
 
 /** What the probes and the ingress saw of an app (E-310): reached all the
  * time but for one dip at the public address, slower and busier by day. */
-export function reach(u: S["Usage"]): S["Usage"] {
+export function reach(u: S["Usage"], fresh = false): S["Usage"] {
   const n = u.points.length;
   return {
     ...u,
     points: u.points.map((p, i) => {
       const day = 0.5 + 0.5 * Math.sin((Date.parse(p.at) / DAY) * 2 * Math.PI);
-      const dip = Math.abs(i - Math.round(n * 0.62)) <= 1;
+      const dip = !fresh && Math.abs(i - Math.round(n * 0.62)) <= 1;
       return {
         ...p,
         available: dip ? 0.75 : 1,
