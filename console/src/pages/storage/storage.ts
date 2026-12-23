@@ -7,13 +7,14 @@ import { plural } from "../../lib/text.ts";
 type S = components["schemas"];
 type App = S["App"];
 
-export type Fill = { pct: number; used: number; size: number; growth: number; days: number };
+/** `images` of `used` go by themselves: old program versions, so the days leave them out. */
+export type Fill = { pct: number; used: number; images: number; size: number; growth: number; days: number };
 
 /** How full the cell's disks are: the platform's own sum where it has one, else the machines' history. */
 export function fillOf(cap: S["Capacity"] | undefined, history: { used: number; size: number }[]): Fill | null {
-  const d = cap?.disk ?? (history.length ? { ...history.at(-1)!, growth: 0 } : undefined);
+  const d = cap?.disk ?? (history.length ? { ...history.at(-1)!, images: 0, growth: 0 } : undefined);
   if (!d || !d.size) return null;
-  return { pct: Math.round((100 * d.used) / d.size), used: d.used, size: d.size, growth: d.growth, days: daysLeft(d.size, d.used, d.growth) };
+  return { pct: Math.round((100 * d.used) / d.size), used: d.used, images: d.images, size: d.size, growth: d.growth, days: daysLeft(d.size, d.used - d.images, d.growth) };
 }
 
 /** Short of room: full within two weeks at this pace, or 85 % used. */
@@ -67,7 +68,7 @@ export function partsOf(use: S["Storage"] | undefined, f: Fill | null): Part[] {
 }
 
 /** Days the room lasts with `more` bytes more free, at the pace measured; NaN without them. */
-export const lastsWith = (f: Fill, more: number | undefined) => (more ? daysLeft(f.size + more, f.used, f.growth) : NaN);
+export const lastsWith = (f: Fill, more: number | undefined) => (more ? daysLeft(f.size + more, f.used - f.images, f.growth) : NaN);
 
 /** A bar's share for how long room lasts: years fill it. */
 export const span = (days: number, longest: number) => (Number.isFinite(longest) && longest > 0 ? (100 * Math.min(days, 730)) / Math.min(longest, 730) : 100);

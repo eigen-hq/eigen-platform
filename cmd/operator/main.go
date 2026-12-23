@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -342,7 +343,9 @@ func run() error {
 		return err
 	}
 	if err := mgr.Add(&controller.HealthChecker{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: urgent,
-		Metrics: health.StoreQuery("")}); err != nil {
+		Metrics: health.StoreQuery(""), Record: func(ctx context.Context, nodes []corev1.Node, pods []corev1.Pod) error {
+			return cell.RecordUnusedImages(ctx, "", nodes, pods)
+		}}); err != nil {
 		return err
 	}
 	if err := mgr.Add(&controller.Summary{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Recipients: admins}); err != nil {

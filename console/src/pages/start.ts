@@ -228,7 +228,7 @@ function storage(d: Data): TileModel | null {
   if (!c) return null;
   const disk = c.disk;
   const pct = disk ? Math.round((disk.used / disk.size) * 100) : Math.round((c.memory.reserved / c.memory.size) * 100);
-  const days = disk && disk.growth > 0 ? (disk.size - disk.used) / disk.growth : Infinity;
+  const days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
   const lasts = !Number.isFinite(days) ? "lasts a long time" : days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : days < 60 ? `lasts about ${Math.round(days / 7)} weeks` : days < 730 ? `lasts about ${Math.round(days / 30)} months` : "lasts years";
   const full = days < 14, problems = d.findings?.problems ?? [], warnings = d.findings?.warnings ?? [];
   const tight = full || !c.enough || problems.length > 0;

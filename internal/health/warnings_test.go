@@ -222,7 +222,7 @@ func TestDiskWarning(t *testing.T) {
 		obj("Replica", "pvc-1-r1", map[string]any{"spec": map[string]any{"nodeID": "m1", "volumeName": "pvc-1"}}),
 		obj("Replica", "pvc-2-r1", map[string]any{"spec": map[string]any{"nodeID": "m2", "volumeName": "pvc-2"}}),
 	).Build()
-	rs := checkDisks(context.Background(), c, nodes, nil)
+	rs := checkDisks(context.Background(), c, nodes, nil, nil)
 	m1 := byID(rs, "disk/m1")
 	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% no new data fits there; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
@@ -238,12 +238,22 @@ func TestDiskWarning(t *testing.T) {
 
 	// A disk that reaches Longhorn's line within two days at its rate
 	// warns now; a slow one only says when (E-266).
-	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2})
+	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2}, nil)
 	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GiB a day, past 75% in about 1 day 16 hours") {
 		t.Errorf("m3 fills soon: %+v", m3)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold || !strings.Contains(m2.Detail, "grows 512 MiB a day, past 75% in about 26 days") {
 		t.Errorf("m2 fills slowly: %+v", m2)
+	}
+
+	// Images nothing uses go before the line: m3 has 45 GiB to it, not 25,
+	// so 15 GiB a day is no trouble yet. Data that grows faster is.
+	old := map[string]int64{"m3": 20 * gib}
+	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib)}, old), "disk/m3"); m3.Severity != OK || !strings.Contains(m3.Detail, "; about 20 GiB of it are old images") {
+		t.Errorf("m3 with old images: %+v", m3)
+	}
+	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(25 * gib)}, old), "disk/m3"); m3.Severity != Warn || m3.Hold {
+		t.Errorf("m3's data fills it: %+v", m3)
 	}
 }
 

@@ -357,8 +357,10 @@ fi
 # (25 % free) and faults volumes: images go earlier, and after a week unused
 # (E-104). The age has no flag, so a drop-in, merged after k3s' own. One pod
 # takes at most a quarter of the threads a machine of 8 GB has (E-490); the
-# most any pod of the cell needs is Longhorn's, about 45 per volume.
-kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\npodPidsLimit: 16384\n'; }
+# most any pod of the cell needs is Longhorn's, about 45 per volume. The
+# machine names all its images, not only 50: the disk's forecast leaves out
+# those nothing uses.
+kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\nnodeStatusMaxImages: -1\npodPidsLimit: 16384\n'; }
 # Room for the machine itself (E-601): the kubelet holds back what k3s and
 # the system use, GKE's share by size (25 % of the first 4 GiB of memory,
 # 20 % of the next 4, 10 % of the next 8, 6 % up to 128 GiB, 2 % above; 6 %

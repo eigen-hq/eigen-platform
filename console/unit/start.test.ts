@@ -53,7 +53,7 @@ test("a tile whose data did not come is left out, and the map is for admins", ()
 
 test("storage says how long it lasts, and turns red when it is nearly full", () => {
   const room = { size: 8e9, reserved: 4e9 };
-  const cap = (used: number, growth: number) => ({ enough: true, summary: "Fine.", memory: room, cpu: { size: 4, reserved: 1 }, disk: { size: 100e9, used, growth }, reasons: [] }) as never;
+  const cap = (used: number, growth: number) => ({ enough: true, summary: "Fine.", memory: room, cpu: { size: 4, reserved: 1 }, disk: { size: 100e9, used, images: 0, growth }, reasons: [] }) as never;
   const store = (c: never) => tiles({ apps: [], changes: [], capacity: c }, false, noMark).find((t) => t.key === "store")!;
   assert.equal(store(cap(60e9, 40e9 / 300)).caption, "used, lasts about 10 months");
   assert.equal(store(cap(60e9, 40e9 / 300)).state, undefined);

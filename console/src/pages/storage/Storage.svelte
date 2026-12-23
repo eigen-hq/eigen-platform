@@ -336,7 +336,7 @@
   </Sheet>
 {:else if opened === "rest"}
   <Sheet title="System and programs" icon="server" onclose={() => (opened = "")}>
-    <div class="ds-b first"><b>{big(fills.find((p) => p.rest)?.bytes ?? 0)}</b><span>Old program versions the machines clear by themselves.</span></div>
+    <div class="ds-b first"><b>{big(fills.find((p) => p.rest)?.bytes ?? 0)}</b><span>{fill?.images ? `${big(fill.images)} of it are old program versions. The machines clear them by themselves.` : "The system, the programs and their logs."}</span></div>
     {#each machines as n (n.name)}<Row icon="server" title={machineName(n.name)} note={`${big(n.diskUsed!)} of ${big(n.disk)} used, ${growth(n)}`} href="/machines" />{/each}
   </Sheet>
 {/if}
