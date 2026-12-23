@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,13 @@ func TestPersonPrompt(t *testing.T) {
 	}
 	if !strings.HasSuffix(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so.\n") {
 		t.Errorf("prompt ends:\n%s", p[max(0, len(p)-400):])
+	}
+	var own person
+	if err := json.Unmarshal([]byte(`{"name":"Anna","length":"short","words":"plain","assistant":{"app":"assistant-anna","name":"Ada"}}`), &own); err != nil {
+		t.Fatal(err)
+	}
+	if s := personPrompt(&own); !strings.Contains(s, `Their own assistant is the app assistant-anna, which they call "Ada"`) {
+		t.Errorf("their assistant: %q", s)
 	}
 	if s := personPrompt(&person{Name: "x", Length: "huge", Words: "plain"}); s != "" {
 		t.Errorf("an unknown length: %q", s)

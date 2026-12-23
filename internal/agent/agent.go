@@ -113,6 +113,11 @@ type person struct {
 	Name   string `json:"name"`
 	Length string `json:"length"`
 	Words  string `json:"words"`
+	// Assistant is their own assistant in the cell.
+	Assistant *struct {
+		App  string `json:"app"`
+		Name string `json:"name"`
+	} `json:"assistant"`
 }
 
 // personPrompt tells the model how the task's person wants to be answered
@@ -134,8 +139,12 @@ func personPrompt(p *person) string {
 	if length == "" || words == "" {
 		return ""
 	}
-	return fmt.Sprintf("\n\n## The person of this task\n\n%s set in their settings how they want answers: %s, %s. Write your answer and your questions so.\n",
-		strings.Join(strings.Fields(p.Name), " "), length, words)
+	assistant := ""
+	if a := p.Assistant; a != nil {
+		assistant = fmt.Sprintf(" Their own assistant is the app %s, which they call %q; no list of apps shows it.", a.App, strings.Join(strings.Fields(a.Name), " "))
+	}
+	return fmt.Sprintf("\n\n## The person of this task\n\n%s set in their settings how they want answers: %s, %s. Write your answer and your questions so.%s\n",
+		strings.Join(strings.Fields(p.Name), " "), length, words, assistant)
 }
 
 type note struct {

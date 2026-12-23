@@ -8397,7 +8397,7 @@ paths:
       description: >-
         The caller's own assistant in the cell (E-502): its state in a sentence, its
         address to write to, what it spent this month against its limit and its quiet
-        hours; with state off, whether it can be switched on and why not.
+        hours; its log is appLogs of app. With state off, whether it can be switched on and why not.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -13647,6 +13647,14 @@ components:
             name: {type: string}
             length: {type: string, enum: [short, normal, long]}
             words: {type: string, enum: [plain, technical]}
+            assistant:
+              type: object
+              additionalProperties: false
+              required: [app, name]
+              description: "Their own assistant in the cell, which no list of apps shows (E-506)."
+              properties:
+                app: {type: string}
+                name: {type: string, description: What its person calls it.}
         attempt: {type: integer, description: "How often a run of the task was taken up again after its agent restarted (E-184), over the task's life; its agent sends it in the header X-Cell-Attempt."}
     TaskStep:
       type: object

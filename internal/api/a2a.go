@@ -173,6 +173,11 @@ func (s *Server) callAgent(w http.ResponseWriter, r *http.Request, c *Caller) er
 	case "SendMessage", "SendStreamingMessage":
 		// Only a message needs an agent that answers asks; a caller still
 		// reads and cancels what it sent once the agent is gone or narrowed.
+		if s.RateLimits {
+			if err := s.within(r.Context(), c.account(), costly[a2aMessages]); err != nil {
+				return err
+			}
+		}
 		a, err := s.a2aAgent(r.Context(), name)
 		if err != nil {
 			return err

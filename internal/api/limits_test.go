@@ -64,3 +64,33 @@ func TestRegistrationLimit(t *testing.T) {
 		t.Errorf("past the limit: %d %v", code, b)
 	}
 }
+
+// Only what gives an agent work counts as a task: an outside agent that asks
+// how one stands takes nothing from what its person may start.
+func TestAskingHowATaskStandsIsNoTask(t *testing.T) {
+	h := a2aHarness(t)
+	h.server.RateLimits = true
+	tasks := costly["POST /v0/tasks"]
+	for range tasks.burst + 5 {
+		if got := rpcCode(h.rpc("ops", "admin", "GetTask", map[string]any{"id": "gone"})); got == nil {
+			t.Fatal("a task that is not there")
+		}
+	}
+	send := func() (int, any) {
+		return h.do("POST", "/v0/agents/ops/a2a", "admin", map[string]any{"jsonrpc": "2.0", "id": 7, "method": "SendMessage",
+			"params": map[string]any{"message": message("which machine is fullest?"), "configuration": map[string]any{"returnImmediately": true}}})
+	}
+	if code, body := send(); code != 200 || field(body, "error") != nil {
+		t.Fatalf("a message after many looks: %d %v", code, body)
+	}
+	// Messages and tasks of the console share one limit, as before.
+	for range tasks.burst {
+		send()
+	}
+	if code, body := send(); code != http.StatusTooManyRequests || field(body, "error") != "Too many tasks for agents" {
+		t.Errorf("messages past the limit: %d %v", code, body)
+	}
+	if code, _ := h.do("POST", "/v0/tasks", "admin", map[string]any{"kind": "ask", "input": "And now?"}); code != http.StatusTooManyRequests {
+		t.Errorf("a task past the limit: %d", code)
+	}
+}

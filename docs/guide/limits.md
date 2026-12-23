@@ -16,7 +16,7 @@ What counts, and how often it may happen:
 - Mail to people (invitations, a test of a warning channel): 300 a day per account, all at once if needed, so you can invite the whole company in one go.
 - Builds of apps: 60 an hour per account, 20 at once.
 - Backups and restores started by hand: 30 an hour per account, 10 at once.
-- Tasks for agents: 120 an hour per account, 30 at once. What agents may spend is set by budgets.
+- Tasks for agents: 120 an hour per account, 30 at once. Asking how one stands does not count. What agents may spend is set by budgets.
 - Voice input and read-aloud: 600 an hour per account.
 - Calls to services outside the cell (their MCP tools, remote agents): 1200 an hour per account.
 - Registrations of assistants: 30 an hour per internet address, 10 at once.

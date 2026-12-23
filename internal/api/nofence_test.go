@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -260,5 +261,27 @@ func TestOwnAssistantInWords(t *testing.T) {
 	h.answered("talk", cellv1.RunSucceeded)
 	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "Ja, lösch ihn endgültig."}); code != 200 || signedIn() {
 		t.Errorf("yes: %d %v, signed in %v", code, body, signedIn())
+	}
+}
+
+// The agent knows which app is its person's own assistant, as no list shows
+// it, and one that guessed another hears the right name.
+func TestKnowsOwnAssistant(t *testing.T) {
+	h := yesHarness(t)
+	other := installed("assistant-ben", "none")
+	other.Spec.Owner, other.Spec.Title, other.Spec.Assistant = "ben", "Hermes Agent", &cellv1.AssistantSettings{}
+	if err := h.kube.Create(context.Background(), other); err != nil {
+		t.Fatal(err)
+	}
+	h.phase("talk", cellv1.RunPending, "")
+	code, body := h.do("POST", "/v0/tasks/talk/claim", "agent", nil)
+	if code != 200 || field(body, "person", "assistant", "app") != "assistant-admin" || field(body, "person", "assistant", "name") != "Hermes Agent" {
+		t.Fatalf("the claim names it: %d %v", code, field(body, "person"))
+	}
+	if code, body := h.do("GET", "/v0/apps/assistant-ben/logs", "agent", nil); code != 403 || !strings.Contains(fmt.Sprint(field(body, "detail")), "is assistant-admin") {
+		t.Errorf("someone else's: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/apps/assistant-admin/logs", "agent", nil); code == 403 {
+		t.Errorf("their own: %d %v", code, body)
 	}
 }

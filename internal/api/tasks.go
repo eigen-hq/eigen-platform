@@ -938,6 +938,12 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	} else if u != nil {
 		p := preferencesOf(u)
 		person = &claimPerson{Name: cmp.Or(u.Name, u.Username), Length: p.Length, Words: p.Words}
+		// The lists of apps leave assistants out, so the agent would guess.
+		if a, err := s.assistantOf(r.Context(), u.Username); err != nil {
+			return err
+		} else if a != nil {
+			person.Assistant = &claimAssistant{App: a.Name, Name: titleOf(a)}
+		}
 	}
 	if resume {
 		t.Status.Attempts++
@@ -1038,6 +1044,13 @@ type claimPerson struct {
 	Name   string `json:"name"`
 	Length string `json:"length"`
 	Words  string `json:"words"`
+	// Assistant is their own assistant in the cell.
+	Assistant *claimAssistant `json:"assistant,omitempty"`
+}
+
+type claimAssistant struct {
+	App  string `json:"app"`
+	Name string `json:"name"`
 }
 
 type finishTaskRequest struct {
