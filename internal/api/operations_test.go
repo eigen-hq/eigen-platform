@@ -151,7 +151,8 @@ func TestAssistantDoesEverything(t *testing.T) {
 		return h.do("POST", "/v0/operations/"+op, token, body)
 	}
 
-	for words, want := range map[string]string{"create a group": "createGroup", "lock a user": "lockUser", "warning channel": "setChannel", "invite someone": "inviteUser"} {
+	for words, want := range map[string]string{"create a group": "createGroup", "lock a user": "lockUser", "warning channel": "setChannel", "invite someone": "inviteUser",
+		"share with everyone": "createContextEntry", "share a note": "createContextEntry", "share knowledge": "createContextEntry"} {
 		code, body := h.do("GET", "/v0/operations?for="+strings.ReplaceAll(words, " ", "%20"), "assistant", nil)
 		found, _ := field(body, "found").([]any)
 		if code != 200 || !slices.ContainsFunc(found, func(f any) bool { return field(f, "operation") == want }) {

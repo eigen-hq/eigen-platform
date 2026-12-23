@@ -1476,14 +1476,27 @@ func TestReplyAfterRestart(t *testing.T) {
 	}
 }
 
-// A reply to a task whose transcript is gone starts over from what was
-// asked, with the reply after it.
+// A person's reply through the API to a task whose transcript is gone
+// starts over from what was asked, with the reply after it.
 func TestReplyWithoutTranscript(t *testing.T) {
 	task := askTask("Update board.")
-	task.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Assignee: opsAccount, From: new(int32), Reply: &cellv1.TaskReply{By: "alice", Text: "Go on."}}
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunFailed, Assignee: opsAccount, Result: "transcript: empty, nothing to go on from; ask again"}
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
 		return agenttest.Turn{Text: "Done."}, want(conv.Task == task.Spec.Input && slices.Equal(conv.Notes, []string{"Go on."}), "task %q, notes %q", conv.Task, conv.Notes)
 	}, board.DeepCopy(), task)
+	req, err := http.NewRequest(http.MethodPost, c.api+"/v0/tasks/board-ask-1/reply", strings.NewReader(`{"text":"Go on."}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer admin-token")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("reply: %d", res.StatusCode)
+	}
 	c.once(t)
 	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Done." {
 		t.Errorf("task %+v", got.Status)

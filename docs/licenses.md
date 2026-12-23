@@ -21,13 +21,13 @@ How to read the columns:
 | CloudNativePG, barman-cloud plugin | 1.30.2, v0.16.0 | Apache-2.0 (LICENSE) | yes | none | function: backups to the admin's target |
 | PostgreSQL operand image | 18.7-system-trixie | PostgreSQL License (not read) | yes | none | none known |
 | PgBouncer | 1.26.1 | ISC (COPYRIGHT) | yes | keep notice | none known |
-| Keycloak | 26.8.2 | Apache-2.0 (LICENSE.txt) | yes | none | none known |
+| Keycloak | 26.8.3 | Apache-2.0 (LICENSE.txt) | yes | none | none known |
 | oauth2-proxy | v7.15.6 | MIT (LICENSE) | yes | none | none known |
 | Longhorn | 1.13.0 | Apache-2.0 (LICENSE) | yes | none | upgrade checker and usage data were on: **off** (E-548, chart values read) |
 | external-snapshotter (snapshot-controller) | v8.7.0 manifests, v8.6.0 image | Apache-2.0 (LICENSE) | yes | none | none known |
 | Flux source-controller, helm-controller | v1.10.1, v1.7.1 (flux 2.10.0) | Apache-2.0 (LICENSE) | yes | none | function: charts an app names |
 | restic, rclone | 0.19.1, 1.76.0 | BSD-2-Clause, MIT (LICENSE, COPYING) | yes | none | function: the backup target |
-| Valkey | 9.2.1-alpine | BSD-3-Clause (COPYING) | yes | none | none known |
+| Valkey | 9.2.2-alpine | BSD-3-Clause (COPYING) | yes | none | none known |
 | Knot DNS | v3.6.3 | GPL-2.0-or-later (COPYING) | yes | source offer only if we redistribute; we pull upstream's image | function: DNS answers |
 | Garage | v2.6.0 | AGPL-3.0 (LICENSE) | yes | source offer if modified; we run it unmodified | none known |
 | MariaDB, MySQL | 12.3.4, 9.7.4 | GPL-2.0 (COPYING); GPL-2.0 with the Universal FOSS Exception (LICENSE) | yes | as Knot | none known |
@@ -77,7 +77,7 @@ How to read the columns:
 | Platform image `cell-operator` (distroless static base) | per commit | AGPL-3.0-only; base Apache-2.0 and Debian | yes | **notices** in the image (E-551) | as its components above |
 | `cell-mail` base image | debian:trixie-slim | Debian (mixed free licenses) | yes | none extra | none known |
 | `github.com/google/rpmpack`, in `cell-api`: the .rpm of the program for computers (E-830) | v0.7.1 | Apache-2.0 (LICENSE) | yes | license text goes along with the source | none (a library that writes a file) |
-| cavaliergopher/cpio, klauspost/pgzip, ulikunitz/xz, which it brings | v1.0.1, v1.2.6, v0.5.12 | BSD-3-Clause, MIT, BSD-3-Clause (LICENSE) | yes | as above | none |
+| cavaliergopher/cpio, klauspost/pgzip, ulikunitz/xz, which it brings | v1.0.1, v1.2.6, v0.5.18 | BSD-3-Clause, MIT, BSD-3-Clause (LICENSE) | yes | as above | none |
 | Flathub, on the computers people join, never in the cell (E-830) | the store as it is | each app its own, shown by the store; the admin picks them | yes, as a store the admin uses | none: we redistribute no app | function: computers fetch the apps an admin chose from `dl.flathub.org`; the cell sends an admin's search words to `flathub.org`, nothing else and only then |
 
 Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), kubectl (Apache-2.0).

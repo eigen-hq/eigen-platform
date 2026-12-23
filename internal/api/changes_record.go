@@ -281,7 +281,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		tries := target != nil && target.Spec.CopyOf != nil
 		// A command that only reads changes nothing to repeat (E-531).
 		reads := spec.Command.Reads()
-		if task.Asked.covers(spec, target) {
+		if ok, err := s.asksFor(ctx, task.Asked, spec, target); err != nil {
+			return nil, err
+		} else if ok {
 			spec.AskedFor = task.Asked.Words
 		}
 		app := &cellv1.App{}

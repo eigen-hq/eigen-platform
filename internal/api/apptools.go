@@ -110,7 +110,8 @@ func (s *Server) toolByRule(w http.ResponseWriter, r *http.Request, c *Caller, t
 }
 
 // harmless refuses a tool the app does not mark as read-only or as only
-// adding: an agent does not destroy data, a person decides that (E-95).
+// adding: an agent does not destroy data, a person decides that (E-95), and
+// one that reaches outside the cell (E-862).
 // Without the marks MCP counts a tool as destructive. The marks are the
 // app's own, the app that runs the tool anyway. read tells a tool that
 // only reads; mark is what the app says of it, also when it is refused.
@@ -132,10 +133,26 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[stri
 	if !ok {
 		return false, mark, errorf(http.StatusNotFound, "%s cannot do this | It offers no tool called %s. | See on its page what agents can do with it.", app.Name, tool)
 	}
-	if mark.ReadOnly || mark.Destructive != nil && !*mark.Destructive {
-		return mark.ReadOnly, mark, nil
-	}
 	step, _ := json.Marshal(map[string]any{"tool": map[string]any{"app": app.Name, "tool": tool, "arguments": args}})
+	if mark.ReadOnly || mark.Destructive != nil && !*mark.Destructive {
+		// Reading outside is as looking on the web: no task does it that
+		// read what only its person reads (E-236, E-862).
+		out := mark.outward(toolCall(tool, args))
+		if mark.ReadOnly && out {
+			if out = mark.OpenWorld != nil; out {
+				if out, err = s.readPrivately(ctx, taskOf(ctx).Name); err != nil {
+					return false, mark, err
+				}
+			}
+		}
+		if !out {
+			return mark.ReadOnly, mark, nil
+		}
+		return false, mark, &Error{Status: http.StatusForbidden, Code: "propose-step",
+			Msg:    fmt.Sprintf("Tool %s of %s reaches outside the cell, so a person says where to", tool, app.Name),
+			Detail: "The app says so of it, or the call names an address there. It runs at once when the person named every address it goes to.",
+			Next:   []Step{{Text: "Propose it as a step of a plan, with their words in askedFor if they asked for exactly this: " + string(step), Operation: "runPlan"}}}
+	}
 	return false, mark, &Error{Status: http.StatusForbidden, Code: "propose-step",
 		Msg:    fmt.Sprintf("Tool %s of %s may change or destroy data, so a person approves it", tool, app.Name),
 		Detail: "The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.",

@@ -44,7 +44,11 @@ func toolsHarness(t *testing.T, access bool) (*harness, *[]*http.Request, *[]map
 		if params, _ := msg["params"].(map[string]any); params["cursor"] == "p2" {
 			result = `{"tools":[{"name":"fails","inputSchema":{"type":"object"},"annotations":{"destructiveHint":false}},` +
 				`{"name":"wipe","inputSchema":{"type":"object"}},{"name":"archive_note","inputSchema":{"type":"object"},"annotations":{"openWorldHint":false}},` +
-				`{"name":"reset_cache","inputSchema":{"type":"object"},"annotations":{"destructiveHint":true}}]}`
+				`{"name":"reset_cache","inputSchema":{"type":"object"},"annotations":{"destructiveHint":true}},` +
+				`{"name":"send_mail","inputSchema":{"type":"object"},"annotations":{"openWorldHint":true}},` +
+				`{"name":"post_message","inputSchema":{"type":"object"},"annotations":{"destructiveHint":false,"openWorldHint":true}},` +
+				`{"name":"fetch_page","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true,"openWorldHint":true}},` +
+				`{"name":"add_contact","inputSchema":{"type":"object"},"annotations":{"destructiveHint":false}}]}`
 		}
 		if msg["method"] == "tools/call" {
 			result = `{"content":[{"type":"text","text":"admin-user"}],"isError":false}`

@@ -651,7 +651,21 @@ func tidy(r *device.Report) {
 
 // findDeviceApps looks in the store computers install from.
 func (s *Server) findDeviceApps(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	found, err := s.searchStore(r.Context(), strings.TrimSpace(r.URL.Query().Get("q")))
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	// The words go to the store: from a task that read what only its person
+	// reads, only theirs do (E-862).
+	if task := taskOf(r.Context()); q != "" && task.Name != "" {
+		if private, err := s.readPrivately(r.Context(), task.Name); err != nil {
+			return err
+		} else if private {
+			if ok, err := s.cameUp(r.Context(), q); err != nil {
+				return err
+			} else if !ok {
+				return notNamed("the app store for these words")
+			}
+		}
+	}
+	found, err := s.searchStore(r.Context(), q)
 	if err != nil {
 		return err
 	}

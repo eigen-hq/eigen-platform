@@ -691,7 +691,13 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if app != nil {
 			title = app.Spec.Title
 		}
-		return q.about(cr.Spec.App, title) && (op.ID == "rejectChange" || !cr.Spec.DeleteData && q.covers(cr.Spec, app)), nil
+		if !q.about(cr.Spec.App, title) {
+			return false, nil
+		}
+		if op.ID == "rejectChange" || cr.Spec.DeleteData {
+			return op.ID == "rejectChange", nil
+		}
+		return s.asksFor(ctx, q, cr.Spec, app)
 	}
 	if op.ID == "setAccess" {
 		// As the same change through updateApp or a plan: the groups that
