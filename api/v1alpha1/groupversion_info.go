@@ -122,6 +122,10 @@ var (
 	// without it predates the mark. Only "false" lets its agent's changes
 	// apply themselves (E-205).
 	AnnotationAssistant = GroupVersion.Group + "/assistant"
+	// AnnotationWrittenBy on a task a person did not write themselves names
+	// the task whose agent opened it in their name: what it starts with is
+	// no request of theirs (E-690).
+	AnnotationWrittenBy = GroupVersion.Group + "/written-by"
 	// AnnotationFinding on a diagnose task names the warning of the cell's
 	// health checks that opened it while nothing was down (E-460): its mail
 	// waits for what the agent finds, and the console tells it as work

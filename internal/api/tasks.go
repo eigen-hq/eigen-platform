@@ -696,6 +696,14 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 			metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.PrivateAnnotation, "true")
 		}
 	}
+	if from := agentsTask(ctx); from != "" && req.parent == nil {
+		metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.AnnotationWrittenBy, from)
+		if private, err := s.readPrivately(ctx, from); err != nil {
+			return nil, err
+		} else if private {
+			metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.PrivateAnnotation, "true")
+		}
+	}
 	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp))
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
@@ -1471,10 +1479,15 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 				return err
 			}
 		}
-		// A private task's answer carries what it read into the child it
-		// answers (E-236).
-		if c.Role == RoleAgent && taskOf(ctx).Private {
-			t.Status.Private = true
+		// What the agent of a private task writes carries what it read into
+		// the task that gets it: a child it answers, or one it writes to in
+		// the person's name (E-236).
+		if from := agentsTask(ctx); words && from != "" && from != t.Name {
+			if private, err := s.readPrivately(ctx, from); err != nil {
+				return err
+			} else if private {
+				t.Status.Private = true
+			}
 		}
 		// A person's message while the agent works waits for its next model
 		// call (E-218); a proposal is rejected, and an agent answers, only
@@ -1542,7 +1555,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		}
 		r := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: via, At: metav1.NewTime(s.now()), Text: text, Attachments: files}
 		if words {
-			keepSaid(t, c, text)
+			keepSaid(ctx, t, c, text)
 		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)
