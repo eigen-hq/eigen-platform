@@ -82,7 +82,7 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	only := q.Get("app")
 	// An agent working on one app reads that app's links.
-	if t := taskOf(ctx).App; c.Role == RoleAgent && t != "" {
+	if t := taskOf(ctx).only(); c.Role == RoleAgent && t != "" {
 		if only != "" && only != t {
 			return errorf(http.StatusForbidden, "this task is about app %s and reads no other's wiring", t)
 		}

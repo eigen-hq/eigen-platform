@@ -217,12 +217,14 @@ type planOperation struct {
 	Path      strs                       `json:"path,omitempty"`
 	Query     strs                       `json:"query,omitempty"`
 	Body      map[string]json.RawMessage `json:"body,omitempty"`
+	File      *callFile                  `json:"file,omitempty"`
 }
 
 type operationCall struct {
 	Path      strs                       `json:"path"`
 	Query     strs                       `json:"query"`
 	Body      map[string]json.RawMessage `json:"body"`
+	File      *callFile                  `json:"file"`
 	Enter     []string                   `json:"enter"`
 	Confirmed bool                       `json:"confirmed"`
 }
@@ -235,9 +237,16 @@ func (op *callable) check(p planOperation, enter []string) error {
 		return &Error{Status: http.StatusBadRequest, Code: "misfit", Msg: op.ID + ": " + fmt.Sprintf(format, args...),
 			Detail: "It takes: " + begin(string(takes), 4000)}
 	}
-	if op.file {
-		return &Error{Status: http.StatusBadRequest, Code: "takes-file", Msg: op.ID + " takes a file, which does not go through here",
-			Next: []Step{{Text: "Give the source as a link where another operation takes one, or let the person add the file in the console."}}}
+	switch {
+	case p.File != nil && !op.file:
+		return misfit("it takes no file")
+	case p.File != nil:
+		if err := p.File.check(); err != nil {
+			return err
+		}
+	case op.file:
+		return &Error{Status: http.StatusBadRequest, Code: "takes-file", Msg: op.ID + " takes a file: give it in file",
+			Next: []Step{{Text: "Name one the person attached here (attachment), or give its text, its bytes (base64) or a folder of texts (files). If you have none, ask the person to attach it."}}}
 	}
 	given := map[string][]string{"path": slices.Collect(maps.Keys(p.Path)), "query": slices.Collect(maps.Keys(p.Query)), "body": slices.Collect(maps.Keys(p.Body))}
 	for _, in := range []string{"path", "query", "body"} {
@@ -352,6 +361,9 @@ func (op *callable) says(p planOperation) string {
 		}
 		with = append(with, k+" "+v)
 	}
+	if p.File != nil {
+		with = append(with, "file "+p.File.says())
+	}
 	if len(with) > 0 {
 		out += " (" + strings.Join(with, "; ") + ")"
 	}
@@ -367,7 +379,7 @@ func (op *callable) says(p planOperation) string {
 // its task works for.
 func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var in operationCall
-	if err := readJSON(r, &in); err != nil {
+	if err := readJSONUpTo(r, &in, maxCallBody); err != nil {
 		return err
 	}
 	op, err := callableOf(r.PathValue("operation"))
@@ -377,7 +389,7 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	if op.ID == "findOperation" || op.ID == "callOperation" {
 		return errorf(http.StatusBadRequest, "%s is a tool of its own: call it directly", op.ID)
 	}
-	p := planOperation{Operation: op.ID, Path: in.Path, Query: in.Query, Body: in.Body}
+	p := planOperation{Operation: op.ID, Path: in.Path, Query: in.Query, Body: in.Body, File: in.File}
 	if c.Role == RoleAgent {
 		return s.callForAgent(w, r, c, op, p, in.Enter)
 	}
@@ -400,6 +412,17 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	if err := op.check(p, in.Enter); err != nil {
 		return err
+	}
+	if p.File != nil {
+		if inner, err = s.requestAs(r.Context(), c, op, p); err != nil {
+			return err
+		}
+		inner.Host, inner.RemoteAddr = r.Host, r.RemoteAddr
+		for k, v := range r.Header {
+			if k != "Content-Type" && k != "Content-Length" {
+				inner.Header[k] = v
+			}
+		}
 	}
 	if c.Via != "" {
 		hand, err := s.byHand(r.Context(), op, p, in.Enter)
@@ -488,6 +511,9 @@ var decides = map[string]bool{"approveChange": true, "rejectChange": true, "appr
 func (s *Server) callForAgent(w http.ResponseWriter, r *http.Request, c *Caller, op *callable, p planOperation, enter []string) error {
 	ctx := r.Context()
 	task := taskOf(ctx)
+	if op.Agent && len(enter) == 0 && !op.ForPerson {
+		return s.callOwnTool(w, r, c, op, p)
+	}
 	who, err := s.mayCallFor(ctx, c, op, p)
 	if err != nil {
 		return err
@@ -531,6 +557,36 @@ func (s *Server) callForAgent(w http.ResponseWriter, r *http.Request, c *Caller,
 	return s.planFor(w, r, c, pl)
 }
 
+// callOwnTool is callOperation for what agents have as a tool of their own:
+// the same call with the same checks, for one that has the tool not at hand
+// (E-880).
+func (s *Server) callOwnTool(w http.ResponseWriter, r *http.Request, c *Caller, op *callable, p planOperation) error {
+	if op.Closed != "" {
+		return errorf(http.StatusBadRequest, "%s is a step of your own: call it directly", op.ID)
+	}
+	if err := op.check(p, nil); err != nil {
+		return err
+	}
+	rt, err := s.routeFor(op)
+	if err != nil {
+		return err
+	}
+	inner, err := op.request(r.Context(), p)
+	if err != nil {
+		return err
+	}
+	inner.Header.Set(AskedForHeader, r.Header.Get(AskedForHeader))
+	affects(r.Context(), pathTargets(op.Path, inner)...)
+	if inner, c, err = s.agentCall(inner, c, rt); err != nil {
+		return err
+	}
+	if rt.method == http.MethodGet {
+		inner = inner.WithContext(context.WithValue(inner.Context(), answersGet{}, true))
+	}
+	actionDetail(r.Context(), op.ID)
+	return s.agentRun(rt)(w, inner, c)
+}
+
 // personal tells whether what a path answers may be the person's alone, so
 // the task that reads it is theirs alone too (E-236).
 func personal(path string) bool {
@@ -546,12 +602,8 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 	if op.Closed != "" {
 		return nil, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
 	}
-	if op.Agent {
-		return nil, &Error{Status: http.StatusBadRequest, Code: "own-tool", Msg: op.ID + " is a tool of its own: call it directly",
-			Next: []Step{{Text: "Do you not have it? Then ask for it.", Operation: "requestRight"}}}
-	}
 	if op.Method != http.MethodGet && strings.HasPrefix(op.Path, "/v0/tasks/{name}") && p.Path["name"] == task.Name {
-		return nil, errorf(http.StatusForbidden, "%s decides about your own task, which is not yours to decide", op.ID)
+		return nil, errorf(http.StatusForbidden, "%s decides about your own task: the person you answer does that, with a yes or a word right here", op.ID)
 	}
 	app := ""
 	if strings.HasPrefix(op.Path, "/v0/apps/{name}") {
@@ -593,7 +645,7 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 		return "", errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
 	case c.Via != "" && op.Closed != "":
 		return "", errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
-	case c.Via != "" && op.NeedsYes != "":
+	case c.Via != "" && op.NeedsYes != "" && ctx.Value(confirmedKey{}) == nil:
 		return "", errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
 	}
 	if c.Role == RoleAgent {
@@ -614,7 +666,7 @@ func (s *Server) perform(ctx context.Context, c *Caller, op *callable, p planOpe
 	if err != nil {
 		return nil, err
 	}
-	r, err := op.request(ctx, p)
+	r, err := s.requestAs(ctx, c, op, p)
 	if err != nil {
 		return nil, err
 	}
@@ -682,7 +734,7 @@ func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation,
 		}
 	}
 	spec := cr.Spec
-	if spec.DeleteData || spec.Action == "direct" || spec.Command != nil && spec.Command.Effect == cellv1.EffectDelete {
+	if lasts(spec) {
 		return false, nil
 	}
 	if ok, err := s.asksFor(ctx, q, spec, app); err != nil || !ok {
@@ -866,6 +918,7 @@ type operationFound struct {
 	ForPerson bool           `json:"forPerson,omitempty"`
 	NeedsYes  string         `json:"needsYes,omitempty"`
 	Closed    string         `json:"closed,omitempty"`
+	TakesFile bool           `json:"takesFile,omitempty"`
 	Tool      bool           `json:"tool,omitempty"`
 }
 
@@ -893,7 +946,7 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	view := func(op *callable, takes bool) operationFound {
 		key := op.Method + " " + op.Path
-		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Says: strings.TrimSpace(op.Description), Enter: op.enter, ForPerson: op.ForPerson,
+		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Says: strings.TrimSpace(op.Description), Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
 			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant}
 		if need, ok := roles[key]; f.Closed == "" && ok && need != "" && rank[role] < rank[need] && !granted[role][key] && !memberDeploys[key] {
 			f.Closed = "it needs role " + need + ", and the person you work for is " + cmp.Or(role, "in none")

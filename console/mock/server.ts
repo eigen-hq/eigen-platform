@@ -564,6 +564,8 @@ function sent(c: Cell, ids: unknown, task: string): S["TaskAttachment"][] {
 // As the API's sniffing: an image, a PDF or UTF-8 text without NUL; "" for any other.
 function fileType(d: Uint8Array): S["TaskAttachment"]["mediaType"] | "" {
   const head = String.fromCharCode(...d.subarray(0, 12));
+  if (head.startsWith("PK\x03\x04")) return "application/zip";
+  if (head.startsWith("\x1f\x8b")) return "application/gzip";
   if (head.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
   if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
   if (head.startsWith("GIF87a") || head.startsWith("GIF89a")) return "image/gif";
@@ -2596,7 +2598,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.apps = c.apps.filter((a) => a.owner !== b);
       const helper = others.findIndex((o) => o.person === b);
       if (helper >= 0) others.splice(helper, 1);
-      if (query.get("now") === "true") {
+      if (query.get("now") === "true" || u.machine) {
         c.users = c.users.filter((x) => x !== u);
         if (box || u.mailboxGoes) c.mailboxes.mailboxes = c.mailboxes.mailboxes.filter((m) => m.name !== b);
         return ownApps.length ? { ownApps } : undefined;
@@ -3207,9 +3209,9 @@ export function mock(): Plugin {
           for await (const chunk of req) chunks.push(chunk as Uint8Array);
           const data = Buffer.concat(chunks);
           if (!data.length) return send(400, { error: "the file is empty" });
-          if (data.length > 5 << 20) return send(413, { error: "a file has at most 5 MiB" });
           const mediaType = fileType(data);
-          if (!mediaType) return send(415, { error: "an agent reads images (PNG, JPEG, GIF, WebP), PDFs and UTF-8 text" });
+          if (data.length > (/zip$/.test(mediaType) ? 20 : 5) << 20) return send(413, { error: "a file has at most 5 MiB, an archive 20 MiB" });
+          if (!mediaType) return send(415, { error: "I cannot read this kind of file", detail: "I read pictures (PNG, JPEG, GIF, WebP), PDFs and plain text, and I take an app as a .zip or .tar.gz.", next: [{ text: "Save it as one of these and send it again." }] });
           if (mediaType === "text/plain" && data.length > 32 << 10) return send(413, { error: "a text file has at most 32 KiB: the model reads it whole" });
           const id = Math.random().toString(36).slice(2, 14);
           const name = (url.searchParams.get("name") ?? "").split(/[/\\]/).pop()!.trim() || "file";

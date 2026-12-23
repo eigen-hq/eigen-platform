@@ -233,8 +233,8 @@ func TestAppForThat(t *testing.T) {
 	}
 	h.agentTask = "app-ask"
 	for _, path := range []string{"/v0/me/apps?for=wiki", "/v0/capabilities"} {
-		if code, _ := h.do("GET", path, "agent", nil); code != 403 {
-			t.Errorf("%s in a task about one app: %d", path, code)
+		if code, _ := h.do("GET", path, "agent", nil); code != 200 {
+			t.Errorf("%s in a conversation about one app: %d", path, code)
 		}
 	}
 	h.agentTask = "own-ask"

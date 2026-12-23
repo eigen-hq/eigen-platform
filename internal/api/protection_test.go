@@ -198,6 +198,7 @@ func TestProtectionAPI(t *testing.T) {
 	tight := installed("notes", "none")
 	tight.Spec.Access.Limits = []cellv1.RouteLimit{{Path: "/api/transcribe", PerMinute: 20}}
 	ha := newHarness(t, tight)
+	ha.inPerson()
 	code, body = ha.do("PUT", "/v0/apps/notes/limits", "agent", map[string]any{"limits": []map[string]any{{"path": "/api/transcribe", "perMinute": 10, "perDay": 100}}})
 	if code != 202 || field(body, "risk") != "low" || field(body, "approval", "by") != cellv1.PolicyAutonomy {
 		t.Errorf("an agent tightens a limit: %d %v", code, body)

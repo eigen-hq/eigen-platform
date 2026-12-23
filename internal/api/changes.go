@@ -376,13 +376,14 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 // agentApp keeps an agent in an app's task to that app: a change's reason
 // and message can quote what the app's logs say. An empty app becomes the
 // task's; another app is refused unless an admin gave the agent that one
-// (E-462). A cell's task reads the whole log.
+// (E-462). A cell's task reads the whole log, and so does a person's
+// conversation (E-880).
 //
 // Collections (apps, changes) and installs go through it too, not only the
 // routes under /v0/apps/{name}.
 func agentApp(ctx context.Context, c *Caller, app *string) error {
 	task := taskOf(ctx)
-	if c.Role != RoleAgent || task.App == "" {
+	if c.Role != RoleAgent || task.only() == "" {
 		return nil
 	}
 	if *app != "" && *app != task.App && task.reaches(*app) {

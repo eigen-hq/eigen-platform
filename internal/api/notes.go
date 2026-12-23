@@ -127,14 +127,14 @@ func (s *Server) agentMay(ctx context.Context, task taskRef) func(store.Note) er
 	_, write := noteScopes(task.App)
 	return func(n store.Note) error {
 		own := n.Scope == write
-		if !own && task.App == "" && n.Scope.Kind == store.ScopeApp {
+		if !own && task.only() == "" && n.Scope.Kind == store.ScopeApp {
 			var err error
 			if own, err = s.actedIn(ctx, task, n.Scope.Name); err != nil {
 				return err
 			}
 		}
 		// About the person only in a task about the cell, as createNote keeps it.
-		if !own && (task.App != "" || task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
+		if !own && (task.only() != "" || task.Requester.Kind != "Human" || n.Scope != store.PersonScope(task.Requester.ID)) {
 			return errorf(http.StatusForbidden, "note %d is not about what task %s is about", n.ID, task.Name)
 		}
 		if n.WriterKind != store.ByAgent {
@@ -237,7 +237,7 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 			// A task about the cell keeps what it learned in an app as a note
 			// of that app, for the apps it worked in, no other (E-602).
 			acted := false
-			if task.App == "" && appName.MatchString(req.App) {
+			if task.only() == "" && appName.MatchString(req.App) {
 				if acted, err = s.actedIn(r.Context(), task, req.App); err != nil {
 					return err
 				}
@@ -253,7 +253,7 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 			// Every later task of the person reads it: what an app's logs
 			// say stays in that app's notes (E-105).
-			if task.App != "" {
+			if task.only() != "" {
 				return errorf(http.StatusForbidden, "task %s is about app %s: a note about the person is kept in a task about the cell", task.Name, task.App)
 			}
 			n.Scope = store.PersonScope(task.Requester.ID)

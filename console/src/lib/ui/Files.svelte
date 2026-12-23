@@ -39,7 +39,7 @@
     };
   });
 
-  const kind = (t = "") => (t.startsWith("image/") ? "Image" : t === "application/pdf" ? "PDF" : "Text");
+  const kind = (t = "") => (t.startsWith("image/") ? "Image" : t === "application/pdf" ? "PDF" : /zip$/.test(t) ? "Archive" : "Text");
 </script>
 
 <ul class="files" class:thread={!!task}>

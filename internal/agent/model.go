@@ -68,6 +68,11 @@ type file struct {
 	data      string
 }
 
+// archive tells a file no model reads.
+func (f file) archive() bool {
+	return f.MediaType == "application/zip" || f.MediaType == "application/gzip"
+}
+
 type toolCall struct {
 	ID, Name string
 	Args     json.RawMessage
@@ -129,6 +134,8 @@ func content(msg message, sent map[string]bool) any {
 	}
 	for _, f := range msg.Files {
 		switch {
+		case f.archive():
+			text(fmt.Sprintf("File %s, an archive. You cannot look inside, but you can install the app in it: callOperation uploadDeploy with file {\"attachment\": %q}.", f.Name, f.ID))
 		case f.data == "":
 			text(fmt.Sprintf("[file %s is no longer kept]", f.Name))
 		case sent[f.ID]:

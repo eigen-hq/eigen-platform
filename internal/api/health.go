@@ -26,7 +26,7 @@ func (s *Server) cellHealth(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	app := taskOf(r.Context()).App
+	app := taskOf(r.Context()).only()
 	if app != "" {
 		st.Findings = slices.DeleteFunc(st.Findings, func(f health.Finding) bool { return f.Layer == health.App && f.Component != app })
 	}

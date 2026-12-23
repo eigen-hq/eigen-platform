@@ -23,11 +23,11 @@ import (
 
 // closedToAI are the operations no AI calls (E-710). A new one goes in here
 // only when a person could not want an AI to do it for them: the agents'
-// own bookkeeping, a stream, a file, a microphone. "It is delicate" is no
+// own bookkeeping, a stream, a microphone. "It is delicate" is no
 // reason: x-needs-yes, x-credential and x-for-person are for that.
 var closedToAI = []string{
-	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "handOver", "createTodo", "checkTodo", "createPromise",
-	"prepareRequest", "sortAlert", "events", "streamTask", "uploadAttachment", "transcribe", "speak", "finishAssistantSignin", "finishMyHandoff",
+	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "createTodo", "checkTodo", "createPromise",
+	"prepareRequest", "sortAlert", "events", "streamTask", "transcribe", "speak", "finishAssistantSignin", "finishMyHandoff",
 	"startExportDownload",
 }
 
@@ -35,7 +35,7 @@ var closedToAI = []string{
 var secret = regexp.MustCompile(`(?i)^(password|secret|token|apiKey|privateKey|secretKey|accessKey|credentials?|passphrase)$`)
 
 // What a person can do in the cell, an AI does for them: every operation
-// is open to it, says what it does in words and takes JSON, and keeps what
+// is open to it, says what it does in words and keeps what
 // is the person's own with them (E-710).
 func TestEverythingIsOpenToAI(t *testing.T) {
 	ops, err := callables()
@@ -70,9 +70,6 @@ func TestEverythingIsOpenToAI(t *testing.T) {
 		}
 		if strings.TrimSpace(op.Description) == "" {
 			t.Errorf("%s: without a description no AI knows what it does", op.ID)
-		}
-		if op.file && op.ID != "uploadDeploy" && op.ID != "holdFind" {
-			t.Errorf("%s takes a file: no AI calls it", op.ID)
 		}
 		paths, _ := doc["paths"].(map[string]any)
 		item, _ := paths[op.Path].(map[string]any)
@@ -304,7 +301,7 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 	if code, body := call("", "getLoginPolicy", map[string]any{}); code != 200 {
 		t.Errorf("a read: %d %v", code, body)
 	}
-	if code, body := call("", "listUsers", map[string]any{}); code != 400 || field(body, "code") != "own-tool" {
+	if code, body := call("", "listUsers", map[string]any{}); code != 200 || len(body.([]any)) == 0 {
 		t.Errorf("a tool of its own: %d %v", code, body)
 	}
 	lock := func(who string) map[string]any {

@@ -108,6 +108,34 @@ type taskRef struct {
 	// Asked is what the task's person asked for in this call's words
 	// (E-690).
 	Asked request
+	// ByApp says that an app opened or answered the task for the person;
+	// Person is the user name of the person the task works for, today.
+	ByApp  bool
+	Person string
+}
+
+// theirHands tells whether the task is a person's conversation with an
+// agent, which then works with their hands (E-880): it reaches whatever they
+// reach, and the app the task is about says where they stood when they
+// asked, not where it ends. A request's and an alert's task have a list of
+// their own, a packer's task stays with its app, and what an app started
+// for someone is no conversation with them.
+func (t taskRef) theirHands() bool {
+	return t.Requester.Kind == "Human" && !t.ByApp && (t.Kind == "ask" || t.Kind == "diagnose")
+}
+
+// inTheirHands is theirHands for a task as it is stored.
+func inTheirHands(t *cellv1.Task) bool {
+	return taskRef{Kind: t.Spec.Kind, Requester: t.Spec.Requester, ByApp: t.Annotations[assistantAnnotation] != "false"}.theirHands()
+}
+
+// only is the one app the task's agent reads and changes, "" for every app
+// the person or the cell's task reaches.
+func (t taskRef) only() string {
+	if t.theirHands() {
+		return ""
+	}
+	return t.App
 }
 
 // callAnnotation names, on a child task, the key of the call that asked for
@@ -183,6 +211,9 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 		return nil, err
 	}
 	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Spec.Requester, Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t)}
+	if ref.ByApp, err = s.viaApp(r.Context(), t.Name); err != nil {
+		return nil, err
+	}
 	if t.Status.Phase != cellv1.RunRunning || t.Status.Assignee != c.Username {
 		return nil, errorf(http.StatusConflict, "task %s is not running for you (phase %s, assignee %q)", name, t.Status.Phase, t.Status.Assignee)
 	}
@@ -705,6 +736,9 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 		}
 	}
 	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp))
+	if c.Via != "" {
+		metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedAnnotation, c.Via)
+	}
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
 			return nil, notTaken(err)
@@ -1438,8 +1472,18 @@ func (s *Server) claim(ctx context.Context, name string) (release func(), err er
 
 // reply hands c's reply, with the files of ids, to task name; check, if
 // set, may refuse the task first. A reply to an answered task ends its run
-// (E-145).
+// (E-145). A plain yes carries out what waits there first (E-880).
 func (s *Server) reply(ctx context.Context, c *Caller, name, text string, ids []string, check func(*cellv1.Task) error) (*cellv1.Task, error) {
+	if len(ids) == 0 {
+		if t, err := s.sayYes(ctx, c, name, text, check); err != nil || t != nil {
+			return t, err
+		}
+	}
+	return s.replyDirect(ctx, c, name, text, ids, check)
+}
+
+// replyDirect is reply for words that are no yes to something that waits.
+func (s *Server) replyDirect(ctx context.Context, c *Caller, name, text string, ids []string, check func(*cellv1.Task) error) (*cellv1.Task, error) {
 	release, err := s.claim(ctx, name)
 	if err != nil {
 		return nil, err

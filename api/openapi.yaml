@@ -1612,8 +1612,8 @@ paths:
         archive of at most 100 MiB (a folder the console packs, or a file
         the person drops). The cell's registry keeps it; the platform then
         reads it as it reads a repository (E-188). An app acting for a
-        person, such as the office, may send it (E-500); assistants get no
-        tool for it, as a tool sends no file.
+        person, such as the office, may send it (E-500). An assistant or an
+        agent gives the files in callOperation (file).
       parameters:
         - {name: file, in: query, schema: {type: string, maxLength: 200}, description: The archive's file name; it proposes the app's name.}
         - {name: path, in: query, schema: {type: string}, description: "The app's folder inside the archive, such as apps/web."}
@@ -3272,6 +3272,8 @@ paths:
         identity itself) or an agent's account (it goes with its agent).
         With no mail server running, the mail passwords end only once one
         answers; the answer then carries `mailRevoking`.
+        The account of a script (machine) goes at once, for good, and its
+        password with it.
         Their own apps go with them at once, their assistant too, with
         their data (E-524): a restore does not bring them back. Each is a
         remove change this removal decides, listed in `ownApps` with its
@@ -3287,7 +3289,7 @@ paths:
         "200":
           description: "Removed: the person as they wait for deletion; or, with now=true, deleted, with what went along or the mail passwords not revoked yet."
           content: {application/json: {schema: {oneOf: [{$ref: "#/components/schemas/User"}, {$ref: "#/components/schemas/Deleted"}]}}}
-        "204": {description: "Deleted at once (now=true), with no own app, deploy or mail password left to say."}
+        "204": {description: "Deleted at once (now=true, or a script's account), with no own app, deploy or mail password left to say."}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -5198,20 +5200,19 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
       operationId: handOver
-      x-closed: "an agent's own step inside its task"
       x-agent: true
+      x-asked-for: true
       description: >-
         Brings a person into this task when you cannot solve it, or the
         person asks for a human (E-556): to admins, the cell's other admins,
-        its own tech people; to support (a person's call only, from the
-        console), the support of the company that hosts the cell. It mails
+        its own tech people; to support (only when asked, askedFor), the
+        support of the company that hosts the cell. It mails
         them what the person asked and what you understood and checked, so
         nobody tells it twice: give understood and checked, since your
         answer is not written yet. Support opens the task only once an
         admin lets them in. 409 with what to do instead when the cell sends
         no mail, no other admin has an address, or nobody hosts the cell.
-        An agent hands over its own task only, and not one that read what
-        only its person reads.
+        An agent hands over its own task only.
       requestBody:
         required: true
         content:
@@ -5368,11 +5369,9 @@ paths:
         this task, for good, or say no. Name the call of this run the
         platform refused (step), or a tool you do not have (tool). The
         platform works out from that which tool about which app is missing;
-        it refuses what no right opens, such as more than the person who
-        gave you the task may do. Ask only when the task needs it and
-        nothing you may do gets there, once per right. Then go on with what
-        you can do and end with your answer: the platform wakes you with
-        theirs.
+        it refuses what no right opens. Ask only when nothing you may do
+        gets there, once per right. Then go on with what you can do and end
+        with your answer: the platform wakes you with theirs.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/RightRequest"}}}
@@ -5766,12 +5765,13 @@ paths:
   /v0/attachments:
     post:
       operationId: uploadAttachment
-      x-closed: "takes a file, which the person adds in the console"
       description: |
         Keeps a file a person sends to an agent with a new task or a reply
         (E-209): name its ID in the request's attachments. The type comes
         from the content: PNG, JPEG, GIF and WebP images and PDFs up to
-        5 MiB, UTF-8 text up to 32 KiB, which the model reads whole. A file
+        5 MiB, UTF-8 text up to 32 KiB, which the model reads whole, and
+        .zip and .tar.gz archives up to 20 MiB, which the agent can install
+        an app from. An assistant gives the file in callOperation. A file
         no task names goes after a day, any file after 30 days. 507 when the
         files of the cell take their room, 256 MiB.
       parameters:
@@ -5809,6 +5809,7 @@ paths:
     post:
       operationId: createNote
       x-agent: true
+      x-asked-for: true
       description: >-
         Keeps a note for later tasks about the same app (or, in a task about
         the cell, for every later task). In a task about the cell, name the
@@ -5826,8 +5827,7 @@ paths:
         for a term of the company's own ("the cloud" means Files) and rule
         for what it wants done or never done; person, in a task about the
         cell, for what is about the person of your task (what they decide,
-        how they like to work), which only their tasks read. Never a password, key or token. 409
-        when the app holds 50 notes: change or forget one first.
+        how they like to work), which only their tasks read. Never a password, key or token.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/NoteRequest"}}}
@@ -5845,6 +5845,7 @@ paths:
     put:
       operationId: updateNote
       x-agent: true
+      x-asked-for: true
       description: >-
         Corrects a note an agent kept, when you found it outdated or wrong:
         the new text replaces it for later tasks. Only notes of agents about
@@ -5866,11 +5867,11 @@ paths:
     delete:
       operationId: deleteNote
       x-agent: true
+      x-asked-for: true
       description: >-
         Forgets a note an agent kept that no longer holds or no longer
         helps: later tasks no longer read it, and an admin can restore it.
-        Only notes of agents about what your task is about. 409 for a note
-        that is forgotten already.
+        Only notes of agents about what your task is about.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8026,7 +8027,7 @@ paths:
         field in enter (such as ["password"]), and the answer (202) holds a
         link where the person enters it themselves; what only they may read,
         such as a new password, or a file, comes the same way. Give them the
-        link. An operation with needsYes cannot be undone or costs money:
+        link. A file goes in file. An operation with needsYes cannot be undone or costs money:
         say what it does, ask the person, and call it with confirmed once
         they said yes. An agent of the cell reads at once; what it changes
         runs at once when the person asked for it (askedFor), else it waits
@@ -8827,6 +8828,7 @@ paths:
     post:
       operationId: sendRemoteMessage
       x-agent: true
+      x-asked-for: true
       description: >-
         Asks a remote agent in plain text over A2A (E-146) and waits up to 45 seconds
         for its answer. A run still working comes back with its id: read it later
@@ -8939,6 +8941,7 @@ paths:
     get:
       operationId: webSearch
       x-agent: true
+      x-asked-for: true
       x-assistant: true
       description: |
         Searches the web through the cell's own search engine (E-359, E-505), which
@@ -8977,6 +8980,7 @@ paths:
     get:
       operationId: readWebPage
       x-agent: true
+      x-asked-for: true
       description: |
         Reads a public web page (E-359): its main text as Markdown, without
         navigation and ads, at most 12000 characters per call; read on with
@@ -11293,6 +11297,7 @@ components:
           description: "One operation of this API that is no tool of yours (findOperation), as the person who approves the plan. For a single one use callOperation."
           properties:
             operation: {type: string, maxLength: 64}
+            file: {$ref: "#/components/schemas/CallFile"}
             path: {type: object, additionalProperties: {type: string}}
             query: {type: object, additionalProperties: {type: string}}
             body: {type: object, additionalProperties: true}
@@ -13253,6 +13258,7 @@ components:
         enter: {type: array, items: {type: string}, description: "Fields only the person enters, such as a password. Name those it needs in callOperation's enter."}
         forPerson: {type: boolean, description: "The answer holds a secret or is a file: callOperation answers a link that shows it to the person alone."}
         needsYes: {type: string, description: "Why the person must say yes to exactly this first: it cannot be undone or costs money."}
+        takesFile: {type: boolean, description: "It takes a file instead of a body: give it in callOperation's file."}
         closed: {type: string, description: "Why callOperation does not call it."}
         tool: {type: boolean, description: "It is a tool of yours: call that instead."}
     OperationCall:
@@ -13262,8 +13268,19 @@ components:
         path: {type: object, additionalProperties: true, description: "The names in the operation's path, each a text, a number or true or false."}
         query: {type: object, additionalProperties: true}
         body: {type: object, additionalProperties: true, description: "The operation's JSON body, without what only the person enters."}
+        file: {$ref: "#/components/schemas/CallFile"}
         enter: {type: array, maxItems: 20, items: {type: string, maxLength: 200}, description: "Fields of the body the person enters themselves; one value of several by its name, such as values.SMTP_PASSWORD."}
         confirmed: {type: boolean, description: "The person said yes to exactly this, after you told them what it does. Only for an operation with needsYes."}
+    CallFile:
+      type: object
+      additionalProperties: false
+      description: "The file of an operation that takes one (takesFile), given in one of four ways: attachment, text, base64 or files."
+      properties:
+        name: {type: string, maxLength: 200, description: "Its file name."}
+        attachment: {type: string, maxLength: 64, description: "The ID of a file the person attached to this conversation, or you uploaded for them (uploadAttachment)."}
+        text: {type: string, description: "Its text."}
+        base64: {type: string, description: "Its bytes, as standard Base64."}
+        files: {type: object, additionalProperties: {type: string}, description: "A folder of text files, each path to its text, sent as a .zip: a small app for uploadDeploy."}
     Handoff:
       type: object
       additionalProperties: false
@@ -13570,7 +13587,7 @@ components:
       properties:
         id: {type: string}
         name: {type: string}
-        mediaType: {type: string, enum: [image/png, image/jpeg, image/gif, image/webp, application/pdf, text/plain]}
+        mediaType: {type: string, enum: [image/png, image/jpeg, image/gif, image/webp, application/pdf, text/plain, application/zip, application/gzip]}
         size: {type: integer, description: Bytes.}
     TaskProposal:
       type: object

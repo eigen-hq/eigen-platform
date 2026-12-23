@@ -268,7 +268,7 @@ func (s *Server) getModelsTokens(w http.ResponseWriter, r *http.Request, c *Call
 // use of, "" for every account: a person's own app counts on its owner's
 // account (E-492).
 func (s *Server) onlyAccount(ctx context.Context, c *Caller) (string, error) {
-	t := taskOf(ctx).App
+	t := taskOf(ctx).only()
 	if c.Role != RoleAgent || t == "" {
 		return "", nil
 	}
@@ -336,7 +336,7 @@ func (s *Server) getSignIns(w http.ResponseWriter, r *http.Request, c *Caller) e
 	ds := utcDays(s.now())
 	// An agent working on one app reads that app's sign-ins.
 	only := ""
-	if t := taskOf(ctx).App; c.Role == RoleAgent && t != "" {
+	if t := taskOf(ctx).only(); c.Role == RoleAgent && t != "" {
 		only = t
 	}
 	var apps cellv1.AppList

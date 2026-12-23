@@ -367,13 +367,6 @@ func (s *Server) keepProposal(w http.ResponseWriter, r *http.Request, op string,
 		// One setting at a time: a person decides on it as a whole. The
 		// agent may revise its proposal of the same setting, but a call is
 		// no revision of another: each waits for its decision.
-		// A call of a private task does not go out (E-236): read now, as
-		// a parallel call may have marked it.
-		for path, sp := range proposable {
-			if sp.op == op && carriesOut[path] && t.IsPrivate() {
-				return errorf(http.StatusForbidden, "task %s read what only %s reads: its %s does not go out", t.Name, t.Spec.Requester.Name, op)
-			}
-		}
 		if q := t.Status.Proposed(); q != nil && (q.Operation != op || op == "callMCPTool") {
 			return errorf(http.StatusConflict, "task %s holds your proposal %s of step %d: answer, and propose %s after the person decided on it", ref.Name, q.Operation, q.Step, op)
 		}
@@ -504,9 +497,6 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if set.handle == nil {
 		return fmt.Errorf("no route for operation %s", p.Operation)
 	}
-	if t.IsPrivate() && carriesOut[path] {
-		return errorf(http.StatusForbidden, "task %s read what only %s reads: its %s does not go out", t.Name, t.Spec.Requester.Name, p.Operation)
-	}
 	body, err := json.Marshal(values)
 	if err != nil {
 		return err
@@ -534,9 +524,10 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	name, sent := t.Name, false
 	out := func() error {
 		if err := s.onProposal(context.WithoutCancel(r.Context()), name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
-			// A child may have marked it while the call waited (E-236).
-			if t.IsPrivate() && carriesOut[path] {
-				return errorf(http.StatusForbidden, "task %s read what only %s reads: its %s does not go out", t.Name, t.Spec.Requester.Name, p.Operation)
+			// A child may have marked it while the call waited (E-236): then
+			// only its person's yes counts, who sees what goes out.
+			if err := onlyRequester(ctx, c, t); err != nil {
+				return err
 			}
 			if q.Sent != nil {
 				return errorf(http.StatusConflict, "This went out already | It cannot be called back. | Tell the agent if something should be different. | raw: step %d of task %s", p.Step, t.Name)

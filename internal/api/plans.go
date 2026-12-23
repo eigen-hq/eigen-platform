@@ -387,16 +387,16 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 	return commandSays(app.Name, cc), nil
 }
 
-// planApp is an app a step names. An agent in a task about one app plans
-// only for that app, its copy or one an admin gave it, as for a change; a
-// task about the whole cell reads no app's logs, so it plans for any.
+// planApp is an app a step names. An agent whose task stays with one app
+// (only) plans for that app, its copy or one an admin gave it, as for a
+// change; any other plans for every app.
 func (s *Server) planApp(ctx context.Context, c *Caller, name string) (*cellv1.App, error) {
 	app, err := s.app(ctx, name)
 	if err != nil {
 		return nil, err
 	}
 	if c.Role == RoleAgent {
-		if task := taskOf(ctx); task.App != "" && name != task.App && name != copyName(task.App) && !task.reaches(name) {
+		if task := taskOf(ctx); task.only() != "" && name != task.App && name != copyName(task.App) && !task.reaches(name) {
 			return nil, errorf(http.StatusForbidden, "task %s is about %s, not %s: a plan for %s belongs into a task about the cell or about %s", task.Name, task.App, name, name, name)
 		}
 	}

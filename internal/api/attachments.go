@@ -36,7 +36,11 @@ const (
 	maxFiles     = 4
 	maxTaskFiles = 20
 	maxTaskBytes = 10 << 20
-	fileRoom     = 256 << 20
+	// An archive no model reads: the agent hands it on, to install an app
+	// from it, say (E-880). They count apart from what goes to the model.
+	maxArchive      = 20 << 20
+	maxTaskArchives = 40 << 20
+	fileRoom        = 256 << 20
 )
 
 // sniffed are the types of files a model reads besides text, as
@@ -50,11 +54,21 @@ func (s *Server) attachments() (Attachments, error) {
 	return s.Attachments, nil
 }
 
-// fileType is the type of data by its content: an image, a PDF or UTF-8
-// text; "" for any other.
+const typeZip, typeGzip = "application/zip", "application/gzip"
+
+func archive(mediaType string) bool { return mediaType == typeZip || mediaType == typeGzip }
+
+// fileType is the type of data by its content: an image, a PDF, an archive
+// or UTF-8 text; "" for any other.
 func fileType(data []byte) string {
 	if t := http.DetectContentType(data); slices.Contains(sniffed, t) {
 		return t
+	}
+	switch {
+	case bytes.HasPrefix(data, []byte("PK\x03\x04")):
+		return typeZip
+	case bytes.HasPrefix(data, []byte{0x1f, 0x8b}):
+		return typeGzip
 	}
 	if utf8.Valid(data) && !bytes.Contains(data, []byte{0}) {
 		return "text/plain"
@@ -86,36 +100,48 @@ func fileName(name string) string {
 // uploadAttachment keeps a file a person sends with their next task or
 // reply (E-209); a file no task names goes after a day.
 func (s *Server) uploadAttachment(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	as, err := s.attachments()
-	if err != nil {
-		return err
-	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxFile))
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxArchive))
 	if errors.As(err, new(*http.MaxBytesError)) {
-		return errorf(http.StatusRequestEntityTooLarge, "This file is too large | %d MB is the most. | Send a smaller one, or a part of it.", maxFile>>20)
+		return errorf(http.StatusRequestEntityTooLarge, "This file is too large | %d MB is the most, and %d MB for an archive. | Send a smaller one, or a part of it.", maxFile>>20, maxArchive>>20)
 	}
 	if err != nil {
 		return errorf(http.StatusBadRequest, "The file did not arrive whole | The connection may have broken off. | Send it again. | raw: %v", err)
 	}
+	f, err := s.keepFile(r.Context(), c, r.URL.Query().Get("name"), data)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, f)
+	return nil
+}
+
+// keepFile keeps data as a file c sends with their next message.
+func (s *Server) keepFile(ctx context.Context, c *Caller, name string, data []byte) (f cellv1.TaskAttachment, err error) {
+	as, err := s.attachments()
+	if err != nil {
+		return f, err
+	}
 	if len(data) == 0 {
-		return errorf(http.StatusBadRequest, "This file is empty | There is nothing in it. | Pick another one.")
+		return f, errorf(http.StatusBadRequest, "This file is empty | There is nothing in it. | Pick another one.")
 	}
 	kind := fileType(data)
 	if kind == "" {
-		return errorf(http.StatusUnsupportedMediaType, "an agent reads images (PNG, JPEG, GIF, WebP), PDFs and UTF-8 text")
+		return f, errorf(http.StatusUnsupportedMediaType, "I cannot read this kind of file | I read pictures (PNG, JPEG, GIF, WebP), PDFs and plain text, and I take an app as a .zip or .tar.gz. | Save it as one of these and send it again.")
+	}
+	if !archive(kind) && len(data) > maxFile {
+		return f, errorf(http.StatusRequestEntityTooLarge, "This file is too large | %d MB is the most, and %d MB for an archive. | Send a smaller one, or a part of it.", maxFile>>20, maxArchive>>20)
 	}
 	if kind == "text/plain" && len(data) > maxTextFile {
-		return errorf(http.StatusRequestEntityTooLarge, "This text is too long | The agent reads all of it, and %d KB is the most. | Send only the part that matters.", maxTextFile>>10)
+		return f, errorf(http.StatusRequestEntityTooLarge, "This text is too long | The agent reads all of it, and %d KB is the most. | Send only the part that matters.", maxTextFile>>10)
 	}
-	a := store.Attachment{ID: strings.ToLower(rand.Text()), Uploader: c.Username, Name: fileName(r.URL.Query().Get("name")), MediaType: kind}
-	if err := as.PutAttachment(r.Context(), a, data, fileRoom); errors.Is(err, store.ErrNoRoom) {
-		return errorf(http.StatusInsufficientStorage, "There is no room for more files | %v (%d MB). Files go by themselves: after 30 days, or a day when nobody uses them. | Try a smaller file, or try again tomorrow.", err, fileRoom>>20)
+	a := store.Attachment{ID: strings.ToLower(rand.Text()), Uploader: c.Username, Name: fileName(name), MediaType: kind}
+	if err := as.PutAttachment(ctx, a, data, fileRoom); errors.Is(err, store.ErrNoRoom) {
+		return f, errorf(http.StatusInsufficientStorage, "There is no room for more files | %v (%d MB). Files go by themselves: after 30 days, or a day when nobody uses them. | Try a smaller file, or try again tomorrow.", err, fileRoom>>20)
 	} else if err != nil {
-		return err
+		return f, err
 	}
-	affects(r.Context(), "attachment/"+a.ID)
-	writeJSON(w, http.StatusCreated, cellv1.TaskAttachment{ID: a.ID, Name: a.Name, MediaType: kind, Size: int64(len(data))})
-	return nil
+	affects(ctx, "attachment/"+a.ID)
+	return cellv1.TaskAttachment{ID: a.ID, Name: a.Name, MediaType: kind, Size: int64(len(data))}, nil
 }
 
 // files are the files of ids that c sends to task (its UID; "" for a new
@@ -140,11 +166,15 @@ func (s *Server) files(ctx context.Context, c *Caller, task string, ids []string
 	if err != nil {
 		return nil, err
 	}
-	var size int64
+	var size, archives int64
 	for _, a := range rows {
-		size += a.Size
+		if archive(a.MediaType) {
+			archives += a.Size
+		} else {
+			size += a.Size
+		}
 	}
-	if len(rows) > maxTaskFiles || size > maxTaskBytes {
+	if len(rows) > maxTaskFiles || size > maxTaskBytes || archives > maxTaskArchives {
 		return nil, errorf(http.StatusBadRequest, "This conversation is full | It holds %d files and %d MB at most. | Go on in a new one.", maxTaskFiles, maxTaskBytes>>20)
 	}
 	out := make([]cellv1.TaskAttachment, 0, len(ids))

@@ -127,7 +127,7 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 	// An agent working on one app reads only that app's work.
 	only := ""
 	if c.Role == RoleAgent {
-		only = taskOf(ctx).App
+		only = taskOf(ctx).only()
 	}
 	if only == "" && s.Traces != nil {
 		var apps cellv1.AppList

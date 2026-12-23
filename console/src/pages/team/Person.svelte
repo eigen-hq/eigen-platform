@@ -6,7 +6,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
+  import { AGENTS, appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
   import { ago, localTimes, whenAt } from "../../lib/time";
@@ -47,7 +47,7 @@
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let said = $state("");
   let secret = $state<{ label: string; value: string; note: string } | null>(null);
-  let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw">("");
+  let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw" | "script">("");
   let leaving = $state(false);
   let edit = $state<{ name: string; email: string } | null>(null);
 
@@ -139,6 +139,13 @@
       const gone = must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: { now: true, ...(box && u.mailboxGoes ? { mailbox: true } : {}) } } }));
       return `${nameOf(u)} is deleted, for good.${later(gone?.mailRevoking)}`;
     });
+  const removeScript = () =>
+    act("script", async () => {
+      must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username } } }));
+      return `${nameOf(u)} is removed.`;
+    });
+  // A question that opens below the fold comes into view, or the click seems to do nothing.
+  const seen = (el: HTMLElement) => el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   // An invitation nobody took up goes with its account: nothing of theirs is there yet (E-563).
   const withdraw = () =>
     act("withdraw", async () => {
@@ -189,7 +196,7 @@
   </li>
 {/snippet}
 {#snippet sure(text: string, yes: string, run: () => void, bad = false)}
-  <div class="ask" class:bad role="alert"><p>{text}</p><span><button class="b p" class:bad disabled={!!busy} onclick={run}>{busy ? "…" : yes}</button><button class="b" onclick={() => (confirm = "")}>Keep</button></span></div>
+  <div class="ask" class:bad role="alert" {@attach seen}><p>{text}</p><span><button class="b p" class:bad disabled={!!busy} onclick={run}>{busy ? "…" : yes}</button><button class="b" onclick={() => (confirm = "")}>Keep</button></span></div>
 {/snippet}
 
 {#if leaving}
@@ -304,7 +311,11 @@
     </div>
   {/if}
 
-  <!-- A script is cut off by its groups and a new app password: the API locks and removes only people. -->
+  <!-- A script has nothing to come back for: its account goes at once (E-880). -->
+  {#if admin && u.machine && !u.groups.includes(AGENTS)}
+    <div class="bye"><button class="b" disabled={!!busy} onclick={() => (confirm = "script")}><Icon name="out" size={14} />Remove this account</button></div>
+    {#if confirm === "script"}{@render sure(`${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can make a new account any time.`, "Remove it", removeScript, true)}{/if}
+  {/if}
   {#if admin && !self && !u.deleteAt && !u.machine}
     <div class="bye">
       {#if !u.leave}<button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>{/if}

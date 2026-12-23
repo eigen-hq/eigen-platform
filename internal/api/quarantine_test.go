@@ -144,11 +144,10 @@ func TestQuarantine(t *testing.T) {
 	if name := f["files"].([]any)[0].(map[string]any)["name"]; name != "offer.pdf" {
 		t.Errorf("the file's name: %v", name)
 	}
-	// An assistant reads no people, an agent only what its task is about.
-	for _, x := range list("assistant") {
-		if raw := fmt.Sprint(x); strings.Contains(raw, "anna") || strings.Contains(raw, "Hello") {
-			t.Errorf("for an assistant: %s", raw)
-		}
+	// An assistant reads what its person does (E-880), an agent only what
+	// its task is about.
+	if raw := fmt.Sprint(list("assistant")); !strings.Contains(raw, "anna") || !strings.Contains(raw, "Hello") {
+		t.Errorf("for an assistant: %s", raw)
 	}
 	if got := list("agent"); len(got) != 0 {
 		t.Errorf("for the agent of another app's task: %v", got)

@@ -426,7 +426,7 @@ func (s *Server) getAlert(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if got, err := s.app(ctx, a.Spec.App); err == nil {
 		app = got
 	}
-	if t := taskOf(ctx); t.Name != "" && t.App != a.Spec.App {
+	if t := taskOf(ctx); t.Name != "" && !t.theirHands() && t.App != a.Spec.App {
 		return errorf(http.StatusForbidden, "task %s is about app %s, not %s", t.Name, t.App, a.Spec.App)
 	}
 	allowed, err := cell.ReadAllowed(ctx, s.Kube)

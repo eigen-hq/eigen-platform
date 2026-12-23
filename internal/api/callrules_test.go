@@ -40,6 +40,7 @@ func backed(app *cellv1.App) *cellv1.App {
 func TestLearnedCallRule(t *testing.T) {
 	ctx := context.Background()
 	h, reqs, _ := appHarness(t, okJSON)
+	h.inPerson()
 	var tasks cellv1.App
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "tasks"}, &tasks); err != nil {
 		t.Fatal(err)
@@ -375,6 +376,7 @@ func TestLearnable(t *testing.T) {
 func TestToolByRule(t *testing.T) {
 	ctx := context.Background()
 	h, _, bodies := toolsHarness(t, true)
+	h.inPerson()
 	var app cellv1.App
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes"}, &app); err != nil {
 		t.Fatal(err)
