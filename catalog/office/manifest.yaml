@@ -1,5 +1,5 @@
-# Eigen Office (AGPL-3.0, eigen-hq/eigen-office): presentations, files,
-# documents, PDFs, mail and pages, with the cell's models. Taken from the
+# Eigen Office (AGPL-3.0, eigen-hq/eigen-office): files, chat, tasks, notes,
+# calendar, calls and mail, with the cell's models. Taken from the
 # repository's cell.yaml, which stays its truth. Cells take its releases by
 # themselves (E-640); a new setting in it needs a change here. Accounts come from the cell (OIDC, SCIM,
 # back-channel logout, first sign-in by the cell); mail and TURN are optional
@@ -9,11 +9,11 @@ kind: App
 metadata:
   name: office
   annotations:
-    cell.internal/description: Presentations, files, documents, PDFs, mail and pages for the whole team, with one AI.
+    cell.internal/description: Files, chat, tasks, notes, calendar, calls and mail for the whole team, with agents that help in all of it.
     cell.internal/source: https://github.com/eigen-hq/eigen-office
     cell.internal/category: Files and documents
     cell.internal/follows: releases
-    cell.internal/capabilities: mail, video-calls, file-storage, office-editing
+    cell.internal/capabilities: mail, chat, video-calls, calendar, file-storage, notes, projects
 spec:
   title: Eigen Office
   usedFor: Office
