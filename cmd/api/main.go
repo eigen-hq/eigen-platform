@@ -175,7 +175,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	// certificate comes later and renews in place.
 	if pw := os.Getenv("MAIL_ADMIN_PASSWORD"); pw != "" {
 		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, Domain: domain,
-			Host: "mail." + domain, HTTP: hc,
+			Host: "mail." + domain, HTTP: cell.InsideHTTP(20 * time.Second),
 			// People's own tokens open their mailboxes in apps (E-446).
 			Issuer: keycloak.Issuer(authOrigin), Audience: keycloak.MailAudience}
 		platform.Mailboxes, mail.Asleep, mail.Starting = mail, platform.MailAsleep, platform.MailStarting

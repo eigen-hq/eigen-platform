@@ -106,6 +106,9 @@ func (s *Server) mayRead(ctx context.Context, raw string) (bool, error) {
 	return false, nil
 }
 
+// searchClient calls the cell's search engine.
+var searchClient = cell.InsideHTTP(20 * time.Second)
+
 // has says whether urls holds raw, with or without a closing slash.
 func has(urls map[string]bool, raw string) bool {
 	return urls[raw] || urls[strings.TrimSuffix(raw, "/")] || urls[raw+"/"]
@@ -186,7 +189,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := searchClient.Do(req)
 	if err != nil {
 		return upstream(http.StatusServiceUnavailable, err, "The cell's search engine does not answer (it starts within a minute of turning web access on)")
 	}

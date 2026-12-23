@@ -125,7 +125,7 @@ func run() error {
 		if url == "" {
 			url = "http://mail.cell-system.svc.cluster.local:8080"
 		}
-		r.Mail = &stalwart.Client{URL: url, Password: pw, HTTP: &http.Client{Timeout: 20 * time.Second}}
+		r.Mail = &stalwart.Client{URL: url, Password: pw, HTTP: cell.InsideHTTP(20 * time.Second)}
 	}
 	// What apps hand their first admin (E-420).
 	if r.Run, err = controller.PodRun(mgr.GetConfig()); err != nil {

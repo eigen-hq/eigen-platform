@@ -389,8 +389,8 @@ func (c *Client) ReloadIdentity(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	resp, err := c.HTTP.Do(req)
-	if err = c.away(ctx, err); errors.Is(err, ErrAsleep) {
+	resp, err := c.do(req)
+	if errors.Is(err, ErrAsleep) {
 		return nil
 	} else if err != nil {
 		return err
