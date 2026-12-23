@@ -1,6 +1,7 @@
 ---
 when: "An app that cannot be repaired its own way: its files and its database directly"
 tools: [listAppFiles, readAppFile, editAppFile, runAppSql]
+covers: ["apps/*/files", "apps/*/database/sql"]
 ---
 Only when the app does not start or its data is broken, and its API, its CLI, its settings, a restart and a backup do not repair it. Never for everyday work: a ticket deleted in the database skips what the app does with it.
 

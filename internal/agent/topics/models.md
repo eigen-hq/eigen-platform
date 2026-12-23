@@ -1,6 +1,7 @@
 ---
-when: "AI in the cell: providers, models the cell runs itself, tokens and what AI costs"
+when: "AI in the cell: providers, models it runs itself, keys, tokens, budget and cost, the agents and their rounds, web search"
 tools: [getModels, setModels, setCellModel, listCellModels, getModelRoom, getModelsSpend, getModelsTokens, getAIReport]
+covers: [models, knowledge-search, web-access, agents, ai, rounds]
 ---
 - What the agents are used for, what helped and what did not: getAIReport.
 - What grew: getModelsTokens (`growth` 3 is three times its usual day). What it cost: getModelsSpend. Say the numbers as they come; they say nothing about what comes next.

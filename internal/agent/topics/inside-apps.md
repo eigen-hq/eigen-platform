@@ -1,6 +1,7 @@
 ---
 when: "Doing something inside an app for a person: its tools, API and commands"
 tools: [listAppTools, callAppTool, findAppApi, callAppApi, readAppHelp, runAppCommand, setAppTools, setMyAppKey, listDeployFiles, runPlan]
+covers: ["apps/*/tools", "apps/*/app-tools", "apps/*/api", "apps/*/commands", "apps/*/command-rules", "apps/*/help", "apps/*/documents"]
 ---
 Work inside an app runs as the person your task is for, with their rights there. The platform signs in for them.
 

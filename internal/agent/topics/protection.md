@@ -1,6 +1,7 @@
 ---
-when: "Security: attacks, floods, limits, known vulnerabilities, malware finds, proof for an auditor"
+when: "Security: attacks, floods, limits, known vulnerabilities, malware finds, what leaves the cell, who changed what, proof for an auditor"
 tools: [getProtection, setProtection, listBans, setRouteLimits, setUnderAttack, setAppBandwidth, getVulnerabilities, getQuarantine, getMalware, getAlert, getEvidence]
+covers: [protection, alerts, malware, quarantine, vulnerabilities, security, boundary, evidence, actions, refused, sensor, "apps/*/sensor", "apps/*/limits", "apps/*/bandwidth", "apps/*/under-attack", "apps/*/expected-hosts"]
 ---
 - A flood or a crawler storm on one app: setUnderAttack for an hour, say what you saw, and switch it off once requests are back to usual. Tighter limits apply themselves; loosening a protection is a person's decision, and only an admin lifts a ban.
 - A limit in words becomes a path and a largest upload: 60 seconds of speech is about 1Mi compressed, 10Mi as WAV.
