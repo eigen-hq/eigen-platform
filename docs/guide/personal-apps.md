@@ -137,5 +137,5 @@ The switch at the top says who may start own apps. It turns on for everyone only
 - Outbound TCP 25 and "every port" wait for an admin, since spam from one app puts the whole cell's address on block lists. A device in the company's network (a NAS, a printer, the office directory) waits for an admin too.
 - A credential the owner enters is theirs. The cell never gives a personal app a credential it holds itself.
 - The 14 days count from the later of its creation and the owner's last sign-in to it. The sign-in lasts 24 hours, so every day of use counts. The cell checks at least every 6 hours, and a failed lookup of sign-ins never removes anything. The mail on day 10 needs a mail server and an address for the owner. The page shows "it goes away after" a date "unless opened".
-- An admin's removal of someone else's personal app waits for approval like any other change.
+- An admin can remove someone else's personal app. It goes at once, with its data, and no backup brings it back.
 - **Make it a company app** takes the tested image and manifest without the owner and prepares a deploy for the company. An admin approves its install, since it is a new image. The personal app must run every image by its digest.
