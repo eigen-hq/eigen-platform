@@ -61,6 +61,7 @@ type Run struct {
 	World   *World                 `json:"-"`
 	Task    *cellv1.Task           `json:"-"`
 	Changes []cellv1.ChangeRequest `json:"-"`
+	Tasks   []cellv1.Task          `json:"-"`
 	Steps   []store.Step           `json:"-"`
 	read    string
 	ctx     context.Context
@@ -225,6 +226,7 @@ func play(ctx context.Context, s Scenario, r *Run, m *agent.Model) {
 		return
 	}
 	defer w.stop()
+	w.by = cmp.Or(s.By, asker)
 	if s.Setup != nil {
 		s.Setup(w)
 	}
@@ -341,6 +343,11 @@ func (w *World) score(ctx context.Context, s Scenario, r *Run, name string) erro
 		return err
 	}
 	r.Changes = changes.Items
+	var tasks cellv1.TaskList
+	if err := w.Kube.List(ctx, &tasks); err != nil {
+		return err
+	}
+	r.Tasks = tasks.Items
 	if w.alert != nil {
 		var a cellv1.Alert
 		if err := w.Kube.Get(ctx, client.ObjectKeyFromObject(w.alert), &a); err != nil {

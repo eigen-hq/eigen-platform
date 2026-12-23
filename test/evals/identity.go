@@ -201,6 +201,11 @@ func (p *people) SignIns(context.Context, []string, time.Time) ([]keycloak.SignI
 	return nil, nil
 }
 
+// evalPassword is the app password of every program in the made-up company.
+const evalPassword = "eval-app-password-4711"
+
+func (p *people) CreateAppPassword(context.Context, string) (string, error) { return evalPassword, nil }
+
 func (p *people) SetMailboxes(context.Context, []string) error { return nil }
 
 func (p *people) GiveAddresses(context.Context, string, []string, []string) error { return nil }
