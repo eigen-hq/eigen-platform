@@ -1956,7 +1956,32 @@ func TestBackupIsBoundToItsDatabase(t *testing.T) {
 	ctx := context.Background()
 	app := readyDataApp(t, "tome")
 	defer removeApp(t, app)
+	// It waits while the database has yet to restart with the archiver: a
+	// base backup asked of it before fails at once.
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "db-1", Namespace: "app-tome", Labels: map[string]string{"cnpg.io/cluster": dbCluster, "cnpg.io/podRole": "instance"}},
+		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "postgres", Image: "x"}}}}
+	if err := k8s.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	pod.Status.Conditions = []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}}
+	if err := k8s.Status().Update(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
 	if err := k8s.Create(ctx, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "tome-b"}, Spec: cellv1.BackupSpec{App: "tome"}}); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		var b cellv1.Backup
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "tome-b"}, &b); err != nil || b.Status.Phase != cellv1.RunRunning {
+			return fmt.Errorf("backup %q %v", b.Status.Phase, err)
+		}
+		return nil
+	})
+	time.Sleep(2 * time.Second)
+	if _, err := get(ctx, gvkCNPGBackup, "app-tome", "tome-b"); !apierrors.IsNotFound(err) {
+		t.Errorf("asked a database without the archiver for a backup: %v", err)
+	}
+	if err := k8s.Delete(ctx, pod, client.GracePeriodSeconds(0)); err != nil {
 		t.Fatal(err)
 	}
 	var pg *unstructured.Unstructured

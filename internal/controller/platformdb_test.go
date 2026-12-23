@@ -10,6 +10,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -140,8 +141,8 @@ func TestPlatformDBRestore(t *testing.T) {
 
 // An existing database is moved to what the cell needs: archiving once a
 // target is set, the standby once a second machine joined, no pin to the
-// server, a fast shutdown; once its WAL reaches the target it gets its
-// daily base backup, with one at once.
+// server, a fast shutdown, a base backup every night (the first one:
+// TestPlatformDBBase).
 func TestPlatformDBKeep(t *testing.T) {
 	ctx := context.Background()
 	old := &unstructured.Unstructured{Object: map[string]any{
@@ -180,27 +181,10 @@ func TestPlatformDBKeep(t *testing.T) {
 	if n, ok, _ := unstructured.NestedInt64(u.Object, "spec", "smartShutdownTimeout"); !ok || n != 0 {
 		t.Errorf("smart shutdown %d %v", n, ok)
 	}
-	// Ready, but the primary does not run the plugin yet: no backup, it
-	// would fail at once.
 	sb := &unstructured.Unstructured{}
 	sb.SetGroupVersionKind(gvkScheduledBackup)
-	if err := c.Get(ctx, system(platformDB.schedule()), sb); !apierrors.IsNotFound(err) {
-		t.Fatalf("a base backup before archiving works: %v", err)
-	}
-	if err := unstructured.SetNestedSlice(u.Object, []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}, "status", "conditions"); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Update(ctx, u); err != nil {
-		t.Fatal(err)
-	}
-	if err := p.step(ctx); err != nil {
-		t.Fatal(err)
-	}
 	if err := c.Get(ctx, system(platformDB.schedule()), sb); err != nil {
 		t.Fatalf("daily base backup: %v", err)
-	}
-	if imm, _, _ := unstructured.NestedBool(sb.Object, "spec", "immediate"); !imm || sb.GetAnnotations()[annotationServer] != sn {
-		t.Errorf("schedule %v", sb.Object)
 	}
 	// One machine again: the standby goes, and with it synchronous commits.
 	if err := c.Delete(ctx, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "second"}}); err != nil {
@@ -316,6 +300,123 @@ func TestIdentityDBKeep(t *testing.T) {
 	}
 	if name, _, _ := unstructured.NestedString(sb.Object, "spec", "cluster", "name"); name != "identity-db" {
 		t.Errorf("backs up %q", name)
+	}
+}
+
+// A running database gets its archive, and with it a base backup as soon as
+// an instance can take one; one that failed is tried again within minutes,
+// not in the night, and an archive in a new backup target gets one too.
+func TestPlatformDBBase(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 23, 4, 51, 0, 0, time.UTC)
+	c := platformDBFixture(t, []string{"server"}, nil, true)
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(context.Context, *backupTarget, platformDatabase) ([]string, error) { return nil, nil }}
+	// step looks as often as the operator does over d.
+	step := func(d time.Duration) {
+		t.Helper()
+		for end := now.Add(d); ; now = now.Add(platformDBTick) {
+			if err := p.step(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if !now.Before(end) {
+				return
+			}
+		}
+	}
+	get := func(gvk schema.GroupVersionKind, name string) *unstructured.Unstructured {
+		t.Helper()
+		u := &unstructured.Unstructured{}
+		u.SetGroupVersionKind(gvk)
+		if err := c.Get(ctx, system(name), u); apierrors.IsNotFound(err) {
+			return nil
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		return u
+	}
+	base := func() *unstructured.Unstructured { return get(gvkCNPGBackup, "identity-db-base") }
+	// is says which base backup is there: none, one just made (this client
+	// gives it no time) or the one that ended.
+	is := func() string {
+		t.Helper()
+		b := base()
+		if b == nil {
+			return "none"
+		}
+		at := b.GetCreationTimestamp()
+		if at.IsZero() {
+			return "new"
+		}
+		return at.UTC().Format("15:04:05")
+	}
+	// set writes a field of u's status.
+	set := func(u *unstructured.Unstructured, value any, path ...string) {
+		t.Helper()
+		if err := unstructured.SetNestedField(u.Object, value, append([]string{"status"}, path...)...); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Update(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// ends ends the base backup, made now, in phase.
+	ends := func(phase string) {
+		t.Helper()
+		b := base()
+		if b == nil {
+			t.Fatal("no base backup was asked for")
+		}
+		b.SetCreationTimestamp(metav1.NewTime(now))
+		set(b, phase, "phase")
+	}
+
+	// From before E-871: it serves without an archive, and says it archives.
+	old := platformCluster(identityDB, 1, "", "")
+	old.Object["status"] = map[string]any{"conditions": []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}}
+	if err := c.Create(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "identity-db-1", Namespace: cell.SystemNamespace, Labels: map[string]string{"cnpg.io/cluster": "identity-db", "cnpg.io/podRole": "instance"}},
+		Status: corev1.PodStatus{Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: corev1.ConditionTrue}}}}
+	if err := c.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	step(5 * time.Minute)
+	if is() != "none" {
+		t.Fatal("asked an instance without the archiver for a base backup")
+	}
+	if err := c.Delete(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	pod.ResourceVersion, pod.Spec.InitContainers = "", []corev1.Container{{Name: archiverSidecar}}
+	if err := c.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	step(0)
+	ends("failed")
+	was := is()
+	step(time.Minute)
+	if is() != was {
+		t.Errorf("tried again at once: %s", is())
+	}
+	step(2 * time.Minute)
+	if is() != "new" {
+		t.Fatalf("not tried again: %s", is())
+	}
+
+	// The archive lists it: that is all until the target is another one.
+	ends("completed")
+	sn := serverName(get(gvkCluster, "identity-db"))
+	set(get(gvkObjectStore, "identity-db-backup"), now.Format(time.RFC3339), "serverRecoveryWindow", sn, "firstRecoverabilityPoint")
+	was = is()
+	step(2 * time.Hour)
+	if is() != was {
+		t.Fatalf("a second first base backup: %s", is())
+	}
+	set(get(gvkObjectStore, "identity-db-backup"), map[string]any{}, "serverRecoveryWindow", sn)
+	step(time.Minute)
+	if is() != "new" {
+		t.Errorf("a new target without a base backup: %s", is())
 	}
 }
 

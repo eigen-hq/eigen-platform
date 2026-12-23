@@ -234,12 +234,18 @@ func (r *BackupReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: dbCluster}, cluster); err != nil {
 			return ctrl.Result{}, err
 		}
+		// The App reconciler is enabling archiving, or the database has yet
+		// to restart with it.
 		sn := serverName(cluster)
-		if sn == "" {
+		missing, err := archiverMissing(ctx, r, ns, dbCluster)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		if sn == "" || missing {
 			if running() > startWithin {
 				return stopped("the database's archive was not switched on", "")
 			}
-			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil // the App reconciler is enabling archiving
+			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 		}
 		// The backup is bound to the cluster and WAL archive it was asked
 		// of; a restore may replace the cluster before CloudNativePG runs it.
