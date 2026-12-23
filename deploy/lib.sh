@@ -508,19 +508,28 @@ config_manifest() {
 # config_value prints one key of a ConfigMap; nothing without it.
 config_value() { kubectl -n "$1" get configmap "$2" --ignore-not-found -o "jsonpath={.data.$3}"; }
 
+# keep_config makes ConfigMap $1 in cell-system without data unless it is
+# there: the API may change it, not create it, so without it the first thing
+# someone saves fails.
+keep_config() {
+  kubectl -n cell-system get configmap "$1" >/dev/null 2>&1 || kubectl -n cell-system create configmap "$1" >/dev/null
+}
+
+# company_name makes the place for the company's name (E-544) and fills it
+# from CELL_COMPANY_NAME while nobody decided on one: what an admin set in
+# the console stays, an emptied name too.
+company_name() {
+  keep_config cell-company
+  [ -n "${CELL_COMPANY_NAME:-}" ] || return 0
+  [ -z "$(kubectl -n cell-system get configmap cell-company -o 'jsonpath={.data}')" ] || return 0
+  kubectl -n cell-system patch configmap cell-company --type merge -p "{\"data\": {\"name\": $(json "$CELL_COMPANY_NAME")}}" >/dev/null
+}
+
 # invite_first asks the API to make the first person of the settings an
 # admin and to mail them the invite (E-474), and waits until it went out. It
 # declares them in ConfigMap cell-first-admin; the API writes there how it
 # went, with the time of the request it answers. CELL_INVITED is what the
 # run's result says of it, never the link.
-# company_name names the company from CELL_COMPANY_NAME on a cell that has
-# no name yet (E-544): a name an admin set in the console stays.
-company_name() {
-  [ -n "${CELL_COMPANY_NAME:-}" ] || return 0
-  kubectl -n cell-system get configmap cell-company >/dev/null 2>&1 && return 0
-  config_manifest cell-system cell-company name="$CELL_COMPANY_NAME" | kubectl apply -f - >/dev/null
-}
-
 invite_first() {
   local asked error deadline=$((SECONDS + ${INVITE_WAIT:-300}))
   asked=$(date -u +%FT%TZ)

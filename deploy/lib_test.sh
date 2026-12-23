@@ -1367,6 +1367,24 @@ check "a failed command names itself and may be tried again" "1 failed [$done1, 
 check "a finished run is ready" "0 ready [$done1, ('Second', 'done')] None None None" "$(run 'step_end; report ready')"
 check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
 
+# company_name (E-544) makes the place for the name on every cell, fills it
+# once and never touches what an admin decided. DATA is what the cell holds,
+# "none" without the ConfigMap.
+kubectl() {
+  case $* in
+    *"create configmap"*) echo create >>"$tmp/company"; DATA="" ;;
+    *jsonpath*) printf '%s' "$DATA" ;;
+    *"get configmap"*) [ "$DATA" != none ] ;;
+    *patch*) printf '%s\n' "${*: -1}" >>"$tmp/company" ;;
+  esac
+}
+named() { : >"$tmp/company"; (DATA=$1 CELL_COMPANY_NAME=$2; company_name) && paste -sd' ' "$tmp/company"; }
+check "a new cell can take a company name later" "create" "$(named none "")"
+check "a new cell starts with the name of its settings" 'create {"data": {"name": "Mueller \"Bau\" GmbH"}}' "$(named none 'Mueller "Bau" GmbH')"
+check "a cell nobody named yet takes the name of its settings" '{"data": {"name": "Acme"}}' "$(named "" Acme)"
+check "a name an admin set stays" "" "$(named '{"name":"Mueller"}' Acme)"
+check "a name an admin emptied stays empty" "" "$(named '{"name":""}' Acme)"
+
 # invite_first asks, waits for its own request's answer and tells who.
 kubectl() {
   case $* in

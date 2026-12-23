@@ -24,7 +24,8 @@ func setupStates(t *testing.T, body any) map[string]string {
 // A new cell opens with its setup; each step is done once the cell has what
 // it asks for, whoever did it, and the setup ends when an admin says so.
 func TestSetup(t *testing.T) {
-	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cellSetup}})
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cellSetup}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Company}})
 	now := time.Now()
 	h.server.Now = func() time.Time { return now }
 	id := h.server.Identity.(*fakeIdentity)

@@ -312,8 +312,6 @@ CELL_JOIN_SERVER=$CELL_NODE_IP "$here/bootstrap.sh"
 if [ -n "${OPERATOR_IMAGE_TAR:-}" ]; then
   k3s crictl images --no-trunc | old_images "${full%:*}" "${full##*:}" | xargs -r k3s crictl rmi >/dev/null
 fi
-# The company's name for its apps, unless an admin set one already (E-544).
-company_name
 # A cell that takes over from another one brings it in by itself, its people
 # first (E-650).
 if [ -n "${CELL_MOVE_IN:-}" ]; then

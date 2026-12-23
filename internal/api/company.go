@@ -4,11 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"sigs.k8s.io/controller-runtime/pkg/client"
-
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -37,21 +32,7 @@ func (s *Server) setCompany(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if why != "" {
 		return unfit(errors.New(why))
 	}
-	ctx := r.Context()
-	var cm corev1.ConfigMap
-	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Company}, &cm)
-	switch {
-	case apierrors.IsNotFound(err):
-		cm = corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Company}, Data: map[string]string{"name": name}}
-		err = s.Kube.Create(ctx, &cm)
-	case err == nil:
-		if cm.Data == nil {
-			cm.Data = map[string]string{}
-		}
-		cm.Data["name"] = name
-		err = s.Kube.Update(ctx, &cm)
-	}
-	if err != nil {
+	if err := s.patchConfig(r.Context(), cell.Company, map[string]string{"name": name}); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, company{Name: name})

@@ -76,7 +76,10 @@ var roleNamespaces = map[string][]string{
 // The ClusterRoles the operator binds in app namespaces only.
 var appRoles = []string{"cell-operator-app", "cell-api-app"}
 
-var kindLine = regexp.MustCompile(`(?m)^kind: (\S+)$`)
+var (
+	kindLine = regexp.MustCompile(`(?m)^kind: (\S+)$`)
+	nameLine = regexp.MustCompile(`(?m)^  name: (\S+)$`)
+)
 
 type manifests struct {
 	clusterRoles map[string]rbacv1.ClusterRole
@@ -266,6 +269,65 @@ func TestRightsAllowlistRejectsBroadRights(t *testing.T) {
 	} {
 		if !slices.Contains(got, want) {
 			t.Errorf("want the finding %q, got %q", want, got)
+		}
+	}
+}
+
+// What the API changes and cannot create has to be there on a new cell, or
+// the first person who saves it gets an error, in the middle of the first
+// setup (cell-company). So deploy/base ships it, the installer makes it with
+// keep_config, or the policy lets the API create it; laterMade holds the rest.
+var laterMade = map[string]string{
+	"configmaps/cell-first-admin":   "the installer, with a first person in its settings; the API only answers it",
+	"configmaps/cell-found-backups": "the operator, within its first minute; the API says so until then",
+	"configmaps/cell-hosting":       "the installer, on a hosted cell; the API only changes what is there",
+	"configmaps/cell-mail-dns":      "the installer, on a cell with its own mail server; without it the API refuses first",
+	"configmaps/cell-move-in":       "the installer, with a move in its settings; the API only answers it",
+	"secrets/cell-first-link":       "the installer, on a new cell; the API only uses it up",
+}
+
+func TestWhatTheAPIChangesExists(t *testing.T) {
+	files, err := filepath.Glob("base/*.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := load(files...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := map[string]bool{}
+	for _, f := range files {
+		for _, d := range strings.Split(read(t, f), "\n---\n") {
+			if k, n := kindLine.FindStringSubmatch(d), nameLine.FindStringSubmatch(d); k != nil && n != nil {
+				made[strings.ToLower(k[1])+"s/"+n[1]] = true
+			}
+		}
+	}
+	for _, f := range []string{"bootstrap.sh", "lib.sh"} {
+		for _, n := range regexp.MustCompile(`(?m)^ *keep_config (cell-\S+)$`).FindAllStringSubmatch(read(t, f), -1) {
+			made["configmaps/"+n[1]] = true
+		}
+	}
+	list := regexp.MustCompile(`object\.metadata\.name in \[('backup-target-request'[^\]]*)\]`).FindStringSubmatch(read(t, "base/api.yaml"))
+	if list == nil {
+		t.Fatal("no list of the Secrets the API may create")
+	}
+	for _, n := range strings.Split(list[1], ", ") {
+		made["secrets/"+strings.Trim(n, "'")] = true
+	}
+	for _, b := range m.rbs {
+		if !slices.Contains(account(b.Subjects), "cell-api") {
+			continue
+		}
+		for _, g := range grantsOf(m.roles[b.Namespace+"/"+b.RoleRef.Name].Rules) {
+			what, verb, _ := strings.Cut(strings.TrimPrefix(g, "/"), ":")
+			res, name, named := strings.Cut(what, "#")
+			if !named || verb != "patch" && verb != "update" || res != "configmaps" && res != "secrets" {
+				continue
+			}
+			if what = res + "/" + name; !made[what] && laterMade[what] == "" {
+				t.Errorf("the API may %s %s and nothing makes it on a new cell: ship it without data in deploy/base, call keep_config for it in bootstrap.sh, or let the API create it (policy cell-api-backup-target)", verb, what)
+			}
 		}
 	}
 }

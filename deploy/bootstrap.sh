@@ -624,7 +624,9 @@ fi
 # What the cell shows its host when it asks for one more machine (E-660), and
 # where the API keeps how far each one is.
 [ -z "${CELL_BOOKING_TOKEN:-}" ] || data_manifest cell-system cell-hosting bookingToken="$CELL_BOOKING_TOKEN" | apply_secret >/dev/null
-kubectl -n cell-system get configmap cell-bookings >/dev/null 2>&1 || kubectl -n cell-system create configmap cell-bookings >/dev/null
+keep_config cell-bookings
+# The company's name for its apps, unless an admin set one already (E-544).
+company_name
 
 # Only a cell whose mail leaves from its own public address has its own mail
 # server (E-122): receivers check that address (SPF, PTR). It is the route's
