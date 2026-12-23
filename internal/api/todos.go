@@ -73,7 +73,11 @@ func (s *Server) listTodos(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		for _, d := range t.Status.Todos {
 			if d.Waits() || q.Get("all") == "true" {
-				out = append(out, viewTodo(t, d))
+				v := viewTodo(t, d)
+				if c.Role == RoleAgent || c.Via != "" {
+					v.Why = saidThen(v.Why, v.CreatedAt)
+				}
+				out = append(out, v)
 			}
 		}
 	}
