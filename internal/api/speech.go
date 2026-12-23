@@ -37,6 +37,11 @@ type segment struct {
 // transcribe turns a person's recording into text with the speech model in
 // the cell (E-162). The recording goes to no provider and is not kept.
 func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	// Asked before the model is: one that is off may still answer something,
+	// and that is no reason to try again.
+	if e := s.extraAway(r.Context(), cell.VoiceInput, "Voice input", "Until then, type your question."); e != nil {
+		return e
+	}
 	kind, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	format, audio := strings.CutPrefix(kind, "audio/")
 	if err != nil || !audio || format == "" {
@@ -84,9 +89,6 @@ func (s *Server) transcribe(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	req.Header.Set("Content-Type", form.FormDataContentType())
 	resp, err := speechClient.Do(req)
 	if err != nil {
-		if e := s.extraAway(r.Context(), cell.VoiceInput, "Voice input", "Until then, type your question."); e != nil {
-			return e
-		}
 		return upstream(http.StatusBadGateway, err, "The speech model does not answer")
 	}
 	defer func() { _ = resp.Body.Close() }()

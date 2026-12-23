@@ -11,8 +11,10 @@
   import { bytes as big } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
+  import { SAVING, saveExport } from "../../lib/save";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
@@ -138,15 +140,8 @@
   type Every = "" | "month" | "quarter";
   const schedule = (every: Every) => act("every", async () => (must(await api.PUT("/v0/exports/schedule", { body: { every } })), await load()));
   // The export as one zip; copying from the backup target is faster for many gigabytes.
-  const download = (folder: string) =>
-    act(`dl:${folder}`, async () => {
-      const blob = must(await api.GET("/v0/exports/{folder}/download", { params: { path: { folder } }, parseAs: "blob" })) as unknown as Blob;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${folder}.zip`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
+  let saving = $state<Record<string, boolean>>({});
+  const download = (folder: string) => act(`dl:${folder}`, async () => ((saving[folder] = false), await saveExport(folder), void (saving[folder] = true)));
   let removing = $state("");
   const remove = (folder: string) => act(`rm:${folder}`, async () => (must(await api.DELETE("/v0/exports/{folder}", { params: { path: { folder } } })), (removing = ""), await load()));
 
@@ -212,6 +207,7 @@
 
 {#snippet appLead(name: string, title: string, size = 32)}<AppIcon {title} mark={logo(name)} {size} />{/snippet}
 {#snippet failure(key: string, doingWhat = "")}{#if tried[key]}<div class="tf"><Failure error={tried[key].error} doing={doingWhat || undefined} onretry={tried[key].again} /></div>{/if}{/snippet}
+{#snippet saved(folder: string)}{#if saving[folder]}<Notice>{SAVING}</Notice>{/if}{/snippet}
 {#snippet tag(phase?: string)}
   {#if phase === "Completed" || phase === "Succeeded"}<Ok text="done" />{:else if phase === "Failed"}<span class="bad"><Icon name="warn" size={14} />failed</span>{:else if phase === "Running"}<span class="cflag warn"><i></i>Working</span>{:else}<span class="okm">waiting</span>{/if}
 {/snippet}
@@ -227,11 +223,11 @@
     {:else if latest}
       <Row icon="out" title={headline(latest)} note={`${upper(whenOf(latest))}${byOf(latest)}`}>
         {#snippet trail()}
-          {#if latest.phase === "Completed"}<button class="b" disabled={doing === `dl:${latest.folder}`} onclick={() => download(latest.folder)}>{doing === `dl:${latest.folder}` ? "Downloading …" : "Download"}</button>
+          {#if latest.phase === "Completed"}<button class="b" disabled={doing === `dl:${latest.folder}`} onclick={() => download(latest.folder)}>{doing === `dl:${latest.folder}` ? "One moment …" : "Download"}</button>
           {:else}{@render tag(latest.phase)}{/if}
         {/snippet}
       </Row>
-      {@render failure(`dl:${latest.folder}`, "downloading the export")}
+      {@render failure(`dl:${latest.folder}`, "downloading the export")}{@render saved(latest.folder)}
       {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", [latest, ...latest.parts, ...latest.apps].filter((x) => x.phase === "Failed" && x.message).map((x) => x.message).join("\n"))} doing="the export" onretry={exportAll} /><p class="hint">{sentenceOf(plainOf(latest.message))}</p></div>{/if}
       {#if strip(latest).length && !live(latest.phase)}
         {@const parts = strip(latest)}
@@ -295,16 +291,16 @@
       {#if removing === x.folder}
         <div class="pline0 ask"><span class="cap2">It goes from the backup target for good.</span><button class="b p" disabled={doing === `rm:${x.folder}`} onclick={() => remove(x.folder)}>Delete it</button><button class="b" onclick={() => (removing = "")}>Cancel</button></div>
       {/if}
-      {@render failure(`dl:${x.folder}`, "downloading the export")}{@render failure(`rm:${x.folder}`, "deleting the export")}
+      {@render failure(`dl:${x.folder}`, "downloading the export")}{@render saved(x.folder)}{@render failure(`rm:${x.folder}`, "deleting the export")}
     {/each}
     {#each list.leftovers as l, i (i)}
       <Row icon="files" title={leftTitle(l)} note={leftNote(l)}>
-        {#snippet trail()}{#if l.state === "old" || l.state === "newer"}<button class="b" disabled={doing === `dl:${l.folder}`} onclick={() => download(l.folder)}>{doing === `dl:${l.folder}` ? "Downloading …" : "Download"}</button>{/if}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
+        {#snippet trail()}{#if l.state === "old" || l.state === "newer"}<button class="b" disabled={doing === `dl:${l.folder}`} onclick={() => download(l.folder)}>{doing === `dl:${l.folder}` ? "One moment …" : "Download"}</button>{/if}{#if removing !== l.folder}<button class="b" onclick={() => (removing = l.folder)}>Delete</button>{/if}{/snippet}
       </Row>
       {#if removing === l.folder}
         <div class="pline0 ask"><span class="cap2">It goes from the backup target for good.</span><button class="b p" disabled={doing === `rm:${l.folder}`} onclick={() => remove(l.folder)}>Delete it</button><button class="b" onclick={() => (removing = "")}>Cancel</button></div>
       {/if}
-      {@render failure(`dl:${l.folder}`, "downloading the export")}{@render failure(`rm:${l.folder}`, "deleting the export")}
+      {@render failure(`dl:${l.folder}`, "downloading the export")}{@render saved(l.folder)}{@render failure(`rm:${l.folder}`, "deleting the export")}
     {/each}
   </section>
   {/if}

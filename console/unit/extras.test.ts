@@ -24,6 +24,8 @@ test("the microphone says why before anyone speaks (E-700)", () => {
   assert.equal(voiceAway([voice({})]), "");
   assert.equal(voiceAway([]), "");
   assert.match(voiceAway([voice({ phase: "noRoom" })]), /waits for memory/);
-  assert.match(voiceAway([voice({ mode: "off" })]), /is off/);
+  assert.match(voiceAway([voice({ mode: "off" })]), /switched off\. An admin can switch it on under Machines/);
+  assert.doesNotMatch(voiceAway([voice({ mode: "off" })], true), /admin/, "an admin switches it on right there");
+  assert.match(voiceAway([voice({ mode: "auto", phase: "off" })]), /starting/, "just switched on");
   assert.match(voiceAway([voice({ phase: "starting" })]), /starting/);
 });

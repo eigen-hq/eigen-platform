@@ -48,6 +48,7 @@ const TOLD: Record<string, Told> = {
   setModelsBudget: ["set", "set", "the budget for the AI"],
   setModels: ["set up", "set up", "the AI models"],
   setUnderAttack: ["switch", "switched", "the protection against attacks"],
+  startExportDownload: ["download", "downloaded", "an export of everything"],
   stopTask: ["stop", "stopped", "a task"],
   undoChange: ["take back", "took back", "a change in {on}"],
   warnAdmins: ["warn", "warned", "the admins{about}"],

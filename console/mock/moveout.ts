@@ -214,8 +214,9 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
       exports = exports.filter((x) => x.folder !== b);
       leftovers = leftovers.filter((x) => x.folder !== b);
       return undefined;
-    case "GET exports/:folder/download":
-      throw new Refused(409, "The mock keeps no files: in a cell this downloads the export as one zip.");
+    case "POST exports/:folder/download":
+      if (![...exports, ...leftovers].some((x) => x.folder === b)) throw new Refused(404, `This export is not there | Its folder was deleted, or the export never finished. | Make a new export (createExport) | raw: folder ${b}`);
+      return undefined;
     case "GET move-in/backups":
       return c.backupTarget.configured ? found : { ...found, apps: [], bytes: 0, newest: undefined };
     case "POST move-in/backups":

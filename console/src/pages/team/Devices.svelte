@@ -170,6 +170,7 @@
             <button class="b p big" disabled={turning} onclick={() => turn(true)}>{turning ? "One moment …" : d.devices.length ? "Switch devices on again" : "Switch it on"}</button>
           {/if}
         </div>
+        {#if d.enabled && admin && !d.devices.length}<p class="back">No computer is here yet. <button type="button" class="lk" disabled={turning} onclick={() => turn(false)}>Switch devices off</button></p>{/if}
         {@render missed()}
         <div class="foot">
           {@render never()}
@@ -286,6 +287,12 @@
     justify-content: center;
     gap: 8px;
     margin-top: var(--s6);
+  }
+  .back {
+    margin: var(--s4) 0 0;
+    text-align: center;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
   .go:empty {
     display: none;

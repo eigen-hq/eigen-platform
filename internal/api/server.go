@@ -779,7 +779,8 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/exports/schedule", RoleAdmin, s.setExportSchedule},
 		{"GET", "/v0/exports/{folder}", RoleAdmin, s.getExport},
 		{"DELETE", "/v0/exports/{folder}", RoleAdmin, s.deleteExport},
-		{"GET", "/v0/exports/{folder}/download", RoleAdmin, s.downloadExport},
+		{"GET", exportDownload, RoleAdmin, s.downloadExport},
+		{"POST", exportDownload, RoleAdmin, s.startExportDownload},
 		// Moving the whole cell, or leaving for good (E-616).
 		{"GET", "/v0/move-out", RoleAdmin, s.moveOutPlan},
 		{"POST", "/v0/move-out/name", RoleAdmin, s.moveOutName},
@@ -915,21 +916,27 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		}
 		var c *Caller
 		if rt.role != "" {
-			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !ok || token == "" {
-				writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
-				return
-			}
 			var err error
-			if c, err = s.Authenticate(r.Context(), token); err != nil {
-				writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
-				return
-			}
-			c.Token = token
-			// A support account's role comes from its grant, call by call.
-			if c, err = s.asSupport(r.Context(), c); err != nil {
+			if c, err = s.byPass(w, r, rt); err != nil {
 				s.fail(w, r, err)
 				return
+			}
+			if c == nil {
+				token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+				if !ok || token == "" {
+					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
+					return
+				}
+				if c, err = s.Authenticate(r.Context(), token); err != nil {
+					writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
+					return
+				}
+				c.Token = token
+				// A support account's role comes from its grant, call by call.
+				if c, err = s.asSupport(r.Context(), c); err != nil {
+					s.fail(w, r, err)
+					return
+				}
 			}
 			if err := s.roleMay(r, c, rt); err != nil {
 				s.refuse(rt, w, r, c, err)

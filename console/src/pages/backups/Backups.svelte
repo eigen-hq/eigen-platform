@@ -13,6 +13,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { planned } from "../../lib/planned";
+  import { SAVING, saveExport } from "../../lib/save";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -194,23 +195,7 @@
   const live = (p?: string) => p === "Pending" || p === "Running";
   const writing = $derived(exp?.exports.find((x) => live(x.phase)));
   const ready = $derived(exp?.exports.find((x) => x.phase === "Completed"));
-  let fetching = $state("");
-  async function download(folder: string) {
-    fetching = folder;
-    delete tried[`dl:${folder}`];
-    try {
-      const blob = must(await api.GET("/v0/exports/{folder}/download", { params: { path: { folder } }, parseAs: "blob" })) as unknown as Blob;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${folder}.zip`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch (e) {
-      tried[`dl:${folder}`] = { error: e, again: () => download(folder) };
-    } finally {
-      fetching = "";
-    }
-  }
+  const download = (folder: string) => act(`dl:${folder}`, async () => (await saveExport(folder), SAVING));
   const startExport = () =>
     act("export", async () => {
       must(await api.POST("/v0/exports"));
@@ -356,11 +341,11 @@
         <div class="pline0 end">
           <span class="cap2">Starts by itself</span>
           <Seg bind:value={() => (exp.every ?? "") as Every, setEvery} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
-          {#if ready}<button class="b" disabled={fetching === ready.folder} onclick={() => download(ready.folder)}>{fetching === ready.folder ? "Downloading …" : "Download"}</button>{/if}
+          {#if ready}<button class="b" disabled={doing === `dl:${ready.folder}`} onclick={() => download(ready.folder)}>{doing === `dl:${ready.folder}` ? "One moment …" : "Download"}</button>{/if}
           {#if !writing}<button class="b p" disabled={doing === "export"} onclick={startExport}>Export now</button>{/if}
         </div>
         <div class="pline0 end go"><span class="cap2">The whole cell</span><button class="b" onclick={() => ((outFor = "move"), (sheet = "out"))}>Move to a new server</button><button class="b" onclick={() => ((outFor = "leave"), (sheet = "out"))}>Leave for good</button></div>
-        {#if ready}{@render failure(`dl:${ready.folder}`)}{/if}{@render failure("export")}{@render failure("every")}{@render done("export")}
+        {#if ready}{@render failure(`dl:${ready.folder}`)}{@render done(`dl:${ready.folder}`)}{/if}{@render failure("export")}{@render failure("every")}{@render done("export")}
       </Section>
     {/if}
 

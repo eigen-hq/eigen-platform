@@ -18,7 +18,7 @@
   import { MAX_ASK, task as line } from "../../lib/task";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
-  import { voiceAway } from "../../lib/extras";
+  import { voiceAway, voiceOff, type Extra } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
@@ -253,6 +253,23 @@
   let mic = $state<Listening | null>(null);
   let micFailed = $state<string | ApiError>("");
   let micAway = $state("");
+  let micOff = $state(false); // an admin can switch it on where they stand
+  let turning = $state(false);
+  function away(all: Extra[]) {
+    micAway = voiceAway(all, admin);
+    micOff = admin && voiceOff(all);
+  }
+  async function voiceOn() {
+    turning = true;
+    try {
+      away(must(await api.PUT("/v0/extras/{name}", { params: { path: { name: "voice-input" } }, body: { mode: "auto" } })));
+    } catch (e) {
+      micAway = "";
+      micFailed = e instanceof ApiError ? e : msg(e);
+    } finally {
+      turning = false;
+    }
+  }
   let opening: AbortController | undefined; // from the tap until it listens
   async function speak() {
     if (mic) return mic.stop();
@@ -261,7 +278,7 @@
     micFailed = micAway = "";
     // Said before anyone speaks for nothing (E-700); if it cannot be read,
     // the recording's own answer says it.
-    micAway = voiceAway((await api.GET("/v0/extras").catch(() => undefined))?.data ?? []);
+    away((await api.GET("/v0/extras").catch(() => undefined))?.data ?? []);
     if (micAway || halt.signal.aborted) return void (opening = undefined);
     const base = draft ? `${draft.trimEnd()} ` : "";
     try {
@@ -530,7 +547,7 @@
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
       {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}
-      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="writing down what was said" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} <a class="lk" href="/machines">See Machines ›</a></p>{/if}
+      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="using voice input" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} {#if micOff}<button type="button" class="b" disabled={turning} onclick={voiceOn}>{turning ? "One moment …" : "Switch it on"}</button>{:else if admin}<a class="lk" href="/machines">See Machines ›</a>{/if}</p>{/if}
     </div>
   {/if}
   {/if}

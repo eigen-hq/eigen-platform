@@ -26,6 +26,7 @@ import (
 var closedToAI = []string{
 	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "handOver", "createTodo", "checkTodo", "createPromise",
 	"prepareRequest", "sortAlert", "events", "streamTask", "uploadAttachment", "transcribe", "speak", "finishAssistantSignin", "finishMyHandoff",
+	"startExportDownload",
 }
 
 // secret is a field that looks like one.

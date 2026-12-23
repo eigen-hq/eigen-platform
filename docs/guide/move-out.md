@@ -17,7 +17,7 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 2. Press **Export now**. The apps keep running; each pauses only as long as its backup would.
 3. The section counts the apps done. Under **Details** (it opens **Take everything out**), watch the parts fill in: each app, then the mail, people, groups, knowledge and settings, each with its size and a check mark once the cell read it back from the target.
 
-Result: the folder `exports/<your domain>-<date>` in the backup target holds it all, with a `README.md` that says what is where. **Download** gives the same folder as one zip; for many gigabytes, copying it straight from the target is faster.
+Result: the folder `exports/<your domain>-<date>` in the backup target holds it all, with a `README.md` that says what is where. **Download** gives the same folder as one zip: it starts among your browser's downloads at once. Only an admin who is signed in can download it; a copied address opens for nobody. For many gigabytes, copying it straight from the target is faster.
 
 The export is **not encrypted**: whoever can read your backup target or the zip can read it, the apps' keys included. Keep both closed to others.
 
