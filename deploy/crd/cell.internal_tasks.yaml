@@ -134,6 +134,8 @@ spec:
                       - image/webp
                       - application/pdf
                       - text/plain
+                      - application/zip
+                      - application/gzip
                       type: string
                     name:
                       maxLength: 256
@@ -638,6 +640,8 @@ spec:
                             - image/webp
                             - application/pdf
                             - text/plain
+                            - application/zip
+                            - application/gzip
                             type: string
                           name:
                             maxLength: 256
@@ -720,6 +724,8 @@ spec:
                           - image/webp
                           - application/pdf
                           - text/plain
+                          - application/zip
+                          - application/gzip
                           type: string
                         name:
                           maxLength: 256

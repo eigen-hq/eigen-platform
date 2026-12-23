@@ -70,11 +70,11 @@ func TestAskedFor(t *testing.T) {
 			t.Errorf("%s: by %q, why %q", c.name, by, why)
 		}
 	}
-	// A task about the cell changes only the app its person named.
+	// What opens an app its person did not name waits for them.
 	for asked, app := range map[string]string{"": "notes", "open notes to marketing": "wiki"} {
 		h.asked = asked
-		if code, body := h.do("PATCH", "/v0/apps/"+app, "agent", map[string]any{"patch": groups("marketing")}); code != 403 {
-			t.Errorf("%s, asked %q: %d %v", app, asked, code, body)
+		if by, why := change(app, groups("marketing")); by != "" || why == "" {
+			t.Errorf("%s, asked %q: by %q, why %q", app, asked, by, why)
 		}
 	}
 	h.asked = "open notes to finance"

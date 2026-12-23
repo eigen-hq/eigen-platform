@@ -165,6 +165,10 @@ var carriesOut = map[string]bool{
 	"POST /v0/tasks/{name}/handover": true,
 }
 
+// outWithYes are those that wait for the person's yes instead, who sees
+// there what would go out (E-203).
+var outWithYes = map[string]bool{"callMCPTool": true}
+
 // readPrivately tells whether task name read what only its person reads
 // (E-236), as it is now.
 func (s *Server) readPrivately(ctx context.Context, name string) (bool, error) {
@@ -277,13 +281,38 @@ func pointers[T any](list []T) []*T {
 	return out
 }
 
+// hidesWords tells whether what staff and outsiders wrote (a request, who
+// sent a held file) stays hidden from who calls: an app, and an agent the
+// platform set to work, which those words could steer. An admin's own
+// assistant and conversation read it as they do (E-880), and the
+// conversation is theirs alone from then on.
+func (s *Server) hidesWords(ctx context.Context, c *Caller) (bool, error) {
+	task := taskOf(ctx)
+	if task.Name == "" || !task.theirHands() {
+		return c.Role == RoleAgent || c.Via == ViaApp || task.Name != "", nil
+	}
+	return false, s.taint(ctx, task.Name)
+}
+
 // ViaPlatform marks a reply the platform writes for a person (E-236).
 const ViaPlatform = cellv1.ViaPlatform
+
+// openedAnnotation says through what a person opened a task: an outside
+// agent goes on in a private one it opened for them, in no other (E-880).
+var openedAnnotation = cellv1.GroupVersion.Group + "/opened"
 
 // others tells whether r is a message to task t from another person, or an
 // outside agent holding its person's token: a private task drops it (E-236).
 func others(t *cellv1.Task, r cellv1.TaskReply) bool {
-	return r.Change == "" && r.Via != ViaPlatform && (r.ByID != t.Spec.Requester.ID || r.Via == ViaA2A) && !strings.HasPrefix(r.By, cell.AgentPrefix)
+	return r.Change == "" && r.Via != ViaPlatform && (r.ByID != t.Spec.Requester.ID || r.Via == ViaA2A && t.Annotations[openedAnnotation] != ViaA2A) && !strings.HasPrefix(r.By, cell.AgentPrefix)
+}
+
+// staysHere refuses what would take what a conversation read past its
+// person, unless they ask for exactly that (E-880).
+func staysHere(person string) error {
+	return &Error{Status: http.StatusForbidden, Code: "stays-here", Msg: "This stays in the conversation until " + person + " says otherwise",
+		Detail: "The conversation read what only " + person + " reads, and this would take it further: to the web, an outside tool or agent, a note or another person.",
+		Next:   []Step{{Text: "If they asked for exactly this, call it again with their words as askedFor. If not, go on without it, or ask them."}}}
 }
 
 // stillOpen refuses what an agent's call sends out of its task once a call
@@ -297,8 +326,8 @@ func (s *Server) stillOpen(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if t.IsPrivate() {
-		return errorf(http.StatusForbidden, "task %s read what only %s reads: it calls no outside tool, messages no remote agent and reads no web", t.Name, t.Spec.Requester.Name)
+	if t.IsPrivate() && task.Asked.Words == "" {
+		return staysHere(t.Spec.Requester.Name)
 	}
 	return nil
 }
@@ -307,7 +336,7 @@ func (s *Server) stillOpen(ctx context.Context) error {
 // person it works for, and from an outside agent holding their token; the
 // agent that asked for a child task still answers its question (E-236).
 func onlyRequester(ctx context.Context, c *Caller, t *cellv1.Task) error {
-	if !t.IsPrivate() || c.ID != "" && c.ID == t.Spec.Requester.ID && c.Via != ViaA2A || c.Role == RoleAgent && t.Spec.Parent != "" && taskOf(ctx).Name == t.Spec.Parent {
+	if !t.IsPrivate() || c.ID != "" && c.ID == t.Spec.Requester.ID && (c.Via != ViaA2A || t.Annotations[openedAnnotation] == ViaA2A) || c.Role == RoleAgent && t.Spec.Parent != "" && taskOf(ctx).Name == t.Spec.Parent {
 		return nil
 	}
 	return errorf(http.StatusForbidden, "task %s read what only %s reads: only %s replies to it", t.Name, t.Spec.Requester.Name, t.Spec.Requester.Name)

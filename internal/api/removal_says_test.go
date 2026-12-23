@@ -62,11 +62,11 @@ func TestRemovalSays(t *testing.T) {
 	if code != 202 || field(body, "removal", "lastBackup") == nil || !strings.Contains(fmt.Sprint(field(body, "removal", "says")), "one more backup") {
 		t.Fatalf("the agent hears it: %d %v", code, body)
 	}
-	if got := field(body, "whoDecides"); !strings.Contains(fmt.Sprint(got), "stands under your answer") {
+	if got := field(body, "whoDecides"); !strings.Contains(fmt.Sprint(got), "a yes from them is enough") {
 		t.Errorf("the agent hears who decides: %v", got)
 	}
 	name := field(body, "name").(string)
-	if _, body := h.do("GET", "/v0/changes/"+name, "agent", nil); !strings.Contains(fmt.Sprint(field(body, "whoDecides")), "stands under your answer") {
+	if _, body := h.do("GET", "/v0/changes/"+name, "agent", nil); !strings.Contains(fmt.Sprint(field(body, "whoDecides")), "a yes from them is enough") {
 		t.Errorf("the agent reads who decides again: %v", body)
 	}
 	if code, body := h.do("GET", "/v0/changes/"+name, "admin", nil); code != 200 || field(body, "removal", "says") == nil {
@@ -96,7 +96,7 @@ func TestWhoDecides(t *testing.T) {
 	}
 	remove := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: true, Task: "ask-1"}}
 	for person, want := range map[string]string{
-		"admin-user":  `The person you answer, right here: the button "Yes, do it" stands under your answer. Tell them to press it, and name no other place, person or change number.`,
+		"admin-user":  `The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number.`,
 		"viewer-user": "Not the person you answer: an admin has to, on the console's Changes page.",
 	} {
 		task := taskRef{Name: "ask-1", Requester: cellv1.Requester{Kind: "Human", Name: person, ID: "uid-" + person}}

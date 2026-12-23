@@ -119,7 +119,7 @@ type TaskAttachment struct {
 	ID string `json:"id"`
 	// +kubebuilder:validation:MaxLength=256
 	Name string `json:"name"`
-	// +kubebuilder:validation:Enum=image/png;image/jpeg;image/gif;image/webp;application/pdf;text/plain
+	// +kubebuilder:validation:Enum=image/png;image/jpeg;image/gif;image/webp;application/pdf;text/plain;application/zip;application/gzip
 	MediaType string `json:"mediaType"`
 	// +kubebuilder:validation:Minimum=0
 	Size int64 `json:"size"`

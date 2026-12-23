@@ -130,23 +130,27 @@ func laterOf(cm *corev1.ConfigMap, person, item string) string {
 }
 
 // waiting are the items who must decide or do, as c may read them: a model
-// (an agent, an assistant, an app) never reads what staff wrote, nor
-// another task's private conversation, and an agent in a task about one app
+// reads what staff wrote only for an admin who talks to it, never another
+// task's private conversation, and an agent in a task about one app
 // only that app's.
 func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, error) {
 	model := c.Role == RoleAgent || c.Via != ""
+	hides, err := s.hidesWords(ctx, c)
+	if err != nil {
+		return nil, err
+	}
 	type from func(context.Context, func(inboxItem)) error
 	sources := []from{func(ctx context.Context, add func(inboxItem)) error { return s.waitingChanges(ctx, who, add) }}
 	if who.Role == RoleAdmin {
 		sources = append(sources,
-			func(ctx context.Context, add func(inboxItem)) error { return s.waitingRequests(ctx, model, add) },
+			func(ctx context.Context, add func(inboxItem)) error { return s.waitingRequests(ctx, hides, add) },
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingInTasks(ctx, c, who, add) },
 			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks)
 	}
 	var mu sync.Mutex
 	var out []inboxItem
 	add := func(it inboxItem) {
-		if app := taskOf(ctx).App; c.Role == RoleAgent && app != "" && it.App != app {
+		if app := taskOf(ctx).only(); c.Role == RoleAgent && app != "" && it.App != app {
 			return
 		}
 		if model && it.Why != "" {
@@ -427,7 +431,7 @@ func memoryTo(source any) string {
 }
 
 // waitingRequests are what staff asked for that waits for an admin (E-496).
-func (s *Server) waitingRequests(ctx context.Context, model bool, add func(inboxItem)) error {
+func (s *Server) waitingRequests(ctx context.Context, hides bool, add func(inboxItem)) error {
 	n, err := s.requestsNow(ctx)
 	if err != nil {
 		return err
@@ -458,7 +462,7 @@ func (s *Server) waitingRequests(ctx context.Context, model bool, add func(inbox
 			continue
 		}
 		title := n.title(first)
-		if model {
+		if hides {
 			title = n.titled(first, "An app")
 		}
 		why := ""

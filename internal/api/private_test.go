@@ -151,7 +151,7 @@ func TestPrivateTaint(t *testing.T) {
 		t.Errorf("note deleted after a private read: %d %v", code, out)
 	}
 	for path, body := range map[string]map[string]any{"/v0/notes": {"text": "Diary text."}, "/v0/mcp-servers/docs/tools/search": {}, "/v0/remote-agents/partner/messages": {"text": "Diary text."}} {
-		if code, out := h.do("POST", path, "agent", body); code != 403 || !strings.Contains(field(out, "error").(string), "only admin-user reads") {
+		if code, out := h.do("POST", path, "agent", body); code != 403 || !strings.Contains(field(out, "error").(string), "until admin-user says otherwise") {
 			t.Errorf("%s after a private read: %d %v", path, code, out)
 		}
 	}

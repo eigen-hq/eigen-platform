@@ -169,6 +169,7 @@ func readOf(call string, at time.Time) *blockRead {
 // It keeps each block's call and time with it, so the answer shows without
 // its steps.
 func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv1.TaskBlock, steps []store.Step) error {
+	hands := inTheirHands(t)
 	bad := func(format string, args ...any) error { return errorf(http.StatusBadRequest, format, args...) }
 	if len(blocks) > 6 {
 		return bad("an answer has at most 6 blocks")
@@ -250,13 +251,13 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 			if err != nil {
 				return err
 			}
-			if t.Spec.App != "" && cr.Spec.App != t.Spec.App {
+			if !hands && t.Spec.App != "" && cr.Spec.App != t.Spec.App {
 				return bad("block %s: step %d reads change %s of app %s; the task is about %s", b.ID, b.Step, cr.Name, cr.Spec.App, t.Spec.App)
 			}
 		default:
 			// A task about the cell shows any app it read: the call itself
 			// was checked (E-780).
-			if app := read.Params["name"]; t.Spec.App != "" && app != t.Spec.App {
+			if app := read.Params["name"]; !hands && t.Spec.App != "" && app != t.Spec.App {
 				return bad("block %s: step %d reads app %s; the task is about %s", b.ID, b.Step, app, t.Spec.App)
 			}
 		}
@@ -292,6 +293,7 @@ func renderBlocks(b *strings.Builder, blocks []cellv1.TaskBlock) {
 // it names exists, and the task's agent may read it. So the model cannot
 // make up an app, a person or a change for the console to show.
 func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.TaskBlock) error {
+	hands := inTheirHands(t)
 	bad := func(format string, args ...any) error {
 		return errorf(http.StatusBadRequest, "block %s: "+format, append([]any{b.ID}, args...)...)
 	}
@@ -335,7 +337,7 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 		// As for a step's reading: a task about one app shows that app, its
 		// copy or one an admin gave its agent (E-462), whatever a list of
 		// all apps told the agent.
-		if t.Spec.App != "" && b.Subject != t.Spec.App && b.Subject != copyName(t.Spec.App) {
+		if !hands && t.Spec.App != "" && b.Subject != t.Spec.App && b.Subject != copyName(t.Spec.App) {
 			ref := taskRef{App: t.Spec.App, Reads: true}
 			if a := agentOf(ctx); a != nil {
 				ref.Rights = callRights(a, t)
@@ -362,16 +364,16 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 			return err
 		}
 		// As for a step's change: one app's changes stay in its answers.
-		if t.Spec.App != "" && cr.Spec.App != t.Spec.App {
+		if !hands && t.Spec.App != "" && cr.Spec.App != t.Spec.App {
 			return bad("change %s is of app %s; the task is about %s", cr.Name, cr.Spec.App, t.Spec.App)
 		}
 	case "since":
 		// The list holds every app's changes: a task about one app names
 		// its changes one by one. The proof is the whole cell's too.
-		if t.Spec.App != "" && b.Component == "Changes" {
+		if !hands && t.Spec.App != "" && b.Component == "Changes" {
 			return bad("Changes lists the whole cell's changes; the task is about %s: show its changes one by one with Change", t.Spec.App)
 		}
-		if t.Spec.App != "" {
+		if !hands && t.Spec.App != "" {
 			return bad("%s shows the whole cell; the task is about %s", b.Component, t.Spec.App)
 		}
 		at, err := time.Parse(time.RFC3339, b.Subject)
@@ -484,7 +486,7 @@ func (s *Server) agentMayRead(ctx context.Context, t *cellv1.Task, calls []strin
 			about = ref.aboutApp(app)
 		}
 		err := mayCall(a, method, path, ref.holds(about))
-		if err == nil && pathApp(call) && about != ref.App && !ref.reaches(app) {
+		if err == nil && pathApp(call) && about != ref.App && !inTheirHands(t) && !ref.reaches(app) {
 			err = fmt.Errorf("the task is about %s, not app %s", cellOr(ref.App), app)
 		}
 		if err == nil && role != "" {

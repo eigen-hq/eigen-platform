@@ -154,7 +154,7 @@ func (s *Server) callAgent(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	// Callers send fields this cell does not know (metadata, extensions):
 	// they are left alone, not refused.
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxCallBody)).Decode(&req); err != nil {
 		answer(w, nil, rpcErr(rpcParse, "request body: %v", err))
 		return nil
 	}
@@ -399,6 +399,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 	}
 	var texts []string
 	var decisions []a2aDecision
+	var files []string
 	for _, part := range m.Parts {
 		var text string
 		var data struct {
@@ -409,11 +410,26 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 			texts = append(texts, text)
 		case part["data"] != nil && json.Unmarshal(part["data"], &data) == nil && data.Decision != nil:
 			decisions = append(decisions, *data.Decision)
+		case part["raw"] != nil:
+			var name string
+			var data []byte // Base64 in JSON
+			_ = json.Unmarshal(part["filename"], &name)
+			if err := json.Unmarshal(part["raw"], &data); err != nil {
+				return nil, rpcErr(rpcInvalidParams, "raw: a file's bytes as Base64")
+			}
+			f, err := s.keepFile(ctx, c, name, data)
+			if err != nil {
+				return nil, err
+			}
+			files = append(files, f.ID)
 		default:
-			return nil, rpcErr(a2aContentType, "this agent takes text parts, and data parts that answer a decision: {\"decision\": {\"id\", \"answer\"}}")
+			return nil, rpcErr(a2aContentType, "this agent takes text parts, files as raw parts with a filename, and data parts that answer a decision: {\"decision\": {\"id\", \"answer\"}}")
 		}
 	}
 	input := strings.Join(texts, "\n")
+	if input == "" && len(files) > 0 {
+		input = "Look at the attached file."
+	}
 	if len(decisions) > 0 {
 		return s.a2aDecide(ctx, c, a.Name, cmp.Or(m.TaskID, m.ContextID), decisions, input, p.Configuration.ReturnImmediately || stream)
 	}
@@ -451,7 +467,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 		if m.ContextID != "" && m.ContextID != name {
 			return nil, rpcErr(rpcInvalidParams, "task %s is not in context %s", m.TaskID, m.ContextID)
 		}
-		t, err = s.reply(ctx, c, name, input, nil, func(t *cellv1.Task) error {
+		t, err = s.reply(ctx, c, name, input, files, func(t *cellv1.Task) error {
 			if err := addressed(t); err != nil {
 				return err
 			}
@@ -464,14 +480,14 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 			return room(t)
 		})
 	case m.ContextID != "":
-		t, err = s.reply(ctx, c, m.ContextID, input, nil, func(t *cellv1.Task) error {
+		t, err = s.reply(ctx, c, m.ContextID, input, files, func(t *cellv1.Task) error {
 			if err := addressed(t); err != nil {
 				return err
 			}
 			return room(t)
 		})
 	default:
-		t, err = s.newTask(ctx, c, createTaskRequest{Kind: "ask", Input: input}, a.Name)
+		t, err = s.newTask(ctx, c, createTaskRequest{Kind: "ask", Input: input, Attachments: files}, a.Name)
 	}
 	if err != nil {
 		return nil, err

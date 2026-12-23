@@ -981,70 +981,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				}()
 				w = sw
 				// Checked on every call, after it is recorded: an agent whose
-				// spec an admin narrows stops at its next call. It reads and
-				// changes only the app its task is about: what one app's logs
-				// say must not end up in another's. A person's task about the
-				// whole cell reads how each company app runs (E-780).
-				a, task := agentOf(ctx), taskOf(ctx)
-				op, err := operationOf(rt)
-				if err != nil {
+				// spec an admin narrows stops at its next call.
+				if r, c, err = s.agentCall(r, c, rt); err != nil {
 					s.refuse(rt, w, r, c, err)
 					return
 				}
-				task.Op, task.Reads = op.ID, rt.method == http.MethodGet
-				ctx = context.WithValue(ctx, taskKey{}, task)
-				r = r.WithContext(ctx)
-				app := task.App
-				if pathApp(rt.method + " " + rt.path) {
-					app = task.aboutApp(r.PathValue("name"))
-				}
-				err = mayTake(a, task.Kind, task.App)
-				if err == nil {
-					err = askable(a, task, mayCall(a, rt.method, rt.path, task.holds(app)))
-				}
-				if err == nil && task.Kind == cellv1.TaskRequest && !slices.Contains(cellv1.RequestCalls, op.ID) {
-					// What staff write steers this task, so no tool or right of
-					// the agent's counts beyond these (E-496).
-					err = errorf(http.StatusForbidden, "a request's task only looks for what the request would be: %s", opList(cellv1.RequestCalls))
-				}
-				if err == nil && task.Kind == cellv1.TaskAlert && !slices.Contains(cellv1.AlertCalls, op.ID) {
-					// What the app called its programs steers this task, so it
-					// reads the app and gives its verdict, nothing more (E-517).
-					err = errorf(http.StatusForbidden, "an alert's task only reads the app and sorts the alert: %s", opList(cellv1.AlertCalls))
-				}
-				if err == nil {
-					err = s.ancestorsMay(ctx, task, rt.method, rt.path)
-				}
-				if err == nil {
-					task.Asked, err = s.askedFor(ctx, task, r.Header.Get(AskedForHeader))
-				}
-				if err == nil && pathApp(rt.method+" "+rt.path) && !task.cellWide(rt.method+" "+rt.path) && r.PathValue("name") != task.App {
-					// Or its copy (E-319), which it reads and changes too, one an
-					// admin gave it (E-462), one they named (E-690), or how a
-					// company app runs, for a task about the whole cell (E-780).
-					var inside bool
-					if inside, err = s.readsInside(r.Context(), task, rt.method+" "+rt.path, r.PathValue("name")); err == nil && !inside {
-						_, err = s.changeTarget(r.Context(), cellv1.ChangeRequestSpec{App: r.PathValue("name")}, task)
-						err = askable(a, task, err)
-					}
-				}
-				if err == nil && strings.HasPrefix(rt.path, "/v0/deploys/{name}") {
-					err = s.deployOfTask(r.Context(), r.PathValue("name"))
-				}
-				if err == nil {
-					var narrow *Caller
-					if narrow, err = s.forRequester(ctx, c, rt); err == nil {
-						c = narrow
-					}
-				}
-				if err == nil && task.Private && carriesOut[rt.method+" "+rt.path] {
-					err = errorf(http.StatusForbidden, "task %s read what only %s reads: it writes no note, calls no outside tool, messages no remote agent, reads no web and hands nothing over", task.Name, task.Requester.Name)
-				}
-				if err != nil {
-					s.refuse(rt, w, r, c, err)
-					return
-				}
-				r = r.WithContext(context.WithValue(r.Context(), taskKey{}, task))
 			}
 		}
 		if err := s.limited(rt, r, c); err != nil {
@@ -1057,22 +998,8 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			r = r.WithContext(context.WithValue(r.Context(), answersGet{}, true))
 		}
 		run := rt
-		if sp, ok := proposable[rt.method+" "+rt.path]; ok && sp.check != nil && c != nil && c.Role == RoleAgent {
-			run.handle = s.propose(sp)
-		}
 		if c != nil && c.Role == RoleAgent {
-			run.handle = s.orAsked(rt, run.handle)
-		}
-		if c != nil && c.Role == RoleAgent && carriesOut[rt.method+" "+rt.path] {
-			// A call it made in parallel may have marked the task since
-			// (E-236): checked again right before this one runs.
-			h := run.handle
-			run.handle = func(w http.ResponseWriter, r *http.Request, c *Caller) error {
-				if err := s.stillOpen(r.Context()); err != nil {
-					return err
-				}
-				return h(w, r, c)
-			}
+			run.handle = s.agentRun(rt)
 		}
 		// Support's reads are recorded too (E-392).
 		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && rt.path == callPath) {
@@ -1082,6 +1009,104 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		if err := run.handle(w, r, c); err != nil {
 			s.fail(w, r, err)
 		}
+	}
+}
+
+// agentCall checks a call of rt an agent makes in its task, recorded
+// already, and answers the request and the caller it goes on as. What one
+// app's logs say must not end up in another's, so a task the platform opened
+// about an app reads and changes that app only. A person's conversation
+// reaches what they reach (E-880).
+func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request, *Caller, error) {
+	a, task := agentOf(r.Context()), taskOf(r.Context())
+	op, err := operationOf(rt)
+	if err != nil {
+		return r, c, err
+	}
+	call, get := rt.method+" "+rt.path, rt.method == http.MethodGet
+	task.Op, task.Reads = op.ID, get
+	ctx := context.WithValue(r.Context(), taskKey{}, task)
+	r = r.WithContext(ctx)
+	app := task.App
+	if pathApp(call) {
+		app = task.aboutApp(r.PathValue("name"))
+	}
+	if err := mayTake(a, task.Kind, task.App); err != nil {
+		return r, c, err
+	}
+	if err := mayCall(a, rt.method, rt.path, task.holds(app)); err != nil {
+		return r, c, askable(a, task, err)
+	}
+	if task.Kind == cellv1.TaskRequest && !slices.Contains(cellv1.RequestCalls, op.ID) {
+		// What staff write steers this task, so no tool or right of the
+		// agent's counts beyond these (E-496).
+		return r, c, errorf(http.StatusForbidden, "a request's task only looks for what the request would be: %s", opList(cellv1.RequestCalls))
+	}
+	if task.Kind == cellv1.TaskAlert && !slices.Contains(cellv1.AlertCalls, op.ID) {
+		// What the app called its programs steers this task, so it reads the
+		// app and gives its verdict, nothing more (E-517).
+		return r, c, errorf(http.StatusForbidden, "an alert's task only reads the app and sorts the alert: %s", opList(cellv1.AlertCalls))
+	}
+	if err := s.ancestorsMay(ctx, task, rt.method, rt.path); err != nil {
+		return r, c, err
+	}
+	if task.Asked, err = s.askedFor(ctx, task, r.Header.Get(AskedForHeader)); err != nil {
+		return r, c, err
+	}
+	if task.theirHands() {
+		u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
+		if err != nil {
+			return r, c, err
+		}
+		task.Person = u.Username
+	}
+	if name := r.PathValue("name"); pathApp(call) && !task.cellWide(call) && name != task.App && (!task.theirHands() || !get) {
+		// Or its copy (E-319), which it reads and changes too, one an admin
+		// gave it (E-462), one they named (E-690), or how a company app runs,
+		// for a task about the whole cell (E-780).
+		inside, err := s.readsInside(ctx, task, call, name)
+		if err != nil {
+			return r, c, err
+		}
+		if !inside {
+			if _, err := s.changeTarget(ctx, cellv1.ChangeRequestSpec{App: name}, task); err != nil {
+				return r, c, askable(a, task, err)
+			}
+		}
+	}
+	if strings.HasPrefix(rt.path, "/v0/deploys/{name}") {
+		if err := s.deployOfTask(ctx, r.PathValue("name")); err != nil {
+			return r, c, err
+		}
+	}
+	narrow, err := s.forRequester(ctx, c, rt)
+	if err != nil {
+		return r, c, err
+	}
+	if task.Private && carriesOut[call] && task.Asked.Words == "" && !outWithYes[op.ID] {
+		return r, c, staysHere(task.Requester.Name)
+	}
+	return r.WithContext(context.WithValue(ctx, taskKey{}, task)), narrow, nil
+}
+
+// agentRun is rt's handler as an agent's call reaches it: a setting waits
+// for the person, or is made as they asked.
+func (s *Server) agentRun(rt route) func(http.ResponseWriter, *http.Request, *Caller) error {
+	call, handle := rt.method+" "+rt.path, rt.handle
+	if sp, ok := proposable[call]; ok && sp.check != nil {
+		handle = s.propose(sp)
+	}
+	handle = s.orAsked(rt, handle)
+	if !carriesOut[call] {
+		return handle
+	}
+	// A call it made in parallel may have marked the task since (E-236):
+	// checked again right before this one runs.
+	return func(w http.ResponseWriter, r *http.Request, c *Caller) error {
+		if err := s.stillOpen(r.Context()); err != nil {
+			return err
+		}
+		return handle(w, r, c)
 	}
 }
 
@@ -1306,8 +1331,11 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 // nobody can slip an approval into a request. An action called without a
 // body reads it as {}, so its own checks say what is missing; a PUT or PATCH
 // sets what its body says and needs one.
-func readJSON(r *http.Request, v any) error {
-	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
+func readJSON(r *http.Request, v any) error { return readJSONUpTo(r, v, 1<<20) }
+
+// readJSONUpTo is readJSON for a body of at most limit bytes.
+func readJSONUpTo(r *http.Request, v any, limit int64) error {
+	dec := json.NewDecoder(io.LimitReader(r.Body, limit))
 	dec.DisallowUnknownFields()
 	err := dec.Decode(v)
 	if errors.Is(err, io.EOF) && r.Method != http.MethodPut && r.Method != http.MethodPatch {

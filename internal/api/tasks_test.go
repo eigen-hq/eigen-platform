@@ -274,8 +274,8 @@ func TestCreateTask(t *testing.T) {
 	if code, _ := h.do("GET", "/v0/apps/notes/pods", "agent", nil); code != 200 {
 		t.Errorf("ask about the cell reads an app's containers: %d", code)
 	}
-	if code, _ := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"version": "2"}, "reason": "x"}); code != 403 {
-		t.Errorf("ask about the cell proposes a change: %d", code)
+	if code, _ := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"version": "2"}, "reason": "x"}); code != 202 {
+		t.Errorf("ask about the cell changes an app: %d", code)
 	}
 }
 

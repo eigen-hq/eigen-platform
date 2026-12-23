@@ -128,7 +128,7 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 	case !mine(cr, app):
 		return "Not the person you answer: an admin has to, " + where + ".", nil
 	case who.Role == RoleAdmin && cr.Spec.Task == task.Name && task.Parent == "":
-		return "The person you answer, right here: the button \"Yes, do it\" stands under your answer. Tell them to press it, and name no other place, person or change number.", nil
+		return "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), and name no other place, person or change number.", nil
 	}
 	return "The person you answer, " + where + ".", nil
 }
@@ -158,6 +158,13 @@ func pausedError(a *cellv1.App) *Error {
 		Next:   []Step{{Text: "Start " + title + " again, then try once more.", Operation: "updateApp"}}}
 }
 
+// onlyTitle tells an update that gives an app another name and does nothing
+// else.
+func onlyTitle(spec cellv1.ChangeRequestSpec) bool {
+	var patch map[string]json.RawMessage
+	return (spec.Action == "update" || spec.Action == "") && spec.Patch != nil && json.Unmarshal(spec.Patch.Raw, &patch) == nil && len(patch) == 1 && patch["title"] != nil
+}
+
 // proposalTaskKey carries the task whose proposal a person approves, so
 // the changes it starts are that task's.
 type proposalTaskKey struct{}
@@ -176,12 +183,14 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	} else if err == nil && target.Spec.IsAssistant() {
 		switch {
 		case spec.Action == "restart":
+		case onlyTitle(spec) && (c.Username == target.Spec.Owner || c.Role == RoleAgent && taskOf(ctx).Person == target.Spec.Owner):
+			// Its person calls it what they like (E-880).
 		case spec.Action == "remove" && c.Role == RoleAdmin:
 			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
 				return nil, identityError(err)
 			}
 		default:
-			return nil, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, under Your assistant.", target.Name, target.Spec.Owner)
+			return nil, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, or an agent they ask to (updateMyAssistant)", target.Name, target.Spec.Owner)
 		}
 	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
 		return nil, pausedError(&target)
@@ -449,7 +458,7 @@ func (s *Server) asksFirst(ctx context.Context, agent *cellv1.Agent, ancestors [
 // (E-91), not through their assistant. It reads the app into a.
 func (s *Server) whyPerson(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef, a *cellv1.App) (string, error) {
 	if spec.Action == "install" {
-		if spec.App != copyName(task.App) {
+		if of := copyOf(spec.Patch); spec.App != copyName(task.App) && (!task.theirHands() || of == "" || spec.App != copyName(of)) {
 			if ok, err := s.fromCatalog(spec); err != nil || !ok {
 				return "it is no app of the catalog as the catalog has it", err
 			}
@@ -547,6 +556,15 @@ func (s *Server) fromCatalog(cr cellv1.ChangeRequestSpec) (bool, error) {
 	return false, nil
 }
 
+// copyOf is the app an install copies, "" for any other install.
+func copyOf(patch *apiextensionsv1.JSON) string {
+	var spec cellv1.AppSpec
+	if patch == nil || json.Unmarshal(patch.Raw, &spec) != nil || spec.CopyOf == nil {
+		return ""
+	}
+	return spec.CopyOf.App
+}
+
 // copyFits tells whether an install's spec is a copy (only copyApp makes
 // one, of the app its task is about) of the app's newest backup, as an
 // older one may hold what people deleted since, whose volumes, database and
@@ -587,11 +605,36 @@ func changeForAgent(c *Caller, v changeView) changeView {
 	return v
 }
 
+// theirTarget is the app a change in a person's conversation is for, nil
+// when there is none (an install, the data a removed app left). Someone
+// else's own app an agent touches only when the person asked for it by its
+// name, as an idea of its own is none about other people's things.
+func (s *Server) theirTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
+	var app cellv1.App
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
+	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if o := app.Spec.Owner; o != "" && o != task.Person && app.Name != task.App && !task.Asked.about(app.Name, app.Spec.Title) {
+		return nil, &Error{Status: http.StatusForbidden, Code: "not-asked", Msg: fmt.Sprintf("%s is %s's own app, and nobody asked for this", titleOf(&app), o),
+			Detail: "In someone else's own app you do only what the person you work for asked for by the app's name.",
+			Next:   []Step{{Text: "If they did, call it again with their sentence in askedFor. Else ask them in one short question."}}}
+	}
+	return &app, nil
+}
+
 // changeTarget is the app an agent's change in task is for (nil for an
 // install): the task's app, its copy (E-319), one an admin gave the agent
 // (E-462), or in a task about the cell the company's app they asked to
-// change by its name (E-690). Anything else is refused.
+// change by its name (E-690). In a person's conversation it is any app they
+// reach (E-880). Anything else is refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
+	if task.theirHands() {
+		return s.theirTarget(ctx, spec, task)
+	}
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)
 	// A task about the cell proposes deleting the data a removed app left
 	// (E-564); it waits for an admin.

@@ -29,6 +29,9 @@ func (f *fakeIdentity) fakePerson(username string) (keycloak.User, error) {
 	if u.Superuser {
 		return keycloak.User{}, fmt.Errorf("user %q: %w", username, keycloak.ErrSuperuser)
 	}
+	if u.Machine {
+		return keycloak.User{}, fmt.Errorf("user %q: %w", username, keycloak.ErrNotPerson)
+	}
 	return u, nil
 }
 

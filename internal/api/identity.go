@@ -391,6 +391,20 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	defer unlock()
+	if errors.Is(s.Identity.CheckPerson(r.Context(), name), keycloak.ErrNotPerson) {
+		// A script's account holds nothing to bring back: it goes at once,
+		// and its password with it (E-880).
+		err := s.Identity.RemoveUser(r.Context(), name)
+		if errors.Is(err, keycloak.ErrServiceAccount) {
+			return errorf(http.StatusBadRequest, "This account belongs to an agent | It goes when the agent goes. | Remove the agent instead. | raw: %v", err)
+		}
+		if err != nil {
+			return identityError(err)
+		}
+		actionDetail(r.Context(), "a program's account, deleted at once")
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
 	if err := s.mayChange(r, name); err != nil {
 		return err
 	}

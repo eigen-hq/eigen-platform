@@ -273,7 +273,7 @@ type capabilityMap struct {
 // aboutTheCell refuses an agent the company's apps in a task about one app,
 // which reads no other (agentApp); an empty answer would read as none.
 func aboutTheCell(ctx context.Context, c *Caller) error {
-	if c.Role == RoleAgent && taskOf(ctx).App != "" {
+	if c.Role == RoleAgent && taskOf(ctx).only() != "" {
 		return errorf(http.StatusForbidden, "this task is about app %s and reads no other: a task about the cell can", taskOf(ctx).App)
 	}
 	return nil

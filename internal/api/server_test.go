@@ -323,8 +323,23 @@ func (h *harness) signIn(id, refresh string) {
 	}
 }
 
-// agentWork is the running task the harness's agent works in.
+// agentWork is the running task the harness's agent works in: about notes
+// and through an app, so it stays with notes. inPerson makes it a
+// conversation of the admin's own.
 const agentWork = "agent-work"
+
+// inPerson makes agentWork what the admin asked in person (E-880).
+func (h *harness) inPerson() {
+	h.t.Helper()
+	var work cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: agentWork}, &work); err != nil {
+		h.t.Fatal(err)
+	}
+	work.Annotations[assistantAnnotation] = "false"
+	if err := h.kube.Update(context.Background(), &work); err != nil {
+		h.t.Fatal(err)
+	}
+}
 
 // opsAccount is the account of the harness's agent, Agent ops (E-97).
 const opsAccount = "cell-agent-ops.ops-1"
@@ -352,7 +367,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 			pods = append(pods, p)
 		}
 	}
-	work := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: agentWork, Annotations: map[string]string{assistantAnnotation: "false"}},
+	work := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: agentWork, Annotations: map[string]string{assistantAnnotation: "true"}},
 		Spec:   cellv1.TaskSpec{Kind: "diagnose", App: "notes", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	// The harness's agent takes every task and calls every tool.
@@ -1037,6 +1052,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		return c.List(ctx, list, opts...)
 	}}
 	h := newHarnessWith(t, slow, installed("notes", "oidc"))
+	h.inPerson()
 	ctx := context.Background()
 	decided := func(method, path string, req any) string {
 		t.Helper()
@@ -1373,6 +1389,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 // other groups or an earlier installation's data wait for a person (E-237).
 func TestAgentCatalogInstallsApplyThemselves(t *testing.T) {
 	h := newHarness(t)
+	h.inPerson()
 	ctx := context.Background()
 	var work cellv1.Task
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &work); err != nil {

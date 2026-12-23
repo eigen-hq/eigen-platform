@@ -76,8 +76,8 @@ func TestRightForATask(t *testing.T) {
 		t.Errorf("a tool it has: %d", code)
 	}
 	for _, tool := range []string{"approveChange", "answerRight", "takeRight", "updateAgent"} {
-		if code, _ := right("agent", ask("tool", tool)); code != 403 {
-			t.Errorf("%s, which is for people: %d", tool, code)
+		if code, _ := right("agent", ask("tool", tool)); code != 409 {
+			t.Errorf("%s, which needs no right: %d", tool, code)
 		}
 	}
 	code, body = right("agent", ask("step", 2))

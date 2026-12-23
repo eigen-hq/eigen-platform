@@ -1320,6 +1320,9 @@ func (a *Agent) load(ctx context.Context, task string, msgs []message) error {
 	for _, m := range msgs {
 		for i := range m.Files {
 			f := &m.Files[i]
+			if f.archive() {
+				continue // the agent hands it on by its ID (E-880)
+			}
 			if d, ok := read[f.ID]; ok {
 				f.data = d
 				continue

@@ -91,7 +91,7 @@ func parseOperations(spec []byte) ([]operation, error) {
 // (x-asked-for in the contract, E-690); it goes in AskedForHeader.
 const (
 	askedFor     = "askedFor"
-	askedForSays = "The person's own words in this task that ask for exactly this, copied from one of their messages, with the names in it (the app, group, person, address). Their request is the yes, so it does not wait for another. Leave it out for what they did not ask for."
+	askedForSays = "The person's own words that ask for exactly this, copied from their message, names included: that is their yes. Leave out what they did not ask for."
 )
 
 func parseOperation(doc map[string]any, method, path string, item, o map[string]any) (operation, error) {

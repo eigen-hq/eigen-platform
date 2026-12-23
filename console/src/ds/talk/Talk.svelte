@@ -534,6 +534,7 @@
             <span class="chip" class:bad={!!x.error} title={x.error}>{x.file.name}{x.error ? ": not sent" : x.id ? "" : " …"}<button type="button" aria-label="Remove {x.file.name}" onclick={() => files.splice(i, 1)}><Icon name="x" size={12} /></button></span>
           {/each}
         </div>
+        {#each files.filter((x) => x.error) as x (x)}<Notice kind="note">{x.error}</Notice>{/each}
       {/if}
       <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send())}>
         {#if face}<Mascot {mood} size={24} />{/if}

@@ -1,0 +1,235 @@
+package api
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// A sentence that says yes and nothing else is one; any other is for the
+// agent to read (E-880).
+func TestPlainYes(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Ja": true, "ja, mach das bitte.": true, "Yes, do it": true, "OK": true, "Ja, lösch es endgültig.": true, "Go ahead!": true, "Yes, delete Notes for good.": true,
+		"Ja. Und richte danach Wiki ein.": true, "Genehmigt": true, "Ja, lösch Notes mit allen Daten": true,
+		"Ja?": false, "Nein": false, "Ja, aber erst morgen": false, "Ja. Warte, doch nicht.": false, "Yes, the other one": false, "Ja, wenn das Backup da ist": false,
+		"Notes": false, "Danke": false, "Yes, open it to marketing": false, "What does yes do?": false, "": false, "Ja, nimm lieber Wiki": false,
+	} {
+		if yes, _ := plainYes(text, "notes", "Notes"); (yes != "") != want {
+			t.Errorf("%q: %q, want %v", text, yes, want)
+		}
+	}
+	if _, rest := plainYes("Ja. Und richte danach Wiki ein."); rest != "Und richte danach Wiki ein." {
+		t.Errorf("what comes after it: %q", rest)
+	}
+}
+
+// yesHarness is an admin's conversation about the whole cell that the agent
+// answered, with an own app of theirs and one of someone else.
+func yesHarness(t *testing.T) *harness {
+	t.Helper()
+	talk := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "talk", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Remove Notes with all its data.", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	notes, mine, theirs := installed("notes", "oidc"), installed("assistant-admin", "none"), installed("diary", "none")
+	notes.Spec.Title, mine.Spec.Title, theirs.Spec.Title = "Notes", "Hermes Agent", "Diary"
+	mine.Spec.Owner, theirs.Spec.Owner = "admin-user", "ben"
+	mine.Spec.Assistant = &cellv1.AssistantSettings{}
+	h := newHarness(t, talk, notes, mine, theirs)
+	h.server.Domain, h.agentTask = "cell.test", "talk"
+	h.server.Attachments = h.server.Transcripts.(*store.Memory)
+	h.server.Identity.(*fakeIdentity).users["ben"] = keycloak.User{UID: "uid-ben", Username: "ben", Name: "Ben", Active: true}
+	return h
+}
+
+// answered ends the agent's run; the operator marks what waits.
+func (h *harness) answered(task string, phase cellv1.RunPhase) {
+	h.t.Helper()
+	h.phase(task, phase, "Shall I?")
+	var l cellv1.ChangeRequestList
+	if err := h.kube.List(context.Background(), &l); err != nil {
+		h.t.Fatal(err)
+	}
+	for i := range l.Items {
+		if cr := &l.Items[i]; cr.Status.Phase == "" && cr.Spec.Approval.Decision == "" {
+			cr.Status.Phase = cellv1.RunWaitingForApproval
+			if err := h.kube.Update(context.Background(), cr); err != nil {
+				h.t.Fatal(err)
+			}
+		}
+	}
+}
+
+// What cannot be undone waits, and a yes typed right there carries it out:
+// in the console, from the person's assistant and from an outside agent
+// (E-880).
+func TestYesInTheConversation(t *testing.T) {
+	remove := func(h *harness) string {
+		t.Helper()
+		code, body := h.do("DELETE", "/v0/apps/notes?deleteData=true&reason=asked", "agent", nil)
+		if code != 202 || field(body, "approval", "decision") != nil {
+			t.Fatalf("deleting waits: %d %v", code, body)
+		}
+		return field(body, "name").(string)
+	}
+	decision := func(h *harness, change string) string {
+		t.Helper()
+		var cr cellv1.ChangeRequest
+		if err := h.kube.Get(context.Background(), client.ObjectKey{Name: change}, &cr); err != nil {
+			t.Fatal(err)
+		}
+		return cr.Spec.Approval.Decision + " " + cr.Spec.Approval.By
+	}
+	for _, c := range []struct {
+		token, text string
+		phase       cellv1.RunPhase
+		want        string
+	}{
+		{"admin", "Ja, mach das.", cellv1.RunSucceeded, "Approved admin-user"},
+		{"assistant", "Yes, delete it.", cellv1.RunSucceeded, "Approved admin-user"},
+		{"admin", "Ja, löschen.", cellv1.RunWaitingForInput, "Approved admin-user"},
+		{"admin", "ok", cellv1.RunSucceeded, " "},                            // too weak for good
+		{"admin", "Ja", cellv1.RunWaitingForInput, " "},                      // to a question of the agent's
+		{"admin", "Ja, aber erst nach dem Backup", cellv1.RunSucceeded, " "}, // a condition
+	} {
+		h := yesHarness(t)
+		change := remove(h)
+		h.answered("talk", c.phase)
+		if code, body := h.do("POST", "/v0/tasks/talk/reply", c.token, map[string]any{"text": c.text}); code != 200 || field(body, "phase") != "Pending" {
+			t.Errorf("%s says %q: %d %v", c.token, c.text, code, body)
+		}
+		if got := decision(h, change); got != c.want {
+			t.Errorf("%s says %q: %q, want %q", c.token, c.text, got, c.want)
+		}
+	}
+
+	// Two that can be undone go with one yes.
+	h := yesHarness(t)
+	h.asked = ""
+	var changes []string
+	for _, app := range []string{"notes", "diary"} {
+		h.asked = "Remove Notes with all its data"
+		if app == "diary" {
+			h.asked = ""
+		}
+		code, body := h.do("PATCH", "/v0/apps/"+app, "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"sales"}}}})
+		if app == "diary" {
+			if code != 403 || field(body, "code") != "not-asked" {
+				t.Errorf("someone else's own app, unasked: %d %v", code, body)
+			}
+			continue
+		}
+		if code != 202 {
+			t.Fatalf("open %s: %d %v", app, code, body)
+		}
+		changes = append(changes, field(body, "name").(string))
+	}
+	h.asked = ""
+	h.answered("talk", cellv1.RunSucceeded)
+	if code, _ := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "ok"}); code != 200 || decision(h, changes[0]) != "Approved admin-user" {
+		t.Errorf("ok to what can be undone: %s", decision(h, changes[0]))
+	}
+
+	// A setting that costs or is for good waits as a plan; a yes runs it.
+	h = yesHarness(t)
+	remUser := map[string]any{"path": map[string]any{"name": "ben"}}
+	if code, body := h.do("POST", "/v0/operations/removeUser", "agent", remUser); code != 202 {
+		t.Fatalf("a plan: %d %v", code, body)
+	}
+	h.answered("talk", cellv1.RunSucceeded)
+	if code, body := h.do("POST", "/v0/tasks/talk/reply", "assistant", map[string]any{"text": "Ja, mach das. Und sag mir dann Bescheid."}); code != 200 {
+		t.Fatalf("yes to the plan: %d %v", code, body)
+	}
+	if u := h.server.Identity.(*fakeIdentity).users["ben"]; u.Active || u.Removed == nil {
+		t.Errorf("ben after the yes: %+v", u)
+	}
+	var talk cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "talk"}, &talk); err != nil || len(talk.Status.Queued) != 1 || talk.Status.Queued[0].Text != "Und sag mir dann Bescheid." {
+		t.Errorf("the rest of the message: %+v %v", talk.Status.Queued, err)
+	}
+}
+
+// A script's account goes for good, through every way there is.
+func TestRemoveScript(t *testing.T) {
+	h := yesHarness(t)
+	users := h.server.Identity.(*fakeIdentity).users
+	for _, token := range []string{"admin", "assistant"} {
+		users["export"] = keycloak.User{UID: "uid-export", Username: "export", Name: "Export", Active: true, Machine: true}
+		code, body := 0, any(nil)
+		if token == "admin" {
+			code, body = h.do("DELETE", "/v0/users/export", token, nil)
+		} else {
+			code, body = h.do("POST", "/v0/operations/removeUser", token, map[string]any{"path": map[string]any{"name": "export"}, "confirmed": true})
+		}
+		if _, there := users["export"]; code != 204 || there {
+			t.Errorf("%s removes a script's account: %d %v, still there %v", token, code, body, there)
+		}
+	}
+}
+
+// An AI hands over files as a person does: one attached to the
+// conversation, or its own.
+func TestCallWithFile(t *testing.T) {
+	h := yesHarness(t)
+	upload := func(token string, file map[string]any) (int, any) {
+		return h.do("POST", "/v0/operations/uploadAttachment", token, map[string]any{"file": file})
+	}
+	var buf bytes.Buffer
+	z := zip.NewWriter(&buf)
+	_, _ = z.Create("index.html")
+	_ = z.Close()
+	for want, file := range map[string]map[string]any{
+		"text/plain":      {"name": "a.txt", "text": "hello"},
+		"application/zip": {"name": "app.zip", "base64": base64.StdEncoding.EncodeToString(buf.Bytes())},
+	} {
+		if code, body := upload("assistant", file); code != 201 || field(body, "mediaType") != want || field(body, "name") != file["name"] {
+			t.Errorf("%s: %d %v", want, code, body)
+		}
+	}
+	code, body := upload("assistant", map[string]any{"name": "app", "files": map[string]string{"index.html": "<p>hi</p>", "a/b.txt": "x"}})
+	if code != 201 || field(body, "name") != "app.zip" {
+		t.Fatalf("a folder: %d %v", code, body)
+	}
+	// The same file again, by its ID; someone else's is not there.
+	id := field(body, "id")
+	if code, body := upload("assistant", map[string]any{"attachment": id}); code != 201 || field(body, "name") != "app.zip" {
+		t.Errorf("by its ID: %d %v", code, body)
+	}
+	if code, body := upload("agent", map[string]any{"attachment": id}); code != 404 && code != 202 {
+		t.Errorf("one that is not in the conversation: %d %v", code, body)
+	}
+	if code, body := upload("assistant", map[string]any{"text": "x", "attachment": id}); code != 400 {
+		t.Errorf("given twice: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/operations/uploadAttachment", "assistant", map[string]any{}); code != 400 || field(body, "code") != "takes-file" {
+		t.Errorf("without a file: %d %v", code, body)
+	}
+
+	// Over A2A a file is a raw part.
+	res := h.rpc("ops", "admin", "SendMessage", map[string]any{"message": map[string]any{"messageId": "m1", "parts": []any{map[string]any{"text": "Install this app"},
+		map[string]any{"raw": base64.StdEncoding.EncodeToString(buf.Bytes()), "filename": "app.zip"}}}, "configuration": map[string]any{"returnImmediately": true}})
+	raw, _ := json.Marshal(res)
+	var l cellv1.TaskList
+	if err := h.kube.List(context.Background(), &l); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, x := range l.Items {
+		found = found || strings.HasPrefix(x.Name, "ask-") && len(x.Spec.Attachments) == 1 && x.Spec.Attachments[0].Name == "app.zip"
+	}
+	if !found {
+		t.Errorf("a file over A2A: %s", fmt.Sprint(string(raw)))
+	}
+}

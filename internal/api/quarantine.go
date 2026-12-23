@@ -132,12 +132,16 @@ func (s *Server) getQuarantine(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
+	hides, err := s.hidesWords(ctx, c)
+	if err != nil {
+		return err
+	}
 	finds := []findView{}
 	for _, q := range all {
 		if only != "" && q.App != only {
 			continue
 		}
-		if c.Role == RoleAgent || c.Via != "" {
+		if hides {
 			q.User, q.From, q.To, q.Subject, q.Path = "", "", nil, "", path.Base("/"+q.Path)
 		}
 		finds = append(finds, findView{Quarantined: q, Title: title[q.App]})

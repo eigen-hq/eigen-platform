@@ -304,9 +304,9 @@ func rightWords(r cellv1.Right) string {
 func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app string) error {
 	task := taskOf(ctx)
 	if !op.Agent {
-		return errorf(http.StatusForbidden, "%s is for people only: no agent gets it", op.ID)
+		return errorf(http.StatusConflict, "%s needs no right: call it with callOperation, as the person you work for", op.ID)
 	}
-	if app != task.App {
+	if app != task.App && !task.theirHands() {
 		if _, err := s.app(ctx, app); err != nil {
 			return err
 		}
@@ -315,10 +315,10 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 		}
 	}
 	if app == "" && pathApp(key) {
-		return errorf(http.StatusConflict, "%s is about one app, and this task is about the whole cell: say in your answer which app to ask about", op.ID)
+		return errorf(http.StatusConflict, "%s is about one app, and this task is about the whole cell: call it for the app you mean, and ask with the step that was refused", op.ID)
 	}
 	if task.Private && carriesOut[key] {
-		return errorf(http.StatusForbidden, "task %s read what only %s reads: no right lets that out", task.Name, task.Requester.Name)
+		return errorf(http.StatusForbidden, "task %s read what only %s reads: no right lets that out, only their own words do (askedFor)", task.Name, task.Requester.Name)
 	}
 	if op.ID == "webSearch" || op.ID == "readWebPage" {
 		if on, err := s.webOn(ctx); err != nil {
@@ -329,7 +329,7 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 	}
 	asked := task
 	asked.Op, asked.Reads = op.ID, strings.HasPrefix(key, "GET ")
-	if (asked.holds(app) || agentOf(ctx).Spec.MayCall(op.ID)) && (app == task.App || asked.reaches(app)) {
+	if (asked.holds(app) || agentOf(ctx).Spec.MayCall(op.ID)) && (app == task.App || asked.reaches(app) || task.theirHands()) {
 		return errorf(http.StatusConflict, "you may call %s about %s already: call it, or read why it was refused", op.ID, cellOr(app))
 	}
 	return nil

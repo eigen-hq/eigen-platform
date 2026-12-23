@@ -68,7 +68,7 @@ func (s *Server) listTodos(w http.ResponseWriter, r *http.Request, c *Caller) er
 			t.IsPrivate() && (c.Role == RoleAgent && t.Name != taskOf(r.Context()).Name || onlyRequester(r.Context(), c, t) != nil) {
 			continue
 		}
-		if app := cmp.Or(taskOf(r.Context()).App, q.Get("app")); app != "" && t.Spec.App != app {
+		if app := cmp.Or(taskOf(r.Context()).only(), q.Get("app")); app != "" && t.Spec.App != app {
 			continue
 		}
 		for _, d := range t.Status.Todos {

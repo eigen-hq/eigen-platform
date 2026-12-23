@@ -50,8 +50,8 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if len(req.Checked) > 10 {
 		return errorf(http.StatusBadRequest, "checked has %d items, at most 10: the ones that matter", len(req.Checked))
 	}
-	if agentOf(ctx) != nil && req.To == "support" {
-		return errorf(http.StatusForbidden, "only a person sends a task outside the cell: offer support as an option, the person hands it over")
+	if agentOf(ctx) != nil && req.To == "support" && taskOf(ctx).Asked.Words == "" {
+		return errorf(http.StatusForbidden, "support is outside the cell: offer it as an option, and hand it over with askedFor once the person asks for it")
 	}
 	t, err := s.task(ctx, name)
 	if err != nil {

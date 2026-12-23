@@ -210,7 +210,14 @@ func (s *Server) printsCredentials(ctx context.Context, c *Caller, name string, 
 func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	// An assistant's log can hold what its person told it (E-505).
 	if a, err := s.app(r.Context(), r.PathValue("name")); err == nil && a.Spec.IsAssistant() {
-		return errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, and nobody else reads along. | Ask them.", a.Name, a.Spec.Owner)
+		if task := taskOf(r.Context()); c.Role == RoleAgent && task.Person == a.Spec.Owner {
+			// For its person, and then the task is theirs alone too (E-236).
+			if err := s.taint(r.Context(), task.Name); err != nil {
+				return err
+			}
+		} else if c.Username != a.Spec.Owner || c.Role == RoleAgent {
+			return errorf(http.StatusForbidden, "This belongs to one person alone | %s is %s's own assistant, and nobody else reads along. | Ask them.", a.Name, a.Spec.Owner)
+		}
 	}
 	pods, ns, err := s.pods(r)
 	if err != nil {

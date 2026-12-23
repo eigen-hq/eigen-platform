@@ -13,7 +13,7 @@ spec.app string
 spec.attachments array
 spec.attachments[] object
 spec.attachments[].id string required
-spec.attachments[].mediaType string enum=application/pdf|image/gif|image/jpeg|image/png|image/webp|text/plain required
+spec.attachments[].mediaType string enum=application/gzip|application/pdf|application/zip|image/gif|image/jpeg|image/png|image/webp|text/plain required
 spec.attachments[].name string required
 spec.attachments[].size integer required
 spec.effort string enum=high|low|medium
@@ -97,7 +97,7 @@ status.queued[].at string required
 status.queued[].attachments array
 status.queued[].attachments[] object
 status.queued[].attachments[].id string required
-status.queued[].attachments[].mediaType string enum=application/pdf|image/gif|image/jpeg|image/png|image/webp|text/plain required
+status.queued[].attachments[].mediaType string enum=application/gzip|application/pdf|application/zip|image/gif|image/jpeg|image/png|image/webp|text/plain required
 status.queued[].attachments[].name string required
 status.queued[].attachments[].size integer required
 status.queued[].by string required
@@ -112,7 +112,7 @@ status.reply.at string required
 status.reply.attachments array
 status.reply.attachments[] object
 status.reply.attachments[].id string required
-status.reply.attachments[].mediaType string enum=application/pdf|image/gif|image/jpeg|image/png|image/webp|text/plain required
+status.reply.attachments[].mediaType string enum=application/gzip|application/pdf|application/zip|image/gif|image/jpeg|image/png|image/webp|text/plain required
 status.reply.attachments[].name string required
 status.reply.attachments[].size integer required
 status.reply.by string required

@@ -216,7 +216,7 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	uses, only := m.Uses(), taskOf(ctx).App // a task about one app reads no other
+	uses, only := m.Uses(), taskOf(ctx).only() // a task about one app reads no other
 	// The two smallest that are enough; never a person's own app, a copy
 	// or a database, which cannot be paused (E-569).
 	slices.SortFunc(apps.Items, func(a, b cellv1.App) int {

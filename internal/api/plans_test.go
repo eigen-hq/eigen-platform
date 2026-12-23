@@ -154,7 +154,7 @@ func TestPlanStops(t *testing.T) {
 func TestAppCommands(t *testing.T) {
 	ctx := context.Background()
 	h := newHarness(t, installed("notes", "oidc"))
-	h.agentTask = agentWork
+	h.inPerson()
 	run := func(path string, body map[string]any) (int, any) {
 		t.Helper()
 		return h.do("POST", "/v0/apps/notes/"+path, "agent", body)
