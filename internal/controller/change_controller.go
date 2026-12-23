@@ -950,11 +950,28 @@ func (r *ChangeReconciler) installer(ctx context.Context, cr *cellv1.ChangeReque
 // installed ends an install with the app's first health check. An app that
 // does not become healthy stays installed for diagnosis.
 func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
-	if cr.Status.CheckedFrom != nil || appReadyAt(app, cr.Status.AppliedGeneration) {
-		return r.verify(ctx, cr, app, cr.Status.AppliedGeneration, "app installed and healthy", func(f cell.Failure) (ctrl.Result, error) {
+	if ready := appReadyAt(app, cr.Status.AppliedGeneration); cr.Status.CheckedFrom != nil || ready {
+		const healthy = "app installed and healthy"
+		// A failed check would undo nothing, so the checks hold up nobody:
+		// the next change of the app starts now (E-840).
+		if cr.Status.CheckedFrom != nil && ready {
+			next, err := r.nextWaits(ctx, cr)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			if next {
+				return end(cellv1.RunSucceeded, healthy+"; its checks stopped early, because the next change starts")
+			}
+		}
+		res, err := r.verify(ctx, cr, app, cr.Status.AppliedGeneration, healthy, func(f cell.Failure) (ctrl.Result, error) {
 			f.State = stayForDiagnosis
 			return end(cellv1.RunFailed, f.String())
 		}, set, end)
+		// Nothing wakes this change when another one comes.
+		if !finished(cr.Status.Phase) && res.RequeueAfter > makeWayEvery {
+			res.RequeueAfter = makeWayEvery
+		}
+		return res, err
 	}
 	from, err := r.healthFrom(ctx, cr, app)
 	if err != nil {
@@ -970,6 +987,25 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 	f := unhealthy(cr, app, cr.Status.AppliedGeneration, timeout)
 	f.State = stayForDiagnosis
 	return end(cellv1.RunFailed, f.String())
+}
+
+// makeWayEvery is how often an install in its checks looks for a change of
+// its app that waits for it.
+const makeWayEvery = 10 * time.Second
+
+// nextWaits tells whether another change of cr's app may run and waits for
+// its turn.
+func (r *ChangeReconciler) nextWaits(ctx context.Context, cr *cellv1.ChangeRequest) (bool, error) {
+	var all cellv1.ChangeRequestList
+	if err := r.List(ctx, &all); err != nil {
+		return false, err
+	}
+	for _, o := range all.Items {
+		if o.Name != cr.Name && o.Spec.App == cr.Spec.App && o.Status.Phase == cellv1.RunPending && o.DeletionTimestamp.IsZero() {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // stayForDiagnosis is the state a failed install leaves.
