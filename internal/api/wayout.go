@@ -143,7 +143,7 @@ func (s *Server) domainKnown(ctx context.Context, o *ownMail, d string) (bool, e
 func (s *Server) opensNothing(ctx context.Context, a apiCall) error {
 	to, err := a.appCall().Reaches()
 	if err != nil {
-		return errorf(http.StatusBadRequest, "path: %v", err)
+		return errorf(http.StatusBadRequest, "This address in the app cannot be read | Something in it is not written the way such an address has to be. | Check it for a typo. | raw: %v", err)
 	}
 	for _, at := range to {
 		u, err := url.Parse(at)
