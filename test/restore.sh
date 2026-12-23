@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The loss of a cell's only machine (E-866): this machine becomes a cell with
+# The loss of a cell's only machine (E-871): this machine becomes a cell with
 # a backup target, a person with a password and a second factor works on it,
 # then the whole cell goes. A new one installed with the same target and
 # backup key must let the same person in, with the same password and second

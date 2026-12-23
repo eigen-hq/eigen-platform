@@ -497,6 +497,33 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 	}
 
+	// The operator takes back what an agent proposed for a problem that is
+	// gone (E-841), and decides nothing else.
+	for _, c := range []struct {
+		name, kind, decision, by string
+		k                        client.Client
+		deny                     bool
+	}{
+		{"approves", "Agent", "Approved", cellv1.PolicySettled, operator, true},
+		{"rejects as a person", "Agent", "Rejected", "ada", operator, true},
+		{"takes back a person's", "Human", "Rejected", cellv1.PolicySettled, operator, true},
+		{"is a person", "Agent", "Rejected", cellv1.PolicySettled, person, true},
+		{"takes back an agent's", "Agent", "Rejected", cellv1.PolicySettled, operator, false},
+	} {
+		cr := change("update", "")
+		cr.Name, cr.Spec.Requester.Kind, cr.Spec.Patch = "settled", c.kind, &apiextensionsv1.JSON{Raw: []byte(`{"version":"2"}`)}
+		if err := api.Create(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+		cr.Spec.Approval.Decision, cr.Spec.Approval.By = c.decision, c.by
+		if err := c.k.Update(ctx, cr); c.deny != (err != nil) {
+			t.Errorf("settling, who %s: %v", c.name, err)
+		}
+		if err := admin.Delete(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// An approved install is called off only while it waits for room (E-791).
 	for _, c := range []struct {
 		name, action, code string

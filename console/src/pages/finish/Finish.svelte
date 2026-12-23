@@ -4,7 +4,8 @@
   // back. It goes between them and the cell; no AI sees it. The page says
   // where it goes, so nobody types a password for an address they do not know.
   import { api, ApiError, must } from "../../lib/api/client";
-  import { factsOf, hidden, jobOf, labelOf, long, type Fact, type Handoff } from "../../lib/finish";
+  import { download } from "../../lib/csv";
+  import { factsOf, FILES, hidden, jobOf, labelOf, long, type Fact, type Handoff } from "../../lib/finish";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -54,7 +55,11 @@
       const blob = must(r) as unknown as Blob | undefined;
       const kind = r.response.headers.get("Content-Type") ?? "";
       if (!blob?.size) got = { facts: [], file: "" };
-      else if (kind.includes("json")) got = { facts: h.reads ? factsOf(JSON.parse(await blob.text())).filter((f) => f.value !== "yes" && f.value !== "no") : [], file: "" };
+      else if (kind.includes("json") && FILES[h.operation]) {
+        const file = FILES[h.operation]!;
+        download(file, JSON.parse(await blob.text()).file, "text/plain");
+        got = { facts: [], file };
+      } else if (kind.includes("json")) got = { facts: h.reads ? factsOf(JSON.parse(await blob.text())).filter((f) => f.value !== "yes" && f.value !== "no") : [], file: "" };
       else {
         const file = /filename="?([^";]+)"?/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "download";
         const a = document.createElement("a");

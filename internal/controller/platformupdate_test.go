@@ -24,6 +24,7 @@ import (
 func TestPlatformUpdater(t *testing.T) {
 	ctx := context.Background()
 	latest, all, urgent := "v0.5.0", []string{"v0.5.0"}, map[string]string{}
+	hiccup := false // the next question whether a release is urgent fails
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch p := r.URL.Path; {
 		case p == "/releases/latest":
@@ -35,6 +36,9 @@ func TestPlatformUpdater(t *testing.T) {
 				_, _ = w.Write([]byte(`<entry><link href="https://example.test/releases/tag/` + v + `"/></entry>`))
 			}
 			_, _ = w.Write([]byte("</feed>"))
+		case strings.HasSuffix(p, ".urgent") && hiccup:
+			hiccup = false
+			w.WriteHeader(http.StatusServiceUnavailable)
 		case strings.HasSuffix(p, ".urgent") && urgent[strings.Split(p, "/")[3]] != "":
 			_, _ = w.Write([]byte(urgent[strings.Split(p, "/")[3]]))
 		// v0.9.9 is a tag whose release is not signed yet.
@@ -144,6 +148,11 @@ func TestPlatformUpdater(t *testing.T) {
 	b.Status.Phase = cellv1.RunRunning
 	if err := c.Status().Update(ctx, b); err != nil {
 		t.Fatal(err)
+	}
+	now = time.Date(2026, 12, 24, 22, 0, 0, 0, time.UTC)
+	hiccup = true
+	if err := p.Run(ctx, now); err == nil || read().State.Error == "" {
+		t.Fatalf("whether it is urgent stays open: %v, %+v", err, read().State)
 	}
 	now = time.Date(2026, 12, 25, 1, 0, 0, 0, time.UTC)
 	if r := until(time.Hour); r != nil || read().State.Waits != "a backup of files is running" {

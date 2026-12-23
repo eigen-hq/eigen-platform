@@ -245,7 +245,7 @@ rules:
     resources: [secrets]
     resourceNames: [cell-models, backup-target, backup-target-request, backup-places, mail-backup, names-backup, cell-found-backups, cell-db-backup, identity-db-backup, cell-exports-key]
     verbs: [update, delete]
-  # The platform's databases, their archives and base backups (E-537, E-866).
+  # The platform's databases, their archives and base backups (E-537, E-871).
   - apiGroups: [postgresql.cnpg.io]
     resources: [clusters]
     verbs: [create, patch]

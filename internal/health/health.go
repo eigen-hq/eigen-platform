@@ -559,7 +559,7 @@ func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
 }
 
 // checkAccountsBackup checks that everyone's account, password and second
-// factor reaches the backup target (E-866). Whether the database serves is
+// factor reaches the backup target (E-871). Whether the database serves is
 // check identity-db.
 func checkAccountsBackup(ctx context.Context, rd client.Reader) []Result {
 	u := &unstructured.Unstructured{}

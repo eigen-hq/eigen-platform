@@ -303,7 +303,7 @@ fi
 [ -z "$wildcard" ] || retry apply tls-wildcard.yaml
 
 # The secrets of the sign-in, which the operator reads at its start and gives
-# the sign-in's database (E-866); the sign-in itself comes after it.
+# the sign-in's database (E-871); the sign-in itself comes after it.
 ensure_secret cell-system identity-db-credentials kubernetes.io/basic-auth \
   username=keycloak password="$(rand)"
 # A new cell gets a link from which the first person makes an account of

@@ -195,7 +195,7 @@ func (s *Server) foundManifest(a cell.FoundApp) (*cellv1.App, string) {
 
 // backupsLeft is what app backups do not hold, with what to do. The people
 // are no such thing on a cell that started with the lost one's accounts
-// (E-866).
+// (E-871).
 func backupsLeft(people bool) []cellv1.ExportLeft {
 	left := []cellv1.ExportLeft{
 		{What: "People and groups", Why: "they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it",

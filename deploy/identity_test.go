@@ -81,7 +81,7 @@ func TestPlatformClientSecret(t *testing.T) {
 
 // Keycloak starts only once the database it signs in to answers (E-622), and
 // one from a lost cell's archive has this cell's secret of the platform's own
-// client by then (E-866).
+// client by then (E-871).
 func TestKeycloakWaitsForItsDatabase(t *testing.T) {
 	for _, d := range deployments(t, "identity.yaml") {
 		spec := d.Spec.Template.Spec

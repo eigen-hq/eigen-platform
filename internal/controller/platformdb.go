@@ -29,7 +29,7 @@ import (
 
 // The databases the platform itself lives on: cell-db, its records (E-98,
 // E-537), and identity-db, the accounts with their passwords and second
-// factors (E-866). The operator makes and keeps both. A cell with a backup
+// factors (E-871). The operator makes and keeps both. A cell with a backup
 // target archives them like an app's database (E-23, E-25), encrypted by
 // the gateway, with a base backup at once and then daily. A cell made where
 // a lost cell's archive lies starts each from the newest one, to the end of

@@ -217,7 +217,7 @@ func TestPlatformDBKeep(t *testing.T) {
 	}
 }
 
-// The accounts (E-866): a new cell without a lost cell's archive makes the
+// The accounts (E-871): a new cell without a lost cell's archive makes the
 // database of the sign-in empty, one with it starts from the newest, with
 // this cell's own password for Keycloak; it stays one instance beside
 // Keycloak on the first machine, also on a cell of two. Its keys open its
@@ -275,7 +275,7 @@ func TestIdentityDBRestore(t *testing.T) {
 	}
 }
 
-// The sign-in's database of a cell from before E-866 only gains its archive
+// The sign-in's database of a cell from before E-871 only gains its archive
 // and its daily base backup: nothing else of it changes, so an update
 // restarts it once.
 func TestIdentityDBKeep(t *testing.T) {

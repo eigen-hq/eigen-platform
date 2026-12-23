@@ -427,7 +427,7 @@ check "wait_ready waits until no old pod is left" "1" "$rc"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
 check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
 check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
-# database_serves waits for a database the operator makes (E-866) and says
+# database_serves waits for a database the operator makes (E-871) and says
 # why it does not, in the operator's words about that one.
 served() {
   (

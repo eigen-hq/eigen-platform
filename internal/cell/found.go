@@ -38,7 +38,7 @@ type FoundBackups struct {
 	Error string     `json:"error,omitempty"`
 	Apps  []FoundApp `json:"apps"`
 	// People: the accounts of the lost cell came back with the install, as
-	// its target held them (E-866).
+	// its target held them (E-871).
 	People bool `json:"people,omitempty"`
 }
 

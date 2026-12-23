@@ -139,7 +139,7 @@ spec:
         - name: LANGFUSE_INIT_ORG_ID
           value: cell
         - name: LANGFUSE_INIT_ORG_NAME
-          value: "{{ with .cell.company }}{{ . }}{{ else }}Company{{ end }}"
+          value: "{{ .cell.company }}" # empty while unset: Langfuse then names it itself
         - name: LANGFUSE_INIT_PROJECT_ID
           value: cell-agents
         - name: LANGFUSE_INIT_PROJECT_NAME

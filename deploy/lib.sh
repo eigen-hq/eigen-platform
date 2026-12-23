@@ -110,7 +110,7 @@ retry() {
 }
 
 # database_serves <cluster> <what> waits for a database of the platform. The
-# operator makes it (E-537, E-866), from a lost cell's archive when the backup
+# operator makes it (E-537, E-871), from a lost cell's archive when the backup
 # target holds one, which takes a few minutes. A standby on another machine
 # may still be on its way: one instance serving is enough.
 database_serves() {

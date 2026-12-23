@@ -23,7 +23,7 @@ Result: the sheet says how the invite went, and the person shows in the org char
 
 Without a mail address, apps know them by an address the cell gives them, `firstname.lastname@{{domain}}` (on your own mail domain once the cell has one, with a number when the name is taken; their mailbox's address when they have one). Their sheet shows it under "Known to apps as". Add an email later with **Add** beside **Mail goes to** on their sheet. Someone with a mailbox on the cell and no other address gets the platform's mail there.
 
-Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent prepares her account, the invite and her groups as one plan, and you approve it once.
+Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent creates her account, the invite and her groups. When you named everything, it does so at once; when it had to add something, it shows you one plan to approve.
 
 Tip: to give someone a role in the cell, open them after the invite and tap the role next to **Console**. Most people need no role: they only use apps. See Guide: Who may do what.
 
@@ -46,7 +46,7 @@ To send an invite again, open the person and press **Send the link again**, or *
 
 - After signing in, someone without a role in the cell starts with the apps they may open, and the way to what your company knows. An app that is still being set up comes up there by itself.
 - Apps that take their people from the cell have a new person within a minute, before their first sign-in, so coworkers can already share with them.
-- Agents add people and put them in groups only through a plan you approve once (Guide: Ask the agents). They never lock or remove people, set a password, make a script's account or change a role: asked, they point you to these steps.
+- Agents add people, put them in groups, give a role and lock someone out as soon as an admin asks for it and names everyone and every group it is about (Guide: Ask the agents). When something is not clear or they add something themselves, it waits for your yes. Removing a person always does. Passwords never pass through them: you get a link that only you can open.
 - Someone stuck at sign-in: Guide: Help someone who cannot sign in. Someone leaving: Guide: Remove a person, or bring them back.
 
 ## If it does not work

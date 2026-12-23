@@ -1,5 +1,5 @@
 # Identity: Keycloak on its own CloudNativePG database (E-235). The operator
-# makes the Cluster identity-db (E-866): empty, or from the newest archive a
+# makes the Cluster identity-db (E-871): empty, or from the newest archive a
 # lost cell left in the backup target, with everyone's account, password and
 # second factor; it archives it there. Credentials are created once by
 # bootstrap.sh (secrets identity-db-credentials, identity-admin and
@@ -534,7 +534,7 @@ spec:
       # Keycloak starts once its database answers: without it, it gives up
       # after a minute and starts over, later each time, while a slow disk
       # takes minutes for a new database or one after a reboot (E-622). A
-      # database from a lost cell's archive (E-866) knows that cell's secret
+      # database from a lost cell's archive (E-871) knows that cell's secret
       # of the platform's own client: it gets this cell's here, before
       # Keycloak reads it. Everything else in it the platform sets itself.
       initContainers:

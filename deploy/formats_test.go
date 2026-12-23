@@ -58,7 +58,7 @@ func TestFormats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The operator makes it now (E-866): it stays in every cell.
+	// The operator makes it now (E-871): it stays in every cell.
 	objects := []string{"Cluster/cell-system/identity-db"}
 	head := regexp.MustCompile(`(?m)^(kind|  name|  namespace): *"?([^\s"#]+)`)
 	for _, f := range files {

@@ -608,7 +608,7 @@ func TestMoveInFromBackups(t *testing.T) {
 	if left := field(body, "left").([]any); len(left) == 0 || field(left[0], "what") != "People and groups" {
 		t.Errorf("left: %v", left)
 	}
-	// Its accounts came back with the install (E-866): nobody is to be added.
+	// Its accounts came back with the install (E-871): nobody is to be added.
 	for _, l := range backupsLeft(true) {
 		if l.What == "People and groups" {
 			t.Errorf("the people are here, yet: %v", l)
