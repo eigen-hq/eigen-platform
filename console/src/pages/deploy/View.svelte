@@ -185,7 +185,7 @@
       <section class="dsec work" id="work" aria-label="My work on it">
         {#if talks}
           <div class="ch"><span class="ct"><Icon name="robot" /><span>My work on it</span></span><a class="lk" href={itemPath("/agents", d.task)}>Open the task ›</a></div>
-          {#key d.task}<Talk task={d.task} at="page" admin />{/key}
+          {#key d.task}<Talk task={d.task} at="page" />{/key}
         {:else}
           <button type="button" class="wk" aria-expanded="false" onclick={toWork}><Mascot mood={d.stage === "Failed" ? "sorry" : "happy"} size={36} ring /><b>My work on it</b>{#if s.packer?.stepCount}<small>{plural(s.packer.stepCount, "step")}</small>{/if}<span class="lk">Open ›</span></button>
         {/if}

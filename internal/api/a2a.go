@@ -179,21 +179,21 @@ func (s *Server) callAgent(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		call = func(r *http.Request) (any, error) { return s.a2aSend(r.Context(), c, a, req.Params, stream) }
 	case "SubscribeToTask":
-		call = func(r *http.Request) (any, error) { return s.a2aSubscribe(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aSubscribe(r.Context(), c, name, req.Params) }
 	case "CancelTask":
 		call = func(r *http.Request) (any, error) { return s.a2aCancel(r.Context(), c, name, req.Params) }
 	case "GetTask":
-		call = func(r *http.Request) (any, error) { return s.a2aGet(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aGet(r.Context(), c, name, req.Params) }
 	case "ListTasks":
-		call = func(r *http.Request) (any, error) { return s.a2aList(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aList(r.Context(), c, name, req.Params) }
 	case "CreateTaskPushNotificationConfig":
-		call = func(r *http.Request) (any, error) { return s.a2aPushSet(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aPushSet(r.Context(), c, name, req.Params) }
 	case "GetTaskPushNotificationConfig":
-		call = func(r *http.Request) (any, error) { return s.a2aPushGet(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aPushGet(r.Context(), c, name, req.Params) }
 	case "ListTaskPushNotificationConfigs":
-		call = func(r *http.Request) (any, error) { return s.a2aPushList(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aPushList(r.Context(), c, name, req.Params) }
 	case "DeleteTaskPushNotificationConfig":
-		call = func(r *http.Request) (any, error) { return s.a2aPushDelete(r.Context(), name, req.Params) }
+		call = func(r *http.Request) (any, error) { return s.a2aPushDelete(r.Context(), c, name, req.Params) }
 	case "GetExtendedAgentCard":
 		// The card says it has none: an unsupported operation, not -32007.
 		answer(w, nil, rpcErr(a2aUnsupported, "this agent has no extended card"))
@@ -336,15 +336,16 @@ func runView(t *cellv1.Task, n int32) (a2aTask, bool) {
 }
 
 // a2aRun is the task and run an A2A task id names, if a caller addressed
-// the task to agent; other tasks look as if they did not exist.
-func (s *Server) a2aRun(ctx context.Context, agent, id string) (*cellv1.Task, int32, error) {
+// the task to agent and c sees it; other tasks look as if they did not
+// exist.
+func (s *Server) a2aRun(ctx context.Context, c *Caller, agent, id string) (*cellv1.Task, int32, error) {
 	if name, n, ok := runOf(id); ok {
 		var t cellv1.Task
 		err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t)
 		if err != nil && !apierrors.IsNotFound(err) {
 			return nil, 0, err
 		}
-		if _, kept := runView(&t, n); err == nil && t.Spec.Agent == agent && t.Spec.Parent == "" && kept {
+		if _, kept := runView(&t, n); err == nil && t.Spec.Agent == agent && t.Spec.Parent == "" && kept && seesTask(c, &t) {
 			return &t, n, nil
 		}
 	}
@@ -437,7 +438,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 		return nil, rpcErr(a2aUnsupported, "agent %s is paused", a.Name)
 	}
 	addressed := func(t *cellv1.Task) error {
-		if t.Spec.Agent != a.Name || t.Spec.Parent != "" {
+		if t.Spec.Agent != a.Name || t.Spec.Parent != "" || !seesTask(c, t) {
 			return rpcErr(a2aTaskNotFound, "no task %q", t.Name)
 		}
 		return nil
@@ -557,14 +558,14 @@ func a2aSettled(state string) bool {
 
 // a2aSubscribe is the run a caller follows as a stream; one that is over
 // has nothing more to stream.
-func (s *Server) a2aSubscribe(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
+func (s *Server) a2aSubscribe(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
 	var p struct {
 		ID string `json:"id"`
 	}
 	if err := a2aParams(raw, &p); err != nil {
 		return nil, err
 	}
-	t, n, err := s.a2aRun(ctx, agent, p.ID)
+	t, n, err := s.a2aRun(ctx, c, agent, p.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -681,14 +682,14 @@ func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, id json.R
 	return nil
 }
 
-func (s *Server) a2aGet(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
+func (s *Server) a2aGet(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
 	var p struct {
 		ID string `json:"id"`
 	}
 	if err := a2aParams(raw, &p); err != nil {
 		return nil, err
 	}
-	t, n, err := s.a2aRun(ctx, agent, p.ID)
+	t, n, err := s.a2aRun(ctx, c, agent, p.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -708,7 +709,7 @@ func (s *Server) a2aCancel(ctx context.Context, c *Caller, agent string, raw jso
 	if err := a2aParams(raw, &p); err != nil {
 		return nil, err
 	}
-	t, n, err := s.a2aRun(ctx, agent, p.ID)
+	t, n, err := s.a2aRun(ctx, c, agent, p.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -735,7 +736,7 @@ func (s *Server) a2aCancel(ctx context.Context, c *Caller, agent string, raw jso
 // a2aList lists the runs of the tasks callers addressed to agent, the
 // latest change first. A page token is the place after the last run of the
 // page: runs that change or come between pages do not shift the next page.
-func (s *Server) a2aList(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
+func (s *Server) a2aList(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
 	var p struct {
 		ContextID        string     `json:"contextId"`
 		Status           string     `json:"status"`
@@ -773,7 +774,7 @@ func (s *Server) a2aList(ctx context.Context, agent string, raw json.RawMessage)
 	all := []a2aTask{}
 	for i := range list.Items {
 		t := &list.Items[i]
-		if t.Spec.Agent != agent || t.Spec.Parent != "" || p.ContextID != "" && t.Name != p.ContextID {
+		if t.Spec.Agent != agent || t.Spec.Parent != "" || p.ContextID != "" && t.Name != p.ContextID || !seesTask(c, t) {
 			continue
 		}
 		for n := t.Status.Run(); n >= 1; n-- {

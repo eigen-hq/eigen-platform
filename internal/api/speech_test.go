@@ -91,7 +91,7 @@ func TestTranscribe(t *testing.T) {
 		rec               []byte
 		code              int
 	}{
-		{"a viewer", "viewer", "audio/webm", []byte("x"), 403},
+		{"an agent", "agent", "audio/webm", []byte("x"), 403},
 		{"not audio", "admin", "application/json", []byte(`{}`), 415},
 		{"empty", "admin", "audio/webm", nil, 400},
 		{"too large", "admin", "audio/webm", make([]byte, maxRecording+1), 413},

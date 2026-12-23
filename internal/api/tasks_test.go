@@ -130,12 +130,14 @@ func TestAgentsWorkInTasks(t *testing.T) {
 		t.Errorf("parallel calls: %v, %d steps", codes, n)
 	}
 
-	// Tasks hold what agents read (logs in results): for admins and agents only.
-	for _, path := range []string{"/v0/tasks", "/v0/tasks/notes-diagnose-1"} {
-		for _, role := range []string{"none", "viewer"} {
-			if code, _ := h.do("GET", path, role, nil); code != 403 {
-				t.Errorf("%s reads %s: %d", role, path, code)
-			}
+	// Tasks hold what agents read (logs in results): for admins, agents and
+	// whoever asked only.
+	for _, role := range []string{"none", "viewer"} {
+		if code, body := h.do("GET", "/v0/tasks", role, nil); code != 200 || len(body.([]any)) != 0 {
+			t.Errorf("%s reads the tasks: %d %v", role, code, body)
+		}
+		if code, _ := h.do("GET", "/v0/tasks/notes-diagnose-1", role, nil); code != 403 {
+			t.Errorf("%s reads a task of someone else: %d", role, code)
 		}
 	}
 	_, body = h.do("GET", "/v0/tasks/notes-diagnose-1", "admin", nil)
@@ -236,7 +238,7 @@ func TestCreateTask(t *testing.T) {
 		{"admin", map[string]any{"kind": "ask", "input": " "}, 400},
 		{"admin", map[string]any{"kind": "ask", "input": strings.Repeat("\u00e4", maxAsk+1)}, 400},
 		{"admin", map[string]any{"kind": "ask", "app": "gone", "input": "why is it slow?"}, 404},
-		{"viewer", map[string]any{"kind": "ask", "input": "why is it slow?"}, 403},
+		{"viewer", map[string]any{"kind": "package", "app": "memo", "input": compose}, 403},
 	} {
 		if code, body := h.do("POST", "/v0/tasks", c.token, c.req); code != c.code {
 			t.Errorf("%s %v: %d %v, want %d", c.token, c.req, code, body, c.code)

@@ -30,13 +30,12 @@
   import { cap } from "./words";
   import Work from "./Work.svelte";
 
-  let { name, tasks, apps, changes, admin, title, onagent }: {
+  let { name, tasks, apps, changes, title, onagent }: {
     name: string;
     /** Every task, live; this one among them. */
     tasks: Task[];
     apps: components["schemas"]["App"][];
     changes: Change[];
-    admin: boolean;
     title: (app: string) => string;
     onagent: (name: string) => void;
   } = $props();
@@ -69,14 +68,14 @@
   // The item it is about (E-628), one tap away; the app itself has its own card.
   const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
-  const asker = $derived(!t ? "" : t.kind === "round" && t.requester.kind === "Operator" ? "Nobody had to ask," : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
+  const asker = $derived(!t ? "" : t.kind === "round" && t.requester.kind === "Operator" ? "Nobody had to ask," : t.reportedBy ? `${cap(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
   let mood = $state<Mood>("neutral");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };
   const did = $derived((t?.changes ?? []).flatMap((n) => changes.find((c) => c.name === n) ?? []));
   const FOUND = { confirmed: "sure", suspected: "likely", ruledOut: "ruled out" } as const;
   const story = $derived.by((): Stop[] => {
-    if (!t) return [];
+    if (!t || t.withheld) return [];
     const out: Stop[] = [];
     const steps = t.stepCount;
     const open = (text: string): Pick<Stop, "text" | "at"> => ({ text, at: "next" });
@@ -126,26 +125,34 @@
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a><TaskNumber value={t.name} /></p>
   <div class="dwrap tp">
     <section class="dsec talk">
-      {#key name}<Talk task={name} at="page" {admin} bind:mood />{/key}
+      {#if t.withheld}
+        {@const them = cap(t.requester.name)}
+        <div class="apart">
+          <Mascot mood="neutral" size={72} />
+          <h2>This stays between {them} and me</h2>
+          <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for {them} alone.</p>
+          <p class="small">If {them} needs you, {them} passes it on to you from the conversation. Then you get a mail and read all of it here.</p>
+        </div>
+      {:else}{#key name}<Talk task={name} at="page" bind:mood />{/key}{/if}
     </section>
     <aside class="dsec side">
       <button type="button" class="who" onclick={() => who && onagent(who)} disabled={!who}>
         <Mascot {mood} size={44} ring={live} />
         <span><b>{who ? cap(who) : "An agent"}</b><small>{live ? "is on it right now" : t.phase === "WaitingForInput" ? "waits for an answer" : t.stopped ? (t.stopped.why ? "has nothing left to ask" : "was stopped") : t.phase === "Failed" ? "could not finish" : `was done ${ago(t.finishedAt ?? t.createdAt)}`}</small></span>
       </button>
-      <ol>
+      {#if story.length}<ol>
         {#each story as s, i (s.key)}
           <li class={s.at} class:need={s.need} style:--i={i}>
             <i class="pt">{#if s.at === "done"}<Icon name="check" size={11} />{/if}</i>
             <span><small>{s.title}</small>{#if s.href}<a href={s.href}>{s.text}</a>{:else if s.at === "now" && !s.need}<span class="agentv">{s.text}</span>{:else}<span class="x">{s.text}</span>{/if}</span>
           </li>
         {/each}
-      </ol>
+      </ol>{/if}
       {#if about?.href}<a class="app" href={about.href}><Icon name={signOf(about.href)} size={20} /><b>{about.title}</b><Icon name="arrow" size={14} /></a>{/if}
       {#if app}<a class="app" href="/apps/{encodeURIComponent(app.name)}"><AppIcon title={title(app.name)} mark={mark(logoKeys(app))} size={32} /><b>{title(app.name)}</b><Icon name="arrow" size={14} /></a>{/if}
     </aside>
   </div>
-  {#if before.length}
+  {#if before.length && !t.withheld}
     <div class="dgrid">
       <Section icon="log" title="Before" wide statement={t.app ? `What they did for ${title(t.app)}` : "What they did like this"}><Work tasks={before} all={tasks} {apps} {title} flat /></Section>
     </div>
@@ -179,6 +186,24 @@
   .side {
     position: sticky;
     top: var(--s5);
+  }
+  .apart {
+    display: grid;
+    justify-items: center;
+    gap: var(--s3);
+    max-width: 46ch;
+    margin: 0 auto;
+    padding: var(--s6) 0;
+    text-align: center;
+  }
+  .apart h2 {
+    margin: var(--s2) 0 0;
+    font-size: var(--t-lead);
+    font-weight: 600;
+  }
+  .apart p {
+    margin: 0;
+    text-wrap: pretty;
   }
   .who {
     display: flex;

@@ -101,6 +101,7 @@ removalPlan name
 removeApp name
 removeLeftover name
 replaceDeployPackages name
+reportProblem name
 requestRight name
 restartApp name
 restoreApp name

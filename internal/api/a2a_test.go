@@ -156,8 +156,8 @@ func TestA2A(t *testing.T) {
 	if code, _ := h.do("GET", "/v0/agents/narrow/a2a/.well-known/agent-card.json", "", nil); code != 404 {
 		t.Errorf("card of an agent that takes no asks: %d", code)
 	}
-	if code, _ := h.do("POST", "/v0/agents/ops/a2a", "viewer", map[string]any{"jsonrpc": "2.0", "id": 7, "method": "GetTask"}); code != 403 {
-		t.Errorf("viewer calls an agent: %d", code)
+	if code, _ := h.do("POST", "/v0/agents/ops/a2a", "agent", map[string]any{"jsonrpc": "2.0", "id": 7, "method": "GetTask"}); code != 403 {
+		t.Errorf("an agent of the cell calls one as a person: %d", code)
 	}
 	for method, want := range map[string]float64{"Nope": rpcNoMethod, "GetExtendedAgentCard": a2aUnsupported} {
 		if got := rpcCode(h.rpc("ops", "admin", method, map[string]any{})); got != want {

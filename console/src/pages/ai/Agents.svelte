@@ -232,7 +232,7 @@
 {:else if !d || !head}
   <Waiting title={open ? "Opening the conversation" : "Looking at your team"} />
 {:else if open}
-  <TaskPage name={open} {tasks} apps={d.apps ?? []} changes={d.changes ?? []} {admin} {title} onagent={(n) => (editing = n)} />
+  <TaskPage name={open} {tasks} apps={d.apps ?? []} changes={d.changes ?? []} {title} onagent={(n) => (editing = n)} />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot ?? ""} about="Agents">
     {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={reload.run}>Try again</button></p>{/if}

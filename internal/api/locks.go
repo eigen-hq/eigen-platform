@@ -39,6 +39,9 @@ const (
 	// lockModels: a save of the model providers and the view it saved
 	// (E-211).
 	lockModels = "models"
+	// lockReporting: looking for the task about a problem and opening one
+	// (E-892).
+	lockReporting = "reporting"
 	// lockMoving: the move under way (E-508), held while it runs.
 	lockMoving = "moving"
 )

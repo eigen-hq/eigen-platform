@@ -9,9 +9,10 @@
   import Mascot from "../ds/Mascot.svelte";
   import type { Mood } from "../ds/mascot";
   import Earlier from "../ds/talk/Earlier.svelte";
-  import { running, type Followed } from "../ds/talk/follow.svelte";
+  import { onlyOwn, running, type Followed } from "../ds/talk/follow.svelte";
   import Talk from "../ds/talk/Talk.svelte";
   import Where from "../ds/talk/Where.svelte";
+  import { called } from "../lib/api/auth";
   import { api, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { boundTo, type Bound } from "../lib/item";
@@ -47,6 +48,7 @@
   let name = $state("");
   $effect(() => {
     if (!open || name) return;
+    if (!admin) return void (name = called());
     api
       .GET("/v0/users")
       .then((r) => {
@@ -63,7 +65,7 @@
   let listFailed = $state<unknown>(null);
   async function readTalks() {
     try {
-      const [t, a] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET("/v0/apps").then(must)]);
+      const [t, a] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET(onlyOwn() ? "/v0/me/apps" : "/v0/apps").then(must)]);
       const who = signedIn()?.username;
       talks = t.filter((x) => x.kind === "ask" && !x.parent && x.requester.kind === "Human" && x.requester.name === who).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt));
       titles = new Map(a.map((x) => [x.name, x.title || x.name]));
@@ -155,7 +157,8 @@
     return () => (watch.disconnect(), el.removeEventListener("scroll", at));
   });
 
-  const SUGGEST = ["Is everything running?", "Something is wrong with the mail", "We need a tool for invoices", "Someone new starts on Monday"];
+  // What people ask who look after the cell, and who only work here (E-892).
+  const SUGGEST = $derived(admin ? ["Is everything running?", "Something is wrong with the mail", "We need a tool for invoices", "Someone new starts on Monday"] : ["Something does not work", "I need a tool for invoices", "I clicked on a strange link", "My computer is gone"]);
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && open && (open = false)} />
@@ -169,6 +172,7 @@
 
 {#snippet goOn()}
   {#if !about}<Earlier tasks={talks} {title} brief onpick={resume} />{/if}
+  {#if !admin}<p class="note">Your admins can read what we write here, but not where I opened something only you may read, like a mail.</p>{/if}
 {/snippet}
 
 <div class="dock" class:open>
@@ -189,7 +193,7 @@
           <b class="hi">Hello{name ? ` ${name}` : ""}.</b>
         {/if}
         <span class="tools">
-          {#if task && !list}<a class="x page" href="/agents/{encodeURIComponent(task)}" aria-label="Open as a page" title="Open as a page" onclick={() => (open = false)}><Icon name="full" size={16} /></a>{/if}
+          {#if admin && task && !list}<a class="x page" href="/agents/{encodeURIComponent(task)}" aria-label="Open as a page" title="Open as a page" onclick={() => (open = false)}><Icon name="full" size={16} /></a>{/if}
           {#if !list && (talks.length || task)}<button type="button" class="x" aria-label="Earlier conversations" title="Earlier conversations" onclick={() => (list = true)}><Icon name="backup" size={16} /></button>{/if}
           {#if task || list}<button type="button" class="x" aria-label="New conversation" title="New conversation" onclick={fresh}><Icon name="write" size={16} /></button>{/if}
           <button type="button" class="x" aria-label="Close the conversation" onclick={toggle}><Icon name="x" size={14} /></button>
@@ -198,7 +202,7 @@
       {#if list}
         <div class="past">
           {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} onpick={resume} />{/if}
-          <p class="all"><a class="lk" href="/agents" onclick={() => (open = false)}>Everything the agents did ›</a></p>
+          {#if admin}<p class="all"><a class="lk" href="/agents" onclick={() => (open = false)}>Everything the agents did ›</a></p>{/if}
         </div>
       {:else}
         <Talk
@@ -207,7 +211,6 @@
           bind:followed
           bind:mood={talkMood}
           at="dock"
-          {admin}
           about={about ?? ""}
           {item}
           first={hello ?? "Ask me anything about your IT, or give me a task. It does not have to be exact."}
@@ -325,6 +328,11 @@
     display: grid;
     gap: 16px;
     animation: tkin 0.25s var(--ease) both;
+  }
+  .note {
+    margin: 0;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .all {
     margin: 0;

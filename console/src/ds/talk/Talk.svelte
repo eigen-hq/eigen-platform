@@ -14,7 +14,7 @@
   import { trail } from "../../lib/looking";
   import { headline } from "../../lib/change";
   import { itemPath } from "../../lib/route";
-  import { newsOf, said as spoken } from "../../lib/said";
+  import { heard, newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
@@ -46,7 +46,6 @@
     item,
     placeholder = "Ask me or give me a task …",
     face = false,
-    admin = false,
     before,
     after,
     followed = $bindable(null),
@@ -67,7 +66,6 @@
     placeholder?: string;
     /** The agent's face in the box, where no other face is in sight. */
     face?: boolean;
-    admin?: boolean;
     /** What goes first in the thread, such as something the agent noticed. */
     before?: Snippet;
     /** What stands under the ideas before anything is asked, such as what one may go on with. */
@@ -80,6 +78,7 @@
   setContext("talk", true);
 
   const me = () => signedIn()?.username ?? "";
+  const admin = signedIn()?.role === "admin";
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   // The task this conversation is, followed while it shows.
@@ -148,7 +147,7 @@
   let models = $state<string[] | null>(null);
   let fast = $state(false);
   $effect(() => {
-    if (!opt || task || models) return;
+    if (!opt || task || models || !admin) return;
     api
       .GET("/v0/models")
       .then((m) => {
@@ -308,6 +307,8 @@
     hand = {};
     if (!task) return;
     try {
+      // Who is no admin hands on to the admins, whoever they are (E-892).
+      if (!admin) return void (hand = { t: must(await api.GET("/v0/tasks/{name}", { params: { path: { name: task } } })) });
       const [x, users, hosting] = await Promise.all([api.GET("/v0/tasks/{name}", { params: { path: { name: task } } }).then(must), api.GET("/v0/users").then(must), api.GET("/v0/hosting").then(must)]);
       // Who the API mails: every other active admin with an address.
       const admins = users.filter((u) => u.active && u.email && !u.machine && u.groups.includes("cell-admins") && u.username !== me()).map((u) => u.name || u.username);
@@ -329,6 +330,8 @@
       hand.busy = undefined;
     }
   }
+  // It opens below what one was reading, and the box covers the end of it.
+  const sight = (el: HTMLElement) => el.scrollIntoView({ block: "center" });
   const STATUS = { confirmed: "Confirmed", suspected: "Suspected", ruledOut: "Ruled out" } as const;
   const and = (n: string[]) => (n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and "));
 
@@ -374,7 +377,7 @@
   {#if from.news}
     {@const n = newsOf(from.text)}
     {@const c = n && f?.changes.find((x) => x.name === n.change)}
-    <p class="tk-n"><Icon name={n?.ended === "Succeeded" ? "check" : "log"} size={13} />{#if n}<span>{n.ended === "Succeeded" ? "Went through" : "Did not go through"}: <a class="lk" href={itemPath("/changes", n.change)}>{c ? headline(c, f!.title(c.app)) : `the change to ${f!.title(n.app)}`}</a></span>{:else}<span>{from.text}</span>{/if}</p>
+    <p class="tk-n"><Icon name={n?.ended === "Succeeded" ? "check" : "log"} size={13} />{#if n}<span>{n.ended === "Succeeded" ? "Went through" : "Did not go through"}: <a class="lk" href={itemPath("/changes", n.change)}>{c ? headline(c, f!.title(c.app)) : `the change to ${f!.title(n.app)}`}</a></span>{:else}<span>{heard(from.text)}</span>{/if}</p>
   {:else if from.first && !byPerson}
     {#if at !== "page"}<p class="tk-n"><span>{line(t!, f!.title(t!.app))}</span></p>{/if}
   {:else}{@render q(from.first ? t!.input : from.text, from.by || (from.first ? t!.requester.name : ""), from.files)}{/if}
@@ -463,8 +466,8 @@
           {@render dots("Getting it ready")}
         {:else}
           {@const a = hand.t.answer}
-          <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.`) : "Gladly. Whom shall I bring in? I pass on what it is about."}</span>
-          <div class="tk-card tk-hand">
+          <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.`) : admin ? "Gladly. Whom shall I bring in? I pass on what it is about." : "Gladly. I pass on what it is about, so you do not have to tell it again."}</span>
+          <div class="tk-card tk-hand" use:sight>
             <span class="cap2">What I pass on</span>
             <q>{spoken(hand.t.input).text}</q>
             <ul>
@@ -474,8 +477,9 @@
             </ul>
             <div class="who">
               <span class="fa"><Icon name="team" size={15} /></span>
-              <span class="nm">{hand.admins?.length ? and(hand.admins) : "Your other admins"}<small>{hand.admins?.length ? "Your admins, by mail" : "No other admin has a mail address yet"}</small></span>
-              {#if hand.done?.to === "admins"}<Ok text="Has it" />{:else if hand.admins?.length}<button type="button" class="b sm" disabled={!!hand.busy} onclick={() => handOver("admins")}>Bring in</button>{/if}
+              {#if admin}<span class="nm">{hand.admins?.length ? and(hand.admins) : "Your other admins"}<small>{hand.admins?.length ? "Your admins, by mail" : "No other admin has a mail address yet"}</small></span>
+              {:else}<span class="nm">{hand.done ? and(hand.done.names) : "The people who look after your IT"}<small>By mail</small></span>{/if}
+              {#if hand.done?.to === "admins"}<Ok text={hand.done.names.length === 1 ? "Has it" : "They have it"} />{:else if !admin || hand.admins?.length}<button type="button" class="b sm" disabled={!!hand.busy} onclick={() => handOver("admins")}>Bring in</button>{/if}
             </div>
             {#if hand.host}
               <div class="who">
@@ -485,7 +489,7 @@
               </div>
             {/if}
             {#if hand.done?.to === "support"}<a class="lk" href="/me">Let them in ›</a>{/if}
-            {#if !hand.admins?.length && !hand.host}<p class="cap">Nobody else can be reached from here yet. Give a second person admin rights under <a class="lk" href="/team">Team</a>, or let the person who supports you in under <a class="lk" href="/me">Settings</a>.</p>{/if}
+            {#if admin && !hand.admins?.length && !hand.host}<p class="cap">Nobody else can be reached from here yet. Give a second person admin rights under <a class="lk" href="/team">Team</a>, or let the person who supports you in under <a class="lk" href="/me">Settings</a>.</p>{/if}
           </div>
           {#if hand.sendFailed}<Failure error={hand.sendFailed} doing="bringing in a person" />{/if}
         {/if}
@@ -544,7 +548,7 @@
             {#if mic}<span class="wavebar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{:else}<Icon name="mic" />{/if}
           </button>
         {/if}
-        <button type="button" class="tk-b" class:on={opt} aria-label="How thoroughly, model, files, a person" aria-expanded={opt} onclick={() => (opt = !opt)}><Icon name="opt" /></button>
+        <button type="button" class="tk-b" class:on={opt} aria-label={admin ? "How thoroughly, model, files, a person" : "How thoroughly, files, a person"} aria-expanded={opt} onclick={() => (opt = !opt)}><Icon name="opt" /></button>
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
       {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}

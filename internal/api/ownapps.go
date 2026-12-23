@@ -284,14 +284,28 @@ func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 	return err == nil && memberOwns(d, c)
 }
 
-// ownerMay lets a person remove an own app of theirs whatever their role
-// and whoever may start own apps now (E-500): it takes only what is theirs.
-// Not an app acting for them: removing takes the app's data.
+// ownerMay lets a person remove an own app of theirs, and read and decide on
+// its changes, whatever their role and whoever may start own apps now (E-500,
+// E-892): it takes only what is theirs. Not an app acting for them: removing
+// takes the app's data.
 func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
-	if rt.method+" "+rt.path != "DELETE /v0/apps/{name}" || c.Support != "" || c.Via == ViaApp || c.Role == RoleAgent {
+	call := rt.method + " " + rt.path
+	if c.Support != "" || c.Via == ViaApp || c.Role == RoleAgent {
 		return false
 	}
-	app, err := s.app(r.Context(), r.PathValue("name"))
+	name := r.PathValue("name")
+	switch call {
+	case "DELETE /v0/apps/{name}":
+	case "GET /v0/changes/{name}", "POST /v0/changes/{name}/approve", "POST /v0/changes/{name}/reject":
+		cr, err := s.change(r.Context(), name)
+		if err != nil {
+			return false
+		}
+		name = cr.Spec.App
+	default:
+		return false
+	}
+	app, err := s.app(r.Context(), name)
 	return err == nil && app.Spec.Owner == c.Username && !app.Spec.IsAssistant()
 }
 

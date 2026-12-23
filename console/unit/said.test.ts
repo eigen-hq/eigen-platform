@@ -1,7 +1,7 @@
 // What a person said, without what the agent's model reads around it (E-790).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newsOf, said } from "../src/lib/said.ts";
+import { heard, newsOf, said } from "../src/lib/said.ts";
 import { failureAsk } from "../src/lib/task.ts";
 import { look, looked, trail } from "../src/lib/looking.ts";
 import type { Step } from "../src/lib/thread.ts";
@@ -43,4 +43,10 @@ test("the agent's steps read as a colleague's work", () => {
   assert.deepEqual(trail([call("listApps", "[]"), call("listApps", "[]"), call("cellHealth", null)]), { done: ["Looked at your apps"], now: "Looking at how everything is doing" });
   assert.equal(trail([call("listApps", "[]")]).now, "Thinking it over");
   assert.deepEqual(looked([call("listApps", "[]"), call("createNote", "ok")]), ["Your apps", "Made a note of it"]);
+});
+
+test("the platform's other news is one line", () => {
+  assert.equal(heard("The problem with Notes: this is what the agent who looked into it says.\n\n<<<\nIt loads again.\n>>>\n\nTell the person what this means for them."), "News about Notes");
+  assert.equal(heard("What you passed on to the company's IT: the agent who looked into it answered."), "News about what you told me");
+  assert.equal(heard("It is time: I look whether the backup went through (promise 3, made 2026-12-22 09:00 UTC for 2026-12-23 09:00 UTC).\nDo it now."), "It is time: I look whether the backup went through");
 });

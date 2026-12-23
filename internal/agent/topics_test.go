@@ -39,14 +39,21 @@ func TestTopics(t *testing.T) {
 	}
 }
 
-// What every call of a task carries stays small (E-760): it was 248,000
-// characters before there were topics. When this fails, a new tool or a new
-// paragraph belongs into a topic, or can go.
-func TestLean(t *testing.T) {
+// adminsTools are an agent's tools in a conversation with an admin.
+func adminsTools(t *testing.T) []tool {
+	t.Helper()
 	tools, err := (&Agent{}).tools("x", []string{"*"}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return slices.DeleteFunc(tools, func(x tool) bool { return x.Name == reportProblem })
+}
+
+// What every call of a task carries stays small (E-760): it was 248,000
+// characters before there were topics. When this fails, a new tool or a new
+// paragraph belongs into a topic, or can go.
+func TestLean(t *testing.T) {
+	tools := adminsTools(t)
 	_, more, err := topicsFor("ask", tools)
 	if err != nil {
 		t.Fatal(err)
@@ -114,5 +121,29 @@ func TestNoTopicsForAlerts(t *testing.T) {
 	open, more, err := topicsFor(cellv1.TaskAlert, tools)
 	if err != nil || len(more) > 0 || len(open) != 1 || open[0].Name != "alert" {
 		t.Errorf("open %v, more %v, %v", open, more, err)
+	}
+}
+
+// Who talks with someone who is no admin knows it from the start, and only
+// there (E-892).
+func TestColleagueTopic(t *testing.T) {
+	theirs, err := (&Agent{}).tools("x", []string{reportProblem, "listMyApps", "getSetup"}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		tools []tool
+		want  bool
+	}{{theirs, true}, {adminsTools(t), false}} {
+		prompt, err := promptFor(task{Kind: "ask", Name: "ask-1"}, "", c.tools)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(prompt, "They want a human: handOver.") && strings.Contains(prompt, "comes from someone who works here and is no admin"); got != c.want {
+			t.Errorf("a colleague's conversation: %v, want %v\n%s", got, c.want, prompt)
+		}
+		if c.want == strings.Contains(prompt, "comes from an admin") {
+			t.Error("the prompt says it comes from an admin")
+		}
 	}
 }

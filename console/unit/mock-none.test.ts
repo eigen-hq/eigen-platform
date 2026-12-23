@@ -6,14 +6,16 @@ process.env.MOCK_ROLE = "none";
 const { answer, mock, Refused } = await import("../mock/server.ts");
 const { cell } = await import("../mock/data.ts");
 
-test("a person without a role shares knowledge and sees nothing else", () => {
+test("a person without a role shares knowledge, asks the agents and sees nothing else", () => {
   const c = cell(Date.now(), "localhost");
   const get = (path: string) => answer(c, "GET", path, new URLSearchParams(), {});
   assert.ok(Array.isArray(get("/v0/context")));
+  const own = get("/v0/tasks") as { requester: { name: string }; withheld?: boolean; input: string }[];
+  assert.ok(own.length && own.every((t) => t.requester.name === "lea" && !t.withheld && t.input));
   for (const path of ["/v0/apps", "/v0/users"]) assert.throws(() => get(path), (e: unknown) => e instanceof Refused && e.status === 403);
 });
 
-test("the event stream refuses a person without a role", async () => {
+test("the event stream opens to a person without a role (E-892)", async () => {
   type Handler = (req: unknown, res: unknown, next: () => void) => Promise<void>;
   let handle: Handler | undefined;
   const hook = mock().configureServer as (server: unknown) => void;
@@ -25,7 +27,7 @@ test("the event stream refuses a person without a role", async () => {
   const req = { url: "/v0/events", headers: {}, method: "GET", on: (_: string, close: () => void) => closers.push(close) };
   try {
     await handle!(req, res, () => {});
-    assert.equal(status, 403);
+    assert.equal(status, 200);
   } finally {
     for (const close of closers) close();
   }

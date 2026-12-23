@@ -689,8 +689,14 @@ func mayReadAdaptation(ctx context.Context, c *Caller, app *cellv1.App, d *cellv
 		only := app.Name
 		return agentApp(ctx, c, &only)
 	}
-	if c.Role == RoleAdmin && !forViewer(c) || app.Spec.Owner != "" && app.Spec.Owner == c.Username ||
-		d != nil && d.Spec.Adapts.KeeperID != "" && d.Spec.Adapts.KeeperID == c.ID {
+	name, id := c.Username, c.ID
+	if c.Role == RoleAgent {
+		// For a person it reads what they read (E-892).
+		task := taskOf(ctx)
+		name, id = task.Person, task.Requester.ID
+	}
+	if c.Role == RoleAdmin && !forViewer(c) || app.Spec.Owner != "" && app.Spec.Owner == name ||
+		d != nil && d.Spec.Adapts.KeeperID != "" && d.Spec.Adapts.KeeperID == id {
 		return nil
 	}
 	return errorf(http.StatusForbidden, "These changes are not for everyone | Only an admin and whoever looks after %s read them. | Ask one of them.", app.Name)

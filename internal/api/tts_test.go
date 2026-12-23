@@ -118,7 +118,7 @@ func TestSpeak(t *testing.T) {
 		name, token, text string
 		code              int
 	}{
-		{"a viewer", "viewer", "Hello.", 403},
+		{"an agent", "agent", "Hello.", 403},
 		{"empty", "admin", "  ", 400},
 		{"too long", "admin", string(bytes.Repeat([]byte("ä"), maxSpeech+1)), 413},
 	} {

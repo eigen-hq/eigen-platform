@@ -203,6 +203,9 @@ func (s *Server) getAttachment(w http.ResponseWriter, r *http.Request, c *Caller
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
 		return errorf(http.StatusForbidden, "an agent reads only the files of its own tasks")
 	}
+	if err := mayListen(c, t); err != nil {
+		return err
+	}
 	key, err := transcriptOf(t)
 	if err != nil {
 		return err

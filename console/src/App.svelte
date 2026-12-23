@@ -22,7 +22,8 @@
   import { moment } from "./shell/moment.svelte";
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
-  import type { Role } from "./shell/nav";
+  import { asks, type Role } from "./shell/nav";
+  import { ask } from "./shell/ask.svelte";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
@@ -83,12 +84,15 @@
   }
   async function count() {
     try {
-      const answer = await guard(Promise.all([api.GET("/v0/apps"), admin ? api.GET("/v0/tasks") : null, api.GET("/v0/health"), inbox.load()]));
+      const talks = asks(role as Role) ? api.GET("/v0/tasks") : null;
+      if (!runs) return void (talks && screen.kind === "ready" && tell(must(await talks), screen.me.username));
+      const answer = await guard(Promise.all([api.GET("/v0/apps"), talks, api.GET("/v0/health"), inbox.load()]));
       if (answer === STALE) return;
       const [a, t, h] = answer;
       const tasks = t ? must(t) : [];
       if (screen.kind === "ready") tell(tasks, screen.me.username);
-      const busy = tasks.filter((x) => x.phase === "Pending" || x.phase === "Running");
+      // The cell's own work: a question somebody asks for themselves is none of it (E-892).
+      const busy = (admin ? tasks : []).filter((x) => x.phase === "Pending" || x.phase === "Running");
       const down = must(a).filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));
@@ -111,7 +115,7 @@
     }
   }
   $effect(() => {
-    if (screen.kind !== "ready" || !runs) return;
+    if (screen.kind !== "ready" || (!runs && !asks(role as Role))) return;
     void path; // a move to another view counts again
     count();
     const t = setInterval(() => document.hidden || count(), 30000);
@@ -146,6 +150,15 @@
       clearTimeout(soon);
       clearTimeout(idle);
     };
+  });
+
+  // The link of a mail to a conversation (E-892): who has no page of the
+  // agents goes on with it in the corner of their start.
+  $effect(() => {
+    if (screen.kind !== "ready" || admin || section !== "/agents" || !asks(role as Role)) return;
+    if (rest) ask.resume(rest);
+    history.replaceState(null, "", "/");
+    path = "/";
   });
 
   // The cell takes the first admin's time zone without asking (E-416).

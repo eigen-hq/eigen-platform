@@ -175,13 +175,18 @@ func (s *Server) endPromise(from, to string) func(http.ResponseWriter, *http.Req
 // KeepPromises wakes each promise's task at its time (E-555), as E-109's
 // news does: a reply by the platform, "It is time: ...". A task that is
 // busy, waits for a person or holds a proposal waits its turn; one that
-// cannot take a reply any more misses it, with the reason.
+// cannot take a reply any more misses it, with the reason. Problems people
+// told an agent of come back the same way (E-892), and what a conversation
+// answers then reaches a person who is not there by mail.
 func (s *Server) KeepPromises(ctx context.Context, every time.Duration) {
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
 		if err := s.keepPromises(ctx); err != nil && ctx.Err() == nil {
 			s.log().Error("keeping promises", "error", err)
+		}
+		if err := s.tellReports(ctx); err != nil && ctx.Err() == nil {
+			s.log().Error("telling people what became of what they asked", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -236,6 +241,9 @@ func (s *Server) keepPromise(ctx context.Context, p store.Promise) error {
 			return end(store.PromiseMissed, e.Error())
 		}
 		return err
+	}
+	if err := s.markNews(ctx, p.Task); err != nil {
+		s.log().Error("marking a kept promise as news", "task", p.Task, "error", err)
 	}
 	return end(store.PromiseKept, "")
 }

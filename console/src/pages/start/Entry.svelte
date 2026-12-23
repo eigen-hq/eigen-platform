@@ -15,6 +15,7 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
+  import { ask } from "../../shell/ask.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
   type Link = components["schemas"]["ContextLink"];
@@ -231,13 +232,12 @@
     {/if}
 
     <p class="readers"><span class="small">Read by</span>{#if !entry.readers.length}<span class="chip">Only you</span>{/if}{#if entry.readers.includes("check")}<span class="chip">Who may read it in {title(entry.app ?? "")}</span>{:else}{#each entry.readers as r (r)}<span class="chip">{reader(r, entry.names)}</span>{/each}{/if}</p>
-    {#if admin && (!entry.externalId || guide)}
+    {#if ask.can && (!entry.externalId || guide)}
       {#key entry.id}
         <!-- Only the id goes to the agent: a title is another person's text, which it may not get (E-227). -->
         <div class="ask">
           <Talk
             at="band"
-            {admin}
             placeholder="Ask about this entry …"
             about="entry {entry.id} of the context index{entry.app && appAsks(entry.app) ? `, about the app ${entry.app}` : ''}: read it and the entries linked with it. If it is not there for you, say that you may not read it"
           />

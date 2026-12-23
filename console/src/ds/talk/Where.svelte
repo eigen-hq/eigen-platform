@@ -9,7 +9,7 @@
   import { itemPath } from "../../lib/route";
   import { ago } from "../../lib/time";
   import { signOf } from "../../shell/nav";
-  import { running, type Followed } from "./follow.svelte";
+  import { onlyOwn, running, type Followed } from "./follow.svelte";
   import TaskNumber from "./TaskNumber.svelte";
 
   let { f, small = false }: { f: Followed; /** One line, where the place itself says what it is about. */ small?: boolean } = $props();
@@ -29,7 +29,7 @@
     {#if app && !item}<AppIcon title={f.title(app.name)} mark={mark(logoKeys(app))} size={32} />{:else}<span class="ic"><Icon name={item?.href ? signOf(item.href) : "home"} size={17} /></span>{/if}
     <b>{#if on.href}<a href={on.href}>{on.title}</a>{:else}{on.title}{/if}</b>
   {/if}
-  <span class="meta"><span class="st" class:bad={waits} class:agentv={running(t)}>{stands}</span><TaskNumber value={t.name} /></span>
+  <span class="meta"><span class="st" class:bad={waits} class:agentv={running(t)}>{stands}</span>{#if !onlyOwn()}<TaskNumber value={t.name} />{/if}</span>
 </div>
 
 <style>

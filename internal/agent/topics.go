@@ -62,6 +62,25 @@ var startsWith = map[string][]string{
 	cellv1.TaskRound:   {"round", "diagnose"},
 }
 
+// reportProblem is the tool only a conversation with someone who is no admin
+// has (E-892): its topic is open there from the start, and nowhere else.
+const (
+	reportProblem  = "reportProblem"
+	colleagueTopic = "colleague"
+)
+
+func withColleague(tools []tool) bool {
+	return slices.ContainsFunc(tools, func(t tool) bool { return t.Name == reportProblem })
+}
+
+// startsFor are the topics open from the start.
+func startsFor(kind string, tools []tool) []string {
+	if withColleague(tools) {
+		return append(slices.Clone(startsWith[kind]), colleagueTopic)
+	}
+	return startsWith[kind]
+}
+
 // topicsFor are the topics of a task of kind whose agent has tools: those
 // open from the start, and those it may open. A topic without a tool the
 // agent has is none of its business.
@@ -70,9 +89,10 @@ func topicsFor(kind string, tools []tool) (open, more []topic, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	starts := startsFor(kind, tools)
 	for _, t := range all {
 		switch {
-		case slices.Contains(startsWith[kind], t.Name):
+		case slices.Contains(starts, t.Name):
 			open = append(open, t)
 		// What an app or a colleague wrote steers these two: nothing but
 		// their one decision is open to them (E-496, E-517).
@@ -165,7 +185,7 @@ func shown(kind string, tools []tool, msgs []message) ([]tool, error) {
 			}
 		}
 	}
-	for _, n := range startsWith[kind] {
+	for _, n := range startsFor(kind, tools) {
 		open(n)
 	}
 	for _, m := range msgs {

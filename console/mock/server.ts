@@ -47,7 +47,7 @@ type S = components["schemas"];
 // MOCK_ROLE=viewer, manager, auditor or none (a person without a console role) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
-const me = { ...people[role], role, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
+const me = { ...people[role], role, agentReady: !process.env.MOCK_NEW, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
 
 // Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
@@ -287,6 +287,12 @@ function taskView({ steps, ...t }: Cell["tasks"][number], alone = false) {
   return { ...t, stepCount: steps.length, lastStep: steps.at(-1) ?? null, ...(alone ? { steps } : {}) };
 }
 
+// What somebody's agent read for them alone, nobody else reads (E-892).
+function between(t: ReturnType<typeof taskView>): ReturnType<typeof taskView> {
+  if (!t.private || t.requester.name === me.username) return t;
+  return { ...t, withheld: true, replyClosed: true, input: "", result: "", answer: null, reply: null, proposal: null, queued: [], todos: [], rights: [], stepCount: t.stepCount, lastStep: null, steps: t.steps && [] };
+}
+
 // What removing a group changes, as the API works it out (E-602): the apps
 // that name it and who loses each, through the groups people stay in.
 function removalOf(c: Cell, g: S["Group"]): S["GroupRemoval"] {
@@ -486,7 +492,7 @@ const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
   ...a,
 });
-const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id"];
+const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id", "GET tasks", "POST tasks", "GET tasks/:name", "GET tasks/:name/items", "POST tasks/:name/reply", "POST tasks/:name/stop", "PUT tasks/:name/ratings/:id", "POST tasks/:name/handover", "GET changes"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
 function instant(t: unknown) {
@@ -1700,15 +1706,20 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       };
     }
     case "GET changes":
+      if (role === "none") return []; // of their own apps, and none changed
       return c.changes.filter((x) => !query.get("app") || x.app === query.get("app")).map((x) => decides(c, x));
     case "GET changes/:name":
       return decides(c, find(c.changes, b!, "change"));
     case "GET tasks":
-      return c.tasks.map((t) => taskView(t));
+      // Everyone but the admins sees their own conversations (E-892).
+      return c.tasks.filter((t) => role === "admin" || t.requester.name === me.username).map((t) => between(taskView(t)));
     case "GET tasks/:name":
-      return taskView(find(c.tasks, b!, "task"), true);
-    case "GET tasks/:name/items":
+      return between(taskView(find(c.tasks, b!, "task"), true));
+    case "GET tasks/:name/items": {
+      const t = c.tasks.find((x) => x.name === b);
+      if (t && between(t).withheld) throw new Refused(403, `This stays between ${t.requester.name} and the agent`);
       return c.items[b!] ?? [];
+    }
     case "GET catalog":
       return c.catalog;
     case "GET catalog/:name":
@@ -3124,7 +3135,6 @@ export function mock(): Plugin {
           res.end(text ? body : JSON.stringify(body));
         };
         if (path === "/v0/events") {
-          if (role === "none") return send(403, { error: noRole });
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           res.write(": connected\n\n");
           streams.add(res);
@@ -3136,7 +3146,6 @@ export function mock(): Plugin {
         // writes, a few words at a time; the turn ends and the next starts.
         const run = /^\/v0\/tasks\/([^/]+)\/stream$/.exec(path);
         if (run) {
-          if (role !== "admin") return send(403, { error: "an agent reads only the transcripts of its own tasks" });
           const name = decodeURIComponent(run[1]!);
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           const say = (e: S["RunEvent"]) => res.write(`data: ${JSON.stringify(e)}\n\n`);

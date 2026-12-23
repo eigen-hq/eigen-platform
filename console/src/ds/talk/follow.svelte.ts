@@ -4,7 +4,7 @@
 // change moved (a burst counts once), and while the task runs it hears its
 // model's words as they come (E-248). The slow poll is for a stream that
 // hangs.
-import { api, must } from "../../lib/api/client";
+import { api, must, signedIn } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
 import { follow, hear, quiet, settled, type RunEvent } from "../../lib/live";
@@ -15,6 +15,20 @@ type Entry = components["schemas"]["TranscriptEntry"];
 type App = components["schemas"]["App"];
 
 export const running = (t: Task) => t.phase === "Pending" || t.phase === "Running";
+
+/** Whether someone's own apps are all they see of the cell (E-892): the
+ * console has no page of an app or a change for them. */
+export const onlyOwn = () => signedIn()?.role === "none";
+
+/** The changes, the apps and what they are called, as far as the person sees them. */
+async function around(): Promise<{ changes: Change[]; apps: App[]; titles: Map<string, string> }> {
+  if (onlyOwn()) {
+    const [c, a] = await Promise.all([api.GET("/v0/changes").then(must), api.GET("/v0/me/apps").then(must)]);
+    return { changes: c, apps: [], titles: new Map(a.map((e) => [e.name, e.title])) };
+  }
+  const [c, a, k] = await Promise.all([api.GET("/v0/changes").then(must), api.GET("/v0/apps").then(must), api.GET("/v0/catalog").then(must)]);
+  return { changes: c, apps: a, titles: new Map([...k.map((e) => [e.name, e.title] as const), ...a.map((e) => [e.name, e.title || e.name] as const)]) };
+}
 
 export class Followed {
   t = $state<Task | null>(null);
@@ -50,19 +64,19 @@ export class Followed {
             const p = up ? await api.GET("/v0/tasks/{name}", { params: { path: { name: up } } }) : null;
             return { ...x, parents: !p || p.response.status === 404 ? [] : [must(p)] };
           }),
-          Promise.all([api.GET("/v0/changes"), api.GET("/v0/apps"), api.GET("/v0/catalog")]),
+          around(),
         ]),
       );
       if (got === STALE) return;
-      const [x, [c, a, k]] = got;
+      const [x, { changes, apps, titles }] = got;
       this.parents = x.parents;
       this.t = x.task;
       this.entries = x.items;
       this.entriesFailed = x.err;
       this.heard = settled(this.heard);
-      this.changes = must(c);
-      this.apps = must(a);
-      this.titles = new Map([...must(k).map((e) => [e.name, e.title] as const), ...this.apps.map((e) => [e.name, e.title || e.name] as const)]);
+      this.changes = changes;
+      this.apps = apps;
+      this.titles = titles;
       this.failed = null;
     } catch (e) {
       this.failed = e;

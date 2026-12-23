@@ -43,7 +43,7 @@
     {#if task && followed?.t}
       <div class="da-w"><Where f={followed} small /><button type="button" class="lk" onclick={() => (task = "")}>Ask something else</button><a class="lk" href="/agents/{encodeURIComponent(task)}">Open as a page ›</a></div>
     {/if}
-    <Talk bind:task bind:followed at="band" admin face {placeholder} {suggest} about={`the console page ${about}`} {item} />
+    <Talk bind:task bind:followed at="band" face {placeholder} {suggest} about={`the console page ${about}`} {item} />
   </section>
 {/if}
 

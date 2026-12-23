@@ -10,6 +10,7 @@
   import { parse, said, type Problem } from "../failure";
   import { itemPath } from "../route";
   import { ask as agent } from "../../shell/ask.svelte";
+  import { opens } from "../../shell/nav";
   import { failureAsk } from "../task";
   import Message from "./Message.svelte";
   import { lately } from "./tries";
@@ -29,8 +30,12 @@
   // Inside a conversation the person just answers.
   const talking = getContext<boolean>("talk") === true;
   // Without a model nobody would answer.
-  const canAsk = $derived(signedIn()?.role === "admin" && !talking && agent.brain);
-  const s = $derived(said(p, doing, { retry: !!onretry, ask: canAsk }));
+  const canAsk = $derived(agent.can && !talking && agent.brain);
+  const s = $derived.by(() => {
+    const x = said(p, doing, { retry: !!onretry, ask: canAsk });
+    // A way to a page they cannot open is none.
+    return { ...x, ways: x.ways.map((w) => (w.href && !opens(w.href, signedIn()?.role ?? "none") ? { text: w.text } : w)) };
+  });
   const retry = $derived(!!onretry && s.again);
   const first = $derived(s.ways[0]);
   const go = $derived(s.ways[0]?.href ? s.ways[0] : undefined);
@@ -93,7 +98,7 @@
   {#snippet way()}
     {#if help}
       {@const Talk = help.Talk}
-      <div class="talk"><Talk task={help.task} at="band" admin face placeholder="Your answer …" /></div>
+      <div class="talk"><Talk task={help.task} at="band" face placeholder="Your answer …" /></div>
     {:else}
       {#if first && !(first.label && first.text.length < 34)}<p class="do">{first.text}</p>{/if}
       {#if main || retry}

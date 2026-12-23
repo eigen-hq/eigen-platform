@@ -184,12 +184,12 @@ func pushRoom(cs []pushConfig, p pushConfig) error {
 	return nil
 }
 
-func (s *Server) a2aPushSet(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
+func (s *Server) a2aPushSet(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
 	var p pushConfig
 	if err := a2aParams(raw, &p); err != nil {
 		return nil, err
 	}
-	t, n, err := s.a2aRun(ctx, agent, p.TaskID)
+	t, n, err := s.a2aRun(ctx, c, agent, p.TaskID)
 	if err != nil {
 		return nil, err
 	}
@@ -208,12 +208,12 @@ type pushRef struct {
 
 // a2aPushes is the task of the run a call names, the call's params and the
 // push configs of that run.
-func (s *Server) a2aPushes(ctx context.Context, agent string, raw json.RawMessage) (*cellv1.Task, pushRef, []pushConfig, error) {
+func (s *Server) a2aPushes(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (*cellv1.Task, pushRef, []pushConfig, error) {
 	var p pushRef
 	if err := a2aParams(raw, &p); err != nil {
 		return nil, p, nil, err
 	}
-	t, n, err := s.a2aRun(ctx, agent, p.TaskID)
+	t, n, err := s.a2aRun(ctx, c, agent, p.TaskID)
 	if err != nil {
 		return nil, p, nil, err
 	}
@@ -222,35 +222,35 @@ func (s *Server) a2aPushes(ctx context.Context, agent string, raw json.RawMessag
 	return t, p, slices.DeleteFunc(cs, func(c pushConfig) bool { return c.TaskID != p.TaskID }), err
 }
 
-func (s *Server) a2aPushGet(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
-	_, p, cs, err := s.a2aPushes(ctx, agent, raw)
+func (s *Server) a2aPushGet(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
+	_, p, cs, err := s.a2aPushes(ctx, c, agent, raw)
 	if err != nil {
 		return nil, err
 	}
-	for _, c := range cs {
-		if c.ID == p.ID {
-			return c.view(), nil
+	for _, x := range cs {
+		if x.ID == p.ID {
+			return x.view(), nil
 		}
 	}
 	return nil, rpcErr(a2aTaskNotFound, "task %s has no push config %q", p.TaskID, p.ID)
 }
 
-func (s *Server) a2aPushList(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
-	_, _, cs, err := s.a2aPushes(ctx, agent, raw)
+func (s *Server) a2aPushList(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
+	_, _, cs, err := s.a2aPushes(ctx, c, agent, raw)
 	if err != nil {
 		return nil, err
 	}
 	views := []pushConfig{}
-	for _, c := range cs {
-		views = append(views, c.view())
+	for _, x := range cs {
+		views = append(views, x.view())
 	}
 	return map[string]any{"configs": views, "nextPageToken": ""}, nil
 }
 
 // a2aPushDelete deletes a push config; one that is gone already is no
 // error.
-func (s *Server) a2aPushDelete(ctx context.Context, agent string, raw json.RawMessage) (any, error) {
-	t, p, _, err := s.a2aPushes(ctx, agent, raw)
+func (s *Server) a2aPushDelete(ctx context.Context, c *Caller, agent string, raw json.RawMessage) (any, error) {
+	t, p, _, err := s.a2aPushes(ctx, c, agent, raw)
 	if err != nil {
 		return nil, err
 	}

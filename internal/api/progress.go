@@ -210,6 +210,9 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
 		return errorf(http.StatusForbidden, "an agent reads only the transcripts of its own tasks")
 	}
+	if err := mayListen(c, t); err != nil {
+		return err
+	}
 	uid, err := transcriptOf(t)
 	if err != nil {
 		return err

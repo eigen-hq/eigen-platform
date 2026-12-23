@@ -1068,6 +1068,39 @@ export function cell(now: number, domain: string): Cell {
       },
     }),
     // A plan nobody answered before its app was removed: the platform took it back.
+    // Someone who is no admin told of a problem, and what came of it (E-892).
+    task("ask-wiki-lea-c5tn", "ask", "bookstack", "Succeeded", 3 * HOUR, {
+      requester: { kind: "Human", name: "lea" },
+      input: "The wiki loads forever when I open the page with the travel costs",
+      finishedAt: at(2 * HOUR),
+      result: "The page with the travel costs opens again.",
+      answer: {
+        summary: "The page with the travel costs opens again. A picture on it was too large for the wiki, so it got more room. Try it once, and tell me if it still takes long.",
+        understood: "One page of the wiki does not finish loading.",
+        followUps: ["It still takes long"],
+      },
+    }),
+    // Read what only Lea reads, so nobody else reads the conversation (E-892).
+    task("ask-lea-mail-k7wd", "ask", "", "Succeeded", 5 * HOUR, {
+      requester: { kind: "Human", name: "lea" },
+      input: "Find the mail with my contract and tell me my notice period",
+      private: true,
+      finishedAt: at(5 * HOUR - 2 * MIN),
+      result: "Four weeks to the 15th or the end of a month.",
+      answer: { summary: "Your notice period is four weeks, to the 15th or to the end of a month. It stands in the contract attached to the mail of March 3.", understood: "You want to know your notice period." },
+    }),
+    task("wiki-diagnose-h2vq", "diagnose", "bookstack", "Succeeded", 3 * HOUR - MIN, {
+      requester: { kind: "Operator", name: "cell-api" },
+      reportedBy: "Lea Hoffmann",
+      input: "Cause: Lea Hoffmann needs help with BookStack: one page loads forever",
+      finishedAt: at(2 * HOUR + 5 * MIN),
+      result: "The wiki ran out of memory on one page.",
+      answer: {
+        summary: "The page opens again. A picture of 41 MB on it took all the memory the wiki had, so I gave it more.",
+        understood: "One page of the wiki does not finish loading.",
+        findings: [{ claim: "The wiki was ended for its memory each time somebody opened the page.", status: "confirmed", quote: "OOMKilled" }],
+      },
+    }),
     task("ask-kanboard-groups-d3nx", "ask", "kanboard", "Succeeded", 6 * DAY, {
       input: "Let the marketing team see our board.",
       result: "I propose to open **kanboard** to Marketing.",
@@ -1679,6 +1712,14 @@ export function cell(now: number, domain: string): Cell {
 
   const text = (t: string) => [{ mediaType: "text/plain" as const, text: t }];
   const items: Cell["items"] = {
+    "ask-wiki-lea-c5tn": [
+      { seq: 0, at: at(3 * HOUR), item: { type: "message", role: "user", parts: [{ mediaType: "text/plain", text: "Someone who works here asks about wiki." }] } },
+      { seq: 1, at: at(3 * HOUR - MIN), item: { type: "function_call", callId: "l1", name: "answer", arguments: JSON.stringify({ summary: "I passed it on, and someone is looking into it right now. I write to you here and by mail as soon as I know more." }) } },
+      { seq: 2, at: at(3 * HOUR - MIN), item: { type: "function_call_output", callId: "l1", output: "Recorded." } },
+      { seq: 3, at: at(2 * HOUR + MIN), item: { type: "message", role: "user", name: "cell-operator", parts: [{ mediaType: "text/plain", text: "The problem with BookStack: this is what the agent who looked into it says.\n\n<<<\nThe page opens again.\n>>>\n\nTell the person what this means for them." }] } },
+      { seq: 4, at: at(2 * HOUR), item: { type: "function_call", callId: "l2", name: "answer", arguments: JSON.stringify({ summary: "The page with the travel costs opens again." }) } },
+      { seq: 5, at: at(2 * HOUR), item: { type: "function_call_output", callId: "l2", output: "Recorded." } },
+    ],
     "diagnose-nextcloud-x4mq": (
       [
         { type: "message", role: "user", parts: text("Diagnose the app nextcloud. The operator saw: nextcloud restarted 4 times in 24 hours.") },

@@ -93,7 +93,8 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 	now := r.now()
-	if t.Annotations[cellv1.AnnotationFinding] != "" && t.Annotations[WarnedAnnotation] == "" {
+	reported := t.Annotations[cellv1.AnnotationReported] != ""
+	if (reported || t.Annotations[cellv1.AnnotationFinding] != "") && t.Annotations[WarnedAnnotation] == "" {
 		return r.finding(ctx, &t, now)
 	}
 	if t.Spec.Kind != "diagnose" || t.Spec.Requester.Kind != "Operator" || t.Annotations[WarnedAnnotation] != "" ||
@@ -135,8 +136,8 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 // an agent that took it for harmless may be wrong.
 const stillOpen = 24 * time.Hour
 
-// finding mails IT of a warning's task (E-460) once something needs a
-// person: the agent's work left a question, a decision or an app that went
+// finding mails IT of a warning's task (E-460), or of a problem someone who
+// works here told of (E-892), once something needs a person: the agent's work left a question, a decision or an app that went
 // down meanwhile, it failed, no agent ended its work within the hour, or
 // the warning is still open a day later. What the agent solved mails nobody.
 func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now time.Time) (ctrl.Result, error) {
@@ -174,6 +175,10 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		default:
 			return again, nil
 		}
+	case t.Annotations[cellv1.AnnotationReported] != "":
+		// No check of the cell shows whether it is over: who told of it hears
+		// the answer and says so when it is not (E-892).
+		return ctrl.Result{}, mark(ctx, r, t, solved)
 	default:
 		st, err := health.Load(ctx, r.Reader, now)
 		if err != nil {

@@ -106,12 +106,12 @@ func (s *Server) a2aDecide(ctx context.Context, c *Caller, agent, id string, ds 
 	}
 	name := id
 	if n, _, ok := runOf(id); ok {
-		if _, _, err := s.a2aRun(ctx, agent, id); err == nil {
+		if _, _, err := s.a2aRun(ctx, c, agent, id); err == nil {
 			name = n
 		}
 	}
 	t, err := s.task(ctx, name)
-	if err != nil || id == "" || t.Spec.Agent != agent || t.Spec.Parent != "" {
+	if err != nil || id == "" || t.Spec.Agent != agent || t.Spec.Parent != "" || !seesTask(c, t) {
 		return nil, rpcErr(a2aTaskNotFound, "no task %q: a decision names the task it answers", id)
 	}
 	var links []string

@@ -368,6 +368,11 @@ func (r *AppReconciler) askAgent(ctx context.Context, app *cellv1.App, act activ
 		}
 		for _, t := range tasks.Items {
 			at, err := time.Parse(time.RFC3339, t.Annotations[WarningAtAnnotation])
+			// So does one someone who works here told of before the checks
+			// were sure (E-892).
+			if t.Annotations[cellv1.AnnotationReported] != "" {
+				at, err = t.CreationTimestamp.Time, nil
+			}
 			if t.Spec.Kind == "diagnose" && t.Spec.App == app.Name && err == nil && !at.Before(since.Add(-2*time.Minute)) {
 				return nil
 			}

@@ -12,6 +12,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Waiting from "../../ds/page/Waiting.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import type { PageProps } from "../page";
 
   let { me }: PageProps = $props();
@@ -54,7 +55,16 @@
 {:else if apps}
   <div class="dwrap"><First title="Nothing to open yet" label="An admin adds an app, it shows up here, you open it." why="Your admins are still setting up the first apps. Each one shows up here by itself as soon as you can use it." stops={[{ key: "admin", title: "An admin adds an app", icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "in", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
 {/if}
-{#if apps}<div class="dwrap more"><Row icon="know" title="What your company knows" note="Search what others wrote down, or share something yourself." href="/knowledge" /></div>{/if}
+{#if apps}
+  <div class="dwrap more">
+    {#if ask.can}
+      <Row icon="chat" title="Something does not work, or you need something?" note="Tell me in your own words. I look after it, and I bring in a person when it takes one.">
+        {#snippet trail()}<button type="button" class="b" onclick={() => ask.open()}>Ask me</button>{/snippet}
+      </Row>
+    {/if}
+    <Row icon="know" title="What your company knows" note="Search what others wrote down, or share something yourself." href="/knowledge" />
+  </div>
+{/if}
 
 <style>
   .apps {
