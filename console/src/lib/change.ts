@@ -117,6 +117,7 @@ export function headline(c: Change, title: string): string {
       // An admin pausing or starting a company app (E-569).
       if (keys.length === 1 && "paused" in p && (typeof p.paused === "boolean" || p.paused === null)) return p.paused ? `Pause ${title}` : `Start ${title}`;
       if (keys.length === 1 && typeof p.secondCopy === "boolean") return p.secondCopy ? `Keep a second copy of the data of ${title}` : `Drop the second copy of the data of ${title}`;
+      if (keys.length === 1 && typeof p.traceModels === "boolean") return p.traceModels ? `Show what ${title} asks its AI` : `Stop showing what ${title} asks its AI`;
       return `Change the settings of ${title}`;
     }
   }
@@ -453,6 +454,8 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.mailboxes) out.push({ icon: "mail", text: "Reads and sends mail for the people who use it, in their own mailboxes on the cell", warn: true, detail: [["How", "As the person signed in, with their own sign-in: no mail password, and only while their account is active"], ["Whose", "Everyone who may open the app and has a mailbox here"]] });
   // It gets every conversation with the cell's agents, step by step (E-774).
   if (needs.traces) out.push({ icon: "spark", text: "Reads what people and the cell's agents write to each other, and what the agents did", warn: true, detail: [["What", "Each finished answer: the question, what the agent looked up and did, and what it said"], ["Not", "What was said in private tasks: only that there was one, and what it cost"], ["Where", "It stays inside the cell"]] });
+  // What it asks its AI is shown in the apps that take traces (E-777).
+  if (m.traceModels === true) out.push({ icon: "spark", text: "Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI", warn: true, detail: [["Where", "In the company's app that shows it, such as Langfuse. It stays inside the cell"]] });
   // It reads and writes in other apps as the person signed in to it, for
   // the groups named (E-529).
   if (Array.isArray(access.appTools)) {

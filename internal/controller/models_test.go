@@ -648,6 +648,18 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	if !strings.Contains(string(raw), "keyHash: sha256:abc") {
 		t.Errorf("no hash of the outside key:\n%s", raw)
 	}
+	// Nobody's calls are told on while no app is looked into; then only that
+	// app's are (E-777).
+	if strings.Contains(string(raw), "tracing") {
+		t.Errorf("traces nobody asked for:\n%s", raw)
+	}
+	looked := slices.Clone(keys)
+	for i := range looked {
+		looked[i].traced = looked[i].app == "office" || looked[i].app == "nokey"
+	}
+	if raw, err = modelsConfig(p, looked, nil, false); err != nil || !strings.Contains(string(raw), `filter: apiKey.account in ["app-office"]`) || !strings.Contains(string(raw), "host: "+cell.ModelTracesHost) {
+		t.Errorf("the calls of the app looked into: %v\n%s", err, raw)
+	}
 	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
 	if err != nil {
 		t.Fatal(err)

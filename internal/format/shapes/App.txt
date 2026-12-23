@@ -416,6 +416,7 @@ spec.source.image.resources.requests object
 spec.source.image.resources.requests{} any
 spec.source.image.tag string
 spec.title string
+spec.traceModels boolean
 spec.usedFor string
 spec.version string required
 status object

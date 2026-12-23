@@ -303,6 +303,15 @@ paths:
         volumes, on a cell without Longhorn (the app has no `data`) and with
         fewer than two ready machines the app can run on.
 
+        `{"traceModels": true}` shows what a company app asks its AI models
+        and what they answer, with tokens and time, in the apps that take
+        traces, such as Langfuse (E-777). "See in Langfuse what the wiki asks
+        its AI" is this. Off by default: whoever opens those apps reads what
+        people write to the app's AI. Only calls through the cell's models
+        count, not those with a provider's key of the app's own. 409 for a
+        personal app, an app that uses no model of the cell, and while no
+        app takes traces.
+
         `{"placement": {"site": "frankfurt", "sensitive": true}}` says where
         the app runs, in the admin's words (E-350): in one site (the machines
         an admin put there, `GET /v0/nodes`), and for sensitive data only on
