@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
@@ -342,6 +344,60 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 	}
 	if code, body := call("", "stopTask", map[string]any{"path": map[string]any{"name": "job"}}); code != 403 {
 		t.Errorf("its own task: %d %v", code, body)
+	}
+}
+
+// A sentence about an app is the yes to a change of it only when it asks for
+// that change, as it waits (E-866).
+func TestAgentApprovesOnlyWhatWasAsked(t *testing.T) {
+	const restart, approve = "Please restart Notes.", "Approve the change for Notes."
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}, Input: restart + " " + approve},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	title := cellv1.ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"title":"Notes 2"}`)}}
+	rules := cellv1.ChangeRequestSpec{Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(`{"commandRules":[{"argv":["occ","x"]}]}`)}}
+	command := func(effect string) cellv1.ChangeRequestSpec {
+		return cellv1.ChangeRequestSpec{Action: "command", Command: &cellv1.ChangeCommand{Argv: []string{"occ", "user:delete", "anna"}, Effect: effect}}
+	}
+	for _, c := range []struct {
+		name, asked string
+		spec        cellv1.ChangeRequestSpec
+		body        map[string]any
+		second, ok  bool
+	}{
+		{"a restart asked for", restart, cellv1.ChangeRequestSpec{Action: "restart"}, nil, true, true},
+		{"rewritten to open the app", restart, title, map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{}}}}, false, false},
+		{"rewritten, though approved", approve, title, map[string]any{"patch": map[string]any{"title": "x"}}, false, false},
+		{"without its checks", approve, title, map[string]any{"checks": []any{}}, false, false},
+		{"made a rule", approve, command(cellv1.EffectChange), map[string]any{"trust": map[string]any{}}, false, false},
+		{"a command that deletes", restart, command(cellv1.EffectDelete), nil, false, false},
+		{"a command that deletes, approved", approve, command(cellv1.EffectDelete), nil, false, false},
+		{"command rules", restart, rules, nil, false, false},
+		{"approved by name", approve, title, nil, false, true},
+		{"approved, but which", approve, rules, nil, true, false},
+	} {
+		wait := func(name string, spec cellv1.ChangeRequestSpec) *cellv1.ChangeRequest {
+			spec.App, spec.Risk, spec.Requester, spec.Approval = "notes", "low", cellv1.Requester{Kind: "Agent", Name: "ops"}, cellv1.Approval{Required: true}
+			return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: spec, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}}
+		}
+		objs := []client.Object{job.DeepCopy(), wait("waits", c.spec), installed("notes", "oidc")}
+		if c.second {
+			objs = append(objs, wait("other", title))
+		}
+		h := newHarness(t, objs...)
+		h.server.Domain, h.agentTask = "cell.test", "job"
+		_, seen := h.do("GET", "/v0/changes/waits", "admin", nil)
+		body := map[string]any{"revision": field(seen, "revision")}
+		maps.Copy(body, c.body)
+		h.asked = c.asked
+		code, out := h.do("POST", "/v0/operations/approveChange", "agent", map[string]any{"path": map[string]any{"name": "waits"}, "body": body})
+		var cr cellv1.ChangeRequest
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "waits"}, &cr); err != nil {
+			t.Fatal(err)
+		}
+		if approved := cr.Spec.Approval.Decision == "Approved"; approved != c.ok || !c.ok && (code != 409 || field(out, "code") != "theirs-to-decide") {
+			t.Errorf("%s: %d %v", c.name, code, out)
+		}
 	}
 }
 

@@ -669,6 +669,45 @@ func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, 
 // address is a mail address, a link, a host or an IP address.
 var address = regexp.MustCompile(`^(?:\S+@\S+|\w+://\S+|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?)$`)
 
+// approvalAsked tells whether request q is the yes to change cr of app, as
+// it is (E-866): nothing in the call edits it or makes a rule of it, and
+// what deletes or reaches an app's data directly stays a person's own click.
+// Words that ask for what an agent's change does are the yes to it as long
+// as they would have been when it was recorded (E-690); any other needs a
+// word that approves, and it must be plain which change is meant.
+func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation, cr *cellv1.ChangeRequest, app *cellv1.App) (bool, error) {
+	for k := range p.Body {
+		if k != "revision" {
+			return false, nil
+		}
+	}
+	spec := cr.Spec
+	if spec.DeleteData || spec.Action == "direct" || spec.Command != nil && spec.Command.Effect == cellv1.EffectDelete {
+		return false, nil
+	}
+	if ok, err := s.asksFor(ctx, q, spec, app); err != nil || !ok {
+		return false, err
+	}
+	if approves.MatchString(spoken(q.Words)) {
+		if q.names(cr.Name) {
+			return true, nil
+		}
+		var all cellv1.ChangeRequestList
+		if err := s.Kube.List(ctx, &all); err != nil {
+			return false, err
+		}
+		return !slices.ContainsFunc(all.Items, func(o cellv1.ChangeRequest) bool {
+			return o.Name != cr.Name && o.Spec.App == spec.App && o.Status.Phase == cellv1.RunWaitingForApproval && o.Spec.Approval.Decision == ""
+		}), nil
+	}
+	if spec.Requester.Kind != "Agent" || cr.Labels[cellv1.LabelDeploy] != "" {
+		return false, nil
+	}
+	spec.AskedFor = q.Words
+	why, err := s.whyPerson(ctx, spec, taskOf(ctx), &cellv1.App{})
+	return why == "", err
+}
+
 // operationAsked tells whether request q asks for operation p: it names
 // what the call is about and every person, group, app and address in it.
 // What gives rights or reach names at least one of them; what cannot be
@@ -691,13 +730,10 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if app != nil {
 			title = app.Spec.Title
 		}
-		if !q.about(cr.Spec.App, title) {
-			return false, nil
+		if !q.about(cr.Spec.App, title) || op.ID == "rejectChange" {
+			return q.about(cr.Spec.App, title), nil
 		}
-		if op.ID == "rejectChange" || cr.Spec.DeleteData {
-			return op.ID == "rejectChange", nil
-		}
-		return s.asksFor(ctx, q, cr.Spec, app)
+		return s.approvalAsked(ctx, q, p, cr, app)
 	}
 	if op.ID == "setAccess" {
 		// As the same change through updateApp or a plan: the groups that
