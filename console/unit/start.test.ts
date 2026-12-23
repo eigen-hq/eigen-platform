@@ -20,7 +20,7 @@ test("a night is backed up, failed first, or missed, from the first backup on", 
     ["miss", "miss", "late", "ok"],
   );
   assert.equal(n.at(-1)!.label, "Today: backed up");
-  assert.equal(n.at(-2)!.label, "Yesterday: failed first, then backed up");
+  assert.equal(n.at(-2)!.label, "Yesterday: backed up, not everything at once");
   assert.deepEqual(nights([], now), []);
 });
 

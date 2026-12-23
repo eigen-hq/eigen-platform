@@ -376,8 +376,8 @@
   <Sheet title={oneApp.title || oneApp.name} icon="backup" page={`/apps/${encodeURIComponent(oneApp.name)}`} onclose={() => onnavigate("/backups")}>
     {#snippet lead()}{@render appLead(oneApp)}{/snippet}
     {#if own.some(running)}<p class="says">It is being backed up right now.</p>
-    {:else if g && g.state !== "incomplete"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} />{#if g.message}<p class="small why">{sentenceOf(plainOf(g.message))}</p>{/if}</div>
-    {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.` : "The first backup runs tonight."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
+    {:else if g && g.state !== "incomplete" && g.state !== "new"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} />{#if g.message}<p class="small why">{sentenceOf(plainOf(g.message))}</p>{/if}</div>
+    {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.` : g?.state === "new" ? "" : "The first backup runs tonight."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
     {#if rt}<Row icon={rt.passed ? "check" : "warn"} title={rt.passed ? "A copy of it came up" : "Its copy did not come up"} note={`I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}`} />{/if}
     {#if admin}
       <div class="pact wrap">

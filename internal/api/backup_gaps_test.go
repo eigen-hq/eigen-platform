@@ -41,14 +41,19 @@ func TestBackupGaps(t *testing.T) {
 		// Its copy is there, but without the app's keys (E-501).
 		app("old", "daily", 48*time.Hour, true, ""), backup("old-1", "old", cellv1.RunCompleted, 3*time.Hour, ""),
 		app("plain", "daily", 48*time.Hour, false, ""),
+		app("fresh", "daily", 10*time.Minute, true, ""),
 		app("mine", "daily", 48*time.Hour, true, "lea"),
 	}...)
 	code, body := h.do("GET", "/v0/backup-gaps", "admin", nil)
 	list, _ := body.([]any)
-	if code != 200 || len(list) != 3 {
+	if code != 200 || len(list) != 4 {
 		t.Fatalf("admin: %d %v", code, body)
 	}
-	chat, notes, old := list[0], list[1], list[2]
+	chat, fresh, notes, old := list[0], list[1], list[2], list[3]
+	// Just installed: nothing to warn of, and no copy yet either.
+	if field(fresh, "app") != "fresh" || field(fresh, "state") != "new" || field(fresh, "lastCopy") != nil {
+		t.Errorf("fresh: %v", fresh)
+	}
 	if field(old, "app") != "old" || field(old, "state") != "incomplete" || field(old, "lastCopy") == nil {
 		t.Errorf("old: %v", old)
 	}
@@ -59,7 +64,7 @@ func TestBackupGaps(t *testing.T) {
 		field(notes, "message") != "restic: no answer" || field(notes, "lastCopy") == nil || field(notes, "failedAt") == nil || field(notes, "running") != false {
 		t.Errorf("notes: %v", notes)
 	}
-	if _, body := h.do("GET", "/v0/backup-gaps", "viewer", nil); field(body.([]any)[1], "message") != nil {
+	if _, body := h.do("GET", "/v0/backup-gaps", "viewer", nil); field(body.([]any)[2], "message") != nil {
 		t.Errorf("viewer sees why: %v", body)
 	}
 	// The harness's agent works on notes.
