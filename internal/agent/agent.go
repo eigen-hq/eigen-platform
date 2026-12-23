@@ -1150,11 +1150,13 @@ func next(t task, said []item) (msgs, more []message, made int, err error) {
 	if from < len(said) {
 		return messagesOf(said), nil, turns(messagesOf(said[from:])), nil
 	}
-	if t.Reply == nil {
-		return nil, []message{{Role: "user", Text: brief(t), Files: t.Attachments}}, 0, nil
-	}
+	// Without a transcript, such as after a cell came back from a backup
+	// without it, the task starts over from what was asked, then the reply.
 	if len(said) == 0 {
-		return nil, nil, 0, errors.New("transcript: empty, nothing to go on from; ask again")
+		more = []message{{Role: "user", Text: brief(t), Files: t.Attachments}}
+	}
+	if t.Reply == nil {
+		return nil, more, 0, nil
 	}
 	msgs = messagesOf(said)
 	// A call without its output was cut off by a restart of the agent or

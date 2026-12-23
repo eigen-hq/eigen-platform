@@ -1476,6 +1476,23 @@ func TestReplyAfterRestart(t *testing.T) {
 	}
 }
 
+// A reply to a task whose transcript is gone starts over from what was
+// asked, with the reply after it.
+func TestReplyWithoutTranscript(t *testing.T) {
+	task := askTask("Update board.")
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Assignee: opsAccount, From: new(int32), Reply: &cellv1.TaskReply{By: "alice", Text: "Go on."}}
+	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		return agenttest.Turn{Text: "Done."}, want(conv.Task == task.Spec.Input && slices.Equal(conv.Notes, []string{"Go on."}), "task %q, notes %q", conv.Task, conv.Notes)
+	}, board.DeepCopy(), task)
+	c.once(t)
+	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Done." {
+		t.Errorf("task %+v", got.Status)
+	}
+	if got := c.transcript(t, "board-ask-1"); len(got) != 4 {
+		t.Errorf("transcript %q", got)
+	}
+}
+
 // What an approved outside call answered reaches the model as that call's
 // result, and only the approver's words as theirs (E-203).
 func TestReplyApprovedCall(t *testing.T) {

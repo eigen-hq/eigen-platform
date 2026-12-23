@@ -77,9 +77,10 @@ type aiMissed struct {
 	Said string `json:"said"`
 }
 
-// machineText is text of a program: a call and its answer, or an error of
-// the network.
-var machineText = regexp.MustCompile(`\bHTTP \d{3}\b|\{"|\b(GET|POST|PUT|PATCH|DELETE) /|dial tcp|context (deadline|canceled)|connection re(fused|set)`)
+// machineText is text of a program: an error that begins with the part it
+// comes from ("transcript: ..."), a call and its answer, or an error of the
+// network.
+var machineText = regexp.MustCompile(`^[a-z]+: |\bHTTP \d{3}\b|\{"|\b(GET|POST|PUT|PATCH|DELETE) /|dial tcp|context (deadline|canceled)|connection re(fused|set)`)
 
 // inWords is a task's result as a person reads it in a list: without the
 // details (cell.Failure), and a sentence in place of a program's text,
