@@ -9,11 +9,12 @@
   import type { components } from "../../lib/api/schema";
   import { misfits } from "../../lib/adapted";
   import MalwareLine from "./list/Malware.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import { appsHead, appsWith, byUse, hardlyUsed, outage, perDay, workOn } from "../../lib/apps";
   import { ended, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
   import { andList, deployState, ended as deployEnded, type Deploy } from "../../lib/deploy";
   import { mb } from "../../lib/container";
-  import { isDown } from "../../lib/home";
+  import { downSaid, isDown } from "../../lib/home";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
@@ -56,7 +57,8 @@
 
   let apps = $state<App[] | null>(null);
   let changes = $state<Change[]>([]);
-  let tasks = $state<S["Task"][]>([]);
+  let given = $state<S["Task"][]>([]);
+  const tasks = $derived(ask.atWork(given));
   let map = $state<S["CapabilityMap"]>();
   let deploys = $state<Deploy[]>([]);
   let own = $state<S["OwnApps"]>();
@@ -69,7 +71,7 @@
     try {
       // Each part only for who may read it (the routes in server.go); all start at once.
       const parts = [
-        ["agents", admin, async () => (tasks = must(await from.GET("/v0/tasks")))],
+        ["agents", admin, async () => (given = must(await from.GET("/v0/tasks")))],
         ["use", admin, async () => (map = must(await from.GET("/v0/capabilities")))],
         ["deploys", admin, async () => (deploys = must(await from.GET("/v0/deploys")))],
         ["people's own apps", admin, async () => (own = must(await from.GET("/v0/own-apps")))],
@@ -131,7 +133,7 @@
   const markOf = (a: App) => mark(logoKeys(a));
   const useOf = $derived(new Map((map?.apps ?? []).map((m) => [m.app, m.use] as [string, Use])));
   const lie = $derived(byUse(apps ?? [], useOf));
-  const head = $derived(apps ? appsHead(apps, tasks, title, admin) : null);
+  const head = $derived(apps ? appsHead(apps, tasks, title, admin, ask.brain) : null);
 
   // Deploys on their way, and the ones that failed in the last day, while their app is not here.
   const arriving = $derived(
@@ -227,6 +229,8 @@
         .sort((x, y) => y.s - x.s),
     })),
   );
+  // A quiet week is only said of one the cell was there for.
+  const wholeWeek = $derived(known.some((a) => Date.now() - Date.parse(useOf.get(a.name)?.installedAt ?? "") > 7 * 864e5));
   const outApps = $derived(known.filter((a) => week[a.name]!.down.some((x) => x > 0)).length);
 
   // Whether the card on their use shows, so the last card fills its row.
@@ -320,7 +324,7 @@
 
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
 
-    {#if known.length}
+    {#if known.length && (outApps || wholeWeek)}
       <Section icon="sec" title="Outages this week" statement={outApps ? `${plural(outApps, "app")} had an outage` : "Every app always answered"}>
         <Week days={outDays} />
       </Section>
@@ -351,7 +355,7 @@
     </Row>
   {/each}
   {#each down.slice(0, Math.max(0, n - cut.length)) as a (a.name)}
-    <Row title="{title(a)} is down" href="/apps/{encodeURIComponent(a.name)}">
+    <Row title={downSaid(a, title(a)).slice(0, -1)} href="/apps/{encodeURIComponent(a.name)}">
       {#snippet lead()}<AppIcon title={title(a)} mark={markOf(a)} state="need" size={32} />{/snippet}
       {#snippet trail()}<span class="lk">Open ›</span>{/snippet}
     </Row>

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { appState, doneLately, faults, hero, isDown, lastBackup, looked, reach } from "../src/lib/home.ts";
 
 const app = (name: string, phase = "Ready", groups: string[] = [], mode = "oidc", up = phase === "Ready") =>
-  ({ name, phase, groups, open: mode === "none", spec: { access: { auth: { mode } } }, conditions: [{ type: "Ready", status: up ? "True" : "False" }] }) as never;
+  ({ name, phase, groups, runningVersion: "1", open: mode === "none", spec: { access: { auth: { mode } } }, conditions: [{ type: "Ready", status: up ? "True" : "False" }] }) as never;
 const change = (app: string, phase = "WaitingForApproval") => ({ app, phase }) as never;
 const title = (n: string) => n[0]!.toUpperCase() + n.slice(1);
 
@@ -19,6 +19,8 @@ test("planned work explains what waits on its machine, nothing else (E-421)", ()
 test("the headline names a down app and whether a fix waits", () => {
   assert.deepEqual(hero([app("notes", "NeedsAttention"), app("wiki")], [change("notes")], title), { lines: ["Notes is down.", "A fix is waiting for your OK."], mood: "you" });
   assert.deepEqual(hero([app("notes", "NeedsAttention")], [], title).lines, ["Notes is down.", "Ops can find out why."]);
+  // One that never ran did not go down.
+  assert.equal(hero([{ ...(app("notes", "NeedsAttention") as object), runningVersion: undefined } as never], [], title).lines[0], "Notes did not start.");
   assert.deepEqual(hero([app("a", "NeedsAttention"), app("b", "NeedsAttention")], [], title).lines[0], "2 apps are down.");
   assert.deepEqual(hero([app("wiki")], [change("wiki"), change("chat")], title).lines, ["Everything is running.", "2 changes wait for your OK."]);
   assert.deepEqual(hero([app("wiki")], [change("wiki", "Succeeded")], title), { lines: ["Everything is running.", "Nothing waits for you."], mood: "good" });

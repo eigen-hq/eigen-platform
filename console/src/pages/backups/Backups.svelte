@@ -284,7 +284,7 @@
         <div class="nh"><b>{lines.title}</b></div>
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
         {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span>{#if told.out.length}<span class="out" role="img" aria-label="Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}">{#each told.out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
-      {:else}<p class="small pchk">The first backup runs tonight.</p>{/if}
+      {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : "The first backup runs tonight."}</p>{/if}
     </section>
 
     <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />

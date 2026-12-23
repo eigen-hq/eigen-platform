@@ -6,7 +6,7 @@ import { appsHead, hardlyUsed, outage, outageLine, pausedLine, pauseMeans, perDa
 const now = new Date(2026, 11, 14, 12).getTime();
 const at = (daysAgo: number, hour: number) => new Date(2026, 11, 14 - daysAgo, hour).toISOString();
 const app = (name: string, phase = "Ready", up = phase === "Ready", extra = {}) =>
-  ({ name, title: name, phase, cutOff: false, conditions: [{ type: "Ready", status: up ? "True" : "False" }], ...extra }) as never;
+  ({ name, runningVersion: "1", title: name, phase, cutOff: false, conditions: [{ type: "Ready", status: up ? "True" : "False" }], ...extra }) as never;
 const job = (title: string) => ({ capability: "wiki", title }) as never;
 
 test("an app's purpose comes from its jobs, the first two and a word for the rest", () => {

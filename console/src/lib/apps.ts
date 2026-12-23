@@ -3,7 +3,7 @@
 // every number is the platform's and the logic is tested.
 import { byWhom } from "./who.ts";
 import type { components } from "./api/schema";
-import { isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
+import { downSaid, isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
 import { ago, lastDays } from "./time.ts";
 import { plural } from "./text.ts";
 
@@ -81,7 +81,7 @@ export const workOn = (tasks: Task[], app: string) => tasks.find((t) => t.app ==
  * acts and the dot. title names an app for people; admin says whether the
  * reader can act on it, or only reads how things stand.
  */
-export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "bad" } {
+export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true, agents = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "bad" } {
   if (!apps.length) return { title: "No apps yet.", sub: admin ? "Pick one from the catalog, or bring your own. I set it up and look after it." : "An admin adds them from the catalog.", acting: false, dot: "" };
   const name = (list: App[]) => (list.length === 1 ? title(list[0]!) : `${list.length} apps`);
   const are = (list: App[]) => (list.length === 1 ? "is" : "are");
@@ -91,7 +91,7 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const mended = down.filter((a) => workOn(tasks, a.name));
   if (down.length && mended.length === down.length)
     return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now.`, acting: true, dot: "warn" };
-  if (down.length) return { title: `${name(down)} ${are(down)} down.`, sub: admin ? "Open it, or ask me to look." : "Open it to see why.", acting: false, dot: "bad" };
+  if (down.length) return { title: down.length === 1 ? downSaid(down[0]!, title(down[0]!)) : `${name(down)} are down.`, sub: admin && agents ? "Open it, or ask me to look." : "Open it to see why.", acting: false, dot: "bad" };
   const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
   if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up.`, acting: true, dot: "warn" };
   const up = apps.filter(isUp).length;

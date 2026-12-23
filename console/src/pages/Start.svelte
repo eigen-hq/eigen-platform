@@ -190,7 +190,7 @@
 
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app || "the cell";
   const markOf = (a: components["schemas"]["App"]) => mark(logoKeys(a));
-  const model = $derived(d ? tiles(d, admin, markOf) : []);
+  const model = $derived(d ? tiles({ ...d, tasks: d.tasks && ask.atWork(d.tasks) }, admin, markOf) : []);
   // The overview as it will be: a tile still read shows its name and a light at work.
   const FIRST = [{ title: "Vaultwarden", logo: "vaultwarden" }, { title: "Paperless-ngx", logo: "paperless-ngx" }, { title: "Nextcloud", logo: "nextcloud" }];
   const grid = $derived.by(() => {
@@ -210,7 +210,7 @@
   const others = $derived(d ? waits(d, admin) : []);
   const planned = $derived(d?.planned ?? []);
   const told = $derived(
-    d && inbox.read ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length) : null,
+    d && inbox.read ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length, ask.brain) : null,
   );
   const answer = $derived(told?.lines ?? null);
   // In a calm cell, what happened since the last visit comes first.

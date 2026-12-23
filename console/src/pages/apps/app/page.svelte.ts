@@ -10,12 +10,13 @@ import { outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
 import type { Container, Pod } from "../../../lib/container";
 import { andList, madeBy, type Deploy } from "../../../lib/deploy";
-import { appState, isDown, isUp, startsAgain, faults, waitsForCert } from "../../../lib/home";
+import { appState, downSaid, isDown, isUp, startsAgain, faults, waitsForCert } from "../../../lib/home";
 import { follow } from "../../../lib/live";
 import { logoKeys, mark } from "../../../lib/logos";
 import { visit } from "../../../lib/visit";
 import { itemPath } from "../../../lib/route";
 import { cutFor, type Alert } from "../../../lib/sensor";
+import { ask } from "../../../shell/ask.svelte";
 import { task } from "../../../lib/task";
 import { ago, localTimes } from "../../../lib/time";
 import { isVersion } from "../../../lib/updates";
@@ -457,10 +458,9 @@ export class AppPage {
   pauseAsked = $derived(this.#asked((p) => "paused" in p));
   // Only a company app that runs something pauses (E-569).
   pausable = $derived(!!this.app && !this.app.owner && !this.app.copyOf && !this.block && !this.app.cutOff && this.app.phase !== "Removing");
-  working = $derived(workOn(this.tasks, this.name));
-  badge = $derived(this.app ? (this.app.phase === "Ready" && this.updating?.phase === "Running" ? "upd" : appBadge(this.app, this.tasks)) : "");
+  working = $derived(workOn(ask.atWork(this.tasks), this.name));
+  badge = $derived(this.app ? (this.app.phase === "Ready" && this.updating?.phase === "Running" ? "upd" : appBadge(this.app, ask.atWork(this.tasks))) : "");
   ready = $derived(this.app?.conditions.find((c) => c.type === "Ready"));
-  trouble = $derived(this.app?.conditions.filter((c) => c.status === "False" && c.message) ?? []);
   certWait = $derived(this.app && waitsForCert(this.app) ? localTimes((this.ready?.message ?? "").replace(/^certificate: /, "")) : "");
   certCalm = $derived(this.ready?.reason === "CertificateLimit" || this.certWait === "being issued");
   // What is wrong, shown at all only when it is no calm wait for a certificate and no moment of a restart.
@@ -479,7 +479,7 @@ export class AppPage {
     const a = this.app, t = this.title;
     if (!a) return "";
     if (a.cutOff) return `${t} is cut off from the network.`;
-    if (isDown(a)) return this.working ? `${t} does not start.` : `${t} is down.`;
+    if (isDown(a)) return this.working ? `${t} does not start.` : downSaid(a, t);
     if (this.certWait) return `${t} waits for its certificate.`;
     if (a.phase === "Installing" || a.phase === "") return `${t} is on the way.`;
     if (a.phase === "Restoring") return `${t} comes back from a backup.`;
@@ -505,8 +505,8 @@ export class AppPage {
     if (this.badge === "upd") return "Usually done within a few minutes. I backed it up first; if anything goes wrong, I put it back.";
     if (startsAgain(a)) return "Its sign-in starts anew, usually done within a minute or two. You need to do nothing.";
     if (a.phase === "Ready" && !isUp(a)) return "It may just be starting. If it does not come back within a few minutes, I say here what is wrong.";
-    const m = this.trouble[0]?.message;
-    if (isDown(a)) return m ? `${m[0]?.toUpperCase()}${m.slice(1).replace(/\.$/, "")}.` : "It does not pass its health check.";
+    if (a.trouble) return a.trouble.detail;
+    if (isDown(a)) return "It does not pass its health check.";
     const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : this.seen === 0 ? unused(this.use) : useLine(this.seen === undefined ? undefined : { ...this.use!, signedIn: this.seen }), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
     return facts ? `${facts[0]!.toUpperCase()}${facts.slice(1)}.` : "Nothing here needs you.";
   });

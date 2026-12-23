@@ -58,7 +58,8 @@
   }
 </script>
 
-{#if used.length}
+<!-- Before anyone came to a new app there is nothing to tell. -->
+{#if few.length || paused.length || used.some((x) => x.n)}
   <Section icon="team" title="People in 30 days" statement={says} wide={used.length > 6}>
     <Swarm label="People who signed in within 30 days, by app" apps={used.map((x) => ({ title: title(x.a), mark: mark(logoKeys(x.a)), n: x.n, low: hardlyUsed(x.u), href: `/apps/${encodeURIComponent(x.a.name)}`, note: useLine(x.u) }))} />
     {#if few.length + paused.length}

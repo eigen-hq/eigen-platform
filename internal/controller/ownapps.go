@@ -30,13 +30,6 @@ var harmless = regexp.MustCompile(`(?i)io_setup|io_uring|\bwarn`)
 // knows why: its message is a whole sentence.
 const reasonOwnApp = "OwnApp"
 
-// cannotRun is what people read of an app the sandbox cannot run, with the
-// program's words in it, and the way out. No other manifest helps, so a
-// deploy ends with it: sandboxStops finds it in a change's message.
-const cannotRun = `The app needs something of the machine that own apps do not get, as they run in a sandbox ("%s"). An admin can run this one as a company app`
-
-var sandboxStops = regexp.MustCompile(strings.Replace(regexp.QuoteMeta(cannotRun), "%s", ".*", 1))
-
 // lastWords is the end of a program's log, where it says why it stopped,
 // without what it survived.
 func lastWords(log string) string {
@@ -66,7 +59,7 @@ func (r *AppReconciler) ownAppWhy(ctx context.Context, app *cellv1.App) (string,
 				return "The app needs more memory than it may take, so it was stopped. Ask an agent to give it more, or choose a smaller setting in the app.", nil
 			}
 			if m := notInSandbox.FindString(lastWords(t.Message)); m != "" {
-				return fmt.Sprintf(cannotRun, m) + ".", nil
+				return fmt.Sprintf(cell.CannotRun, m) + ".", nil
 			}
 			if !app.Spec.Internet() {
 				for _, l := range strings.Split(t.Message, "\n") {

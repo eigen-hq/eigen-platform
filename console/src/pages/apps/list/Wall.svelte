@@ -62,7 +62,7 @@
     if (b === "work") return { text: "I am repairing it", tone: "warn" };
     if (b === "new") return { text: "I am setting it up", tone: "warn" };
     if (a.cutOff) return { text: "Cut off", tone: "bad" };
-    if (b === "need") return { text: "Is down", tone: "bad" };
+    if (b === "need") return { text: appState(a).label, tone: "bad" };
     if (b === "upd") return { text: a.phase === "Updating" ? "Gets its update" : a.phase === "Restoring" ? "Comes back" : "Goes one step back", tone: "warn" };
     if (b === "sleep") return { text: "Paused", tone: "" };
     const s = appState(a);

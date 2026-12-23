@@ -11,6 +11,7 @@
   import { mb } from "../../lib/container";
   import { isUp, startsAgain } from "../../lib/home";
   import { itemPath } from "../../lib/route";
+  import { ask } from "../../shell/ask.svelte";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -103,7 +104,8 @@
   <div class="dwrap dtop"><Picture {s} /></div>
   <div class="dgrid">
     <Offers {offers} about={t} />
-    <AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />
+    <!-- Without an AI, the way to one already stands above, beside what is wrong. -->
+    {#if ask.brain || !app.trouble}<AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />{/if}
     {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
       <section class="dsec wide slim">

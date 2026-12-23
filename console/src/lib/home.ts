@@ -42,11 +42,16 @@ export const faults = (a: App) => (a.phase === "NeedsAttention" || waitsForCert(
  * alone can also mean a failed change on an app that still runs. */
 export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a) && !waitsForCert(a);
 
+/** Down before it ever ran: a new app whose start failed. Nobody lost anything
+ * that worked. */
+const neverRan = (a: App) => isDown(a) && !a.runningVersion;
+export const downSaid = (a: App, name: string) => (neverRan(a) ? `${name} did not start.` : `${name} is down.`);
+
 /** An app's state for people: down and silent come from its health check. */
 export function appState(a: App): { label: string; tone: "ok" | "wait" | "bad" | "none" } {
   // Cut off for a malicious package (E-463): what else it does follows from that.
   if (a.cutOff) return { label: "Cut off", tone: "bad" };
-  if (isDown(a)) return { label: "Down", tone: "bad" };
+  if (isDown(a)) return { label: neverRan(a) ? "Did not start" : "Down", tone: "bad" };
   if (waitsForCert(a) && a.phase !== "Removing") return { label: "Waits for certificate", tone: "wait" };
   if (startsAgain(a)) return { label: "Starting again", tone: "wait" };
   if (a.phase === "Ready" && !isUp(a)) return { label: "Not answering", tone: "wait" };
@@ -64,8 +69,8 @@ type Mood = "you" | "busy" | "good";
 /** hero answers "is everything fine?". planned, when set, is planned work
  * on a machine and what it is in a sentence (E-421): what is down then is
  * expected. others counts what else waits for the person, such as an
- * agent's question. */
-export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }, others = 0): { lines: [string, string]; mood: Mood } {
+ * agent's question. agents says whether there is a model for one to look. */
+export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }, others = 0, agents = true): { lines: [string, string]; mood: Mood } {
   const waiting = changes.filter((c) => c.phase === "WaitingForApproval");
   const needs = waiting.length + others;
   const wait = others ? `${plural(needs, "thing waits", "things wait")} for you.` : waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
@@ -83,13 +88,13 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   // needs a person comes first.
   if (planned && !problems) {
     const out = apps.filter((a) => planned.apps.includes(a.name) && !isUp(a));
-    const rest = hero(apps.filter((a) => !out.includes(a)), changes, title, 0, undefined, others);
+    const rest = hero(apps.filter((a) => !out.includes(a)), changes, title, 0, undefined, others, agents);
     if (rest.lines[0] !== "Everything is running." && apps.length) return rest;
     const on = `planned work on ${planned.machine}`;
     const first = !out.length ? `Planned work on ${planned.machine}.` : out.length === 1 ? `${name(out)} waits for ${on}.` : `${out.length} apps wait for ${on}.`;
     return { lines: [first, planned.line], mood: "busy" };
   }
-  if (down.length === 1) return { lines: [`${name(down)} is down.`, fixFor(down[0]!) ? "A fix is waiting for your OK." : "Ops can find out why."], mood: "you" };
+  if (down.length === 1) return { lines: [downSaid(down[0]!, name(down)), fixFor(down[0]!) ? "A fix is waiting for your OK." : agents ? "Ops can find out why." : "See what I know about it."], mood: "you" };
   if (down.length > 1) return { lines: [`${down.length} apps are down.`, "Open them to see why."], mood: "you" };
   const stuck = apps.filter((a) => a.phase === "NeedsAttention" && !waitsForCert(a));
   if (stuck.length) {

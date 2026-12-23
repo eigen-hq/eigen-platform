@@ -20,6 +20,8 @@ export type Layer = {
   /** The short state on the right. */
   value: string;
   done: boolean;
+  /** Not done yet, but on its way by itself: a new cell's first list or scan. */
+  coming?: boolean;
   tone: "ok" | "warn" | "bad";
   /** The sentence the head says while it is not done. */
   gap: string;
@@ -72,15 +74,17 @@ export function layers(p: Parts): Layer[] {
   const out: Layer[] = [];
   if (p.security && p.users) {
     const people = staffOf(p.users).filter((u) => u.active);
-    const missing = p.security.noSecondFactor.filter((n) => people.some((u) => u.username === n));
-    const who = names(missing.map((n) => first(p.users, n)));
     const required = p.policy?.secondFactorRequired;
+    const missing = p.security.noSecondFactor.filter((n) => people.some((u) => u.username === n && !(required && !u.lastLogin)));
+    // Whoever was only invited connects a phone on the way in: no gap, and nothing to do.
+    const invited = required ? people.filter((u) => !u.lastLogin && p.security!.noSecondFactor.includes(u.username)).length : 0;
+    const who = names(missing.map((n) => first(p.users, n)));
     out.push({
       key: "second",
       icon: "key",
       label: "Second factor",
-      note: missing.length ? `missing for ${who}${required ? ", asked at their next sign-in" : ""}` : "everyone signs in with password and phone",
-      value: `${people.length - missing.length} of ${people.length}`,
+      note: missing.length ? `missing for ${who}${required ? ", asked at their next sign-in" : ""}` : invited ? `everyone who came in signs in with password and phone; ${invited === 1 ? "one more connects theirs" : `${invited} more connect theirs`} at the first sign-in` : "everyone signs in with password and phone",
+      value: `${people.length - invited - missing.length} of ${people.length - invited}`,
       done: !missing.length,
       tone: missing.length ? "warn" : "ok",
       gap: `${who} ${missing.length === 1 ? "has" : "have"} no second factor.`,
@@ -122,27 +126,31 @@ export function layers(p: Parts): Layer[] {
     const held = p.quarantine.finds.filter((f) => f.state === "held").length;
     // Idle: no app and no mailbox needs it, so nothing passes unchecked.
     const done = s.phase === "idle" || (s.phase === "on" && s.checking);
+    const coming = !done && s.phase === "starting" && s.mode !== "off";
     out.push({
       key: "files",
       icon: "files",
       label: "Files and mail",
-      note: s.phase === "idle" ? "starts once an app or mailbox needs it" : s.mode === "off" ? "the scanner is off: files and mail pass unchecked" : done ? "uploads and mail are checked" : "the scanner does not check right now",
-      value: held ? `${held} held` : s.phase === "on" ? "checked" : s.phase === "idle" ? "not needed" : s.mode === "off" ? "off" : "not checking",
+      note: s.phase === "idle" ? "starts once an app or mailbox needs it" : s.mode === "off" ? "the scanner is off: files and mail pass unchecked" : done ? "uploads and mail are checked" : coming ? "the scanner starts for the first time, which takes a few minutes" : "the scanner does not check right now",
+      value: held ? `${held} held` : s.phase === "on" ? "checked" : s.phase === "idle" ? "not needed" : s.mode === "off" ? "off" : coming ? "starting" : "not checking",
       done,
-      tone: done ? "ok" : "warn",
+      coming,
+      tone: done || coming ? "ok" : "warn",
       gap: s.mode === "off" ? "The malware scanner is off, so files and mail pass unchecked." : "The malware scanner does not check files and mail right now.",
     });
   }
   if (p.malware) {
     const open = p.malware.apps.reduce((n, a) => n + (a.malware?.open ?? 0), 0);
-    const stale = p.malware.index.stale;
+    const coming = !open && !p.malware.index.refreshed && !p.malware.index.error;
+    const stale = p.malware.index.stale && !coming;
     out.push({
       key: "packages",
       icon: "shield",
       label: "Packages",
-      note: stale ? "the list of known packages is out of date" : `every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones`,
-      value: open ? `${open} found` : stale ? "list out of date" : "none found",
-      done: !open && !stale,
+      note: coming ? "the first list of known packages is on its way" : stale ? "the list of known packages is out of date" : `every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones`,
+      value: open ? `${open} found` : coming ? "on its way" : stale ? "list out of date" : "none found",
+      done: !open && !stale && !coming,
+      coming,
       tone: open ? "bad" : stale ? "warn" : "ok",
       gap: open ? `${open === 1 ? "A package known as malicious was" : `${open} packages known as malicious were`} found in your apps.` : "The list of known malicious packages is out of date.",
     });
@@ -152,15 +160,17 @@ export function layers(p: Parts): Layer[] {
     // nobody can fix yet, or one the update window takes care of, is not.
     const due = p.vulns.apps.filter((a) => holesSaid(a.check, a.takesUpdates, a.title).act === "update");
     const scanned = p.vulns.apps.filter((a) => a.check).length;
-    const stale = p.vulns.database.stale;
+    const coming = !due.length && !p.vulns.database.built && !p.vulns.database.error;
+    const stale = p.vulns.database.stale && !coming;
     const who = p.admin === false ? "an admin" : "you";
     out.push({
       key: "holes",
       icon: "bug",
       label: "Known holes",
-      note: stale ? "the list of known holes is out of date" : `${plural(scanned, "app")} scanned every night`,
-      value: due.length ? `${due.length} to update` : stale ? "list out of date" : scanned ? "nothing to do" : "not scanned yet",
-      done: !due.length && !stale,
+      note: coming ? "the first list of known holes is on its way" : stale ? "the list of known holes is out of date" : `${plural(scanned, "app")} scanned every night`,
+      value: due.length ? `${due.length} to update` : coming ? "on its way" : stale ? "list out of date" : scanned ? "nothing to do" : "not scanned yet",
+      done: !due.length && !stale && !coming,
+      coming,
       tone: due.length || stale ? "warn" : "ok",
       gap: due.length
         ? `${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious holes with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.`
@@ -187,13 +197,15 @@ export function layers(p: Parts): Layer[] {
 export function head(ls: Layer[], unknown: number, admin = true): { title: string; sub: string; dot: "" | "warn" | "bad" } {
   const n = ls.length;
   const done = ls.filter((l) => l.done).length;
-  const open = ls.filter((l) => !l.done);
+  const open = ls.filter((l) => !l.done && !l.coming);
+  const coming = ls.filter((l) => l.coming);
+  const later = coming.length ? `${coming.length === 1 ? `${coming[0]!.label} joins` : `${Word(coming.length)} more join`} by ${coming.length === 1 ? "itself" : "themselves"} within a day.` : "";
   const count = n === done ? (n === 1 ? "The one layer I can read is closed." : `All ${Word(n).toLowerCase()} layers are closed.`) : `${done} of ${n} layers are closed.`;
   if (!n) return { title: "I could not check your protection.", sub: "Nothing answered. I try again by myself.", dot: "warn" };
   const bad = open.find((l) => l.tone === "bad");
   if (bad) return { title: admin ? "Something needs your decision." : "Something needs an admin's decision.", sub: bad.gap, dot: admin ? "bad" : "warn" };
   if (unknown) return { title: "I could not check everything.", sub: `${unknown === 1 ? "One part" : `${Word(unknown)} parts`} did not answer.`, dot: "warn" };
-  if (!open.length) return { title: "You are protected.", sub: count, dot: "" };
+  if (!open.length) return { title: "You are protected.", sub: later ? `${done} of ${n} layers are closed. ${later}` : count, dot: "" };
   if (open.length === 1) return { title: "You are protected.", sub: open[0]!.gap, dot: "" };
   return { title: "You are partly protected.", sub: count, dot: "warn" };
 }
