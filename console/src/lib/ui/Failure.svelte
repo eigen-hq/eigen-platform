@@ -9,6 +9,7 @@
   import { api, ApiError, must, signedIn } from "../api/client";
   import { parse, said, type Problem } from "../failure";
   import { itemPath } from "../route";
+  import { ask as agent } from "../../shell/ask.svelte";
   import { failureAsk } from "../task";
   import Message from "./Message.svelte";
   import { lately } from "./tries";
@@ -27,7 +28,8 @@
   const p = $derived<Problem>(error instanceof ApiError ? error.problem : parse(error instanceof Error ? error.message : String(error)));
   // Inside a conversation the person just answers.
   const talking = getContext<boolean>("talk") === true;
-  const canAsk = signedIn()?.role === "admin" && !talking;
+  // Without a model nobody would answer.
+  const canAsk = $derived(signedIn()?.role === "admin" && !talking && agent.brain);
   const s = $derived(said(p, doing, { retry: !!onretry, ask: canAsk }));
   const retry = $derived(!!onretry && s.again);
   const first = $derived(s.ways[0]);

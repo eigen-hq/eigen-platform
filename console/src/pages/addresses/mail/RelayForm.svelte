@@ -12,7 +12,7 @@
   let { mail, address = "", found, ondone }: { mail: components["schemas"]["Mail"]; /** The mail address a first login most likely has. */ address?: string; /** Where that address has its mail, as its domain says (E-680): the server is filled in then. */ found?: components["schemas"]["Setup"]["steps"][number]["found"]; ondone: () => unknown } = $props();
   const doing = new Doing();
   // svelte-ignore state_referenced_locally
-  const m = mail.own ? null : mail;
+  const m = mail.own || !mail.configured ? null : mail; // without a login yet, the API's tls: false is no choice
   // svelte-ignore state_referenced_locally
   let f = $state({ host: m?.host ?? found?.server ?? "", port: m?.port ? String(m.port) : found?.port ? String(found.port) : "", username: m?.username ?? address, password: "", from: m?.from ?? address, tls: m?.tls ?? found?.port === 465 });
   // Where the server is known, an address and its password are all there is to ask.
@@ -40,7 +40,7 @@
   {:else}
   <div class="two">
     <label>Server<span class="host"><input bind:value={f.host} required placeholder="smtp.example.com" autocomplete="off" />{#if known}<AppIcon title={f.host} mark={known} size={24} />{/if}</span></label>
-    <label>Port<input bind:value={f.port} inputmode="numeric" placeholder={f.tls ? "465" : "587"} autocomplete="off" /></label>
+    <label>Port<input bind:value={f.port} oninput={() => (f.tls = f.port.trim() === "465")} inputmode="numeric" placeholder={f.tls ? "465" : "587"} autocomplete="off" /></label>
   </div>
   <div class="two">
     <label>Login<input bind:value={f.username} autocomplete="off" /></label>

@@ -104,6 +104,9 @@ func (p ModelProvider) List(ctx context.Context) ([]OfferedModel, error) {
 	return out, nil
 }
 
+// ErrModelKey is a provider that answers and does not take the key.
+var ErrModelKey = errors.New("refused the key")
+
 // list asks for one list; kinds says that it tells what models answer with.
 func (p ModelProvider) list(ctx context.Context, path string) (out []OfferedModel, kinds bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.Address()+path, nil)
@@ -124,7 +127,7 @@ func (p ModelProvider) list(ctx context.Context, path string) (out []OfferedMode
 	defer func() { _ = res.Body.Close() }()
 	switch {
 	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
-		return nil, false, fmt.Errorf("%s refused the key (%d)", req.URL.Host, res.StatusCode)
+		return nil, false, fmt.Errorf("%s %w (%d)", req.URL.Host, ErrModelKey, res.StatusCode)
 	case res.StatusCode/100 != 2:
 		return nil, false, fmt.Errorf("%s answered %d", req.URL.Host, res.StatusCode)
 	}

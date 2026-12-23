@@ -292,7 +292,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// open model in the cell has none and starts once it is set.
 	if !keep && p.Provider != cell.ProviderCell {
 		if _, err := s.listModels(r.Context(), p); err != nil {
-			return errorf(http.StatusBadRequest, "The AI provider does not take this | The cell tried it and got no answer it could use. | Check the key and the model. | raw: %v", err)
+			return providerSaidNo(p, err)
 		}
 	}
 	f := p.Name + "."
