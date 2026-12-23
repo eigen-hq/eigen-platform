@@ -173,9 +173,21 @@ func TestAgent(t *testing.T) {
 		t.Errorf("half locked: %+v", last.Done)
 	}
 	f.failLock = nil
+	select {
+	case <-a.news:
+	default:
+	}
 	round(Wants{})
 	if f.lock != "" {
 		t.Error("half locked, it never unlocks")
+	}
+	if len(a.news) != 1 {
+		t.Error("the cell hears of the lock a minute late")
+	}
+	<-a.news
+	round(Wants{})
+	if len(a.news) != 0 {
+		t.Error("it reports without a pause")
 	}
 
 	round(Wants{Erase: true})

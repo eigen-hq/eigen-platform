@@ -69,7 +69,7 @@ type Agent struct {
 	want  Wants
 	tried map[string]time.Time
 	kick  chan struct{}
-	// news wakes the reports early: an app came or did not.
+	// news wakes the reports early: an app came or did not, a lock too.
 	news chan struct{}
 	busy bool
 	sum  string
@@ -247,6 +247,7 @@ func (a *Agent) carryOut(ctx context.Context, report Report, w Wants) (bool, err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	lock, shut := a.st.Lock, a.st.Shut
 	if w.Lock != "" || a.st.Lock != "" && !w.Off {
 		// What went only half way has to be undone later, too.
 		if a.note("lock", a.System.Lock(w.Lock)) || w.Lock != "" {
@@ -257,6 +258,9 @@ func (a *Agent) carryOut(ctx context.Context, report Report, w Wants) (bool, err
 		if a.note("shut", a.System.Shut(w.Shut)) || len(w.Shut) > 0 {
 			a.st.Shut = len(w.Shut) > 0
 		}
+	}
+	if a.st.Lock != lock || a.st.Shut != shut {
+		wake(a.news) // whoever reported it lost waits to see it locked
 	}
 	a.note("screen", a.System.Screen(w.Screen))
 	a.note("wifi", a.System.WiFi(w.WiFi))
