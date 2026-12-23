@@ -3,6 +3,7 @@ package api
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -12,10 +13,12 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -230,6 +233,90 @@ func TestYesAfterAnotherWord(t *testing.T) {
 		if weak := strings.Contains(strings.Join(kept, "\n"), "too short to be sure"); weak != strings.HasPrefix(talk[0].text, "ok") {
 			t.Errorf("%s: the agent reads why nothing happened: %v", name, kept)
 		}
+	}
+}
+
+// A typed yes does what the button does, for every kind of proposal there
+// is: most are about no app at all. One that needs a password says so.
+func TestYesToEveryProposal(t *testing.T) {
+	values := map[string]string{
+		"setMailDomain":     `{"domain":"mail.example.com"}`,
+		"setDNSRecords":     `{"records":[{"type":"A","name":"wiki.example.com"}]}`,
+		"setLeave":          `{"name":"ben","at":"2027-01-31T17:00:00Z"}`,
+		"setCellModel":      `{"name":"small","file":"https://models.example.com/small.gguf","memory":"8Gi"}`,
+		"createDeploy":      `{"kind":"image","url":"ghcr.io/o/wiki:1"}`,
+		"grantSupport":      `{"username":"ben","hours":2}`,
+		"runPlan":           `{"steps":[{"operation":{"operation":"createUser","body":{"username":"export","name":"Export","machine":true}}}]}`,
+		"setSenderLimit":    `{"address":"notes@example.com","hour":20,"day":100}`,
+		"setPlace":          `{"name":"Office","addresses":["203.0.113.0/28"],"why":"Our office."}`,
+		"setPlatformUpdate": `{"do":"auto"}`,
+		"callMCPTool":       `{"server":"crm","tool":"add","arguments":"{}","endpoint":"x"}`,
+	}
+	applied := 0
+	for _, sp := range proposable {
+		if values[sp.op] == "" && len(sp.credentials) == 0 {
+			t.Errorf("%s: say here what a proposal of it holds", sp.op)
+			continue
+		}
+		answer := func(path string, body map[string]any) (int, any, cellv1.Task) {
+			h := yesHarness(t)
+			// What every cell has from its first day.
+			for name, data := range map[string]map[string]string{"cell-config": {"domain": "cell.test"}, "cell-protection": nil, "cell-places": nil} {
+				if err := h.kube.Create(context.Background(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var talk cellv1.Task
+			if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+				t.Fatal(err)
+			}
+			talk.Status.Proposal = &cellv1.TaskProposal{Operation: sp.op, Values: cmp.Or(values[sp.op], "{}"), Credentials: sp.credentials, Step: 1, At: metav1.NewTime(h.server.Now())}
+			if err := h.kube.Status().Update(context.Background(), &talk); err != nil {
+				t.Fatal(err)
+			}
+			h.answered("talk", cellv1.RunSucceeded)
+			code, out := h.do("POST", "/v0/tasks/talk"+path, "admin", body)
+			if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+				t.Fatal(err)
+			}
+			return code, out, talk
+		}
+		code, body, talk := answer("/reply", map[string]any{"text": "Ja"})
+		if len(sp.credentials) > 0 {
+			if code != 409 || field(body, "code") != "needs-entry" || talk.Status.Proposal == nil {
+				t.Errorf("%s, which needs a password: %d %v", sp.op, code, body)
+			}
+			continue
+		}
+		button, says, _ := answer("/proposal/approve", map[string]any{"step": 1})
+		if code != button || code == 500 || field(body, "error") != field(says, "error") {
+			t.Errorf("%s: the yes gives %d %v, the button %d %v", sp.op, code, body, button, says)
+		}
+		if code == 200 {
+			applied++
+			if r := talk.Status.Reply; talk.Status.Proposal != nil || r == nil || r.Via != ViaPlatform {
+				t.Errorf("%s: the agent hears that it is done: %+v", sp.op, r)
+			}
+		}
+	}
+	// The others need more than this cell has, and say so as the button does.
+	if applied < 6 {
+		t.Errorf("%d kinds carried out, want at least 6", applied)
+	}
+
+	// A right about the whole cell.
+	h := yesHarness(t)
+	var talk cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+		t.Fatal(err)
+	}
+	talk.Status.Rights = []cellv1.TaskRight{{ID: 1, Right: cellv1.Right{Tool: "getApp"}, What: "Look at the apps", Why: "To see what is wrong.", State: cellv1.RightOpen, AskedAt: metav1.NewTime(h.server.Now())}}
+	if err := h.kube.Status().Update(context.Background(), &talk); err != nil {
+		t.Fatal(err)
+	}
+	h.answered("talk", cellv1.RunSucceeded)
+	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "Ja"}); code != 200 || field(nth(field(body, "rights"), 0), "state") != cellv1.RightTask {
+		t.Errorf("yes to a right: %d %v", code, body)
 	}
 }
 

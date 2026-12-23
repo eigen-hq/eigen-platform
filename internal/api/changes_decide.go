@@ -438,6 +438,9 @@ func revisionOf(a *cellv1.App) string {
 
 // appNow is app name, nil when there is none.
 func (s *Server) appNow(ctx context.Context, name string) (*cellv1.App, error) {
+	if name == "" {
+		return nil, nil // a plan or a setting of the cell, say
+	}
 	var a cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); err != nil {
 		if apierrors.IsNotFound(err) {

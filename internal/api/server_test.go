@@ -356,6 +356,21 @@ func withUID(o client.Object) {
 	}
 }
 
+// nameless refuses to read what has no name, as a real cluster does.
+func nameless(funcs interceptor.Funcs) interceptor.Funcs {
+	get := funcs.Get
+	funcs.Get = func(ctx context.Context, c client.WithWatch, key client.ObjectKey, obj client.Object, opts ...client.GetOption) error {
+		if key.Name == "" {
+			return errors.New("resource name may not be empty")
+		}
+		if get != nil {
+			return get(ctx, c, key, obj, opts...)
+		}
+		return c.Get(ctx, key, obj, opts...)
+	}
+	return funcs
+}
+
 // contract routes and checks calls by openapi.yaml, read once for all tests.
 var contract = sync.OnceValues(func() (routers.Router, error) {
 	loader := openapi3.NewLoader()
@@ -406,7 +421,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	}
 	// The sign-ins kept for agents, which the manifest ships empty (E-620).
 	signIns := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: SignIns}}
-	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), signIns)...).WithInterceptorFuncs(funcs).
+	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), signIns)...).WithInterceptorFuncs(nameless(funcs)).
 		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}, &cellv1.Export{}, &cellv1.Alert{}).Build()
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {
