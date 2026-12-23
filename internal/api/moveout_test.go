@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -120,5 +121,10 @@ func TestMoveOutName(t *testing.T) {
 	code, body = h.do("POST", "/v0/move-out/name", "admin", nil)
 	if want := "CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=acme-x1y2z3\nCELL_NAMES_DOMAIN=" + cm.Data["domain"] + "\nCELL_NAMES_TOKEN=t0ken\n"; code != 200 || field(body, "file") != want {
 		t.Errorf("the name: %d %v, want %q", code, body, want)
+	}
+	// An assistant gets a link its person opens, never the token.
+	h.server.Domain = "cell.test"
+	if code, body = h.do("POST", "/v0/operations/moveOutName", "assistant", map[string]any{}); code != 202 || field(body, "link") == nil || strings.Contains(fmt.Sprint(body), "t0ken") {
+		t.Errorf("an assistant: %d %v", code, body)
 	}
 }

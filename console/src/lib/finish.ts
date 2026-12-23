@@ -31,6 +31,7 @@ const JOBS: Record<string, [title: string, button: string]> = {
   createJoin: ["Add a machine", "Show me the command"],
   setBackupTarget: ["Connect the place your backups go to", "Connect it"],
   setBackupPlace: ["Connect a second place for your backups", "Connect it"],
+  moveOutName: ["Take the cell's address along to a new server", "Download names.env"],
   downloadExport: ["Download everything the cell holds", "Download it"],
   getFindContent: ["Download a file that was held back", "Download it"],
   getTaskAttachment: ["Download a file from a conversation", "Download it"],
@@ -43,6 +44,9 @@ export const jobOf = (h: Pick<Handoff, "operation" | "says" | "enter">): { title
   const j = JOBS[h.operation];
   return j ? { title: j[0], button: j[1] } : { title: h.says, button: h.enter.length ? "Finish it" : "Go ahead" };
 };
+
+/** What the browser keeps as a file, though it comes as the text `file` of an answer: its name. */
+export const FILES: Record<string, string> = { moveOutName: "names.env" };
 
 const LABELS: Record<string, string> = {
   accessKey: "Access key ID",

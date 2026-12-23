@@ -380,7 +380,7 @@ func outPlan(f outFacts) moveOutPlan {
 // the file the installer reads on the new server (E-651). It lay only on
 // this cell's server: a company we host has no root there, and others had to
 // copy it over SSH. Whoever holds it points the name, so only an admin gets
-// it, on record, and no agent.
+// it, on record; an agent or assistant gets a link for them (x-for-person).
 func (s *Server) moveOutName(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	cfg, err := cell.LoadConfig(r.Context(), s.Kube)
 	if err != nil {

@@ -1,6 +1,6 @@
 // What an assistant or an agent left for the person to finish (E-710):
 // /finish/channel, mail and proposal take something only they enter,
-// invite, token and evidence show or give something only they read; any
+// invite, token, evidence and address show or give something only they read; any
 // other link ended.
 import { Refused } from "./server.ts";
 import type { components } from "../src/lib/api/schema";
@@ -16,9 +16,11 @@ const all: Handoff[] = [
   left({ id: "invite", operation: "inviteUser", says: "Invites a person", about: { username: "mira" }, reads: true }),
   left({ id: "token", operation: "createUserToken", says: "Creates a new app password", about: { username: "ci-bot" }, reads: true, needsYes: "the password before stops working at once" }),
   left({ id: "evidence", operation: "createEvidence", says: "The audit evidence of a period as one zip", about: { from: "2026-07-01", until: "2026-09-30" }, reads: true }),
+  left({ id: "address", operation: "moveOutName", says: "The cell's name as a file", reads: true }),
 ];
 const answers: Record<string, unknown> = {
   invite: { mailed: false, link: "https://auth.acme.example/ui/login/user/invite?code=K7Q2M9", expires: ago(-72 * 60) },
+  address: { file: "CELL_NAMES_URL=https://names.example\nCELL_NAMES_LABEL=acme\nCELL_NAMES_DOMAIN=acme.cells.example\nCELL_NAMES_TOKEN=mock\n" },
   token: { token: "mock-0Jm2v8Qx41nTz7Kc5Wd9" },
 };
 
