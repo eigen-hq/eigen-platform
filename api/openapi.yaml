@@ -6283,7 +6283,10 @@ paths:
       x-assistant: true
       x-agent: true
       description: |
-        What the operator found in the layers under the apps (E-212): the
+        Whether everything runs. `says` is the whole answer to that: yes or
+        no, and the one thing to look after. `findings` is for finding the
+        cause of one, or for a person who asks for more. It holds
+        what the operator found in the layers under the apps (E-212): the
         machines, Kubernetes and the platform's own services. It checks
         once a minute; a failure counts (confirmed) once it outlasted its
         grace, so a rollout or a reboot does not degrade the cell. A status
@@ -13916,7 +13919,7 @@ components:
       description: "Your answer to the task, in the parts a consultant's has. The person reads the summary first and decides on the options; everything else backs them."
       required: [summary]
       properties:
-        summary: {type: string, maxLength: 2000, description: "The answer in two or three plain sentences: what is going on and what you recommend. No diffs, no risk ratings."}
+        summary: {type: string, maxLength: 2000, description: "The answer, as short as the question: for a plain one what `says` or the figure tells, at most three sentences for a problem and what you recommend. What else you noticed is a followUp, not a sentence here. No diffs, no risk ratings."}
         understood: {type: string, maxLength: 1000, description: "What you took the task to be, in one sentence, so the person sees a misunderstanding at once."}
         findings:
           type: array
@@ -14016,8 +14019,9 @@ components:
     CellHealth:
       type: object
       additionalProperties: false
-      required: [state, checked, findings]
+      required: [says, state, checked, findings]
       properties:
+        says: {type: string, description: "Whether the apps and the cell run, in words for a person, and the one thing to look after (E-842). What an agent has in hand or found harmless stays out."}
         state: {type: string, enum: [ok, planned, degraded], description: "degraded once a failure outlasted its grace; planned while planned work on a machine holds a failure and none counts (E-421)."}
         checked: {type: string, format: date-time, description: When the operator last checked; the zero time if it never did.}
         since: {type: string, format: date-time, description: "While degraded: since when, the start of the incident."}

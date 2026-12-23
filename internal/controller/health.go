@@ -381,7 +381,7 @@ func (h *HealthChecker) taskOf(ctx context.Context, tasks *cellv1.TaskList, st *
 		if task, cause, outage, err = h.incidentOf(ctx, tasks, f, now); err != nil {
 			return "", err
 		}
-		fresh = diagnoseTask(f.Component, cause, headline(f.Result)+": "+f.Detail, "")
+		fresh = diagnoseTask(f.Component, cause, health.Headline(f.Result)+": "+f.Detail, "")
 		if !outage {
 			fresh.Annotations[cellv1.AnnotationFinding] = f.ID
 		}
@@ -397,7 +397,7 @@ func (h *HealthChecker) taskOf(ctx context.Context, tasks *cellv1.TaskList, st *
 		var detail []string
 		for _, g := range st.Findings {
 			if g.Notify && causeOf(g.ID) == cause {
-				detail = append(detail, headline(g.Result)+": "+g.Detail)
+				detail = append(detail, health.Headline(g.Result)+": "+g.Detail)
 			}
 		}
 		fresh = newDiagnose(fmt.Sprintf("diagnose-%s-%d", cause, f.Since.Unix()), "", foundAt(f),
@@ -464,7 +464,7 @@ func (h *HealthChecker) incidentOf(ctx context.Context, tasks *cellv1.TaskList, 
 
 // foundAt is the cause of a warning's task.
 func foundAt(f health.Finding) string {
-	return fmt.Sprintf("%s, found %s", headline(f.Result), f.Since.UTC().Format(time.RFC3339))
+	return fmt.Sprintf("%s, found %s", health.Headline(f.Result), f.Since.UTC().Format(time.RFC3339))
 }
 
 // diagnoseOf is a diagnose task the operator opened for app within the
@@ -478,113 +478,4 @@ func diagnoseOf(tasks *cellv1.TaskList, app string, now time.Time) *cellv1.Task 
 		}
 	}
 	return nil
-}
-
-// headline says what a warning is about in a few words.
-func headline(r health.Result) string {
-	kind, rest, _ := strings.Cut(r.ID, "/")
-	who := r.Component
-	if r.Layer != health.App {
-		who = "A part of the platform (" + who + ")"
-	}
-	switch r.ID {
-	case "backup/mail":
-		return "The mailboxes have no working backup"
-	case "backup/names":
-		return "The naming service's addresses have no working backup"
-	case "names-address":
-		return "The naming service does not take the cell's address"
-	case "names/held":
-		return "Another server holds the cell's name"
-	case "mail/paused":
-		return "Mail from outside waits at its senders"
-	case "capacity":
-		return "The cell is too full"
-	case "malware-index":
-		return "The list of malicious packages is out of date"
-	case "malware-scanner":
-		return "Files and mail are not checked for malware"
-	case "malware-signatures":
-		return "The malware scanner's signatures are out of date"
-	case "vuln-db":
-		return "The list of known vulnerabilities is out of date"
-	}
-	if p, ok := strings.CutPrefix(r.ID, "backup/place-"); ok {
-		return "The copy of the backups to " + p + " is behind"
-	}
-	switch kind {
-	case "oom":
-		return who + " ran out of memory"
-	case "restarts":
-		return who + " restarts again and again"
-	case "memory":
-		return who + " is near its memory limit"
-	case "evicted":
-		return who + " was stopped: its machine ran short"
-	case "pressure":
-		return "Machine " + rest + " is short of memory"
-	case "cert":
-		_, name, _ := strings.Cut(rest, "/")
-		return "Certificate " + name + " is not renewed"
-	case "disk":
-		return "The disk of machine " + rest + " fills up"
-	case "backup":
-		return who + " has no working backup"
-	case "restore-test":
-		return who + "'s backup did not come back as a working app"
-	case "vulns":
-		return who + " has known vulnerabilities, and an update waits"
-	case "mail":
-		return "The cell's mail is at risk"
-	case "backup-target":
-		return "The backup target failed its check"
-	case "files":
-		return "The room for the apps' files fills up"
-	case "malware":
-		return who + " brings a malicious package"
-	case "dns-records":
-		return "The cell could not set its addresses at your domain"
-	}
-	return "The cell found a problem"
-}
-
-// matters says what the warning id means for the people of the cell, "" when
-// its headline says it all.
-func matters(id string) string {
-	kind, _, _ := strings.Cut(id, "/")
-	switch id {
-	case "malware-index", "malware-scanner", "malware-signatures", "vuln-db":
-		return "Everything keeps running, but until this works again a new threat may go unnoticed."
-	case "names-address", "names/held", "dns-records":
-		return "People may not reach the cell or some of its apps."
-	case "mail/paused":
-		return "Nothing is lost: the senders' servers try again for a few days."
-	case "capacity":
-		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
-	}
-	switch kind {
-	case "oom":
-		return "It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment."
-	case "restarts":
-		return "It stops shortly after each start, so people may not be able to use it."
-	case "memory":
-		return "It still runs. If it needs more, it is stopped and starts again, and people are thrown out for a moment."
-	case "evicted":
-		return "There was not enough room for everything on the machine, so this app had to make way for a moment."
-	case "pressure":
-		return "Everything runs. If it gets tighter, apps on this machine are stopped to make room."
-	case "cert":
-		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
-	case "disk", "files":
-		return "Once it is full, apps cannot save anything new."
-	case "backup", "backup-target":
-		return "Nothing is lost now. But if something broke today, the newest data could not be brought back."
-	case "restore-test":
-		return "The cell tries out backups to be sure of them. This one is there, but do not rely on it yet."
-	case "vulns":
-		return "Someone could use a known hole to get in. The update closes it."
-	case "mail":
-		return "Mail from your company may end up in spam or not arrive."
-	}
-	return ""
 }
