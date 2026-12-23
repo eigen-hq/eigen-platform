@@ -118,7 +118,7 @@ export function days(tasks: Task[], now = Date.now()): Day[] {
 }
 
 export type Shelf = { key: string; title: string; app?: string; icon: IconName; tasks: Task[]; latest: string };
-const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Your questions", "chat"], request: ["What staff ask for", "team"] };
+const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Your questions", "chat"], request: ["What staff ask for", "team"], round: ["My rounds", "sun"] };
 /** The tasks by what they were for: the app, else the kind of work; the newest first. */
 export function shelves(tasks: Task[], title: (app: string) => string): Shelf[] {
   const out = new Map<string, Shelf>();

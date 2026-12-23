@@ -121,12 +121,19 @@ type taskRef struct {
 // their own, a packer's task stays with its app, and what an app started
 // for someone is no conversation with them.
 func (t taskRef) theirHands() bool {
-	return t.Requester.Kind == "Human" && !t.ByApp && (t.Kind == "ask" || t.Kind == "diagnose")
+	return t.Requester.Kind == "Human" && !t.ByApp && (t.Kind == "ask" || t.Kind == "diagnose" || t.Kind == cellv1.TaskRound)
+}
+
+// everyApp tells whether the task's agent reads and changes each of the
+// company's apps: in a person's conversation, and on a round, which looks
+// after all of them (E-891).
+func (t taskRef) everyApp() bool {
+	return t.theirHands() || t.Kind == cellv1.TaskRound
 }
 
 // inTheirHands is theirHands for a task as it is stored.
 func inTheirHands(t *cellv1.Task) bool {
-	return taskRef{Kind: t.Spec.Kind, Requester: t.Spec.Requester, ByApp: t.Annotations[assistantAnnotation] != "false"}.theirHands()
+	return taskRef{Kind: t.Spec.Kind, Requester: t.Person(), ByApp: t.Annotations[assistantAnnotation] != "false"}.theirHands()
 }
 
 // only is the one app the task's agent reads and changes, "" for every app
@@ -210,7 +217,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	if err != nil {
 		return nil, err
 	}
-	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Spec.Requester, Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t)}
+	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Person(), Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t)}
 	if ref.ByApp, err = s.viaApp(r.Context(), t.Name); err != nil {
 		return nil, err
 	}
@@ -688,8 +695,18 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 				return nil, err
 			}
 		}
+	case cellv1.TaskRound:
+		// Look after everything now: the one under way is the one asked for.
+		st, err := cell.ReadRoundState(ctx, s.Kube)
+		if err != nil {
+			return nil, err
+		}
+		if st.Last != nil && underWay(st.Last) {
+			return st.Last, nil
+		}
+		req.App, req.Input = "", cell.RoundInput(st.Letter)
 	default:
-		return nil, errorf(http.StatusBadRequest, "kind must be diagnose, package or ask")
+		return nil, errorf(http.StatusBadRequest, "kind must be diagnose, package, ask or round")
 	}
 	if req.About != nil {
 		if err := checkAbout(req); err != nil {
@@ -887,7 +904,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	// How its person wants to be answered (E-554).
 	var person *claimPerson
-	if u, err := s.requesterOf(r.Context(), t.Spec.Requester); err != nil {
+	if u, err := s.requesterOf(r.Context(), t.Person()); err != nil {
 		return err
 	} else if u != nil {
 		p := preferencesOf(u)
@@ -935,17 +952,17 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 // role it first ran under (E-234). why says in a person's words why one
 // runs for nobody.
 func (s *Server) runsFor(ctx context.Context, t *cellv1.Task) (role, why string, err error) {
-	if t.Spec.Requester.Kind != "Human" {
+	if t.Person().Kind != "Human" {
 		return "", "", nil
 	}
-	u, err := s.requesterOf(ctx, t.Spec.Requester)
+	u, err := s.requesterOf(ctx, t.Person())
 	switch {
 	case err != nil:
 		return "", "", err
 	case u == nil:
-		return "", "the account of " + t.Spec.Requester.Name + " is no longer active", nil
+		return "", "the account of " + t.Person().Name + " is no longer active", nil
 	case rank[RoleOf(u.Groups)] < rank[ranUnder(t)]:
-		return "", t.Spec.Requester.Name + " may no longer see everything this was about", nil
+		return "", t.Person().Name + " may no longer see everything this was about", nil
 	}
 	return cmp.Or(ranUnder(t), RoleOf(u.Groups)), "", nil
 }
@@ -966,12 +983,12 @@ func forNobody(t *cellv1.Task, why string, now metav1.Time) {
 // Nor does a request's: what staff wrote steers it (E-496). A person's
 // task also reads the notes about that person (E-558).
 func (s *Server) notesOf(ctx context.Context, t *cellv1.Task, role string) ([]store.Note, error) {
-	if t.Spec.Requester.Kind == "Human" && role != RoleAdmin || t.Spec.Kind == cellv1.TaskRequest {
+	if t.Person().Kind == "Human" && role != RoleAdmin || t.Spec.Kind == cellv1.TaskRequest {
 		return []store.Note{}, nil
 	}
 	person := ""
-	if t.Spec.Requester.Kind == "Human" {
-		person = t.Spec.Requester.ID
+	if t.Person().Kind == "Human" {
+		person = t.Person().ID
 	}
 	return s.notesFor(ctx, t.Spec.App, person)
 }
@@ -1265,7 +1282,7 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 	// approves one and the API rejects the others. So each still waits for
 	// a decision; one that applied itself (E-95) is done, not an option.
 	for _, cr := range changes {
-		if len(changes) > 1 && (cr.Spec.Approval.Decision != "" || cr.Status.FinishedAt != nil) {
+		if len(changes) > 1 && t.Spec.Kind != cellv1.TaskRound && (cr.Spec.Approval.Decision != "" || cr.Status.FinishedAt != nil) {
 			return bad("change %s was decided already: only changes that wait for a person can be options against each other, name it in the summary instead", cr.Name)
 		}
 	}

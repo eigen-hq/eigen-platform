@@ -7559,6 +7559,44 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/rounds:
+    get:
+      operationId: getRounds
+      x-assistant: true
+      description: |
+        The round an agent makes through the whole cell without anyone
+        asking (E-891): how often it looks after everything (every), when
+        the next one comes, and the letter of the last one, with what it
+        found, did and recommends. Without a next one, why says what is
+        missing. "What did you find on your last round?" is letter; its task
+        (getTask) holds the whole answer, and a reply to it (replyTask) goes
+        on from there. createTask with kind round looks now.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The rounds., content: {application/json: {schema: {$ref: "#/components/schemas/Rounds"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setRounds
+      description: "Sets how often an agent looks after the whole cell by itself and writes the admins a letter (E-891): every morning (day), every Monday (week, the default), on the first of a month (month) or only when someone asks (off), at six in the cell's time zone. The operator goes by it within 5 minutes. Warnings and requests are handled at once in any case."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [every]
+              properties:
+                every: {type: string, enum: [day, week, month, "off"]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The rounds., content: {application/json: {schema: {$ref: "#/components/schemas/Rounds"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/updates:
     get:
       operationId: listUpdates
@@ -8607,7 +8645,7 @@ paths:
                 instructions: {type: string, maxLength: 8192, description: "Added to the agent's system prompt."}
                 maxTasks: {type: integer, minimum: 1, maximum: 20}
                 askFirst: {type: array, uniqueItems: true, items: {type: string, enum: [update, restart, call]}, description: "Kinds of its change that wait for a person even where they would apply themselves; empty for none. call: a call inside an app that an admin's rule lets run by itself (E-614)."}
-                withoutKinds: {type: array, uniqueItems: true, items: {type: string, enum: [diagnose, package, ask, request, alert]}, description: "Kinds of task taken from the agent; they outlast each release (E-224). Empty for none."}
+                withoutKinds: {type: array, uniqueItems: true, items: {type: string, enum: [diagnose, package, ask, request, alert, round]}, description: "Kinds of task taken from the agent; they outlast each release (E-224). Empty for none."}
                 withoutTools: {type: array, uniqueItems: true, items: {type: string, pattern: "^[a-zA-Z]+$"}, description: "Tools taken from the agent, operationIds marked x-agent; they outlast each release (E-224). Empty for none."}
                 version: {type: string, description: "The agent's version the change was made from; needed with withoutKinds or withoutTools. A change over a newer version is refused with 409."}
       responses:
@@ -12628,6 +12666,25 @@ components:
       properties:
         retentionDays: {type: integer, minimum: 7, maximum: 365, description: Days a backup is kept.}
         keepCopies: {type: integer, minimum: 1, maximum: 100, description: "How many of each app's newest completed backups stay however old (E-268). An app may keep longer or more in its backup policy, never less."}
+    Rounds:
+      type: object
+      additionalProperties: false
+      required: [every]
+      properties:
+        every: {type: string, enum: [day, week, month, "off"], description: "How often the agent looks after the whole cell by itself."}
+        next: {type: string, format: date-time, description: "When the next round starts; absent when none comes."}
+        why: {type: string, description: "Why none comes, in a sentence."}
+        running: {type: string, description: "The task of a round under way."}
+        letter:
+          type: object
+          additionalProperties: false
+          description: "What the last round said; absent before the first."
+          required: [task, at, summary, recommends]
+          properties:
+            task: {type: string}
+            at: {type: string, format: date-time}
+            summary: {type: string}
+            recommends: {type: integer, minimum: 0, description: "How many things it recommends."}
     UpdateSettings:
       type: object
       additionalProperties: false
@@ -13436,9 +13493,9 @@ components:
       required: [name, kind, app, input, requester, phase, assignee, createdAt, startedAt, finishedAt, result, answer, reply, queued, proposal, todos, rights, stopped, stepCount, lastStep, attempt]
       properties:
         name: {type: string}
-        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        kind: {type: string, enum: [diagnose, package, ask, request, alert, round]}
         app: {type: string, description: "The app the task is about; empty for a task about the cell."}
-        input: {type: string, description: "What the operator saw (diagnose), the Compose file (package), the person's request (ask) or what the sensor saw (alert)."}
+        input: {type: string, description: "What the operator saw (diagnose), the Compose file (package), the person's request (ask), what the sensor saw (alert) or what the last round said (round)."}
         requester:
           type: object
           additionalProperties: false
@@ -13554,7 +13611,7 @@ components:
       additionalProperties: false
       required: [kind]
       properties:
-        kind: {type: string, enum: [diagnose, package, ask]}
+        kind: {type: string, enum: [diagnose, package, ask, round], description: "round looks after the whole cell now, as the agent does by itself in the rhythm of getRounds (E-891); it takes no app and no input, and answers the round under way if there is one."}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) and how each company app runs (containers, logs, events, usage, backups; E-780), but no app's files and not a person's own app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
@@ -14936,7 +14993,7 @@ components:
       additionalProperties: false
       required: [kind, tasks, helped, failed, stopped, open, up, down, spent, tokens, seconds]
       properties:
-        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        kind: {type: string, enum: [diagnose, package, ask, request, alert, round]}
         tasks: {type: integer, description: "The tasks begun; one an agent asked another agent for counts with the task it asked from."}
         helped: {type: integer, description: "Came to an end, and nobody rated it down."}
         failed: {type: integer}
@@ -14953,7 +15010,7 @@ components:
       required: [task, kind, app, at, why, said]
       properties:
         task: {type: string, description: "Read it with getTask."}
-        kind: {type: string, enum: [diagnose, package, ask, request, alert]}
+        kind: {type: string, enum: [diagnose, package, ask, request, alert, round]}
         app: {type: string, description: "Empty for one about the cell."}
         at: {type: string, format: date-time}
         why: {type: string, enum: [failed, down], description: "down: someone said the answer did not help."}
@@ -15237,7 +15294,7 @@ components:
       required: [name, kinds, apps, tools, instructions]
       properties:
         name: {type: string}
-        kinds: {type: array, items: {type: string}, description: "Kinds of tasks it takes: diagnose, package, ask, request, alert."}
+        kinds: {type: array, items: {type: string}, description: "Kinds of tasks it takes: diagnose, package, ask, request, alert, round."}
         apps: {type: array, items: {type: string}, description: "Apps whose tasks it takes; * for all and for tasks about the whole cell."}
         tools: {type: array, items: {type: string}, description: "The operations it may call; * for all marked x-agent."}
         instructions: {type: string}

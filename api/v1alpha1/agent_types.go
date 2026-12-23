@@ -27,9 +27,10 @@ type Agent struct {
 }
 
 type AgentSpec struct {
-	// Kinds of tasks the agent takes: diagnose, package, ask.
+	// Kinds of tasks the agent takes: diagnose, package, ask, request,
+	// alert, round.
 	// +kubebuilder:validation:MinItems=1
-	// +kubebuilder:validation:items:Enum=diagnose;package;ask;request;alert
+	// +kubebuilder:validation:items:Enum=diagnose;package;ask;request;alert;round
 	Kinds []string `json:"kinds"`
 	// Apps whose tasks the agent takes; * stands for every app and for
 	// tasks about the whole cell.
@@ -67,7 +68,7 @@ type AgentSpec struct {
 	// WithoutKinds are kinds an admin took from the agent: it takes no task
 	// of them, whatever Kinds says. A release's manifest never sets them, so
 	// they outlast each release (E-224).
-	// +kubebuilder:validation:items:Enum=diagnose;package;ask;request;alert
+	// +kubebuilder:validation:items:Enum=diagnose;package;ask;request;alert;round
 	// +listType=set
 	WithoutKinds []string `json:"withoutKinds,omitempty"`
 	// WithoutTools are tools an admin took from the agent (E-224).

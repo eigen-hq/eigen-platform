@@ -18,7 +18,7 @@ spec.attachments[].name string required
 spec.attachments[].size integer required
 spec.effort string enum=high|low|medium
 spec.input string
-spec.kind string enum=alert|ask|diagnose|package|request required
+spec.kind string enum=alert|ask|diagnose|package|request|round required
 spec.model string
 spec.parent string
 spec.requester object required
@@ -141,6 +141,10 @@ status.runs[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Run
 status.runs[].result string
 status.runs[].stopped boolean
 status.said array
+status.saidBy object
+status.saidBy.id string
+status.saidBy.kind string enum=Agent|Human|Operator required
+status.saidBy.name string required
 status.said[] string
 status.stalls integer
 status.startedAt string

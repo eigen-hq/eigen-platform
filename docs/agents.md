@@ -55,6 +55,7 @@ Who opens a task:
 | Who | How | Status |
 |---|---|---|
 | The operator | An app needs attention (failed health checks, failed change, failed restore): a diagnosis | Runs today |
+| The operator | Its rhythm (weekly unless an admin changed it): a round through the whole cell and a letter about it (E-891) | Runs today |
 | An admin | The ask box on Home (about the cell) or on an app's page (about that app) | Runs today |
 | An admin | *Apps*, "From an open-source project": the agent packages a Compose file | Runs today |
 | Your own assistant, for example Claude | Through the cell's MCP endpoint (`createTask`), for an admin (E-141) | Runs today |

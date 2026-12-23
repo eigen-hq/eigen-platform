@@ -4591,6 +4591,11 @@ func (in *TaskStatus) DeepCopyInto(out *TaskStatus) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.SaidBy != nil {
+		in, out := &in.SaidBy, &out.SaidBy
+		*out = new(Requester)
+		**out = **in
+	}
 	if in.Proposal != nil {
 		in, out := &in.Proposal, &out.Proposal
 		*out = new(TaskProposal)

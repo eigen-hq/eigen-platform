@@ -77,6 +77,8 @@ export type Cell = {
   security: S["Security"];
   loginPolicy: S["LoginPolicy"];
   webAccess: S["WebAccess"];
+  // How often the agent makes its round (E-891); its letter is the newest round among the tasks.
+  roundsEvery: S["Rounds"]["every"];
   // What each provider lists that makes vectors: name and dollars per million
   // tokens (E-483).
   embedders: Record<string, [string, number][]>;
@@ -961,6 +963,36 @@ export function cell(now: number, domain: string): Cell {
       ...sorted,
       input: "Alert paperless-shell-2a7c9e10-1797043980, rule shell: The app started a command line.",
       steps: [{ at: at(MIN), call: "GET /v0/alerts/paperless-shell-2a7c9e10-1797043980" }],
+    }),
+    // The round nobody asked for (E-891): what was found, done and recommended.
+    task("round-20261221", "round", "", "Succeeded", 5 * HOUR, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      input: "This is the first round in this cell.",
+      finishedAt: at(5 * HOUR - 14 * MIN),
+      result: "Your apps run, and every one of them has a backup from last night. One thing will not wait: the disk of machine m3 is full in about three weeks, as Paperless-ngx grows by 2 GB a week.",
+      answer: {
+        summary: "Your apps run, and every one of them has a backup from last night. One thing will not wait: **the disk of machine m3 is full in about three weeks**, as Paperless-ngx grows by 2 GB a week.",
+        findings: [
+          { claim: "BookStack stopped three times this month, each time in the night after an update. It ran out of memory while it rebuilt its search. I gave it more, and it has run through since.", status: "confirmed", steps: [4, 7] },
+          { claim: "Paperless-ngx fills 2 GB a week, most of it old versions of scans.", status: "confirmed", steps: [2, 3] },
+          { claim: "Two people have not signed in since September: Ben Okafor and Mia Lang.", status: "confirmed", steps: [6] },
+        ],
+        options: [
+          { title: "Move Paperless-ngx to machine m2", why: "There is room for two years. Without it, Paperless-ngx takes no new scans from mid-January. It is away for about ten minutes, at night.", recommended: true },
+          { title: "Lock the accounts of Ben Okafor and Mia Lang", why: "If they left, nobody needs these doors. You can unlock them at any time; nothing of theirs is deleted." },
+        ],
+        followUps: ["Why did BookStack stop?", "What fills m3 besides Paperless-ngx?"],
+        unchecked: ["Whether the office router lets anything else in: I cannot see it from here"],
+      },
+      steps: [
+        { at: at(5 * HOUR - MIN), call: "GET /v0/health" },
+        { at: at(5 * HOUR - 2 * MIN), call: "GET /v0/trends" },
+        { at: at(5 * HOUR - 3 * MIN), call: "GET /v0/storage" },
+        { at: at(5 * HOUR - 4 * MIN), call: "GET /v0/changes" },
+        { at: at(5 * HOUR - 5 * MIN), call: "GET /v0/backups" },
+        { at: at(5 * HOUR - 7 * MIN), call: "GET /v0/sign-ins" },
+        { at: at(5 * HOUR - 9 * MIN), call: "PATCH /v0/apps/bookstack" },
+      ],
     }),
     task("diagnose-cell-1764756000", "diagnose", "", "Running", 4 * MIN, {
       requester: { kind: "Operator", name: "cell-operator" },
@@ -2368,6 +2400,7 @@ export function cell(now: number, domain: string): Cell {
     loginPolicy: { secondFactorRequired: true, passwordMinLength: 12 },
     // Off until an admin turns it on (E-359).
     webAccess: { enabled: false },
+    roundsEvery: "week",
     offers: {
       anthropic: { usual: "claude-opus-5-5", models: chats([["claude-haiku-5-5", 0.1, 0.5], ["claude-opus-5-5", 4, 20], ["claude-sonnet-5-5", 2, 10], ["claude-fable-5-2", 8, 40], ["claude-haiku-4-5-20251001", 1, 5]]) },
       openai: { usual: "gpt-6-sol", models: [...chats([["gpt-6-luna", 0.1, 0.5], ["gpt-6-sol", 2, 10], ["gpt-6-astra", 10, 50]]), { name: "text-embedding-3-small", kind: "embedding" as const, input: 0.02, output: 0 }] },

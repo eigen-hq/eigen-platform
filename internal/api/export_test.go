@@ -179,7 +179,8 @@ func exportCell(t *testing.T, url string, objs ...client.Object) *harness {
 	// Both ship with every cell, without data.
 	settings := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupSettings}}
 	updates := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}}
-	h := newHarness(t, append([]client.Object{target, key, ownMailConfig(), settings, updates}, objs...)...)
+	rounds := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Rounds}}
+	h := newHarness(t, append([]client.Object{target, key, ownMailConfig(), settings, updates, rounds}, objs...)...)
 	h.server.ExportsURL, h.server.Domain = url, "example.org"
 	h.server.ContextIndex = &store.Memory{}
 	return h

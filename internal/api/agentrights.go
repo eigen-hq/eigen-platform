@@ -306,7 +306,7 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 	if !op.Agent {
 		return errorf(http.StatusConflict, "%s needs no right: call it with callOperation, as the person you work for", op.ID)
 	}
-	if app != task.App && !task.theirHands() {
+	if app != task.App && !task.everyApp() {
 		if _, err := s.app(ctx, app); err != nil {
 			return err
 		}
@@ -329,7 +329,7 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 	}
 	asked := task
 	asked.Op, asked.Reads = op.ID, strings.HasPrefix(key, "GET ")
-	if (asked.holds(app) || agentOf(ctx).Spec.MayCall(op.ID)) && (app == task.App || asked.reaches(app) || task.theirHands()) {
+	if (asked.holds(app) || agentOf(ctx).Spec.MayCall(op.ID)) && (app == task.App || asked.reaches(app) || task.everyApp()) {
 		return errorf(http.StatusConflict, "you may call %s about %s already: call it, or read why it was refused", op.ID, cellOr(app))
 	}
 	return nil

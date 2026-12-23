@@ -474,7 +474,7 @@ func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1
 	if err != nil {
 		return notSent(err)
 	}
-	p, err := s.personFor(ctx, t.Name, t.Spec.Requester)
+	p, err := s.personFor(ctx, t.Name, t.Person())
 	if err != nil {
 		return notSent(err)
 	}

@@ -43,6 +43,7 @@
   import Spark from "../ds/viz/Spark.svelte";
   import Piles from "../ds/viz/Piles.svelte";
   import { word, Word } from "../lib/soul";
+  import { lastRead, unread, type Rounds } from "../lib/rounds";
   import { named, OUTLINE, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
@@ -83,6 +84,9 @@
     last = new Date().toISOString();
     sessionStorage.setItem(SEEN, last);
   }
+
+  // The letter of the agent's last round (E-891): one line until it is read.
+  const letter = $derived(unread((d as { rounds?: Rounds } | null)?.rounds, lastRead(user)));
 
   // What was read, part by part: the page shows each as it comes, and asks for all at once (E-584).
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
@@ -131,6 +135,7 @@
         ["tasks", admin, () => from.GET("/v0/tasks")],
         ["setup", admin, () => from.GET("/v0/setup")],
         ["todos", admin, () => from.GET("/v0/todos")],
+        ["rounds", admin, () => from.GET("/v0/rounds")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["quarantine", oversees, () => from.GET("/v0/quarantine")],
         ["protection", oversees, () => from.GET("/v0/protection")],
@@ -436,6 +441,12 @@
           {:else if forward?.tile}<button class="lk" onclick={() => peekOf(forward.tile!)}>{forward.label} ›</button>{/if}
         </span>
       </div>
+      {#if letter}
+        <div class="sub">
+          <Mascot mood="happy" size={28} />
+          <span class="hst"><span class="agentv">{letter.line}</span> <a class="lk" href="/agents/{encodeURIComponent(letter.task)}">Read my letter ›</a></span>
+        </div>
+      {/if}
       {#if working.length}
         <div class="sub">
           <Mascot mood="think" size={28} ring />
