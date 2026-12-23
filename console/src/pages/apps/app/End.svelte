@@ -2,7 +2,7 @@
   // When nobody needs an app any more (E-569): the app and its data as they
   // would be, asleep, gone with the data kept, or all of it gone. What
   // cannot be undone is said at the yes.
-  import { hardlyUsed } from "../../../lib/apps";
+  import { hardlyUsed, unused } from "../../../lib/apps";
   import { mb } from "../../../lib/container";
   import { Word } from "../../../lib/soul";
   import AppIcon from "../../../ds/AppIcon.svelte";
@@ -18,7 +18,7 @@
   const going = $derived(s.changes.some((c) => c.action === "remove" && (c.phase === "WaitingForApproval" || c.phase === "Running" || c.phase === "Pending")));
   const n = $derived(s.seen);
   const statement = $derived(
-    s.paused ? "It sleeps until you need it" : app.copyOf ? "It is only a copy" : s.mine ? "Yours to keep or let go" : n === undefined ? "Somebody may still need it" : n === 0 ? "Nobody used it in 30 days" : s.use && hardlyUsed(s.use) && !s.bound?.signedIn ? `Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days` : `${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it`,
+    s.paused ? "It sleeps until you need it" : app.copyOf ? "It is only a copy" : s.mine ? "Yours to keep or let go" : n === undefined ? "Somebody may still need it" : n === 0 ? unused(s.use) : s.use && hardlyUsed(s.use) && !s.bound?.signedIn ? `Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days` : `${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it`,
   );
   const yes = $derived(s.verb === "Save" ? "" : " It runs once someone says yes.");
   const frees = $derived(s.use?.memory ? mb(s.use.memory) : "");

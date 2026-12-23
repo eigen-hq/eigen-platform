@@ -14,10 +14,12 @@
 
   let { s, asks }: { s: AppPage; asks: string } = $props();
   const wrongTitle = (c: { reason?: string }) => (c.reason && c.reason !== "OwnApp" ? c.reason.replace(/([a-z])([A-Z])/g, "$1 $2") : "What is wrong");
-  const wrong = $derived(s.admin && !s.working ? s.wrong : []);
+  const wrong = $derived(s.admin && !s.working && !s.app?.trouble ? s.wrong : [])
+  // What is wrong stands in the head; here is the one way on.
+  const trouble = $derived(s.admin && !s.working && !s.app?.cutOff ? s.app?.trouble : undefined);
 </script>
 
-{#if s.waiting.length || wrong.length || s.wishing}
+{#if s.waiting.length || wrong.length || trouble || s.wishing}
   <Need>
     {#if s.wishing && s.wish}
       {@const w = s.wish}
@@ -43,6 +45,18 @@
       </Row>
       {#if said?.error}<Failure error={said.error} doing="deciding on a change of {s.title}" onretry={() => delete s.said[c.name]} />{/if}
     {/each}
+    {#if trouble}
+      <Row icon="chat" title={ask.brain ? "I find out why and repair it" : "With an AI, I find out why and repair it"} note={ask.brain ? "I look at its logs and what changed before. What cannot be taken back, I ask you first." : "It takes a few minutes to connect one. Until then I only keep trying."}>
+        {#snippet trail()}
+          {#if ask.brain}
+            <button class="b p" onclick={s.diagnose}>Repair it</button>
+            {#if ask.can}<button class="b" onclick={() => ask.open(asks, `the app ${s.name}`, true)}>Ask</button>{/if}
+          {:else}<a class="b p" href="/ai">Connect an AI</a>{/if}
+          {#if trouble.change}<a class="lk" href="/changes/{encodeURIComponent(trouble.change)}">The change</a>{/if}
+        {/snippet}
+      </Row>
+      {#if trouble.raw}<Tech cells={[["What the platform saw", trouble.raw]]} />{/if}
+    {/if}
     {#each wrong as c (c.type)}
       <Row icon="warn" title={wrongTitle(c)} note={first(localTimes(c.message ?? ""))}>
         {#snippet trail()}

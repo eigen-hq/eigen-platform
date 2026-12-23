@@ -3,7 +3,7 @@
 // every number is the platform's and the logic is tested.
 import { byWhom } from "./who.ts";
 import type { components } from "./api/schema";
-import { isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
+import { downSaid, isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
 import { ago, lastDays } from "./time.ts";
 import { plural } from "./text.ts";
 
@@ -58,14 +58,20 @@ export function outageLine(down: number[], days: string[]): string {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
+/** Days an app gets before anyone says that nobody uses it. */
+const SETTLES = 14;
+const isNew = (u: { installedAt?: string } | undefined) => Date.now() - Date.parse(u?.installedAt ?? "") < SETTLES * 864e5;
+/** What it means that nobody signed in to it: a new app only waits for its people. */
+export const unused = (u: { installedAt?: string } | undefined) => (isNew(u) ? "Nobody opened it yet" : "Nobody used it in 30 days");
+
 /** How many used it within 30 days, in a few words; empty when the platform has no number. */
 export function useLine(u: S["MappedApp"]["use"] | undefined): string {
   if (u?.signedIn === undefined) return "";
-  return u.signedIn ? `${plural(u.signedIn, "person", "people")} in 30 days` : "Nobody in 30 days";
+  return u.signedIn ? `${plural(u.signedIn, "person", "people")} in 30 days` : isNew(u) ? "New here" : "Nobody in 30 days";
 }
 
-/** Hardly used: nobody, or under a fifth of those who may open it, signed in within 30 days. */
-export const hardlyUsed = (u: S["MappedApp"]["use"]) => u.signedIn !== undefined && (u.signedIn === 0 || (!!u.mayOpen && u.signedIn / u.mayOpen < 0.2));
+/** Hardly used, once it had time to settle in: nobody, or under a fifth of those who may open it, signed in within 30 days. */
+export const hardlyUsed = (u: S["MappedApp"]["use"]) => u.signedIn !== undefined && !isNew(u) && (u.signedIn === 0 || (!!u.mayOpen && u.signedIn / u.mayOpen < 0.2));
 
 /** An agent's task on the app that runs or is about to. */
 export const workOn = (tasks: Task[], app: string) => tasks.find((t) => t.app === app && (t.phase === "Running" || t.phase === "Pending"));
@@ -75,7 +81,7 @@ export const workOn = (tasks: Task[], app: string) => tasks.find((t) => t.app ==
  * acts and the dot. title names an app for people; admin says whether the
  * reader can act on it, or only reads how things stand.
  */
-export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "bad" } {
+export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, admin = true, agents = true): { title: string; sub: string; acting: boolean; dot: "" | "warn" | "bad" } {
   if (!apps.length) return { title: "No apps yet.", sub: admin ? "Pick one from the catalog, or bring your own. I set it up and look after it." : "An admin adds them from the catalog.", acting: false, dot: "" };
   const name = (list: App[]) => (list.length === 1 ? title(list[0]!) : `${list.length} apps`);
   const are = (list: App[]) => (list.length === 1 ? "is" : "are");
@@ -85,7 +91,7 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
   const mended = down.filter((a) => workOn(tasks, a.name));
   if (down.length && mended.length === down.length)
     return { title: `${name(down)} ${down.length === 1 ? "does" : "do"} not start.`, sub: `I am repairing ${down.length === 1 ? "it" : "them"} right now.`, acting: true, dot: "warn" };
-  if (down.length) return { title: `${name(down)} ${are(down)} down.`, sub: admin ? "Open it, or ask me to look." : "Open it to see why.", acting: false, dot: "bad" };
+  if (down.length) return { title: down.length === 1 ? downSaid(down[0]!, title(down[0]!)) : `${name(down)} are down.`, sub: admin && agents ? "Open it, or ask me to look." : "Open it to see why.", acting: false, dot: "bad" };
   const coming = apps.filter((a) => a.phase === "Installing" || a.phase === "");
   if (coming.length) return { title: `${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.`, sub: `I am setting ${coming.length === 1 ? "it" : "them"} up.`, acting: true, dot: "warn" };
   const up = apps.filter(isUp).length;

@@ -184,12 +184,14 @@ function backup(d: Data, markOf: MarkOf): TileModel | null {
   const when = last ? (localDay(Date.parse(last.at)) === localDay(now) ? "Today" : localDay(Date.parse(last.at)) === localDay(now - DAY) ? "Yesterday" : new Date(last.at).toLocaleDateString("en", { weekday: "long" })) : "Never";
   // The API knows which apps have something to back up (E-189, E-318); one without data never waits for a backup.
   const none = (d.gaps ?? []).filter((g) => g.state === "none");
+  // A new cell has nowhere to put them until somebody names a place (E-652).
+  const nowhere = !last && d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done");
   return {
     key: "backup", title: "Backups", icon: "backup", page: "/backups",
-    hero: when, unit: last ? time(last.at) : undefined,
-    caption: !last ? "nothing backed up yet" : last.ok ? (none.length ? `last backup; ${plural(none.length, "app")} not yet` : "last backup, complete") : "the last backup failed",
+    hero: nowhere ? "No place yet" : last ? when : "Tonight", sentence: !last, unit: last ? time(last.at) : undefined,
+    caption: nowhere ? "choose where the copies go" : !last ? "the first backup" : last.ok ? (none.length ? `last backup; ${plural(none.length, "app")} not yet` : "last backup, complete") : "the last backup failed",
     tone: last && !last.ok ? "bad" : undefined,
-    state: last && !last.ok ? "bad" : undefined,
+    state: last && !last.ok ? "bad" : nowhere ? "warn" : undefined,
     visual: { kind: "nights", nights: nights(d.backups, now, 14, d.apps) },
     peek: { suggest: ["Bring back a file from yesterday", "Where are the copies kept?"] },
   };
@@ -199,12 +201,12 @@ function security(d: Data): TileModel | null {
   if (!d.security || !d.layers?.length) return null;
   const s = d.security, layers = d.layers;
   // The same layers as the Security page counts.
-  const done = layers.filter((l) => l.done).length, bad = layers.some((l) => l.tone === "bad");
+  const done = layers.filter((l) => l.done).length, open = layers.filter((l) => !l.done && !l.coming).length, bad = layers.some((l) => l.tone === "bad");
   return {
     key: "sec", title: "Security", icon: "sec", page: "/security",
-    hero: bad ? "Needs you" : done >= layers.length - 1 ? "Protected" : "Gaps open", sentence: false,
+    hero: bad ? "Needs you" : open <= 1 ? "Protected" : "Gaps open", sentence: false,
     tone: bad ? "bad" : undefined, state: bad ? "bad" : undefined,
-    caption: `${done} of ${layers.length} layers complete`,
+    caption: `${done} of ${layers.length} layers complete${done + open < layers.length ? `, ${layers.length - done - open} on the way` : ""}`,
     visual: { kind: "arcs", layers },
     peek: { suggest: ["What was blocked today?"] },
   };
@@ -236,7 +238,7 @@ function storage(d: Data): TileModel | null {
   return {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
-    caption: disk ? why : c.enough ? "of the memory in use" : "too little room for what should run",
+    caption: disk ? why : problems.length ? `of the memory in use; ${plural(problems.length, "problem")} under the apps` : c.enough ? "of the memory in use" : "too little room for what should run",
     tone: tight ? "bad" : undefined, state: tight ? "bad" : warnings.length ? "warn" : undefined, flag: tight ? "Needs you" : undefined,
     visual: { kind: "bar", pct, bad: full, label: `${pct} percent used` },
     peek: { suggest: [...(problems.length ? ["What did the checks find?"] : []), "What takes the most room?", "What would more storage cost?"].slice(0, 2) },
@@ -312,7 +314,7 @@ function changes(d: Data, now = Date.now()): TileModel {
   const t = title(d);
   return {
     key: "log", title: "Changes", icon: "log", page: "/changes",
-    hero: String(week.length), unit: "this week", caption: `${week.filter(byAgent).length} of them by agents`,
+    hero: String(week.length), unit: "this week", caption: !week.length ? "nothing changed" : week.some(byAgent) ? `${week.filter(byAgent).length} of them by agents` : "all by people",
     visual: { kind: "week", days, label: `${plural(week.length, "change")} this week, ${week.filter(byAgent).length} by agents` },
     peek: { suggest: ["What did you do last night?", "Take back the last change"] },
   };

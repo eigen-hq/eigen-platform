@@ -467,7 +467,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		case !c.LastTransitionTime.Time.Before(cr.Status.CheckedFrom.Add(window)):
 			later = &c.LastTransitionTime
 		case now.Sub(c.LastTransitionTime.Time) > healthDeadline(app, generation):
-			why, raw := plainCause(c.Message)
+			why, raw := cell.PlainCause(c.Message)
 			return fail(cell.Failure{What: subject(cr, app) + " failed while it was checked", Why: "the app turned unhealthy again, because " + why, Raw: raw})
 		}
 	}

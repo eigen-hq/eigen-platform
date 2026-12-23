@@ -34,10 +34,12 @@ export const initials = (name: string) =>
     .join("")
     .slice(0, 2) || "?";
 export const nameOf = (u: User) => u.name || u.username;
+/** The account the installation made: the way in for emergencies, and nobody's own once an admin has one (E-681). */
+export const isSpare = (u: User, users: User[]) => u.username === "admin" && users.some((x) => x.username !== "admin" && x.active && !x.machine && x.groups.includes("cell-admins"));
 export const firstName = (u: User) => nameOf(u).split(/\s+/)[0]!;
 
 /** People: every account but an agent's. */
-export const peopleOf = (users: User[]) => users.filter((u) => !u.groups.includes(AGENTS));
+export const peopleOf = (users: User[]) => users.filter((u) => !u.groups.includes(AGENTS) && !isSpare(u, users));
 
 /** The people of the company, as every page counts them: no script's account and nobody who was removed. */
 export const staffOf = (users: User[]) => peopleOf(users).filter((u) => !u.machine && !u.deleteAt);

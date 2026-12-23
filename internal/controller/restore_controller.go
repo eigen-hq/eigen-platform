@@ -704,7 +704,7 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 					}
 					why, raw := "the operator did not take the app back", ""
 					if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); app.Status.PausedBy == "" && c != nil && c.Status == metav1.ConditionFalse {
-						why, raw = plainCause(c.Message)
+						why, raw = cell.PlainCause(c.Message)
 					}
 					f := cell.TimedOut("The restore of "+cmp.Or(app.Spec.Title, app.Name), after,
 						"the platform could not prepare the app for its spec ("+why+"), so it was not started",

@@ -4,6 +4,7 @@
   // mailboxes as the people they belong to; how other mail servers see the
   // cell; its address; and the nights one can go back to. The counts per
   // day (E-566) are the cell's own mail server's, never a mail's content.
+  import { staffOf } from "../../lib/team";
   import { api, ApiError, applied, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
@@ -133,7 +134,7 @@
   const mx = $derived(!!server?.records.some((r) => r.type === "MX" && r.set));
   const boxList = $derived(boxes.v?.mailboxes ?? []);
   const sharedList = $derived(boxes.v?.shared ?? []);
-  const without = $derived(withoutMailbox(users.v ?? [], boxList, sharedList));
+  const without = $derived(withoutMailbox(staffOf(users.v ?? []), boxList, sharedList));
   const heldMail = $derived((quarantine.v?.finds ?? []).filter((f) => f.kind === "mail" && f.state === "held"));
   const ports = $derived((server?.health?.ports?.ports ?? []).filter((p) => p.state !== "open"));
   const latest = $derived((changes.v ?? []).filter((c) => c.app === "cell-mail").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);

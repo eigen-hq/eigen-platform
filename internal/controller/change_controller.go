@@ -1022,7 +1022,7 @@ func unhealthy(cr *cellv1.ChangeRequest, app *cellv1.App, gen int64, timeout tim
 	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
 		reason = c.Message
 	}
-	why, raw := plainCause(reason)
+	why, raw := cell.PlainCause(reason)
 	f := cell.TimedOut(subject(cr, app), timeout, "the app did not become healthy, because "+why, "", "")
 	if app.Spec.Source.Image != nil && app.Status.WorkloadGeneration < gen {
 		f.Why = "the platform could not prepare the app (" + why + "), so the change never reached it"
@@ -1159,7 +1159,7 @@ func (r *ChangeReconciler) restore(ctx context.Context, cr *cellv1.ChangeRequest
 		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil {
 			reason = c.Message
 		}
-		why, raw := plainCause(reason)
+		why, raw := cell.PlainCause(reason)
 		return end(cellv1.RunFailed, cell.Failure{What: fmt.Sprintf("%s, but the app is not healthy after %s", restored, cell.Took(timeout)), Why: why,
 			State: "Backup " + cr.Status.Backup + " holds the state before the restore", Next: "Ask an agent why the app does not start", Raw: raw}.String())
 	}
@@ -1280,7 +1280,7 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 	if done {
 		why = "its health check did not pass after its new pods started"
 		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse {
-			why, raw = plainCause(c.Message)
+			why, raw = cell.PlainCause(c.Message)
 		}
 	}
 	f := cell.TimedOut(subject(cr, app), timeout, why,

@@ -659,6 +659,8 @@ spec:
               - {key: login.template.ftl, path: login/template.ftl}
               - {key: login.totp.ftl, path: login/login-config-totp.ftl}
               - {key: login.otp.ftl, path: login/login-otp.ftl}
+              - {key: login.info.ftl, path: login/info.ftl}
+              - {key: login.password-commons.ftl, path: login/password-commons.ftl}
               - {key: login.code.js, path: login/resources/js/code.js}
               - {key: login.light.js, path: login/resources/js/light.js}
               - {key: login.messages_en.properties, path: login/messages/messages_en.properties}

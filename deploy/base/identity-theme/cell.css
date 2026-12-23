@@ -480,10 +480,26 @@ h1 p {
 .here {
   display: none;
 }
+.near {
+  display: none;
+}
 @media (pointer: coarse) {
   .here {
     display: inline-flex;
   }
+}
+/* A picture on the phone's own screen is one it cannot take. */
+@media (pointer: coarse) and (max-width: 600px) {
+  #kc-totp-secret-qr-code,
+  .far {
+    display: none;
+  }
+  .near {
+    display: inline;
+  }
+}
+.rule {
+  color: var(--mute);
 }
 .key {
   flex: none;

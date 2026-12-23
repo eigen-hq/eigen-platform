@@ -33,6 +33,18 @@ test("the head says protected with one gap, asks for a decision first, and never
   assert.equal(head(layers({ quarantine: parts.quarantine }), 0).sub, "The one layer I can read is closed.");
 });
 
+test("on the first day, what comes by itself is no gap", () => {
+  const ls = layers({
+    ...parts,
+    users: [user("anna", "Anna Weber", { lastLogin: "2026-12-14T08:00:00Z" }), user("lea", "Lea Hoffmann")],
+    policy: { secondFactorRequired: true } as S["LoginPolicy"],
+    malware: { index: { entries: 0, stale: true }, apps: [] } as unknown as S["Malware"],
+  });
+  assert.deepEqual(ls.map((l) => [l.key, l.done, !!l.coming]), [["second", true, false], ["edge", true, false], ["files", true, false], ["packages", false, true]]);
+  assert.equal(ls[0]!.value, "1 of 1");
+  assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "3 of 4 layers are closed. Packages joins by itself within a day.", dot: "" });
+});
+
 test("names stay short", () => {
   assert.equal(names(["Lea"]), "Lea");
   assert.equal(names(["Lea", "Paul", "Mia", "Tom"]), "Lea, Paul and 2 more");

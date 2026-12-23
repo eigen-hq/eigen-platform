@@ -24,6 +24,8 @@ export function newCell(c: Cell, kind: string, me: string): void {
     mail: { configured: false, tls: false, own: false, ownServer: { ...c.mail.ownServer!, health: undefined, proven: false, asleep: true } },
     mailboxes: { ...c.mailboxes, mailboxes: [], shared: [], adminMail: { postmaster: [], abuse: [] } },
     models: { ...c.models, providers: [], model: undefined, provider: undefined },
+    modelsBudget: { ...c.modelsBudget, monthly: undefined, agents: {}, keys: {}, apps: {}, departments: {}, spent: { ...c.modelsBudget.spent, all: 0, knowledge: 0, agents: {}, keys: {}, apps: {}, people: {} } },
+    modelsUsage: { ...c.modelsUsage, accounts: [] },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   });
   c.catalog.push({ ...c.catalog[0]!, name: "office", title: "Eigen Office", usedFor: "Office", category: "Files and documents", description: "Presentations, files, documents, PDFs, mail and pages for the whole team, with one AI.", version: "0.1.5", subdomain: "office", source: "image", auth: "oidc", database: "postgres", downloads: [], follows: undefined, knowledge: undefined, capabilities: jobsOf("office") });

@@ -182,7 +182,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 	}
 	done, msg, err := jobResult(ctx, r, &job)
 	if err != nil {
-		why, raw := plainCause(msg)
+		why, raw := cell.PlainCause(msg)
 		f := cell.Failure{What: what + " did not come back", Why: why, State: "Nothing was overwritten", Next: "Try again, or ask an agent", Raw: raw}
 		return end(cellv1.RunFailed, f.String())
 	}

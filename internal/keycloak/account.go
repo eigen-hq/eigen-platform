@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -337,6 +338,9 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 				}
 			}
 		}
+		if err := c.signInvite(ctx, u.ID); err != nil {
+			return Invite{}, err
+		}
 		q := url.Values{"lifespan": {fmt.Sprint(int(valid.Seconds()))}, "client_id": {ConsoleClient}, "redirect_uri": {c.ConsoleURL}}
 		if err := c.do(ctx, http.MethodPut, "users/"+u.ID+"/execute-actions-email?"+q.Encode(), []string{"UPDATE_PASSWORD"}, nil); err != nil {
 			return Invite{}, err
@@ -354,15 +358,42 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 
 type inviterKey struct{}
 
-// WithInviter names who sends the invites made with the context.
-func WithInviter(ctx context.Context, username string) context.Context {
-	return context.WithValue(ctx, inviterKey{}, username)
+type inviter struct{ username, company string }
+
+// WithInviter names who sends the invites made with the context, and the
+// company they send them for.
+func WithInviter(ctx context.Context, username, company string) context.Context {
+	return context.WithValue(ctx, inviterKey{}, inviter{username, company})
+}
+
+// signInvite tells the mail of an invite whom it comes from: nobody opens
+// the link of a mail that only a domain signs.
+func (c *Client) signInvite(ctx context.Context, id string) error {
+	by, _ := ctx.Value(inviterKey{}).(inviter)
+	name := ""
+	// The built-in account, an agent and a script are nobody to the reader.
+	if u, err := c.person(ctx, by.username); by.username != "" && err == nil {
+		name = strings.TrimSpace(u.FirstName + " " + u.LastName)
+	}
+	return c.update(ctx, id, func(rep map[string]any) {
+		attrs, _ := rep["attributes"].(map[string]any)
+		if attrs == nil {
+			attrs = map[string]any{}
+			rep["attributes"] = attrs
+		}
+		for k, v := range map[string]string{inviterAttr: name, inviterCompanyAttr: by.company} {
+			delete(attrs, k)
+			if v != "" {
+				attrs[k] = []string{v}
+			}
+		}
+	})
 }
 
 // noteInvite keeps when the invite went out, until when it works and who
 // sent it, for the people list (E-563).
 func (c *Client) noteInvite(ctx context.Context, id string, inv Invite) error {
-	by, _ := ctx.Value(inviterKey{}).(string)
+	by, _ := ctx.Value(inviterKey{}).(inviter)
 	return c.update(ctx, id, func(rep map[string]any) {
 		attrs, _ := rep["attributes"].(map[string]any)
 		if attrs == nil {
@@ -375,8 +406,8 @@ func (c *Client) noteInvite(ctx context.Context, id string, inv Invite) error {
 		if !inv.Expires.IsZero() {
 			attrs[inviteExpiresAttr] = []string{inv.Expires.UTC().Format(time.RFC3339)}
 		}
-		if by != "" {
-			attrs[invitedByAttr] = []string{by}
+		if by.username != "" {
+			attrs[invitedByAttr] = []string{by.username}
 		}
 	})
 }

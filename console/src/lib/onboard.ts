@@ -95,8 +95,8 @@ export function guests(text: string, users: { username: string; email?: string; 
       continue;
     }
     const last = p.name.split(/\s+/).slice(1).at(-1)?.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
-    const names = [p.username.length > 1 ? p.username : `${p.username}${last ?? ""}`, ...(last ? [`${p.username}.${last}`] : []), ...Array.from({ length: 50 }, (_, i) => `${p.username}${i + 2}`)];
-    const username = names.find((n) => n.length > 1 && !taken.has(n)) ?? p.username;
+    const names = [p.username.length > 2 ? p.username : `${p.username}${last ?? ""}`, ...(last ? [`${p.username}.${last}`] : []), ...Array.from({ length: 50 }, (_, i) => `${p.username}${i + 2}`)];
+    const username = names.find((n) => n.length > 2 && !taken.has(n)) ?? p.username;
     taken.add(username);
     out.push({ ...p, username, here: false });
   }
