@@ -207,3 +207,15 @@ func TestToolsWithRights(t *testing.T) {
 		t.Errorf("requestRight says it lacks: %s", d)
 	}
 }
+
+// Nothing found with a filter is not nothing there (E-845).
+func TestNoneFor(t *testing.T) {
+	if got := noneFor("/v0/apps?for=our+notes", []byte(`[]`)); !strings.Contains(got, "for=our notes") || !strings.Contains(got, "look through all") {
+		t.Errorf("an empty search: %q", got)
+	}
+	for path, body := range map[string]string{"/v0/apps": `[]`, "/v0/apps?for=a": `[{"name":"a"}]`, "/v0/inbox?x=1": `{"items":[]}`, "/v0/apps?for=b": `null`} {
+		if got := noneFor(path, []byte(body)); got != "" {
+			t.Errorf("%s %s: %q", path, body, got)
+		}
+	}
+}

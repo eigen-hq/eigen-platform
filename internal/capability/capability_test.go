@@ -75,3 +75,21 @@ func IDs() []string {
 	}
 	return out
 }
+
+// People call an app by its title or a part of it (E-845).
+func TestCalled(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want bool
+	}{
+		{"notes", true}, {"Notes", true}, {"e2e", true}, {"where is our notes app?", true}, {"wo ist unsere Notes-App", true}, {"note", true}, {"notes e2e", true}, {"shop", true},
+		{"sales notes", false}, {"no", false}, {"otes", false}, {"the app", false}, {"", false},
+	} {
+		if got := Called(tc.text, "e2e-shop", "E2E notes"); got != tc.want {
+			t.Errorf("Called(%q) = %v", tc.text, got)
+		}
+	}
+	if !Called("wikis", "wiki") {
+		t.Error("a plural finds the word")
+	}
+}

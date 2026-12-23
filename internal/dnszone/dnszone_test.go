@@ -13,6 +13,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -239,5 +240,18 @@ func TestNeeded(t *testing.T) {
 		"TXT _dmarc.example.com", "A mail.example.com", "PTR 203.0.113.5", "MX example.com"}
 	if !slices.Equal(keys, want) {
 		t.Errorf("needed %v, want %v", keys, want)
+	}
+
+	// A mail server nothing uses asks for none: the mail stays where it is.
+	var own corev1.ConfigMap
+	if err := c.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, &own); err != nil {
+		t.Fatal(err)
+	}
+	own.Data[cell.OwnMailAsleep] = "268435456"
+	if err := c.Update(context.Background(), &own); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = Needed(context.Background(), c); err != nil || len(got) != 3 {
+		t.Errorf("with the mail server asleep: %v, %v; want the three of the apps", got, err)
 	}
 }

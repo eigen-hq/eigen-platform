@@ -196,8 +196,9 @@ func mapped(app *cellv1.App) bool {
 	return app.Spec.Owner == "" && app.Spec.CopyOf == nil && !app.Block() && app.DeletionTimestamp.IsZero()
 }
 
-// wanted reads ?for=, what a person wants to do or the product they name:
-// whether an app does that job or has that name. nil without it.
+// wanted reads ?for=, what a person wants to do or the app or product they
+// name: whether an app does that job or is called so, also by a part of its
+// title (E-845). nil without it.
 func wanted(r *http.Request) func(*cellv1.App, []job) bool {
 	asked := strings.TrimSpace(r.URL.Query().Get("for"))
 	if asked == "" {
@@ -206,7 +207,7 @@ func wanted(r *http.Request) func(*cellv1.App, []job) bool {
 	ids := capability.For(asked)
 	return func(a *cellv1.App, does []job) bool {
 		return slices.ContainsFunc(does, func(j job) bool { return slices.Contains(ids, j.Capability) }) ||
-			capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title)
+			capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title) || capability.Called(asked, a.Name, a.Spec.Title)
 	}
 }
 

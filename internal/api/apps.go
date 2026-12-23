@@ -402,8 +402,16 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if mapped(a) {
 			v.Purpose = read(a).seenBy(c)
 		}
-		if asks != nil && (v.Purpose == nil || !asks(a, v.Purpose.Capabilities)) {
-			continue
+		if asks != nil {
+			// A personal app or a copy does no job of the company's, yet it
+			// has a name.
+			var does []job
+			if v.Purpose != nil {
+				does = v.Purpose.Capabilities
+			}
+			if !asks(a, does) {
+				continue
+			}
 		}
 		if !forViewer(c) {
 			v.Adapted = s.adaptedSummary(a, deploys.Items)
