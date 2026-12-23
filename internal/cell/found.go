@@ -37,6 +37,9 @@ type FoundBackups struct {
 	// Error says why the last look found nothing it could read.
 	Error string     `json:"error,omitempty"`
 	Apps  []FoundApp `json:"apps"`
+	// People: the accounts of the lost cell came back with the install, as
+	// its target held them (E-866).
+	People bool `json:"people,omitempty"`
 }
 
 // FoundApp is an app with backups in the target and none running here.

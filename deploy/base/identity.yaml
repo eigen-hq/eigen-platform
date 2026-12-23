@@ -1,33 +1,10 @@
-# Identity: Keycloak on its own CloudNativePG database (E-235).
-# Credentials are created once by bootstrap.sh (secrets identity-db-credentials,
-# identity-admin and identity-platform) and never leave the cell.
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
-  name: identity-db
-  namespace: cell-system
-spec:
-  imageName: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}
-  instances: 1
-  # The login lives on it: the kubelet never stops it for room, and it asks
-  # for what it uses (about 200 MiB, E-601).
-  priorityClassName: system-cluster-critical
-  resources:
-    requests: {memory: 256Mi}
-    limits: {memory: 1Gi}
-  storage:
-    size: 2Gi
-  # On the first machine with its data (E-233).
-  affinity:
-    nodeSelector:
-      node-role.kubernetes.io/control-plane: "true"
-  bootstrap:
-    initdb:
-      database: keycloak
-      owner: keycloak
-      secret:
-        name: identity-db-credentials
----
+# Identity: Keycloak on its own CloudNativePG database (E-235). The operator
+# makes the Cluster identity-db (E-866): empty, or from the newest archive a
+# lost cell left in the backup target, with everyone's account, password and
+# second factor; it archives it there. Credentials are created once by
+# bootstrap.sh (secrets identity-db-credentials, identity-admin and
+# identity-platform) and never leave the cell.
+
 # Only Keycloak, the database's own instances and the database operator
 # reach the identity database; apps run in the same pod network.
 apiVersion: networking.k8s.io/v1
@@ -556,19 +533,41 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       # Keycloak starts once its database answers: without it, it gives up
       # after a minute and starts over, later each time, while a slow disk
-      # takes minutes for a new database or one after a reboot (E-622).
+      # takes minutes for a new database or one after a reboot (E-622). A
+      # database from a lost cell's archive (E-866) knows that cell's secret
+      # of the platform's own client: it gets this cell's here, before
+      # Keycloak reads it. Everything else in it the platform sets itself.
       initContainers:
         - name: database
-          image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+          image: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}
           command:
             - bash
-            - -c
-            - until timeout 3 bash -c '</dev/tcp/identity-db-rw.cell-system.svc/5432' 2>/dev/null; do sleep 2; done
+            - -euc
+            - |
+              until psql -Xqc 'select 1' >/dev/null 2>&1; do sleep 2; done
+              psql -Xq -v ON_ERROR_STOP=1 <<'EOF'
+              \getenv token cell_platform_token
+              select to_regclass('client') is not null as made \gset
+              \if :made
+              update client set secret = :'token' where client_id = 'cell-platform' and secret is distinct from :'token';
+              \endif
+              EOF
+          env:
+            - {name: PGHOST, value: identity-db-rw.cell-system.svc}
+            - {name: PGDATABASE, value: keycloak}
+            - {name: PGCONNECT_TIMEOUT, value: "3"}
+            - name: PGUSER
+              valueFrom: {secretKeyRef: {name: identity-db-credentials, key: username}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: identity-db-credentials, key: password}}
+            - name: cell_platform_token
+              valueFrom: {secretKeyRef: {name: identity-platform, key: token}}
           resources:
             requests: {cpu: 10m, memory: 16Mi}
             limits: {memory: 64Mi}
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
       containers:
         - name: keycloak

@@ -349,6 +349,12 @@ fi
 found=0
 first_link /etc/cell/login-shown || found=$?
 [ "$found" != 1 ] || die "could not make the link for the first account (Secret cell-system/cell-first-link)"
+# A cell that started with a lost one's accounts (E-866) has people already:
+# the API took the link away, and the built-in admin has its old password.
+if [ "$found" = 2 ] && [ ! -f /etc/cell/login-shown ] && [ -n "$(kubectl -n cell-system get cluster identity-db -o jsonpath='{.metadata.annotations.cell\.internal/restored-from}')" ]; then
+  ui '  %-11s %s\n' "Sign in" "as before: the accounts, passwords and second factors came back from the backup"
+  touch /etc/cell/login-shown
+fi
 # Each password is shown once, after the first run that completes with it.
 [ -f /etc/cell/login-shown ] || ui '  %-11s %s\n' User admin
 show_once /etc/cell/login-shown Password cell-system identity-admin password \

@@ -302,7 +302,8 @@ if [ "$CELL_TLS" != selfsigned ]; then
 fi
 [ -z "$wildcard" ] || retry apply tls-wildcard.yaml
 
-step "Identity (Keycloak $KEYCLOAK_VERSION)"
+# The secrets of the sign-in, which the operator reads at its start and gives
+# the sign-in's database (E-866); the sign-in itself comes after it.
 ensure_secret cell-system identity-db-credentials kubernetes.io/basic-auth \
   username=keycloak password="$(rand)"
 # A new cell gets a link from which the first person makes an account of
@@ -316,76 +317,7 @@ ensure_secret cell-system identity-admin Opaque password="$(rand)"
 ensure_secret cell-system identity-platform Opaque token="$(rand)"
 # The MCP gateway's client exchanges a person's token for an app's (E-445).
 ensure_secret cell-system cell-mcp-client Opaque client-secret="$(rand)"
-# The login pages and mails in the console's look; server-side apply keeps
-# the font out of the size-limited last-applied annotation. The mails'
-# subjects name the cell.
-theme=() subjects=email.messages_en.properties
-for f in "$BASE_DIR"/identity-theme/*; do [ "${f##*/}" = "$subjects" ] || theme+=("$f"); done
-kubectl -n cell-system create configmap identity-theme "${theme[@]/#/--from-file=}" \
-  --from-file="$subjects"=<(render "identity-theme/$subjects") --dry-run=client -o yaml |
-  kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
-IDENTITY_THEME_SUM=$( (cat "${theme[@]}" && render "identity-theme/$subjects") | shasum | cut -c1-12)
-export IDENTITY_THEME_SUM
-retry apply identity.yaml
-progress "starting its database"
-retry kubectl -n cell-system wait cluster/identity-db --for=condition=Ready --timeout=10s >/dev/null
 
-step "Login page"
-cacert=()
-if [ "$CELL_TLS" = selfsigned ]; then
-  ca=$(mktemp)
-  trap 'rm -f "$ca"' EXIT
-  ca_ready() { secret_value cert-manager cell-ca ca.crt >"$ca" && [ -s "$ca" ]; }
-  retry ca_ready
-  cacert=(--cacert "$ca")
-  # The mesh and the probes trust it (E-310), loopback cells too.
-  kubectl -n cell-system create configmap cell-ca --from-file=ca.crt="$ca" --dry-run=client -o yaml |
-    kubectl apply -f - >/dev/null
-fi
-if [ "$CELL_TLS" = selfsigned ]; then
-  progress "waiting for the login page"
-else
-  progress "certificate, then login page"
-fi
-# The realm's discovery document answers once the realm is imported.
-login_ready() {
-  curl -fsS -o /dev/null "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
-    "https://auth.$CELL_DOMAIN/realms/cell/.well-known/openid-configuration"
-}
-# Keycloak serves the certificate to copies itself (E-318), so it starts
-# only once the certificate is there: auth's own, or the wildcard, the one
-# the whole installation waits for then (E-604).
-certhost=auth.$CELL_DOMAIN
-[ -z "$wildcard" ] || certhost=$CELL_DOMAIN
-for i in $(seq 120); do
-  login_ready 2>/dev/null && break
-  why=""
-  # A failed query is tried again with the next round; its error is in the log.
-  [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "$certhost") || why=""
-  case $why in
-    invalid:*) cert_failed "${why#invalid: }" ;;
-    limit:*) cert_limit "${why#limit: }" ;;
-  esac
-  if [ "$i" -eq 120 ]; then
-    [ -z "$why" ] || cert_failed "${why#*: }"
-    login_ready || die "https://auth.$CELL_DOMAIN did not answer within 10 minutes: kubectl -n cell-system get pods,certificates"
-  fi
-  sleep 5
-done
-wait_ready Keycloak cell-system 10 keycloak
-# Apps give up their own certificates only once the wildcard serves.
-kubectl -n cell-system patch configmap cell-config --type merge -p "{\"data\":{\"wildcard\":\"$wildcard\"}}" >/dev/null
-# The platform's client signs in with its secret; the secret goes in on
-# stdin, not the command line.
-ptoken=$(secret_value cell-system identity-platform token)
-[ -n "$ptoken" ] || die "secret cell-system/identity-platform has no token"
-platform_ready() {
-  printf 'data = "grant_type=client_credentials&client_id=cell-platform&client_secret=%s"\n' "$ptoken" |
-    curl -fsS -o /dev/null -K - "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
-      "https://auth.$CELL_DOMAIN/realms/cell/protocol/openid-connect/token"
-}
-progress "the platform's client"
-retry platform_ready || die "Keycloak does not accept the platform's secret: kubectl -n cell-system logs deployment/keycloak"
 step "App delivery (Flux $FLUX_VERSION)"
 # Flux may write anywhere (cluster-admin), and namespace admins may write
 # HelmReleases. A release that names no ServiceAccount therefore runs as its
@@ -628,6 +560,78 @@ keep_config cell-bookings
 # The company's name for its apps, unless an admin set one already (E-544).
 company_name
 
+step "Identity (Keycloak $KEYCLOAK_VERSION)"
+# The login pages and mails in the console's look; server-side apply keeps
+# the font out of the size-limited last-applied annotation. The mails'
+# subjects name the cell.
+theme=() subjects=email.messages_en.properties
+for f in "$BASE_DIR"/identity-theme/*; do [ "${f##*/}" = "$subjects" ] || theme+=("$f"); done
+kubectl -n cell-system create configmap identity-theme "${theme[@]/#/--from-file=}" \
+  --from-file="$subjects"=<(render "identity-theme/$subjects") --dry-run=client -o yaml |
+  kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
+IDENTITY_THEME_SUM=$( (cat "${theme[@]}" && render "identity-theme/$subjects") | shasum | cut -c1-12)
+export IDENTITY_THEME_SUM
+retry apply identity.yaml
+progress "starting its database"
+database_serves identity-db "the database of the sign-in"
+
+step "Login page"
+cacert=()
+if [ "$CELL_TLS" = selfsigned ]; then
+  ca=$(mktemp)
+  trap 'rm -f "$ca"' EXIT
+  ca_ready() { secret_value cert-manager cell-ca ca.crt >"$ca" && [ -s "$ca" ]; }
+  retry ca_ready
+  cacert=(--cacert "$ca")
+  # The mesh and the probes trust it (E-310), loopback cells too.
+  kubectl -n cell-system create configmap cell-ca --from-file=ca.crt="$ca" --dry-run=client -o yaml |
+    kubectl apply -f - >/dev/null
+fi
+if [ "$CELL_TLS" = selfsigned ]; then
+  progress "waiting for the login page"
+else
+  progress "certificate, then login page"
+fi
+# The realm's discovery document answers once the realm is imported.
+login_ready() {
+  curl -fsS -o /dev/null "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
+    "https://auth.$CELL_DOMAIN/realms/cell/.well-known/openid-configuration"
+}
+# Keycloak serves the certificate to copies itself (E-318), so it starts
+# only once the certificate is there: auth's own, or the wildcard, the one
+# the whole installation waits for then (E-604).
+certhost=auth.$CELL_DOMAIN
+[ -z "$wildcard" ] || certhost=$CELL_DOMAIN
+for i in $(seq 120); do
+  login_ready 2>/dev/null && break
+  why=""
+  # A failed query is tried again with the next round; its error is in the log.
+  [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "$certhost") || why=""
+  case $why in
+    invalid:*) cert_failed "${why#invalid: }" ;;
+    limit:*) cert_limit "${why#limit: }" ;;
+  esac
+  if [ "$i" -eq 120 ]; then
+    [ -z "$why" ] || cert_failed "${why#*: }"
+    login_ready || die "https://auth.$CELL_DOMAIN did not answer within 10 minutes: kubectl -n cell-system get pods,certificates"
+  fi
+  sleep 5
+done
+wait_ready Keycloak cell-system 10 keycloak
+# Apps give up their own certificates only once the wildcard serves.
+kubectl -n cell-system patch configmap cell-config --type merge -p "{\"data\":{\"wildcard\":\"$wildcard\"}}" >/dev/null
+# The platform's client signs in with its secret; the secret goes in on
+# stdin, not the command line.
+ptoken=$(secret_value cell-system identity-platform token)
+[ -n "$ptoken" ] || die "secret cell-system/identity-platform has no token"
+platform_ready() {
+  printf 'data = "grant_type=client_credentials&client_id=cell-platform&client_secret=%s"\n' "$ptoken" |
+    curl -fsS -o /dev/null -K - "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
+      "https://auth.$CELL_DOMAIN/realms/cell/protocol/openid-connect/token"
+}
+progress "the platform's client"
+retry platform_ready || die "Keycloak does not accept the platform's secret: kubectl -n cell-system logs deployment/keycloak"
+
 # Only a cell whose mail leaves from its own public address has its own mail
 # server (E-122): receivers check that address (SPF, PTR). It is the route's
 # source (pod traffic is masqueraded), not always the ingress address.
@@ -684,14 +688,7 @@ kubectl -n cell-system rollout status ds/cell-logs-collector --timeout=5m >/dev/
 
 step "Platform database"
 retry apply cell-db.yaml
-# The operator makes it (E-537), from a lost cell's archive when the backup
-# target holds one, which takes a few minutes. A standby on another machine
-# may still be on its way: one instance serving is enough.
-platform_db_serves() { [ "$(kubectl -n cell-system get cluster cell-db -o jsonpath='{.status.readyInstances}')" -ge 1 ]; }
-if ! RETRY_ATTEMPTS=180 retry platform_db_serves; then
-  why=$(kubectl -n cell-system logs deploy/cell-operator --tail=500 2>/dev/null | grep "platform database" | tail -n 1)
-  die "the platform database did not start: ${why:-see kubectl -n cell-system get cluster cell-db}"
-fi
+database_serves cell-db "the platform database"
 
 step "Platform API"
 apply change-approval.yaml

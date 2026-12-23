@@ -45,7 +45,7 @@ const (
 func DataAtRisk(id string) bool {
 	kind, _, _ := strings.Cut(id, "/")
 	switch kind {
-	case "backup", "backups", "backup-target", "platform-db-backup", "storage", "volumes", "disk":
+	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk":
 		return true
 	}
 	return false
@@ -189,6 +189,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		out = append(out, checkNamesAddress(ctx, rd, now)...)
 	}
 	out = append(out, checkPlatformDB(ctx, rd)...)
+	out = append(out, checkAccountsBackup(ctx, rd)...)
 	out = append(out, checkPlatformUpdate(ctx, rd)...)
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkBackups(ctx, rd, now)...)
@@ -543,18 +544,9 @@ func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
 		r.Severity, r.Detail = Fail, "the platform database is not there: "+err.Error()
 		return []Result{r}
 	}
-	cond := func(t string) (string, string) {
-		conds, _, _ := unstructured.NestedSlice(u.Object, "status", "conditions")
-		for _, raw := range conds {
-			if c, _ := raw.(map[string]any); c["type"] == t {
-				return fmt.Sprint(c["status"]), fmt.Sprint(c["message"])
-			}
-		}
-		return "", ""
-	}
 	want, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances")
 	ready, _, _ := unstructured.NestedInt64(u.Object, "status", "readyInstances")
-	_, why := cond("Ready")
+	_, why := condition(u, "Ready")
 	switch {
 	case ready < 1:
 		r.Severity, r.Detail = Fail, "no instance of the platform database serves: "+why
@@ -563,17 +555,45 @@ func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
 	default:
 		r.Severity, r.Detail = OK, fmt.Sprintf("platform database, %d instances", ready)
 	}
-	out := []Result{r}
+	return append([]Result{r}, checkArchive(u, "platform-db-backup", "the platform's records")...)
+}
+
+// checkAccountsBackup checks that everyone's account, password and second
+// factor reaches the backup target (E-866). Whether the database serves is
+// check identity-db.
+func checkAccountsBackup(ctx context.Context, rd client.Reader) []Result {
+	u := &unstructured.Unstructured{}
+	u.SetGroupVersionKind(schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"})
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: "identity-db"}, u); err != nil {
+		return nil // check identity-db says so
+	}
+	return checkArchive(u, "identity-db-backup", "the accounts and passwords")
+}
+
+// checkArchive checks the archive of a database of the platform; what names
+// what it holds.
+func checkArchive(u *unstructured.Unstructured, id, what string) []Result {
 	if plugins, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins"); len(plugins) == 0 {
-		return out // no backup target yet: CheckBackupTarget says so
+		return nil // no backup target yet: CheckBackupTarget says so
 	}
-	b := Result{ID: "platform-db-backup", Layer: Platform, Component: "cell-db", Severity: OK, Detail: "the platform's data is archived", Grace: time.Hour}
-	if st, msg := cond("ContinuousArchiving"); st == "False" {
-		b.Severity, b.Detail = Warn, "the platform's data does not reach the backup target: "+msg
-	} else if st, msg := cond("LastBackupSucceeded"); st == "False" {
-		b.Severity, b.Detail = Warn, "the last base backup of the platform's data failed: "+msg
+	r := Result{ID: id, Layer: Platform, Component: u.GetName(), Severity: OK, Detail: what + " are archived", Grace: time.Hour}
+	if st, msg := condition(u, "ContinuousArchiving"); st == "False" {
+		r.Severity, r.Detail = Warn, what+" do not reach the backup target: "+msg
+	} else if st, msg := condition(u, "LastBackupSucceeded"); st == "False" {
+		r.Severity, r.Detail = Warn, "the last base backup of "+what+" failed: "+msg
 	}
-	return append(out, b)
+	return []Result{r}
+}
+
+// condition is a condition's status and message; both are empty without it.
+func condition(u *unstructured.Unstructured, t string) (status, message string) {
+	conds, _, _ := unstructured.NestedSlice(u.Object, "status", "conditions")
+	for _, raw := range conds {
+		if c, _ := raw.(map[string]any); c["type"] == t {
+			return fmt.Sprint(c["status"]), fmt.Sprint(c["message"])
+		}
+	}
+	return "", ""
 }
 
 func CheckStorage(ctx context.Context, rd client.Reader, cfg cell.Config) Result {

@@ -1,0 +1,39 @@
+# The loss of a cell's only machine (E-866): a cell with a backup target and a
+# person goes, and a new one from the same target lets them in with their old
+# password and second factor. Weekly on main, and on a pull request that
+# touches what it depends on: it takes a machine for about an hour.
+name: restore-test
+on:
+  schedule:
+    - cron: '41 3 * * 0'
+  pull_request:
+    paths: [internal/controller/platformdb.go, deploy/base/identity.yaml, deploy/base/backup-gateway.yaml, deploy/remove.sh, test/restore.sh, test/person.py, .github/actions/cell-machine/action.yml, .github/workflows/restore-test.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: restore-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  restore:
+    # A fork's pull request may not push the image the test needs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: The platform image of this commit, on a bare machine
+        id: machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore test
+        env:
+          IMAGE: ${{ steps.machine.outputs.image }}
+        run: sudo test/restore.sh "$IMAGE"
+      - name: The installer's log
+        if: failure()
+        run: sudo tail -n 200 /var/log/cell-install.log || true

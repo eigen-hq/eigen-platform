@@ -427,6 +427,24 @@ check "wait_ready waits until no old pod is left" "1" "$rc"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
 check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
 check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
+# database_serves waits for a database the operator makes (E-866) and says
+# why it does not, in the operator's words about that one.
+served() {
+  (
+    ready=$1
+    kubectl() {
+      case "$*" in
+        *"get cluster identity-db"*) printf %s "$ready" ;;
+        *logs*) printf '%s\n' '{"level":"error","error":"cell-db: x\nidentity-db: the database waits for the backup target"}' '{"level":"error","error":"the mail server is away"}' ;;
+      esac
+    }
+    retry() { "$@" 2>/dev/null; }
+    : >"$CELL_STEP_FILE"
+    database_serves identity-db "the database of the sign-in" 2>&1
+  )
+}
+check "database_serves goes on with one instance" "0" "$(served 1 >/dev/null && echo 0 || echo "$?")"
+check "database_serves says why the operator holds it off" "1" "$(served "" | grep -c 'the database of the sign-in did not start: cell-db: x; identity-db: the database waits for the backup target')"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 cell-api 2>&1) && rc=0 || rc=$?
 check "wait_ready names no pod it does not wait for" "1:0" "$rc:$(grep -c 'keycloak-1' <<<"$out")"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 keycloak 2>&1) && rc=0 || rc=$?

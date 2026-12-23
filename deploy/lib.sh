@@ -109,6 +109,18 @@ retry() {
   return "$rc"
 }
 
+# database_serves <cluster> <what> waits for a database of the platform. The
+# operator makes it (E-537, E-866), from a lost cell's archive when the backup
+# target holds one, which takes a few minutes. A standby on another machine
+# may still be on its way: one instance serving is enough.
+database_serves() {
+  local why
+  one_serves() { [ "$(kubectl -n cell-system get cluster "$1" -o jsonpath='{.status.readyInstances}')" -ge 1 ]; }
+  ! RETRY_ATTEMPTS=180 retry one_serves "$1" || return 0
+  why=$(operator_error "$1: ")
+  die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"
+}
+
 # wait_ready <what> <namespace> <minutes> [deployment...] waits until the
 # deployments (without names: all in the namespace) have rolled out, and the
 # step shows how many have. The minutes count from the last service that got
@@ -198,11 +210,17 @@ not_ready_why() {
     kubectl -n "$ns" get deployment "$name" -o name >/dev/null 2>&1 || missing+="${missing:+, }$name"
   done
   if [ -n "$missing" ]; then
-    err=$(kubectl -n cell-system logs deploy/cell-operator --tail=500 2>/dev/null |
-      sed -nE 's/.*"level":"error".*"error":"(([^"\\]|\\.)*)".*/\1/p' | tail -n 1 | sed 's/\\"/"/g' | cut -c1-400) || err=""
+    err=$(operator_error)
     missing="not made yet: $missing${err:+ (the operator said last: $err)}"
   fi
   printf '%s' "$pods${pods:+${missing:+; }}$missing"
+}
+
+# operator_error [text] prints the operator's last error, or its last one with
+# text in it; nothing without one.
+operator_error() {
+  kubectl -n cell-system logs deploy/cell-operator --tail=500 2>/dev/null |
+    sed -nE 's/.*"level":"error".*"error":"(([^"\\]|\\.)*)".*/\1/p' | grep -F -- "${1:-}" | tail -n 1 | sed 's/\\n/; /g; s/\\"/"/g' | cut -c1-400 || true
 }
 
 # acme_reason <host> prints why the certificate for <host> is not there
