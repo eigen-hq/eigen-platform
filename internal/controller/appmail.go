@@ -72,7 +72,7 @@ func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg 
 		}
 	}
 	from, to := cmp.Or(app.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(app.Spec.Assistant.QuietTo, set.QuietTo)
-	return map[string]any{"client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
+	return map[string]any{"name": cmp.Or(app.Spec.Title, app.Name), "client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
 		"person": person[0], "allowed": strings.Join(person, ","), "personName": name, "quietFrom": from, "quietTo": to,
 		"briefCron": fmt.Sprintf("%d %d * * 1-5", atoi(to[3:]), atoi(to[:2])),
 		"timeZone":  loc.String()}, nil

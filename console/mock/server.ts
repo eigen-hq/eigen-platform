@@ -220,17 +220,17 @@ function ownAnswer(method: string, d: string | undefined, body: Record<string, u
     return { authorizeUrl: "/assistant?code=mock&state=mock" };
   }
   if (method === "POST" && d === "signin") {
-    if (own.state === "off") own = { ...own, state: "starting", app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
+    if (own.state === "off") own = { ...own, state: "starting", name: "Hermes Agent", app: `assistant-${me.username}`, address: `assistant-${me.username}@${domain}`, since: new Date().toISOString(), spent: 0 };
     else own = { ...own, state: "starting" };
     setTimeout(() => own.state === "starting" && (own = { ...own, state: "running", spent: 0.37 }), 8000);
     return ownView();
   }
   if (own.state === "off") throw new Refused(404, "you have no assistant");
   if (method === "PATCH" && !d) {
-    const { paused, limit, quietFrom, quietTo } = body as { paused?: boolean; limit?: number; quietFrom?: string; quietTo?: string };
+    const { name, paused, limit, quietFrom, quietTo } = body as { name?: string; paused?: boolean; limit?: number; quietFrom?: string; quietTo?: string };
     if (limit !== undefined && limit > ownSettings.limit) throw new Refused(400, `limit: at most ${ownSettings.limit}, as an admin allows`);
     if (limit !== undefined) ownLimit = limit;
-    own = { ...own, paused: paused ?? own.paused, quietFrom: quietFrom ?? own.quietFrom, quietTo: quietTo ?? own.quietTo };
+    own = { ...own, name: name?.trim() || own.name, paused: paused ?? own.paused, quietFrom: quietFrom ?? own.quietFrom, quietTo: quietTo ?? own.quietTo };
     return ownView();
   }
   if (method === "DELETE" && !d) {

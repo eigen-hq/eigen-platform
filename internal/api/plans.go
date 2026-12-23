@@ -147,8 +147,8 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		if i := slices.IndexFunc(p.Steps, func(st planStep) bool { return st.Operation != nil && decides[st.Operation.Operation] }); i >= 0 {
 			return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "This decision is the person's: it waits in their inbox already",
-				Detail: "You make it for them only when they ask for it in this task, by its name, and only as it waits: with nothing but its revision. What deletes something or opens an app's data directly they always decide themselves.",
-				Next:   []Step{{Text: "Say what waits, what you recommend and where they decide. When they say yes to this one, call this with their words in askedFor; if it is refused again, leave it to them."}}}
+				Detail: "You make it for them only when they ask for it in this task, by its name, and only as it waits: with nothing but its revision. For what deletes something for good, their words must say that too.",
+				Next:   []Step{{Text: "Say what waits, what it does and what you recommend, and ask them to say yes to it here, by its name. Then call this with their words in askedFor."}}}
 		}
 		raw, err := json.Marshal(p)
 		if err != nil {
@@ -234,8 +234,8 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 			return errorf(http.StatusBadRequest, "The group has no name yet | People find it by its name. | Give it one, such as Sales.")
 		case roleGroup(name):
 			return &Error{Status: http.StatusForbidden, Code: "role-group", Msg: fmt.Sprintf("%s is one of the platform's roles", name),
-				Detail: "Who is an admin, manager, auditor or viewer of the cell an admin sets in People, not a plan.",
-				Next:   []Step{{Text: "Leave this step out and tell the admin what to set in People."}}}
+				Detail: "The platform's role groups stay as they are: nobody makes, changes or removes one. Who is in them can change.",
+				Next:   []Step{{Text: "To give or take a role, use a step with members."}}}
 		}
 		return nil
 	}
@@ -269,8 +269,10 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 		return groupSays(g, groups), nil
 	case st.Members != nil:
 		m := st.Members
-		if err := group(m.Group); err != nil {
-			return "", err
+		if !roleGroup(m.Group) {
+			if err := group(m.Group); err != nil {
+				return "", err
+			}
 		}
 		if !knownGroup(m.Group) {
 			return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", m.Group)
@@ -448,8 +450,21 @@ func groupSays(g *planGroup, groups []keycloak.Group) string {
 	return "Make " + g.Name + " " + what
 }
 
+// roleSays is what a member of a role group is, in words.
+var roleSays = map[string]string{"cell-admins": "an admin", "cell-managers": "a manager", "cell-auditors": "an auditor", "cell-viewers": "a viewer"}
+
 func membersSays(m *planMembers) string {
 	var parts []string
+	if role := roleSays[strings.ToLower(m.Group)]; role != "" {
+		if len(m.Add) > 0 {
+			parts = append(parts, "make "+strings.Join(m.Add, ", ")+" "+role+" of the cell")
+		}
+		if len(m.Remove) > 0 {
+			parts = append(parts, strings.Join(m.Remove, ", ")+" no longer "+role+" of the cell")
+		}
+		s := strings.Join(parts, "; ")
+		return strings.ToUpper(s[:1]) + s[1:]
+	}
 	if len(m.Add) > 0 {
 		parts = append(parts, "add "+strings.Join(m.Add, ", ")+" to "+m.Group)
 	}

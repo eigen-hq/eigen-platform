@@ -41,6 +41,7 @@ It takes orders only from your mail. The mail server refuses mail to it from any
 
 On **Your assistant**:
 
+- **Rename** gives it a name of your own: it calls itself so in its mails, and the console shows it. Its address stays. You can also tell an agent, "call my assistant Ada".
 - **Pause** stops it: it does nothing and answers no mail, and keeps its memory. **Start it again** brings it back.
 - **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The row of lights shows what it spent this month. At the limit it gets no answers until next month.
 - The day under it shows your quiet hours: pull the two handles. Letting go saves.

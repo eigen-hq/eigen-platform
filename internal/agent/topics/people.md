@@ -9,5 +9,5 @@ Read who and what is there now, then do the whole job as one plan (runPlan), in 
 - An invitation needs a cell that sends mail and an address of the person.
 - A department goes after its teams. Say who loses which app (getGroupRemoval).
 - One app opened to one more group needs no plan: patch `access.groups` with updateApp, for example `{"access": {"groups": ["marketing"]}}`. No groups means everyone in the cell; the cell's admins are `cell-admins`.
-- The platform's own roles (groups `cell-*`), passwords and removing a person are no steps of a plan.
+- A role in the platform is a `members` step on its group: `cell-admins`, `cell-managers`, `cell-auditors`, `cell-viewers`. Those groups themselves stay. Passwords and removing a person are no steps of a plan: call them alone.
 - When a step fails, the ones before it stay done. Find out why and propose the rest.

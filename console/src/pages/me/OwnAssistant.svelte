@@ -80,10 +80,20 @@
       busy = "";
     }
   }
-  const change = (body: { paused?: boolean; limit?: number; quietFrom?: string; quietTo?: string }, id: string, what: string) =>
+  const change = (body: { name?: string; paused?: boolean; limit?: number; quietFrom?: string; quietTo?: string }, id: string, what: string) =>
     act(id, what, async () => {
       mine = must(await api.PATCH("/v0/me/assistant", { body }));
     });
+
+  // What its person calls it; null while nobody renames it.
+  let naming = $state<string | null>(null);
+  async function rename(e: SubmitEvent) {
+    e.preventDefault();
+    const name = naming?.trim();
+    if (!name || name === mine?.name) naming = null;
+    else if (await change({ name }, "name", "renaming it")) naming = null;
+  }
+  const called = (el: HTMLInputElement) => el.select();
 
   let removing = $state(false);
   const remove = () =>
@@ -181,7 +191,13 @@
       </div>
     {:else}
       <div class="pic">
-        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} /><span class="nm">{mine.software || "Your assistant"}<small>Listens only to your mail{mine.since ? ` · since ${ago(mine.since)}` : ""}</small></span></div>
+        <div class="who"><AppIcon title="Your assistant" mark={mark(["hermes"])} state={mood} size={48} />{#if naming === null}<span class="nm">{mine.name || "Your assistant"}<small>{mine.software}{mine.since ? `, switched on ${ago(mine.since)}` : ""}</small></span>
+          {#if mine.state !== "removing" && mine.state !== "starting"}<button class="b" disabled={!!busy || mine.changing} onclick={() => (naming = mine!.name ?? "")}>Rename</button>{/if}
+        {:else}<form class="nf" onsubmit={rename}>
+          <input aria-label="What you call it" maxlength="60" autocomplete="off" bind:value={naming} {@attach called} onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (naming = null))} />
+          <button class="b p" disabled={!!busy || !naming.trim()}>{busy === "name" ? "Saving …" : "Save"}</button>
+          <button type="button" class="b" onclick={() => (naming = null)}>Cancel</button>
+        </form>{/if}</div>
         {#if mine.state !== "removing"}
           <div class="m">
             <div class="h"><b class:bad={mine.reached}>{fmt(mine.spent)}<small>{" "}of {fmt(mine.limit)} this month</small></b></div>
@@ -359,6 +375,34 @@
     font-size: var(--t-cap);
     line-height: 1.35;
     color: var(--mute);
+  }
+  .who .nm {
+    flex: 1;
+  }
+  .nf {
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nf input {
+    flex: 1 1 190px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+  }
+  .nf input:focus-visible {
+    outline: 0;
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .m {
     display: grid;

@@ -460,10 +460,12 @@ func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 }
 
 // agentSees tells whether the caller may see task: everyone but an agent,
-// and an agent the tasks it takes and the ones it holds.
+// and an agent the tasks it takes and the ones it holds, and in a person's
+// conversation all but the private ones, which it reads as them
+// (callOperation, E-880).
 func agentSees(ctx context.Context, c *Caller, t *cellv1.Task) bool {
 	a := agentOf(ctx)
-	return a == nil || t.Status.Assignee == c.Username || mayTakeTask(a, t) == nil
+	return a == nil || c.Role != RoleAgent || t.Status.Assignee == c.Username || mayTakeTask(a, t) == nil || taskOf(ctx).theirHands() && !t.IsPrivate()
 }
 
 // mayTakeTask refuses a task the agent does not take, and one a caller

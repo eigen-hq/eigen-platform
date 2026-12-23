@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -210,6 +211,16 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 			return errorf(http.StatusBadRequest, "This change does not fit the app | One of the values has a form it cannot take. Nothing was changed. | Look at it again. | raw: %v", err)
 		}
 		return err
+	}
+	// An assistant that goes is signed out at once.
+	if decision == "Approved" && cr.Spec.Action == "remove" {
+		if a, err := s.appNow(r.Context(), cr.Spec.App); err != nil {
+			return err
+		} else if a == nil || !a.Spec.IsAssistant() {
+			// Any other app has no sign-in of its own.
+		} else if err := s.Identity.RemoveOwnAssistant(r.Context(), keycloak.AssistantPrefix+a.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+			return identityError(err)
+		}
 	}
 	affects(r.Context(), "app/"+cr.Spec.App)
 	actionDetail(r.Context(), cr.Spec.Action)

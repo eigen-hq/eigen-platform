@@ -189,6 +189,8 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
 				return nil, identityError(err)
 			}
+		case spec.Action == "remove" && c.Role == RoleAgent && taskOf(ctx).theirHands():
+			// It waits for a yes, and the yes signs it out (decide).
 		default:
 			return nil, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, or an agent they ask to (updateMyAssistant)", target.Name, target.Spec.Owner)
 		}
