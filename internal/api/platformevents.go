@@ -112,13 +112,9 @@ func (s *Server) sendEvent(ctx context.Context, app *cellv1.App, e cloudEvent) e
 	if err != nil {
 		return err
 	}
-	base := s.Apps
-	if base == "" {
-		svc, err := cellv1.ServiceName(app.Spec.Access.Service, app.Name)
-		if err != nil {
-			return err
-		}
-		base = fmt.Sprintf("http://%s.app-%s.svc.cluster.local:%d", svc, app.Name, app.Spec.Access.Port)
+	base, err := s.appBase(app)
+	if err != nil {
+		return err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+app.Spec.Access.PlatformEvents.Path, bytes.NewReader(body))
 	if err != nil {
