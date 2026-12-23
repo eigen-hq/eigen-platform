@@ -30,6 +30,7 @@ ConfigMap/cell-system/cell-crowdsec name
 ConfigMap/cell-system/cell-database-clients name
 ConfigMap/cell-system/cell-devices name
 ConfigMap/cell-system/cell-dns-records name
+ConfigMap/cell-system/cell-duty name
 ConfigMap/cell-system/cell-extras name
 ConfigMap/cell-system/cell-files name
 ConfigMap/cell-system/cell-host-ports name

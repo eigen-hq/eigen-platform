@@ -241,6 +241,8 @@ Notes are hints, not orders: an agent checks a note before it relies on it. They
 
 **Today** agents reach their model only through the cell's model gateway, in one open API (E-88, E-94), with several providers in an order and a fallback (E-201, E-280), the cell's own open model among them (E-211). The provider keys stay in the gateway; each agent and app has its own key to the gateway. Setting them up: [Guide: Models and keys](guide/models.md).
 
+**An AI subscription instead of a model** (E-893): an admin's own assistant comes by on a plan and does the agents' work. `takeWork` gives it the next piece with that agent's instructions, `doWork` makes one call of that agent's tools; it is the agents' own harness, so their rights, limits and approvals hold and the log names the agent and whose assistant it was. It gets what the platform opened, what that admin asked and requests for software, never what a colleague asked. With a model of the cell the agents go first. How to set it up: [Guide: Let your own assistant do the agents' work](guide/duty.md).
+
 *Planned* (backlog: Models): images and files in a task, live voice.
 
 **What reaches the provider:** the task's messages and the tool results the agent reads, for example an app's state or a log excerpt. Secrets typed into a form never do. Choose the provider with this in mind (E-48).

@@ -107,6 +107,8 @@ type task struct {
 	// claim's answer has it. Attempt is the claim the agent's calls carry.
 	From    *int `json:"from"`
 	Attempt int  `json:"attempt"`
+	// Desk is set while someone's own assistant does the work (E-893).
+	Desk *struct{} `json:"desk"`
 }
 
 type person struct {
@@ -454,7 +456,7 @@ func (a *Agent) resume(ctx context.Context, done chan<- struct{}) error {
 	// pending tasks.
 	limit, n := 0, 0
 	for _, r := range running {
-		if r.Assignee != a.API.Username || busy[r.Name] || !a.isMine(r, false) {
+		if r.Assignee != a.API.Username || r.Desk != nil || busy[r.Name] || !a.isMine(r, false) {
 			continue
 		}
 		if limit == 0 {

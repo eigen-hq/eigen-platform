@@ -49,8 +49,10 @@
   let been = $state<Scene[]>([]);
   const thinks = $derived(on.steps.find((s) => s.id === "models")?.state === "done");
 
-  // Without an AI nobody answers a question yet.
-  $effect(() => void (ask.can = ask.brain = thinks));
+  // Without an AI nobody answers a question yet, and a person's own
+  // assistant that comes by (E-893) answers them in its own window.
+  $effect(() => void (ask.duty = me.onDuty ?? ""));
+  $effect(() => void (ask.can = ask.brain = thinks && !ask.duty));
 
   async function load() {
     try {
@@ -237,7 +239,7 @@
     {/if}
 </Frame>
 <div class="over-all"><GrowSheet {grow} /></div>
-{#if thinks}<Dock admin />{/if}
+{#if thinks && ask.can}<Dock admin />{/if}
 
 <style>
   /* No side bar here for a sheet to keep clear of. */

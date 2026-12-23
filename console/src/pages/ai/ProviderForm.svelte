@@ -3,7 +3,7 @@
   // key first, then its two models, read from its own list: the usual one
   // and a fast one for short, simple work. Both come suggested with their
   // prices; saving takes them.
-  import type { ComponentProps } from "svelte";
+  import type { ComponentProps, Snippet } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { cheaper, perMillion } from "../../lib/prices";
@@ -21,7 +21,7 @@
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
   type Offer = components["schemas"]["OfferedModels"];
-  let { provider, first, asks = false, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
+  let { provider, first, asks = false, mine, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** How the assistant a person already pays for does the work instead (E-893). */ mine?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
   const msg = (e: unknown) => {
     const t = e instanceof Error ? e.message : String(e);
@@ -42,6 +42,8 @@
     model: provider && kind !== "cell" ? provider.model : "",
     fast: provider?.fast ?? "",
   });
+  // svelte-ignore state_referenced_locally
+  let choice = $state<Provider["provider"] | "mine">(kind);
   let offer = $state<Offer | null>(null);
   let busy = $state<"" | "asking" | "saving">("");
   let failed = $state<unknown>(null);
@@ -110,16 +112,19 @@
   // Where the answers come from, by logo; any provider that speaks the same
   // API as OpenAI goes under the second.
   // svelte-ignore state_referenced_locally
-  const KINDS: ComponentProps<typeof Kinds<Provider["provider"]>>["options"] = [
+  const KINDS: ComponentProps<typeof Kinds<Provider["provider"] | "mine">>["options"] = [
     { v: "anthropic", title: "Anthropic", note: "Claude", logos: ["claude"] },
     { v: "openai", title: "Another provider", note: asks ? "OpenAI, Mistral and others" : "Any with an OpenAI-style API", logos: ["openai", "openrouter", "mistralai"] },
     { v: "cell", title: "Your own cell", note: "Nothing leaves it", icon: "home" },
+    ...(mine ? [{ v: "mine" as const, title: "Your own assistant", note: "The one you already pay for", icon: "user" as const }] : []),
   ];
   // Its address names it, unless it has a name already.
   function nameIt() {
     if (!f.name.trim() && URL.canParse(f.baseUrl)) f.name = (new URL(f.baseUrl).hostname.split(".").at(-2) ?? "").replace(/[^a-z0-9-]/g, "");
   }
   function changeKind() {
+    if (choice === "mine") return;
+    f.provider = choice;
     if (!known && f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
     if (asks && f.provider === "anthropic") [f.name, f.baseUrl] = ["anthropic", ""];
     f.apiKey = "";
@@ -168,8 +173,9 @@
   {#if failed}<Failure error={failed} doing="reaching the provider" />{/if}
   <fieldset disabled={!!busy}>
     <legend>Where do the answers come from?</legend>
-    <Kinds bind:value={f.provider} options={KINDS} label="Where the answers come from" onchange={changeKind} />
+    <Kinds bind:value={choice} options={KINDS} label="Where the answers come from" onchange={changeKind} />
   </fieldset>
+  {#if choice === "mine"}{@render mine?.()}{:else}
   {#if asks && f.provider === "openai"}<span class="which"><Seg bind:value={service} options={[...AI_SERVICES.map((s): [string, string, string] => [s.id, s.title, s.logo]), ["other", "Another"]]} label="Which provider" /></span>{/if}
   {#if guide}
     {@const pasted = !!f.apiKey.trim()}
@@ -241,6 +247,7 @@
     <button class="b p" disabled={!!busy || following}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
   </div>
+  {/if}
 </form>
 
 <style>

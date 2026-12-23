@@ -96,7 +96,8 @@
     if (!looked) {
       looked = true;
       ask.brain = signedIn()?.agentReady ?? true;
-    } else if (!untrack(() => ask.brain)) void api.GET("/v0/whoami").then(({ data }) => data?.agentReady && (ask.brain = true)).catch(() => {});
+      ask.duty = signedIn()?.onDuty ?? "";
+    } else if (!untrack(() => ask.brain)) void api.GET("/v0/whoami").then(({ data }) => data && ((ask.brain = !!data.agentReady), (ask.duty = data.onDuty ?? ""))).catch(() => {});
   });
 </script>
 

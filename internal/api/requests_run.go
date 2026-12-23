@@ -262,11 +262,16 @@ func (s *Server) prepareWith(ctx context.Context, g []*cellv1.Request, task stri
 }
 
 // preparer is whether an agent could prepare a request: one that takes
-// them, and a model.
+// them, and a model, or an assistant that comes by for it (E-893).
 func (s *Server) preparer(ctx context.Context) (bool, error) {
 	v, _, err := s.models(ctx)
-	if err != nil || len(v.Providers) == 0 {
+	if err != nil {
 		return false, err
+	}
+	if len(v.Providers) == 0 {
+		if d, err := s.dutyHeld(ctx); err != nil || d == nil {
+			return false, err
+		}
 	}
 	var list cellv1.AgentList
 	if err := s.Kube.List(ctx, &list); err != nil {

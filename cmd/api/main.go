@@ -33,6 +33,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/deploy"
+	"github.com/eigen-hq/eigen-platform/internal/agent"
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -153,7 +154,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	hc := &http.Client{Timeout: 20 * time.Second}
 	// The drain and the handlers share this server and so its mail lock; the
 	// drain reads only Kube and Mailboxes, the rest is set further down.
-	platform := &cellapi.Server{Kube: kube, Pods: pods, Log: log, RateLimits: true, ForkOf: cellapi.ForkOf}
+	platform := &cellapi.Server{Kube: kube, Desk: &agent.Desk{Log: log}, Pods: pods, Log: log, RateLimits: true, ForkOf: cellapi.ForkOf}
 	db, err := store.Open(ctx, dbURI)
 	if err != nil {
 		return fmt.Errorf("platform database: %w", err)

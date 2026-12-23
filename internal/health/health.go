@@ -196,6 +196,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = checkMalware(ctx, rd, now, out)
 	out = append(out, checkVulns(ctx, rd, now)...)
 	out = append(out, checkScanner(ctx, rd, now)...)
+	out = append(out, checkDuty(ctx, rd, now)...)
 	hold(out)
 	return out
 }

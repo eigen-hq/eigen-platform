@@ -9,6 +9,8 @@ page: /ai
 
 The agents need an AI model before they can work for you. You choose the provider behind it: a service such as Anthropic, or an open model the cell runs itself. Until there is one, the places where you ask an agent say so and lead to AI; apps, backups and updates go on without one.
 
+No key, but an assistant you pay for by the month? It can do the agents' work instead (Guide: Let your own assistant do the agents' work).
+
 Before you start: you need an admin role and, for a hosted provider, a key from it.
 
 ## Get a key

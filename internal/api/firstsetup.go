@@ -74,6 +74,7 @@ func (s *Server) setup(ctx context.Context, c *Caller) (setupView, error) {
 		to    cell.BackupTarget
 		mail  *keycloak.Mail
 		model cell.ModelsView
+		duty  *cell.Duty
 		apps  cellv1.AppList
 		users []keycloak.User
 	)
@@ -82,6 +83,7 @@ func (s *Server) setup(ctx context.Context, c *Caller) (setupView, error) {
 		func(ctx context.Context) (err error) { name, err = cell.ReadCompany(ctx, s.Kube); return },
 		func(ctx context.Context) (err error) { to, err = s.backupTarget(ctx); return },
 		func(ctx context.Context) (err error) { model, _, err = s.models(ctx); return },
+		func(ctx context.Context) (err error) { duty, err = s.dutyHeld(ctx); return },
 		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
 		func(ctx context.Context) (err error) {
 			if mail, err = s.Identity.GetMail(ctx); err != nil {
@@ -101,7 +103,7 @@ func (s *Server) setup(ctx context.Context, c *Caller) (setupView, error) {
 	company := slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Spec.Owner == "" })
 	done := map[string]bool{
 		"company": name != "",
-		"models":  len(model.Providers) > 0,
+		"models":  len(model.Providers) > 0 || duty != nil,
 		"backups": to.Configured,
 		"mail":    mail != nil,
 		"apps":    company,

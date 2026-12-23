@@ -404,6 +404,8 @@ type taskView struct {
 	Private bool `json:"private,omitempty"`
 	// Withheld: what it says stays between its person and the agent (E-892).
 	Withheld bool `json:"withheld,omitempty"`
+	// Desk is whose assistant works on it, or did last (E-893).
+	Desk *deskView `json:"desk,omitempty"`
 	// ReplyClosed tells the caller they may not reply to it or decide its
 	// proposal (E-236).
 	ReplyClosed bool `json:"replyClosed,omitempty"`
@@ -444,7 +446,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], Todos: viewTodos(t), Rights: viewRights(t)}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], Desk: viewDesk(t), Todos: viewTodos(t), Rights: viewRights(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -850,6 +852,15 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	t, err := s.task(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
+	}
+	// The agent's own process takes over from an assistant (E-893).
+	if c.Desk == "" && deskOf(t) != nil && t.Status.Phase != cellv1.RunRunning {
+		if err := s.annotateTask(r.Context(), t.Name, leaveDesk); err != nil {
+			return err
+		}
+		if t, err = s.task(r.Context(), t.Name); err != nil {
+			return err
+		}
 	}
 	// A run is taken up again only by name of the attempt the agent saw: a
 	// claim of a task another process just claimed is refused (E-184).

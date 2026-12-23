@@ -7,7 +7,7 @@ export const READS: Record<string, string[]> = {
   "/access": ["/v0/security", "/v0/login-policy", "/v0/agents", "/v0/actions?limit=200", "/v0/sso-clients", "/v0/users", "/v0/groups", "/v0/apps"],
   "/addresses": ["/v0/apps", "/v0/mail", "/v0/dns", "/v0/changes", "/v0/certificates"],
   "/agents": ["/v0/apps", "/v0/changes", "/v0/notes", "/v0/web-access", "/v0/actions?limit=200", "/v0/tasks", "/v0/agents"],
-  "/ai": ["/v0/models/usage", "/v0/models/tokens", "/v0/models/offered", "/v0/models/cell", "/v0/assistants", "/v0/remote-agents", "/v0/mcp-servers", "/v0/apps", "/v0/actions?limit=200", "/v0/models", "/v0/models/spend", "/v0/models/budget"],
+  "/ai": ["/v0/models/usage", "/v0/models/tokens", "/v0/models/offered", "/v0/models/cell", "/v0/assistants", "/v0/remote-agents", "/v0/mcp-servers", "/v0/apps", "/v0/actions?limit=200", "/v0/models", "/v0/models/spend", "/v0/models/budget", "/v0/duty"],
   "/apps": ["/v0/tasks", "/v0/capabilities", "/v0/deploys", "/v0/own-apps", "/v0/apps", "/v0/changes"],
   "/apps/*": ["/v0/apps/*", "/v0/apps/*/backups", "/v0/changes?app=*", "/v0/apps/*/pods", "/v0/apps/*/events", "/v0/deploys", "/v0/tasks", "/v0/nodes", "/v0/apps", "/v0/updates", "/v0/backup-target", "/v0/update-settings", "/v0/storage", "/v0/capabilities", "/v0/wiring?app=*&range=7d", "/v0/apps/*/usage?range=7d", "/v0/boundary", "/v0/sign-ins", "/v0/certificates", "/v0/protection", "/v0/apps/*/rules", "/v0/alerts?app=*", "/v0/notes", "/v0/promises"],
   "/backups": ["/v0/backup-target", "/v0/backup-settings", "/v0/backup-gaps", "/v0/changes", "/v0/exports", "/v0/apps", "/v0/backups"],

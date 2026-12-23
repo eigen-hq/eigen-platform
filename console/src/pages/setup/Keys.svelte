@@ -4,6 +4,7 @@
   // up, so nobody waits for them; each can wait or be left out.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import type { Duty } from "../../lib/duty";
   import { waiting, type RoomCheck } from "../../lib/fits";
   import { isKey, KEYS, missing, type Key } from "../../lib/onboard";
   import { sizeOf } from "../../lib/room";
@@ -14,6 +15,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { setup } from "../../shell/setup.svelte";
   import RelayForm from "../addresses/mail/RelayForm.svelte";
+  import DutySteps from "../ai/DutySteps.svelte";
   import ProviderForm from "../ai/ProviderForm.svelte";
   import TargetSheet from "../backups/TargetSheet.svelte";
   import type { Grow } from "../storage/grow.svelte";
@@ -83,6 +85,12 @@
     await setup.load();
     go(body.provider === "cell" ? "Your own AI downloads once, about 2.5 GB. Then I can help." : "Thank you. I can think now, and you can ask me anything.", "models");
   }
+  // Their own assistant came by for the first time, while they were here.
+  async function visited(d: Duty) {
+    ask.duty = d.by ?? "";
+    await setup.load();
+    go("Your assistant came by. From now on it does the agents' work.", "models");
+  }
   async function targetChanged(started = false) {
     if (started) {
       checking = true;
@@ -125,9 +133,11 @@
   {#key at}
     <div class="dsec">
       {#if step.state === "done"}
-        <p class="ok"><Icon name="check" size={16} /><span>{words.has} <a class="lk" href={words.page}>Look at it ›</a></span></p>
+        <p class="ok"><Icon name="check" size={16} /><span>{at === "models" && ask.duty ? "Your own assistant comes by and does the agents' work." : words.has} <a class="lk" href={words.page}>Look at it ›</a></span></p>
       {:else if at === "models"}
-        <ProviderForm first asks save={saveModel} />
+        <ProviderForm first asks save={saveModel}>
+          {#snippet mine()}<DutySteps away onhere={visited} />{/snippet}
+        </ProviderForm>
       {:else if at === "backups"}
         {#if target}<TargetSheet {target} admin asks company={on.called} onchanged={targetChanged} />{/if}
         {#if !checking}<p class="tip"><Icon name="cloud" size={14} /><span>No storage yet? <a class="lk" href="/guide/backups" target="_blank">Which one to take ›</a></span></p>{/if}

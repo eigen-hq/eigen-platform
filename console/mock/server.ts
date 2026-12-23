@@ -34,6 +34,7 @@ import { evidence, evidenceZip } from "./evidence.ts";
 import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
+import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
 import { memoryOf, ways, weigh } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
@@ -44,6 +45,7 @@ type S = components["schemas"];
 
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
 // MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
+// MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
 // MOCK_ROLE=viewer, manager, auditor or none (a person without a console role) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
@@ -961,7 +963,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   }
   switch (key) {
     case "GET whoami":
-      return me;
+      return role === "admin" ? { ...me, ...onDuty(me.username) } : me;
     case "GET me/models": {
       const { ownApps, currency, spent } = c.modelsBudget;
       const closed = ownApps ? {} : { closed: "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, under Organization, Budget." };
@@ -2264,6 +2266,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.loginPolicy = { secondFactorRequired, passwordMinLength };
       return c.loginPolicy;
     }
+    case "GET duty":
+      return dutyView(c, people.admin.username, role === "admin");
+    case "DELETE duty":
+      return endDuty();
     case "GET rounds":
       return roundsView(c);
     case "PUT rounds": {
@@ -3110,6 +3116,7 @@ export function mock(): Plugin {
           if (late) Object.assign(late, { state: "Waiting", address: undefined, message: "Example Hosting opens it at its firewall, which takes a few minutes" });
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
+          withoutModel(state);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);

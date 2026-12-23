@@ -137,6 +137,8 @@ Three things stay with you:
 - Passwords and keys, and files the platform gives out. They never go through an assistant. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
 - Your sign-in. It cannot sign in as you anywhere, and it never does more than your role allows.
 
+As an admin you can also let it look after the cell by itself, every hour or every morning (Guide: Let your own assistant do the agents' work).
+
 It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log record what it did as yours, marked as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
 
 Your role still applies: only admins bring in apps for the company. Everyone hands a question or a problem to the cell's agents (`createTask`) and reads their own conversations with them. A person without a role reads besides that only `whoami`, the apps they may open (`listMyApps`), the changes of their own apps and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.

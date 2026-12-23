@@ -192,6 +192,9 @@ func (s *Server) KeepPromises(ctx context.Context, every time.Duration) {
 		if err := s.tellDeploys(ctx); err != nil && ctx.Err() == nil {
 			s.log().Error("telling conversations how their installs stand", "error", err)
 		}
+		if err := s.clearDesks(ctx); err != nil && ctx.Err() == nil {
+			s.log().Error("giving on work an assistant left halfway", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 			return

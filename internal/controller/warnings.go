@@ -155,6 +155,10 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		}
 	}
 	needs, down := needsPerson(t, mine), false
+	patient, err := r.patience(ctx, t.Annotations[cellv1.AnnotationFinding], now)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
 	switch phase := t.Status.Phase; {
 	case needs != "":
 	case phase == cellv1.RunFailed && t.Status.Stopped == nil:
@@ -169,9 +173,13 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		}
 		switch {
 		case down:
-			needs = "By now the app does not answer any more. An agent is working on it."
-		case age > warnFor:
-			needs = "No agent has solved it within an hour, so please have a look yourself."
+			looks, err := looksInto(ctx, r.Reader, "An agent", now)
+			if err != nil {
+				return ctrl.Result{}, err
+			}
+			needs = "By now the app does not answer any more. " + looks
+		case age > patient:
+			needs = "No agent has solved it so far, so please have a look yourself."
 		default:
 			return again, nil
 		}
@@ -240,6 +248,32 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		return again, nil
 	}
 	return ctrl.Result{}, mark(ctx, r, t, warned)
+}
+
+// looksInto says who looks into what is wrong: the agents, the assistant that
+// comes by for them (E-893), or nobody.
+func looksInto(ctx context.Context, c client.Reader, who string, now time.Time) (string, error) {
+	thinks, duty, err := cell.WhoThinks(ctx, c)
+	switch {
+	case err != nil:
+		return "", err
+	case thinks:
+		return who + " is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.", nil
+	case duty != nil && !duty.Missing(now):
+		return fmt.Sprintf("The AI assistant of %s looks into it on its next visit and repairs what it can undo. If this cannot wait, tell it now: \"Look after our IT.\"", duty.Name), nil
+	}
+	return "Nobody looks into it by themselves, because the cell has no AI. The page shows what is known and what you can do.", nil
+}
+
+// patience is how long a warning waits for an agent before a person hears of
+// it. Where the agents' work is done by an assistant that comes by (E-893),
+// it waits for the next visit, unless data is at risk.
+func (r *WarningReconciler) patience(ctx context.Context, id string, now time.Time) (time.Duration, error) {
+	d, err := cell.OnDuty(ctx, r.Reader)
+	if err != nil || d == nil || health.DataAtRisk(id) || d.Missing(now) {
+		return warnFor, err
+	}
+	return min(d.Rhythm(), 24*time.Hour) + warnFor, nil
 }
 
 // solved is the mark of a warning's task whose warning ended with nothing
@@ -466,8 +500,11 @@ func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, w
 	}
 	to, waits := r.Recipients, true
 	subject := r.called(ctx, app) + " has a problem"
-	l := cell.Letter{Say: []string{in.say,
-		who + " is already looking into it and repairs what it can undo. If it needs your yes, it asks you there."},
+	looks, err := looksInto(ctx, r.Reader, who, now)
+	if err != nil {
+		return "", err
+	}
+	l := cell.Letter{Say: []string{in.say, looks},
 		See: "See how it is going", Link: fmt.Sprintf("https://%s/apps/%s", cfg.Host("console"), app), Raw: in.raw, Domain: cfg.Domain}
 	if app == "" {
 		app = "the cell"

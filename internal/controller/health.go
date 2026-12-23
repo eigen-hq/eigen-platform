@@ -121,11 +121,43 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 		err = errors.Join(err, h.askAgent(ctx, st))
 	}
 	marked, warnErr := h.handOver(ctx, &st, now)
-	err = errors.Join(err, warnErr)
-	if marked {
+	missed, dutyErr := h.mailDuty(ctx, &st, now)
+	err = errors.Join(err, warnErr, dutyErr)
+	if marked || missed {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
 	}
 	return err
+}
+
+// mailDuty tells the admins once that the assistant that did the agents'
+// work stays away (E-893). No task: there is nobody to take it. It says
+// whether it changed st.
+func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
+	i := slices.IndexFunc(st.Findings, func(f health.Finding) bool { return f.ID == health.DutyID })
+	if i < 0 || st.Findings[i].Warned != "" {
+		return false, nil
+	}
+	f := &st.Findings[i]
+	d, err := cell.ReadDuty(ctx, h.Reader)
+	if err != nil || d == nil {
+		return false, err
+	}
+	cfg, err := cell.LoadConfig(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	what := health.Headline(f.Result)
+	body := cell.Letter{Say: []string{
+		fmt.Sprintf("The AI assistant of %s looked after the cell's work. It was last here on %s, and it should have come again since.", d.Name, d.Last.UTC().Format(cell.Stamp)),
+		health.Matters(f.ID),
+		fmt.Sprintf("What to do: %s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
+		See: "See what waits, and the other way", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
+	warned, err := deliver(ctx, h.Reader, h.Send, h.Recipients, what, body, now, true)
+	if err != nil {
+		return false, fmt.Errorf("telling that nobody is on duty: %w", err)
+	}
+	f.Warned = warned
+	return warned != "", nil
 }
 
 // sweepEvicted removes the pods of the apps and the platform that the

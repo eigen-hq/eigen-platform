@@ -94,6 +94,8 @@ type Caller struct {
 	// Support describes a support account's access for the record; empty
 	// for everyone else (E-392).
 	Support string `json:"-"`
+	// Desk is whose assistant does an agent's work (E-893), for the record.
+	Desk string `json:"-"`
 }
 
 // ViaAssistant marks a call a person's assistant makes through the MCP
@@ -202,6 +204,11 @@ type Identity interface {
 
 type Server struct {
 	Kube client.WithWatch
+	// Desk lets a person's own assistant do the agents' work (E-893).
+	Desk Desk
+	// insideAPI is this API as its own parts call it.
+	insideOnce sync.Once
+	insideAPI  http.Handler
 	// asked is what several parts of one page read now, together.
 	asked singleflight.Group
 	// Lookup looks up the device names apps reach (E-424); nil is the
@@ -693,6 +700,10 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/attachments", RoleAdmin, s.uploadAttachment},
 		{"GET", "/v0/tasks/{name}", RoleAgent, s.getTask},
 		{"POST", "/v0/tasks/{name}/claim", RoleAgent, s.claimTask},
+		{"GET", "/v0/duty", RoleAdmin, s.getDuty},
+		{"DELETE", "/v0/duty", RoleAdmin, s.endDuty},
+		{"POST", "/v0/duty/work", RoleAdmin, s.takeWork},
+		{"POST", "/v0/duty/steps", RoleAdmin, s.doWork},
 		{"POST", "/v0/tasks/{name}/finish", RoleAgent, s.finishTask},
 		{"POST", "/v0/tasks/{name}/reply", RoleAdmin, s.replyTask},
 		{"POST", "/v0/tasks/{name}/stop", RoleAdmin, s.stopTask},
@@ -921,7 +932,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 		var c *Caller
 		if rt.role != "" {
 			var err error
-			if c, err = s.byPass(w, r, rt); err != nil {
+			if c = insider(r.Context()); c == nil {
+				c, err = s.byPass(w, r, rt)
+			}
+			if err != nil {
 				s.fail(w, r, err)
 				return
 			}

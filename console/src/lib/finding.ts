@@ -24,6 +24,7 @@ const names: Record<string, string> = {
   "malware-scanner": "Files and mail are not checked for malware",
   "malware-signatures": "The malware scanner's signatures are out of date",
   "vuln-db": "The list of known holes is out of date",
+  duty: "The assistant that looks after the cell stays away",
   "names-address": "The naming service does not take the cell's address",
   "names/held": "Another server holds the cell's name",
   "mail/paused": "Mail from outside waits at its senders",

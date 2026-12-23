@@ -4,7 +4,7 @@
   // the browser refuses the clipboard.
   import Icon from "../../ds/Icon.svelte";
 
-  let { value, box = false, label = "" }: { value: string; box?: boolean; label?: string } = $props();
+  let { value, box = false, prose = false, label = "" }: { value: string; box?: boolean; /** Words to say to someone, not a command: read like text, the button below. */ prose?: boolean; label?: string } = $props();
   let copied = $state(false);
   let refused = $state(false);
   async function copy() {
@@ -20,7 +20,7 @@
 </script>
 
 {#if box}
-  <span class="box">
+  <span class="box" class:prose>
     {#if label}<span class="cap2">{label}</span>{/if}
     <code>{value}</code>
     <button type="button" class="b" onclick={copy} aria-label="Copy {label || value}"><Icon name={copied ? "check" : "copy"} size={14} />{copied ? "Copied" : refused ? "Select it" : "Copy"}</button>
@@ -79,6 +79,16 @@
     min-width: 0;
     font-size: var(--t-sm);
     color: var(--ink);
+  }
+  .prose {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .prose code {
+    flex-basis: 100%;
+    font-family: inherit;
+    line-height: 1.5;
+    text-wrap: pretty;
   }
   .box .b {
     height: var(--h-s);
