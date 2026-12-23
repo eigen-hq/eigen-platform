@@ -239,7 +239,7 @@ func (s *Server) readBookings(ctx context.Context) (*bookings, map[string]string
 		return nil, nil, err
 	}
 	data := map[string]string{}
-	if cm != nil {
+	if cm != nil && cm.Data != nil {
 		data = cm.Data
 	}
 	b, err := readBookings(data)
@@ -577,8 +577,9 @@ func (s *Server) keepAsked(ctx context.Context, b booking) error {
 // bookItself books a machine within the budget once the cell ran short for
 // shortFor with every machine running (E-661). Apps that would only stand
 // still if a machine failed are no reason: each new machine could be the next
-// one to fail, and the cell would book until the budget is gone.
-func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) error {
+// one to fail, and the cell would book until the budget is gone. before is
+// what writeBookings compares with: it learns what is written here.
+func (s *Server) bookItself(ctx context.Context, h *hostClient, before map[string]string, b *bookings) error {
 	now := s.now().UTC().Truncate(time.Second)
 	if b.budget == nil || s.Join == nil {
 		b.own = ownBooking{}
@@ -587,6 +588,13 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	// One at a time; and whoever asked for one by hand decides for now.
 	for _, m := range b.machines {
 		if m.Stage != stageJoined {
+			b.own.Short = time.Time{}
+			return nil
+		}
+	}
+	// Bought, and the host does not name the machine yet.
+	for id, a := range b.asked {
+		if a.Itself && now.Before(a.Expires.Add(10*time.Minute)) && !slices.ContainsFunc(slices.Collect(maps.Values(b.machines)), func(m booked) bool { return m.Booking == id }) {
 			b.own.Short = time.Time{}
 			return nil
 		}
@@ -640,9 +648,11 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, b *bookings) err
 	}
 	if b.own.Request == "" {
 		b.own.Request = rand.Text()
-		if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]string{ownKey: bookingsKey{Own: &b.own}.String()}); err != nil {
+		own := bookingsKey{Own: &b.own}.String()
+		if err := s.patchConfig(ctx, cell.BookingsConfig, map[string]string{ownKey: own}); err != nil {
 			return err
 		}
+		before[ownKey] = own
 	}
 	var got booking
 	err = h.call(ctx, http.MethodPost, "/bookings", hostAsk{Need: needOf(short), Request: b.own.Request, WithinBudget: true}, &got)
@@ -707,7 +717,7 @@ func (s *Server) keepBookings(ctx context.Context, last *bookingRounds) error {
 	maps.DeleteFunc(b.asked, func(_ string, a booking) bool { return now.Sub(a.Expires) > askedKept })
 	if err == nil && now.Sub(last.judged) >= judgeEvery {
 		last.judged = now
-		err = s.bookItself(ctx, h, b)
+		err = s.bookItself(ctx, h, before, b)
 	}
 	// A pass writes what it knows also when a step of it failed: a key that
 	// went out must not go out again.

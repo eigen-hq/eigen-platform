@@ -10,10 +10,12 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -252,6 +254,38 @@ func TestBookMachineRefused(t *testing.T) {
 	var keys corev1.SecretList
 	if err := h.server.Kube.List(context.Background(), &keys, client.InNamespace(metav1.NamespaceSystem)); err != nil || len(keys.Items) != 0 {
 		t.Errorf("a key without a machine: %v %v", keys.Items, err)
+	}
+}
+
+// An install that waits for room gets one machine, ordered and recorded once,
+// also while the host does not name the machine yet (E-791).
+func TestBookItselfForAnInstall(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeHost(t)
+	f.budget = `,"budget":{"limit":118,"used":0,"currency":"EUR"}`
+	server := node("server", true, true, "203.0.113.1")
+	server.Status.Allocatable = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("8Gi"), corev1.ResourceCPU: resource.MustParse("4")}
+	at := metav1.Now()
+	install := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "traces-install"},
+		Spec: cellv1.ChangeRequestSpec{App: "traces", Action: "install", Requester: cellv1.Requester{Kind: "Human", Name: "ada"},
+			Patch:    &apiextensionsv1.JSON{Raw: []byte(`{"title":"Traces","version":"1","source":{"image":{"repository":"example/traces","resources":{"requests":{"memory":"12Gi"}}}},"access":{"subdomain":"traces","port":80}}`)},
+			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "ada", At: &at}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunPending, Code: cellv1.CodeNoRoom}}
+	h := newHarness(t, server, install, config(cell.BookingsConfig, nil), config(cell.MachinesConfig, nil),
+		config(cell.HostingProfile, map[string]string{"planName": "Example Hosting", "planURL": f.URL + "/account", "bookingURL": f.URL + "/cell"}),
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.HostingProfile}, Data: map[string][]byte{cell.HostingToken: []byte("the-cells-own-token")}})
+	h.server.Join = &Join{Server: "203.0.113.1", APIHost: "api.cell.example.com"}
+	h.server.Actions = &store.Memory{}
+	for range 2 {
+		if err := h.server.keepBookings(ctx, &bookingRounds{}); err != nil {
+			t.Fatal(err)
+		}
+		if len(f.used) != 1 {
+			t.Fatalf("%d machines ordered, not 1", len(f.used))
+		}
+		if own := configData(t, h, cell.BookingsConfig)[ownKey]; own != "" {
+			t.Errorf("an order that is done stays open: %s", own)
+		}
 	}
 }
 
