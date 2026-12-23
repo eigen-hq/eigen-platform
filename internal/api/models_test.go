@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -55,7 +56,7 @@ func TestSetModels(t *testing.T) {
 			t.Errorf("%v: %d", req, code)
 		}
 	}
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 200 || field(body, "model") != "anthropic/"+cell.DefaultModel || field(body, "apiKey") != nil {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1", "monthly": 0}); code != 200 || field(body, "model") != "anthropic/"+cell.DefaultModel || field(body, "apiKey") != nil {
 		t.Fatalf("set: %d %v", code, body)
 	}
 	secret := func() corev1.Secret {
@@ -335,5 +336,55 @@ func TestTokenUsageUnreadable(t *testing.T) {
 		if _, err := tokenSeries(strings.NewReader(in)); err == nil {
 			t.Errorf("no error for %q", in)
 		}
+	}
+}
+
+// The first provider that costs money comes with a limit for the month, the
+// one asked for or 50; nothing else changes a budget (E-897).
+func TestFirstLimit(t *testing.T) {
+	anthropic := map[string]any{"apiKey": "k1"}
+	unknown := map[string]any{"name": "own", "provider": "openai", "baseUrl": "https://llm.example.com/v1", "model": "qwen3"}
+	with := func(m map[string]any, monthly float64) map[string]any {
+		out := map[string]any{"monthly": monthly}
+		maps.Copy(out, m)
+		return out
+	}
+	for name, c := range map[string]struct {
+		before string // the budget
+		has    []cell.ProviderView
+		set    map[string]any
+		code   int
+		want   float64
+	}{
+		"by itself":               {set: anthropic, code: 200, want: 50},
+		"asked for":               {set: with(anthropic, 20), code: 200, want: 20},
+		"none wanted":             {set: with(anthropic, 0), code: 200, want: 0},
+		"no price known":          {set: unknown, code: 200, want: 0},
+		"asked for, no price":     {set: with(unknown, 20), code: 400, want: 0},
+		"free, in the cell":       {set: map[string]any{"provider": "cell"}, code: 200, want: 0},
+		"after a free one":        {has: []cell.ProviderView{{Name: "open", Provider: cell.ProviderCell, Model: cell.OpenModel}}, set: anthropic, code: 200, want: 50},
+		"not the first":           {has: []cell.ProviderView{{Name: "main", Provider: cell.ProviderOpenAI, BaseURL: "https://a.example.com/v1", Model: "m"}}, set: anthropic, code: 200, want: 0},
+		"a budget there":          {before: `{"currency":"USD","monthly":300}`, set: anthropic, code: 200, want: 300},
+		"another budget there":    {before: `{"currency":"USD","agents":{"ops":10}}`, set: anthropic, code: 200, want: 0},
+		"less than nothing asked": {set: with(anthropic, -1), code: 400, want: 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}
+			if c.before != "" {
+				budget.Data = map[string]string{cell.BudgetKey: c.before}
+			}
+			raw, err := json.Marshal(cell.ModelsView{Configured: len(c.has) > 0, Providers: c.has})
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := newHarness(t, budget, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: string(raw)}})
+			h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
+			if code, body := h.do("PUT", "/v0/models", "admin", c.set); code != c.code {
+				t.Fatalf("set: %d %v", code, body)
+			}
+			if _, now := h.do("GET", "/v0/models/budget", "admin", nil); field(now, "monthly") != c.want && (c.want != 0 || field(now, "monthly") != nil) {
+				t.Errorf("the month's limit: %v, want %v", field(now, "monthly"), c.want)
+			}
+		})
 	}
 }

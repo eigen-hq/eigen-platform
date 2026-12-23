@@ -15,6 +15,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
   import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
+  import Amount from "./Amount.svelte";
   import { pretty } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
 
@@ -73,6 +74,12 @@
   const list = $derived((offer?.models ?? []).filter((m) => m.kind === "chat" || !m.kind).sort((a, b) => a.name.localeCompare(b.name)));
   const of = (name: string) => offer?.models.find((m) => m.name === name);
   const suggested = $derived(offer?.fast ?? "");
+
+  // The first one that costs money comes with a limit for the month
+  // (E-897); empty is none. No limit holds for a model without a price.
+  let monthly = $state<number | null>(50);
+  const priced = (name: string) => of(name)?.output != null;
+  const limits = $derived(first && f.provider !== "cell" && (!choosing || (priced(f.model) && (!f.fast || priced(f.fast)))));
 
   const asked = newest();
   async function ask(model: string) {
@@ -152,6 +159,7 @@
       await save({
         name: f.name.trim() || undefined,
         provider: f.provider,
+        ...(limits && { monthly: monthly || 0 }),
         ...(!own && { baseUrl: f.baseUrl.trim() || undefined, model: f.model.trim() || undefined, fast: f.fast.trim() || undefined, apiKey: f.apiKey || undefined }),
       });
     } catch (e) {
@@ -243,6 +251,12 @@
       {/if}
     </fieldset>
   {/if}
+  {#if limits}
+    <div class="cap">
+      <span><b>At most a month</b><small>{monthly ? `${asks ? "I pause" : "The agents pause"} there, and tell you before.` : `Nothing stops ${asks ? "me" : "the agents"} but your account there.`}</small></span>
+      <Amount bind:value={monthly} label="At most a month" sign="$" />
+    </div>
+  {/if}
   <div class="acts">
     <button class="b p" disabled={!!busy || following}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
@@ -279,6 +293,21 @@
   }
   details label {
     margin-top: 8px;
+  }
+  .cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .cap span {
+    display: grid;
+    gap: 2px;
+  }
+  .cap b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+    color: var(--ink);
   }
   .lvl {
     display: grid;

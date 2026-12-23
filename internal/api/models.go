@@ -218,6 +218,32 @@ type modelsRequest struct {
 	// APIKey empty keeps the key set before, for the same provider and
 	// address.
 	APIKey string `json:"apiKey"`
+	// Monthly is what all agents together may spend per month, set with
+	// the provider; nil keeps the budget, or gives the first one a limit.
+	Monthly *float64 `json:"monthly"`
+}
+
+// firstMonthly bounds the agents from the first provider that costs money
+// on (E-897), in the budget's currency: hundreds of short questions or
+// dozens of repairs a month, and never a bill that surprises. An admin sets
+// another amount in the same form, or any time later.
+const firstMonthly = 50
+
+// limit is b with the month's limit that comes with provider p: the one
+// asked for, else the first one for a cell that never paid for a model.
+// changed says whether it is another. Without a price for p's models no
+// limit could hold, so none comes by itself.
+func (req modelsRequest) limit(b Budget, before cell.ModelsView, p cell.ModelProvider) (_ Budget, changed bool) {
+	was := b.Monthly
+	switch {
+	case req.Monthly != nil:
+		b.Monthly = *req.Monthly
+	case p.Provider == cell.ProviderCell || b.Monthly > 0 || len(b.Agents)+len(b.Departments) > 0:
+	case slices.ContainsFunc(before.Providers, func(x cell.ProviderView) bool { return x.Provider != cell.ProviderCell }):
+	case b.check(p.Model, p.Fast) == nil:
+		b.Monthly = firstMonthly
+	}
+	return b, b.Monthly != was
 }
 
 // provider is the request's provider, checked as far as it goes without
@@ -275,6 +301,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err != nil {
 		return err
 	}
+	b, _ = req.limit(b, before, p)
 	if err := b.checkFor(agents.Items, next.View()); err != nil {
 		return refused(err)
 	}
@@ -323,7 +350,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// saved meanwhile stays.
 	if b, priced, err := s.pricedFor(r.Context(), p); err != nil {
 		return err
-	} else if priced {
+	} else if b, limited := req.limit(b, before, p); priced || limited {
 		if err := s.saveBudget(r.Context(), b); err != nil {
 			return err
 		}

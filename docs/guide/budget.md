@@ -7,7 +7,7 @@ icon: pulse
 page: /ai
 ---
 
-Providers charge for every token an agent, an app or an outside tool uses. A budget caps that spend per calendar month, so a bill never surprises you. Without one, agents spend without a bound.
+Providers charge for every token an agent, an app or an outside tool uses. A budget caps that spend per calendar month, so a bill never surprises you. The first provider you connect brings one: $50 a month for all agents, unless you enter another amount beside the key. Without one, agents spend without a bound.
 
 Before you start: you need an admin role. Agents cannot set budgets; they read what was spent per day and the amount for all agents, not the other amounts.
 

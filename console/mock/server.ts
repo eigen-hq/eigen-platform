@@ -1954,8 +1954,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT models": {
       // The mock checks no key. Providers are pending until the gateway runs
       // them (E-211, E-280): a few seconds.
-      const { provider = "anthropic", baseUrl, model, fast } = body as S["ModelsRequest"];
+      const { provider = "anthropic", baseUrl, model, fast, monthly } = body as S["ModelsRequest"];
       const cell = provider === "cell";
+      // The first one that costs money comes with a limit (E-897).
+      const limit = monthly ?? (cell || c.modelsBudget.monthly || c.models.providers.some((x) => x.provider !== "cell") ? undefined : 50);
+      if (limit !== undefined) c.modelsBudget = { ...c.modelsBudget, monthly: limit };
       const name = (body as S["ModelsRequest"]).name || (cell ? "open" : provider);
       const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ?? (cell ? "cell-qwen3-4b-instruct-2507" : "claude-opus-5-5"), ...(fast && { fast }) };
       const providers = c.models.providers.some((x) => x.name === name) ? c.models.providers.map((x) => (x.name === name ? p : x)) : [...c.models.providers, p];

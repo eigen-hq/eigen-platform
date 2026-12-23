@@ -245,7 +245,7 @@ func (b Budget) noPrice(model string) *Error {
 	}
 	return &Error{Status: http.StatusBadRequest, Code: "no-price", Msg: "Model " + model + " has no price",
 		Detail: "A budget bounds what it costs, and " + why + ". Without a price the cell cannot count its spend.",
-		Next:   []Step{{Text: "Enter its price per million tokens, as your provider's price page shows it, on the AI page", Operation: "setModelsBudget"}}}
+		Next:   []Step{{Text: "Enter its price per million tokens on the AI page: your provider's price page shows it, and a server of your own costs 0", Operation: "setModelsBudget"}}}
 }
 
 // refused answers a budget check's refusal: its own answer, else a 400.
