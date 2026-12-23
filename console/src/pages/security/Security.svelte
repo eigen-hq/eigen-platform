@@ -379,7 +379,7 @@
     {/if}
 
     {#if security}
-      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`}{scripts.length ? ` and ${plural(scripts.length, 'script')}` : ''} can change everything" wide>
+      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`}{scripts.length ? ` and ${Word(scripts.length).toLowerCase()} ${scripts.length === 1 ? 'script' : 'scripts'}` : ''} can change everything" wide>
         <div class="acc">
           <Folk who={admins.map((u) => ({ key: u, name: fullName(u), href: page(u) }))} />
           {#if scripts.length}
