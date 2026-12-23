@@ -87,6 +87,37 @@ func parseOperations(spec []byte) ([]operation, error) {
 	return ops, nil
 }
 
+// offer is an operation of the API any AI may call (E-710), in one sentence.
+type offer struct {
+	Name, Path, Says string
+	// Tool says that it is a tool of the agents already.
+	Tool bool
+}
+
+// everything is all the platform can do for a person, sorted by name: the
+// operations of the contract that are not closed to an AI.
+var everything = sync.OnceValues(func() ([]offer, error) {
+	var doc struct {
+		Paths map[string]map[string]any `json:"paths"`
+	}
+	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
+		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	}
+	var out []offer
+	for path, item := range doc.Paths {
+		for _, o := range item {
+			// What a path has beside its operations holds no operationId.
+			o, _ := o.(map[string]any)
+			name, _ := o["operationId"].(string)
+			if says, _ := o["description"].(string); name != "" && o["x-closed"] == nil {
+				out = append(out, offer{Name: name, Path: path, Says: firstSentence(says), Tool: o["x-agent"] == true})
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b offer) int { return strings.Compare(a.Name, b.Name) })
+	return out, nil
+})
+
 // askedFor is the argument of every tool a person's request is the yes for
 // (x-asked-for in the contract, E-690); it goes in AskedForHeader.
 const (

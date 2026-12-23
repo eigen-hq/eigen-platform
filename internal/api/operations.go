@@ -15,7 +15,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"unicode"
 	"unicode/utf8"
 
 	"sigs.k8s.io/yaml"
@@ -860,12 +859,16 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	for _, v := range p.Query {
 		walk(v)
 	}
-	for _, raw := range p.Body {
+	for k, raw := range p.Body {
 		var v any
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return false, err
 		}
 		walk(v)
+		// What it makes is no one's yet: the name they gave it says which.
+		if name, _ := v.(string); (k == "name" || k == "username") && strings.HasPrefix(op.ID, "create") && q.names(name) {
+			named++
+		}
 	}
 	return all && (!op.Opens || named > 0), nil
 }
@@ -979,75 +982,18 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			return err
 		}
 		out.Found = append(out.Found, view(op, true))
-	} else if asked := strings.Fields(wordsOf(q.Get("for"))); len(asked) > 0 {
-		score := map[*callable]int{}
-		var hits []*callable
-		for _, op := range ops {
-			if n := op.fits(asked); n > 0 {
-				score[op] = n
-				hits = append(hits, op)
-			}
-		}
-		slices.SortFunc(hits, func(a, b *callable) int { return cmp.Or(score[b]-score[a], strings.Compare(a.ID, b.ID)) })
-		for i, op := range hits[:min(len(hits), maxFound)] {
+	} else if job := q.Get("for"); len(jobWords(job)) > 0 {
+		hits, sure := found(ops, job)
+		for i, op := range hits {
 			out.Found = append(out.Found, view(op, i < maxTakes))
 		}
-	} else {
-		out.Areas = map[string][]string{}
-		for _, id := range slices.Sorted(maps.Keys(ops)) {
-			if op := ops[id]; op.Closed == "" {
-				area, _, _ := strings.Cut(strings.TrimPrefix(op.Path, "/v0/"), "/")
-				out.Areas[area] = append(out.Areas[area], id)
-			}
+		if !sure {
+			// Whoever asks picks from all there is.
+			out.Areas = areasOf(ops)
 		}
+	} else {
+		out.Areas = areasOf(ops)
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
-}
-
-// smallWords say nothing about a job.
-var smallWords = map[string]bool{"a": true, "an": true, "the": true, "of": true, "to": true, "for": true, "in": true, "on": true, "and": true, "or": true,
-	"my": true, "our": true, "is": true, "it": true, "with": true, "from": true, "by": true, "how": true, "do": true, "i": true, "can": true, "all": true}
-
-// fits is how well op does what the words ask for: a word in its name
-// counts most, then its path and first sentence, then the rest.
-func (op *callable) fits(asked []string) int {
-	var name strings.Builder
-	for _, r := range op.ID {
-		if unicode.IsUpper(r) {
-			name.WriteByte(' ')
-		}
-		name.WriteRune(r)
-	}
-	first := firstSentence(op.Description)
-	in := func(text, word string) bool {
-		return slices.ContainsFunc(strings.Fields(wordsOf(text)), func(w string) bool { return stem(w) == stem(word) })
-	}
-	n := 0
-	for _, w := range asked {
-		if smallWords[w] {
-			continue
-		}
-		switch {
-		case in(name.String(), w):
-			n += 8
-		case in(op.Path, w):
-			n += 5
-		case in(first, w):
-			n += 4
-		case in(op.Description, w):
-			n++
-		}
-	}
-	return n
-}
-
-// stem is a word without the ending that makes it another form of itself.
-func stem(w string) string {
-	for _, end := range []string{"ings", "ing", "ies", "ed", "es", "s", "y", "e"} {
-		if rest, ok := strings.CutSuffix(w, end); ok && len(rest) >= 3 {
-			return rest
-		}
-	}
-	return w
 }

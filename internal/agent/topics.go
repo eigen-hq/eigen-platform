@@ -25,7 +25,12 @@ type topic struct {
 	Name  string   `json:"-"`
 	When  string   `json:"when"`
 	Tools []string `json:"tools"`
-	Text  string   `json:"-"`
+	// Covers are the parts of the API the topic is about, as the start of
+	// their paths, "*" for a name in it: what they hold beyond the tools is
+	// listed when the topic opens, straight from the contract, so an agent
+	// knows everything the platform can do there (E-894).
+	Covers []string `json:"covers"`
+	Text   string   `json:"-"`
 }
 
 //go:embed topics/*.md
@@ -107,8 +112,9 @@ func topicsFor(kind string, tools []tool) (open, more []topic, err error) {
 const openTopicName = "openTopic"
 
 // openTopic hands the model topics and, from its next turn on, their tools.
-// It reaches nothing but this process.
-func openTopic(more []topic) tool {
+// With reachesAll it says what else the platform can do there, for
+// callOperation. It reaches nothing but this process.
+func openTopic(more []topic, reachesAll bool) tool {
 	names := make([]string, len(more))
 	for i, t := range more {
 		names[i] = t.Name
@@ -129,9 +135,54 @@ func openTopic(more []topic) tool {
 					return "", fmt.Errorf("no topic %q; there are %s", n, strings.Join(names, ", "))
 				}
 				fmt.Fprintf(&b, "## %s\n\n%s\n\nTools: %s\n\n", n, more[i].Text, strings.Join(more[i].Tools, ", "))
+				if reachesAll {
+					if err := more[i].rest(&b); err != nil {
+						return "", err
+					}
+				}
 			}
 			return strings.TrimSpace(b.String()), nil
 		}}
+}
+
+// rest writes what the platform can do in t beyond the agents' tools.
+func (t topic) rest(b *strings.Builder) error {
+	all, err := everything()
+	if err != nil {
+		return err
+	}
+	head := "What else the platform does here: findOperation with the name says what one takes, callOperation calls it.\n"
+	for _, op := range all {
+		if op.Tool || !t.covers(op.Path) {
+			continue
+		}
+		fmt.Fprintf(b, "%s- %s: %s\n", head, op.Name, op.Says)
+		head = ""
+	}
+	if head == "" {
+		b.WriteByte('\n')
+	}
+	return nil
+}
+
+// covers says whether path, of the API, is in a part of it t is about.
+func (t topic) covers(path string) bool {
+	return slices.ContainsFunc(t.Covers, func(part string) bool { return partOf(path, part) })
+}
+
+// partOf says whether path starts with part, whose "*" is a name. "apps/*"
+// is one app itself, not all there is below it.
+func partOf(path, part string) bool {
+	has, want := strings.Split(strings.TrimPrefix(path, "/v0/"), "/"), strings.Split(part, "/")
+	if len(has) < len(want) || want[len(want)-1] == "*" && len(has) > len(want) || part == "apps" && len(has) > 1 {
+		return false
+	}
+	for i, w := range want {
+		if w != has[i] && (w != "*" || !strings.HasPrefix(has[i], "{")) {
+			return false
+		}
+	}
+	return true
 }
 
 // opened are the topics a call of openTopic names.

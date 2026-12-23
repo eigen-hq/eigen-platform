@@ -58,7 +58,7 @@ func TestLean(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tools = append(tools, openTopic(more))
+	tools = append(tools, openTopic(more, true))
 	prompt, err := promptFor(task{Kind: "ask", Name: "ask-1"}, "", tools)
 	if err != nil {
 		t.Fatal(err)
@@ -144,6 +144,52 @@ func TestColleagueTopic(t *testing.T) {
 		}
 		if c.want == strings.Contains(prompt, "comes from an admin") {
 			t.Error("the prompt says it comes from an admin")
+		}
+	}
+}
+
+// Everything the platform can do for a person is in a topic (E-894): there
+// an agent learns that it exists. A new part of the API goes into the
+// `covers` of the topic a person's request for it would open.
+func TestTopicsCoverAll(t *testing.T) {
+	all, err := topics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ops, err := everything()
+	if err != nil {
+		t.Fatal(err)
+	}
+	used := map[string]bool{}
+	for _, op := range ops {
+		in := op.Tool
+		for _, tp := range all {
+			for _, part := range tp.Covers {
+				if partOf(op.Path, part) {
+					in, used[tp.Name+" "+part] = true, true
+				}
+			}
+		}
+		if !in && strings.HasPrefix(op.Path, "/v0/") {
+			t.Errorf("no topic covers %s (%s): an agent never learns that the platform can do it", op.Name, op.Path)
+		}
+	}
+	for _, tp := range all {
+		for _, part := range tp.Covers {
+			if !used[tp.Name+" "+part] {
+				t.Errorf("topic %s covers %s, where nothing is", tp.Name, part)
+			}
+		}
+		var b strings.Builder
+		if err := tp.rest(&b); err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("%s: %d characters", tp.Name, b.Len())
+		if b.Len() > 9_000 {
+			t.Errorf("topic %s lists %d characters of operations: split it", tp.Name, b.Len())
+		}
+		if tp.Name == "people" && !strings.Contains(b.String(), "- createUser: Makes an account of the cell for a person, or a machine account for a program") {
+			t.Errorf("nobody learns of accounts for programs:\n%s", b.String())
 		}
 	}
 }

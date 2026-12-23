@@ -1,6 +1,7 @@
 ---
 when: "An app or the cell is unhealthy: causes this platform knows and what its health checks mean"
 tools: [copyApp, createBackup, getBackupTarget, getStorage, getVulnerabilities, listCertificates]
+covers: [health, trends, "apps/*/pods", "apps/*/logs", "apps/*/events", "apps/*/usage", "apps/*/restart", "apps/*/reconnect", changes, actions]
 ---
 Name the cause with its evidence (a log line, an event, a field in the spec) and repair it. If the evidence does not settle it, say what is missing. When a warning passed or is harmless, say so and change nothing. The previous run's log says most about a crash.
 

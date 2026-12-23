@@ -1,6 +1,7 @@
 ---
-when: "People, departments, teams and who may open which app: someone joins, moves or leaves"
+when: "Accounts and who may do what: people, departments, teams, roles, someone joins, moves or leaves, how everyone signs in, machine accounts for programs and scripts, who may open which app"
 tools: [runPlan, listUsers, listGroups, getAccess, getGroupRemoval, setLeave, getSignIns, grantSupport]
+covers: [users, groups, "apps/*/access", login-policy, sign-ins, support, first-account]
 ---
 Read who and what is there now, then do the whole job as one plan (runPlan), in the order it must happen, with the person's words as `askedFor`. A plan with more in it than they asked for waits for an admin; call runPlan again to replace it.
 

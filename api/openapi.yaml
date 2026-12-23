@@ -1202,7 +1202,7 @@ paths:
     put:
       operationId: setAccess
       x-opens: true
-      description: Proposes to limit the app to members of the given groups (empty means every user).
+      description: Gives groups (departments, teams) access to the app and takes it from everyone else; empty lets everyone of the cell open it.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}
@@ -2003,8 +2003,8 @@ paths:
       operationId: getBoundary
       x-assistant: true
       description: |
-        Who gets in and what leaves the cell (E-511), for admins and
-        auditors. Who gets in: each app's way in, the groups and people who
+        Who gets in and what leaves the cell, where the company's data goes
+        (E-511), for admins and auditors. Who gets in: each app's way in, the groups and people who
         may open it, who of them signed in within 30 days, the ports and
         extra names that skip the sign-in, and how far the cell's address
         reaches. What leaves: per model provider the country it is based in
@@ -2782,8 +2782,8 @@ paths:
       operationId: liftBan
       x-opens: true
       description: >-
-        Lets a banned address in again at once (E-541); the detection bans it
-        anew only for what it does from now on. To never ban an office, add
+        Unblocks a banned address and lets it in again at once (E-541); the
+        detection bans it anew only for what it does from now on. To never ban an office, add
         it to `office` with setProtection. 404 ban-none when it is not
         banned.
       responses:
@@ -3236,9 +3236,12 @@ paths:
       operationId: createUser
       x-opens: true
       description: |
-        Makes an account of the cell for a person, or for a script (machine).
-        groups are the groups they are in from the start. A person needs no
-        password here: inviteUser mails them a link to choose one.
+        Makes an account of the cell for a person, or a machine account for a
+        program, script or service that signs in by itself (machine). name is
+        what it is called; a program with none of its own gets it as its
+        username. groups are the groups they are in from the start. A person
+        needs no password here: inviteUser mails them a link to choose one. A
+        program's comes from createUserToken.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UserRequest"}}}
@@ -3364,8 +3367,8 @@ paths:
       x-asked-for: true
       x-agent: true
       description: |
-        Sets or moves the day and time a person leaves (E-627). At that
-        moment the platform itself does what `removeUser` does: their access
+        Someone leaves the company: sets or moves their last day and the time
+        (E-627). At that moment the platform itself does what `removeUser` does: their access
         closes at once, their own apps go, the account is deleted 20 days
         later, and until then `unlockUser` brings them back. `mailbox` says
         what becomes of their mail. A cell that is off at the time does it
@@ -3417,7 +3420,7 @@ paths:
     post:
       operationId: lockUser
       description: |
-        Locks a person out: no sign-in, and their open invite, app
+        Locks a person out at once: no sign-in, and their open invite, app
         passwords, mail passwords, tokens and identity sessions end; their
         mail stays. Apps keep their own
         sessions until those run out, and a token already checked keeps
@@ -3702,7 +3705,7 @@ paths:
     get:
       operationId: getSecurity
       description: |
-        The security overview: the accounts that can change everything
+        The security overview: who has admin rights and can change everything
         (members of cell-admins and identity superusers), the people who
         sign in with a password alone, and the people nobody signed in as
         for `dormantAfterDays` (counted from when the account was made, if
@@ -3718,8 +3721,8 @@ paths:
     get:
       operationId: listActions
       description: |
-        The action record, newest first: every changing call of a person or
-        an agent to this API (but an agent's bookkeeping of its own task),
+        The action record (audit log), who changed what and when, newest
+        first: every changing call of a person or an agent to this API (but an agent's bookkeeping of its own task),
         and what the operator ran on its own or after an approval (changes,
         their rollbacks, scheduled and manual backups, restore tests), and machines joining
         or leaving the cell. A call is recorded before it runs; one that
@@ -3847,7 +3850,8 @@ paths:
       operationId: setLoginPolicy
       x-opens: true
       description: |
-        Changes how people sign in. With a second factor required, a person
+        Changes how everyone signs in: whether a second factor is required and
+        how long a password has to be. With a second factor required, a person
         who has none sets one up at their next sign-in before getting in.
         The length counts for every new password (an invite, a password
         change, a first password an admin sets); passwords already set stay
@@ -4274,7 +4278,8 @@ paths:
       operationId: setModels
       x-agent: true
       description: |
-        Adds a model provider or changes one, by its name (E-280); a new one
+        Connects an AI provider (a model provider) or changes one, by its name
+        (E-280); a new one
         comes last in the order. A new key is first checked: the cell lists
         the provider's models with it. Only if that works does the provider
         change. The gateway takes it within a minute; agents need no restart.
@@ -4845,7 +4850,7 @@ paths:
     patch:
       operationId: changeGroupMembers
       x-opens: true
-      description: Adds and removes single members; everyone else stays as they are, so two admins editing one group cannot undo each other.
+      description: Puts people into a department, team or role (cell-admins makes them an admin) and takes them out; everyone else stays as they are, so two admins editing one group cannot undo each other.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/MemberChange"}}}
@@ -6937,7 +6942,7 @@ paths:
       operationId: createBackups
       x-agent: true
       description: |
-        Starts a backup of every app, or of the apps named, at once (E-401;
+        Backs up everything now, or the apps named (E-401;
         admins, and an agent on a task about an app for that app; it
         changes nothing, so it needs no approval). Each app gets a backup of
         its own with the batch's name; apps the platform keeps no backups of
@@ -7600,7 +7605,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setUpdateSettings
-      description: "Moves the update window, sets the cell's time zone (E-416) and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The console sets the time zone to the first admin's browser zone when it is empty. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
+      description: "Says when everything updates and whether it does so by itself: moves the update window, sets the cell's time zone (E-416) and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The console sets the time zone to the first admin's browser zone when it is empty. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UpdateSettingsRequest"}}}
@@ -8085,11 +8090,11 @@ paths:
         Finds how to do anything in the cell that has no tool of its own
         (E-710): everything a person can do in the console is an operation
         of this API, and callOperation calls it for them. for takes a few
-        English words of the job ("lock a user", "warning channel", "login
-        policy") and answers the operations that fit, the best first, with
-        what each takes. operation answers one by its name. Without either,
-        areas lists the names of all of them. Never tell a person to do
-        something in the console before you looked here.
+        English words of the job ("stolen laptop", "account for a program")
+        and answers the operations that fit, the best first, with what each
+        takes. operation answers one by its name. areas lists the names of
+        all: without either, and when the words fit none well. Never tell a
+        person to do something in the console before you looked here.
       parameters:
         - {name: for, in: query, description: "The job in a few English words.", schema: {type: string, maxLength: 200}}
         - {name: operation, in: query, description: "The name of one operation.", schema: {type: string, maxLength: 64}}
@@ -13355,7 +13360,7 @@ components:
       properties:
         total: {type: integer, description: "How many operations there are."}
         found: {type: array, items: {$ref: "#/components/schemas/OperationFound"}}
-        areas: {type: object, additionalProperties: {type: array, items: {type: string}}, description: "Every operation's name by area; only when nothing was searched for."}
+        areas: {type: object, additionalProperties: {type: array, items: {type: string}}, description: "Every operation's name by area: when nothing was searched for, or when the words fit none well."}
     OperationFound:
       type: object
       additionalProperties: false

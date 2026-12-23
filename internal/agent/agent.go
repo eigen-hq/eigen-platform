@@ -1115,7 +1115,8 @@ func (a *Agent) offered(ctx context.Context, name string) ([]tool, string, error
 		return nil, "", err
 	}
 	if len(more) > 0 {
-		tools = append(tools, openTopic(more))
+		all := !withColleague(tools) && slices.ContainsFunc(tools, func(x tool) bool { return x.Name == "callOperation" })
+		tools = append(tools, openTopic(more, all))
 	}
 	return tools, me.Agent.Instructions, nil
 }
