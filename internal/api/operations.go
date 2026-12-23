@@ -336,10 +336,42 @@ func (s *Server) routeFor(op *callable) (route, error) {
 	return route{}, fmt.Errorf("no route for operation %s", op.ID)
 }
 
+// forTheRecord is what a description notes for those who build the platform:
+// "(admins, E-359)". Who decides reads the sentence without it.
+var forTheRecord = regexp.MustCompile(` \([^()]*\bE-\d+[^()]*\)`)
+
+// inWords is what the operation does, in a sentence for a person.
+func (op *callable) inWords() string {
+	return strings.TrimSuffix(forTheRecord.ReplaceAllString(firstSentence(op.Description), ""), ".")
+}
+
+// onOff reads a call that only switches something: "on" or "off".
+func onOff(p planOperation) (string, bool) {
+	if len(p.Path)+len(p.Query) > 0 || len(p.Body) != 1 || p.File != nil {
+		return "", false
+	}
+	for _, v := range p.Body {
+		switch string(v) {
+		case "true":
+			return "on", true
+		case "false":
+			return "off", true
+		}
+	}
+	return "", false
+}
+
 // says is the call for the person who decides on it: what the operation
 // does, with what, and why it needs them.
 func (op *callable) says(p planOperation) string {
-	out := strings.TrimSuffix(firstSentence(op.Description), ".")
+	out := op.inWords()
+	if on, ok := onOff(p); ok {
+		out += ": " + on
+		if op.NeedsYes != "" {
+			out += ". It waits for you: " + op.NeedsYes
+		}
+		return out
+	}
 	var with []string
 	for _, k := range slices.Sorted(maps.Keys(p.Path)) {
 		with = append(with, k+" "+p.Path[k])

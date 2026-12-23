@@ -324,7 +324,7 @@ func (s *Server) mayAskFor(ctx context.Context, key string, op operation, app st
 		if on, err := s.webOn(ctx); err != nil {
 			return err
 		} else if !on {
-			return errorf(http.StatusConflict, "Agents may not go online here | An admin switched that off for all of them. | An admin switches it on under AI.")
+			return errWebOff
 		}
 	}
 	asked := task

@@ -9124,11 +9124,12 @@ paths:
       operationId: setWebAccess
       x-opens: true
       description: |
-        Turns web access for agents on or off (admins, E-359). On, the cell
-        runs its own search engine (SearXNG), which asks public search engines
-        without an account, and agents get webSearch and readWebPage; off,
-        the search engine stops and agents lose both tools from their next
-        task.
+        Web search and web pages for the cell's agents. Turns web access on
+        or off (admins, E-359): on, the cell runs its own search engine
+        (SearXNG), which asks public search engines without an account, and
+        agents get webSearch and readWebPage; off, the search engine stops
+        and agents lose both tools from their next task. What they search
+        for leaves the cell.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/WebAccess"}}}

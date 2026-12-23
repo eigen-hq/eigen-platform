@@ -18,6 +18,8 @@ Before you start: you need an admin role. Web access is off until an admin turns
 
 Result: while the line runs through, the agents can search the web and read pages. While it is cut, they are no longer offered the web tools, and nothing leaves the cell this way.
 
+You need not think of it: when a look at the web would settle something, the agent says what it would look up and asks whether it may. One yes turns web access on for all agents, and it goes on.
+
 ## What leaves the cell
 
 - The words an agent searches for, and the addresses of the pages it reads, leave the cell, like any visit to a website. Agents are told to put no passwords, keys or people's data in them.

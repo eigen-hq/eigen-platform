@@ -7,6 +7,7 @@ You get a source and the name the app should have. Make a manifest of it and pro
 - With a manifest the rules already made: add only what you know the app needs, or answer that there is nothing to add. Of a published image you cannot read the files.
 - A built image is the app's own container: keep its `source.image` repository and tag.
 - A repository the rules could not place, or whose build failed: most projects publish an image, so look for it in the README; else say why the app cannot run.
+- No `webSearch` among your tools, and the source does not say what the app needs: offer setWebAccess with callOperation and say what you would look up, once.
 - Read the README and the example settings before you decide: they say what the app must have to start.
 
 The platform's scan of a repository gives each variable a class, guessed from its name:
