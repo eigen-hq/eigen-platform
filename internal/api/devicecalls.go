@@ -231,7 +231,38 @@ func (s *Server) lose(w http.ResponseWriter, r *http.Request, c *Caller, personI
 	if err := s.signOutEverywhere(r.Context(), d.Person); err != nil {
 		return upstream(http.StatusBadGateway, err, "The computer is locked as soon as it is on, but %s may still be signed in on it", d.Person)
 	}
-	return s.answerDevice(w, r, d)
+	if err := s.answerDevice(w, r, d); err != nil {
+		return err
+	}
+	ctx, cancel := detached(r.Context())
+	defer cancel()
+	if err := s.mailLost(ctx, d); err != nil {
+		s.log().Error("the mail about a lost computer", "person", d.Person, "error", err)
+	}
+	return nil
+}
+
+// mailLost tells a lost computer's person why they are signed out
+// everywhere: they may not be the one who reported it.
+func (s *Server) mailLost(ctx context.Context, d store.Device) error {
+	return s.mailOwner(ctx, d, func(users []keycloak.User) (string, string) {
+		what := "your computer"
+		if d.Report != nil {
+			what += " " + d.Report.Name
+		}
+		by := "Y" + what[1:] + " was reported lost."
+		if d.Care.LostBy == d.Person {
+			by = "You reported " + what + " lost."
+		} else if i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == d.Care.LostBy }); i >= 0 {
+			by = cmp.Or(users[i].Name, d.Care.LostBy) + " reported " + what + " lost."
+		}
+		return "Your computer is reported lost, so you are signed out everywhere", cell.Letter{Say: []string{
+			by + " It locks itself as soon as it is on and online.",
+			"You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.",
+			"What to do now:\n- Sign in again on the devices you still have.\n- Give your mail programs a new password.",
+			"If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on."},
+			See: "Sign in and see your computers", Link: s.devicesPage(), Domain: strings.TrimPrefix(s.APIHost, "api.")}.Text()
+	})
 }
 
 // signOutEverywhere ends a person's sessions, mail passwords and
@@ -555,6 +586,12 @@ func (s *Server) mailDevice(ctx context.Context, d store.Device, issues []Device
 	if n == nil {
 		return nil
 	}
+	return s.mailOwner(ctx, d, func([]keycloak.User) (string, string) { return n.Title, body })
+}
+
+// mailOwner writes to a computer's person, when the cell can send mail and
+// knows where to.
+func (s *Server) mailOwner(ctx context.Context, d store.Device, write func([]keycloak.User) (subject, body string)) error {
 	r, err := s.adminReach(ctx)
 	if err != nil || r.mail == nil {
 		return err
@@ -567,7 +604,8 @@ func (s *Server) mailDevice(ctx context.Context, d store.Device, issues []Device
 	if first, _, _ := strings.Cut(p.Name, " "); first != "" {
 		hi += " " + first
 	}
-	return s.send(ctx, *r.mail, []string{p.Email}, n.Title, hi+",\n\n"+body)
+	subject, body := write(r.users)
+	return s.send(ctx, *r.mail, []string{p.Email}, subject, hi+",\n\n"+body)
 }
 
 // tidy makes a report safe to keep and show: whoever holds the computer

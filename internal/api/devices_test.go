@@ -27,6 +27,7 @@ type deviceTest struct {
 	*harness
 	now   time.Time
 	mails []string
+	last  string // the last mail's text
 }
 
 func newDeviceTest(t *testing.T) *deviceTest {
@@ -43,8 +44,8 @@ func newDeviceTest(t *testing.T) *deviceTest {
 		"admin-user":  {UID: "uid-admin-user", Username: "admin-user", Name: "Ada B", Email: "ada@x", Groups: []string{GroupAdmins}, Active: true},
 		"none-user":   {UID: "uid-none-user", Username: "none-user", Active: true},
 		"viewer-user": {UID: "uid-viewer-user", Username: "viewer-user", Active: true}}
-	d.server.Send = func(_ context.Context, _ cell.Mail, to []string, subject, _ string) error {
-		d.mails = append(d.mails, strings.Join(to, ",")+": "+subject)
+	d.server.Send = func(_ context.Context, _ cell.Mail, to []string, subject, body string) error {
+		d.mails, d.last = append(d.mails, strings.Join(to, ",")+": "+subject), body
 		return nil
 	}
 	return d
@@ -255,10 +256,17 @@ func TestDeviceLost(t *testing.T) {
 	key := d.join("none", "h1")
 	d.report(key, d.good())
 	id := d.only("/v0/devices", "admin")["id"].(string)
+	users := d.server.Identity.(*fakeIdentity).users
+	mia := users["none-user"]
+	mia.Name, mia.Email = "Mia C", "mia@x"
+	users["none-user"] = mia
 	d.refused(409, "POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
 
 	if got := d.ok("PUT", "/v0/me/devices/"+id+"/lost", "none", nil); field(got, "state") != "lost" || field(got, "lostBy") != "none-user" {
 		t.Errorf("lost: %v", got)
+	}
+	if len(d.mails) != 1 || !strings.HasPrefix(d.mails[0], "mia@x: ") || !strings.Contains(d.last, "You reported your computer mias laptop lost.") || !strings.Contains(d.last, "https://console.x/devices") {
+		t.Errorf("the mail: %q %s", d.mails, d.last)
 	}
 	if w := d.report(key, d.good()); !strings.Contains(w.Lock, "lost") || len(w.Shut) == 0 || w.Erase {
 		t.Errorf("a lost one: %+v", w)
@@ -272,6 +280,9 @@ func TestDeviceLost(t *testing.T) {
 	}
 
 	d.ok("PUT", "/v0/devices/"+id+"/lost", "admin", nil)
+	if len(d.mails) != 2 || !strings.Contains(d.last, "Ada B reported your computer mias laptop lost.") {
+		t.Errorf("the mail when an admin reports it: %q %s", d.mails, d.last)
+	}
 	d.refused(400, "POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "another"})
 	d.refused(403, "POST", "/v0/devices/"+id+"/erase", "auditor", map[string]any{"name": "mias laptop"})
 	d.ok("POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
