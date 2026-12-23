@@ -16,12 +16,14 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+	"unicode/utf8"
 
 	"sigs.k8s.io/yaml"
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // Everything a person can do in the cell, an AI does for them (E-710):
@@ -338,12 +340,17 @@ func (op *callable) says(p planOperation) string {
 		with = append(with, k+" "+p.Query[k])
 	}
 	for _, k := range slices.Sorted(maps.Keys(p.Body)) {
+		// A yes counts for what the person saw: names and settings stand
+		// there in full, and a long text says how much more of it there is.
 		v := string(p.Body[k])
 		var plain string
 		if json.Unmarshal(p.Body[k], &plain) == nil {
-			v = plain
+			v = begin(plain, 300)
+			if n := utf8.RuneCountInString(strings.TrimSpace(plain)) - utf8.RuneCountInString(v) + 1; n > 1 {
+				v += fmt.Sprintf(" and %d more characters", n)
+			}
 		}
-		with = append(with, k+" "+begin(v, 300))
+		with = append(with, k+" "+v)
 	}
 	if len(with) > 0 {
 		out += " (" + strings.Join(with, "; ") + ")"
@@ -701,13 +708,21 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		next.Access.Groups = groups
 		return q.about(app.Name, app.Spec.Title) && q.opens(cellv1.Widens(app.Name, app.Spec, next)), nil
 	}
+	if tellsOthers[op.ID] {
+		// What a private task read goes to others only after its person saw
+		// it (E-236).
+		if private, err := s.readPrivately(ctx, taskOf(ctx).Name); err != nil || private {
+			return false, err
+		}
+	}
 	known, err := s.known(ctx)
 	if err != nil {
 		return false, err
 	}
 	named := 0
 	for _, v := range p.Path {
-		if ways := known[v]; !q.names(append(ways, v)...) {
+		ways, _ := known.of(v)
+		if !q.names(append(ways, v)...) {
 			return false, nil
 		}
 		named++
@@ -717,7 +732,14 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	walk = func(v any) {
 		switch v := v.(type) {
 		case string:
-			ways, ok := known[v]
+			if v == store.ReadersAll {
+				all = all && toAll.MatchString(spoken(q.Words))
+				named++
+				return
+			}
+			// A reader says its kind first.
+			v = strings.TrimPrefix(strings.TrimPrefix(v, store.Group("")), person)
+			ways, ok := known.of(v)
 			if ok || address.MatchString(v) {
 				all = all && q.names(append(ways, v)...)
 				named++
@@ -745,9 +767,23 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	return all && (!op.Opens || named > 0), nil
 }
 
-// known are the cell's people, groups and apps by their names, each with
+// inCell are the cell's people, groups and apps by their names, each with
 // the other ways people say it.
-func (s *Server) known(ctx context.Context) (map[string][]string, error) {
+type inCell map[string][]string
+
+// of are the ways to say name, and whether the cell has it: in any case, as
+// the identity finds a person or group.
+func (k inCell) of(name string) (ways []string, ok bool) {
+	name = strings.TrimSpace(name)
+	for n, w := range k {
+		if strings.EqualFold(n, name) {
+			ways, ok = append(append(ways, n), w...), true
+		}
+	}
+	return ways, ok
+}
+
+func (s *Server) known(ctx context.Context) (inCell, error) {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
 		return nil, identityError(err)
@@ -760,7 +796,7 @@ func (s *Server) known(ctx context.Context) (map[string][]string, error) {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	out := map[string][]string{GroupAdmins: {"admin", "admins", "administrator", "administrators"}}
+	out := inCell{GroupAdmins: {"admin", "admins", "administrator", "administrators"}}
 	for _, a := range apps.Items {
 		out[a.Name] = append(out[a.Name], a.Spec.Title)
 	}
@@ -769,6 +805,9 @@ func (s *Server) known(ctx context.Context) (map[string][]string, error) {
 	}
 	for _, u := range users {
 		out[u.Username] = append(out[u.Username], u.Name, u.Email)
+		if u.UID != "" {
+			out[u.UID] = []string{u.Username, u.Name, u.Email}
+		}
 	}
 	return out, nil
 }
