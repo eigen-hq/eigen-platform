@@ -245,6 +245,31 @@ func project(s string) string {
 // Names is whether text names what is called name, in whole words.
 func Names(text, name string) bool { return holds(words(text), words(name)) }
 
+// small are words around an app's name when a person asks for it, in English
+// and German: "where is our notes app".
+var small = strings.Fields("a an the my our your is are where what which do we have to for of in on and or with please app apps application program tool " +
+	"ein eine einen der die das den dem mein meine unser unsere unseren ist sind wo was welche haben wir zu für von im in am und oder mit bitte anwendung programm")
+
+// Called is whether text calls an app with one of names by a part of its
+// name (E-845): every word of text but the small ones begins a word of the
+// names, so "notes" and "our notes app" find "E2E notes", and "sales notes"
+// does not. A plural of a word there counts, of three letters or more.
+func Called(text string, names ...string) bool {
+	in := words(strings.Join(names, " "))
+	asked := slices.DeleteFunc(words(text), func(w string) bool { return slices.Contains(small, w) })
+	if len(asked) == 0 {
+		return false
+	}
+	for _, w := range asked {
+		if !slices.ContainsFunc(in, func(have string) bool {
+			return have == w || len(w) >= 3 && strings.HasPrefix(have, w) || len(have) >= 3 && w == have+"s"
+		}) {
+			return false
+		}
+	}
+	return true
+}
+
 // words splits s into lower case words; a dot or a hyphen splits too, so
 // "to-do" and "to do" are the same.
 func words(s string) []string {

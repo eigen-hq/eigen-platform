@@ -257,3 +257,30 @@ func TestCatalogAppsCarryTheirJobs(t *testing.T) {
 		t.Errorf("another image: %+v", j)
 	}
 }
+
+// An app is found by a word of its title, every one that has it, and only
+// among those the caller sees (E-845).
+func TestAppByItsTitle(t *testing.T) {
+	titled := func(name, title, owner string) *cellv1.App {
+		a := installed(name, "oidc")
+		a.Spec.Title, a.Spec.Owner = title, owner
+		return a
+	}
+	h := newHarness(t, titled("shop", "E2E notes", ""), titled("board", "Sales Notes", ""), titled("mine", "My notes", "admin-user"), titled("crm", "Customers", ""))
+	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"viewer-user", "board"}: true, {"viewer-user", "crm"}: true}
+	for _, tc := range []struct{ who, path, q, want string }{
+		{"admin", "/v0/apps", "notes", "board mine shop"}, {"admin", "/v0/apps", "e2e+notes", "shop"}, {"admin", "/v0/apps", "the+sales+app", "board"},
+		{"admin", "/v0/apps", "invoicing+notes", ""}, {"viewer", "/v0/me/apps", "notes", "board"},
+	} {
+		code, body := h.do("GET", tc.path+"?for="+tc.q, tc.who, nil)
+		var got []string
+		if code == 200 {
+			for _, a := range body.([]any) {
+				got = append(got, field(a, "name").(string))
+			}
+		}
+		if slices.Sort(got); code != 200 || strings.Join(got, " ") != tc.want {
+			t.Errorf("%s %s?for=%s: %d %v, want %s", tc.who, tc.path, tc.q, code, got, tc.want)
+		}
+	}
+}

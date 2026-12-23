@@ -149,7 +149,7 @@ Your role still applies: only admins open tasks and bring in apps today. A perso
 
 The tools of the platform are named `cell-api_` followed by the operation. What is used most has a tool of its own:
 
-- Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices"), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
+- Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices" or with a word of their title), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
 - Decide: `listInbox` lists everything that waits for you, with the calls that answer it (Guide: Decide what waits for you).
 - Search what people shared, and this guide: `searchContext`, `getContextEntry`.
 - Ask the cell's agents: `createTask`, `getTask`, `listTaskItems`, `replyTask`.

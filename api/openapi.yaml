@@ -210,7 +210,7 @@ paths:
       x-agent: true
       description: "The cell's apps with phase and conditions."
       parameters:
-        - {name: for, in: query, description: "What somebody wants to do or the product they name, in a few words, such as invoices or Trello: only company apps that do that job (E-464), and the app of that name. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job (E-464), and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7921,7 +7921,7 @@ paths:
         app: one may be there already (E-464). An agent gets the apps of the person its
         task works for. Open to everyone signed in.
       parameters:
-        - {name: for, in: query, description: "What the person wants to do or the product they name, in a few words, such as invoices or Trello: only apps that do that job, and the app of that name. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
