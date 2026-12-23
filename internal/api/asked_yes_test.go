@@ -343,7 +343,7 @@ func TestInstallAttachedArchive(t *testing.T) {
 		t.Fatalf("upload: %d %v", code, file)
 	}
 	h.answered("talk", cellv1.RunSucceeded)
-	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "Installier das bitte", "attachments": []any{file["id"]}}); code != 200 {
+	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "Installier das bitte. Nur für die Gruppe hr", "attachments": []any{file["id"]}}); code != 200 {
 		t.Fatalf("reply: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/tasks/talk/claim", "agent", nil); code != 200 {
@@ -363,7 +363,7 @@ func TestInstallAttachedArchive(t *testing.T) {
 		t.Errorf("the agent installs it: %d %v", code, body)
 	}
 	var deploys cellv1.DeployList
-	if err := h.kube.List(context.Background(), &deploys); err != nil || len(deploys.Items) != 1 || deploys.Items[0].Spec.Input.Kind != "upload" {
+	if err := h.kube.List(context.Background(), &deploys); err != nil || len(deploys.Items) != 1 || deploys.Items[0].Spec.Input.Kind != "upload" || deploys.Items[0].Annotations[talkAnnotation] != "talk" {
 		t.Errorf("the deploy of its files: %+v %v", deploys.Items, err)
 	}
 }

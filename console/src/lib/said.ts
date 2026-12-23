@@ -63,12 +63,14 @@ export function newsOf(raw: string): { change: string; app: string; ended: strin
 }
 
 /** Other news of the platform to the agent, as a person reads it in one line:
- * what came of a problem that was passed on (E-892), a promise that is due
- * (E-555). The rest of it is for the agent. */
+ * what came of a problem that was passed on (E-892), how an install stands
+ * (E-895), a promise that is due (E-555). The rest of it is for the agent. */
 export function heard(raw: string): string {
   const about = /^The problem with (.+?): /.exec(raw)?.[1];
   if (about) return `News about ${about}`;
   if (raw.startsWith("What you passed on to the company's IT")) return "News about what you told me";
+  const install = /^The install of (.+?) \(deploy \S+\) (is read|is done|did not work)?/.exec(raw);
+  if (install) return { "is read": `I have read ${install[1]}`, "is done": `${install[1]} runs`, "did not work": `${install[1]} did not install` }[install[2] ?? ""] ?? `News about ${install[1]}`;
   const due = /^It is time: ([\s\S]+?) \(promise \d+, /.exec(raw)?.[1];
   return due ? `It is time: ${due}` : raw.split("\n")[0]!;
 }

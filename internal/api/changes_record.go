@@ -132,6 +132,10 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 		return "", err
 	}
 	app, err := s.appOrNil(ctx, who, cr.Spec.App)
+	if err != nil {
+		return "", err
+	}
+	here, err := s.changeHere(ctx, cr, task.Name)
 	switch {
 	case err != nil:
 		return "", err
@@ -139,7 +143,7 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 		return "Not the person you answer: an admin has to, " + where + ".", nil
 	case task.Parent != "":
 		return "The person this is for: a clear yes from them in their own conversation is enough. Pass that on.", nil
-	case cr.Spec.Task == task.Name:
+	case here:
 		return decidesHere, nil
 	}
 	return "The person you answer, right here: ask them to say yes to it by its name. Once they do, call approveChange with their words in askedFor. " + theyDecide, nil

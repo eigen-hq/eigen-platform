@@ -790,10 +790,18 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if app != nil {
 			title = app.Spec.Title
 		}
+		if op.ID == "approveChange" && !slices.ContainsFunc(slices.Collect(maps.Keys(p.Body)), func(k string) bool { return k != "revision" }) {
+			if ok, err := s.installAsked(ctx, q, cr, app); err != nil || ok {
+				return ok, err
+			}
+		}
 		if !q.about(cr.Spec.App, title) || op.ID == "rejectChange" {
 			return q.about(cr.Spec.App, title), nil
 		}
 		return s.approvalAsked(ctx, q, p, cr, app)
+	}
+	if op.ID == "startDeploy" {
+		return s.startAsked(ctx, q, p)
 	}
 	if op.ID == "setAccess" {
 		// As the same change through updateApp or a plan: the groups that

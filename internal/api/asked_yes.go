@@ -106,17 +106,21 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 			open = append(open, it)
 		}
 	})
+	var hereErr error
 	if err := s.waitingChanges(ctx, c, func(it inboxItem) {
 		if it.Task != t.Name {
-			return
+			_, here, err := s.deployHere(ctx, it.deploy, t.Name)
+			if hereErr = errors.Join(hereErr, err); !here {
+				return
+			}
 		}
 		if t.Status.StartedAt == nil || !it.At.Before(t.Status.StartedAt.UTC().Truncate(1e9)) || it.asked == turnOf(t) {
 			open = append(open, it)
 		} else {
 			earlier = append(earlier, it)
 		}
-	}); err != nil {
-		return nil, err
+	}); err != nil || hereErr != nil {
+		return nil, errors.Join(err, hereErr)
 	}
 	var names []string
 	for i, it := range append(slices.Clone(open), earlier...) {
@@ -248,8 +252,8 @@ func (s *Server) askHere(ctx context.Context, change string) (*Error, error) {
 	if err != nil {
 		return nil, err
 	}
-	if cr.Spec.Task != task.Name || cr.Status.Phase != cellv1.RunWaitingForApproval || cr.Spec.Approval.Decision != "" {
-		return nil, nil
+	if here, err := s.changeHere(ctx, cr, task.Name); err != nil || !here || cr.Status.Phase != cellv1.RunWaitingForApproval || cr.Spec.Approval.Decision != "" {
+		return nil, err
 	}
 	if who, err := s.whoDecides(ctx, task, cr); err != nil || who != decidesHere {
 		return nil, err

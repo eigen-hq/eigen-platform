@@ -416,6 +416,8 @@ func (e *changeEdit) apply(cr *cellv1.ChangeRequest) {
 // against the app as it is now (E-247).
 func sawRevision(cr *cellv1.ChangeRequest, app *cellv1.App, revision *string) error {
 	switch {
+	case revision == nil && app == nil:
+		// There is no app yet that could have changed since.
 	case revision == nil:
 		return errorf(http.StatusBadRequest, "Look at this change once more first | A yes counts only for exactly what you saw. | Load the page and decide again. | raw: revision of %s missing", cr.Spec.App)
 	case *revision != revisionOf(app):
