@@ -24,9 +24,14 @@ import (
 func TestDNS(t *testing.T) {
 	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
 		Data: map[string]string{"domain": "example.com", "tls": "acme", "address": "203.0.113.5"}})
+	h.server.DNS = fakeDNS{}
 	code, body := h.do("GET", "/v0/dns", "admin", nil)
 	if s := fmt.Sprint(body); code != 200 || !strings.Contains(s, "*.example.com") || !strings.Contains(s, "state:hand") {
 		t.Errorf("records: %d %s", code, s)
+	}
+	h.server.DNS = fakeDNS{"host:wildcard-check.example.com": {"203.0.113.5"}}
+	if _, body := h.do("GET", "/v0/dns", "admin", nil); !strings.Contains(fmt.Sprint(body), "state:set") {
+		t.Errorf("a record set by hand counts as missing: %v", body)
 	}
 	code, body = h.do("PUT", "/v0/dns/zones/example.com", "admin", map[string]any{"server": "127.0.0.1:1", "keyName": "cell", "secret": "c2VjcmV0"})
 	if s := fmt.Sprint(body); code != 502 || !strings.Contains(s, "dns-update-refused") || !strings.Contains(s, "did not answer") {

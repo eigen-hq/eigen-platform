@@ -100,7 +100,13 @@ func (s *Server) dnsView(ctx context.Context) (dnsView, error) {
 	}
 	at, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	v := dnsView{Zones: []dnsZoneView{}, Records: dnszone.Plan(at, zones, needed, managed), SetByCell: managed, LastRun: run}
+	public, err := s.publicDNS(ctx)
+	if err != nil {
+		return dnsView{}, err
+	}
+	steps := dnszone.Plan(at, zones, needed, managed)
+	dnszone.Look(at, public, steps)
+	v := dnsView{Zones: []dnsZoneView{}, Records: steps, SetByCell: managed, LastRun: run}
 	if v.SetByCell == nil {
 		v.SetByCell = []dnszone.Managed{}
 	}

@@ -28,7 +28,6 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Need from "../../ds/page/Need.svelte";
-  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -97,6 +96,13 @@
   const byHand = $derived(recs?.hand ?? []);
   const names = $derived(list.flatMap((a) => waiting(a).map((d) => ({ a, d }))));
   const unset = $derived(names.filter((n) => n.d.state === "Waiting" && n.d.record));
+  // What somebody sets where the domain is kept, and the message that asks for it.
+  const hands = $derived([...byHand, ...unset.flatMap(({ a, d }) => [d.record!, ...(d.record6 ? [d.record6] : [])].map((r) => ({ type: r.type, name: r.name, value: r.value, for: `the address of ${a.what}` }))).filter((r) => !byHand.some((h) => h.type === r.type && h.name === r.name))]);
+  const handsFor = $derived.by(() => {
+    const mail = hands.some((r) => /^mail/.test(r.for)), web = hands.some((r) => !/^mail/.test(r.for));
+    return mail && web ? "your apps and your mail" : mail ? "your mail" : "your apps";
+  });
+  const handsText = $derived([`Please set ${hands.length === 1 ? "this record" : "these records"} for our domain:`, "", ...hands.map((r) => `${r.type}  ${r.name}  ${r.value}${r.type === "PTR" ? "  (at the hosting provider of the server)" : ""}`)].join("\n"));
   // The ports the internet reaches: the check just run, else the mail server's daily one.
   const ports = $derived(checked.v ?? server?.health?.ports);
   const closed = $derived((ports?.ports ?? []).filter((p) => p.state !== "open"));
@@ -119,8 +125,9 @@
     }
     if (names.length) return { title: names.length === 1 ? `${names[0]!.d.name} is not reachable yet.` : `${Word(names.length)} names are not reachable yet.`, sub: names.length === 1 ? "Its record is missing." : "Their records are missing.", dot: "warn" as const };
     if (!n) return { title: "No app has an address yet.", sub: "", dot: "" as const };
-    if (byHand.length || closed.length) return { title: "Everything is reachable, almost.", sub: byHand.length ? `${cap(plural(byHand.length, "record"))} must be set by hand.` : `The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}.`, dot: "warn" as const };
-    return { title: "Everything is reachable.", sub: `${count}, all encrypted.`, dot: "" as const };
+    if (byHand.some((r) => !/^mail/.test(r.for))) return { title: "Your domain does not lead here yet.", sub: "Until it does, people may not find your apps.", dot: "warn" as const };
+    if (byHand.length || closed.length) return { title: "Your apps can be reached.", sub: byHand.length ? `For mail, your domain still misses ${plural(byHand.length, "entry", "entries")}.` : `The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}.`, dot: "warn" as const };
+    return { title: "Everything is reachable.", sub: n === 1 ? `${count}, encrypted.` : `${count}, all encrypted.`, dot: "" as const };
   });
 
   $effect(() => {
@@ -195,19 +202,10 @@
     return [...set, ...did.map((c) => ({ at: c.createdAt, text: headline(c, title(c.app)) }))].sort((x, y) => y.at.localeCompare(x.at))[0];
   });
 
-  const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "set by hand", unknown: "not answered" };
+  const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "missing", unknown: "not answered" };
   const recordLine = (r: { type: string; name: string; value: string }) => `${r.type} ${r.name} ${r.value}`;
   const domains = $derived(dns.v?.zones.map((z) => z.zone) ?? []);
 
-  const offers = $derived<(Offer | false)[]>([
-    admin && !!dns.v && !domains.length && byHand.length + unset.length > 1 && {
-      key: "key",
-      say: "I could set your domain's records for you.",
-      why: `${cap(plural(byHand.length + unset.length, "record"))} wait for someone's hand now.`,
-      yes: "Connect it",
-      open: () => (sheet = "key"),
-    },
-  ]);
 </script>
 
 {#snippet failure(key: string)}
@@ -248,16 +246,15 @@
           {#snippet trail()}{#if ask.can}<button class="lk" onclick={() => ask.open(`The certificate ${c.name} (${c.names.join(", ")}) did not renew: `, "Addresses")}>Fix with me</button>{/if}{/snippet}
         </Row>
       {/each}
-      {#each byHand as r (r.type + r.name)}
-        <Row icon="wrench" title={r.type === "PTR" ? "At your hosting provider" : "Where your DNS is"} note={recordWord(r)}>
-          {#snippet trail()}{@render copyBtn(r.value)}{/snippet}
+      {#if hands.length}
+        <!-- One message for whoever looks after the domain works everywhere; a key only where the DNS takes one. -->
+        <Row icon="globe" title={hands.length === 1 ? "One entry of your domain is missing or wrong" : `${Word(hands.length)} entries of your domain are missing or wrong`} note="Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or let me set them' : ''}.">
+          {#snippet trail()}
+            <button class="b p" onclick={() => copy(handsText)}><Icon name="copy" size={14} />{copied === handsText ? "Copied" : "Copy the message"}</button>
+            {#if admin && !domains.length}<button class="b" onclick={() => (sheet = "key")}>Let me set them</button>{/if}
+          {/snippet}
         </Row>
-      {/each}
-      {#each unset as { a, d } (d.name)}
-        <Row icon="globe" title={d.name} note="for {a.what}">
-          {#snippet trail()}{@render copyBtn(recordLine(d.record!), "Copy the record")}{/snippet}
-        </Row>
-      {/each}
+      {/if}
       {@render failure("copy")}
       <Tech
         cells={[
@@ -300,12 +297,10 @@
   {/if}
 
   <div class="dgrid">
-    <Offers {offers} about="Addresses" />
-
     <Section
       icon="net"
       title="Domain"
-      statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? "Your domain's records are set by hand" : "Domain"}
+      statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? (hands.length ? "Your domain needs a hand" : "Your domain leads to your cell") : "Domain"}
       wide
       need={decide.length > 0}
     >
