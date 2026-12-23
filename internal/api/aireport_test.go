@@ -119,6 +119,7 @@ func TestInWords(t *testing.T) {
 	for result, want := range map[string]string{
 		"The agent stopped: the model did not answer. Reply to let it try again. Details: HTTP 502: bad": "The agent stopped: the model did not answer. Reply to let it try again.",
 		`models: GET /v0/models?task=x: HTTP 403: {"error":"task x","code":"forbidden"}`:                 "It stopped over a technical problem. Open it to see which.",
+		"transcript: empty, nothing to go on from; ask again":                                            "It stopped over a technical problem. Open it to see which.",
 		"I could not find the invoice you mean.":                                                         "I could not find the invoice you mean.",
 		"":                                                                                               "",
 	} {
