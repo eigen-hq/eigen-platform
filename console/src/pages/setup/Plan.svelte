@@ -60,7 +60,7 @@
       <AppIcon title={a.title} mark={logo(a.name)} size={44} />
       <div>
         <b>{callOf(a)}{#if callOf(a) !== a.title}<small>{a.title}</small>{/if}</b>
-        <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>{nowhere(how.get(`app/${a.name}`)) ? "None of your machines can run it yet." : "It waits for room."}</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{/if}</span>
+        <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>{nowhere(how.get(`app/${a.name}`)) ? "None of your machines can run it yet." : "It waits for room."}</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{:else if inside && how.get(`app/${a.name}`)?.why}{" "}<i>{how.get(`app/${a.name}`)?.why}</i>{/if}</span>
         {#if inside && says(a.name)}<em>{says(a.name)}</em>{/if}
       </div>
       {#if inside}<button type="button" class="x" aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>

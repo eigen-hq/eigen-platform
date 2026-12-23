@@ -2,7 +2,7 @@
 // person said, the plan made of it, the apps on their way and the people who
 // join. The scenes only show it.
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
-import { api, must } from "../../lib/api/client";
+import { api, applied, must } from "../../lib/api/client";
 import type { components, paths } from "../../lib/api/schema";
 import { newest, STALE } from "../../lib/newest";
 import { nowhere, waiting, waitsForRoom, type RoomCheck } from "../../lib/fits";
@@ -41,6 +41,9 @@ export class Onboard {
   /** The one rule on all they want, or on what waits: whether each has room, and what helps. */
   weighed = $state.raw<RoomCheck>();
   refused = $state<Record<string, unknown>>({});
+  /** The cell's own mail server starts, to send from then on; what came of it if it did not. */
+  mailStarts = $state(false);
+  mailRefused = $state.raw<unknown>(null);
   loaded = $state(false);
 
   /** The company as people say it, "" while it has no name. */
@@ -172,12 +175,33 @@ export class Onboard {
     const none = new Set(waiting(this.weighed).filter(nowhere).map((w) => w.name));
     void this.install(this.wanted.map((a) => a.name).filter((n) => !this.held[n] && !none.has(n) && !this.here.some((a) => a.name === n)));
   }
-  /** Switches the cell's own services as the page showed them; one that finds no room starts once there is some. */
+  /**
+   * Switches the cell's own services as the page showed them; one that finds
+   * no room starts once there is some. Off is a no that nobody recommends
+   * against again (E-797): only for what was recommended and not wanted.
+   */
   async serve() {
     for (const s of this.services) {
-      const mode = this.takes(s) ? "auto" : "off";
+      const mode = this.takes(s) ? "auto" : s.recommended ? "off" : undefined;
+      if (!mode) continue;
       const set = s.name === "malware-scan" ? api.PUT("/v0/malware/scanner", { body: { mode } }).then(must) : api.PUT("/v0/extras/{name}", { params: { path: { name: s.name } }, body: { mode } }).then(must);
       await set.catch((e: unknown) => console.error(`${s.name} was not switched`, e)); // Machines shows how it is, and switches it
+    }
+  }
+  /** Sends through the cell's own mail server. Its first start takes minutes (E-797), so the setup goes on meanwhile. */
+  async ownMail(): Promise<boolean> {
+    if (this.mailStarts) return false;
+    this.mailStarts = true;
+    this.mailRefused = null;
+    try {
+      applied(await api.PUT("/v0/mail", { body: { own: true } }));
+      await setup.load();
+      return true;
+    } catch (e) {
+      this.mailRefused = e;
+      return false;
+    } finally {
+      this.mailStarts = false;
     }
   }
   async install(names: string[]) {

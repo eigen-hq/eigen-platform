@@ -207,7 +207,7 @@
           {:else if scene === "plan" && on.plan}
             <Plan {on} bind:title {busy} {grow} onyes={yes} onback={() => go("hello")} />
           {:else if scene === "keys"}
-            <Keys {on} bind:title bind:at={key} bind:said address={mine?.email ?? ""} onnext={afterKeys} />
+            <Keys {on} bind:title bind:at={key} bind:said address={mine?.email ?? ""} {grow} onnext={afterKeys} />
           {:else if scene === "people"}
             <People {on} bind:title me={me.username} bind:door bind:inside {said} onnext={() => go("ready")} />
           {:else if scene === "ready"}

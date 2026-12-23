@@ -158,6 +158,8 @@ let mailUp = 0;
 function startMail(c: Cell): void {
   const own = c.mail.ownServer;
   if (!own?.asleep) return;
+  const room = weigh(c, { services: ["mail"] }), fit = room.wishes[0]!;
+  if (fit.fits === "no") throw new Refused(409, "There is no room for the mail server yet", { code: "no-room", detail: `${fit.why} Nothing was changed.`, ways: room.ways, next: room.ways.map((w) => ({ text: `${w.text}.`, operation: w.operation })) });
   mailUp ||= Date.now() + 12_000;
   if (Date.now() < mailUp) throw new Refused(503, "The mail server is starting", { code: "mail-starts", detail: "It runs only once somebody needs it. The first start takes up to five minutes, later ones less than one.", next: [{ text: "Try again in a minute." }] });
   c.mail = { ...c.mail, ownServer: { ...own, asleep: undefined } };
@@ -1721,7 +1723,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
       if (!u.active) throw new Refused(409, `${b} is locked: unlock them first`);
       const sentAt = new Date().toISOString();
-      if (u.email) {
+      if (u.email && c.mail.configured) {
         const expires = new Date(Date.now() + 7 * 864e5).toISOString();
         u.invite = { state: "pending", sentAt, expires, by: me.username };
         return { mailed: true, expires };

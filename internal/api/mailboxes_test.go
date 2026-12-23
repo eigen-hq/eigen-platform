@@ -1270,9 +1270,22 @@ func TestFirstMailboxStartsTheMailServer(t *testing.T) {
 	if code, body := h.do("POST", "/v0/users/alice/mailbox", "admin", nil); code != 409 || field(body, "code") != "no-room" || wish() != "" || strings.Contains(fmt.Sprint(field(body, "ways")), "achine") {
 		t.Fatalf("without room, where one more machine does not help: %d %v, wish %q", code, body, wish())
 	}
+	// Asked before anyone presses anything, the question says the same.
+	fits := func() (string, any) {
+		_, body := h.do("POST", "/v0/room", "admin", map[string]any{"services": []string{"mail"}})
+		w := body.(map[string]any)["wishes"].([]any)[0]
+		code, _ := field(w, "code").(string)
+		return fmt.Sprint(field(w, "fits"), code), field(body, "ways")
+	}
+	if f, ways := fits(); f != "nofirst-machine" || strings.Contains(fmt.Sprint(ways), "achine") {
+		t.Errorf("room for the mail server: %s %v", f, ways)
+	}
 	node.Status.Allocatable[corev1.ResourceMemory] = resource.MustParse("2Gi")
 	if err := h.server.Kube.Status().Update(ctx, node); err != nil {
 		t.Fatal(err)
+	}
+	if f, _ := fits(); f != "yes" || wish() != "" {
+		t.Errorf("room for the mail server on a larger machine: %s, wish %q", f, wish())
 	}
 	for path, body := range map[string]any{"/v0/users/alice/mailbox": nil, "/v0/shared-mailboxes": map[string]any{"name": "contact", "description": "Contact"}} {
 		if code, out := h.do("POST", path, "admin", body); code != 503 || field(out, "code") != "mail-starts" || wish() == "" || len(mail.boxes)+len(mail.shared) != 0 {

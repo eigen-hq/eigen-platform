@@ -6428,7 +6428,7 @@ paths:
         Whether apps and services fit on the machines before anyone installs
         them (E-791), judged in their order, each with the room the ones
         before it leave: apps of the catalog or by manifest, then services
-        of GET /v0/extras. For "can we also run X" and before you recommend
+        of GET /v0/extras, and the cell's own mail server as "mail". For "can we also run X" and before you recommend
         an app. What does not fit says why, and `ways` says what makes room.
         It changes nothing; installApp applies the same rule.
       requestBody:
@@ -6449,7 +6449,7 @@ paths:
                       catalog: {type: string, description: An entry of GET /v0/catalog.}
                       name: {type: string}
                       manifest: {type: object, additionalProperties: true, description: "An app manifest (App spec) that is not in the catalog, read as strictly as installApp reads it. What it needs is in source.image.resources.requests.memory and needs.volumes; without them it counts as a small app."}
-                services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input."}
+                services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input, or mail for the cell's own mail server."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9590,7 +9590,7 @@ components:
         tight: {type: boolean, description: "It fits, and leaves less than a fifth of the memory free."}
         stops: {type: array, items: {type: string}, description: "Services of GET /v0/extras that make way for it and come back once there is room."}
         code: {type: string, enum: [memory, one-machine, first-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. first-machine: the cell's mail server, which it needs, has no room on the first machine, and one more machine does not help. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
-        why: {type: string}
+        why: {type: string, description: "Why not or unknown; or what is missing at first though it fits, such as mail until the mail server has room."}
     RoomCheck:
       type: object
       additionalProperties: false

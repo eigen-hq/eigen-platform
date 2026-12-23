@@ -17,6 +17,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // idleSince on a shared service's Deployment is when the last app that used
@@ -45,7 +46,7 @@ var idleServices = []struct {
 // lets the removal of a removed app's data finish first.
 type IdleReconciler struct {
 	client.Client
-	// Reader reads Secrets uncached (E-70).
+	// Reader reads Secrets (E-70) and the room on the machines uncached.
 	Reader client.Reader
 	// Mail is the cell's own mail server, nil on a cell without one.
 	Mail MailHeld
@@ -159,7 +160,7 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 			return time.Minute, nil
 		}
 	}
-	used, until, err := r.mailUsed(ctx, apps, own.Data, now)
+	used, until, err := r.mailUsed(ctx, apps, own.Data, paused, now)
 	if err != nil {
 		return 0, err
 	}
@@ -187,7 +188,7 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 		}
 		return until, r.mailAsleep(ctx, &own, "")
 	case paused:
-		return 0, r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10))
+		return until, r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10))
 	case !marked:
 		return idleGrace, patchService(ctx, r.Client, d.Name, fmt.Sprintf(`{"metadata":{"annotations":{%q:%q}}}`, idleSince, now.UTC().Format(time.RFC3339)))
 	}
@@ -212,16 +213,18 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 }
 
 // mailUsed tells whether anything but a person's mailbox, which only the
-// server knows of, uses the cell's own mail server; until is
-// when that ends by itself, as with somebody who only asked for it.
-func (r *IdleReconciler) mailUsed(ctx context.Context, apps []cellv1.App, own map[string]string, now time.Time) (used bool, until time.Duration, err error) {
+// server knows of, uses the cell's own mail server; until is when to look
+// again: somebody only asked for it, or it waits for room.
+func (r *IdleReconciler) mailUsed(ctx context.Context, apps []cellv1.App, own map[string]string, paused bool, now time.Time) (used bool, until time.Duration, err error) {
 	if own[cell.OwnMailDomain] != "" || own[cell.OwnMailPaused] != "" {
 		return true, 0, nil
 	}
+	optional := false
 	for i := range apps {
-		if apps[i].Spec.UsesMail() || apps[i].Status.Mail != nil {
+		if apps[i].Spec.MustHaveMail() || apps[i].Status.Mail != nil {
 			return true, 0, nil
 		}
+		optional = optional || apps[i].Spec.UsesMail()
 	}
 	var shared corev1.ConfigMap
 	if err := r.Get(ctx, system(cell.SharedMailboxes), &shared); client.IgnoreNotFound(err) != nil {
@@ -240,7 +243,19 @@ func (r *IdleReconciler) mailUsed(ctx context.Context, apps []cellv1.App, own ma
 	if at, err := time.Parse(time.RFC3339, own[cell.OwnMailWanted]); err == nil && at.Add(cell.OwnMailWish).After(now) {
 		return true, at.Add(cell.OwnMailWish).Sub(now), nil
 	}
-	return false, 0, nil
+	if !optional || !paused {
+		return optional, 0, nil
+	}
+	// An app that runs without mail too starts it only where it has room: a
+	// pod that finds none helps nobody.
+	m, err := roomNow(ctx, r.Reader)
+	if err != nil {
+		return false, 0, err
+	}
+	if m.Judge(room.Wish{Mail: true})[0].Fits == room.No {
+		return false, idleGrace, nil
+	}
+	return true, 0, nil
 }
 
 // mailAsleep notes for the API and the room rule that the mail server is

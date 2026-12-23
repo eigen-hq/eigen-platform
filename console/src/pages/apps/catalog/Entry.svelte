@@ -108,7 +108,7 @@
     {:else if fit.memory}
       <div class="rm">
         <Bar pct={pct(used + fit.memory)} mark={pct(used)} label="It asks for {sizeOf(fit.memory)} of memory; {sizeOf(room.free.memory)} are free" />
-        <span class="lg"><b>{sizeOf(fit.memory)}</b> of {sizeOf(room.free.memory)} free memory{fit.stops?.length ? `. ${fit.stops.map((x) => EXTRAS[x as keyof typeof EXTRAS]?.title ?? x).join(" and ")} makes room for it.` : fit.tight ? ". It fits, with little to spare." : ""}</span>
+        <span class="lg"><b>{sizeOf(fit.memory)}</b> of {sizeOf(room.free.memory)} free memory{fit.stops?.length ? `. ${fit.stops.map((x) => EXTRAS[x as keyof typeof EXTRAS]?.title ?? x).join(" and ")} makes room for it.` : fit.tight ? ". It fits, with little to spare." : ""}{fit.why ? `${fit.stops?.length || fit.tight ? "" : "."} ${fit.why}` : ""}</span>
       </div>
     {/if}
   {/if}

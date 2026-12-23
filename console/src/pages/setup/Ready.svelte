@@ -82,7 +82,8 @@
   <h2>When you have a moment</h2>
   <ul class="waits">
     {#each waits as s (s.id)}
-      <li><Icon name={s.words.icon} size={16} /><span><b>{s.words.title}</b><small>{s.state === "later" && s.until ? `${s.words.without.replace(/ I ask again tomorrow\.$/, "")} I ask again ${againOn(s.until)}.` : s.words.without}</small></span><button class="lk" onclick={() => onstep(s.id)}>Do it now</button></li>
+      {@const mail = s.id !== "mail" ? "" : on.mailStarts ? "starts" : on.mailRefused ? "refused" : ""}
+      <li><Icon name={s.words.icon} size={16} /><span><b>{s.words.title}</b><small>{mail === "starts" ? "Your mail server is starting. Invites and warnings go out through it once it is up." : mail ? `Your own mail server cannot send yet. ${s.words.without}` : s.state === "later" && s.until ? `${s.words.without.replace(/ I ask again tomorrow\.$/, "")} I ask again ${againOn(s.until)}.` : s.words.without}</small></span>{#if mail !== "starts"}<button class="lk" onclick={() => onstep(s.id)}>{mail ? "See why" : "Do it now"}</button>{/if}</li>
     {/each}
   </ul>
 {/if}

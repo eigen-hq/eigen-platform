@@ -28,6 +28,8 @@ Before you press anything, the app says whether your machines have room for it. 
 - **Add a machine** is what I recommend. Where your host sells machines, you see the size and the price first, and it costs nothing before you confirm there. Otherwise any server of your own joins (Guide: Add a machine).
 - **Install it once there is room** notes the app. It starts by itself as soon as a machine has room for it, also when you added the machine later or removed another app. Until then the catalog says "Waits for room". **Go without it** takes it back.
 - Where pausing an app you have would free enough, the sheet names that too. A paused app keeps its data.
+- An app that sends mail brings the cell's own mail server with it, which runs on the first machine only. If that one is full, another machine does not help: the sheet then recommends what frees memory there. An app that also works without mail installs anyway and sends once there is room.
+- An app that sends mail brings the cell's own mail server with it, which runs on the first machine only. If that one is full, another machine does not help: the sheet then recommends what frees memory there. An app that also works without mail installs anyway and sends once there is room.
 
 What runs already stays as it is: no app is stopped for a new one without you.
 

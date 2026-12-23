@@ -120,6 +120,10 @@ func TestJudgeMailServer(t *testing.T) {
 	first.Labels["node-role.kubernetes.io/control-plane"] = "true"
 	mails := app("512Mi")
 	mails.Needs.Mail = true
+	may := app("512Mi")
+	may.Needs.Mail, may.Needs.Optional = true, []string{"mail"}
+	large := app("3584Mi")
+	large.Needs = may.Needs
 	for _, c := range []struct {
 		name   string
 		used   int64
@@ -136,10 +140,12 @@ func TestJudgeMailServer(t *testing.T) {
 		{"no room, though the other machine has some", 3*gib + gib/2, nil, gib, Wish{Name: "mail", Mail: true}, No, "takes 1 GB of memory on the first machine, which has 512 MB free", nil},
 		{"an app without mail", 3*gib + gib/2, nil, gib, Wish{Spec: app("512Mi")}, Yes, "", nil},
 		{"an app that sends mail", 3*gib + gib/2, nil, gib, Wish{Spec: mails}, No, "It needs the cell's mail server.", nil},
+		{"an app that runs without mail too", 3*gib + gib/2, map[string]int64{"voice-input": gib / 4}, gib, Wish{Spec: may}, Yes, "It sends no mail until", nil},
+		{"one that has no room itself", 4 * gib, nil, gib, Wish{Spec: large}, No, "It needs 3.5 GB of memory", nil},
 	} {
 		m := Of([]corev1.Node{first, node("b", "4Gi")}, nil, []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: c.used, Extras: c.extras}, {Name: "b", Memory: 4 * gib, Requested: gib}}, nil)
 		m.mail = c.asleep
-		if f := m.Judge(c.wish)[0]; f.Fits != c.fits || !strings.Contains(f.Why, c.why) || f.Fits == No && f.Code != FirstMachine || !slices.Equal(f.Stops, c.stops) {
+		if f := m.Judge(c.wish)[0]; f.Fits != c.fits || !strings.Contains(f.Why, c.why) || (f.Code == FirstMachine) != (c.fits == No && c.wish.Spec != large) || !slices.Equal(f.Stops, c.stops) {
 			t.Errorf("%s: %+v", c.name, f)
 		}
 	}

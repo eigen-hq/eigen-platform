@@ -344,6 +344,16 @@ func (m *Machines) Judge(wishes ...Wish) []Fit {
 	for _, w := range wishes {
 		next := m.Clone()
 		f := next.judge(w)
+		if f.Fits == No && m.mail > 0 && w.Spec != nil && w.Spec.UsesMail() && !w.Spec.MustHaveMail() {
+			// It runs without mail too, and the operator starts the mail
+			// server for it once that has room (IdleReconciler).
+			next = m.Clone()
+			next.mail = 0
+			if f = next.judge(w); f.Fits == Yes {
+				f.Why = "It sends no mail until the cell's mail server has room."
+			}
+			next.mail = m.mail
+		}
 		if f.Fits != No {
 			*m = *next
 		}
