@@ -241,11 +241,14 @@ func (p *PlatformUpdater) look(ctx context.Context, cfg cell.Config, st *cell.Pl
 	if v == st.Latest {
 		return nil
 	}
-	st.Latest, st.Urgent, st.RunsAt = v, "", time.Time{}
+	// Known only once it is known whether it is urgent: a release is asked
+	// about once.
 	why, found, err := p.get(ctx, cfg.Releases+"/download/"+v+"/cell-"+v+".urgent")
 	if err != nil {
-		return err
+		st.Error = err.Error()
+		return fmt.Errorf("asking whether %s is urgent: %w", v, err)
 	}
+	st.Latest, st.Urgent, st.RunsAt = v, "", time.Time{}
 	if found {
 		st.Urgent = cmp.Or(oneLine(string(why), 200), "it closes a hole")
 	}
