@@ -127,7 +127,9 @@
   // Each app's last 14 days: what the newest backup of each day came to.
   const marks = { ok: "backed up", part: "without the app's keys", warn: "failed", wait: "running", none: "no backup" } as const;
   const MOON = { ok: "ok", part: "late", warn: "miss", wait: "none", none: "none" } as const;
-  const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete" } as const;
+  // A new app only waits for its first one: nothing to look at.
+  const without = $derived((gaps ?? []).filter((g) => g.state !== "new"));
+  const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete", new: "New" } as const;
   const markOf = (b?: Backup): keyof typeof marks => (!b ? "none" : running(b) ? "wait" : b.phase === "Failed" ? "warn" : incomplete(b) ? "part" : "ok");
   const perApp = $derived(
     [...apps]
@@ -223,10 +225,10 @@
   </section>
 {/if}
 
-{#if gaps?.length}
+{#if without.length}
   <section class="blk">
     <h3 class="cap2">Without a working backup</h3>
-    {#each gaps as g (g.app)}
+    {#each without as g (g.app)}
       <Row title={title(g.app)} note={gapLine(g)} href={`/apps/${encodeURIComponent(g.app)}`}>
         {#snippet lead()}{@render appLead(g.app)}{/snippet}
         {#snippet trail()}{#if g.running}<span class="cflag warn"><i></i>Backing up</span>{:else}<span class="bad"><Icon name="warn" size={14} />{gapTag[g.state]}</span>{/if}{/snippet}

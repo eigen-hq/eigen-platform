@@ -146,7 +146,7 @@ export function nights(backups: S["Backup"][], now = Date.now(), n = 14): { stat
     const ok = that.some((b) => b.phase === "Completed"), failed = that.some((b) => b.phase === "Failed");
     const k = early ? i + 1 : i;
     const when = k === 0 ? "Today" : k === 1 ? "Yesterday" : `${k} days ago`;
-    out.push({ state: ok ? (failed ? "late" : "ok") : "miss", label: `${when}: ${ok ? (failed ? "failed first, then backed up" : "backed up") : "no backup"}` });
+    out.push({ state: ok ? (failed ? "late" : "ok") : "miss", label: `${when}: ${ok ? (failed ? "backed up, not everything at once" : "backed up") : "no backup"}` });
   }
   return out;
 }

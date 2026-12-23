@@ -96,14 +96,18 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
   const [is, are] = today ? ["is", "are"] : ["was", "were"];
   const gap = (a: App) => d.gaps?.find((g) => g.app === a.name);
   const older = (a: App) => d.backups.some((b) => b.app === a.name && b.phase === "Completed" && Date.parse(at(b)) < n.at);
-  const all = keptOn(n, d.apps);
+  const newest = (a: App) => d.backups.filter((b) => b.app === a.name).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+  // One that failed after the night's good one: not what the next copy needs today, no second try on a past night.
+  const all = keptOn(n, d.apps).map((k) => (k.ok && k.failed && k.failed.createdAt > k.ok.createdAt ? (today ? { ...k, ok: undefined } : { ...k, failed: undefined }) : k));
   const ok = all.filter((k) => k.ok);
   const busy = today ? all.filter((k) => !k.ok && d.backups.some((b) => b.app === k.app.name && running(b))) : [];
   const rest = all.filter((k) => !k.ok && !busy.includes(k));
   // Nothing tried today and nothing amiss: its next backup is not due yet.
   const due = today ? rest.filter((k) => !k.failed && !gap(k.app) && older(k.app)) : [];
-  const out = rest.filter((k) => !due.includes(k) && (k.failed || older(k.app) || (today && gap(k.app))));
-  const total = ok.length + busy.length + due.length + out.length;
+  // Installed within the hour: no copy yet, and nothing wrong.
+  const fresh = today ? rest.filter((k) => gap(k.app)?.state === "new") : [];
+  const out = rest.filter((k) => !due.includes(k) && !fresh.includes(k) && (k.failed || older(k.app) || (today && gap(k.app))));
+  const total = ok.length + busy.length + due.length + fresh.length + out.length;
   if (!total) return { said: "No backup ran.", out: [] };
 
   const says: string[] = [];
@@ -118,12 +122,15 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
   } else if (due.length) says.push(`${named(due.map((k) => k.app))} is backed up. Today's backup follows on schedule.`);
   else if (ok.length === total) says.push(total === 1 ? `${named([ok[0]!.app])} ${is} backed up${late.length ? ", after a second try" : ""}.` : `${total === 2 ? "Both" : `All ${total}`} apps ${are} backed up${second}.`);
   else if (ok.length) says.push(`${ok.length} of ${total} apps ${ok.length === 1 ? is : are} backed up${second}.`);
+  if (fresh.length) says.push(`${named(fresh.map((k) => k.app))} ${fresh.length === 1 ? "is new, its first backup follows" : "are new, their first backups follow"}.`);
   if (busy.length) says.push(`${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backed up now.`);
   if (out.length) {
     const who = named(out.map((k) => k.app));
     // Only the app's newest backup is tried again, also when midnight has passed since.
-    const last = (k: Kept) => k.failed && !d.backups.some((b) => b.app === k.app.name && b.createdAt > k.failed!.createdAt);
-    const tries = out.flatMap((k) => (last(k) ? (nextTry(k.failed!, gap(k.app)?.schedule ?? "daily") ?? []) : []));
+    const tries = out.flatMap((k) => {
+      const last = newest(k.app);
+      return last?.phase === "Failed" && (today || last === k.failed) ? (nextTry(last, gap(k.app)?.schedule ?? "daily") ?? []) : [];
+    });
     const next = Math.min(...tries);
     const again = !tries.length ? "" : next <= now + 6e4 ? ", I try again in a moment" : `, I try again at about ${clock(new Date(next).toISOString())}`;
     says.push(`${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.`);
@@ -142,7 +149,8 @@ export function stripLines(ns: Night[]): { title: string; caption: string } {
   };
   const tap = "Tap a night to see what it can bring back.";
   if (!miss.length && !late.length) return { title: ns.length === 1 ? "Backed up last night" : `Backed up every night`, caption: tap };
-  if (!miss.length) return { title: "Backed up every night", caption: `${list(late)}: a backup failed first and was caught up. ${tap}` };
+  // Whether it was caught up differs per app; the night's own line says it.
+  if (!miss.length) return { title: "Backups ran every night", caption: `${list(late)}: not every backup worked at once. ${tap}` };
   return { title: `${plural(miss.length, "night")} without a backup`, caption: `${list(miss)}: nothing completed. ${tap}` };
 }
 
@@ -151,6 +159,7 @@ export function gapLine(g: Gap, now = Date.now()): string {
   const copy = g.lastCopy ? `the newest copy is from ${when(g.lastCopy, now)}` : "there is no copy yet";
   if (g.state === "failed") return `The last backup failed${g.failedAt ? ` ${when(g.failedAt, now)}` : ""}; ${copy}.`;
   if (g.state === "incomplete") return "The newest copy holds the data but not the app's keys, so a new cell may not open it. The next backup takes them along.";
+  if (g.state === "new" && g.schedule !== "none") return "It is new, and its first backup comes as soon as it runs.";
   if (g.state === "late") return `It is late: ${copy}.`;
   return g.schedule === "none" ? "No copy yet, and no schedule: backups start only by hand." : "No copy since it was installed.";
 }
@@ -176,6 +185,8 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
   const last = lastBackup(d.backups);
   if (!last) return { title: "No backup yet.", sub: "The first one runs tonight.", dot: "", acting: false };
+  const fresh = gaps.filter((g) => g.state === "new" && !g.running);
+  if (fresh.length && !soft.length) return { title: "Almost everything is backed up.", sub: fresh.length === 1 ? `${names(fresh)} is new, and its first backup comes as soon as it runs.` : `${names(fresh)} are new, and their first backups come as soon as they run.`, dot: "", acting: false };
   if (soft.length) return { title: "Almost everything is backed up.", sub: `${names(soft)}: ${soft.length === 1 ? gapLine(soft[0]!, now) : "a copy is late or lacks its keys."}`, dot: "warn", acting: false };
   return { title: "Everything is backed up.", sub: `Last backup ${when(last.at, now)}.`, dot: last.ok ? "" : "warn", acting: false };
 }

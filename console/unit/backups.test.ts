@@ -83,6 +83,12 @@ test("a night says which apps are backed up, which are not and when it is tried 
   assert.equal(says([wiki]).said, "Both apps are backed up. Today's backup is done for Wiki, Memos follows on schedule.");
   // The line agrees with the page's head: all have a current backup.
   assert.equal(head({ apps, backups: [...before, wiki], gaps: [] }, now).title, "Everything is backed up.");
+  // Neither a new app nor one whose newest backup failed counts, as the head says too.
+  const gap = (state: string) => [{ app: "memos", state, schedule: "daily", running: false }] as never[];
+  assert.equal(nightSays(nightsOf([wiki], now).at(-1)!, { apps, backups: [wiki], gaps: gap("new") }, now).said, "1 of 2 apps is backed up. Memos is new, its first backup follows.");
+  assert.equal(head({ apps, backups: [wiki], gaps: gap("new") }, now).title, "Almost everything is backed up.");
+  const good = b("memos", "14T02:00", "14T02:05"), later = b("memos", "14T11:30", "14T11:55", "Failed", "before an update");
+  assert.equal(says([wiki, good, later], gap("failed")).said, `1 of 2 apps is backed up. Memos is not, I try again at about ${local("2026-12-14T12:05:00Z")}.`);
   // The schedule comes before the next retry; without one nobody tries again.
   assert.equal(nextTry(failed, "hourly"), Date.parse("2026-12-14T02:41:00Z"));
   assert.equal(nextTry(again, "hourly"), Date.parse("2026-12-14T11:00:00Z"));
