@@ -190,13 +190,13 @@ func (p *PlatformDB) create(ctx context.Context, db platformDatabase, t *backupT
 	return err
 }
 
-// peopleCameBack reports whether the cell started with the accounts of a
-// lost one.
-func peopleCameBack(ctx context.Context, rd client.Reader) (bool, error) {
+// accountsFrom is the archive of a lost cell the accounts came from, empty
+// for a cell that began without; there is false until they are here.
+func accountsFrom(ctx context.Context, rd client.Reader) (from string, there bool, err error) {
 	u := &unstructured.Unstructured{}
 	u.SetGroupVersionKind(gvkCluster)
-	err := rd.Get(ctx, system(identityDB.name), u)
-	return u.GetAnnotations()[platformDBRestored] != "", client.IgnoreNotFound(err)
+	err = rd.Get(ctx, system(identityDB.name), u)
+	return u.GetAnnotations()[platformDBRestored], err == nil, client.IgnoreNotFound(err)
 }
 
 // keep patches in what the cluster lacks: archiving once the cell has a

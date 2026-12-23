@@ -156,7 +156,8 @@ func TestPlatformDBKeep(t *testing.T) {
 	}}
 	c := platformDBFixture(t, []string{"server", "second"}, nil, true, old)
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	p := &PlatformDB{Client: c, Now: func() time.Time { return now }}
+	// The sign-in's database is not there yet, and the target holds none.
+	p := &PlatformDB{Client: c, Now: func() time.Time { return now }, Archives: func(context.Context, *backupTarget, platformDatabase) ([]string, error) { return nil, nil }}
 	for range 2 {
 		if err := p.step(ctx); err != nil {
 			t.Fatal(err)
@@ -257,8 +258,8 @@ func TestIdentityDBRestore(t *testing.T) {
 		if boot["database"] != "keycloak" || boot["owner"] != "keycloak" || boot["secret"].(map[string]any)["name"] != "identity-db-credentials" {
 			t.Errorf("from %q: %s %v", from, how, u.Object["spec"].(map[string]any)["bootstrap"])
 		}
-		if back, err := peopleCameBack(ctx, c); err != nil || back != (from != "") {
-			t.Errorf("from %q: people came back %v %v", from, back, err)
+		if back, there, err := accountsFrom(ctx, c); err != nil || !there || back != from {
+			t.Errorf("from %q: the accounts came from %q %v %v", from, back, there, err)
 		}
 		if sn := serverName(u); sn != "crypt-20261213t100000" {
 			t.Errorf("archives to %q, want a new archive", sn)

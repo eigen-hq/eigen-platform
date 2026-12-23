@@ -332,6 +332,11 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list, create, delete]
+  # In the copy of what people set, and back from a lost cell's (E-872).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-git-access]
+    verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

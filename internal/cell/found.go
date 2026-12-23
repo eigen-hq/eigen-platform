@@ -79,3 +79,18 @@ func AppManifest(a *cellv1.App) ([]byte, error) {
 	raw = bytes.Replace(raw, []byte("  creationTimestamp: null\n"), nil, 1)
 	return bytes.Replace(raw, []byte("status: {}\n"), nil, 1), nil
 }
+
+// SettingsBackup is the ConfigMap in SystemNamespace with how the copy of
+// what people set in the cell goes (E-872); only the operator writes it.
+const (
+	SettingsBackup = "cell-settings-backup"
+	// SettingsFrom is the file of a lost cell this one took its settings
+	// from (20261223T020000Z), SettingsNone for none; empty: not decided.
+	SettingsFrom = "from"
+	SettingsNone = "none"
+	// SettingsMissing are the ones that could not come back, kind/name,
+	// space separated.
+	SettingsMissing = "missing"
+	// SettingsSaved is when the newest file was written (RFC 3339).
+	SettingsSaved = "saved"
+)

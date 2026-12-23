@@ -71,7 +71,7 @@ function look(): Found {
 const lostLeft: S["ExportLeft"][] = [
   { what: "People and groups", why: "they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it", todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data" },
   { what: "The mailboxes", why: "their nightly copy is not an app's backup", todo: "On a cell with its own mail server, restore a copy under Backups, Mailboxes" },
-  { what: "The knowledge and the cell's settings", why: "only an export holds them", todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages" },
+  { what: "The knowledge and the cell's settings", why: "they come back with the people, or with an export", todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages" },
   { what: "DNS records", why: "they point at the lost cell's address", todo: "Point them at this cell: each app's page shows its records" },
 ];
 function lostPreview(f: Found): S["MoveInPreview"] {

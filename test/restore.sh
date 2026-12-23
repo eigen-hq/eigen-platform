@@ -4,6 +4,7 @@
 # then the whole cell goes. A new one installed with the same target and
 # backup key must let the same person in, with the same password and second
 # factor, in the same role and under the same id, by which apps know them.
+# What someone set on the first cell must be set on the new one (E-872).
 #
 #   sudo test/restore.sh <image>    on a fresh Ubuntu machine it may keep
 #
@@ -70,6 +71,16 @@ pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' 
 CELL_PLATFORM_SECRET=$pt person make "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person could not be made"
 person sign-in || fail "the person cannot sign in on the first cell"
 
+log "someone sets the cell up: a model provider, the company's name, an agent that asks first"
+llm=sk-$(rand)
+kc -n cell-system create secret generic cell-agent-llm --from-literal=order=anthropic --from-literal=anthropic.provider=anthropic --from-literal=anthropic.apiKey="$llm" >/dev/null
+kc -n cell-system patch configmap cell-company --type merge -p '{"data":{"name":"Bakery Berg"}}' >/dev/null
+since=$(date -u +%FT%TZ)
+kc patch agents.cell.internal ops --type merge -p '{"spec":{"askFirst":["restartApp"]}}' >/dev/null
+settings() { kc -n cell-system get configmap cell-settings-backup -o jsonpath="{.data.$1}"; }
+copied() { [[ $(settings saved) > $since ]]; }
+within 8 "what was set does not reach the target" copied
+
 log "the database of the sign-in reaches the backup target"
 completed() { kc -n cell-system get backups.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.spec.cluster.name}={.status.phase}{"\n"}{end}' | grep -qx "$1=completed"; }
 within 10 "no base backup of the accounts" completed identity-db
@@ -85,6 +96,7 @@ within 5 "the last changes do not reach the target" archived
 # Encrypted before it leaves the cell: neither the person nor a name of the
 # database's files is to be read there.
 ! grep -rqa "$(person name)" "$work/target" || fail "the target holds the person's name in the clear"
+! grep -rqa "$llm" "$work/target" || fail "the target holds the provider's key in the clear"
 [ -z "$(find "$work/target/cell-backups/$domain/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
 
 log "the machine is lost"
@@ -98,8 +110,12 @@ from=$(kc -n cell-system get cluster identity-db -o jsonpath='{.metadata.annotat
 [ "$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)" != "$pt" ] || fail "the new cell has the lost one's secret: this proves nothing"
 person sign-in || fail "the person cannot sign in on the new cell"
 [ -z "$(kc -n cell-system get secret cell-first-link --ignore-not-found -o name)" ] || fail "the link for a first admin is still open"
+[[ $(settings from) == 2* && -z $(settings missing) ]] || fail "the settings did not come back whole: $(kc -n cell-system get configmap cell-settings-backup -o jsonpath='{.data}')"
+[ "$(kc -n cell-system get secret cell-agent-llm -o jsonpath='{.data.anthropic\.apiKey}' | base64 -d)" = "$llm" ] || fail "the provider's key did not come back"
+[ "$(kc -n cell-system get configmap cell-company -o jsonpath='{.data.name}')" = "Bakery Berg" ] || fail "the company's name did not come back"
+[ "$(kc get agents.cell.internal ops -o jsonpath='{.spec.askFirst}')" = '["restartApp"]' ] || fail "the agent does not ask first any more"
 within 10 "no base backup of the accounts from the new cell" completed identity-db
 healthy() { ! kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'identity-db-backup'; }
 within 5 "the new cell warns about the backup of the accounts" healthy
 
-log "passed: the accounts came back from $from"
+log "passed: the accounts came back from $from, what was set from $(settings from)"

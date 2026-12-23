@@ -137,7 +137,14 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 	if len(f.Apps) == 0 {
 		return nil, errorf(http.StatusNotFound, "There is nothing to bring back | Every app with a backup in this place runs here already. | Nothing to do here.")
 	}
-	x := &cell.ExportIndex{Format: format.Current, Folder: cell.MovedInBackups, Complete: true, Left: backupsLeft(f.People)}
+	settings := false
+	if cm, err := s.systemConfig(ctx, cell.SettingsBackup); err != nil {
+		return nil, err
+	} else if cm != nil {
+		from := cm.Data[cell.SettingsFrom]
+		settings = from != "" && from != cell.SettingsNone && cm.Data[cell.SettingsMissing] == ""
+	}
+	x := &cell.ExportIndex{Format: format.Current, Folder: cell.MovedInBackups, Complete: true, Left: backupsLeft(f.People, settings)}
 	src := &moveSource{folder: cell.MovedInBackups, index: x, apps: map[string]*cellv1.App{}, backups: map[string]string{}}
 	for _, a := range f.Apps {
 		e := cellv1.ExportedApp{Name: a.Name, Title: cmp.Or(a.Title, a.Name), Phase: cellv1.RunCompleted}
@@ -193,22 +200,26 @@ func (s *Server) foundManifest(a cell.FoundApp) (*cellv1.App, string) {
 	return nil, "its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page"
 }
 
-// backupsLeft is what app backups do not hold, with what to do. The people
-// are no such thing on a cell that started with the lost one's accounts
-// (E-871).
-func backupsLeft(people bool) []cellv1.ExportLeft {
-	left := []cellv1.ExportLeft{
-		{What: "People and groups", Why: "they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it",
-			Todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data"},
-		{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
-			Todo: "On a cell with its own mail server, restore a copy on the Mail page, under Mail backup"},
-		{What: "The knowledge and the cell's settings", Why: "only an export holds them",
-			Todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages"},
-		{What: "DNS records", Why: "they point at the lost cell's address",
-			Todo: "Point them at this cell: each app's page shows its records"},
+// backupsLeft is what app backups do not hold, with what to do. A cell that
+// started with the lost one's accounts has the people and the knowledge
+// (E-871), and the settings where the lost cell left a copy of them (E-872).
+func backupsLeft(people, settings bool) []cellv1.ExportLeft {
+	const install = "they come back only while a cell is installed, and this one was installed without this backup target or found "
+	left := []cellv1.ExportLeft{}
+	if !people {
+		left = append(left, cellv1.ExportLeft{What: "People and groups", Why: install + "no accounts in it",
+			Todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data"})
 	}
-	if people {
-		return left[1:]
+	left = append(left, cellv1.ExportLeft{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
+		Todo: "On a cell with its own mail server, restore a copy on the Mail page, under Mail backup"})
+	switch {
+	case !people:
+		left = append(left, cellv1.ExportLeft{What: "The knowledge and the cell's settings", Why: "they come back with the people, or with an export",
+			Todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages"})
+	case !settings:
+		left = append(left, cellv1.ExportLeft{What: "The cell's settings", Why: "this target holds no copy of them that this cell could take back whole",
+			Todo: "Look through Agents, Mail and Settings, and set again what is missing there"})
 	}
-	return left
+	return append(left, cellv1.ExportLeft{What: "DNS records", Why: "they point at the lost cell's address",
+		Todo: "Point them at this cell: each app's page shows its records"})
 }

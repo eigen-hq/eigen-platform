@@ -18,6 +18,7 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 - The mailboxes of the cell's own mail server get a nightly copy of their own, shown on the same page.
 - The accounts: everyone who signs in, with their password, second factor, groups and role. They are copied all the time, every change within minutes, beside one full copy a day.
 - The cell's own records: the conversations with the agents, their notes, the audit log, the knowledge people share and what the models cost. They are copied the same way.
+- What you set: the model providers and mail server with their logins, the warning channels, what each agent may do, connected tools and agents, people's own keys for apps, budgets, places, the update window and the rules of the cell. A new copy is made within minutes of a change.
 
 ## When
 
@@ -50,4 +51,5 @@ To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cel
 - Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. The copy starts like the app on a new cell, with nothing but what the backup holds, its keys included. A test that fails raises a warning.
 - Nobody sees the keys in a backup: no page, log or agent shows them, only which parts a backup has (`holds` in `listBackups`: `files`, `database`, `bucket`, `keys`). Keys that belong to the cell, such as its certificates and the key to the backups, are not in an app's backup.
 - The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Restore data from a backup).
-- What the target gets of the accounts is locked with the backup key before it leaves the cell, names included. Only the platform reads it: no app, no agent and no page has access.
+- What the target gets of the accounts and the settings is locked with the backup key before it leaves the cell, names included. Only the platform reads it: no app, no agent and no page has access.
+- The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app's database, and the setup of the cell's own mail server.
