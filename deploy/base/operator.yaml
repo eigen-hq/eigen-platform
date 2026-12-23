@@ -290,9 +290,12 @@ rules:
     resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-dns-zones, cell-reputation, cell-devices]
     verbs: [patch]
   # delete: the platform's pods leave a machine an admin removes (E-352).
+  # patch: an annotation tells the model gateway's pod of its new
+  # configuration at once (E-875). It opens nothing new: the Deployments
+  # below can already be patched.
   - apiGroups: [""]
     resources: [pods]
-    verbs: [list, delete]
+    verbs: [list, patch, delete]
   # Why the malware scanner gets no new signatures (E-470). RBAC cannot
   # match a name prefix.
   - apiGroups: [""]

@@ -58,7 +58,7 @@
       must(await api.DELETE("/v0/models/keys/{name}", { params: { path: { name: n } } }));
       removing = "";
       if (made?.name === n) made = null;
-      return `The ${n} key is gone within a minute.`;
+      return `The ${n} key is removed. It stops working within a few seconds.`;
     });
 
   let copied = $state("");

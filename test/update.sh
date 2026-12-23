@@ -219,4 +219,30 @@ within 5 "the cell does not say it is up to date" up_to_date
 in_history=$(view '["history"]')
 [[ $in_history == *wentBack* && $in_history == *updated* ]] || fail "the history says $in_history"
 
+log "a key to the AI models holds at once, and stops at once when it is removed"
+# A real machine decides this: left alone, its kubelet brings a changed
+# Secret into the running gateway about once a minute (E-875).
+asked() {
+  curl -s -o /dev/null -w '%{http_code}' --max-time 5 --cacert "$work/ca.crt" --resolve "models.$domain:443:$ip" "https://models.$domain/v1/chat/completions" \
+    -H "Authorization: Bearer $1" -H 'Content-Type: application/json' -d '{"model":"default","messages":[{"role":"user","content":"Hello"}]}' || true
+}
+# No provider is set, so a key that is let in still gets no answer: only 401
+# says that it is refused.
+refused() { [ "$(asked "$1")" = 401 ]; }
+let_in() { local code; code=$(asked "$1"); [[ $code != 401 && $code != 000 ]]; }
+# seconds <what> <command...> counts until it holds, 20 at most.
+seconds() {
+  local from=$SECONDS what=$1
+  shift
+  until "$@"; do [ $((SECONDS - from)) -lt 20 ] || fail "$what after 20 seconds"; sleep 1; done
+  echo "$((SECONDS - from))"
+}
+for i in 1 2 3; do
+  key=$(api /v0/models/keys -d "{\"name\":\"laptop-$i\"}" | get '["key"]')
+  took=$(seconds "a new key is not let in" let_in "$key") || exit 1
+  api "/v0/models/keys/laptop-$i" -X DELETE >/dev/null
+  gone=$(seconds "a removed key still works" refused "$key") || exit 1
+  echo "let in after $took s, refused after $gone s"
+done
+
 log "passed: $base went back from $bad and updated itself to $good"

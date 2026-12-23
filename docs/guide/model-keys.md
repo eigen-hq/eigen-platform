@@ -34,7 +34,7 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 - A key spends the company's money: its calls run on the cell's own provider keys. Give it a monthly amount under **Who may spend how much** (see Guide: Set budgets for AI) and a **Tokens per hour** limit under **How calls go** (see Guide: Choose the AI models).
 - A key only calls models. It cannot reach the console, the API, apps or data, and it cannot see prices or change settings.
 - Its spend this month shows in the picture on AI as `laptop key`, its tokens under **Who uses the models**, and its budget under **Who may spend how much**.
-- To remove a key, press **Remove** on it, then **Remove** again. The gateway refuses it within a minute, and its budget goes with it. If a key may have leaked, remove it at once and make a new one under another name.
+- To remove a key, press **Remove** on it, then **Remove** again. The gateway refuses it within a few seconds, and its budget goes with it. If a key may have leaked, remove it at once and make a new one under another name.
 
 ## If it does not work
 
