@@ -421,7 +421,7 @@ func (s *Server) mayAct(ctx context.Context, t *cellv1.Task, component, name str
 	if u.Machine {
 		return fmt.Errorf("%s is a machine account: %s is for people only", u.Username, component)
 	}
-	if r := t.Spec.Requester; r.Kind == "Human" && (r.Name == u.Username || r.ID != "" && r.ID == u.UID) {
+	if r := t.Person(); r.Kind == "Human" && (r.Name == u.Username || r.ID != "" && r.ID == u.UID) {
 		return fmt.Errorf("%s asked this task: %s is never about the asker's own account", u.Username, component)
 	}
 	return nil
@@ -466,9 +466,9 @@ func (s *Server) agentMayRead(ctx context.Context, t *cellv1.Task, calls []strin
 	if err != nil {
 		return err
 	}
-	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Spec.Requester, For: ranUnder(t), Rights: callRights(a, t)}
+	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Person(), For: ranUnder(t), Rights: callRights(a, t)}
 	role := ""
-	if t.Spec.Requester.Kind == "Human" && ref.For != RoleAdmin {
+	if t.Person().Kind == "Human" && ref.For != RoleAdmin {
 		role = ref.For
 	}
 	var why error

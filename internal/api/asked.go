@@ -121,10 +121,24 @@ const maxSaid = 10
 
 // keepSaid keeps what the task's person wrote, themselves or through their
 // assistant or outside agent, which may approve for them too (E-710). What an
-// agent of the cell writes in their name is not theirs.
+// agent of the cell writes in their name is not theirs. In a task the
+// platform opened, such as the letter of a round or the search for why an app
+// is down, the admin who answers is its person from then on: "yes, and open
+// it to marketing" counts there as in a conversation they began (E-891).
 func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string) {
-	if agentsTask(ctx) != "" || c.Via == ViaApp || c.Role == RoleAgent || t.Spec.Requester.Kind != "Human" || c.ID == "" || c.ID != t.Spec.Requester.ID {
+	if agentsTask(ctx) != "" || c.Via == ViaApp || c.Role == RoleAgent || c.ID == "" {
 		return
+	}
+	switch me := t.Person(); {
+	case t.Spec.Requester.Kind == "Human":
+		if c.ID != me.ID {
+			return
+		}
+	case c.Role != RoleAdmin || t.Spec.Kind == cellv1.TaskRequest || t.Spec.Kind == cellv1.TaskAlert:
+		// What staff or an app wrote steers these: no yes comes from them.
+		return
+	case c.ID != me.ID:
+		t.Status.Said, t.Status.SaidBy = nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	}
 	t.Status.Said = append(t.Status.Said, text)
 	if n := len(t.Status.Said); n > maxSaid {

@@ -110,7 +110,11 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 // buttons stand under the answer of the task that proposed cr, for an admin.
 func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.ChangeRequest) (string, error) {
 	const where = "on the console's Changes page"
-	if task.Requester.Kind != "Human" {
+	switch {
+	case task.Requester.Kind == "Human":
+	case task.Kind == cellv1.TaskRound:
+		return "The admins who read your letter, with the button under it.", nil
+	default:
 		return "An admin, " + where + ".", nil
 	}
 	who, err := s.asker(ctx, task)
@@ -460,7 +464,7 @@ func (s *Server) asksFirst(ctx context.Context, agent *cellv1.Agent, ancestors [
 // (E-91), not through their assistant. It reads the app into a.
 func (s *Server) whyPerson(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef, a *cellv1.App) (string, error) {
 	if spec.Action == "install" {
-		if of := copyOf(spec.Patch); spec.App != copyName(task.App) && (!task.theirHands() || of == "" || spec.App != copyName(of)) {
+		if of := copyOf(spec.Patch); spec.App != copyName(task.App) && (!task.everyApp() || of == "" || spec.App != copyName(of)) {
 			if ok, err := s.fromCatalog(spec); err != nil || !ok {
 				return "it is no app of the catalog as the catalog has it", err
 			}
@@ -615,6 +619,11 @@ func (s *Server) theirTarget(ctx context.Context, spec cellv1.ChangeRequestSpec,
 	var app cellv1.App
 	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
 	if apierrors.IsNotFound(err) {
+		if task.Kind == cellv1.TaskRound && spec.Action == "install" && copyOf(spec.Patch) == "" && !task.Asked.about(spec.App, installTitle(spec)) {
+			return nil, &Error{Status: http.StatusForbidden, Code: "not-asked", Msg: "Nobody asked for this app",
+				Detail: "On your round you look after what is there. A new app is an idea for your letter.",
+				Next:   []Step{{Text: "Recommend it as an option with what they gain, and give a follow-up they can say, such as \"Install " + cmp.Or(installTitle(spec), spec.App) + "\"."}}}
+		}
 		return nil, nil
 	}
 	if err != nil {
@@ -628,13 +637,23 @@ func (s *Server) theirTarget(ctx context.Context, spec cellv1.ChangeRequestSpec,
 	return &app, nil
 }
 
+// installTitle is the title of the app an install brings.
+func installTitle(spec cellv1.ChangeRequestSpec) string {
+	var next cellv1.AppSpec
+	if spec.Patch == nil || json.Unmarshal(spec.Patch.Raw, &next) != nil {
+		return ""
+	}
+	return next.Title
+}
+
 // changeTarget is the app an agent's change in task is for (nil for an
 // install): the task's app, its copy (E-319), one an admin gave the agent
 // (E-462), or in a task about the cell the company's app they asked to
 // change by its name (E-690). In a person's conversation it is any app they
-// reach (E-880). Anything else is refused.
+// reach (E-880), on a round any of the company's (E-891). Anything else is
+// refused.
 func (s *Server) changeTarget(ctx context.Context, spec cellv1.ChangeRequestSpec, task taskRef) (*cellv1.App, error) {
-	if task.theirHands() {
+	if task.everyApp() {
 		return s.theirTarget(ctx, spec, task)
 	}
 	refuse := errorf(http.StatusForbidden, "task %s is about %s, not %s", task.Name, cellOr(task.App), spec.App)

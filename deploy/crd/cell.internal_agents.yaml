@@ -80,7 +80,9 @@ spec:
                 maxLength: 8192
                 type: string
               kinds:
-                description: 'Kinds of tasks the agent takes: diagnose, package, ask.'
+                description: |-
+                  Kinds of tasks the agent takes: diagnose, package, ask, request,
+                  alert, round.
                 items:
                   enum:
                   - diagnose
@@ -88,6 +90,7 @@ spec:
                   - ask
                   - request
                   - alert
+                  - round
                   type: string
                 minItems: 1
                 type: array
@@ -161,6 +164,7 @@ spec:
                   - ask
                   - request
                   - alert
+                  - round
                   type: string
                 type: array
                 x-kubernetes-list-type: set

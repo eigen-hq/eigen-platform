@@ -94,10 +94,10 @@ func (s *Server) forRequester(ctx context.Context, c *Caller, rt route) (*Caller
 // through the API: the agent asks here before each one.
 func (s *Server) stillFor(ctx context.Context, name string) error {
 	t, err := s.task(ctx, name)
-	if err != nil || t.Spec.Requester.Kind != "Human" {
+	if err != nil || t.Person().Kind != "Human" {
 		return err
 	}
-	_, err = s.activeRequester(ctx, t.Name, t.Spec.Requester, ranUnder(t))
+	_, err = s.activeRequester(ctx, t.Name, t.Person(), ranUnder(t))
 	return err
 }
 
@@ -250,7 +250,7 @@ func (s *Server) taint(ctx context.Context, name string) error {
 			}
 			r.Via = ViaPlatform
 		default:
-			t.Status.Reply = &cellv1.TaskReply{By: r.By, At: r.At, Via: ViaPlatform, Text: fmt.Sprintf("A message from %s was dropped: this task read what only %s reads.", r.By, t.Spec.Requester.Name)}
+			t.Status.Reply = &cellv1.TaskReply{By: r.By, At: r.At, Via: ViaPlatform, Text: fmt.Sprintf("A message from %s was dropped: this task read what only %s reads.", r.By, t.Person().Name)}
 		}
 		return s.Kube.Status().Update(ctx, &t)
 	})
@@ -260,7 +260,7 @@ func (s *Server) taint(ctx context.Context, name string) error {
 // the platform's messages and next to their decisions: the decision stays,
 // the words go.
 func othersWords(t *cellv1.Task) {
-	me := t.Spec.Requester
+	me := t.Person()
 	for _, r := range append([]*cellv1.TaskReply{t.Status.Reply}, pointers(t.Status.Queued)...) {
 		if r != nil && r.Via == ViaPlatform && r.ByID != "" && r.ByID != me.ID {
 			r.Text, _, _ = strings.Cut(r.Text, theySay)
@@ -304,7 +304,7 @@ var openedAnnotation = cellv1.GroupVersion.Group + "/opened"
 // others tells whether r is a message to task t from another person, or an
 // outside agent holding its person's token: a private task drops it (E-236).
 func others(t *cellv1.Task, r cellv1.TaskReply) bool {
-	return r.Change == "" && r.Via != ViaPlatform && (r.ByID != t.Spec.Requester.ID || r.Via == ViaA2A && t.Annotations[openedAnnotation] != ViaA2A) && !strings.HasPrefix(r.By, cell.AgentPrefix)
+	return r.Change == "" && r.Via != ViaPlatform && (r.ByID != t.Person().ID || r.Via == ViaA2A && t.Annotations[openedAnnotation] != ViaA2A) && !strings.HasPrefix(r.By, cell.AgentPrefix)
 }
 
 // staysHere refuses what would take what a conversation read past its
@@ -327,7 +327,7 @@ func (s *Server) stillOpen(ctx context.Context) error {
 		return err
 	}
 	if t.IsPrivate() && task.Asked.Words == "" {
-		return staysHere(t.Spec.Requester.Name)
+		return staysHere(t.Person().Name)
 	}
 	return nil
 }
@@ -336,8 +336,8 @@ func (s *Server) stillOpen(ctx context.Context) error {
 // person it works for, and from an outside agent holding their token; the
 // agent that asked for a child task still answers its question (E-236).
 func onlyRequester(ctx context.Context, c *Caller, t *cellv1.Task) error {
-	if !t.IsPrivate() || c.ID != "" && c.ID == t.Spec.Requester.ID && (c.Via != ViaA2A || t.Annotations[openedAnnotation] == ViaA2A) || c.Role == RoleAgent && t.Spec.Parent != "" && taskOf(ctx).Name == t.Spec.Parent {
+	if !t.IsPrivate() || c.ID != "" && c.ID == t.Person().ID && (c.Via != ViaA2A || t.Annotations[openedAnnotation] == ViaA2A) || c.Role == RoleAgent && t.Spec.Parent != "" && taskOf(ctx).Name == t.Spec.Parent {
 		return nil
 	}
-	return errorf(http.StatusForbidden, "task %s read what only %s reads: only %s replies to it", t.Name, t.Spec.Requester.Name, t.Spec.Requester.Name)
+	return errorf(http.StatusForbidden, "task %s read what only %s reads: only %s replies to it", t.Name, t.Person().Name, t.Person().Name)
 }

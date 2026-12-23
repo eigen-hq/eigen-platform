@@ -224,7 +224,7 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return err
 		}
 		if dropped(t, req.Items[min(max(have-req.From, 0), len(req.Items)):]) {
-			return errorf(http.StatusConflict, "task %s read what only %s reads since the agent fetched a message another person sent: that message no longer reaches it", t.Name, t.Spec.Requester.Name)
+			return errorf(http.StatusConflict, "task %s read what only %s reads since the agent fetched a message another person sent: that message no longer reaches it", t.Name, t.Person().Name)
 		}
 	}
 	if err := ts.Append(r.Context(), key, req.From, raw); err != nil {

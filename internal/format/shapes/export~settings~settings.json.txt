@@ -6,6 +6,7 @@ loginPolicy object
 loginPolicy.passwordMinLength integer
 loginPolicy.secondFactorRequired boolean
 mailDomain string
+rounds string
 updates object
 updates.hours integer
 updates.sourceUpdates string

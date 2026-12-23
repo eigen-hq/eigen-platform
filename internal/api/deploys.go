@@ -1704,10 +1704,11 @@ func (s *Server) setDeployManifest(w http.ResponseWriter, r *http.Request, c *Ca
 
 // deployOfTask refuses an agent a deploy its task is not about: the
 // operator names the packer's task in the deploy's status. In a person's
-// conversation it reaches every deploy they reach (E-880).
+// conversation it reaches every deploy they reach (E-880), and on its round
+// all of the company's (E-891).
 func (s *Server) deployOfTask(ctx context.Context, name string) error {
 	task := taskOf(ctx)
-	if task.theirHands() {
+	if task.everyApp() {
 		return nil
 	}
 	d, err := s.deploy(ctx, name)

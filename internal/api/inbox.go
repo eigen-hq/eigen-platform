@@ -89,12 +89,17 @@ func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 	out := inboxView{Items: []inboxItem{}, Later: []inboxItem{}}
 	who := c
 	if task := taskOf(ctx); c.Role == RoleAgent {
-		if task.Requester.Kind != "Human" {
+		switch {
+		case task.Requester.Kind == "Human":
+			var err error
+			if who, err = s.asker(ctx, task); err != nil {
+				return out, err
+			}
+		case task.Kind == cellv1.TaskRound:
+			// It looks after what waits for the cell's admins (E-891).
+			who = &Caller{Role: RoleAdmin}
+		default:
 			return out, nil
-		}
-		var err error
-		if who, err = s.asker(ctx, task); err != nil {
-			return out, err
 		}
 	}
 	var items []inboxItem

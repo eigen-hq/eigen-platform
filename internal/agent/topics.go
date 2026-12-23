@@ -59,6 +59,7 @@ var startsWith = map[string][]string{
 	"package":          {"package", "manifest"},
 	cellv1.TaskAlert:   {"alert"},
 	cellv1.TaskRequest: {"request"},
+	cellv1.TaskRound:   {"round", "diagnose"},
 }
 
 // topicsFor are the topics of a task of kind whose agent has tools: those

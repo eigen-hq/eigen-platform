@@ -926,6 +926,8 @@ type exportSettingsFile struct {
 	MailDomain string `json:"mailDomain,omitempty"`
 	// Every is how often an export started by itself.
 	Every string `json:"exportEvery,omitempty"`
+	// Rounds is how often an agent makes its round (E-891).
+	Rounds string `json:"rounds,omitempty"`
 }
 
 func (s *Server) exportSettings(w *partWriter) error {
@@ -938,6 +940,9 @@ func (s *Server) exportSettings(w *partWriter) error {
 		return err
 	}
 	if f.Updates, err = cell.ReadUpdateWindow(w.ctx, s.Kube); err != nil {
+		return err
+	}
+	if f.Rounds, err = cell.ReadRounds(w.ctx, s.Kube); err != nil {
 		return err
 	}
 	if p, err := s.Identity.LoginPolicy(w.ctx); err == nil {

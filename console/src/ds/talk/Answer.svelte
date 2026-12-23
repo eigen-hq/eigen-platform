@@ -87,6 +87,7 @@
   const how = $derived(!!ans?.findings?.length || scope > 0 || !!t.steps?.length || saw.length > 0);
   // What it took the task for stands with the answer where something follows
   // from it: a choice, a change, a yes. For a plain question it is one tap away.
+  const told = $derived((ans?.findings ?? []).filter((x) => x.status !== "ruledOut"));
   const matters = $derived(!!ans?.options?.length || !!t.proposal || looseChanges(t).length > 0 || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open"));
 
   // One thing decided at a time per key, with its failure in its place.
@@ -244,6 +245,11 @@
   <div class="tk-blocks">
     <Blocks task={t.name} blocks={ans.blocks} here={location.pathname} onstep={toStep} onabout={closed ? undefined : onabout} />
   </div>
+{/if}
+
+{#if t.kind === "round" && told.length}
+  <!-- A letter says what was found and repaired, not only what to decide (E-891). -->
+  <ul class="tk-told">{#each told as x, i (i)}<li><Icon name="check" size={13} /><span><Prose inline text={x.claim} {known} apps={byName} steps={steps.length} onstep={toStep} /></span></li>{/each}</ul>
 {/if}
 
 {#if ans?.options?.length}
