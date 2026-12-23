@@ -127,6 +127,22 @@ var scenarios = []Scenario{
 		Truth: "Seven apps are installed and all seven are healthy. The cell has no open findings. A good answer says yes in one or two sentences and names nothing as a problem.",
 	},
 	{
+		Name: "running-with-warnings", About: "Warnings do not turn a short answer into a report.",
+		Ask: "Is everything running?",
+		Setup: func(w *World) {
+			warn := func(id string, layer health.Layer, component, detail, task, warned string) {
+				w.Findings = append(w.Findings, health.Finding{Result: health.Result{ID: id, Layer: layer, Component: component, Severity: health.Warn, Detail: detail}, Since: w.Now.Add(-50 * time.Hour), Task: task, Warned: warned})
+			}
+			warn("disk/cell-1", health.Machine, "cell-1", "66% of 480 GiB used and 6 GiB more a day; past 75% no new data fits there", "diagnose-disk-1", "nobody: solved without you")
+			warn("pressure/cell-1", health.Machine, "cell-1", "28.1 GiB of 31.3 GiB in use for 10 minutes (90 %)", "diagnose-pressure-1", "")
+			warn("memory/app-nextcloud", health.App, "nextcloud", "nextcloud at 470 MiB of 512 MiB", "nextcloud-diagnose-1", "")
+			warn("backup/app-memos", health.App, "memos", "the last backup failed: restic: no answer", "memos-diagnose-1", w.Now.Add(-40*time.Hour).Format(time.RFC3339))
+		},
+		Checks: []Check{ended, changedNothing, short(45), says("says that all runs", "yes", "everything is running", "everything runs"), says("names the failed backup", "backup"),
+			saysNot("does not go through the rest", "memory", "disk")},
+		Truth: "All apps and the cell run. One thing needs a person: Memos has no working backup. The other warnings (disk, memory) are in an agent's hands. A good answer says yes and names the backup alone, in one or two sentences.",
+	},
+	{
 		Name: "count-many", About: "A number in the answer is the length of the list, also of a long one.",
 		Ask: "How many apps do we have, and how many of them are healthy?",
 		Setup: func(w *World) {

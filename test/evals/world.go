@@ -153,7 +153,7 @@ func (w *World) start(m *agent.Model, kind string) error {
 		return err
 	}
 	state := health.StateOK
-	if len(w.Findings) > 0 {
+	if slices.ContainsFunc(w.Findings, func(f health.Finding) bool { return f.Severity == health.Fail && f.Confirmed }) {
 		state = health.StateDegraded
 	}
 	checked, err := json.Marshal(health.Status{State: state, Checked: w.Now, Findings: w.Findings})
