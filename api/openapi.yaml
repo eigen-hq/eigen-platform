@@ -3947,8 +3947,8 @@ paths:
         person decides with setDNSRecords), hand (it is missing, and no
         connected zone holds the name, or it is a PTR at the hosting
         provider: someone sets it where the domain's DNS is), spare (an AAAA
-        nobody set, while the name's A leads here: people arrive without
-        it, so nobody needs to do anything), unknown (the
+        nobody set: the name's A is enough, so nobody needs to do
+        anything about it), unknown (the
         zone's server or public DNS did not answer).
         Also the zones the cell may update (never their keys), the records
         it set with what they held before, and its last look.

@@ -52,7 +52,7 @@ const (
 	Change  = "change"  // the name holds other values, replaced by itself only where the cell set them
 	Hand    = "hand"    // no connected zone holds the name and it is not there: set it by hand
 	Unknown = "unknown" // the zone's server did not answer
-	Spare   = "spare"   // an AAAA nobody set, while the A leads here: people arrive without it
+	Spare   = "spare"   // an AAAA nobody set: the A of the name is enough
 )
 
 // Zone is a zone at the company's DNS the cell may update.

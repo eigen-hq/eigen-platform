@@ -13,8 +13,8 @@ import (
 )
 
 // Look asks public DNS for the steps no connected zone holds: what someone
-// set by hand is Set, what is missing stays Hand, a missing AAAA beside a
-// good A is Spare, and what nobody answered for is Unknown. Nobody is asked for a record that is there.
+// set by hand is Set, what is missing stays Hand, an AAAA nobody set beside
+// an A is Spare, as the A is enough, and what nobody answered for is Unknown. Nobody is asked for a record that is there.
 func Look(ctx context.Context, public mailcheck.Resolver, steps []Step) {
 	var all sync.WaitGroup
 	for i := range steps {
@@ -37,7 +37,7 @@ func Look(ctx context.Context, public mailcheck.Resolver, steps []Step) {
 	all.Wait()
 	for i := range steps {
 		s := &steps[i]
-		if s.State == Hand && s.Type == "AAAA" && !s.wrong && slices.ContainsFunc(steps, func(o Step) bool { return o.Name == s.Name && o.Type == "A" && o.State == Set }) {
+		if s.State == Hand && s.Type == "AAAA" && !s.wrong && slices.ContainsFunc(steps, func(o Step) bool { return o.Name == s.Name && o.Type == "A" }) {
 			s.State = Spare
 		}
 	}
