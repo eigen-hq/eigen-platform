@@ -80,7 +80,9 @@ test("a night says which apps are backed up, which are not and when it is tried 
   const r = says([wiki, failed, again], [{ app: "memos", state: "failed", schedule: "daily", running: false } as never]);
   assert.equal(r.said, `1 of 2 apps is backed up. Memos is not, I try again at about ${local("2026-12-14T14:31:00Z")}.`);
   assert.deepEqual(r.out.map((a) => a.name), ["memos"]);
-  assert.equal(says([wiki]).said, "1 of 2 apps is backed up. Memos follows on schedule.");
+  assert.equal(says([wiki]).said, "Both apps are backed up. Today's backup is done for Wiki, Memos follows on schedule.");
+  // The line agrees with the page's head: all have a current backup.
+  assert.equal(head({ apps, backups: [...before, wiki], gaps: [] }, now).title, "Everything is backed up.");
   // The schedule comes before the next retry; without one nobody tries again.
   assert.equal(nextTry(failed, "hourly"), Date.parse("2026-12-14T02:41:00Z"));
   assert.equal(nextTry(again, "hourly"), Date.parse("2026-12-14T11:00:00Z"));

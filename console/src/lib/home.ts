@@ -30,6 +30,14 @@ export const isUp = (a: App) => a.phase !== "Paused" && a.conditions.some((c) =>
 /** Runs, and only the certificate of its address is missing: the platform asks for it by itself (E-477). */
 export const waitsForCert = (a: App) => a.conditions.some((c) => c.type === "Ready" && c.status === "False" && !!c.reason?.startsWith("Certificate"));
 
+/** Runs, and only the sign-in in front of it starts anew, as after a change of who may open it: over by itself within minutes (E-75). */
+export const startsAgain = (a: App) => a.phase === "Ready" && a.conditions.some((c) => c.type === "Ready" && c.status === "False" && c.reason === "LoginProxyPending");
+
+/** What needs a look: the platform waits out the time an app may take before
+ * it says NeedsAttention, so until then a check that fails is a moment of a
+ * start, not a fault. A certificate held up says so at once. */
+export const faults = (a: App) => (a.phase === "NeedsAttention" || waitsForCert(a) ? a.conditions.filter((c) => c.status === "False" && c.message) : []);
+
 /** Down: the platform gave up on it and its health check fails. NeedsAttention
  * alone can also mean a failed change on an app that still runs. */
 export const isDown = (a: App) => a.phase === "NeedsAttention" && !isUp(a) && !waitsForCert(a);
@@ -40,6 +48,7 @@ export function appState(a: App): { label: string; tone: "ok" | "wait" | "bad" |
   if (a.cutOff) return { label: "Cut off", tone: "bad" };
   if (isDown(a)) return { label: "Down", tone: "bad" };
   if (waitsForCert(a) && a.phase !== "Removing") return { label: "Waits for certificate", tone: "wait" };
+  if (startsAgain(a)) return { label: "Starting again", tone: "wait" };
   if (a.phase === "Ready" && !isUp(a)) return { label: "Not answering", tone: "wait" };
   return appStatus(a.phase);
 }
@@ -101,6 +110,8 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
     const first = one ? `${name(uncertified)} waits for its certificate.` : `${uncertified.length} apps wait for their certificates.`;
     return { lines: [first, wait || `${one ? "Its address opens" : "Their addresses open"} once the platform has it.`], mood: needs ? "you" : "busy" };
   }
+  const again = apps.filter(startsAgain);
+  if (again.length) return { lines: [again.length === 1 ? `${name(again)} is starting again.` : `${again.length} apps are starting again.`, wait || "Usually done within a minute or two."], mood: needs ? "you" : "busy" };
   // Ready but failing its health check: the platform waits out the timeout
   // before it acts.
   const silent = apps.filter((a) => a.phase !== "Paused" && !isUp(a));

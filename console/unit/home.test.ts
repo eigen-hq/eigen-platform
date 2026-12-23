@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appState, doneLately, hero, isDown, lastBackup, looked, reach } from "../src/lib/home.ts";
+import { appState, doneLately, faults, hero, isDown, lastBackup, looked, reach } from "../src/lib/home.ts";
 
 const app = (name: string, phase = "Ready", groups: string[] = [], mode = "oidc", up = phase === "Ready") =>
   ({ name, phase, groups, open: mode === "none", spec: { access: { auth: { mode } } }, conditions: [{ type: "Ready", status: up ? "True" : "False" }] }) as never;
@@ -114,4 +114,14 @@ test("two backups finished at the same time stay two lines", () => {
 test("a change still running is not done yet", () => {
   const c = (name: string, phase: string) => ({ name, app: "wiki", action: "restart", phase, requester: { kind: "Human", name: "a" }, approval: { required: true, at: null }, createdAt: "2026-11-27T02:00:00Z", startedAt: null, finishedAt: null }) as never;
   assert.deepEqual(doneLately([c("a", "Running"), c("b", "Succeeded")], [], title, () => "").map((d) => d.key), ["change/b"]);
+});
+
+test("a restart is no fault, and nothing waits for the person", () => {
+  const door = (phase: string, reason = "LoginProxyPending") => ({ name: "notes", phase, groups: [], conditions: [{ type: "Ready", status: "False", reason, message: "login proxy: starting" }] }) as never;
+  assert.deepEqual(faults(door("Ready")), []);
+  assert.deepEqual(faults(door("Updating")), []);
+  assert.equal(faults(door("NeedsAttention")).length, 1, "it took longer than it may");
+  assert.equal(faults(door("Ready", "CertificatePending")).length, 1, "a certificate held up says so at once");
+  assert.equal(appState(door("Ready")).label, "Starting again");
+  assert.deepEqual(hero([door("Ready")], [], title), { lines: ["Notes is starting again.", "Usually done within a minute or two."], mood: "busy" });
 });
