@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"math"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -73,6 +75,21 @@ type aiMissed struct {
 	// Said is what the person said about the answer, else how the task's
 	// result begins; empty where the caller may not read it.
 	Said string `json:"said"`
+}
+
+// machineText is text of a program: a call and its answer, or an error of
+// the network.
+var machineText = regexp.MustCompile(`\bHTTP \d{3}\b|\{"|\b(GET|POST|PUT|PATCH|DELETE) /|dial tcp|context (deadline|canceled)|connection re(fused|set)`)
+
+// inWords is a task's result as a person reads it in a list: without the
+// details (cell.Failure), and a sentence in place of a program's text,
+// which the task itself still shows.
+func inWords(result string) string {
+	said, _, _ := strings.Cut(result, " Details: ")
+	if machineText.MatchString(said) {
+		return "It stopped over a technical problem. Open it to see which."
+	}
+	return said
 }
 
 // getAIReport sums the tasks begun in the last days. A task an agent asked
@@ -246,7 +263,7 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 		// What a private task read is its requester's, and an agent reads
 		// no other agent's results.
 		if c.Role != RoleAgent && onlyRequester(ctx, c, t) == nil {
-			m.Said = begin(cmp.Or(said, t.Status.Result), 300)
+			m.Said = begin(cmp.Or(said, inWords(t.Status.Result)), 300)
 		}
 		v.Missed = append(v.Missed, m)
 	}

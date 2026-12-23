@@ -162,6 +162,10 @@ func TestClaimForRequester(t *testing.T) {
 	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "locked-1"}, &tk); err != nil || tk.Status.Phase != cellv1.RunFailed {
 		t.Errorf("a locked account's task stays %q, %v", tk.Status.Phase, err)
 	}
+	// Nobody waits for it, so it is stopped and no failure of the agent (E-776).
+	if st := tk.Status.Stopped; st == nil || st.Why != "the account of locked-user is no longer active" || tk.Status.Result != "" {
+		t.Errorf("a locked account's task ends as %+v, %q", st, tk.Status.Result)
+	}
 
 	// A reply to the admin's task after they became a viewer: what the task
 	// read as an admin stays out of the viewer's reach.
@@ -177,6 +181,29 @@ func TestClaimForRequester(t *testing.T) {
 	id.users["admin-user"] = demoted
 	if code, _ := h.do("POST", "/v0/tasks/admins-1/claim", "agent", nil); code != 409 {
 		t.Errorf("a demoted person's task is claimed again: %d", code)
+	}
+}
+
+// An agent that gives up on a task whose person is gone meanwhile did not
+// fail: the platform refused its calls (E-776).
+func TestFinishForGonePerson(t *testing.T) {
+	for active, stopped := range map[bool]bool{true: false, false: true} {
+		tk := pendingTask("ask-1")
+		tk.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "ann", ID: "uid-ann"}
+		tk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, For: RoleAdmin}
+		h := newHarness(t, tk)
+		h.agentTask = ""
+		h.server.Identity.(*fakeIdentity).users["ann"] = keycloak.User{UID: "uid-ann", Username: "ann", Active: active, Groups: []string{GroupAdmins}}
+		if code, body := h.do("POST", "/v0/tasks/ask-1/finish", "agent", map[string]any{"result": "no answer", "failed": true}); code != 200 {
+			t.Fatalf("finish: %d %v", code, body)
+		}
+		var got cellv1.Task
+		if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "ask-1"}, &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Status.Phase != cellv1.RunFailed || (got.Status.Stopped != nil) != stopped {
+			t.Errorf("active %v: %+v", active, got.Status)
+		}
 	}
 }
 

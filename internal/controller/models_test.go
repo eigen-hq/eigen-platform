@@ -498,6 +498,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 			Models []struct {
 				Name          string            `json:"name"`
 				Params        map[string]string `json:"params"`
+				Caching       map[string]bool   `json:"promptCaching"`
 				Authorization struct {
 					Rules []struct{ Allow string } `json:"rules"`
 				} `json:"authorization"`
@@ -545,6 +546,12 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		e := entry{m.Name, m.Params["model"], m.Params["baseUrl"], ""}
 		if len(m.Authorization.Rules) == 1 {
 			e.allow = m.Authorization.Rules[0].Allow
+		}
+		// Whatever goes to a provider keeps the tools in its cache (E-776).
+		if e.model == "m-default" || strings.HasSuffix(e.name, "/*") {
+			if !m.Caching["cacheTools"] {
+				t.Errorf("%s does not cache the tools", e.name)
+			}
 		}
 		got = append(got, e)
 	}

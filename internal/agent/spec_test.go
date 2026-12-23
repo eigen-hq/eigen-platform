@@ -24,7 +24,7 @@ func TestAgentSpec(t *testing.T) {
 		result string
 	}{
 		{[]string{"getApp", "appLogs"}, "Fine."},
-		{[]string{"getApp", "readMinds"}, "tools: the agent's Agent names readMinds, which is no tool of the API"},
+		{[]string{"getApp", "readMinds"}, "tools: the agent's Agent names readMinds, which is no tool of the API."},
 	} {
 		pending := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "board-diagnose-1"},
 			Spec: cellv1.TaskSpec{Kind: "diagnose", App: "board", Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}}}
@@ -40,7 +40,7 @@ func TestAgentSpec(t *testing.T) {
 		if err := c.agent.Once(context.Background()); err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := c.task(t, "board-diagnose-1"); got.Status.Result != tc.result {
+		if got, _ := c.task(t, "board-diagnose-1"); !strings.HasSuffix(got.Status.Result, tc.result) {
 			t.Errorf("tools %q: task %+v", tc.tools, got.Status)
 		}
 	}
@@ -113,7 +113,7 @@ func TestBudget(t *testing.T) {
 	if err := c.agent.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-1"); turns != 3 || got.Status.Result != "budget reached: agent ops spent 3.00 of its 3.00 USD this month" {
+	if got, _ := c.task(t, "board-diagnose-1"); turns != 3 || !strings.Contains(got.Status.Result, "budget reached: agent ops spent 3.00 of its 3.00 USD this month. An admin can raise it") {
 		t.Errorf("%d turns: task %+v", turns, got.Status)
 	}
 }

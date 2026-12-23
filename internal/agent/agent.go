@@ -188,6 +188,13 @@ type answer struct {
 
 func failed(why string) answer { return answer{Result: why, Failed: true} }
 
+// stuck ends a task the platform kept from going on; what it said stays in
+// the details, for whoever looks into it (E-519).
+func stuck(err error) answer {
+	return failed(platform.Failure{What: "The agent stopped before an answer", Why: "something on the platform's side went wrong",
+		Next: "Reply to let it try again", Raw: err.Error()}.String())
+}
+
 // Run works on tasks until ctx ends: as soon as the event stream tells of
 // a pending task, and every Poll.
 func (a *Agent) Run(ctx context.Context) error {
@@ -721,7 +728,7 @@ func (a *Agent) serve(ctx context.Context, t task) error {
 		// the check but not the finish, as the task changed in between (its
 		// change was deleted, say). The task fails; a change whose news it
 		// held goes to a diagnose task.
-		ans = failed("the platform refused the answer: " + err.Error())
+		ans = failed(platform.Failure{What: "The agent's answer was not taken", Why: "the platform could not keep it as it was", Next: "Reply to let it try again", Raw: err.Error()}.String())
 		err = a.finish(ctx, t.Name, ans)
 	}
 	if err != nil {
@@ -753,7 +760,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	// Read for every task: a change to the Agent counts from the next one.
 	tools, instructions, err := a.offered(ctx, t.Name)
 	if err != nil {
-		return failed(err.Error())
+		return stuck(err)
 	}
 	model := *a.Model
 	// The model a call goes to, as the API named it at the call's check:
@@ -774,16 +781,16 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	}
 	prompt, err := promptFor(t, instructions, tools)
 	if err != nil {
-		return failed(err.Error())
+		return stuck(err)
 	}
 	tr := &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}
 	said, made, err := a.conversation(ctx, t, tr, tools)
 	if err != nil {
-		return failed(err.Error())
+		return stuck(err)
 	}
 	msgs := append([]message{{Role: "system", Text: prompt}}, said...)
 	if err := a.load(ctx, t.Name, msgs); err != nil {
-		return failed("files: " + err.Error())
+		return stuck(fmt.Errorf("files: %w", err))
 	}
 	// A run taken up again after a restart (E-184) goes on where it
 	// stopped: with the calls of its last turn that have no output yet,
@@ -799,7 +806,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		}
 		outputs, end, done, err := a.act(ctx, tools, tr, msgs[turn].Calls, msgs[turn+1:])
 		if err != nil {
-			return failed(err.Error())
+			return stuck(err)
 		}
 		if done {
 			return end
@@ -822,19 +829,19 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		// call (E-218).
 		more, _, err := a.queued(ctx, t.Name)
 		if err != nil {
-			return failed(err.Error())
+			return stuck(err)
 		}
 		if len(more) > 0 {
 			if err := a.load(ctx, t.Name, more); err != nil {
-				return failed("files: " + err.Error())
+				return stuck(fmt.Errorf("files: %w", err))
 			}
 			msgs = append(msgs, more...)
 			if err := tr.add(ctx, more...); err != nil {
-				return failed(err.Error())
+				return stuck(err)
 			}
 			// One may say that an admin gave it a tool (E-462).
 			if tools, _, err = a.offered(ctx, t.Name); err != nil {
-				return failed(err.Error())
+				return stuck(err)
 			}
 		}
 		// Asked before each call: the budget may run out mid-task (E-169).
@@ -843,17 +850,21 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		long = size(msgs) > window
 		why, v, err := a.ready(ctx, t.Name, long)
 		if err != nil {
-			return failed("models: " + err.Error())
+			return stuck(fmt.Errorf("models: %w", err))
 		}
 		// The gateway routes a model of the agent's own to the provider (E-201).
 		var fits int
 		model.Name, billed, fits = v.call(a.Model.Name, long)
 		if why != "" {
-			return failed(why)
+			f := platform.Failure{What: "The agent stopped before an answer", Why: why}
+			if v.BudgetReached != "" {
+				f.Next = "An admin can raise it on the AI page, under Models and budgets; then reply to let it go on"
+			}
+			return failed(f.String())
 		}
 		see, err := shown(t.Kind, tools, msgs)
 		if err != nil {
-			return failed(err.Error())
+			return stuck(err)
 		}
 		retooled, had = retooled || i > 0 && len(see) != had, len(see)
 		reply, stop, used, err := model.complete(ctx, trim(msgs, fits), see, effortOf(t), live.add)
@@ -894,7 +905,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 			note := message{Role: "user", Text: fmt.Sprintf(cutNote, stop)}
 			msgs = append(msgs, note)
 			if err := tr.add(ctx, note); err != nil {
-				return failed(err.Error())
+				return stuck(err)
 			}
 			if cuts++; cuts == 2 {
 				return failed(platform.Failure{What: "The agent stopped before an answer", Why: "the model broke off its reply twice in a row (" + stop + ")",
@@ -905,14 +916,14 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 		cuts = 0
 		msgs = append(msgs, reply)
 		if err := tr.add(ctx, reply); err != nil {
-			return failed(err.Error())
+			return stuck(err)
 		}
 		if len(reply.Calls) == 0 {
 			return answer{Result: text}
 		}
 		outputs, end, done, err := a.act(ctx, tools, tr, reply.Calls, nil)
 		if err != nil {
-			return failed(err.Error())
+			return stuck(err)
 		}
 		if done {
 			return end
