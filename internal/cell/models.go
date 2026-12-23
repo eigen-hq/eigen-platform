@@ -121,6 +121,10 @@ const ModelPrefix = "cell-model-"
 // provider, even when no model of that name runs (E-230).
 const LocalModelPrefix = "cell-"
 
+// LocalModelContext is how many tokens a model the cell runs reads and
+// writes in one call: agents fit their conversation into it (E-890).
+const LocalModelContext = 32768
+
 // LocalModelName matches a Model's name, as its resource checks it.
 var LocalModelName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 

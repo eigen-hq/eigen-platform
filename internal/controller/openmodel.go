@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"path"
+	"strconv"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -95,7 +96,7 @@ func llamaPod(image, source, alias string, embeddings bool, res corev1.ResourceR
 	if embeddings {
 		args = append(args, "--embeddings", "-c", "2048", "-b", "2048", "-ub", "2048", "-t", "2")
 	} else {
-		args = append(args, "--jinja", "-c", "32768", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "512")
+		args = append(args, "--jinja", "-c", strconv.Itoa(cell.LocalModelContext), "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--cache-ram", "512")
 	}
 	return corev1.PodSpec{
 		AutomountServiceAccountToken: ptr(false),

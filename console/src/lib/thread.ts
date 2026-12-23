@@ -92,6 +92,8 @@ export function turns(entries: Entry[]): Turn[] {
       if (text) t.steps.push({ kind: "said", at, text, seq });
     } else if (it.type === "reasoning") {
       if (it.text) t.steps.push({ kind: "thought", at, text: it.text });
+    } else if (it.type === "compaction") {
+      t.steps.push({ kind: "note", at, text: it.text ?? "" });
     } else if (it.type === "function_call") {
       const name = it.name ?? "";
       const args = it.arguments ?? "";

@@ -20,6 +20,7 @@ import (
 type Transcripts interface {
 	Append(ctx context.Context, task string, from int, items []json.RawMessage) error
 	Items(ctx context.Context, task string) ([]store.Item, error)
+	ItemCount(ctx context.Context, task string) (int, error)
 	AddStep(ctx context.Context, task string, st store.Step, max int, repeat bool) (int, *store.Step, error)
 	AnswerStep(ctx context.Context, task string, n, code int, excerpt string) error
 	Steps(ctx context.Context, task string, excerpts bool) ([]store.Step, error)
@@ -35,17 +36,18 @@ type Transcripts interface {
 // ponytail: one lock for all tasks (like lockAsking); one per task if posts
 // ever queue.
 
-// The bounds of a run of a task (E-245): at most 200 steps, 2000 items and
-// 40 model turns, and a tool result reaches the model with at most 30000
-// bytes.
+// The bounds of a run of a task (E-245, E-890): at most MaxSteps steps and
+// 40000 items, far more than a run that gets anywhere needs, and a tool
+// result reaches the model with at most 30000 bytes.
 const (
-	maxItems    = 2000
+	maxItems    = 40000
 	maxItemSize = 256 << 10
 )
 
 // item is one item of a transcript, named after Open Responses
 // (architecture.md, Agent harness): a message, a tool call and its output,
-// or the provider's reasoning, passed back unchanged.
+// the provider's reasoning, passed back unchanged, or a compaction, the
+// agent's summary of what came before it (E-890).
 type item struct {
 	Type      string `json:"type"`
 	Role      string `json:"role,omitempty"`
@@ -109,8 +111,13 @@ func (it item) check() error {
 		if it.Text == "" && it.Signature == "" {
 			return errors.New("a reasoning item has a text or a signature")
 		}
+	// The agent's own summary of what came before (E-890).
+	case "compaction":
+		if it.Text == "" {
+			return errors.New("a compaction has a text")
+		}
 	default:
-		return errors.New("type must be message, function_call, function_call_output or reasoning")
+		return errors.New("type must be message, function_call, function_call_output, reasoning or compaction")
 	}
 	return nil
 }
@@ -212,13 +219,11 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if t.IsPrivate() {
 		// Only positions not stored yet: a post sent again after a lost
 		// answer goes through.
-		// ponytail: reads the whole transcript of a private task per post,
-		// at most 200 items.
-		have, err := ts.Items(r.Context(), key)
+		have, err := ts.ItemCount(r.Context(), key)
 		if err != nil {
 			return err
 		}
-		if dropped(t, req.Items[min(max(len(have)-req.From, 0), len(req.Items)):]) {
+		if dropped(t, req.Items[min(max(have-req.From, 0), len(req.Items)):]) {
 			return errorf(http.StatusConflict, "task %s read what only %s reads since the agent fetched a message another person sent: that message no longer reaches it", t.Name, t.Spec.Requester.Name)
 		}
 	}
