@@ -248,7 +248,7 @@
       {/each}
       {#if hands.length}
         <!-- One message for whoever looks after the domain works everywhere; a key only where the DNS takes one. -->
-        <Row icon="globe" title={hands.length === 1 ? "One entry of your domain is missing or wrong" : `${Word(hands.length)} entries of your domain are missing or wrong`} note="Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or let me set them' : ''}.">
+        <Row icon="globe" title={hands.length === 1 ? "One entry of your domain is missing or wrong" : `${Word(hands.length)} entries of your domain are missing or wrong`} note="Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.">
           {#snippet trail()}
             <button class="b p" onclick={() => copy(handsText)}><Icon name="copy" size={14} />{copied === handsText ? "Copied" : "Copy the message"}</button>
             {#if admin && !domains.length}<button class="b" onclick={() => (sheet = "key")}>Let me set them</button>{/if}
