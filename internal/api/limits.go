@@ -45,6 +45,9 @@ func init() {
 		// Mail to people outside the cell: an invitation goes to every
 		// newcomer of a company at once, a loop sends spam in its name.
 		{"mails to people", 300, 24 * time.Hour, 300}: {"POST /v0/users/{name}/invite", "POST /v0/channels/{name}/test"},
+		// Each new address gets a code by mail, wherever it is: without a
+		// limit an account writes to anyone in the company's name.
+		{"changes of your mail address", 20, time.Hour, 10}: {"PUT /v0/me/mail-address"},
 		{"builds", 60, time.Hour, 20}: {
 			"POST /v0/deploys", "POST /v0/deploys/upload", "POST /v0/deploys/{name}/start",
 			"POST /v0/deploys/{name}/adjust", "POST /v0/deploys/{name}/again",

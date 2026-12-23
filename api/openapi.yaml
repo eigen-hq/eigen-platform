@@ -7690,7 +7690,10 @@ paths:
         Calls one tool of the app's MCP endpoint for the person the task is for: the
         app sees that person and applies their rights in it (E-143), an app with its
         own sign-in through their key or a token of theirs meant for it (E-535). An
-        agent calls at once a tool the app marks readOnlyHint or destructiveHint false.
+        agent calls at once a tool the app marks readOnlyHint or destructiveHint false,
+        unless it reaches outside the cell (openWorldHint, or an address in the
+        arguments): that is a step of a plan, and runs at once when the person's words
+        name each address (E-862).
         One a rule an admin gave the app covers (E-608) answers 202 with the change
         that runs it: the app is backed up first, then the tool runs and the app's
         health is checked (E-618), and the agent hears how it went when the change
