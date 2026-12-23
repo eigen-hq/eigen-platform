@@ -174,7 +174,7 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request, _ *Caller) er
 }
 
 // userName is the username pattern the API declares.
-var userName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{1,62}$`)
+var userName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{2,62}$`)
 
 type userRequest struct {
 	Username string   `json:"username"`
@@ -199,7 +199,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	// Checked before the owner check: the identity provider trims and
 	// folds what it stores, so " ada " would become ada there.
 	if !userName.MatchString(req.Username) {
-		return errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 2 to 63 of them. | Try one like anna.weber.", req.Username)
+		return errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 3 to 63 of them. | Try one like anna.weber.", req.Username)
 	}
 	// A removed person keeps their name until they are deleted (E-271).
 	users, err := s.Identity.ListUsers(r.Context())
@@ -937,6 +937,13 @@ type securityView struct {
 	Dormant          []string `json:"dormant"`
 }
 
+// spareAdmin says that the account the installation made is only the way in
+// for emergencies: an admin has an account of their own (E-681), so nobody
+// counts it as a person.
+func spareAdmin(users []keycloak.User) bool {
+	return slices.ContainsFunc(users, func(u keycloak.User) bool { return worksHere(u) && slices.Contains(u.Groups, GroupAdmins) })
+}
+
 // security names who can change everything, which people sign in with a
 // password alone, and which accounts nobody uses. Locked accounts sign in
 // nowhere and are left out.
@@ -950,8 +957,9 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 		return identityError(err)
 	}
 	out := securityView{DormantAfterDays: int(dormantAfter.Hours() / 24), Admins: []string{}, NoSecondFactor: []string{}, Dormant: []string{}}
+	spare := spareAdmin(users)
 	for _, u := range users {
-		if !u.Active {
+		if !u.Active || spare && u.Username == "admin" {
 			continue
 		}
 		if u.Superuser || slices.Contains(u.Groups, GroupAdmins) {

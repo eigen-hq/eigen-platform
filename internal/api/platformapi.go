@@ -157,6 +157,9 @@ type myApp struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
 	URL   string `json:"url"`
+	// UsedFor is the short word for what it is for, the same everyone who
+	// runs the cell reads (E-562).
+	UsedFor string `json:"usedFor,omitempty"`
 	// Capabilities are the jobs it does (E-464).
 	Capabilities []job `json:"capabilities"`
 	// Personal says that it is the caller's own, which they can ask to
@@ -199,7 +202,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			a.Spec.Open() && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
 			continue
 		}
-		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username}
+		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username}
 		if asks != nil && !asks(a, m.Capabilities) {
 			continue
 		}

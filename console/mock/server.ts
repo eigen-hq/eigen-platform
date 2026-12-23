@@ -644,7 +644,7 @@ const mailGuard: S["MailSenders"] = {
 };
 const sendersOf = (c: Cell): S["MailSenders"] => {
   const at = (x: { address?: unknown }) => ({ ...x, address: `${String(x.address)}@${c.mailboxes.domain}` });
-  return { ...mailGuard, held: c.quiet ? [] : mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
+  return { ...mailGuard, held: c.quiet || c.sample ? [] : mailGuard.held?.map(at), own: mailGuard.own?.map(at), today: mailGuard.today?.map(at), days: mailDays() };
 };
 
 // The cell's mail per day (E-566): quiet weekends, incoming counted only
@@ -1458,7 +1458,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET apps/:name/logs":
       return Array.from({ length: 40 }, (_, i) => logLine(b!, Date.now() - (40 - i) * 7000, i, query.get("previous") === "true")).join("\n");
     case "GET apps/:name/usage":
-      return marked(c, { ...reach(usage(end(query), query.get("range") ?? "24h", b === "nextcloud" ? 0.5 : 0.08, (b === "nextcloud" ? 470 : 180) * 1024 ** 2)), ...(b === "nextcloud" ? { memoryRequest: 512 * 1024 ** 2, memoryLimit: 1024 ** 3, cpuRequest: 0.5, cpuLimit: 2 } : { memoryRequest: 128 * 1024 ** 2 }) }, `app/${b}`, query);
+      return marked(c, { ...reach(usage(end(query), query.get("range") ?? "24h", b === "nextcloud" ? 0.5 : 0.08, (b === "nextcloud" ? 470 : 180) * 1024 ** 2), !!c.sample), ...(b === "nextcloud" ? { memoryRequest: 512 * 1024 ** 2, memoryLimit: 1024 ** 3, cpuRequest: 0.5, cpuLimit: 2 } : { memoryRequest: 128 * 1024 ** 2 }) }, `app/${b}`, query);
     case "GET nodes":
       return machines(c.nodes);
     case "GET health":
@@ -1569,7 +1569,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
           return { app: a.name, files: Math.round(roomOf(a.data!.size) * Math.max(0.1, 0.7 - i * 0.08) * copies), database: Math.round(db * copies) };
         })
         .sort((x, y) => y.files + y.database - (x.files + x.database));
-      return { measured: true, apps, leftovers, files: fileRoom() };
+      return { measured: true, apps, leftovers: c.sample ? [] : leftovers, files: fileRoom() };
     }
     case "PUT storage/:name": {
       if (role !== "admin") throw new Refused(403, "admins only");

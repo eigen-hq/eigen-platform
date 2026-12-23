@@ -1,0 +1,105 @@
+<script lang="ts">
+  // The start of someone who runs nothing here (E-870): the apps they were
+  // invited for, each one tap away, and under them what the company knows.
+  import { api, must } from "../../lib/api/client";
+  import { called } from "../../lib/api/auth";
+  import type { components } from "../../lib/api/schema";
+  import { logoKeys, mark } from "../../lib/logos";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import Icon from "../../ds/Icon.svelte";
+  import First from "../../ds/page/First.svelte";
+  import Head from "../../ds/page/Head.svelte";
+  import Row from "../../ds/page/Row.svelte";
+  import Unread from "../../ds/page/Unread.svelte";
+  import Waiting from "../../ds/page/Waiting.svelte";
+  import type { PageProps } from "../page";
+
+  let { me }: PageProps = $props();
+  let apps = $state.raw<components["schemas"]["MyApp"][]>();
+  let failed = $state<unknown>(null);
+  async function load() {
+    try {
+      apps = must(await api.GET("/v0/me/apps"));
+      failed = null;
+    } catch (e) {
+      failed = e;
+    }
+  }
+  // An app that is still being set up comes up here by itself.
+  $effect(() => {
+    void load();
+    const t = setInterval(() => document.hidden || load(), 15_000);
+    return () => clearInterval(t);
+  });
+  const h = new Date().getHours();
+  const hello = $derived(`${h < 5 || h > 17 ? "Good evening" : h < 11 ? "Good morning" : "Hello"}, ${called() || me.username}.`);
+</script>
+
+{#if apps}<Head title={hello} sub={apps.length ? apps.length === 1 ? "One app is here for you. You are signed in to it already." : `${apps.length} apps are here for you. You are signed in to all of them already.` : "Your apps are on their way."} />{:else if !failed}<Waiting title="Fetching your apps" />{/if}
+{#if failed}<Unread what="your apps" error={failed} stale={!!apps} onretry={load} />{/if}
+
+{#if apps?.length}
+  <ul class="dwrap apps">
+    {#each apps as a, i (a.name)}
+      {@const job = a.usedFor || a.capabilities[0]?.title}
+      <li style:--i={i}>
+        <a href={a.url} target="_blank" rel="noopener noreferrer">
+          <AppIcon title={a.title} mark={mark(logoKeys({ name: a.name }))} size={56} />
+          <b>{job ?? a.title}</b>
+          <small>{job && job !== a.title ? a.title : "Open"}<Icon name="go" size={11} /></small>
+        </a>
+      </li>
+    {/each}
+  </ul>
+{:else if apps}
+  <div class="dwrap"><First title="Nothing to open yet" label="An admin adds an app, it shows up here, you open it." why="Your admins are still setting up the first apps. Each one shows up here by itself as soon as you can use it." stops={[{ key: "admin", title: "An admin adds an app", icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "in", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
+{/if}
+{#if apps}<div class="dwrap more"><Row icon="know" title="What your company knows" note="Search what others wrote down, or share something yourself." href="/knowledge" /></div>{/if}
+
+<style>
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 12px;
+    margin-block: var(--s5) 0;
+    list-style: none;
+  }
+  li {
+    animation: rise 0.5s var(--ease) both;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  a {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    height: 100%;
+    padding: var(--s5) 12px;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    text-align: center;
+    transition: transform var(--d2) var(--ease), box-shadow var(--d2) var(--ease);
+  }
+  a:hover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  b {
+    margin-top: 10px;
+    font-size: var(--t-body);
+  }
+  small {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .more {
+    margin-top: var(--s5);
+  }
+  @media (max-width: 720px) {
+    .apps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

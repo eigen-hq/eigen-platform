@@ -354,7 +354,8 @@ export function cell(now: number, domain: string): Cell {
       phase: "NeedsAttention",
       // Waits for its mail login (E-341).
       spec: { title: "Vaultwarden", version: "1.36.0", source: { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, needs: { mail: true }, access: { subdomain: "vaultwarden", auth: { mode: "oidc" } } },
-      conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "The health check fails: GET /alive answers 500 since the container restarted." }],
+      conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "health check: HTTP 500 at /alive" }],
+      trouble: { error: "Vaultwarden is down", detail: "Its program runs, but answers with an error. Its data stays where it is, and the cell keeps trying by itself.", raw: "HTTP 500 at /alive" },
     }),
     app("outline", "Outline", "1.4.0", { image: { repository: "docker.io/outlinewiki/outline" } }, [], {
       phase: "Updating",
@@ -2661,13 +2662,13 @@ export function disk(u: S["Usage"], used: number, size: number, growth: number):
 
 /** What the probes and the ingress saw of an app (E-310): reached all the
  * time but for one dip at the public address, slower and busier by day. */
-export function reach(u: S["Usage"]): S["Usage"] {
+export function reach(u: S["Usage"], fresh = false): S["Usage"] {
   const n = u.points.length;
   return {
     ...u,
     points: u.points.map((p, i) => {
       const day = 0.5 + 0.5 * Math.sin((Date.parse(p.at) / DAY) * 2 * Math.PI);
-      const dip = Math.abs(i - Math.round(n * 0.62)) <= 1;
+      const dip = !fresh && Math.abs(i - Math.round(n * 0.62)) <= 1;
       return {
         ...p,
         available: dip ? 0.75 : 1,

@@ -50,8 +50,8 @@ export function protection(c: Cell, guard: S["MailSenders"], banned: number) {
     says: `${off.length ? `${off.length} of the cell's protections are off.` : "Every protection is on."} The ingress refuses ${banned} addresses now; the detection caught 14 in the last day. Most guessed passwords.`,
     settings: { ...s, senders: Object.fromEntries((guard.own ?? []).map((o) => [String(o.address), o])) },
     off,
-    today: { banned, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
-    held: c.quiet ? [] : (guard.held ?? []),
+    today: c.sample ? { banned: 0, caught: 0, reasons: [], refused: 0, days: Array(14).fill(0) } : { banned, caught: 14, reasons: [{ reason: "Guessed passwords", count: 9 }, { reason: "Looked for weak spots", count: 5 }], refused: 312, days: [12, 30, 18, 22, 41, 9, 16, 25, 33, 14, 20, 28, 19, 14] },
+    held: c.quiet || c.sample ? [] : (guard.held ?? []),
     apps: [],
   } satisfies S["Protection"];
 }

@@ -160,7 +160,7 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 		if cr.Status.Phase == cellv1.RunFailed && cr.Status.PreviousSpec == nil && cr.Status.AppliedAt == nil {
 			return r.fail(d, failure+" Run the deploy again.")
 		}
-		if why := sandboxStops.FindString(cr.Status.Message); why != "" {
+		if why := cell.SandboxStops.FindString(cr.Status.Message); why != "" {
 			return r.fail(d, why+".")
 		}
 		// An install that stays in place and waits for its certificate alone
@@ -180,7 +180,7 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 			}
 		}
 		// The app gone or no longer waiting: the change's own words end it.
-		if strings.Contains(cr.Status.Message, certNotYet) || strings.Contains(cr.Status.Message, certNotIssued) {
+		if strings.Contains(cr.Status.Message, cell.CertNotYet) || strings.Contains(cr.Status.Message, cell.CertNotIssued) {
 			return r.fail(d, cr.Status.Message)
 		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {

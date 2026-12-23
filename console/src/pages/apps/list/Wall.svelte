@@ -62,7 +62,7 @@
     if (b === "work") return { text: "I am repairing it", tone: "warn" };
     if (b === "new") return { text: "I am setting it up", tone: "warn" };
     if (a.cutOff) return { text: "Cut off", tone: "bad" };
-    if (b === "need") return { text: "Is down", tone: "bad" };
+    if (b === "need") return { text: appState(a).label, tone: "bad" };
     if (b === "upd") return { text: a.phase === "Updating" ? "Gets its update" : a.phase === "Restoring" ? "Comes back" : "Goes one step back", tone: "warn" };
     if (b === "sleep") return { text: "Paused", tone: "" };
     const s = appState(a);
@@ -118,7 +118,7 @@
   <div class="told" aria-hidden="true">
     {#key at.name}
       <span class="tn"><b>{name(at)}</b>{#if name(at) !== title(at)}<small>{title(at)}</small>{/if}</span>
-      <span class="tu">{#if u?.mayOpen && u.signedIn !== undefined}{u.signedIn} of {plural(u.mayOpen, "person", "people")} in 30 days{:else}{useLine(u) || appState(at).label}{/if}</span>
+      <span class="tu">{#if u?.mayOpen && u.signedIn}{u.signedIn} of {plural(u.mayOpen, "person", "people")} in 30 days{:else}{useLine(u) || appState(at).label}{/if}</span>
       {#if days.some(Boolean)}<span class="tp"><small>7 days</small><Pulse {days} label="{title(at)}: requests on each of the last seven days" /></span>{/if}
     {/key}
     {#if at.url && !at.cutOff && at.phase !== "Paused"}<a class="b" href={at.url} target="_blank" rel="noopener noreferrer" tabindex="-1">Open<Icon name="go" size={13} /></a>{/if}

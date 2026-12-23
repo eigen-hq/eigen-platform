@@ -52,17 +52,19 @@ type appView struct {
 	LastBackup  *lastBackup         `json:"lastBackup"`
 	RestoreTest *cellv1.RestoreTest `json:"restoreTest,omitempty"`
 	// RestoreTestHeld is why the last restore test could not run (E-476).
-	RestoreTestHeld *cellv1.RestoreTestHeld   `json:"restoreTestHeld,omitempty"`
-	Conditions      []condition               `json:"conditions"`
-	Ports           []cellv1.PortStatus       `json:"ports"`
-	Hosts           []cellv1.HostStatus       `json:"hosts"`
-	Domain          *cellv1.DomainStatus      `json:"domain,omitempty"`
-	Aliases         []cellv1.DomainStatus     `json:"aliases"`
-	Certificate     *cellv1.CertificateStatus `json:"certificate,omitempty"`
-	Clients         []cellv1.ClientStatus     `json:"clients"`
-	Downloads       []cellv1.Download         `json:"downloads"`
-	Data            *cellv1.DataStatus        `json:"data,omitempty"`
-	Mail            *cellv1.MailStatus        `json:"mail,omitempty"`
+	RestoreTestHeld *cellv1.RestoreTestHeld `json:"restoreTestHeld,omitempty"`
+	Conditions      []condition             `json:"conditions"`
+	// Trouble is what is wrong with it in plain words, nil while nothing is.
+	Trouble     *trouble                  `json:"trouble,omitempty"`
+	Ports       []cellv1.PortStatus       `json:"ports"`
+	Hosts       []cellv1.HostStatus       `json:"hosts"`
+	Domain      *cellv1.DomainStatus      `json:"domain,omitempty"`
+	Aliases     []cellv1.DomainStatus     `json:"aliases"`
+	Certificate *cellv1.CertificateStatus `json:"certificate,omitempty"`
+	Clients     []cellv1.ClientStatus     `json:"clients"`
+	Downloads   []cellv1.Download         `json:"downloads"`
+	Data        *cellv1.DataStatus        `json:"data,omitempty"`
+	Mail        *cellv1.MailStatus        `json:"mail,omitempty"`
 	// Without are the optional needs it runs without now (E-444).
 	Without []cellv1.Without `json:"without"`
 	// Credentials are the keys it reads, each with whether it is set;
@@ -208,6 +210,7 @@ func viewApp(a *cellv1.App) (appView, error) {
 	for _, c := range a.Status.Conditions {
 		v.Conditions = append(v.Conditions, condition{Type: c.Type, Status: string(c.Status), Reason: c.Reason, Message: c.Message})
 	}
+	v.Trouble = troubleOf(a)
 	if b := a.Status.LastBackup; b != nil {
 		v.LastBackup = &lastBackup{Name: b.Name, At: b.At.Time}
 	}
@@ -294,6 +297,9 @@ func viewAppFor(c *Caller, a *cellv1.App, f *hostFirewall) (appView, error) {
 	v.Setup = nil
 	for i := range v.Conditions {
 		v.Conditions[i].Message = ""
+	}
+	if v.Trouble != nil {
+		v.Trouble = &trouble{Error: v.Trouble.Error, Detail: "The admins see why, and the cell keeps trying by itself."}
 	}
 	// What it runs without, by need only: a message can name a person's
 	// address, and the keys are the spec's.

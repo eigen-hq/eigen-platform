@@ -282,8 +282,8 @@ func TestCreateUserOwnerName(t *testing.T) {
 			Status: cellv1.DeployStatus{Stage: stage}}
 	}
 	h := newHarness(t, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo"}, Spec: cellv1.AppSpec{Owner: "ada"}},
-		deploy("dep-cy", "cy", cellv1.DeployBuild), deploy("dep-di", "di", cellv1.DeployFailed))
-	for name, want := range map[string]int{"ada": 409, " ada ": 400, "Ada": 400, "ada\n": 400, "bea": 201, "cy": 409, "di": 201} {
+		deploy("dep-cy", "cyr", cellv1.DeployBuild), deploy("dep-di", "dia", cellv1.DeployFailed))
+	for name, want := range map[string]int{"ada": 409, " ada ": 400, "Ada": 400, "ada\n": 400, "bea": 201, "cyr": 409, "dia": 201} {
 		if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": name, "name": "A"}); code != want {
 			t.Errorf("username %q: %d %v, want %d", name, code, body, want)
 		}

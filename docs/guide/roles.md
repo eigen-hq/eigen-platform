@@ -8,7 +8,7 @@ page: /access
 picture: roles
 ---
 
-A role says what a person may do in the console and the API. Which apps they open comes from their groups instead (Guide: Sort people into groups). Most of your staff need no role. Give one to the few who run, oversee or read the cell, and give the least that does the job.
+A role says what a person may do in the console and the API. Which apps they open comes from their groups instead (Guide: Sort people into groups). Most of your staff need no role: the console shows them their apps. Give one to the few who run, oversee or read the cell, and give the least that does the job.
 
 Each role is a group: `cell-admins` (admin), `cell-managers` (manager), `cell-auditors` (auditor) and `cell-viewers` (viewer). A person in none has no role; in several, the one that may do most. Your own role stands under your name at the end of Settings.
 

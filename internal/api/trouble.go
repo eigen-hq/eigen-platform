@@ -1,0 +1,64 @@
+package api
+
+import (
+	"cmp"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+)
+
+// trouble is what is wrong with an app, as a person reads it (E-870): the
+// conditions beside it are the operator's own words.
+type trouble struct {
+	Error  string `json:"error"`
+	Detail string `json:"detail"`
+	// Change is the change that did not go through, where one is the cause.
+	Change string `json:"change,omitempty"`
+	Raw    string `json:"raw,omitempty"`
+}
+
+// troubleOf says what an app the operator gave up waiting for is missing.
+// A certificate that is not there yet has its own words.
+func troubleOf(a *cellv1.App) *trouble {
+	if a.Status.Phase != cellv1.PhaseNeedsAttention {
+		return nil
+	}
+	title := cmp.Or(a.Spec.Title, a.Name)
+	if c := apimeta.FindStatusCondition(a.Status.Conditions, "Ready"); c != nil && c.Status == metav1.ConditionFalse {
+		if strings.HasPrefix(c.Reason, "Certificate") {
+			return nil
+		}
+		why, raw := cell.PlainCause(c.Message)
+		t := &trouble{Error: title + " is down", Detail: asSentence(why) + " Its data stays where it is, and the cell keeps trying by itself.", Raw: raw}
+		if a.Status.Version == "" {
+			t.Error = title + " did not start"
+			t.Detail = asSentence(why) + " The cell keeps trying by itself, and " + title + " opens as soon as that works."
+		}
+		return t
+	}
+	if c := apimeta.FindStatusCondition(a.Status.Conditions, "LastChangeSucceeded"); c != nil && c.Status == metav1.ConditionFalse {
+		t := &trouble{Error: "The last change to " + title + " did not go through", Detail: "It still runs."}
+		// "change <name>: <phase> (<what the change says>)".
+		if head, said, ok := strings.Cut(c.Message, " ("); ok {
+			t.Change, _, _ = strings.Cut(strings.TrimPrefix(head, "change "), ":")
+			said, t.Raw, _ = strings.Cut(strings.TrimSuffix(said, ")"), " Details: ")
+			if said != "" {
+				t.Detail = asSentence(said) + " It still runs."
+			}
+		}
+		return t
+	}
+	return nil
+}
+
+// asSentence starts s with a capital letter and ends it with a full stop.
+func asSentence(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	return string(unicode.ToUpper(r)) + strings.TrimRight(s[n:], ".") + "."
+}

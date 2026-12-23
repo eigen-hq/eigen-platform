@@ -6,7 +6,7 @@ import { appsHead, hardlyUsed, outage, outageLine, pausedLine, pauseMeans, perDa
 const now = new Date(2026, 11, 14, 12).getTime();
 const at = (daysAgo: number, hour: number) => new Date(2026, 11, 14 - daysAgo, hour).toISOString();
 const app = (name: string, phase = "Ready", up = phase === "Ready", extra = {}) =>
-  ({ name, title: name, phase, cutOff: false, conditions: [{ type: "Ready", status: up ? "True" : "False" }], ...extra }) as never;
+  ({ name, runningVersion: "1", title: name, phase, cutOff: false, conditions: [{ type: "Ready", status: up ? "True" : "False" }], ...extra }) as never;
 const job = (title: string) => ({ capability: "wiki", title }) as never;
 
 test("an app's purpose comes from its jobs, the first two and a word for the rest", () => {
@@ -33,6 +33,7 @@ test("an outage is the share of failed checks times their step, per day", () => 
 
 test("hardly used: nobody, or under a fifth of who may open it; unknown is not hardly used", () => {
   assert.equal(hardlyUsed({ signedIn: 0, open: false, storage: 0, installedAt: "" }), true);
+  assert.equal(hardlyUsed({ signedIn: 0, open: false, storage: 0, installedAt: new Date(Date.now() - 864e5).toISOString() }), false, "a new app waits for its people");
   assert.equal(hardlyUsed({ signedIn: 3, mayOpen: 23, open: false, storage: 0, installedAt: "" }), true);
   assert.equal(hardlyUsed({ signedIn: 8, mayOpen: 23, open: false, storage: 0, installedAt: "" }), false);
   assert.equal(hardlyUsed({ open: false, storage: 0, installedAt: "" }), false);

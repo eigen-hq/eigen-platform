@@ -39,11 +39,12 @@ To send an invite again, open the person and press **Send the link again**, or *
 ## Set up a new employee, in order
 
 1. Invite them with their email and the groups of their team or department.
-2. They get the invite mail, choose a password and, at their first sign-in, set up an authenticator app.
+2. They get the invite mail, which names you and your company, choose a password and, at their first sign-in, connect their phone with an authenticator app.
 3. Give them a mailbox if you run the cell's mail (Guide: Give people a mailbox).
 
 ## Good to know
 
+- After signing in, someone without a role in the cell starts with the apps they may open, and the way to what your company knows. An app that is still being set up comes up there by itself.
 - Apps that take their people from the cell have a new person within a minute, before their first sign-in, so coworkers can already share with them.
 - Agents add people and put them in groups only through a plan you approve once (Guide: Ask the agents). They never lock or remove people, set a password, make a script's account or change a role: asked, they point you to these steps.
 - Someone stuck at sign-in: Guide: Help someone who cannot sign in. Someone leaving: Guide: Remove a person, or bring them back.
@@ -58,7 +59,7 @@ To send an invite again, open the person and press **Send the link again**, or *
 
 ## Details
 
-- A username has 2 to 63 characters: lowercase letters, digits, dot, underscore and hyphen, starting with a letter or digit.
+- A username has 3 to 63 characters: lowercase letters, digits, dot, underscore and hyphen, starting with a letter or digit.
 - Scripts may give a first password with `createUser`, so the person signs in at once without an invite. It needs at least the cell's password length, 12 characters unless you changed it (Guide: Set the sign-in rules).
 - Until a mailed link is used, the old password keeps working. A one-time password replaces the current password at once and signs in as that person, so give it only to them. Removed people, machine accounts and superusers (managed in the identity itself) get no invite.
 - What a card or **Stands out** says of a person: "locked", "removed", "not in yet" or "invited" (no sign-in so far), "no second factor", "leaves" with the day and time someone set (Guide: Remove a person, or bring them back) or "leave not complete", and how many days they have been away (no sign-in for 90 days). Agent accounts (`agent-...`) belong to the platform's agents and have a column of their own in the org chart, **Agents**.

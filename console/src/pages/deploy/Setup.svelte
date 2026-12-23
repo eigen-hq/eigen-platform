@@ -10,7 +10,7 @@
   import { BLOCKS, draftOf, draftProblems, has, money, setupFrom, type Deploy, type Draft } from "../../lib/deploy";
   import type { Mark as M } from "../../lib/logos";
   import { NAME } from "../../lib/package";
-  import { initials, ordered } from "../../lib/team";
+  import { initials, ordered, staffOf } from "../../lib/team";
   import Mark from "../../lib/ui/Mark.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Kit from "../../ds/viz/Kit.svelte";
@@ -94,7 +94,7 @@
   const changed = $derived(setupFrom(d.found, draft, personal));
   const same = $derived(!!current && appName === current.name && mode === current.mode && Number(port || 0) === (current.port ?? 0) && (personal || [...into].sort().join() === [...(current.groups ?? [])].sort().join()) && !changed);
   const things = $derived(draftThings(d.found, draft, personal));
-  const people = $derived(users.filter((u) => u.active && !u.machine));
+  const people = $derived(staffOf(users).filter((u) => u.active));
   const who = $derived(personal ? people.filter((u) => u.username === me) : into.length ? people.filter((u) => u.groups.some((g) => into.includes(g))) : people);
   const flip = (g: string) => ((mode = "company"), (into = into.includes(g) ? into.filter((x) => x !== g) : [...into, g]));
   let details = $state(false);

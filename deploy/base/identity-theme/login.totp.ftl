@@ -18,8 +18,8 @@
                     <img id="kc-totp-secret-qr-code" src="data:image/png;base64, ${totp.totpSecretQrCode}" alt="${msg("loginTotpStep2")}">
                 </#if>
                 <div>
-                    <p><b><#if mode?? && mode = "manual">${msg("cellTypeKey")}<#else>${msg("loginTotpStep2")}</#if></b></p>
-                    <p>${msg("cellSuchAs")} <#list totp.supportedApplications as app>${msg(app)}<#sep>, </#list></p>
+                    <p><b><#if mode?? && mode = "manual">${msg("cellTypeKey")}<#else><span class="far">${msg("loginTotpStep2")}</span><span class="near">${msg("cellNeedApp")}</span></#if></b></p>
+                    <p>${msg("cellSuchAs")} <#list totp.supportedApplications as app>${msg(app)}<#sep>, </#list>. ${msg("cellGetApp")}</p>
                     <p><#if mode?? && mode = "manual"><a href="${totp.qrUrl}" id="mode-barcode">${msg("loginTotpScanBarcode")}</a><#else><a href="${totp.manualUrl}" id="mode-manual">${msg("loginTotpUnableToScan")}</a></#if></p>
                 </div>
             </div>
@@ -51,7 +51,7 @@
             <#else>
                 <input type="hidden" name="userLabel" value="">
             </#if>
-            <@passwordCommons.logoutOtherSessions/>
+            <#if totp.otpCredentials?size gte 1><@passwordCommons.logoutOtherSessions/></#if>
             <div class="buttons">
                 <input type="submit" class="btn btn-primary" id="saveTOTPBtn" value="${msg("doSubmit")}">
                 <#if isAppInitiatedAction??><button type="submit" class="btn btn-secondary" id="cancelTOTPBtn" name="cancel-aia" value="true">${msg("doCancel")}</button></#if>

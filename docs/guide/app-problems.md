@@ -12,8 +12,8 @@ When an app is slow, stops answering or fails an update, its page says what is w
 ## See what is wrong
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Read the headline: "<App> is running", "needs a look", "does not answer", "is down", or "does not start, I am repairing it" while an agent is on it. The line below says why, or what happens now.
-3. If something is wrong, it stands at the top under **Waits for you**, with the reason.
+2. Read the headline: "<App> is running", "needs a look", "does not answer", "is down", "did not start" for an app that never ran, or "does not start, I am repairing it" while an agent is on it. The line below says why, in plain words, and what goes on by itself: the cell keeps trying, and the app opens as soon as what held it up is over.
+3. If something is wrong, the way on stands at the top under **Waits for you**. What the platform saw, word for word, is under **Show for technicians** there.
 4. For more, press **Show for technicians** at the end of the page: each container with its memory and its **Log**, **Use over time** for its charts, and **Events** for failed pulls, failed mounts or killed containers.
 
 ## Restart it
@@ -24,7 +24,7 @@ Result: new containers start; settings and data stay. The page says "Running now
 
 ## Let the ops agent find out why
 
-1. Press **Let Ops diagnose it** next to what is wrong, under **Waits for you**. It only reads. Or say what you noticed in the ask box under **Something wrong with** the app.
+1. Press **Repair it** under **Waits for you**. Without an AI model it says **Connect an AI** instead (Guide: Choose the AI models). Or say what you noticed in the ask box under **Something wrong with** the app.
 2. Follow the task from "Ops is looking into it."
 
 Result: the agent answers with what it understood, the causes it checked, its plan, and proof of the result. A fix the platform can undo, such as a restart, may apply itself; anything else waits for you.

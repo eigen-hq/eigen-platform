@@ -142,6 +142,9 @@ const (
 	invitedAttr       = "cell-invited"
 	inviteExpiresAttr = "cell-invite-expires"
 	invitedByAttr     = "cell-invited-by"
+	// What its mail says of who sent it (email.executeActions.html.ftl).
+	inviterAttr        = "cell-inviter"
+	inviterCompanyAttr = "cell-inviter-company"
 )
 
 func (u kuser) invite() *InviteNote {

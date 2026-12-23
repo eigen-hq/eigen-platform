@@ -279,6 +279,7 @@
   const DEVICES = new Code(() => import("./pages/team/Devices.svelte"));
   const FINISH = new Code(() => import("./pages/finish/Finish.svelte"));
   const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
+  const MINE = new Code(() => import("./pages/start/Mine.svelte"));
   const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/welcome": WELCOME, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/finish": FINISH, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
@@ -311,7 +312,7 @@
   <Shell
     role={role as Role}
     username={me.username}
-    roleLine={roles[role]?.is ?? "Shares knowledge with the cell"}
+    roleLine={roles[role]?.is ?? "Works with the apps here"}
     {path}
     {mood}
     {dots}
@@ -333,6 +334,8 @@
       {#key rest}<Page of={FINISH}>{#snippet children(P)}<P id={rest!} />{/snippet}</Page>{/key}
     {:else if runs && page}
       {#key section}<Page of={page}>{#snippet children(P)}<P {role} {admin} {cell} {me} open={rest} plan={hosting.plan} onnavigate={navigate} />{/snippet}</Page>{/key}
+    {:else if section === "/"}
+      <Page of={MINE}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>
     {:else if !own && (!runs || section === "/knowledge")}
       <Page of={KNOWLEDGE}>{#snippet children(P)}<P {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />{/snippet}</Page>
     {:else}
