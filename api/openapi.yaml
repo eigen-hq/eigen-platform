@@ -14086,7 +14086,8 @@ components:
         cpuUsed: {type: number, description: Cores in use; absent without a measurement.}
         memoryUsed: {type: integer, format: int64, description: Bytes in use; absent without a measurement.}
         diskUsed: {type: integer, format: int64, description: Bytes of `disk` in use; absent without Longhorn.}
-        diskGrowth: {type: integer, format: int64, description: "Bytes a day the machine's fullest filesystem grew, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
+        diskGrowth: {type: integer, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
+        diskImages: {type: integer, format: int64, description: "About how many bytes of `diskUsed` images take that no app uses; the machine removes them by itself, so they say nothing of when the disk is full. Absent when there are none."}
         unmeasured: {type: boolean, description: "Ready for minutes, yet without the usage the other machines report: the collector on the machine sends nothing."}
         apps: {type: array, items: {type: string}, description: Apps with a pod on the machine.}
         calls: {type: array, items: {type: string}, description: "Apps whose call server (needs.sfu, E-448) runs on the machine."}
@@ -14278,10 +14279,11 @@ components:
           type: object
           additionalProperties: false
           description: Longhorn's disks of the ready machines together; absent without Longhorn.
-          required: [size, used, growth]
+          required: [size, used, images, growth]
           properties:
             size: {type: integer, format: int64}
             used: {type: integer, format: int64}
+            images: {type: integer, format: int64, description: "About how many bytes of `used` images take that no app uses; the machines remove them by themselves, so they count neither as full nor as growth."}
             growth: {type: integer, format: int64, description: Bytes a day.}
         add:
           type: object

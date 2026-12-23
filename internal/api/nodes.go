@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -61,6 +62,8 @@ type nodeView struct {
 	DiskUsed   *int64   `json:"diskUsed,omitempty"`   // bytes, of Disk
 	// DiskGrowth is how many bytes a day the disk grows (E-266).
 	DiskGrowth *int64 `json:"diskGrowth,omitempty"`
+	// DiskImages is how much of DiskUsed images take that nothing uses.
+	DiskImages int64 `json:"diskImages,omitempty"`
 	// Unmeasured: ready for a while, yet without the usage the other
 	// machines report: the machine's collector sends nothing (E-87).
 	Unmeasured bool `json:"unmeasured,omitempty"`
@@ -410,6 +413,7 @@ func why(spec *cellv1.AppSpec, m cell.Machine) string {
 // store and Longhorn tell; without Longhorn there are no disks.
 type machineUse struct {
 	cpu, memory, growth map[string]float64
+	images              map[string]int64
 	disks               map[string]disk
 }
 
@@ -422,21 +426,24 @@ func (s *Server) machineUse(ctx context.Context) machineUse {
 			s.log().Warn("no machine usage from the metrics store", "error", err)
 		}
 	})
-	wg.Go(func() { u.growth = s.diskGrowth(ctx) })
+	wg.Go(func() { u.growth, u.images = s.diskGrowth(ctx) })
 	wg.Go(func() { u.disks, _ = s.disks(ctx) })
 	wg.Wait()
 	return u
 }
 
-// diskGrowth is how many bytes a day each machine's disk grows (E-266).
-func (s *Server) diskGrowth(ctx context.Context) map[string]float64 {
-	growth, err := cell.DiskGrowth(ctx, func(ctx context.Context, q string) ([]cell.Series, error) {
+// diskGrowth is how many bytes a day each machine's disk grows (E-266), and
+// how many the images take there that nothing uses.
+func (s *Server) diskGrowth(ctx context.Context) (map[string]float64, map[string]int64) {
+	query := func(ctx context.Context, q string) ([]cell.Series, error) {
 		return s.query(ctx, "/api/v1/query", url.Values{"query": {q}})
-	})
-	if err != nil {
+	}
+	growth, err := cell.DiskGrowth(ctx, query)
+	images, imagesErr := cell.DiskImages(ctx, query)
+	if err := errors.Join(err, imagesErr); err != nil {
 		s.log().Warn("no disk growth from the metrics store", "error", err)
 	}
-	return growth
+	return growth, images
 }
 
 // onto puts the use on the machines; what was not told stays empty, and
@@ -455,7 +462,7 @@ func (u machineUse) onto(nodes map[string]*nodeView) {
 		}
 		if d := u.disks[name]; d.Size > 0 {
 			used := d.Size - d.Free
-			v.Disk, v.DiskUsed = d.Size, &used
+			v.Disk, v.DiskUsed, v.DiskImages = d.Size, &used, min(u.images[name], used)
 		}
 	}
 }

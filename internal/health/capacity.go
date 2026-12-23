@@ -52,6 +52,10 @@ func ptrOr(p *float64) float64 {
 type DiskRoom struct {
 	Size int64 `json:"size"`
 	Used int64 `json:"used"`
+	// Images is how much of Used images take that nothing uses: the machines
+	// remove them by themselves (E-104), so they count neither as full nor as
+	// growth.
+	Images int64 `json:"images"`
 	// Growth is how many bytes a day the disks grow together (E-266).
 	Growth int64 `json:"growth"`
 }
@@ -115,14 +119,15 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		v.Reasons = append(v.Reasons, cpuNeed(v.CPU))
 	}
 	if d := disk; d != nil && d.Size > 0 {
-		soon := float64(d.Used) + roomDays*float64(max(0, d.Growth))
+		kept := float64(d.Used - d.Images)
+		soon := kept + roomDays*float64(max(0, d.Growth))
 		days := math.Inf(1)
 		if d.Growth > 0 {
-			days = (roomFull*float64(d.Size) - float64(d.Used)) / float64(d.Growth)
+			days = (roomFull*float64(d.Size) - kept) / float64(d.Growth)
 		}
-		if float64(d.Used) > roomBusy*float64(d.Size) || days < roomDays {
+		if kept > roomBusy*float64(d.Size) || days < roomDays {
 			add.Disk = upGiB(soon/roomBusy - float64(d.Size))
-			why := fmt.Sprintf("Disks: %s of %s full", Size(float64(d.Used)), Size(float64(d.Size)))
+			why := fmt.Sprintf("Disks: %s of %s full", Size(kept), Size(float64(d.Size)))
 			if d.Growth > 0 {
 				why += fmt.Sprintf(", growing %s a day: past %d%% %s", Size(float64(d.Growth)), int(roomFull*100), when(days))
 			}

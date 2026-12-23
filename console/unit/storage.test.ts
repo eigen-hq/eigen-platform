@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { fileFill, fileSteps, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
 
 const GB = 2 ** 30;
-const fill = { pct: 50, used: 100 * GB, size: 200 * GB, growth: 1 * GB, days: 100 };
+const fill = { pct: 50, used: 100 * GB, images: 0, size: 200 * GB, growth: 1 * GB, days: 100 };
 
 test("the parts add up to what is used, the rest last", () => {
   const use = { measured: true, apps: [{ app: "a", files: 60 * GB, database: 10 * GB }], leftovers: [{ app: "b", size: 5 * GB }] };

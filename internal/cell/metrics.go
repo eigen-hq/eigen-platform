@@ -1,6 +1,7 @@
 package cell
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,10 +11,13 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	corev1 "k8s.io/api/core/v1"
 )
 
 // Series is one answer of the cell's metrics store (E-87).
@@ -107,16 +111,97 @@ const (
 	FilesystemSize = `container_fs_limit_bytes{id="/",device=~"/dev/.+"}`
 )
 
+// unusedImages is what UnusedImages counted per machine, written to the store
+// by the operator's health check every minute.
+const unusedImages = "cell_disk_unused_images_bytes"
+
 // diskGrowth is how many bytes a second each machine's fullest filesystem
 // grew over window (such as 6h or 24h), for machines measured for 12 hours
-// at least: a shorter history says nothing of a day's rhythm.
+// at least: a shorter history says nothing of a day's rhythm. Images nothing
+// uses are left out, since the machine removes them itself (E-104); one whose
+// images are not measured that long grows by all it writes.
 func diskGrowth(window string) string {
-	return "deriv((max by (node) (" + FilesystemUsed + "))[" + window + ":5m]) and on (node) (time() - min by (node) (tfirst_over_time(" +
-		FilesystemUsed + "[24h])) > 43200)"
+	const used = "max by (node) (" + FilesystemUsed + ")"
+	rate := func(what, since string) string {
+		return "(deriv((" + what + ")[" + window + ":5m]) and on (node) (time() - min by (node) (tfirst_over_time(" + since + "[24h])) > 43200))"
+	}
+	return rate(used+" - on (node) max by (node) ("+unusedImages+")", unusedImages) + " or on (node) " + rate(used, FilesystemUsed)
+}
+
+// imageOnDisk is what an image takes on disk for each byte of its packed
+// size, the one the kubelet tells: the packed layers stay and the unpacked
+// ones come on top. Measured on a machine that removed 35 images: 3.6.
+const imageOnDisk = 3.5
+
+// UnusedImages is about how many bytes the images on machine n take that none
+// of pods uses. The kubelet removes them past its line or after a week.
+func UnusedImages(n *corev1.Node, pods []corev1.Pod) int64 {
+	digest := func(ref string) string {
+		if _, d, ok := strings.Cut(ref, "@"); ok {
+			return d
+		}
+		return ref
+	}
+	used := map[string]bool{}
+	for _, p := range pods {
+		if p.Spec.NodeName != n.Name {
+			continue
+		}
+		for _, c := range slices.Concat(p.Spec.InitContainers, p.Spec.Containers) {
+			used[digest(c.Image)] = true
+		}
+		for _, c := range slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses, p.Status.EphemeralContainerStatuses) {
+			used[digest(c.ImageID)], used[digest(c.Image)] = true, true
+		}
+	}
+	var packed int64
+	for _, img := range n.Status.Images {
+		if !slices.ContainsFunc(img.Names, func(name string) bool { return used[digest(name)] }) {
+			packed += img.SizeBytes
+		}
+	}
+	return int64(imageOnDisk * float64(packed))
+}
+
+// RecordUnusedImages writes what UnusedImages counts to the store at base
+// (MetricsURL if empty), which has no other source for it.
+func RecordUnusedImages(ctx context.Context, base string, nodes []corev1.Node, pods []corev1.Pod) error {
+	var body strings.Builder
+	for i := range nodes {
+		fmt.Fprintf(&body, "%s{node=%q} %d\n", unusedImages, nodes[i].Name, UnusedImages(&nodes[i], pods))
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, cmp.Or(base, MetricsURL)+"/api/v1/import/prometheus", strings.NewReader(body.String()))
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode >= 300 {
+		return fmt.Errorf("the metrics store answered %d", res.StatusCode)
+	}
+	return nil
+}
+
+// DiskImages is what UnusedImages last counted on each machine, by machine;
+// empty where nobody counted within ten minutes.
+func DiskImages(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]int64, error) {
+	list, err := query(ctx, "max by (node) (last_over_time("+unusedImages+"[10m]))")
+	out := map[string]int64{}
+	for _, s := range list {
+		if _, v, ok := Sample(s.Value); ok {
+			out[s.Metric["node"]] = int64(v)
+		}
+	}
+	return out, err
 }
 
 // DiskGrowth is how many bytes a day each machine's disk grows, by machine
-// (E-266): the lower of the last 6 and 24 hours, so neither one large write
+// (E-266), without images nothing uses: the lower of the last 6 and 24 hours, so neither one large write
 // a day ago nor a burst of the last hours reads as a trend.
 func DiskGrowth(ctx context.Context, query func(ctx context.Context, promql string) ([]Series, error)) (map[string]float64, error) {
 	rate := func(window string) (map[string]float64, error) {

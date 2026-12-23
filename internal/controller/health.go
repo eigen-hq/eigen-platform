@@ -41,6 +41,9 @@ type HealthChecker struct {
 	// Metrics asks the metrics store for the memory warning (E-260); nil
 	// leaves it out.
 	Metrics health.Query
+	// Record keeps what the images take that nothing uses in that store, for
+	// the disk's forecast (cell.DiskGrowth); nil leaves it out.
+	Record func(ctx context.Context, nodes []corev1.Node, pods []corev1.Pod) error
 }
 
 // The annotations on a Node the checker and the machine's watchdog
@@ -95,6 +98,18 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 		if err := json.Unmarshal([]byte(raw), &prev); err != nil {
 			// It starts afresh: its findings lose their start.
 			ctrl.Log.Error(err, "reading the last health status")
+		}
+	}
+	if h.Record != nil {
+		var nodes corev1.NodeList
+		var pods corev1.PodList
+		err := errors.Join(h.Reader.List(ctx, &nodes), h.Reader.List(ctx, &pods))
+		if err == nil {
+			err = h.Record(ctx, nodes.Items, pods.Items)
+		}
+		if err != nil {
+			// The disk's forecast counts all images then.
+			ctrl.Log.Error(err, "recording the images nothing uses")
 		}
 	}
 	st := health.Track(prev, health.Run(ctx, h.Reader, cfg, now, h.Metrics), now)

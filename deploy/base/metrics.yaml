@@ -251,7 +251,8 @@ spec:
       port: 8428
       targetPort: http
 ---
-# The store has no login: only the collectors write and only the API reads.
+# The store has no login: the collectors and the operator write, the API and
+# the operator read.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -270,7 +271,8 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: cell-api
-        # The operator asks the store for the checks of a change (E-108).
+        # The operator asks the store for the checks of a change (E-108) and
+        # writes what images take that nothing uses.
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: cell-operator
