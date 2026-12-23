@@ -118,3 +118,20 @@ func TestMyMailAddress(t *testing.T) {
 		t.Errorf("a colleague's private one out: %d %v", code, body)
 	}
 }
+
+// The codes go to any address somebody types: past a few an hour the cell
+// mails none, also when each one is for another address.
+func TestMailCodesLimited(t *testing.T) {
+	h := newHarness(t)
+	h.server.RateLimits = true
+	h.server.Identity.(*fakeIdentity).setMail(keycloak.Mail{Host: "mail"})
+	mails := 0
+	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error { mails++; return nil }
+	last := 0
+	for i := range 30 {
+		last, _ = h.do("PUT", "/v0/me/mail-address", "admin", map[string]any{"address": []string{"a@else.test", "b@else.test"}[i%2]})
+	}
+	if last != 429 || mails > 10 {
+		t.Errorf("30 times two addresses in turn: the last %d, %d mails", last, mails)
+	}
+}

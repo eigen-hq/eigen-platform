@@ -293,7 +293,7 @@ func (s *Server) waysToSay(ctx context.Context, username string) ([]string, erro
 }
 
 // planAsked tells whether the request asks for everything plan p does: it
-// names each app, group and person. A step that deletes, or acts in an app
+// names each app, group and person, and each address outside a call goes to. A step that deletes, or acts in an app
 // no backup brings back, waits for a person, as does one of a kind the
 // agent asks first for.
 func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error) {
@@ -349,6 +349,19 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 				return false, e
 			}
 			about := q.about(app.Name, app.Spec.Title)
+			// Naming the app is no yes to where a call in it goes (E-862).
+			_, call, _ := st.appCall()
+			to, e := call.Reaches()
+			if st.Command != nil {
+				cc := cellv1.ChangeCommand{Argv: st.Command.Argv}
+				to, e = cc.Reaches(), nil
+			}
+			if e != nil {
+				return false, nil
+			}
+			if named, err := s.namesAll(ctx, q, to); err != nil || !named {
+				return false, err
+			}
 			switch {
 			case st.Access != nil:
 				next := app.Spec
@@ -356,7 +369,8 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 				ok = about && q.opens(cellv1.Widens(app.Name, app.Spec, next))
 			case st.Tool != nil:
 				m, e := s.markOf(ctx, app, whom{ID: q.By.UID, Username: q.By.Username}, toolCall(st.Tool.Tool, st.Tool.Arguments))
-				ok = e == nil && about && app.Backed() && (m.Destructive == nil || !*m.Destructive)
+				// One that says it reaches outside, and not where to, waits.
+				ok = e == nil && about && app.Backed() && (m.Destructive == nil || !*m.Destructive) && (len(to) > 0 || m.OpenWorld == nil || !*m.OpenWorld)
 			default:
 				ok = ok && about && app.Backed()
 			}

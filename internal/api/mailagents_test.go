@@ -25,6 +25,7 @@ func TestMailAgents(t *testing.T) {
 	ctx := context.Background()
 	task := pendingTask("notes-diagnose-1")
 	task.UID = "u-notes"
+	task.Status.Said = []string{"Can our mail move to example.com?"} // it looks at no other domain (E-862)
 	h := newHarness(t, installed("notes", "oidc"), task)
 	mem := &store.Memory{}
 	h.server.Transcripts, h.server.Actions = mem, mem

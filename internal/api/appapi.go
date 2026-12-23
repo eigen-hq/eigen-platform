@@ -242,6 +242,11 @@ func (s *Server) callAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if c.Role == RoleAgent && !reads(a.Method) {
 		return s.byRule(w, ctx, c, app, a.appCall(), toolMark{}, proposeCall(app, a))
 	}
+	if c.Role == RoleAgent {
+		if err := s.opensNothing(ctx, a); err != nil {
+			return err
+		}
+	}
 	p, err := s.personOf(ctx, c)
 	if err != nil {
 		return err

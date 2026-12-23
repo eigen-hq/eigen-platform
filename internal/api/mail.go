@@ -312,6 +312,13 @@ func (s *Server) getMailDomain(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
+	// Asking for its records tells the domain's own server the name: an
+	// agent makes none up (E-862).
+	if ok, err := s.domainKnown(r.Context(), o, d); err != nil {
+		return err
+	} else if !ok {
+		return notNamed("the domain " + d)
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	dns, err := s.publicDNS(ctx)
