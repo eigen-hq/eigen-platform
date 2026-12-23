@@ -12084,7 +12084,7 @@ components:
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         askedFor: {type: string, description: "The words of the person who asked an agent for it, as they wrote them: their request was the yes (E-690)."}
         whyYou: {type: string, description: "Why an agent's change waits for a person, as the rest of the sentence after because (E-690)."}
-        whoDecides: {type: string, description: "Who may say yes to it and where, told the agent that proposed it in that call's answer (E-798)."}
+        whoDecides: {type: string, description: "Who may say yes to it and where, told an agent as it proposes or reads one that waits (E-798)."}
         call:
           type: object
           additionalProperties: false
@@ -13918,7 +13918,7 @@ components:
         findings:
           type: array
           maxItems: 12
-          description: "What you found, the cause first for a diagnosis. Also what you ruled out, when the person would suspect it."
+          description: "Only when something is wrong or the person asked why: what you found, the cause first. Also what you ruled out, when they would suspect it. A plain question has none, however much you read for it."
           items:
             type: object
             additionalProperties: false
@@ -13931,7 +13931,7 @@ components:
         affected:
           type: array
           maxItems: 8
-          description: "What the problem touches: apps, machines, people or data, a few words each, such as uploads since Monday. With healthy and unchecked it shows where your investigation stopped: fill the three when you investigated something."
+          description: "What the problem touches: apps, machines, people or data, a few words each, such as uploads since Monday. With healthy and unchecked it shows where your investigation stopped: fill the three when you investigated a problem, never for a plain question."
           items: {type: string, minLength: 1, maxLength: 200}
         healthy:
           type: array

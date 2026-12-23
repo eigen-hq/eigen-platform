@@ -62,6 +62,42 @@ func rawJSON(t *testing.T, v any) *apiextensionsv1.JSON {
 	return &apiextensionsv1.JSON{Raw: raw}
 }
 
+// An install in its checks lets the next change of the app start: opening an
+// app right after installing it does not wait for the checks (E-840).
+func TestInstallMakesWay(t *testing.T) {
+	ctx := context.Background()
+	approvedChange(t, "install-way", cellv1.ChangeRequestSpec{App: "way", Action: actionInstall, Patch: rawJSON(t, plainSpec("way")),
+		Checks: []cellv1.Check{{Kind: checkRestarts, For: 600}}})
+	eventually(t, func() error { return k8s.Get(ctx, client.ObjectKey{Name: "way"}, &cellv1.App{}) })
+	kubelet(t, "app-way", "way")
+	healthy.Store("way", true)
+	issued(t, "way", "way.cell.localhost")
+	eventually(t, func() error {
+		var cr cellv1.ChangeRequest
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "install-way"}, &cr); err != nil {
+			return err
+		}
+		if cr.Status.CheckedFrom == nil || cr.Status.Phase != cellv1.RunRunning {
+			return fmt.Errorf("not in its checks: %s %s", cr.Status.Phase, cr.Status.Message)
+		}
+		return nil
+	})
+	approvedChange(t, "open-way", cellv1.ChangeRequestSpec{App: "way", Action: actionUpdate, Patch: rawJSON(t, map[string]any{"title": "Way"})})
+	if got := changePhase(t, "install-way", cellv1.RunSucceeded); !strings.Contains(got.Status.Message, "stopped early") {
+		t.Errorf("the install: %s", got.Status.Message)
+	}
+	eventually(t, func() error {
+		var cr cellv1.ChangeRequest
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "open-way"}, &cr); err != nil {
+			return err
+		}
+		if cr.Status.StartedAt == nil {
+			return fmt.Errorf("the next change waits: %s", cr.Status.Message)
+		}
+		return nil
+	})
+}
+
 // Installing is a change: it waits for approval, creates the app held
 // by the change, and ends with the app's first health check. A second
 // install of the same name fails. Removing without deleteData keeps the

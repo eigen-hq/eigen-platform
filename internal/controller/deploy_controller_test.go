@@ -696,7 +696,8 @@ func TestDeployAwaitsReleaseImage(t *testing.T) {
 }
 
 // A manifest's further containers run pinned images too, and a tag's
-// placeholders are filled before the registry is asked (E-194).
+// placeholders are filled before the registry is asked (E-194); one that
+// names the version stays a tag, so its container moves along with it.
 func TestDeployDigestPinsEveryImage(t *testing.T) {
 	asked := map[string]bool{}
 	c := fakeClient(k8s.Scheme())
@@ -717,7 +718,7 @@ func TestDeployDigestPinsEveryImage(t *testing.T) {
 		t.Fatal(err)
 	}
 	cs := s.Source.Image.Containers
-	if s.Digests["2.0"] != testDigest || cs[0].Tag != "" || cs[1].Tag != "2.0-cron@"+testDigest ||
+	if s.Digests["2.0"] != testDigest || cs[0].Tag != "" || cs[1].Tag != "{{ .app.version }}-cron" ||
 		cs[2].Tag != "8@"+testDigest || cs[3].Tag != "1@"+testDigest || cs[4].Tag != "8@"+testDigest {
 		t.Errorf("pinned %v %+v", s.Digests, cs)
 	}
