@@ -97,7 +97,7 @@
   const names = $derived(list.flatMap((a) => waiting(a).map((d) => ({ a, d }))));
   const unset = $derived(names.filter((n) => n.d.state === "Waiting" && n.d.record));
   // What somebody sets where the domain is kept, and the message that asks for it.
-  const hands = $derived([...byHand, ...unset.flatMap(({ a, d }) => [d.record!, ...(d.record6 ? [d.record6] : [])].map((r) => ({ type: r.type, name: r.name, value: r.value, for: `the address of ${a.what}` }))).filter((r) => !byHand.some((h) => h.type === r.type && h.name === r.name))]);
+  const hands = $derived([...byHand, ...unset.map(({ a, d }) => ({ type: d.record!.type, name: d.record!.name, value: d.record!.value, for: `the address of ${a.what}` })).filter((r) => !byHand.some((h) => h.type === r.type && h.name === r.name))]);
   const handsFor = $derived.by(() => {
     const mail = hands.some((r) => /^mail/.test(r.for)), web = hands.some((r) => !/^mail/.test(r.for));
     return mail && web ? "your apps and your mail" : mail ? "your mail" : "your apps";
@@ -260,8 +260,7 @@
         cells={[
           ...decide.map((r): [string, string] => [`${r.type} ${r.name}`, `holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}`]),
           ...late.map((c): [string, string] => [`Certificate ${c.name}`, c.why ?? "no reason given"]),
-          ...byHand.map((r): [string, string] => [`${r.type} ${r.name}`, r.value]),
-          ...unset.flatMap(({ d }): [string, string][] => [[`${d.record!.type} ${d.record!.name}`, d.record!.value], ...(d.record6 ? [[`AAAA ${d.record6.name}`, d.record6.value] as [string, string]] : [])]),
+          ...hands.map((r): [string, string] => [`${r.type} ${r.name}`, r.value]),
         ]}
       />
     </Need>
