@@ -192,6 +192,7 @@
   // The sign-ins of the month, and who can change everything.
   const si = $derived(signIns ? signInsSaid(signIns) : undefined);
   const admins = $derived(security?.admins ?? []);
+  const scripts = $derived(security?.adminScripts ?? []);
   const dormant = $derived(security?.dormant ?? []);
   const lastLogin = (u: string) => users?.find((x) => x.username === u)?.lastLogin;
   const missing = $derived((security?.noSecondFactor ?? []).filter((n) => users?.some((u) => u.username === n && u.active && !u.machine)));
@@ -378,9 +379,15 @@
     {/if}
 
     {#if security}
-      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`} can change everything" wide>
+      <Section icon="team" title="Accounts" statement="{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`}{scripts.length ? ` and ${plural(scripts.length, 'script')}` : ''} can change everything" wide>
         <div class="acc">
           <Folk who={admins.map((u) => ({ key: u, name: fullName(u), href: page(u) }))} />
+          {#if scripts.length}
+            <div>
+              <p class="lbl"><Icon name="tools" size={14} />Scripts</p>
+              <Folk who={scripts.map((u) => ({ key: u, name: fullName(u), note: "full rights", href: page(u) }))} />
+            </div>
+          {/if}
           {#if dormant.length}
             <div>
               <p class="lbl"><Icon name="moon" size={14} />Asleep</p>

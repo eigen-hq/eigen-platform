@@ -83,6 +83,34 @@ func TestAskAgent(t *testing.T) {
 	ask(activity{}, 6)
 }
 
+// An app that never ran is one problem: its containers warned first, then
+// its install gave up, and the agent is asked once (E-870).
+func TestAskAgentOnceAboutAFailedInstall(t *testing.T) {
+	ctx := context.Background()
+	at := time.Date(2026, 12, 23, 3, 45, 0, 0, time.UTC)
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "broken", CreationTimestamp: metav1.NewTime(at)}, Status: cellv1.AppStatus{Phase: cellv1.PhaseNeedsAttention,
+		Conditions: []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", LastTransitionTime: metav1.NewTime(at)}}}}
+	install := activity{failedChange: "change broken-install: Failed", failedInstall: 1}
+	before := diagnoseTask("broken", "an earlier installation", "", "")
+	before.CreationTimestamp = metav1.NewTime(at.Add(-time.Hour))
+	loop := diagnoseTask("broken", healthCause(at), "", "")
+	loop.CreationTimestamp = metav1.NewTime(at.Add(2 * time.Minute))
+	for _, c := range []struct {
+		name string
+		had  []client.Object
+		want int
+	}{{"the loop showed first", []client.Object{loop}, 1}, {"the install failed first", nil, 1}, {"an installation before", []client.Object{before}, 2}} {
+		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), c.had...), Now: func() time.Time { return at.Add(10 * time.Minute) }}
+		if err := r.askAgent(ctx, app, install); err != nil {
+			t.Fatal(err)
+		}
+		var tasks cellv1.TaskList
+		if err := r.List(ctx, &tasks); err != nil || len(tasks.Items) != c.want {
+			t.Errorf("%s: %d tasks, want %d (%v)", c.name, len(tasks.Items), c.want, err)
+		}
+	}
+}
+
 type fakeAgentIdentity struct {
 	mu        sync.Mutex
 	accounts  map[string][]string

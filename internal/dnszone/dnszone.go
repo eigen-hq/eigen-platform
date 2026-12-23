@@ -52,6 +52,7 @@ const (
 	Change  = "change"  // the name holds other values, replaced by itself only where the cell set them
 	Hand    = "hand"    // no connected zone holds the name and it is not there: set it by hand
 	Unknown = "unknown" // the zone's server did not answer
+	Spare   = "spare"   // an AAAA nobody set, while the A leads here: people arrive without it
 )
 
 // Zone is a zone at the company's DNS the cell may update.
@@ -232,6 +233,8 @@ type Step struct {
 
 	z           *Zone
 	remove, add []dns.RR
+	// wrong: public DNS leads the name elsewhere.
+	wrong bool
 }
 
 // Auto tells whether the cell takes the step by itself (E-95): an addition

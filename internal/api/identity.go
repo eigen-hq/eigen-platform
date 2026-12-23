@@ -933,6 +933,7 @@ const dormantAfter = 90 * 24 * time.Hour
 type securityView struct {
 	DormantAfterDays int      `json:"dormantAfterDays"`
 	Admins           []string `json:"admins"`
+	AdminScripts     []string `json:"adminScripts"`
 	NoSecondFactor   []string `json:"noSecondFactor"`
 	Dormant          []string `json:"dormant"`
 }
@@ -956,14 +957,18 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 	if err := g.Wait(); err != nil {
 		return identityError(err)
 	}
-	out := securityView{DormantAfterDays: int(dormantAfter.Hours() / 24), Admins: []string{}, NoSecondFactor: []string{}, Dormant: []string{}}
+	out := securityView{DormantAfterDays: int(dormantAfter.Hours() / 24), Admins: []string{}, AdminScripts: []string{}, NoSecondFactor: []string{}, Dormant: []string{}}
 	spare := spareAdmin(users)
 	for _, u := range users {
 		if !u.Active || spare && u.Username == "admin" {
 			continue
 		}
 		if u.Superuser || slices.Contains(u.Groups, GroupAdmins) {
-			out.Admins = append(out.Admins, u.Username)
+			if u.Machine {
+				out.AdminScripts = append(out.AdminScripts, u.Username)
+			} else {
+				out.Admins = append(out.Admins, u.Username)
+			}
 		}
 		has, person := factors[u.Username]
 		if !person {
@@ -980,7 +985,7 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 			out.Dormant = append(out.Dormant, u.Username)
 		}
 	}
-	for _, l := range [][]string{out.Admins, out.NoSecondFactor, out.Dormant} {
+	for _, l := range [][]string{out.Admins, out.AdminScripts, out.NoSecondFactor, out.Dormant} {
 		sort.Strings(l)
 	}
 	writeJSON(w, http.StatusOK, out)

@@ -96,7 +96,7 @@
   const agentUsers = $derived((d?.users ?? []).filter((u) => u.groups.includes(AGENTS)));
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
-  const admins = $derived(new Set(d?.security?.admins ?? d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
+  const admins = $derived(new Set(d?.security ? [...d.security.admins, ...d.security.adminScripts] : d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
   const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length) : []);
   // A set date is news, not a call for help, unless it did not go through.
   const hands = $derived(out.filter((x) => x.m.some((m) => m.kind !== "leave" || m.tone === "warn")).length);

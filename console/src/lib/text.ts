@@ -73,3 +73,21 @@ export const readable = (md: string) =>
 export const quantity = (q: string) => q.replace(/^([\d.]+)\s*([KMGTP])i$/, "$1 $2B");
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Where the first sentence of t ends that has at least `from` characters, by a sign of `ends` before a space.
+ * One inside brackets, quotes or code is part of what is quoted ("raise SystemExit('e2e: no start')") and ends nothing.
+ */
+export function sentenceEnd(t: string, ends = ".!?", from = 1): number {
+  let deep = 0, quoted = false, code = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]!;
+    if (c === "`") code = !code;
+    else if (code) continue;
+    else if (c === '"') quoted = !quoted;
+    else if ("([{".includes(c)) deep++;
+    else if (")]}".includes(c)) deep = Math.max(0, deep - 1);
+    else if (ends.includes(c) && !deep && !quoted && i + 1 >= from && /^(\s|$)/.test(t.slice(i + 1, i + 2))) return i + 1;
+  }
+  return t.length;
+}

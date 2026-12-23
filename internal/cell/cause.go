@@ -18,6 +18,9 @@ const (
 // deploy ends with it: SandboxStops finds it in a change's message.
 const CannotRun = `The app needs something of the machine that own apps do not get, as they run in a sandbox ("%s"). An admin can run this one as a company app`
 
+// CauseDetails parts a cause in plain words from a tool's own text.
+const CauseDetails = " Details: "
+
 var SandboxStops = regexp.MustCompile(strings.Replace(regexp.QuoteMeta(CannotRun), "%s", ".*", 1))
 
 // PlainCause says the cause in an app's health message in plain words
@@ -36,6 +39,9 @@ func PlainCause(msg string) (why, raw string) {
 	case "certificate":
 		return CertNotIssued, rest
 	case "workload":
+		if why, raw, ok := strings.Cut(rest, CauseDetails); ok {
+			return why, raw
+		}
 		return "its program did not start", rest
 	case "health check":
 		if strings.HasPrefix(rest, "HTTP ") {

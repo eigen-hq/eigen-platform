@@ -233,13 +233,14 @@ func TestSecurity(t *testing.T) {
 		f.users[name] = u
 	}
 	f.users["root"] = keycloak.User{Username: "root", Active: true, Superuser: true, Joined: recent}
+	f.users["export"] = keycloak.User{Username: "export", Active: true, Machine: true, Groups: []string{GroupAdmins}, Joined: recent}
 	f.mu.Unlock()
 
 	if code, _ := h.do("GET", "/v0/security", "viewer", nil); code != 403 {
 		t.Errorf("viewer: %d, want 403", code)
 	}
 	code, body := h.do("GET", "/v0/security", "admin", nil)
-	want := map[string]any{"dormantAfterDays": 90.0, "admins": []any{"alice", "root"}, "noSecondFactor": []any{"bob"}, "dormant": []any{"bob"}}
+	want := map[string]any{"dormantAfterDays": 90.0, "admins": []any{"alice", "root"}, "adminScripts": []any{"export"}, "noSecondFactor": []any{"bob"}, "dormant": []any{"bob"}}
 	if code != 200 || fmt.Sprint(body) != fmt.Sprint(want) {
 		t.Fatalf("security: %d %v, want %v", code, body, want)
 	}

@@ -71,6 +71,38 @@ func TestOwnAppWhy(t *testing.T) {
 	}
 }
 
+// An app whose program does not come up says why, not only that it did not
+// (E-870).
+func TestWorkloadWhy(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}}
+	at := metav1.Now()
+	died := func(reason string, ran time.Duration) corev1.ContainerStatus {
+		return corev1.ContainerStatus{RestartCount: 3, LastTerminationState: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{
+			ExitCode: 1, Reason: reason, StartedAt: metav1.NewTime(at.Add(-ran)), FinishedAt: at}}}
+	}
+	waits := func(reason string) corev1.ContainerStatus {
+		return corev1.ContainerStatus{State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: reason}}}
+	}
+	for want, c := range map[string]corev1.ContainerStatus{
+		"its program stops again right after it starts": died("Error", time.Second),
+		"its program stops again and again":             died("Error", time.Hour),
+		"it needs more memory than it may take":         died("OOMKilled", time.Second),
+		"its program could not be downloaded":           waits("ImagePullBackOff"),
+		"a setting it needs is missing":                 waits("CreateContainerConfigError"),
+		"":                                              waits("ContainerCreating"),
+	} {
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "x-1", Namespace: Namespace("x")}}
+		pod.Status.ContainerStatuses = []corev1.ContainerStatus{c}
+		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), pod)}
+		if got, err := r.workloadWhy(t.Context(), app); err != nil || got != want {
+			t.Errorf("%q, want %q (%v)", got, want, err)
+		}
+	}
+	if why, raw := cell.PlainCause("workload: its program stops again" + cell.CauseDetails + "0 available"); why != "its program stops again" || raw != "0 available" {
+		t.Errorf("read back: %q, %q", why, raw)
+	}
+}
+
 // Every Job that reads or builds what strangers wrote runs in the sandbox,
 // with no exception from the machine's own guards (E-490). What a source
 // runs runs only in the build's BuildKit, a pod of its own that never
