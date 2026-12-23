@@ -4,10 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
@@ -15,6 +20,10 @@ import (
 // A plain yes, typed or said, is the same as a press of the button under the
 // agent's answer (E-880): on the console, from a person's assistant and from
 // an outside agent.
+
+// askedAgainAnnotation on a change that waits is the turn (turnOf) in which
+// its agent asks for the yes to it once more.
+const askedAgainAnnotation = "cell.internal/asked-again"
 
 var (
 	// yesWords are all a sentence that only says yes is made of, in German
@@ -62,7 +71,8 @@ func plainYes(text string, names ...string) (yes, rest string) {
 // sayYes carries out what waits in task name when c's message text is a
 // plain yes to it, and answers the task as it is then; nil when the message
 // is for the agent. Only what the agent's last run brought up counts, as
-// that is what the person just read. Several changes that can be undone go
+// that is what the person just read, and what they name with the word that
+// deletes it. Several changes that can be undone go
 // together; what cannot be undone, a setting or a right goes only when
 // nothing else waits.
 func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check func(*cellv1.Task) error) (*cellv1.Task, error) {
@@ -86,7 +96,7 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 	if err := onlyRequester(ctx, c, t); err != nil {
 		return nil, err
 	}
-	var open []inboxItem
+	var open, earlier, named []inboxItem
 	asks := false
 	s.taskWaits(t, func(it inboxItem) {
 		switch it.Kind {
@@ -97,23 +107,32 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 		}
 	})
 	if err := s.waitingChanges(ctx, c, func(it inboxItem) {
-		if it.Task == t.Name && (t.Status.StartedAt == nil || !it.At.Before(t.Status.StartedAt.UTC().Truncate(1e9))) {
+		if it.Task != t.Name {
+			return
+		}
+		if t.Status.StartedAt == nil || !it.At.Before(t.Status.StartedAt.UTC().Truncate(1e9)) || it.asked == turnOf(t) {
 			open = append(open, it)
+		} else {
+			earlier = append(earlier, it)
 		}
 	}); err != nil {
 		return nil, err
 	}
-	if len(open) == 0 {
-		return nil, nil
-	}
 	var names []string
-	for _, it := range open {
-		names = append(names, it.App)
+	for i, it := range append(slices.Clone(open), earlier...) {
+		called := []string{it.App}
 		if a, err := s.appNow(ctx, it.App); err != nil {
 			return nil, err
 		} else if a != nil {
-			names = append(names, a.Spec.Title)
+			called = append(called, a.Spec.Title)
 		}
+		names = append(names, called...)
+		if i >= len(open) && deletes.MatchString(spoken(text)) && (request{Words: text}).names(called...) {
+			named = append(named, it)
+		}
+	}
+	if open = append(open, named...); len(open) == 0 {
+		return nil, nil
 	}
 	// The longer name first: "Wiki Test" before "Wiki".
 	slices.SortFunc(names, func(a, b string) int { return len(b) - len(a) })
@@ -139,8 +158,11 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 		} else if len(open) > 1 {
 			return nil, nil
 		}
-		if forGoodHere && (len(open) > 1 || !clearYes.MatchString(yes) && !deletes.MatchString(yes)) {
+		if forGoodHere && len(open) > 1 {
 			return nil, nil
+		}
+		if forGoodHere && !clearYes.MatchString(yes) && !deletes.MatchString(yes) {
+			return s.weakYes(ctx, c, t, it, text)
 		}
 		if deletes.MatchString(yes) && it.Kind == "change" && changes[len(changes)-1].Spec.Action != "remove" && !forGoodHere {
 			return nil, nil // "delete it" is no yes to an update
@@ -191,9 +213,91 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 	return s.replyDirect(ctx, c, name, text, nil, nil)
 }
 
+// turnOf names the turn of t's conversation: the message its agent answers
+// or answered last.
+func turnOf(t *cellv1.Task) string {
+	if r := t.Status.Reply; r != nil {
+		return r.At.UTC().Format(time.RFC3339)
+	}
+	return t.CreationTimestamp.UTC().Format(time.RFC3339)
+}
+
+// asksAgain notes on change that the agent of t asks for the yes to it once
+// more in this turn, so a plain yes to its next answer counts as it did when
+// the change was new.
+func (s *Server) asksAgain(ctx context.Context, t *cellv1.Task, change string) error {
+	cr, err := s.change(ctx, change)
+	if err != nil {
+		return err
+	}
+	base := cr.DeepCopy()
+	metav1.SetMetaDataAnnotation(&cr.ObjectMeta, askedAgainAnnotation, turnOf(t))
+	return s.Kube.Patch(ctx, cr, client.MergeFrom(base))
+}
+
+// askHere tells the agent of this task, which took its person's words for the
+// yes to a change it proposed here, to ask them right there: their next plain
+// yes counts then. It is nil for a change they cannot decide in this task.
+func (s *Server) askHere(ctx context.Context, change string) (*Error, error) {
+	task := taskOf(ctx)
+	cr, err := s.change(ctx, change)
+	if err != nil {
+		return nil, err
+	}
+	if cr.Spec.Task != task.Name || cr.Status.Phase != cellv1.RunWaitingForApproval || cr.Spec.Approval.Decision != "" {
+		return nil, nil
+	}
+	if who, err := s.whoDecides(ctx, task, cr); err != nil || who != decidesHere {
+		return nil, err
+	}
+	t, err := s.task(ctx, task.Name)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.asksAgain(ctx, t, cr.Name); err != nil {
+		return nil, err
+	}
+	return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "They have not clearly said yes to this yet",
+		Detail: "It still waits as it is, and nothing happened. The platform carries it out by itself once they say yes to it here.",
+		Next:   []Step{{Text: "End your answer (with answer, not with ask) with one friendly question whether you should do it, and say what is gone for good. A plain yes from them is enough then. Name no other place for it."}}}, nil
+}
+
+// weakYes hands the agent a yes too weak for what waits in t, which nobody
+// can undo, and has it ask for a clear one right there.
+func (s *Server) weakYes(ctx context.Context, c *Caller, t *cellv1.Task, it inboxItem, text string) (*cellv1.Task, error) {
+	const ask = "Nothing happened: their answer was too short to be sure, and this cannot be undone. %s Ask them once more, in one friendly sentence at the end of your answer (with answer, not with ask), and say what is gone for good. A plain yes from them is enough then. Name no other place for it."
+	call, note := &cellv1.TaskProposal{Operation: "approveChange"}, fmt.Sprintf(ask, "It still waits as it is: do not propose or approve it yourself.")
+	change := strings.TrimPrefix(it.ID, "change:")
+	if it.Kind == "change" {
+		values, err := json.Marshal(map[string]string{"name": change})
+		if err != nil {
+			return nil, err
+		}
+		call.Values = string(values)
+	} else {
+		// A reply ends a proposal.
+		call, note = t.Status.Proposal, fmt.Sprintf(ask, "Make the same call again now, so it waits for their yes.")
+	}
+	if err := s.toldItem(ctx, t, "weak-"+s.now().UTC().Format("20060102150405"), call, note); err != nil {
+		return nil, err
+	}
+	next, err := s.replyDirect(ctx, c, t.Name, text, nil, nil)
+	if err != nil || it.Kind != "change" {
+		return next, err
+	}
+	return next, s.asksAgain(ctx, next, change)
+}
+
 // approvedItem tells the agent of task t, in its transcript, that its person
 // approved change; one without a transcript starts over and looks itself.
 func (s *Server) approvedItem(ctx context.Context, t *cellv1.Task, change, values string) error {
+	return s.toldItem(ctx, t, "approved-"+change, &cellv1.TaskProposal{Operation: "approveChange", Values: values},
+		"The person said yes, so the platform approved this change and carries it out now. It tells you here how it ended. Do not propose or approve it again.")
+}
+
+// toldItem writes call and what came of it into the transcript of t, if it
+// has one.
+func (s *Server) toldItem(ctx context.Context, t *cellv1.Task, id string, call *cellv1.TaskProposal, note string) error {
 	ts, err := s.transcripts()
 	if err != nil {
 		return err
@@ -206,8 +310,7 @@ func (s *Server) approvedItem(ctx context.Context, t *cellv1.Task, change, value
 	if err != nil || len(items) == 0 {
 		return err
 	}
-	return s.callResult(ctx, t, "approved-"+change, &cellv1.TaskProposal{Operation: "approveChange", Values: values},
-		"The person said yes, so the platform approved this change and carries it out now. It tells you here how it ended. Do not propose or approve it again.")
+	return s.callResult(ctx, t, id, call, note)
 }
 
 // lasts tells a change nobody can take back.

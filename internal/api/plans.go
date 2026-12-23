@@ -146,7 +146,14 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 			return nil
 		}
 		if i := slices.IndexFunc(p.Steps, func(st planStep) bool { return st.Operation != nil && decides[st.Operation.Operation] }); i >= 0 {
-			return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "This decision is the person's: it waits in their inbox already",
+			if op := p.Steps[i].Operation; op.Operation == "approveChange" {
+				if e, err := s.askHere(ctx, op.Path["name"]); err != nil {
+					return err
+				} else if e != nil {
+					return e
+				}
+			}
+			return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "This decision is the person's, and it waits for them",
 				Detail: "You make it for them only when they ask for it in this task, by its name, and only as it waits: with nothing but its revision. For what deletes something for good, their words must say that too.",
 				Next:   []Step{{Text: "Say what waits, what it does and what you recommend, and ask them to say yes to it here, by its name. Then call this with their words in askedFor."}}}
 		}

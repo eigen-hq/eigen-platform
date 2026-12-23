@@ -2887,7 +2887,8 @@ spec:
                 && !has(self.needs.mailboxes))'
             - message: 'a personal app''s bucket stays inside the cell: opening it
                 to the internet needs an admin''s approval'
-              rule: '!has(self.owner) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic'
+              rule: '!has(self.owner) || !has(self.needs) || !has(self.needs.bucketPublic)
+                || !self.needs.bucketPublic'
             - message: 'a personal app opens no ports: only its owner reaches it,
                 through the cell login; start it for the company'
               rule: '!has(self.owner) || !has(self.access.ports) || size(self.access.ports)

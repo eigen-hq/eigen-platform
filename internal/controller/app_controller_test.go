@@ -831,6 +831,19 @@ func TestAssistantField(t *testing.T) {
 	if err := k8s.Create(ctx, bad); !apierrors.IsInvalid(err) {
 		t.Errorf("quiet hours at 25:00: %v", err)
 	}
+	// A manifest that needs nothing leaves needs out; Go always writes it.
+	raw, err := runtime.DefaultUnstructuredConverter.ToUnstructured(&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "helper-dan"}, Spec: spec("dan", nil)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(raw["spec"].(map[string]any), "needs")
+	delete(raw, "status")
+	plain := &unstructured.Unstructured{Object: raw}
+	plain.SetGroupVersionKind(cellv1.GroupVersion.WithKind("App"))
+	if err := k8s.Create(ctx, plain); err != nil {
+		t.Errorf("a personal app that needs nothing: %v", err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, plain) })
 }
 
 // An app checks who reads its documents only for the cell's accounts
