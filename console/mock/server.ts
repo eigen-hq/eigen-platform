@@ -15,7 +15,7 @@ import { roomOf } from "../src/lib/room.ts";
 import { cell, disk, knowledgeStates, mockDigest, reach, searchModel, usage, type Cell } from "./data.ts";
 import { officeFile, officeTree } from "./office.ts";
 import { asked, jobs, map, say, unsaid } from "./capabilities.ts";
-import { computers } from "./devices.ts";
+import { computers, leaveComputers, returnComputers } from "./devices.ts";
 import { shelf } from "./people.ts";
 import { boundary } from "./boundary.ts";
 import { wiring } from "./wiring.ts";
@@ -2642,16 +2642,17 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       c.apps = c.apps.filter((a) => a.owner !== b);
       const helper = others.findIndex((o) => o.person === b);
       if (helper >= 0) others.splice(helper, 1);
+      const lockedComputers = leaveComputers(b!);
       if (query.get("now") === "true" || u.machine) {
         c.users = c.users.filter((x) => x !== u);
         if (box || u.mailboxGoes) c.mailboxes.mailboxes = c.mailboxes.mailboxes.filter((m) => m.name !== b);
-        return ownApps.length ? { ownApps } : undefined;
+        return ownApps.length || lockedComputers.length ? { ownApps, lockedComputers } : undefined;
       }
       u.active = false;
       u.deleteAt ??= new Date(Date.now() + 20 * 24 * 3600_000).toISOString();
       delete u.leave;
       if (box) u.mailboxGoes = true;
-      return { ...u, ...(ownApps.length ? { ownApps } : {}) };
+      return { ...u, ...(ownApps.length ? { ownApps } : {}), ...(lockedComputers.length ? { lockedComputers } : {}) };
     }
     case "PUT users/:name/leave":
     case "DELETE users/:name/leave": {
@@ -2673,6 +2674,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         if (u.deleteAt) delete u.leave;
         delete u.deleteAt;
         delete u.mailboxGoes;
+        returnComputers(b!);
       }
       return u;
     }

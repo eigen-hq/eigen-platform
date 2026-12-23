@@ -57,7 +57,7 @@ var deviceActs = []DeviceFact{
 	{"Install the company's apps and the system's updates", "so everything is there and safe without anyone's work"},
 	{"Lock the screen after a while and know the office Wi-Fi", "so nobody has to set that up"},
 	{"Keep company apps closed on it while it is not safe", "after fair warning; everything else on it works on"},
-	{"Lock it, or erase it, when it is reported lost", "so nobody gets at what is on it"},
+	{"Lock it when it is reported lost or its person leaves, and erase it if it does not come back", "so nobody gets at what is on it"},
 }
 
 // deviceRemove takes the program off a computer; the software app does the
@@ -90,7 +90,8 @@ type DeviceIssue struct {
 type DeviceView struct {
 	ID     string `json:"id"`
 	Person string `json:"person"`
-	// State is erased, lost, closed (company apps are closed on it),
+	// State is erased, lost, left (its person's account is closed, so it is
+	// locked until the company has it back), closed (company apps are closed on it),
 	// attention (Issues says what to do), unknown (it could not tell
 	// everything), quiet (not seen for deviceQuiet), waiting (joined, no
 	// report yet) or good.
@@ -103,6 +104,8 @@ type DeviceView struct {
 	Lost    *time.Time `json:"lost,omitempty"`
 	LostBy  string     `json:"lostBy,omitempty"`
 	Locked  bool       `json:"locked,omitempty"`
+	Left    *time.Time `json:"left,omitempty"`
+	Back    bool       `json:"back,omitempty"`
 	Erasing bool       `json:"erasing,omitempty"`
 	Erased  *time.Time `json:"erased,omitempty"`
 	// Closes is when company apps close on it unless its issues are solved.
@@ -147,9 +150,9 @@ var deviceFailed = map[string]string{
 }
 
 func deviceView(d store.Device, set DeviceSettings, now time.Time) DeviceView {
-	v := DeviceView{ID: d.ID, Person: d.Person, Issues: deviceIssues(d.Report, now), Joined: d.Joined, Seen: d.Seen, Lost: d.Care.Lost, LostBy: d.Care.LostBy,
+	v := DeviceView{ID: d.ID, Person: d.Person, Issues: deviceIssues(d.Report, now), Joined: d.Joined, Seen: d.Seen, Lost: d.Care.Lost, LostBy: d.Care.LostBy, Left: d.Care.Left, Back: d.Care.Back,
 		Erasing: d.Care.Erase && d.Care.Erased == nil, Erased: d.Care.Erased, Allowed: d.Care.Allowed, Apps: []DeviceAppView{}, Failed: []string{}}
-	if at := closesAt(d.Care); set.KeepOut && d.Care.Lost == nil && !at.IsZero() {
+	if at := closesAt(d.Care); set.KeepOut && d.Care.Lost == nil && d.Care.Left == nil && !at.IsZero() {
 		v.Closes = &at
 	}
 	r := d.Report
@@ -181,6 +184,9 @@ func deviceView(d store.Device, set DeviceSettings, now time.Time) DeviceView {
 		v.State, v.Issues = "erased", []DeviceIssue{}
 	case d.Care.Lost != nil:
 		v.State = "lost"
+	case d.Care.Left != nil:
+		// What is wrong with it is the next person's, once it is back.
+		v.State, v.Issues = "left", []DeviceIssue{}
 	case set.KeepOut && isShut(d.Care, now):
 		v.State = "closed"
 	case now.Sub(d.Seen) > deviceQuiet:
@@ -285,12 +291,18 @@ func (s *Server) dropDevice(w http.ResponseWriter, r *http.Request, personID str
 	if s.Devices == nil {
 		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
-	// A lost one stays: off the list, nobody could unlock or erase it.
+	// A locked one stays: off the list, nobody could unlock or erase it. One
+	// that came back may go at once: whoever installs it anew never hears of it.
 	d, err := s.Devices.ChangeDevice(r.Context(), r.PathValue("id"), personID, func(d *store.Device) error {
 		if d.Care.Lost != nil && d.Care.Erased == nil {
 			return &Error{Status: http.StatusConflict, Code: "device-lost", Msg: "This computer is reported lost, so it stays on the list",
 				Detail: "Off the list, nobody could unlock or erase it any more.",
 				Next:   []Step{{Text: "If it turned up, say so; then remove it.", Operation: "findDevice"}, {Text: "If it will not come back, erase it; then remove it.", Operation: "eraseDevice"}}}
+		}
+		if d.Care.Left != nil && !d.Care.Back && d.Care.Erased == nil {
+			return &Error{Status: http.StatusConflict, Code: "device-left", Msg: "This computer is still locked, so it stays on the list",
+				Detail: d.Person + " left, and nobody said yet that the computer is back. Off the list, nobody could unlock or erase it any more.",
+				Next:   []Step{{Text: "If you have it back, say so: it unlocks and leaves the list by itself.", Operation: "findDevice"}, {Text: "If it will not come back, erase it; then remove it.", Operation: "eraseDevice"}}}
 		}
 		return nil
 	})

@@ -22,7 +22,7 @@ const ACTS: S["Devices"]["acts"] = [
   { what: "Install the company's apps and the system's updates", why: "so everything is there and safe without anyone's work" },
   { what: "Lock the screen after a while and know the office Wi-Fi", why: "so nobody has to set that up" },
   { what: "Keep company apps closed on it while it is not safe", why: "after fair warning; everything else on it works on" },
-  { what: "Lock it, or erase it, when it is reported lost", why: "so nobody gets at what is on it" },
+  { what: "Lock it when it is reported lost or its person leaves, and erase it if it does not come back", why: "so nobody gets at what is on it" },
 ];
 
 const STORE = [
@@ -54,6 +54,16 @@ let devices: Pc[] = [
 if (!process.env.MOCK_DEVICES) settings.apps = STORE.slice(0, 4).map(({ id, name }, i) => ({ id, name, groups: i === 3 ? ["finance"] : [] }));
 
 if (process.env.MOCK_DEVICES) devices = [];
+
+/** Someone leaves, or is back: their computers lock with them (E-898). */
+export function leaveComputers(person: string) {
+  const own = devices.filter((x) => x.person === person && x.state !== "erased");
+  for (const x of own) Object.assign(x, x.state === "lost" ? { left: at(0) } : { state: "left", left: at(0), issues: [], closes: undefined });
+  return own.map((x) => x.name ?? "a new computer");
+}
+export function returnComputers(person: string) {
+  for (const x of devices.filter((y) => y.person === person && y.left)) Object.assign(x, { left: undefined, back: undefined, locked: undefined, ...(x.state === "left" ? { state: "good" } : {}) });
+}
 
 /** A computer comes in and tells about itself a little later. */
 function arrive() {
@@ -106,6 +116,7 @@ export function computers(role: string, me: string, refused: Refuse, method: str
     const x = devices.find((y) => y.id === id && (!own || y.person === me));
     if (!x) throw refused(404, "This computer is not on the list.");
     if (act === "lost" && method === "PUT") Object.assign(x, { state: "lost", lost: at(0), lostBy: me, issues: [], closes: undefined });
+    else if (act === "lost" && x.left) Object.assign(x, { state: "left", back: true, lost: undefined, lostBy: undefined, erasing: undefined });
     else if (act === "lost") Object.assign(x, { state: "good", lost: undefined, lostBy: undefined, locked: undefined, erasing: undefined });
     else if (act === "erase") {
       if (body.name !== x.name) throw refused(400, "That is not this computer's name.");

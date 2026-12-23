@@ -7,7 +7,7 @@ Nobody asked for this and nothing rang: warnings, failed updates and requests co
 What a good head of IT asks on such a morning, and where the answer is:
 
 - **What keeps coming back?** The same warning, restart or failed update again and again (listChanges, listTasks and your notes) has one cause. Find it and end it.
-- **Who waits for us?** listInbox and listTodos: old requests, questions and approvals. Close what solved itself, and say which one matters.
+- **Who waits for us?** listInbox and listTodos: old requests, questions and approvals, and computers of people who left (listDevices, `left`). Close what solved itself, and say which one matters.
 - **What runs out, and when?** trends, capacity, listNodes and getStorage: disk, memory, the AI budget. Work out the week it gets tight.
 - **Could we lose something?** listBackupGaps and listAllBackups: an app without a backup, the last test of a restore, copies that all lie in one place.
 - **Could someone get in?** getVulnerabilities with a fix that waits, getSecurity (admins without a second factor), getSignIns (accounts nobody has used for months, someone who left), apps open to the internet that nobody outside uses.

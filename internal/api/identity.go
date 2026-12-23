@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -82,6 +83,8 @@ type userView struct {
 	// CancelledDeploys: their own deploys under way, which a removal
 	// cancels.
 	CancelledDeploys []string `json:"cancelledDeploys,omitempty"`
+	// LockedComputers: their computers, which a removal locks (E-898).
+	LockedComputers []string `json:"lockedComputers,omitempty"`
 	// Invite is the last invite: waiting, expired or taken up (E-563).
 	Invite *inviteState `json:"invite,omitempty"`
 }
@@ -440,12 +443,17 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 			actionDetail(r.Context(), "deleted at once, with the mailbox")
 		}
+		// Before the account goes: after it, nothing says whose they are.
+		computers, err := s.closeDevicesOf(r.Context(), name)
+		if err != nil {
+			return err
+		}
 		waits, err := s.deleteUser(r.Context(), name)
 		if err != nil {
 			return err
 		}
-		if waits || len(apps) > 0 || len(deploys) > 0 {
-			writeJSON(w, http.StatusOK, deletedView{MailRevoking: waits, OwnApps: apps, CancelledDeploys: deploys})
+		if waits || len(apps)+len(deploys)+len(computers) > 0 {
+			writeJSON(w, http.StatusOK, deletedView{MailRevoking: waits, OwnApps: apps, CancelledDeploys: deploys, LockedComputers: computers})
 			return nil
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -470,9 +478,24 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	return nil
 }
 
-// closeAccess locks a person, marks them removed and revokes their mail
-// passwords, under lockMail, for a removal now or on its date (E-627). It
-// is safe to repeat, and says what it did for the record.
+// closeDevicesOf locks the computers of the person of this name.
+func (s *Server) closeDevicesOf(ctx context.Context, name string) ([]string, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	u, _ := userNamed(users, name) // nobody of the name: the deletion says so
+	computers, err := s.closeDevices(ctx, u.UID)
+	if err != nil {
+		return nil, upstream(http.StatusBadGateway, err, "%s is still here, because their computers could not be locked", cmp.Or(u.Name, name))
+	}
+	return computers, nil
+}
+
+// closeAccess locks a person, marks them removed, revokes their mail
+// passwords and locks their computers, under lockMail, for a removal now or
+// on its date (E-627). It is safe to repeat, and says what it did for the
+// record.
 func (s *Server) closeAccess(ctx context.Context, name string, dropMailbox bool) (userView, string, error) {
 	if err := s.holdMail(ctx, name); err != nil {
 		return userView{}, "", err
@@ -485,14 +508,21 @@ func (s *Server) closeAccess(ctx context.Context, name string, dropMailbox bool)
 	if err != nil {
 		return userView{}, "", err
 	}
+	computers, err := s.closeDevices(ctx, u.UID)
+	if err != nil {
+		return userView{}, "", upstream(http.StatusBadGateway, err, "%s is locked out, but their computers are not locked yet", cmp.Or(u.Name, name))
+	}
 	v := viewUser(u)
-	v.MailRevoking = waits
+	v.MailRevoking, v.LockedComputers = waits, computers
 	detail := "locked"
 	if v.DeleteAt != nil {
 		detail += ", deleted on " + v.DeleteAt.Format("January 2")
 	}
 	if u.DropMailbox {
 		detail += ", with the mailbox"
+	}
+	if len(computers) > 0 {
+		detail += "; locks once it is on: " + strings.Join(computers, ", ")
 	}
 	return v, detail, nil
 }
@@ -502,6 +532,7 @@ type deletedView struct {
 	MailRevoking     bool       `json:"mailRevoking,omitempty"`
 	OwnApps          []ownedApp `json:"ownApps,omitempty"`
 	CancelledDeploys []string   `json:"cancelledDeploys,omitempty"`
+	LockedComputers  []string   `json:"lockedComputers,omitempty"`
 }
 
 // takeOwnApps removes a person's own apps with them, their assistant too,
@@ -855,6 +886,9 @@ func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	// The shared mailboxes they read come back (E-573).
 	s.syncSharedNow(r.Context())
+	if err := s.openDevices(r.Context(), u.UID); err != nil {
+		return upstream(http.StatusBadGateway, err, "%s can sign in again, but their computers are still locked", cmp.Or(u.Name, name))
+	}
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
 }

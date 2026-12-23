@@ -22,6 +22,7 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"lockUser":            {"lock a user", "block a person at once"},
 		"resetSecondFactor":   {"reset second factor", "new phone, authenticator is gone", "reset 2fa"},
 		"loseDevice":          {"laptop was stolen", "lost computer", "lock a laptop"},
+		"findDevice":          {"Jonas brought his laptop back", "unlock a computer"},
 		"eraseDevice":         {"wipe stolen computer"},
 		"setDeviceWiFi":       {"change wifi password", "office wlan on the laptops"},
 		"createGroup":         {"create a department", "new team"},

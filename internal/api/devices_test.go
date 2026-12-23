@@ -418,3 +418,82 @@ func TestDeviceState(t *testing.T) {
 		}
 	}
 }
+
+// Whoever leaves takes no company computer along (E-898): it locks with
+// their account, opens when they come back, and leaves the list by itself
+// once the company has it.
+func TestDeviceLeft(t *testing.T) {
+	d := newDeviceTest(t)
+	d.ok("PUT", "/v0/devices/switch", "admin", map[string]any{"enabled": true})
+	key, other := d.join("none", "h1"), d.join("viewer", "h2")
+	d.report(key, d.good())
+	d.report(other, d.good())
+	state := func() map[string]any {
+		t.Helper()
+		for _, x := range field(d.ok("GET", "/v0/devices", "admin", nil), "devices").([]any) {
+			if x := x.(map[string]any); x["person"] == "none-user" {
+				return x
+			}
+		}
+		return nil
+	}
+	id := state()["id"].(string)
+
+	if got := d.ok("DELETE", "/v0/users/none-user", "admin", nil); len(field(got, "lockedComputers").([]any)) != 1 {
+		t.Errorf("the removal does not say what it locked: %v", got)
+	}
+	if w := d.report(key, d.good()); w.Lock == "" || strings.Contains(w.Lock, "lost") || strings.Contains(w.Lock, "left") || len(w.Shut) == 0 || w.Erase {
+		t.Errorf("after the removal: %+v", w)
+	}
+	if w := d.report(other, d.good()); w.Lock != "" {
+		t.Errorf("somebody else's: %+v", w)
+	}
+	if x := state(); x["state"] != "left" {
+		t.Errorf("on the list: %v", x)
+	}
+	d.refused(409, "DELETE", "/v0/devices/"+id, "admin", nil)
+
+	d.ok("POST", "/v0/users/none-user/unlock", "admin", nil)
+	if w := d.report(key, d.good()); w.Lock != "" || state()["state"] != "good" {
+		t.Errorf("back again: %+v, %v", w, state())
+	}
+
+	d.ok("PUT", "/v0/users/none-user/leave", "admin", map[string]any{"at": d.now.Add(time.Hour).Format(time.RFC3339)})
+	if w := d.report(key, d.good()); w.Lock != "" {
+		t.Errorf("before the date: %+v", w)
+	}
+	d.now = d.now.Add(2 * time.Hour)
+	if err := d.server.runLeaves(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if w := d.report(key, d.good()); w.Lock == "" {
+		t.Errorf("on the date: %+v", w)
+	}
+
+	d.ok("POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
+	if w := d.report(key, d.good()); !w.Erase {
+		t.Errorf("to be erased: %+v", w)
+	}
+	if got := d.ok("DELETE", "/v0/devices/"+id+"/lost", "admin", nil); field(got, "state") != "left" || field(got, "back") != true {
+		t.Errorf("the company has it: %v", got)
+	}
+	d.refused(409, "POST", "/v0/devices/"+id+"/erase", "admin", map[string]any{"name": "mias laptop"})
+	locked, stuck := d.good(), d.good()
+	locked.Done.Locked, stuck.Done.Failed = true, map[string]string{"lock": "x"}
+	for _, r := range []device.Report{locked, stuck} {
+		if w := d.report(key, r); w.Lock != "" || w.Erase || w.Off {
+			t.Errorf("told to open: %+v", w)
+		}
+	}
+	if w := d.report(key, d.good()); !w.Off || state() != nil {
+		t.Errorf("open and off the list: %+v, %v", w, state())
+	}
+
+	// Deleted at once, it locks all the same.
+	if got := d.ok("DELETE", "/v0/users/viewer-user?now=true", "admin", nil); len(field(got, "lockedComputers").([]any)) != 1 {
+		t.Errorf("deleted at once: %v", got)
+	}
+	if w := d.report(other, d.good()); w.Lock == "" {
+		t.Errorf("deleted at once: %+v", w)
+	}
+}

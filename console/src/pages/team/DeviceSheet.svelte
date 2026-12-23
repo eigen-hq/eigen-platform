@@ -1,8 +1,9 @@
 <script lang="ts">
   // One computer (E-623, E-830): its picture, what it needs with the way to
   // do it, what the company put on it, what to do when it is lost, and the
-  // way out of the list. A lost one shows what happened so far as steps, and
-  // erasing it, which nothing brings back, asks for its name.
+  // way out of the list. A lost one, and one whose person left (E-898), shows
+  // what happened so far as steps, and erasing it, which nothing brings back,
+  // asks for its name.
   import { api, must } from "../../lib/api/client";
   import { mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
@@ -16,7 +17,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Anatomy from "../../ds/viz/Anatomy.svelte";
   import Laptop from "../../ds/viz/Laptop.svelte";
-  import { appKeys, day, mailTo, makeOf, partsOf, systemOf, titleOf, type Device } from "./devices";
+  import { appKeys, day, mailTo, makeOf, partsOf, systemOf, titleOf, toCome, type Device } from "./devices";
 
   let { d, mine, admin, who, lose = false, email, removeCommand, removable, onclose, onchanged, onremoved }: {
     d: Device;
@@ -34,7 +35,7 @@
     onremoved: () => void;
   } = $props();
   const first = $derived(who.split(/\s+/)[0]!);
-  const gone = $derived(d.state === "lost" || d.state === "erased");
+  const gone = $derived(d.state === "lost" || d.state === "left" || d.state === "erased");
   const says = $derived(
     d.state === "waiting" ? "It joined; its first report comes within a minute." :
     d.state === "quiet" ? `It has not reported since ${ago(d.seen)}. It may be switched off, or no longer in use.` :
@@ -91,10 +92,37 @@
   });
 </script>
 
+{#snippet wipe()}
+  {#if asking === "erase"}
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), erase())}>
+      <p class="says">Everything on it goes for good, its person's own files too. Nothing brings them back.</p>
+      <label>To be sure it is this one, type its name: {titleOf(d)}<input bind:value={typed} autocomplete="off" spellcheck="false" /></label>
+      <div class="acts"><button class="b warn" disabled={busy || typed.trim() !== titleOf(d)}>Erase it for good</button><button type="button" class="b" onclick={() => ((asking = ""), (typed = ""))}>Not now</button></div>
+    </form>
+  {:else}<button class="b" onclick={() => (asking = "erase")}>Erase it</button>{/if}
+{/snippet}
 {#snippet miss()}{#if failed}<div class="act"><Failure error={failed.error} doing={failed.doing} onretry={failed.again} /></div>{/if}{/snippet}
 
 <Sheet title={titleOf(d)} icon="desktop" mid {onclose}>
-  {#if gone}
+  {#if d.state === "left"}
+    <div class="pic solo"><Laptop state="left" os={d.os} size={220} /></div>
+    <ol class="steps">
+      <Step n={1} title="{first} left" note="Signed out everywhere {ago(d.left ?? d.seen)}." state="done" />
+      <Step n={2} title={d.locked ? "It locked itself" : d.back ? "It was not on since" : "It locks itself"} note={d.locked ? "Nobody gets into it, and its screen asks to bring it back." : d.back ? "So it never had to lock." : `As soon as it is on and online. It was last heard ${ago(d.seen)}.`} state={d.locked || d.back ? "done" : "now"} />
+      {#if d.back}
+        <Step n={3} title="The company has it back" note="Switch it on: within a minute it {d.locked ? "unlocks and leaves" : "leaves"} this list. To get at the files on it you need {first}'s password for it. For its next person, install it anew; they then add it as theirs." state="now" />
+      {:else if d.erasing}
+        <Step n={3} title="It erases itself" note="As soon as it is on and online. If it comes back before, say so, and nothing is erased." state="now">{#if admin}<button class="b p" disabled={busy} onclick={found}>We have it back</button>{/if}</Step>
+      {:else}
+        <Step n={3} title="It comes back" note="Say so once you have it: it unlocks and leaves this list by itself. If it will not come back, erase it." state="now" always>
+          {#if !admin}<small class="hint">An admin can say so.</small>
+          {:else if asking === "erase"}{@render wipe()}
+          {:else}<div class="act"><button class="b p" disabled={busy} onclick={found}>We have it back</button>{@render wipe()}</div>{/if}
+        </Step>
+      {/if}
+    </ol>
+    {@render miss()}
+  {:else if gone}
     <div class="pic solo"><Laptop state={d.state} os={d.os} size={220} /></div>
     <ol class="steps">
       <Step n={1} title="{mine ? "You are" : `${first} is`} signed out everywhere" note="Reported lost {ago(d.lost ?? d.seen)}. {mine ? "Sign in again on your other devices, and give mail programs a new password." : `${first} signs in again on the other devices.`}" state="done" />
@@ -102,13 +130,7 @@
       <Step n={3} title={d.erased ? "It is erased" : d.erasing ? "It erases itself" : "Erase it, if it will not come back"} note={d.erased ? `It said so ${ago(d.erased)}. Everything on it is gone.` : d.erasing ? "As soon as it is on and online. Until then you can still call it back." : d.encrypted ? "Not urgent: its disk is encrypted, so nobody can read it without the password." : d.encrypted === false ? "Better now than later: its disk is not encrypted, so someone who takes it out can read it. Change the passwords that were saved on it, too." : "It never said whether its disk is encrypted, so rather erase it than hope."} state={d.erased ? "done" : d.locked || d.erasing ? "now" : "later"} always>
         {#if !d.erased && !d.erasing}
           {#if !admin}<small class="hint">An admin can do that.</small>
-          {:else if asking === "erase"}
-            <form class="frm" onsubmit={(e) => (e.preventDefault(), erase())}>
-              <p class="says">Everything on it goes for good, its person's own files too. Nothing brings them back.</p>
-              <label>To be sure it is this one, type its name: {titleOf(d)}<input bind:value={typed} autocomplete="off" spellcheck="false" /></label>
-              <div class="acts"><button class="b warn" disabled={busy || typed.trim() !== titleOf(d)}>Erase it for good</button><button type="button" class="b" onclick={() => ((asking = ""), (typed = ""))}>Not now</button></div>
-            </form>
-          {:else}<button class="b" onclick={() => (asking = "erase")}>Erase it</button>{/if}
+          {:else}{@render wipe()}{/if}
         {/if}
       </Step>
     </ol>
@@ -147,8 +169,8 @@
     {:else}<button class="b" onclick={() => (asking = "lose")}><Icon name="lock" size={14} />It is lost</button>{/if}
   {/if}
 
-  {#if removable && d.state !== "lost"}
-    <h3 class="sh">No longer in use?</h3>
+  {#if removable && d.state !== "lost" && !toCome(d)}
+    <h3 class="sh">{d.back ? "Installed anew already?" : "No longer in use?"}</h3>
     {#if asking === "remove"}
       <p class="says">It leaves the list and what it told is deleted. The company's settings go from it, its apps stay.{#if !d.erased} To take the company's program off the computer too, remove “cell-device” in its app store, or run this on it:{/if}</p>
       {#if !d.erased}<code>{removeCommand}</code>{/if}

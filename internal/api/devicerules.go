@@ -200,6 +200,12 @@ func deviceLocked(domain string) string {
 	return "This computer was reported lost and is locked. If you found it, please tell its owner: " + domain
 }
 
+// deviceLeft is what the computer of someone who left shows. It does not
+// say that somebody left: whoever finds it need not know.
+func deviceLeft(domain string) string {
+	return "This computer belongs to a company and is locked. Please bring it back: " + domain
+}
+
 // companyHosts are the addresses that stay closed on an unsafe computer:
 // every app's and the mail server's. The sign-in and the console stay open,
 // because that is where its person sees what to do.
@@ -257,12 +263,16 @@ func (s *Server) hasPerson(ctx context.Context, d store.Device) bool {
 // answer.
 func (s *Server) deviceWants(ctx context.Context, d store.Device, set DeviceSettings, system string) (device.Wants, error) {
 	w := device.Wants{Updates: set.Updates, Screen: set.Screen, Program: s.deviceProgram(system)}
-	if d.Care.Lost != nil {
-		w.Lock = deviceLocked(strings.TrimPrefix(s.APIHost, "api."))
-		w.Erase = d.Care.Erase
+	domain := strings.TrimPrefix(s.APIHost, "api.")
+	switch {
+	case d.Care.Lost != nil:
+		w.Lock = deviceLocked(domain)
+	case d.Care.Left != nil && !d.Care.Back:
+		w.Lock = deviceLeft(domain)
 	}
+	w.Erase = w.Lock != "" && d.Care.Erase
 	var err error
-	if d.Care.Lost != nil || set.KeepOut && isShut(d.Care, s.now()) {
+	if w.Lock != "" || set.KeepOut && isShut(d.Care, s.now()) {
 		if w.Shut, err = s.companyHosts(ctx); err != nil {
 			return w, err
 		}
