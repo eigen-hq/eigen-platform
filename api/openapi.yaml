@@ -7656,6 +7656,108 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/duty:
+    get:
+      operationId: getDuty
+      description: |
+        Whose own AI assistant comes by to do the work of the cell's agents,
+        on the AI subscription they have (E-893): how often it comes, when it
+        was last here, what it did and how much waits for it now. ask is what
+        an admin gives their assistant as a plan that repeats, every hour or
+        every day. needed says that the agents have no model of their own, so
+        nobody does their work unless an assistant comes by.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Who is on duty., content: {application/json: {schema: {$ref: "#/components/schemas/Duty"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: endDuty
+      description: "Forgets whose assistant comes by (E-893): the platform no longer waits for it and does not say that it is late. The plan itself is stopped where its person made it. It is on duty again as soon as it comes by."
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Nobody is on duty.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v0/duty/work:
+    post:
+      operationId: takeWork
+      x-assistant: true
+      description: |
+        Gives you the next work that waits for the people who run this
+        company's IT, and makes you the one who does it (E-893): a warning to
+        look into, an app that does not run, the weekly round, what an admin
+        asked. Call it when your person tells you to look after their IT, and
+        on every visit of a plan that repeats. brief holds all you need: what
+        happened, how work is done here, your tools and what was found so
+        far. Do it with doWork until it is over, then call this again until
+        nothing waits. left says how much more there is. Work you leave
+        halfway goes to whoever comes next after 45 minutes.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: "The work, or only says and left when nothing waits."
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [left, says]
+                properties:
+                  name: {type: string, description: "The work's name, for doWork; absent when nothing waits."}
+                  brief: {type: string, description: "What to do, how, and with which tools."}
+                  left: {type: integer, minimum: 0, description: "How much waits after it."}
+                  says: {type: string, description: "What to do now."}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/duty/steps:
+    post:
+      operationId: doWork
+      x-assistant: true
+      description: |
+        One step in the work you took with takeWork (E-893): calls a tool its
+        brief names and answers what came back. It acts with the rights and
+        the rules of the company's agents, so a change applies itself or waits
+        for a person as it would for them. The tool answer ends the work, ask
+        ends it with a question to a person. An output that starts with ERROR
+        says what to do differently.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, tool]
+              properties:
+                name: {type: string, maxLength: 63, description: "The work's name, from takeWork."}
+                tool: {type: string, maxLength: 64, description: "A tool the brief names, such as getApp."}
+                input: {type: object, additionalProperties: true, description: "What the tool takes, side by side: {\"name\": \"notes\"}."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: What came back.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [output]
+                properties:
+                  output: {type: string}
+                  over: {type: boolean, description: "This step ended the work."}
+                  says: {type: string, description: "What to do now that it is over."}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/updates:
     get:
       operationId: listUpdates
@@ -9812,6 +9914,7 @@ components:
           description: "The person's own assistant makes the call (E-141), or an app for the person signed in to it (E-445)."
         app: {type: string, description: "For via app: the app whose client exchanged the person's token."}
         agentReady: {type: boolean, description: "Whether the agents have a model to answer this person with. Absent for an agent's account."}
+        onDuty: {type: string, description: "For an admin, while the agents have no model: the admin whose own AI assistant comes by and does their work (E-893)."}
         agent:
           type: object
           description: |
@@ -12748,6 +12851,21 @@ components:
             at: {type: string, format: date-time}
             summary: {type: string}
             recommends: {type: integer, minimum: 0, description: "How many things it recommends."}
+    Duty:
+      type: object
+      additionalProperties: false
+      required: [done, waits, ask, needed]
+      properties:
+        by: {type: string, description: "The admin whose assistant comes by; absent while nobody's does."}
+        yours: {type: boolean, description: "It is the caller's own."}
+        since: {type: string, format: date-time, description: "Its first visit."}
+        last: {type: string, format: date-time, description: "Its latest visit."}
+        hours: {type: integer, minimum: 1, description: "How many hours lie between its visits, from the last two; 24 after the first."}
+        late: {type: boolean, description: "It did not come for three days, or for twice as long as usual."}
+        done: {type: integer, minimum: 0, description: "How much work it ended."}
+        waits: {type: integer, minimum: 0, description: "How much waits that the caller's assistant could take now."}
+        ask: {type: string, description: "What to give an assistant as its plan, word for word."}
+        needed: {type: boolean, description: "The cell's agents have no model, so nobody else does their work."}
     UpdateSettings:
       type: object
       additionalProperties: false
@@ -13581,6 +13699,13 @@ components:
         reportedBy: {type: string, description: "Who told an agent of the problem the task is about (E-892); absent for any other task."}
         reaches: {type: array, items: {type: string}, description: "In a conversation with someone who is no admin, its agent's tools that reach something for them (E-892); only for that agent, on a single task."}
         private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it, and only they read it until they pass it on (handOver)."}
+        desk:
+          type: object
+          additionalProperties: false
+          description: "Whose own AI assistant works on it in the agent's place, or did last (E-893)."
+          required: [by]
+          properties:
+            by: {type: string}
         withheld: {type: boolean, description: "What the conversation says stays between its person and the agent (E-892): it is private and works for someone else, who has not passed it on (handOver). The caller gets its name, person, app and state, nothing it says."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
         readOnly: {type: boolean, description: "The task came back from the backup of a lost cell (E-537): its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One that had not ended shows as Failed."}

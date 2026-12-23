@@ -85,7 +85,7 @@
   {/if}
 {/if}
 {/if}
-{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain ? "Nothing yet. Ask below, or from any app's page." : "What they do shows up here, once they can think."}</p></div>{/if}
+{#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain || ask.duty ? "Nothing yet. Ask below, or from any app's page." : "What they do shows up here, once they can think."}</p></div>{/if}
 
 <style>
   .find {

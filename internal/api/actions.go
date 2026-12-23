@@ -249,6 +249,9 @@ func via(c *Caller, detail string) string {
 	if c.Via != "" {
 		tag = "via " + c.Via
 	}
+	if c.Desk != "" {
+		tag = "by the assistant of " + c.Desk
+	}
 	switch {
 	case tag == "":
 		return detail

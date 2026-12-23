@@ -7,6 +7,7 @@ import { boundTo, type Bound } from "../lib/item";
 let request = $state<{ text: string; about?: string; item?: Bound; send: boolean; hello?: string; /** Goes on with this one instead of a new one (E-790). */ task?: string; n: number } | null>(null);
 let can = $state(false);
 let brain = $state(true);
+let duty = $state("");
 let path = $state(location.pathname);
 let here = $state("");
 let n = 0;
@@ -29,9 +30,16 @@ export const ask = {
   set brain(v: boolean) {
     brain = v;
   },
+  /** The admin whose own assistant does the agents' work while they have no model (E-893), "" for nobody's. */
+  get duty() {
+    return duty;
+  },
+  set duty(v: string) {
+    duty = v;
+  },
   /** The tasks an agent is at, or gets to by itself: without a model nobody starts one, so no page says that it is being repaired. */
   atWork<T extends { phase: string }>(tasks: T[]): T[] {
-    return brain ? tasks : tasks.filter((t) => t.phase === "Running");
+    return brain || duty ? tasks : tasks.filter((t) => t.phase === "Running");
   },
   /** The page that is open, as the shell tells it. */
   get path() {

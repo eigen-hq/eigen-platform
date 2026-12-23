@@ -3,7 +3,6 @@ package cell
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -148,17 +147,10 @@ func ReadRoundState(ctx context.Context, c client.Reader) (RoundState, error) {
 
 // makesRounds is why nobody makes a round now, or "".
 func makesRounds(ctx context.Context, c client.Reader) (string, error) {
-	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: ModelsStatus}, &cm); err != nil && !apierrors.IsNotFound(err) {
+	// Somebody's own assistant may do the agents' work (E-893).
+	if model, duty, err := WhoThinks(ctx, c); err != nil {
 		return "", err
-	}
-	var v ModelsView
-	if raw := cm.Data[ModelsStatusKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &v); err != nil {
-			return "", fmt.Errorf("ConfigMap %s: %w", ModelsStatus, err)
-		}
-	}
-	if !v.Configured {
+	} else if !model && duty == nil {
 		return "No AI is connected yet, so nobody can make a round.", nil
 	}
 	var agents cellv1.AgentList

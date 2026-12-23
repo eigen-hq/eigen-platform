@@ -120,6 +120,9 @@ func (st Status) Fine() []string {
 	open := map[string]bool{}
 	for _, f := range st.Findings {
 		kind, _, _ := strings.Cut(f.ID, "/")
+		if kind == DutyID {
+			continue // who does the work, not whether the services run
+		}
 		i := slices.IndexFunc(areas, func(a area) bool { return slices.Contains(a.kinds, kind) })
 		if i < 0 {
 			open["services"] = true
@@ -166,7 +169,7 @@ func (f Finding) needsPerson() bool {
 		return false
 	}
 	kind, _, _ := strings.Cut(f.ID, "/")
-	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
+	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == DutyID || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
 }
 
 // rank orders by what is lost by waiting: a failure, an attack, data,
@@ -218,6 +221,8 @@ func Headline(r Result) string {
 		return "Changes to your domain's addresses wait for an admin"
 	case StaleID:
 		return "The cell has stopped checking itself"
+	case DutyID:
+		return "The AI assistant that looks after the cell stays away"
 	case "scheduling":
 		return "Something waits for room on a machine"
 	case "platform-db", "platform-db-backup", "identity-db-backup", "storage", "volumes":
@@ -284,6 +289,8 @@ func Matters(id string) string {
 		return "People may not reach the cell or some of its apps."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
+	case DutyID:
+		return "Everything the platform does by itself goes on: updates, backups, checks and undoing what went wrong. But what needs someone to think waits until somebody comes by."
 	case "capacity":
 		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
 	}

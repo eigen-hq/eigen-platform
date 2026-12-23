@@ -30,6 +30,7 @@ func TestWarnings(t *testing.T) {
 	}
 	c := fakeClient(k8s.Scheme(),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
 		task("new", "Operator", time.Minute), task("old", "Operator", 2*time.Hour), task("asked", "User", time.Minute))
 	type sent struct {
 		to            []string
@@ -180,6 +181,7 @@ func TestChangeWarnings(t *testing.T) {
 			Checks: make([]cellv1.CheckResult, 2)}}
 	c := fakeClient(k8s.Scheme(), cr,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
 	var bodies []string
 	r := changeWarnings{&WarningReconciler{Client: c, Reader: c, Now: func() time.Time { return now },

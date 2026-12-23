@@ -2,6 +2,7 @@
 // is done is read from the cell. MOCK_NEW=1 shows a cell right after its
 // install; MOCK_NEW=host one whose host took care of the name, the mail and
 // the backups; MOCK_NEW=admin one opened with the built-in account.
+import { onDuty } from "./duty.ts";
 import type { components } from "../src/lib/api/schema";
 import { none } from "./adapted.ts";
 import { jobsOf } from "./capabilities.ts";
@@ -47,7 +48,7 @@ export function setupView(c: Cell, now = Date.now()): S["Setup"] {
   const company = c.apps.some((a) => !a.owner);
   const done = {
     company: !!c.company.name,
-    models: !!c.models.providers.length,
+    models: !!c.models.providers.length || !!onDuty("anna").onDuty,
     backups: c.backupTarget.configured,
     mail: c.mail.configured,
     apps: company,

@@ -6,12 +6,14 @@
   import { mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { cheaper } from "../../lib/prices";
+  import { dutySays, type Duty as OnDuty } from "../../lib/duty";
   import { cover, month, step } from "../../lib/spend";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
@@ -29,6 +31,8 @@
   import Brains from "./Brains.svelte";
   import Budgets from "./Budgets.svelte";
   import CellBrains from "./CellBrains.svelte";
+  import Duty from "./Duty.svelte";
+  import DutySteps from "./DutySteps.svelte";
   import Jobs from "./Jobs.svelte";
   import Keys from "./Keys.svelte";
   import Lend from "./Lend.svelte";
@@ -42,6 +46,8 @@
   let {}: PageProps = $props();
 
   let d = $state<AIData | null>(null);
+  // Whose own assistant does the agents' work (E-893), for admins.
+  let duty = $state<OnDuty | undefined>();
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
@@ -62,7 +68,8 @@
     try {
       const list = parts(from);
       const asked = Promise.allSettled(list.map(([, , p]) => p().then(must)));
-      const [models, spend, budget] = await Promise.all([from.GET("/v0/models").then(must), from.GET("/v0/models/spend").then(must), from.GET("/v0/models/budget").then(must)]);
+      const [models, spend, budget, onduty] = await Promise.all([from.GET("/v0/models").then(must), from.GET("/v0/models/spend").then(must), from.GET("/v0/models/budget").then(must), from.GET("/v0/duty")]);
+      duty = onduty.data;
       const got = await asked;
       const next: Record<string, unknown> = { models, spend, budget };
       const lost: string[] = [];
@@ -110,12 +117,14 @@
   const over = $derived(bounded && !!m && m.end !== undefined && m.end > monthly);
   const nearly = $derived(!!d?.budget.spent.nearly && !reached);
   const none = $derived(!!d && !d.models.configured && !d.models.pending);
-  const dot = $derived<"" | "warn" | "bad">(reached || stuck ? "bad" : none || over || nearly ? "warn" : "");
+  const served = $derived(!!duty?.by);
+  const dot = $derived<"" | "warn" | "bad">(reached || stuck ? "bad" : none && duty?.late ? "bad" : (none && !served) || over || nearly ? "warn" : "");
   $effect(() => dots.set("/ai", dot || undefined));
 
   const head = $derived.by(() => {
     if (!d || !m) return null;
     const unpriced = d.budget.spent.unpriced;
+    if (none && duty?.by) return { title: `${dutySays(duty).statement}.`, sub: duty.late ? "Until it is back, nobody looks into what goes wrong." : "It looks after your cell, on a subscription you already have." };
     if (none) return { title: "Nobody thinks for you yet.", sub: "Your agents start as soon as they have an AI model." };
     if (d.models.pending) return { title: "A new model is starting.", sub: `${pretty(d.models.model ?? "It")} is ready in about a minute.`, acting: true };
     if (reached) return { title: "The agents' budget is used up.", sub: `They pause until ${nextName}. Your apps keep running.` };
@@ -168,7 +177,7 @@
 
   // One click deeper: which brain, the models in the cell, the budgets with
   // the prices, everyone who asks, the keys, the outside agents and tools.
-  type Deeper = "brains" | "add" | "cell" | "budgets" | "prices" | "uses" | "keys" | "agents" | "tools";
+  type Deeper = "duty" | "brains" | "add" | "cell" | "budgets" | "prices" | "uses" | "keys" | "agents" | "tools";
   let deeper = $state<Deeper | null>(null);
   let whose = $state("");
   const close = () => ((deeper = null), reload.run());
@@ -258,6 +267,7 @@
 
   {#if none}
   <div class="dgrid none">
+    {#if duty?.by}<Duty {duty} onsteps={() => (deeper = "duty")} onadd={() => (deeper = "add")} onended={reload.run} />{:else}
     <First
       stops={[
         { key: "ask", title: "You say what you need", note: "in your own words", icon: "chat" },
@@ -266,8 +276,9 @@
       ]}
       label="You say what you need, a model thinks about it, and the agents do it."
       title="I need a brain to work with"
-      why="Take a provider you have a key for, or let a model run in your own cell, so no question leaves it. You set what it may cost a month."
-    ><div class="start"><button type="button" class="b p" onclick={() => (deeper = "add")}>Connect a provider</button><button type="button" class="b" onclick={() => (deeper = "cell")}>Run one at home</button></div></First>
+      why="With a provider's key I answer everyone at once, and you set what it may cost a month. A model in your own cell does that too, and no question leaves it. Or the assistant you already pay for comes by and does the work."
+    ><div class="start"><button type="button" class="b p" onclick={() => (deeper = "add")}>Connect a provider</button><button type="button" class="b" onclick={() => (deeper = "cell")}>Run one at home</button>{#if duty}<button type="button" class="b" onclick={() => (deeper = "duty")}>Use my own assistant</button>{/if}</div></First>
+    {/if}
   </div>
   {:else}
   <div class="dh"><span class="ct"><Icon name="ai" /><span>Where {name}'s money goes</span></span></div>
@@ -352,6 +363,8 @@
       />
     </Section>
 
+    {#if duty?.by}<Duty {duty} onsteps={() => (deeper = "duty")} onended={reload.run} />{/if}
+
     {#if d.remote}
       {@const r = d.remote}
       <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"}>
@@ -373,7 +386,8 @@
 {/if}
 
 {#if d && deeper}
-  {#if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} onclose={close} />
+  {#if deeper === "duty"}<Sheet title="Your own assistant does the work" icon="clock" about="letting my own AI assistant do the agents' work" onclose={close}><DutySteps /></Sheet>
+  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} onclose={close} />
   {:else if deeper === "cell"}<CellBrains apps={d.apps ?? []} onclose={close} />
   {:else if deeper === "budgets" || deeper === "prices"}<Budgets models={d.models} apps={d.apps ?? []} prices={deeper === "prices"} onclose={close} />
   {:else if deeper === "uses"}<Uses all={everyone} usage={d.usage} apps={d.apps ?? []} {money} start={whose} onclose={close} />

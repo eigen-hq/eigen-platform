@@ -350,6 +350,8 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		Agent *agentView `json:"agent,omitempty"`
 		// AgentReady is whether the agents have a model to answer with.
 		AgentReady *bool `json:"agentReady,omitempty"`
+		// OnDuty is the admin whose assistant does their work instead (E-893).
+		OnDuty string `json:"onDuty,omitempty"`
 	}{Caller: c}
 	if a := agentOf(r.Context()); a != nil {
 		out.Agent = &agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, WithoutTools: a.Spec.WithoutTools, Rights: viewAgentRights(a)}
@@ -369,6 +371,15 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		}
 		ready := v.Configured || v.Pending
 		out.AgentReady = &ready
+		if !ready && c.Role == RoleAdmin {
+			d, err := s.dutyHeld(r.Context())
+			if err != nil {
+				return err
+			}
+			if d != nil {
+				out.OnDuty = d.Name
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
