@@ -2314,8 +2314,8 @@ paths:
         Someone's computer is lost or stolen: locks it as soon as it is on
         and online, and at once signs its person out everywhere, their mail
         passwords and assistants included, since what is signed in on it
-        cannot be told apart. They sign in again on their other devices.
-        findDevice undoes the lock.
+        cannot be told apart. They sign in again on their other devices; a
+        mail tells them why. findDevice undoes the lock.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
