@@ -1,11 +1,14 @@
 <script lang="ts">
-  // The last nights as buttons (E-552, E-587): a moon per night, a crescent
-  // where a backup failed, a red ring where none
-  // completed. The picked night is what the restore below brings back.
+  // The last nights as buttons (E-552, E-587): a moon per night, and under
+  // them what each shape that is not a full moon means. The picked night is
+  // what the restore below brings back.
+  import type { NightState } from "../../pages/start";
   import Moon from "./Moon.svelte";
-  let { nights, pick = $bindable() }: { nights: { at: number; state: "ok" | "late" | "miss"; label: string }[]; pick: number } = $props();
+  let { nights, pick = $bindable() }: { nights: { at: number; state: NightState; label: string }[]; pick: number } = $props();
   const wd = (t: number) => new Date(t).toLocaleDateString("en", { weekday: "narrow" });
   const dn = (t: number) => new Date(t).getDate();
+  const KEY: [NightState, string][] = [["ok", "Backed up"], ["late", "Backed up after a second try"], ["part", "An app is missing"], ["miss", "No backup"]];
+  const key = $derived(nights.every((n) => n.state === "ok") ? [] : KEY.filter(([s]) => nights.some((n) => n.state === s)));
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 </script>
 
@@ -16,8 +19,24 @@
     </button>
   {/each}
 </div>
+{#if key.length}<ul class="key">{#each key as [s, say] (s)}<li><Moon state={s} size={12} />{say}</li>{/each}</ul>{/if}
 
 <style>
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px var(--s4);
+    margin: 0 0 var(--s4);
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .nst {
     display: grid;
     grid-template-columns: repeat(14, minmax(0, 1fr));

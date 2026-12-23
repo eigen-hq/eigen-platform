@@ -126,7 +126,7 @@
 
   // Each app's last 14 days: what the newest backup of each day came to.
   const marks = { ok: "backed up", part: "without the app's keys", warn: "failed", wait: "running", none: "no backup" } as const;
-  const MOON = { ok: "ok", part: "late", warn: "miss", wait: "none", none: "none" } as const;
+  const MOON = { ok: "ok", part: "part", warn: "miss", wait: "none", none: "none" } as const;
   // A new app only waits for its first one: nothing to look at.
   const without = $derived((gaps ?? []).filter((g) => g.state !== "new"));
   const gapTag = { none: "No copy", failed: "Failed", late: "Late", incomplete: "Incomplete", new: "New" } as const;

@@ -20,8 +20,18 @@ test("a night is backed up, failed first, or missed, from the first backup on", 
     ["miss", "miss", "late", "ok"],
   );
   assert.equal(n.at(-1)!.label, "Today: backed up");
-  assert.equal(n.at(-2)!.label, "Yesterday: backed up, not everything at once");
+  assert.equal(n.at(-2)!.label, "Yesterday: backed up, after a second try");
   assert.deepEqual(nights([], now), []);
+  // An app that never made it that night, by a failure or because nothing ran, is not "backed up".
+  const crm = (daysAgo: number, phase?: string) => ({ ...(backup(daysAgo, phase) as object), app: "crm" }) as never;
+  const wiki = [0, 1, 2, 3, 4].map((d) => backup(d));
+  const apps = [{ name: "wiki", title: "Wiki" }, { name: "crm", title: "CRM" }] as never[];
+  const two = nights([...wiki, crm(4), crm(3), crm(2, "Failed"), crm(0)], now, 5, apps);
+  assert.deepEqual(two.map((x) => x.state), ["ok", "ok", "part", "part", "ok"]);
+  assert.equal(two[2]!.label, "2 days ago: backed up, except CRM");
+  // One backed up now and then, and one that is gone, are not missing.
+  assert.deepEqual(nights([...wiki, crm(4)], now, 5, apps).map((x) => x.state), ["ok", "ok", "ok", "ok", "ok"]);
+  assert.deepEqual(nights([...wiki, crm(1, "Failed")], now, 5, apps.slice(0, 1)).map((x) => x.state), ["ok", "ok", "ok", "ok", "ok"]);
 });
 
 test("an app's badge says what goes on, none when all is well", () => {
