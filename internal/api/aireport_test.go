@@ -113,6 +113,21 @@ func TestAIReport(t *testing.T) {
 	}
 }
 
+// A list of what did not help is read by people: what a program said stays
+// in the task, and a sentence stands for it (E-776).
+func TestInWords(t *testing.T) {
+	for result, want := range map[string]string{
+		"The agent stopped: the model did not answer. Reply to let it try again. Details: HTTP 502: bad": "The agent stopped: the model did not answer. Reply to let it try again.",
+		`models: GET /v0/models?task=x: HTTP 403: {"error":"task x","code":"forbidden"}`:                 "It stopped over a technical problem. Open it to see which.",
+		"I could not find the invoice you mean.":                                                         "I could not find the invoice you mean.",
+		"":                                                                                               "",
+	} {
+		if got := inWords(result); got != want {
+			t.Errorf("%q: %q", result, got)
+		}
+	}
+}
+
 // What the provider read from its cache costs what the list says, not the
 // full input price (E-773).
 func TestCostOfCachedTokens(t *testing.T) {

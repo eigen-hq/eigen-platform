@@ -4,6 +4,7 @@
   // What waits for them and what still runs comes first.
   import { needsYou } from "../../lib/rights";
   import { plain } from "../../lib/prose";
+  import { inWords } from "../../lib/failure";
   import { said } from "../../lib/said";
   import { type Task } from "../../lib/task";
   import { ago, byDay } from "../../lib/time";
@@ -25,7 +26,7 @@
   const when = (t: Task) => t.finishedAt ?? t.startedAt ?? t.createdAt;
   const waits = (t: Task) => !t.replyClosed && (t.phase === "WaitingForInput" || needsYou(t));
   const words = (t: Task) => said(t.input).text.split("\n")[0]!;
-  const came = (t: Task) => (running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || t.result) || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
+  const came = (t: Task) => (running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
 
   const hits = $derived.by(() => {
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
