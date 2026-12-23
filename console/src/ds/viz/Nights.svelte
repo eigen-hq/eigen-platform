@@ -1,10 +1,11 @@
 <script lang="ts">
   // The last nights as moons on their way across the sky (E-587), last night
-  // on the right: full where the backup was made, a crescent where it came
-  // late, an empty ring where none ran.
+  // on the right; Moon.svelte says what each shape means.
+  import type { NightState } from "../../pages/start";
   import Moon from "./Moon.svelte";
-  let { nights }: { nights: { state: "ok" | "late" | "miss"; label: string }[] } = $props();
-  const said = $derived(`The last ${nights.length} nights: ${nights.filter((n) => n.state === "ok").length} backed up${nights.some((n) => n.state !== "ok") ? `, ${nights.filter((n) => n.state !== "ok").length} not on time` : ""}`);
+  let { nights }: { nights: { state: NightState; label: string }[] } = $props();
+  const count = (s: NightState) => nights.filter((n) => n.state === s).length;
+  const said = $derived(`The last ${nights.length} nights: ${nights.filter((n) => n.state === "ok" || n.state === "late").length} backed up${count("part") ? `, ${count("part")} without an app` : ""}${count("miss") ? `, ${count("miss")} without a backup` : ""}`);
   const at = (i: number) => i / Math.max(1, nights.length - 1);
 </script>
 

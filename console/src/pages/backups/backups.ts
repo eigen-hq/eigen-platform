@@ -8,7 +8,7 @@ import { list } from "../../lib/deed.ts";
 import { lastBackup } from "../../lib/home.ts";
 import { plural } from "../../lib/text.ts";
 import { day } from "../../lib/time.ts";
-import { nights as strip } from "../start.ts";
+import { nights as strip, went, type NightState } from "../start.ts";
 
 type S = components["schemas"];
 type App = S["App"];
@@ -51,16 +51,17 @@ export const running = (b: Backup) => b.phase === "" || b.phase === "Pending" ||
 export const backedUp = (a: App) => !a.owner && !a.copyOf;
 const at = (b: Backup) => b.completedAt ?? b.createdAt;
 
-export type Night = { at: number; state: "ok" | "late" | "miss"; label: string; backups: Backup[] };
+export type Night = { at: number; state: NightState; label: string; backups: Backup[] };
 
 /** The last nights, oldest first, as the Start tile shows them, each with its backups. */
-export function nightsOf(backups: Backup[], now = Date.now(), n = 14): Night[] {
+export function nightsOf(backups: Backup[], now = Date.now(), n = 14, apps?: App[]): Night[] {
+  const real = now;
   // Tonight's backup has not run yet while the last one is under a day old:
   // the strip ends with last night instead of a night that is not over.
   const today = new Date(now).toDateString();
   const fresh = backups.some((b) => b.phase === "Completed" && now - Date.parse(at(b)) < DAY);
   if (fresh && !backups.some((b) => new Date(at(b)).toDateString() === today)) now -= DAY;
-  const s = strip(backups, now, n);
+  const s = strip(backups, real, n, apps);
   return s.map((x, j) => {
     const t = now - (s.length - 1 - j) * DAY;
     const key = new Date(t).toDateString();
@@ -106,7 +107,7 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
   const due = today ? rest.filter((k) => !k.failed && !gap(k.app) && older(k.app)) : [];
   // Installed within the hour: no copy yet, and nothing wrong.
   const fresh = today ? rest.filter((k) => gap(k.app)?.state === "new") : [];
-  const out = rest.filter((k) => !due.includes(k) && !fresh.includes(k) && (k.failed || older(k.app) || (today && gap(k.app))));
+  const out = rest.filter((k) => !due.includes(k) && !fresh.includes(k) && (today ? k.failed || older(k.app) || gap(k.app) : k.app.phase === "Paused" && !k.failed ? false : went(d.backups.filter((b) => b.app === k.app.name), n.at, now) === "out"));
   const total = ok.length + busy.length + due.length + fresh.length + out.length;
   if (!total) return { said: "No backup ran.", out: [] };
 
@@ -141,16 +142,17 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
 /** What the strip says above itself: every night fine, or which was not. */
 export function stripLines(ns: Night[]): { title: string; caption: string } {
   if (!ns.length) return { title: "No backup yet", caption: "The first one runs tonight; then a night appears here each day." };
-  const miss = ns.filter((n) => n.state === "miss"), late = ns.filter((n) => n.state === "late");
+  const miss = ns.filter((n) => n.state === "miss"), part = ns.filter((n) => n.state === "part"), late = ns.filter((n) => n.state === "late");
   const name = (n: Night) => day(new Date(n.at).toISOString());
   const list = (ns: Night[]) => {
     const w = ns.map((n, i) => (i ? name(n).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase()) : name(n)));
     return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w.at(-1)}` : w[0]!;
   };
   const tap = "Tap a night to see what it can bring back.";
-  if (!miss.length && !late.length) return { title: ns.length === 1 ? "Backed up last night" : `Backed up every night`, caption: tap };
-  // Whether it was caught up differs per app; the night's own line says it.
-  if (!miss.length) return { title: "Backups ran every night", caption: `${list(late)}: not every backup worked at once. ${tap}` };
+  if (!miss.length && !part.length && !late.length) return { title: ns.length === 1 ? "Backed up last night" : `Backed up every night`, caption: tap };
+  // Each night's own line names the app.
+  if (!miss.length && part.length) return { title: "A backup every night, not always of every app", caption: `${list(part)}: an app is missing. ${tap}` };
+  if (!miss.length) return { title: "Backed up every night", caption: `${list(late)}: a second try was needed. ${tap}` };
   return { title: `${plural(miss.length, "night")} without a backup`, caption: `${list(miss)}: nothing completed. ${tap}` };
 }
 

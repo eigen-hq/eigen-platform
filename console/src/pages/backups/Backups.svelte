@@ -121,7 +121,7 @@
   $effect(() => dots.set("/backups", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
 
   // The nights, and the one picked: by default the newest.
-  const nights = $derived(d ? nightsOf(d.backups) : []);
+  const nights = $derived(d ? nightsOf(d.backups, undefined, undefined, d.apps) : []);
   let picked = $state(-1);
   const pick = $derived(picked >= 0 && picked < nights.length ? picked : nights.length - 1);
   const night = $derived(nights[pick]);

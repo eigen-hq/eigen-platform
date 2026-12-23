@@ -24,7 +24,7 @@
   }
   $effect(() => void load());
 
-  const nights = $derived(nightsOf(d.backups ?? []));
+  const nights = $derived(nightsOf(d.backups ?? [], undefined, undefined, d.apps));
   const week = $derived(nights.slice(0, 7).map((n) => new Date(n.at).toLocaleDateString("en", { weekday: "narrow" })));
   const today = new Date().toDateString();
   const tested = $derived(
