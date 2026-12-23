@@ -36,7 +36,7 @@ The sheet shows how many names the app has and how many are live, waiting for DN
 - To go back to the cell address, press **Make it the main address** on the cell address row. Your names keep forwarding there.
 - To remove a name, open it, press **Remove** and confirm. Links to that name break. Remove its DNS record only afterwards. Removing the main address makes the cell address the app's address, and the other names forward there.
 
-Every change waits for approval like any change. While one waits, the sheet says "A change of its names is on its way."
+A change starts by itself right after you save it. Until it is through, the sheet says "A change of its names is on its way."
 
 ## Give an address of the app a name of your own
 
@@ -67,4 +67,4 @@ Result: the name shows "Live" and "Leads to" that address. Under **Addresses** t
 - The other names forward with a temporary redirect, not a permanent one: browsers keep a permanent redirect for good, and you can make any name the main address later.
 - Cells whose address comes from the cell's naming service serve domains of their own too: Let's Encrypt checks the name on port 80, so the cell must be reachable from the internet.
 - An app that encrypts its own ports gets a certificate for its main address and every live name (Guide: Open a port for an app).
-- Only admins change the domains. Agents can propose it with `updateApp` and `access.domain`, `access.aliases` and `access.hosts[].domain`, and it waits for approval.
+- Only admins change the domains. An agent does it with `updateApp` and `access.domain`, `access.aliases` and `access.hosts[].domain`: at once when an admin asks for it and names the app and the address, otherwise it waits for approval.
