@@ -367,7 +367,21 @@ func (a *Agent) call(ctx context.Context, method, path, task string, in any) (st
 	if err != nil {
 		return "", err
 	}
-	return step + forModel(body, maxResult), nil
+	return step + noneFor(path, body) + forModel(body, maxResult), nil
+}
+
+// noneFor says of an empty list that a filter made it so, or "": a model
+// takes nothing found for nothing there (E-845).
+func noneFor(path string, body []byte) string {
+	_, query, _ := strings.Cut(path, "?")
+	var list []json.RawMessage
+	if query == "" || json.Unmarshal(body, &list) != nil || list == nil || len(list) > 0 {
+		return ""
+	}
+	if q, err := url.QueryUnescape(query); err == nil {
+		query = q
+	}
+	return "[nothing found with " + query + ". That does not show that it is not there: call this without it and look through all before you say so]\n"
 }
 
 // answer makes one API call in task: the line that names its step, and its
