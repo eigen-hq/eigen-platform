@@ -53,8 +53,8 @@ func superseded(r *http.Request, t *cellv1.Task) error {
 	return nil
 }
 
-// maxResumes is how often an agent takes a run up again after it
-// restarted, before the run fails (E-184).
+// maxResumes is how often in a row an agent takes a run up again without
+// getting any further, before the run fails (E-184, E-890).
 const maxResumes = 3
 
 const maxSteps = cellv1.MaxSteps
@@ -815,8 +815,6 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return errorf(http.StatusConflict, "task %s was taken up again by another process of its agent", t.Name)
 	case resume && t.Status.From == nil:
 		return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
-	case resume && t.Status.Attempts >= maxResumes:
-		return errorf(http.StatusConflict, "task %s was taken up again %d times already", t.Name, t.Status.Attempts)
 	case !resume && t.Status.Phase != "" && t.Status.Phase != cellv1.RunPending:
 		return errorf(http.StatusConflict, "task %s is %s", t.Name, t.Status.Phase)
 	}
@@ -861,6 +859,27 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if role != "" {
 		t.Status.For = role
 	}
+	// Where the transcript ends: the run starts there, and one taken up
+	// again got on if it grew since the last time.
+	said := int32(-1)
+	if s.Transcripts != nil {
+		key, err := transcriptOf(t)
+		if err != nil {
+			return err
+		}
+		n, err := s.Transcripts.ItemCount(r.Context(), key)
+		if err != nil {
+			return err
+		}
+		said = int32(n)
+	}
+	if at := t.Status.ResumedAt; resume && at != nil && *at == said {
+		if t.Status.Stalls++; t.Status.Stalls >= maxResumes {
+			return errorf(http.StatusConflict, "task %s was taken up again %d times and got no further", t.Name, t.Status.Stalls)
+		}
+	} else {
+		t.Status.Stalls = 0
+	}
 	// Read before the claim: without its notes, the task stays pending.
 	notes, err := s.notesOf(r.Context(), t, role)
 	if err != nil {
@@ -876,24 +895,16 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	if resume {
 		t.Status.Attempts++
+		t.Status.ResumedAt = &said
 	} else {
 		t.Status.Phase, t.Status.Assignee, t.Status.StartedAt = cellv1.RunRunning, c.Username, &now
 		// The run starts where the transcript ends. It goes on after a
 		// restart only with a database.
 		// Attempts go on counting: a follow-up keeps fencing a process of
-		// an earlier run, and the limit holds for the task's life.
-		t.Status.From = nil
-		if s.Transcripts != nil {
-			key, err := transcriptOf(t)
-			if err != nil {
-				return err
-			}
-			items, err := s.Transcripts.Items(r.Context(), key)
-			if err != nil {
-				return err
-			}
-			from := int32(len(items))
-			t.Status.From = &from
+		// an earlier run.
+		t.Status.From, t.Status.ResumedAt = nil, nil
+		if said >= 0 {
+			t.Status.From = &said
 		}
 	}
 	if resume {

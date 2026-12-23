@@ -57,6 +57,8 @@ type message struct {
 	Reasoning, Signature string
 	// Files are the files a person sent with a user message (E-209).
 	Files []file
+	// Sum tells the agent's own summary of what was said before (E-890).
+	Sum bool
 }
 
 // file is a file a person sent to the agent (E-209). data is its text, or

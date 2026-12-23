@@ -40,6 +40,9 @@ func itemsOf(m message) []item {
 	}
 	switch m.Role {
 	case "user":
+		if m.Sum {
+			return []item{{Type: "compaction", Text: strings.TrimPrefix(m.Text, sumHead)}}
+		}
 		it := text("user")
 		it.Name = m.Name
 		for _, f := range m.Files {
@@ -84,6 +87,8 @@ func messagesOf(items []item) []message {
 			m.Calls = append(m.Calls, toolCall{ID: it.CallID, Name: it.Name, Args: json.RawMessage(it.Arguments)})
 		case "function_call_output":
 			out = append(out, message{Role: "tool", CallID: it.CallID, Text: it.Output})
+		case "compaction":
+			out = summedUp(append(out, summary(it.Text)))
 		case "message":
 			var text strings.Builder
 			var files []file

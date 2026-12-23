@@ -2814,6 +2814,13 @@ spec:
                   rule: has(self.helm) == has(oldSelf.helm)
               title:
                 type: string
+              traceModels:
+                description: |-
+                  TraceModels shows what the app asks its AI models and what they answer
+                  in the apps that take traces (needs.traces, E-777): whoever opens those
+                  reads it. Only its calls through the cell's model gateway; off until an
+                  admin wants it.
+                type: boolean
               usedFor:
                 description: |-
                   UsedFor is the short word people use for what the app is for, such
@@ -2937,6 +2944,10 @@ spec:
                 they hold what people ask them'
               rule: '!(has(self.owner) || has(self.copyOf)) || !has(self.needs) ||
                 !has(self.needs.traces)'
+            - message: 'only a company app shows what it asks AI models (traceModels):
+                a personal app''s words are its owner''s'
+              rule: '!has(self.traceModels) || !self.traceModels || (!has(self.owner)
+                && !has(self.copyOf))'
             - message: provisioning needs the app's own login (auth oidc) and names
                 its token in one of needs.secrets
               rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''

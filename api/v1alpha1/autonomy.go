@@ -73,6 +73,8 @@ func (s ChangeRequestSpec) whyInstall(asked bool) string {
 		return "the app reads and sends people's mail"
 	case !asked && spec.Needs.Traces != nil:
 		return "the app reads what people and agents write to each other"
+	case !asked && spec.TraceModels:
+		return "it shows others what people write to the app's AI"
 	case !asked && len(spec.Access.AppTools) > 0:
 		return "the app uses other apps' tools in people's names"
 	}
@@ -431,7 +433,7 @@ func inWords(keys []string) string {
 		{"access.appTools", "which other apps it uses"}, {"access", "how people reach the app"},
 		{"needs.volumes", "how much room the app has"}, {"needs.database", "how much room the app has"}, {"needs.outbound", "what the app reaches outside"},
 		{"needs.internet", "what the app reaches outside"}, {"needs.mailboxes", "whether the app reads people's mail"}, {"needs.bandwidth", "how much the app sends"}, {"needs", "what the app gets from the cell"},
-		{"placement", "where the app runs"}, {"paused", "whether the app runs"}, {"version", "the version it stays at"}, {"digests", "the version it stays at"}, {"autoUpdate", "whether it updates by itself"},
+		{"placement", "where the app runs"}, {"paused", "whether the app runs"}, {"traceModels", "who sees what people write to the app's AI"}, {"version", "the version it stays at"}, {"digests", "the version it stays at"}, {"autoUpdate", "whether it updates by itself"},
 		{"title", "the app's name"}, {"usedFor", "the app's name"}, {"secondCopy", "whether it keeps a second copy"}, {"health", "how the platform checks the app"},
 		{"source.image.env", "the app's settings"}, {"source.image.files", "the app's settings"}, {"source.helm.values", "the app's settings"},
 		{"source", "what the app runs"},
@@ -526,6 +528,9 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 	}
 	if AddsMailboxes(&cur, &next) {
 		add(&kinds, "it lets the app read people's mail")
+	}
+	if AddsModelTraces(&cur, &next) {
+		add(&kinds, "it shows others what people write to the app's AI")
 	}
 	if GrantsPlatformAPI(cur.Access, next.Access) {
 		add(&kinds, "it lets the app use the platform in people's names")

@@ -381,6 +381,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				if ok && cellv1.AddsMailboxes(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "This needs an admin's yes. "+app.Name+" could read and send people's mail, and "+cr.Spec.Approval.By+" may not allow that. Ask for the change again, for an admin.")
 				}
+				if ok && cellv1.AddsModelTraces(&now.Spec, &spec) {
+					return end(cellv1.RunFailed, "This needs an admin's yes. Others could read what people write to the AI in "+app.Name+", and "+cr.Spec.Approval.By+" may not allow that. Ask for the change again, for an admin.")
+				}
 				if ok && cellv1.AddsTraces(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "This needs an admin's yes. "+app.Name+" could read what people and agents write to each other, and "+cr.Spec.Approval.By+" may not allow that. Ask for the change again, for an admin.")
 				}

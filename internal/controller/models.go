@@ -153,7 +153,7 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 		if wait.RequeueAfter == 0 {
 			wait.RequeueAfter = time.Minute
 		}
-		keys = append(keys, modelsKey{account: Namespace(app.Name), key: s.Data[cell.AppModelsKey], app: app.Name, models: app.Spec.Needs.Models, speech: app.Spec.Needs.Speech})
+		keys = append(keys, modelsKey{account: Namespace(app.Name), key: s.Data[cell.AppModelsKey], app: app.Name, models: app.Spec.Needs.Models, speech: app.Spec.Needs.Speech, traced: app.Spec.TracesModels()})
 	}
 	// A key at its budget is left out, so the gateway refuses it (E-232).
 	stopped := strings.Fields(outside.Annotations[cell.ModelKeysStopped])
@@ -290,6 +290,8 @@ type modelsKey struct {
 	app    string
 	models []cellv1.AppModel
 	speech bool
+	// traced: its calls go to the apps that take traces (E-777).
+	traced bool
 }
 
 // appModel renders how the gateway reaches the model an app declared:
@@ -601,12 +603,34 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		}
 		llm["virtualModels"] = append(virtual, appVirtual...)
 	}
+	// Agent conversations grow, and a task's files go along on each call
+	// (up to 13 MiB, E-209); the default buffer is too small for them.
+	front := map[string]any{"http": map[string]any{"maxBufferSize": 32 << 20}}
+	traced := []string{}
+	for _, a := range accounts {
+		if a.traced && len(a.key) > 0 {
+			traced = append(traced, fmt.Sprintf("%q", a.account))
+		}
+	}
+	if len(traced) > 0 {
+		// What the apps an admin looks into ask their models goes to the
+		// API, which passes it on (E-777); every other account's calls stay
+		// out. Sampling comes before the key is read, so the filter tells
+		// them apart.
+		front["tracing"] = map[string]any{
+			"host": cell.ModelTracesHost, "path": cell.ModelTracesPath, "protocol": "http",
+			"randomSampling": "true", "clientSampling": "true", "parentNotSampled": "true",
+			"filter": "apiKey.account in [" + strings.Join(traced, ", ") + "]",
+			"attributes": map[string]string{
+				cell.TraceAccount: "apiKey.account", cell.TracePrompt: "toJson(llm.prompt)",
+				cell.TraceCompletion: "toJson(llm.completion)", cell.TraceToolCalls: "toJson(llm.toolCalls)",
+			},
+		}
+	}
 	return yaml.Marshal(map[string]any{
 		// Token usage per account, read by the API (GET /v0/models/usage).
-		"config": map[string]any{"metrics": map[string]any{"fields": map[string]any{"add": map[string]any{"account": "apiKey.account"}}}},
-		// Agent conversations grow, and a task's files go along on each call
-		// (up to 13 MiB, E-209); the default buffer is too small for them.
-		"frontendPolicies": map[string]any{"http": map[string]any{"maxBufferSize": 32 << 20}},
+		"config":           map[string]any{"metrics": map[string]any{"fields": map[string]any{"add": map[string]any{"account": "apiKey.account"}}}},
+		"frontendPolicies": front,
 		"llm":              llm,
 	})
 }

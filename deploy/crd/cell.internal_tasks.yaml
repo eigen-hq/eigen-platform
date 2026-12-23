@@ -776,6 +776,14 @@ spec:
                   plain text.
                 maxLength: 16384
                 type: string
+              resumedAt:
+                description: |-
+                  ResumedAt is where the transcript stood when the current run was last
+                  taken up again, and Stalls how often in a row nothing had come since:
+                  a run that gets on is taken up again as often as it takes (E-890).
+                format: int32
+                minimum: 0
+                type: integer
               rights:
                 description: |-
                   Rights are what the agent was refused in the task and asked an admin
@@ -886,6 +894,9 @@ spec:
                   type: string
                 maxItems: 10
                 type: array
+              stalls:
+                format: int32
+                type: integer
               startedAt:
                 format: date-time
                 type: string

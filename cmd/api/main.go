@@ -92,7 +92,11 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	go func() {
-		srv := &http.Server{Handler: cellapi.Voice(""), ReadHeaderTimeout: 10 * time.Second}
+		mux := http.NewServeMux()
+		mux.Handle("/", cellapi.Voice(""))
+		// So does what the apps an admin looks into ask their models (E-777).
+		mux.Handle("POST "+cell.ModelTracesPath, cellapi.ModelTraces(kube, log))
+		srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 		if err := srv.Serve(voice); err != nil {
 			log.Error("the voice for apps stopped", "error", err)
 		}

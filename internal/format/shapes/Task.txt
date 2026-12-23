@@ -121,6 +121,7 @@ status.reply.change string
 status.reply.text string required
 status.reply.via string
 status.result string
+status.resumedAt integer
 status.rights array
 status.rights[] object
 status.rights[].app string
@@ -141,6 +142,7 @@ status.runs[].result string
 status.runs[].stopped boolean
 status.said array
 status.said[] string
+status.stalls integer
 status.startedAt string
 status.stopped object
 status.stopped.at string required

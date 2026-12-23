@@ -449,6 +449,15 @@ func (d *DB) Items(ctx context.Context, task string) ([]Item, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Item])
 }
 
+// ItemCount is how many items task's transcript holds.
+func (d *DB) ItemCount(ctx context.Context, task string) (n int, err error) {
+	if err := d.migrate(ctx); err != nil {
+		return 0, err
+	}
+	err = d.pool.QueryRow(ctx, "select count(*) from task_items where task = $1", task).Scan(&n)
+	return n, err
+}
+
 // Step is one API call of an agent in a task (E-245), recorded before the
 // API serves it: its number in the task, the run it belongs to, its key in
 // the run (E-184), the status it was answered with (0 until then) and an
@@ -900,6 +909,12 @@ func (m *Memory) Items(_ context.Context, task string) ([]Item, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]Item{}, m.items[task]...), nil
+}
+
+func (m *Memory) ItemCount(_ context.Context, task string) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.items[task]), nil
 }
 
 func (m *Memory) AddStep(_ context.Context, task string, st Step, max int, repeat bool) (int, *Step, error) {

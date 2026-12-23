@@ -176,6 +176,7 @@
       const text = (it.parts ?? []).flatMap((p) => (p.attachment ? [] : [p.text])).join("\n");
       if (it.type === "message") out.push({ at, who: it.role !== "user" ? "The agent" : it.name ? (it.name === "cell-operator" ? "News from the platform" : it.name) : "What it was asked", text });
       else if (it.type === "reasoning") out.push({ at, who: "Thinking", text: it.text || "Kept by the model's provider, not readable." });
+      else if (it.type === "compaction") out.push({ at, who: "The agent's own summary so far", text: it.text ?? "" });
       else if (it.type === "function_call") {
         const c = { at, who: "call" as const, name: it.name ?? "", args: it.arguments ?? "", output: null };
         calls.set(it.callId ?? "", c);
