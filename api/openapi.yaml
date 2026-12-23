@@ -15360,6 +15360,7 @@ components:
         model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5."}
         fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: none, and the usual model does that too; a change of a provider that has one sends it again to keep it."}
         apiKey: {type: string, x-credential: true, description: "Stays in the model gateway; no answer holds it. Empty keeps the key set before for the same name, provider and address."}
+        monthly: {type: number, minimum: 0, description: "What all agents together may spend per month, in the budget's currency (US dollars by default); 0 for no limit. Absent keeps the budget; a cell that never paid for a model gets a limit of 50 with its first one, where the model's price is known (E-897)."}
     ModelRoutingRequest:
       type: object
       additionalProperties: false
