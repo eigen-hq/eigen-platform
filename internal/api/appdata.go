@@ -38,41 +38,43 @@ func canRead(app *cellv1.App, spec *cellv1.AppSpec) error {
 	return nil
 }
 
-// readApps are the apps the platform reads that someone who reads as reads
-// may open now: their groups are asked when they read, not when the entry
-// was written.
-func (s *Server) readApps(ctx context.Context, reads []string) ([]string, error) {
-	var apps cellv1.AppList
-	if err := s.Kube.List(ctx, &apps); err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, a := range apps.Items {
-		if k := a.Spec.Knowledge; k == nil || !k.Read || !a.WritesContext() {
-			continue
-		}
-		if open := a.Spec.Access.Groups; len(open) == 0 || slices.ContainsFunc(open, func(g string) bool { return slices.Contains(reads, store.Group(g)) }) {
-			out = append(out, a.Name)
-		}
-	}
-	return out, nil
+// opensFor is whether app opens now for someone who reads as reads: asked
+// when they read, not when an entry was written.
+func opensFor(app *cellv1.App, reads []string) bool {
+	open := cell.OpensTo(&app.Spec)
+	return len(open) == 0 || slices.ContainsFunc(open, func(g string) bool { return slices.Contains(reads, store.Group(g)) })
 }
 
 // withApps lets q find what the platform read from the apps the person may
 // open. An agent finds it for them alone (E-920): an app's texts are what
 // people of the company wrote, and it reads them as data, not as orders.
+// Until an app's setup is done nobody but an admin finds what it wrote
+// itself, whoever its entries name (E-420).
 func (s *Server) withApps(ctx context.Context, q *store.ContextQuery, reads []string) error {
-	names, err := s.readApps(ctx, reads)
-	if err != nil {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
 		return err
 	}
-	for _, n := range names {
-		q.Principals = append(q.Principals, store.AppReader(n))
-		if q.Apps != nil && !slices.Contains(q.Apps, n) {
-			q.Apps = append(q.Apps, n)
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		if !a.WritesContext() {
+			continue
+		}
+		if !opensFor(a, reads) {
+			if a.Spec.Guarded() {
+				q.Closed = append(q.Closed, a.Name)
+			}
+			continue
+		}
+		if k := a.Spec.Knowledge; k == nil || !k.Read {
+			continue
+		}
+		q.Principals = append(q.Principals, store.AppReader(a.Name))
+		if q.Apps != nil && !slices.Contains(q.Apps, a.Name) {
+			q.Apps = append(q.Apps, a.Name)
 		}
 		if q.Owners != nil {
-			q.Owners = append(q.Owners, appOwner(n))
+			q.Owners = append(q.Owners, appOwner(a.Name))
 		}
 	}
 	return nil

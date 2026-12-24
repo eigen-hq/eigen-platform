@@ -137,6 +137,15 @@ func TestReadApp(t *testing.T) {
 		t.Errorf("a place that is not there: %d %v", code, body)
 	}
 
+	// While it waits for its setup it opens to the admins alone, whoever it
+	// is for later, and so does what is in it (E-420).
+	opens("admin-user")
+	change(func(a *cellv1.App) { a.Spec.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard", Pending: true} })
+	finds(map[string]int{"viewer": 0, "assistant": 1, "agent": 1})
+	opens("admin-user", "viewer-user")
+	change(func(a *cellv1.App) { a.Spec.FirstSignIn.Pending = false })
+	finds(map[string]int{"viewer": 1, "assistant": 1})
+
 	// Only the admins' from now on: the others lose it at once.
 	change(func(a *cellv1.App) { a.Spec.Access.Groups = []string{GroupAdmins} })
 	opens("admin-user")

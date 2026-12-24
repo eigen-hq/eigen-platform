@@ -64,7 +64,7 @@ func TestDBMeaning(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version; drop extension if exists vector"); err != nil {
+	if _, err := db.pool.Exec(ctx, "drop table if exists context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version; drop extension if exists vector"); err != nil {
 		t.Fatal(err)
 	}
 	// The platform's login may not add the extension: everything else runs
@@ -214,7 +214,7 @@ func testNearest(t *testing.T, ix interface {
 		es, err := ix.ContextEntries(ctx, ContextQuery{Text: text, Principals: []string{"*"}, User: "reader", Limit: 10, Meaning: m})
 		must(err)
 		titles := []string{}
-		for _, e := range m.Nearest(es) {
+		for _, e := range (ContextQuery{Meaning: m}).Nearest(es) {
 			if e.Similar {
 				e.Title = "~" + e.Title
 			}

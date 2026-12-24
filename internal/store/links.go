@@ -330,7 +330,7 @@ func (d *DB) link(ctx context.Context, tx pgx.Tx, ids []int64) error {
 }
 
 // written runs f, which changes entries and says which, and has their links
-// follow. One at a time: two entries written at once would miss each other.
+// and words follow. One at a time: two entries written at once would miss each other.
 func (d *DB) written(ctx context.Context, f func(tx pgx.Tx) ([]int64, error)) error {
 	if err := d.migrate(ctx); err != nil {
 		return err
@@ -343,12 +343,15 @@ func (d *DB) written(ctx context.Context, f func(tx pgx.Tx) ([]int64, error)) er
 		if err != nil || len(ids) == 0 {
 			return err
 		}
+		if err := learn(ctx, tx, ids); err != nil {
+			return err
+		}
 		return d.relink(ctx, tx, ids)
 	})
 }
 
-// RelinkContext makes the links of all entries anew: at the API's start,
-// since a release can bring other rules.
+// RelinkContext makes the links and words of all entries anew: at the API's
+// start, since a release can bring other rules.
 func (d *DB) RelinkContext(ctx context.Context) error {
 	for last := int64(0); ; {
 		var ids []int64

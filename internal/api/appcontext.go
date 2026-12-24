@@ -261,7 +261,7 @@ func (s *Server) askApp(ctx context.Context, name string, as asker, ids []string
 	}
 	// Whom the app is open to now, not when the entry was written: it may
 	// know nothing of that.
-	if open := app.Spec.Access.Groups; len(open) > 0 && !slices.ContainsFunc(open, func(g string) bool { return slices.Contains(as.reads, store.Group(g)) }) {
+	if !opensFor(&app, as.reads) {
 		return nil, nil
 	}
 	base, path := s.Apps, cell.ConnectorCheckPath
