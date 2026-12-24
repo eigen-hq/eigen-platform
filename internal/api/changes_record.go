@@ -149,7 +149,7 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 	case here:
 		return decidesHere, nil
 	}
-	return "The person you answer, right here: ask them to say yes to it by its name. Once they do, call approveChange with their words in askedFor. " + theyDecide, nil
+	return "The person you answer, right here: ask them in one friendly sentence, by what it does and never by its number. Once they say yes, call approveChange with their words in askedFor. " + theyDecide, nil
 }
 
 // whilePaused tells whether a change runs on a paused app (E-569): its

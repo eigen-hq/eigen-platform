@@ -6,6 +6,7 @@
   import Icon from "../../../../ds/Icon.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
   import { countries, countryName, lacks, ruleWords, toRule, type Form, type Rule } from "./rules";
+  import { groupName } from "../../../../lib/groupname";
 
   let {
     start,
@@ -56,7 +57,7 @@
       <div class="r"><span>Who</span>
         <div class="v">
           <Seg bind:value={f.who} options={whos} label="Who" />
-          {#if f.who === "groups"}<span class="ax-chips">{#each groups as g (g)}{@const on = f.groups.includes(g)}<button type="button" class:on aria-pressed={on} onclick={() => (f.groups = flip(f.groups, g))}>{g}</button>{:else}<small>There is no group yet.</small>{/each}</span>{/if}
+          {#if f.who === "groups"}<span class="ax-chips">{#each groups as g (g)}{@const on = f.groups.includes(g)}<button type="button" class:on aria-pressed={on} onclick={() => (f.groups = flip(f.groups, g))}>{groupName(g)}</button>{:else}<small>There is no group yet.</small>{/each}</span>{/if}
           {#if f.who === "people"}<span class="ax-chips">{#each Object.entries(names) as [u, n] (u)}{@const on = f.people.includes(u)}<button type="button" class:on aria-pressed={on} onclick={() => (f.people = flip(f.people, u))}>{n}</button>{/each}</span>{/if}
         </div>
       </div>

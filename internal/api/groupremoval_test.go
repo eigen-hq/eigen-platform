@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -231,5 +232,47 @@ func TestDeleteGroupCleansPersonalApps(t *testing.T) {
 	}
 	if patch != `{"access":{"appTools":null},"rules":null}` {
 		t.Errorf("carl's app keeps the name: %s", patch)
+	}
+}
+
+// What people call a group is theirs to choose and to change; the name that
+// access, budgets and rules know it by stays (E-911).
+func TestGroupTitle(t *testing.T) {
+	h := newHarness(t)
+	do := func(method, path string, body map[string]any, want int) map[string]any {
+		t.Helper()
+		code, got := h.do(method, path, "admin", body)
+		if code != want {
+			t.Fatalf("%s %s %v: %d %v", method, path, body, code, got)
+		}
+		m, _ := got.(map[string]any)
+		return m
+	}
+	if g := do("POST", "/v0/groups", map[string]any{"name": "buero", "title": "Büro", "kind": "department"}, 201); g["title"] != "Büro" || g["name"] != "buero" {
+		t.Errorf("made: %v", g)
+	}
+	if g := do("POST", "/v0/groups", map[string]any{"name": "lager"}, 201); g["title"] != "lager" {
+		t.Errorf("without a title: %v", g)
+	}
+	if g := do("PATCH", "/v0/groups/buero", map[string]any{"title": "Verwaltung"}, 200); g["title"] != "Verwaltung" || g["name"] != "buero" || g["kind"] != "department" {
+		t.Errorf("renamed: %v", g)
+	}
+	if g := do("PATCH", "/v0/groups/buero", map[string]any{"kind": "group"}, 200); g["title"] != "Verwaltung" || g["kind"] != "group" {
+		t.Errorf("another kind: %v", g)
+	}
+	do("PATCH", "/v0/groups/buero", map[string]any{}, 400)
+	do("PATCH", "/v0/groups/buero", map[string]any{"title": " "}, 400)
+	do("PATCH", "/v0/groups/buero", map[string]any{"title": strings.Repeat("x", 61)}, 400)
+	do("PATCH", "/v0/groups/gone", map[string]any{"title": "Gone"}, 404)
+
+	have := []keycloak.Group{{Name: "buero", Title: "Büro"}}
+	for want, g := range map[string]planGroup{
+		"Call Büro Verwaltung from now on, as a plain group": {Name: "buero", Title: "Verwaltung"},
+		"Create Baustelle Süd as a plain group":              {Name: "baustelle-sued", Title: "Baustelle Süd"},
+		"Büro stays a plain group (it is so already)":        {Name: "buero"},
+	} {
+		if got := groupSays(&g, have); got != want {
+			t.Errorf("says %q, want %q", got, want)
+		}
 	}
 }

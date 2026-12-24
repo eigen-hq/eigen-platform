@@ -1,9 +1,10 @@
 // A change request in plain words: what it does, in which steps, and what
 // protects the app while it runs (docs/architecture.md: snapshot, change,
 // health check, rollback on failure).
-import { byWhom } from "./who.ts";
+import { byWhom, personName } from "./who.ts";
 import { reachRows, type Outbound } from "./reach.ts";
 import type { components } from "./api/schema";
+import { groupNames } from "./groupname.ts";
 
 export type Change = components["schemas"]["ChangeRequest"];
 type Check = Change["checks"][number];
@@ -118,6 +119,10 @@ export function headline(c: Change, title: string): string {
       if (keys.length === 1 && "paused" in p && (typeof p.paused === "boolean" || p.paused === null)) return p.paused ? `Pause ${title}` : `Start ${title}`;
       if (keys.length === 1 && typeof p.secondCopy === "boolean") return p.secondCopy ? `Keep a second copy of the data of ${title}` : `Drop the second copy of the data of ${title}`;
       if (keys.length === 1 && typeof p.traceModels === "boolean") return p.traceModels ? `Show what ${title} asks its AI` : `Stop showing what ${title} asks its AI`;
+      if (keys.length === 1 && keys[0] === "knowledge") {
+        const read = obj(p.knowledge).read;
+        return read === true ? `Bring everything in ${title} into Knowledge` : read === false || p.knowledge === null ? `Take ${title} out of Knowledge` : `Change what of ${title} goes to Knowledge`;
+      }
       return `Change the settings of ${title}`;
     }
   }
@@ -339,7 +344,7 @@ export function people(c: Change): string {
   const d = c.approval.decision;
   if (d === "Approved" && c.approval.by === "policy:autonomy") return c.askedFor ? `done by ${by} because it was asked to` : `${asked}, approved automatically (undoable)`;
   // A plan's step, or a setting, that ran as the person who asked for it (E-690).
-  if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${c.requester.name} asked for it`;
+  if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${personName(c.requester.name)} asked for it`;
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
   // The nightly check found a malicious package in it, or that this was a
@@ -456,6 +461,8 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   if (needs.traces) out.push({ icon: "spark", text: "Reads what people and the cell's agents write to each other, and what the agents did", warn: true, detail: [["What", "Each finished answer: the question, what the agent looked up and did, and what it said"], ["Not", "What was said in private tasks: only that there was one, and what it cost"], ["Where", "It stays inside the cell"]] });
   // What it asks its AI is shown in the apps that take traces (E-777).
   if (m.traceModels === true) out.push({ icon: "spark", text: "Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI", warn: true, detail: [["Where", "In the company's app that shows it, such as Langfuse. It stays inside the cell"]] });
+  // Everything in it is found by whoever may open it (E-920).
+  if (obj(m.knowledge).read === true) out.push({ icon: "users", text: "Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it", warn: true, detail: [["What", "What its database, files and storage hold, without passwords and keys"], ["How", "Read every five minutes; nothing in the app changes"], ["Back", "Turned off, all of it leaves Knowledge within a minute"]] });
   // It reads and writes in other apps as the person signed in to it, for
   // the groups named (E-529).
   if (Array.isArray(access.appTools)) {
@@ -465,7 +472,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
         icon: "apps",
         text: `Uses ${uses.map((u) => u.app).join(", ")} as the person signed in to it, with that person's rights there`,
         warn: true,
-        detail: uses.map((u) => [String(u.app), Array.isArray(u.groups) && u.groups.length ? `For ${u.groups.join(", ")} and their teams` : "For everyone who may open both apps"] as [string, string]),
+        detail: uses.map((u) => [String(u.app), Array.isArray(u.groups) && u.groups.length ? `For ${groupNames(u.groups as string[]).join(", ")} and their teams` : "For everyone who may open both apps"] as [string, string]),
       });
     else if (!whole) out.push({ icon: "apps", text: "Stops using other apps for people" });
   }

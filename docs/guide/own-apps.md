@@ -43,6 +43,7 @@ Result: the cell installs the app and checks that it answers on its address.
 - The deploy ends Failed: its page says which step failed, why, and what you can do, such as try again one of the ways the agent proposes, tell it what to change, or ask Ops.
 - The deploy says Stopped: it brings a package known to be malicious. See Guide: Deal with a malicious package.
 - The deploy waits: a secret is still missing. Enter it.
+- Its page says it **waits for free memory**: getting an app ready takes memory on the first machine for a few minutes, and that machine has none left to give. It goes on by itself as soon as there is room, and nothing done so far is lost. To speed it up, pause the app the page names; its data stays. Another machine does not help here, since this work runs on the first one.
 - The deploy waits in Check and says the app's address waits for its certificate: the app runs, and Let's Encrypt has not issued its certificate yet, often because the domain's weekly limit is used up. Nothing is wrong with the app. The deploy is done by itself once the certificate is there, at the time it names; the packer is not asked, as no manifest fixes it. If the app went meanwhile, the deploy ends Failed with the same cause.
 - The source is too big: split the app or drop what it does not need.
 - The app's log shows a connection that times out: it needs another port to the internet (Guide: Let an app reach a device in your office).

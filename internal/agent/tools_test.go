@@ -94,12 +94,12 @@ func TestOperations(t *testing.T) {
 	}
 	want := []string{
 		"appEvents", "appLogs", "appUsage", "askAgent", "callAppApi", "callAppTool", "callMCPTool", "callOperation", "capacity", "cellHealth", "checkOutsidePorts", "checkPackages", "checkReach", "checkTodo",
-		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "editAppFile", "findAppApi", "findOperation", "getAIReport", "getAccess", "getAdaptation", "getAgentTask",
+		"copyApp", "createBackup", "createBackups", "createDeploy", "createNote", "createPromise", "createTodo", "deleteNote", "describeAppData", "editAppFile", "findAppApi", "findOperation", "getAIReport", "getAccess", "getAdaptation", "getAgentTask",
 		"getAlert", "getApp", "getBackupTarget", "getCapabilityMap", "getCatalogEntry", "getChange", "getContextEntry", "getDNS", "getDeploy", "getEvidence", "getGroupRemoval", "getMail", "getMailDomain", "getMalware",
 		"getModelRoom", "getModels", "getModelsSpend", "getModelsTokens", "getPlatformUpdate", "getPlatformUpdateNotes", "getProtection", "getQuarantine", "getReachRules", "getRemoteTask", "getSetup", "getSignIns", "getStorage", "getVulnerabilities", "getWiring", "grantSupport", "handOver", "holdMailSender", "hosting",
 		"installApp", "judgeRoom", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listBookings", "listCatalog", "listCellModels", "listCertificates", "listChanges",
 		"listDatabases", "listDeployFiles", "listDevices", "listExtras", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMailSenders", "listMyApps", "listNodes", "listPlaces", "listPods", "listRemoteAgents", "listTodos",
-		"listUsers", "moveOutPlan", "nodeUsage", "prepareRequest", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "removeLeftover", "replaceDeployPackages", "reportProblem", "requestRight", "restartApp", "restoreApp",
+		"listUsers", "moveOutPlan", "nodeUsage", "prepareRequest", "queryAppData", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "removeLeftover", "replaceDeployPackages", "reportProblem", "requestRight", "restartApp", "restoreApp",
 		"restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppBandwidth", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords",
 		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setLeave", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setPlace", "setPlatformUpdate", "setProtection", "setReach", "setReachRules", "setRouteLimits", "setSenderLimit", "setUnderAttack",
 		"sortAlert", "trends", "updateApp", "updateNote", "webSearch",
@@ -187,6 +187,26 @@ func TestRequest(t *testing.T) {
 		}
 		if path != c.path || got != c.body || (err == nil) != (c.err == "") || (err != nil && err.Error() != c.err) {
 			t.Errorf("%s %s: %q %s %v, want %q %s %q", c.op, c.args, path, got, err, c.path, c.body, c.err)
+		}
+	}
+}
+
+// A list some models write as text is the list they mean (E-937).
+func TestListed(t *testing.T) {
+	schema, err := answerSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for args, want := range map[string]string{
+		`{"summary":"x","unchecked":"the mail server"}`:        `{"summary":"x","unchecked":["the mail server"]}`,
+		`{"summary":"x","unchecked":"[\"a\",\"b\"]"}`:          `{"summary":"x","unchecked":["a","b"]}`,
+		`{"summary":"x","affected":"","findings":"[]"}`:        `{"affected":[],"findings":[],"summary":"x"}`,
+		`{"summary":"x","findings":"it is broken"}`:            `{"summary":"x","findings":"it is broken"}`,
+		`{"summary":"[1]","followUps":["Why?"],"other":"[2]"}`: `{"summary":"[1]","followUps":["Why?"],"other":"[2]"}`,
+		`not JSON`: `not JSON`,
+	} {
+		if got := string(listed(schema, json.RawMessage(args))); got != want {
+			t.Errorf("%s: %s, want %s", args, got, want)
 		}
 	}
 }

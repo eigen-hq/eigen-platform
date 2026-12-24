@@ -815,7 +815,7 @@ func (a *App) Unbacked() bool {
 // the same app, its title and subdomain marked with suffix, without its
 // ports, hosts, domains, MCP endpoint, second copy, public bucket,
 // people's mailboxes (E-446), call server (E-448), connector (E-479),
-// traces (E-774, E-777) and other apps' tools (E-529: trying must not reach their
+// traces (E-774, E-777), reading into Knowledge (E-920) and other apps' tools (E-529: trying must not reach their
 // real data). An app
 // on a shared database has no copy (E-372).
 func (a *App) CopySpec(backup, suffix, title string) AppSpec {
@@ -825,7 +825,7 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec.Access.Subdomain = cmp.Or(spec.Access.Subdomain, a.Name) + suffix
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients, spec.Access.AppTools = nil, nil, "", nil, nil, nil
 	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Needs.Traces, spec.Connector = nil, false, false, false, nil, nil, nil
-	spec.TraceModels = false
+	spec.TraceModels, spec.Knowledge = false, nil
 	// A copy of a paused app runs: trying it is what it is for (E-569).
 	spec.Paused = false
 	return *spec
@@ -1104,6 +1104,17 @@ func AddsTraces(before, after *AppSpec) bool {
 // write to its AI where before does not: an admin decides (E-777).
 func AddsModelTraces(before, after *AppSpec) bool {
 	return !before.TraceModels && after.TraceModels
+}
+
+// ReadsMore tells whether after has the platform read more of the app into
+// the cell's knowledge than before: turned on, or a place no longer left
+// out. Whoever may open the app then finds it, private parts too (E-920).
+func ReadsMore(before, after *AppSpec) bool {
+	k, was := after.Knowledge, before.Knowledge
+	if k == nil || !k.Read {
+		return false
+	}
+	return was == nil || !was.Read || slices.ContainsFunc(was.LeaveOut, func(p string) bool { return !slices.Contains(k.LeaveOut, p) })
 }
 
 // OpensPorts tells whether app's access after holds a port or an extra

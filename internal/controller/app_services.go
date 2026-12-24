@@ -9,6 +9,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -173,15 +174,18 @@ func (r *AppReconciler) ensureCache(ctx context.Context, app *cellv1.App) (bool,
 // its page says when the connector stops.
 func (r *AppReconciler) ensureConnector(ctx context.Context, app *cellv1.App, data map[string]any, address string) error {
 	if !app.Connected() || ConnectorImage == "" {
-		// ponytail: two deletes per pass that mostly find nothing, as for
+		// ponytail: three deletes per pass that mostly find nothing, as for
 		// the cache.
 		key := metav1.ObjectMeta{Namespace: Namespace(app.Name), Name: cell.Connector}
-		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key}} {
+		for _, o := range []client.Object{&corev1.Service{ObjectMeta: key}, &appsv1.Deployment{ObjectMeta: key}, &networkingv1.NetworkPolicy{ObjectMeta: key}} {
 			if err := r.Delete(ctx, o); client.IgnoreNotFound(err) != nil {
 				return err
 			}
 		}
 		return nil
+	}
+	if app.Reads() {
+		return nil // ensureReader, once its database and the app run
 	}
 	url, err := serviceURL(app, data, "")
 	if err != nil {

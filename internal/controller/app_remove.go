@@ -167,6 +167,7 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cacheName}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cell.Connector}},
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cell.Connector}},
+		&networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: cell.Connector}},
 		// The call server and its route, released with the host (E-448).
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: sfuName}},
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: sfuName}},

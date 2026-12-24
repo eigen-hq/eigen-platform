@@ -41,7 +41,7 @@
   {#if report.seconds}<div><b>{took(report.seconds)}</b><span>for a usual task</span></div>{/if}
   {#if report.up + report.down}<div><b>{report.up} of {report.up + report.down}</b><span>rated answers were good</span></div>{/if}
 </div>
-{#if report.unpriced.length}<p class="small">{report.unpriced.map(pretty).join(", ")} {report.unpriced.length === 1 ? "has" : "have"} no price, so {report.unpriced.length === 1 ? "it is" : "they are"} not counted. <a class="lk" href="/ai">Set one ›</a></p>{/if}
+{#if report.unpriced.length}<p class="small">I guess what {report.unpriced.map(pretty).join(", ")} {report.unpriced.length === 1 ? "costs" : "cost"}, rather high. <a class="lk" href="/ai">Set one ›</a></p>{/if}
 
 <ul class="for">
   {#each report.purposes as p, i (p.kind)}

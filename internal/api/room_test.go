@@ -116,3 +116,35 @@ func TestRoomForInstall(t *testing.T) {
 		t.Errorf("still waiting: %+v %v", need, err)
 	}
 }
+
+// A deploy whose step waits for memory on the first machine says how much is
+// missing and which app could pause, to an admin (E-912).
+func TestDeployWaitsForRoom(t *testing.T) {
+	const gi = int64(1) << 30
+	ready := machine("m1", "amd64")
+	ready.Labels["node-role.kubernetes.io/control-plane"] = "true"
+	ready.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}
+	rooms, err := json.Marshal([]cell.MachineRoom{{Name: "m1", Memory: 8 * gi, Requested: 8*gi - gi/8, Open: true, Apps: map[string]int64{"notes": gi, "wiki": gi / 8}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "crm-1"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/crm"}, Requester: cellv1.Requester{Kind: "Human", Name: "bob"}, Start: &cellv1.DeployStart{Name: "crm", By: "bob", Mode: "company", At: metav1.Now()}},
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Summary: "It waits for memory.", NeedsMemory: gi / 2}}
+	larger := d.DeepCopy()
+	larger.Name, larger.Status.NeedsMemory = "crm-2", 4*gi
+	h := newHarness(t, ready, installed("notes", "oidc"), installed("wiki", "oidc"), d, larger,
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.ModelsRoom}, Data: map[string]string{cell.ModelsRoomKey: string(rooms)}})
+	h.server.Join = &Join{}
+	code, body := h.do("GET", "/v0/deploys/crm-1", "admin", nil)
+	ways, _ := field(body, "room", "ways").([]any)
+	if code != 200 || field(body, "waitsFor") != "no-room" || field(nth(field(body, "room", "wishes"), 0), "code") != "first-machine" || field(body, "room", "free", "memory") != float64(gi/8) {
+		t.Fatalf("it waits: %d %v", code, body)
+	}
+	// Another machine does not help, nor does the app that frees too little.
+	if len(ways) != 1 || field(ways[0], "kind") != "pause" || field(ways[0], "target") != "notes" {
+		t.Errorf("ways: %v", ways)
+	}
+	if _, body := h.do("GET", "/v0/deploys/crm-2", "admin", nil); field(nth(field(body, "room", "ways"), 0), "kind") != "look" {
+		t.Errorf("no single app is enough: %v", field(body, "room"))
+	}
+}

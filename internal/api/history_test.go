@@ -60,7 +60,7 @@ func TestModelsSpend(t *testing.T) {
 	}
 	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
 		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Output: 100_000, At: at("2026-11-18T12:00:00Z")},
-		{Account: cell.ClientPrefix + "x", Model: "dear", Input: 5, At: at("2026-11-18T12:00:00Z")},
+		{Account: cell.ClientPrefix + "x", Model: "dear", At: at("2026-11-18T12:00:00Z")},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestModelsSpend(t *testing.T) {
 	want := []modelSpend{
 		{Account: cell.AgentPrefix + "ops", Model: "m1", Spent: 3, Tokens: 2_100_000},
 		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Spent: 1, Tokens: 100_000},
-		{Account: cell.ClientPrefix + "x", Model: "dear", Tokens: 5},
+		{Account: cell.ClientPrefix + "x", Model: "dear"},
 	}
 	if !slices.Equal(v.Models, want) {
 		t.Errorf("per model: %+v", v.Models)

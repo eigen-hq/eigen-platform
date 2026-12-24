@@ -3,6 +3,7 @@
 import type { components } from "./api/schema";
 import { plural } from "./text.ts";
 import type { IconName } from "./ui/icons";
+import { groupName, groupNames } from "./groupname.ts";
 
 export type Boundary = components["schemas"]["Boundary"];
 export type BApp = Boundary["apps"][number];
@@ -126,7 +127,7 @@ export function audience(b: Boundary, a: BApp): string {
   if (a.owner) return `${nameOf(b, a.owner)} only`;
   if (a.adminsOnly) return "Admins only, for now";
   if (!a.groups.length) return `Everyone with an account (${a.mayOpen.length})`;
-  return `${a.groups.join(", ")} (${plural(a.mayOpen.length, "person", "people")})`;
+  return `${groupNames(a.groups).join(", ")} (${plural(a.mayOpen.length, "person", "people")})`;
 }
 
 /** Who signed in, in words. */
@@ -201,10 +202,9 @@ export const useKind: Record<BUse["kind"], string> = {
 
 /** An amount of money at the cell's prices. */
 export function money(
-  v: number | undefined,
+  v: number,
   currency: string | undefined,
 ): string {
-  if (v === undefined) return "no price";
   return new Intl.NumberFormat("en", {
     style: "currency",
     currency: currency || "USD",
@@ -292,7 +292,7 @@ export function picture(b: Boundary): { items: Item[]; lines: Line[] } {
     items.push({
       id: `in:group:${g}`,
       side: "in",
-      label: g,
+      label: groupName(g),
       sub: plural(reached.length, "app"),
       icon: "users",
     });

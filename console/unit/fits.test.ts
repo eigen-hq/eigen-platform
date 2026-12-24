@@ -39,6 +39,7 @@ test("where only the first machine counts, freeing memory is the way", () => {
   const shop = app("Shop", 0.5, { fits: "no", code: "first-machine" });
   assert.equal(roomless([mail]), "The mail server has no room yet.");
   assert.equal(named([shop, mail]), "Shop and the mail server");
+  assert.equal(roomless([{ name: "survey", kind: "step", code: "first-machine" }]), "The first machine is full right now.");
   assert.equal(onFirst(mail), true);
   assert.match(why(room([shop, { ...shop, title: "Notes" }])), /^They send mail .* has no room for it\.$/);
   assert.deepEqual(making({ kind: "pause", text: "Pause Wiki while nobody needs it. Its data stays, and it frees 512 MB", operation: "updateApp", target: "wiki", memory: GB / 2 }), { does: "Pause Wiki", then: "Its data stays, and it frees 512 MB." });

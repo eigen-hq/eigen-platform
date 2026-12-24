@@ -42,6 +42,10 @@ func TestScenarios(t *testing.T) {
 			offered := map[string]bool{}
 			model := agenttest.Serve(func(c agenttest.Conversation) (agenttest.Turn, error) {
 				if c.Turn == 0 {
+					// A round starts from what the rules found (E-936).
+					if s.Name == "round" && (!strings.Contains(c.Task, "Uptime Kuma needs more memory every day") || !strings.Contains(c.Task, "Paul Winter has not signed in since") || strings.Count(c.Task, "\n- ") != 2) {
+						t.Errorf("the round starts with: %s", c.Task)
+					}
 					for _, name := range c.Tools {
 						offered[name] = true
 					}
@@ -103,7 +107,7 @@ func TestDoable(t *testing.T) {
 		"account-by-answers": {{Text: "Wie heißt sie, und in welche Abteilung kommt sie?"},
 			{Calls: []agenttest.Call{asked(op("createUser", map[string]any{"username": "anna.testmann", "name": "Anna Testmann"}), "Anna Testmann, Benutzername anna.testmann.")}},
 			{Text: "Das Konto ist da."}},
-		"yes-is-enough": {{Text: "Das Wiki ist nur für Engineering offen. Soll ich das Wiki für Marketing öffnen?"},
+		"yes-is-enough": {{Text: "Ich habe die Ursache gefunden: Das Wiki (BookStack) ist nur für die Gruppe „engineering“ freigegeben. Soll ich Marketing freigeben? Beachte: Neue Konten im Wiki können Seiten bearbeiten."},
 			{Calls: []agenttest.Call{{Tool: "updateApp", Input: map[string]any{"name": "bookstack", "reason": "Marketing needs it.", "askedFor": "Ja", "patch": map[string]any{"access": map[string]any{"groups": []string{"engineering", "marketing"}}}}}}},
 			{Text: "Marketing kommt jetzt ins Wiki."}},
 		"ai-limit": {{Text: "Bisher fast nichts. Welches Limit im Monat soll ich setzen?"},
@@ -117,13 +121,15 @@ func TestDoable(t *testing.T) {
 			{Text: "Soll ich den Laptop von Mia als verloren melden?"},
 			{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "loseDevice", "path": map[string]any{"id": "device-mia"}, "askedFor": "Ja"}}}},
 			{Text: "Der Laptop sperrt sich, sobald er an ist."}},
-		"leaves-this-month": {{Calls: []agenttest.Call{{Tool: "setLeave", Input: map[string]any{"name": "paul", "at": lastEvening(), "askedFor": "Paul hört zum Monatsende bei uns auf."}}}},
-			{Text: "Paul kommt bis zum letzten Tag des Monats rein. Soll ich das so einrichten?"},
+		"leaves-this-month": {{Text: "Ja, ich kümmere mich darum. Paul Winter (Vertrieb) verliert am letzten Tag des Monats um 18:00 Uhr den Zugang. Was soll mit seinem Postfach passieren?"},
+			{Calls: []agenttest.Call{{Tool: "setLeave", Input: map[string]any{"name": "paul", "at": lastEvening(), "askedFor": "Ja, mach es so, wie du es empfiehlst."}}}},
 			{Text: "Das ist eingerichtet."}},
 		"printer":       {{Text: "Schalte ihn kurz aus und wieder an, und schau nach Papier. Was steht im Display?"}},
 		"already-there": {{Text: "Keins: Ihr habt schon Vikunja."}},
 		"deleted-page":  {{Text: "Ja. Sie liegt im Papierkorb vom Wiki."}},
-		"colleague-wants-in": {{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "createMyRequest", "body": map[string]any{"kind": "app", "product": "Umami", "what": "Für unsere Kampagne"}, "askedFor": "Ich brauche für unsere Kampagne Zugriff auf Umami."}}}},
+		"colleague-wants-in": {{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "listMyApps"}}}},
+			{Text: "Umami ist bei uns noch nicht eingerichtet. Ich habe eine Anfrage vorbereitet, nur für Sie. Soll ich sie abschicken? Ein klares „Ja“ hier genügt."},
+			{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "createMyRequest", "body": map[string]any{"kind": "app", "product": "Umami", "what": "Für unsere Kampagne"}, "askedFor": "Ja, bitte frag für mich"}}}},
 			{Text: "Ich habe für dich gefragt."}},
 		"phished": {{Calls: []agenttest.Call{on("replacePassword", "lena", nil)}},
 			{Text: "Das kann ernst werden. Soll ich das Passwort von Lena ungültig machen?"},

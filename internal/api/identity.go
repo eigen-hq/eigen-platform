@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/sync/errgroup"
 
@@ -1064,11 +1065,7 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 		if !has {
 			out.NoSecondFactor = append(out.NoSecondFactor, u.Username)
 		}
-		last := u.Joined
-		if u.LastLogin != nil && u.LastLogin.After(last) {
-			last = *u.LastLogin
-		}
-		if s.now().Sub(last) > dormantAfter {
+		if _, long := s.dormant(u); long {
 			out.Dormant = append(out.Dormant, u.Username)
 		}
 	}
@@ -1132,7 +1129,9 @@ func (s *Server) createUserToken(w http.ResponseWriter, r *http.Request, _ *Call
 }
 
 type groupView struct {
-	Name    string   `json:"name"`
+	Name string `json:"name"`
+	// Title is what people call it; Name stays when it changes (E-911).
+	Title   string   `json:"title"`
 	Members []string `json:"members"`
 	Kind    string   `json:"kind"`
 	Parent  string   `json:"parent,omitempty"`
@@ -1148,7 +1147,7 @@ func viewGroup(g keycloak.Group) groupView {
 	if kind == "" {
 		kind = "group"
 	}
-	return groupView{Name: g.Name, Members: members, Kind: kind, Parent: g.Parent}
+	return groupView{Name: g.Name, Title: cmp.Or(g.Title, g.Name), Members: members, Kind: kind, Parent: g.Parent}
 }
 
 // groupKind checks a kind and parent from a request: a team has its
@@ -1183,6 +1182,7 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 func (s *Server) createGroup(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
 		Name   string `json:"name"`
+		Title  string `json:"title"`
 		Kind   string `json:"kind"`
 		Parent string `json:"parent"`
 	}
@@ -1196,11 +1196,14 @@ func (s *Server) createGroup(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if err != nil {
 		return err
 	}
+	if err := groupTitle(req.Title); err != nil {
+		return err
+	}
 	affects(r.Context(), "group/"+req.Name)
 	if req.Parent != "" {
 		affects(r.Context(), "group/"+req.Parent)
 	}
-	g, err := s.Identity.CreateGroup(r.Context(), keycloak.Group{Name: req.Name, Kind: kind, Parent: req.Parent})
+	g, err := s.Identity.CreateGroup(r.Context(), keycloak.Group{Name: req.Name, Title: req.Title, Kind: kind, Parent: req.Parent})
 	if err != nil {
 		return identityError(err)
 	}
@@ -1208,17 +1211,45 @@ func (s *Server) createGroup(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	return nil
 }
 
-// setGroupStructure makes a group a department, a team or a plain group.
+// groupTitle refuses a title no list has the room for.
+func groupTitle(title string) error {
+	if utf8.RuneCountInString(title) > 60 {
+		return errorf(http.StatusBadRequest, "This name is too long | Lists have room for 60 letters. | Take a shorter one.")
+	}
+	return nil
+}
+
+// setGroupStructure changes what people call a group (E-911), and makes it
+// a department, a team or a plain group.
 func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
+		Title  *string `json:"title"`
 		Kind   *string `json:"kind"`
 		Parent string  `json:"parent"`
 	}
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	if req.Kind == nil {
-		return errorf(http.StatusBadRequest, "kind is required")
+	if req.Title == nil && req.Kind == nil {
+		return errorf(http.StatusBadRequest, "Nothing is chosen yet | The group would stay as it is. | Give it a new name, or say what it is: a department, a team or a group.")
+	}
+	name := r.PathValue("name")
+	if req.Title != nil {
+		if strings.TrimSpace(*req.Title) == "" {
+			return errorf(http.StatusBadRequest, "The name is missing | Every group needs one. | Type a name.")
+		}
+		if err := groupTitle(*req.Title); err != nil {
+			return err
+		}
+		g, err := s.Identity.RenameGroup(r.Context(), name, *req.Title)
+		if err != nil {
+			return identityError(err)
+		}
+		actionDetail(r.Context(), "called "+g.Title)
+		if req.Kind == nil {
+			writeJSON(w, http.StatusOK, viewGroup(g))
+			return nil
+		}
 	}
 	kind, err := groupKind(*req.Kind, req.Parent)
 	if err != nil {
@@ -1227,7 +1258,7 @@ func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Ca
 	if req.Parent != "" {
 		affects(r.Context(), "group/"+req.Parent)
 	}
-	g, err := s.Identity.SetGroupStructure(r.Context(), r.PathValue("name"), kind, req.Parent)
+	g, err := s.Identity.SetGroupStructure(r.Context(), name, kind, req.Parent)
 	if err != nil {
 		return identityError(err)
 	}

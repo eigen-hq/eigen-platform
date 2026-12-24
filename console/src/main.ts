@@ -9,6 +9,7 @@ import "./pages/apps/app.css";
 import "./ds/page/sheet.css";
 // The person's look paints the root before the first frame.
 import "./lib/theme/theme.svelte";
+import "./lib/names.svelte";
 import App from "./App.svelte";
 
 mount(App, { target: document.getElementById("app")! });

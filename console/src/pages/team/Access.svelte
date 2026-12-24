@@ -77,7 +77,7 @@
   function exportList() {
     const SAY = { everyone: "everyone", direct: "yes", parent: "through its department" } as const;
     const rows = [
-      ...ordered(d!.groups).map((g) => [g.name, ...apps.map((a) => { const r = reach(a, g); return r ? SAY[r] : ""; })]),
+      ...ordered(d!.groups).map((g) => [g.title, ...apps.map((a) => { const r = reach(a, g); return r ? SAY[r] : ""; })]),
       ...(d!.agents ?? []).map((ag) => [`Agent ${ag.name}`, ...apps.map((a) => (ag.apps.includes("*") || ag.apps.includes(a.name) ? "yes" : ""))]),
     ];
     download("who-can-use-what.csv", csv([["", ...apps.map((a) => a.title || a.name)], ...rows]));
@@ -94,7 +94,7 @@
     const bare = people.filter((u) => d!.security?.noSecondFactor.includes(u.username));
     const gone = apps.find((a) => !a.open && !a.firstSignIn.pending && a.groups.length && !a.groups.some((g) => d!.groups.some((x) => x.name === g)));
     const admins = d.security?.admins ?? [];
-    const loose = people.find((u) => u.active && !ordered(d!.groups).some((g) => g.members.includes(u.username)));
+    const loose = people.find((u) => u.active && u.username !== me.username && !ordered(d!.groups).some((g) => g.members.includes(u.username)));
     return [
       !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && {
         key: `factor-${bare.length}`,
@@ -105,7 +105,7 @@
       },
       !!gone && { key: `gone-${gone.name}`, say: `Nobody can open ${gone.title || gone.name}.`, why: "The group it was for is gone.", yes: "Let someone in", open: () => (lifted = { app: gone.name, n: (lifted?.n ?? 0) + 1 }) },
       admins.length === 1 && people.length > 1 && { key: "one-admin", say: `Only ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} can decide here.`, why: "Nobody else can, when they are ill or away.", yes: "Add a second admin", open: () => show("cell-admins") },
-      !!loose && ordered(d.groups).length > 0 && { key: `loose-${loose.username}`, say: `${firstName(loose)} is in no group yet.`, why: `So ${firstName(loose)} opens only what everyone opens.`, yes: "Pick a group", href: `/team/${encodeURIComponent(loose.username)}` },
+      !!loose && some > 0 && ordered(d.groups).length > 0 && { key: `loose-${loose.username}`, say: `${firstName(loose)} is in no group yet.`, why: `So ${firstName(loose)} opens only what everyone opens.`, yes: "Pick a group", href: `/team/${encodeURIComponent(loose.username)}` },
     ];
   });
 
@@ -152,7 +152,7 @@
 {:else if d && open}
   {@const g = d.groups.find((x) => x.name === open)}
   {#if g}
-    <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.name} icon="team" onclose={() => show()}>
+    <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.title} icon="team" onclose={() => show()}>
       <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} onopen={show} onremoved={removed} />
     </Sheet>
   {/if}

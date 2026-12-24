@@ -1,5 +1,5 @@
 // Agent tasks in plain words.
-import { agentOf, byWhom } from "./who.ts";
+import { agentOf, byWhom, personName } from "./who.ts";
 import type { components } from "./api/schema";
 import { what } from "./finding.ts";
 import { said } from "./said.ts";
@@ -55,14 +55,20 @@ export const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
   { ...packer, kinds: ["package"] },
 ];
 
+/** Who told of a problem: accounts by the names people know, "Lena Vogt and Paul Winter". */
+export const tellers = (by: string) => {
+  const n = by.split(", ").map(personName);
+  return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
+};
+
 /** One line for a task. */
 export function task(t: Task, title: string): string {
   // What it says stays between its person and the agent (E-892).
-  if (t.withheld) return `A private conversation with ${t.requester.name.charAt(0).toUpperCase()}${t.requester.name.slice(1)}`;
+  if (t.withheld) return `A private conversation with ${personName(t.requester.name)}`;
   switch (t.kind) {
     case "diagnose":
       // Someone who works here told of it (E-892).
-      if (t.reportedBy) return t.app ? `${t.reportedBy} needs help with ${title}` : `${t.reportedBy} needs help`;
+      if (t.reportedBy) return `${tellers(t.reportedBy)} ${t.reportedBy.includes(", ") ? "need" : "needs"} help${t.app ? ` with ${title}` : ""}`;
       // Named after the warning that opened it (E-460).
       if (t.finding) return what({ id: t.finding, layer: t.app ? "app" : "platform", component: t.app }, () => title);
       return `Find out what is wrong with ${t.app ? title : "the cell"}`;

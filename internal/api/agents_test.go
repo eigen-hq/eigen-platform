@@ -206,35 +206,15 @@ func TestUpdateAgent(t *testing.T) {
 	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"provider": "anthropic", "baseUrl": "https://proxy.test", "model": "m1", "apiKey": "k"}); code != 400 || !strings.Contains(fmt.Sprint(body), "ops, packer") {
 		t.Errorf("address change with agents' models: %d %v", code, body)
 	}
-	// A shared bound needs a price for every model an agent uses.
+	// A model whose price nobody knows is refused to nobody: it counts at a
+	// guess (E-935).
 	m1 := map[string]any{"input": 1, "output": 1}
-	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "monthly": 10,
-		"prices": map[string]any{"m1": m1}}); code != 400 || !strings.Contains(field(body, "error").(string), "m2") {
-		t.Errorf("budget without the agent's model: %d %v", code, body)
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "monthly": 10, "agents": map[string]any{"ops": 5, "packer": 5},
+		"prices": map[string]any{"m1": m1}}); code != 200 {
+		t.Fatalf("budget without the agent's model: %d %v", code, body)
 	}
-	// A cap of its own needs one only for the capped agent's model.
-	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "agents": map[string]any{"ops": 5},
-		"prices": map[string]any{"m1": m1, "m2": m1}}); code != 200 {
-		t.Fatalf("budget of ops alone: %d %v", code, body)
-	}
-	if code, body := h.do("PATCH", "/v0/agents/packer", "admin", map[string]any{"model": "anthropic/m8"}); code != 200 {
-		t.Errorf("unpriced model of an unbounded agent: %d %v", code, body)
-	}
-	if code, body := h.do("PATCH", "/v0/agents/ops", "admin", map[string]any{"model": "anthropic/m3"}); code != 400 || !strings.Contains(field(body, "error").(string), "m3") {
+	if code, body := h.do("PATCH", "/v0/agents/ops", "admin", map[string]any{"model": "anthropic/m3"}); code != 200 {
 		t.Errorf("unpriced model of a capped agent: %d %v", code, body)
-	}
-	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "monthly": 10,
-		"prices": map[string]any{"m1": m1, "m2": m1}}); code != 400 || !strings.Contains(field(body, "error").(string), "m8") {
-		t.Errorf("shared bound without packer's model: %d %v", code, body)
-	}
-	// A cap of an agent on its own model needs no price for the cell's,
-	// until the agent goes back to it.
-	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "agents": map[string]any{"packer": 5},
-		"prices": map[string]any{"m8": m1}}); code != 200 {
-		t.Fatalf("cap on an own model, cell's unpriced: %d %v", code, body)
-	}
-	if code, body := h.do("PATCH", "/v0/agents/packer", "admin", map[string]any{"model": ""}); code != 400 || !strings.Contains(field(body, "error").(string), "m1") {
-		t.Errorf("capped agent back to the unpriced cell's model: %d %v", code, body)
 	}
 	if code, body := h.do("PATCH", "/v0/agents/packer", "admin", map[string]any{"model": "default"}); code != 400 || !strings.Contains(field(body, "error").(string), "taken by the cell") {
 		t.Errorf("the gateway's alias as an agent's model: %d %v", code, body)

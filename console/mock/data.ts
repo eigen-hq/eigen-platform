@@ -254,7 +254,7 @@ export function cell(now: number, domain: string): Cell {
       ],
       url: "https://files.example.com",
       downloads: nextcloudApps,
-      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
+      spec: { title: "Nextcloud", version: "33.0.2", source: nextcloudSource, knowledge: { read: true, leaveOut: ["files:data/HR"] }, secondCopy: true, autoUpdate: true, needs: { mail: true, mailboxes: true, malwareScan: true, outbound: [{ address: "dc1.office.lan", port: 636, purpose: "Office directory" }, { address: "scans.office.lan", port: 445, purpose: "Scan inbox" }] }, access: { subdomain: "nextcloud", auth: { mode: "oidc" }, domain: "files.example.com", aliases: ["cloud.example.com", "random.foo.com", "shop.example.org", "files.example.net"] } },
       // Office devices by name (E-424): one resolves, one did not at the
       // last look and keeps its last address.
       officeNames: [
@@ -265,6 +265,20 @@ export function cell(now: number, domain: string): Cell {
       mail: { address: "nextcloud@example.com", sends: true },
       // Its mail app opens each person's own mailbox (E-446).
       mailboxes: { host: `mail.${domain}` },
+      // The platform reads what is in it (E-920).
+      knowledge: {
+        connector: true, data: true, off: false, entries: 1893, total: 1893, since: at(6 * DAY), at: at(3 * MIN), leaveOut: ["files:data/HR"],
+        places: [
+          { name: "files:data", kind: "files", title: "Files", found: 6410, read: 1204 },
+          { name: "oc_calendarobjects", kind: "table", title: "Calendar", found: 412, read: 412 },
+          { name: "oc_cards", kind: "table", title: "Contacts", found: 138, read: 138 },
+          { name: "oc_comments", kind: "table", title: "Comments", found: 86, read: 86 },
+          { name: "oc_deck_cards", kind: "table", title: "Deck cards", found: 41, read: 41 },
+          { name: "oc_talk_rooms", kind: "table", title: "Talk rooms", found: 12, read: 12 },
+          { name: "oc_deck_labels", kind: "table", title: "Deck labels", found: 9, read: 0, skipped: "names" },
+          { name: "oc_deck_stacks", kind: "table", title: "Deck stacks", found: 14, read: 0, skipped: "names" },
+        ],
+      },
       // Its copies in two sites (E-350).
       data: { size: "40Gi", volumes: 3, copied: 3, secondCopy: "On", machines: ["m2", "m3"] },
       domain: { name: "files.example.com", state: "Live", record: { type: "A", name: "files.example.com", value: "203.0.113.7" }, record6: { type: "AAAA", name: "files.example.com", value: "2001:db8:1::17" } },
@@ -298,6 +312,8 @@ export function cell(now: number, domain: string): Cell {
       restoreTest: { at: at(26 * HOUR), backup: "memos-nightly-1", passed: false, message: "the data came back, but the app does not start with it Details: app stopped 16 times, last with exit code 1" },
       spec: { title: "Memos", version: "0.28.1", source: { image: { repository: "ghcr.io/usememos/memos" } }, needs: { volumes: [{ name: "data", size: "1Gi", mountPath: "/var/opt/memos" }], database: { engine: "postgres", size: "1Gi" } }, mcp: { path: "/mcp" }, access: { subdomain: "memos", auth: { mode: "oidc" }, domain: "notes.example.com", platformApi: ["listMyApps", "whoami"] } },
       platformApi: [myApps, whoami],
+      // Its data stays out of Knowledge until an admin brings it in (E-920).
+      knowledge: { connector: true, data: true, off: true, entries: 0 },
       // Paperless reads notes as the person, for finance (E-529).
       usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
@@ -306,6 +322,7 @@ export function cell(now: number, domain: string): Cell {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
+      knowledge: { connector: true, data: true, off: true, entries: 0 },
       appTools: [{ app: "memos", title: "Memos", groups: ["finance"], tools: true }],
       domain: {
         name: "docs.example.com",
@@ -1944,6 +1961,7 @@ export function cell(now: number, domain: string): Cell {
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,
+    title: name.startsWith("cell-") ? name : name.replace(/^./, (x) => x.toUpperCase()),
     members: users.filter((u) => u.groups.includes(name)).map((u) => u.username),
     kind: name.startsWith("cell-") ? "group" : "department",
   }));
@@ -2097,6 +2115,16 @@ export function cell(now: number, domain: string): Cell {
       commit: "5be1f09c22",
       start: { ...started("polls", 6 * MIN), follows: "polls-h2v7", appUID: "uid-polls" },
       updates: { follow: "releases", since: "v1.4.0" },
+    }),
+    // Its build waits for memory on the first machine (E-912).
+    deploy("survey-n5c2", { kind: "git", url: "https://github.com/example/survey", ref: "main" }, "Build", 14 * MIN, [["Reading", 14 * MIN], ["Understood", 13 * MIN], ["Build", 13 * MIN - 10_000, "The platform builds the image of survey."]], {
+      summary: "It waits for memory: this step needs 512 MB for a while on the first machine, which has less than that free. It goes on by itself as soon as there is room; pausing an app nobody needs right now makes some.",
+      waitsFor: "no-room",
+      proposedName: "survey",
+      detected: { kind: "dockerfile", path: "Dockerfile", port: 3000 },
+      commit: "71fa03bd15",
+      source: "sources/survey-n5c2@sha256:71fa",
+      start: started("survey", 13 * MIN),
     }),
     // eigen Office, the company's own office suite, at each point a person meets.
     deploy("office-b7m1", office, "Build", 5 * MIN, [["Reading", 5 * MIN], ["Understood", 5 * MIN - 20_000], ["Build", 4 * MIN, "The packer reads the Compose file."]], {
@@ -2596,6 +2624,7 @@ export function cell(now: number, domain: string): Cell {
     modelPrices: {
       source: "https://github.com/BerriAI/litellm",
       commit: "07cea9e2d4a1ef5b7bd9c981be824a7133718280",
+      rates: { USD: 1, EUR: 1.028, GBP: 0.8596, CHF: 0.955, SEK: 11.59, PLN: 4.561 },
       prices: {
         anthropic: { "claude-opus-5-5": { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, "claude-haiku-4-5": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 }, "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }, "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } },
         openrouter: { "openai/gpt-6-sol": { input: 2, output: 10 }, "openai/gpt-6-luna": { input: 0.1, output: 0.5 } },
@@ -2624,6 +2653,7 @@ export function cell(now: number, domain: string): Cell {
         peopleNearly: ["lea"],
         departments: { finance: 31.7 },
         unpriced: [],
+        guess: { input: 3, output: 14 },
         reached: false,
         agentsReached: [],
         nearly: false,

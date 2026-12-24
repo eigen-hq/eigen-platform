@@ -22,7 +22,7 @@ import (
 
 // roomWay is one way to make room, the recommended first.
 type roomWay struct {
-	// Kind: book, connect, pause, switchOff or clean.
+	// Kind: book, connect, pause, switchOff, clean or look.
 	Kind string `json:"kind"`
 	Text string `json:"text"`
 	// Operation does it, to Target: an app or an extra.
@@ -204,11 +204,13 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 	if disk {
 		return append(out, roomWay{Kind: "clean", Text: "See what fills the disks", Operation: "getStorage"}), nil
 	}
+	step := slices.ContainsFunc(wishes, func(w room.Wish) bool { return w.Step > 0 })
 	helps := func(name string) bool {
 		return !slices.ContainsFunc(m.Without(name).Judge(wishes...), func(f room.Fit) bool { return f.Fits == room.No && f.Code != room.Placement })
 	}
 	for name, n := range m.Extras() {
-		if m.Insists(name) && helps(name) {
+		// Of itself an extra makes way for an app, not for a step of an install.
+		if (m.Insists(name) || step) && helps(name) {
 			out = append(out, roomWay{Kind: "switchOff", Text: "Switch off " + strings.ToLower(cmp.Or(extraTitles[name], name)), Operation: "setExtra", Target: name, Memory: n})
 		}
 	}
@@ -234,6 +236,10 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 		out = append(out, roomWay{Kind: "pause", Text: fmt.Sprintf("Pause %s while nobody needs it. Its data stays, and it frees %s", title, health.Size(float64(uses[a.Name]))),
 			Operation: "updateApp", Target: a.Name, Memory: uses[a.Name]})
 		found++
+	}
+	if step && len(out) == 0 {
+		// None is enough alone, several may be.
+		out = append(out, roomWay{Kind: "look", Text: "See what uses the memory", Operation: "listNodes"})
 	}
 	return out, nil
 }
@@ -301,6 +307,32 @@ func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.A
 	e := noRoom("There is no room for "+wish.Title+" yet", f.Why+" Nothing was installed.", ways)
 	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
 	return e
+}
+
+// stepRoom is what the step of d that waits for memory lacks on the first
+// machine, and what makes room (E-912); nil when it waits for none. Which
+// apps could pause is an admin's to know and to do.
+func (s *Server) stepRoom(ctx context.Context, c *Caller, d *cellv1.Deploy) (*roomCheck, error) {
+	if d.Status.NeedsMemory == 0 {
+		return nil, nil
+	}
+	m, err := s.roomNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	name := d.Status.Name
+	if d.Spec.Start != nil {
+		name = d.Spec.Start.Name
+	}
+	wishes := []room.Wish{{Name: cmp.Or(name, d.Name), Step: d.Status.NeedsMemory}}
+	out := &roomCheck{Ways: []roomWay{}}
+	out.Size.Memory, out.Free.Memory = m.First()
+	before := m.Clone()
+	if out.Wishes = m.Judge(wishes...); out.Wishes[0].Fits != room.No || c.Role != RoleAdmin && c.Role != RoleAgent {
+		return out, nil
+	}
+	out.Ways, err = s.ways(ctx, before, wishes, out.Wishes)
+	return out, err
 }
 
 // noRoom is the refusal of what does not fit, with what makes room.

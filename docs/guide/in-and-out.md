@@ -83,5 +83,5 @@ The cell never reads or keeps what was sent for this page: the kind of data come
 - Refused: an own app that reaches nothing outside asked for the place, and the cell told it there is none.
 - A place a company app looks up on a port its fence holds closed shows as looked up: the cell does not yet record the connections the fence drops.
 - Who signed in: the sign-ins of the last 30 days that the cell's sign-in service keeps. An app open to anyone has none.
-- AI usage counts from the first of the month in the cell's time zone. A model without a price shows "no price".
+- AI usage counts from the first of the month in the cell's time zone. A model whose price nobody knows counts at a guess, and its provider says so (Guide: Set budgets for AI).
 - For assistants and scripts: `getBoundary` reads the whole page; `setExpectedHosts` marks places expected; narrowing, from where an app opens and moving models are `setAccess`, `setReach` and `updateApp`.

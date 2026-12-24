@@ -1,14 +1,16 @@
 <script lang="ts">
   // What a model costs, folded under the budgets: each by its maker's logo
   // with its price per million tokens, filled from the release's list where
-  // that knows it.
+  // that knows it. One nobody knows counts at a guess until it is typed
+  // here, so nothing has to be (E-935).
   import type { components } from "../../lib/api/schema";
   import { modelLogo } from "../../lib/aimodels";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import { bare } from "./askers";
-  import { prefilled, type Prices } from "./pricing";
+  import { convert, type Rates } from "../../lib/prices";
+  import { guessed, prefilled, type Prices } from "./pricing";
   import { pretty } from "./words";
 
   let {
@@ -17,8 +19,9 @@
     prices = $bindable(),
     filled = $bindable(),
     first,
-    missing,
     list,
+    guess,
+    at,
   }: {
     open: boolean;
     currency: string;
@@ -27,9 +30,10 @@
     filled: string[];
     /** The model that answers first. */
     first: string;
-    /** The ones a limit needs and that have none. */
-    missing: string[];
-    list?: components["schemas"]["ModelPriceList"]["prices"];
+    list?: components["schemas"]["ModelPriceList"];
+    /** What one nobody knows counts at, in the currency at. */
+    guess: { input: number; output: number };
+    at: string;
   } = $props();
 
   let another = $state("");
@@ -37,33 +41,45 @@
     const m = another.trim();
     if (m && !prices[m]) {
       prices[m] = { input: null, output: null };
-      filled = [...filled, ...prefilled({ [m]: prices[m] }, currency, list)];
+      filled = [...filled, ...prefilled({ [m]: prices[m] }, currency, list?.prices, list?.rates)];
     }
     another = "";
   }
   const names = $derived(Object.keys(prices));
+  const unknown = $derived(guessed(prices));
+  const rates = $derived<Rates>(list?.rates ?? { [currency]: 1 });
+  const about = $derived.by(() => {
+    const g = { x: { ...guess } };
+    convert(g, at, currency, rates);
+    return g.x;
+  });
+  function move(to: string) {
+    convert(prices, currency, to, rates);
+    currency = to;
+  }
+  const titleOf = (c: string) => new Intl.DisplayNames("en", { type: "currency" }).of(c) ?? c;
 </script>
 
 <section class="pr">
   <button type="button" class="h" aria-expanded={open} onclick={() => (open = !open)}>
     <span class="lg">{#each names.slice(0, 4) as m (m)}<AppIcon title={pretty(m)} mark={mark(modelLogo(bare(m)))} size={28} />{/each}</span>
-    <span class="n"><b>What a model costs</b><small class:bad={missing.length > 0}>{missing.length ? `${missing.map(pretty).join(", ")} ${missing.length === 1 ? "needs" : "need"} a price` : `${names.length} ${names.length === 1 ? "model" : "models"}, per million tokens in ${currency.toUpperCase()}`}</small></span>
+    <span class="n"><b>What a model costs</b><small>{unknown.length ? `I guess the price of ${unknown.map(pretty).join(", ")}, rather high` : `${names.length} ${names.length === 1 ? "model" : "models"}, per million tokens in ${currency}`}</small></span>
     <span class="ca" class:open><Icon name="caret" size={16} /></span>
   </button>
   {#if open}
     <div class="frm">
       {#each Object.entries(prices) as [m, p] (m)}
-        <fieldset class:need={missing.includes(m)}>
+        <fieldset>
           <legend class="vh">{pretty(m)}</legend>
           <AppIcon title={pretty(m)} mark={mark(modelLogo(bare(m)))} size={32} />
-          <span class="n"><b>{pretty(m)}</b><small>{filled.includes(m) ? "from the price list, please check" : m === first ? "answers first" : m}</small></span>
-          <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder="?" /></label>
-          <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder="?" /></label>
+          <span class="n"><b>{pretty(m)}</b><small>{unknown.includes(m) ? "a guess, your provider's page has the price" : filled.includes(m) ? "from the price list" : m === first ? "answers first" : m}</small></span>
+          <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder={`≈ ${Number(about.input.toPrecision(2))}`} /></label>
+          <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder={`≈ ${Number(about.output.toPrecision(2))}`} /></label>
         </fieldset>
       {/each}
       <div class="two end">
         <label>Another model<span class="add"><input bind:value={another} placeholder="as the provider names it" autocomplete="off" onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" class="b" onclick={add} disabled={!another.trim()}>Add</button></span></label>
-        <label>Currency<input bind:value={currency} required minlength="3" maxlength="3" autocomplete="off" /></label>
+        <label>Currency<select value={currency} onchange={(e) => move(e.currentTarget.value)}>{#each Object.keys(rates).sort() as c (c)}<option value={c}>{titleOf(c)}</option>{/each}</select></label>
       </div>
     </div>
   {/if}
@@ -112,9 +128,6 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  small.bad {
-    color: var(--bad);
-  }
   .ca {
     display: grid;
     transition: rotate var(--d2) var(--ease);
@@ -132,9 +145,6 @@
     align-items: center;
     padding: 12px 0 !important;
     border-top: 1px solid var(--hl) !important;
-  }
-  fieldset.need label {
-    color: var(--bad);
   }
   .vh {
     position: absolute;

@@ -42,7 +42,6 @@ As the model, the tool asks for `default` (the cell's usual model), `fast` (its 
 - "too many requests": the key used up its **Tokens per hour**. The next hour refills it.
 - "a key exists" when you make a key: the name is taken. Choose another name, or remove the old key first.
 - You lost the key: the cell keeps only a fingerprint of it and cannot show it again. Remove it and make a new one.
-- A key with a budget is stopped: a model it uses has no price, so its spend cannot be counted. Set it under **What a model costs** (see Guide: Set budgets for AI).
 
 ## Details
 

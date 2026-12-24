@@ -32,7 +32,7 @@
     ...(s.nodes.length > 1 ? [{ icon: "server" as const, title: "Where it runs", note: s.machines.join(", ") || "no machine yet", go: () => s.show("placement") }] : []),
     ...(s.admin && !app.adapted && s.source?.input.kind === "git" && s.source.input.url ? [{ icon: "files" as const, title: "Its source", note: given(s.source), go: () => s.show("source") }] : []),
     ...(s.needs.database && s.admin ? [{ icon: "db" as const, title: "Its database", note: "tables, size, restore points", ...(s.mine ? { go: () => s.show("database") } : { href: `/databases/${encodeURIComponent(app.name)}` }) }] : []),
-    ...(s.admin && app.knowledge ? [{ icon: "know" as const, title: "Knowledge", note: app.knowledge.off ? "stays out" : "its content is read", go: () => s.show("knowledge") }] : []),
+    ...(s.admin && app.knowledge ? [{ icon: "know" as const, title: "Knowledge", note: app.knowledge.off ? (app.knowledge.data ? "your AI does not know what is in it" : "stays out") : "its content is read", go: () => s.show("knowledge") }] : []),
     ...(s.sees ? [{ icon: "map" as const, title: "Wiring", note: s.wiring ? plural(s.wiring.links.length, "link") : "what uses it, what it uses", go: () => s.show("wiring") }] : []),
     ...(s.source ? [{ icon: "reset" as const, title: "The deploy it came from", note: ago(s.source.createdAt), href: `/deploys/${encodeURIComponent(s.source.name)}` }] : []),
   ]);

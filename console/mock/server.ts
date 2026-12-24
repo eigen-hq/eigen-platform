@@ -35,7 +35,7 @@ import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
 import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
-import { memoryOf, ways, weigh } from "./room.ts";
+import { memoryOf, stepWaits, ways, weigh } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
@@ -216,13 +216,13 @@ let lastRead = 0;
 // and runs a few seconds later. Everyone's list holds three more.
 type Own = S["MyAssistant"];
 const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "20:00", quietTo: "07:00" };
-const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", unpriced: false, quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
+const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
 let own: Own = ownOff();
 let ownLimit: number | undefined;
 const others = [
-  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12, unpriced: false },
-  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48, unpriced: false },
-  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5, unpriced: false },
+  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12 },
+  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48 },
+  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5 },
 ];
 function ownView(): Own {
   if (own.state === "off") return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
@@ -269,7 +269,7 @@ function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
 }
 
 function everyone(quiet?: boolean): S["AssistantsOverview"] {
-  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
+  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent }];
   const people = [...mine, ...others].map((p) => {
     const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
     // In the design's quiet states nobody's assistant sits at its limit.
@@ -1788,13 +1788,16 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const r = body as S["GroupRequest"];
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.name ?? "")) throw new Refused(400, "name: small letters, digits and . _ -");
       if (c.groups.some((g) => g.name === r.name)) throw new Refused(409, `${r.name} is taken`);
-      const g: S["Group"] = { name: r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
+      if (r.title && c.groups.some((g) => g.title.toLowerCase() === r.title!.trim().toLowerCase())) throw new Refused(409, "This name is taken");
+      const g: S["Group"] = { name: r.name, title: r.title?.trim() || r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
       c.groups.push(g);
       return g;
     }
     case "PATCH groups/:name": {
       const g = find(c.groups, b!, "group");
       if (g.name.startsWith("cell-")) throw new Refused(403, "the console roles neither nest nor hold groups");
+      if (body.title) g.title = String(body.title).trim();
+      if (!body.kind) return g;
       const kind = body.kind as S["GroupKind"];
       if (kind !== "department" && c.groups.some((x) => x.parent === g.name)) throw new Refused(409, `${g.name} has teams: it stays a department until they move`);
       g.kind = kind;
@@ -2319,8 +2322,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return impact(c, b!);
     case "GET deploys":
       return c.deploys;
-    case "GET deploys/:name":
-      return find(c.deploys, b!, "deploy");
+    case "GET deploys/:name": {
+      const x = find(c.deploys, b!, "deploy");
+      return x.waitsFor && x.stage === "Build" ? { ...x, room: stepWaits(c, x.start!.name) } : x;
+    }
     case "GET deploys/:name/files": {
       const deploy = find(c.deploys, b!, "deploy");
       const path = query.get("path") ?? "";
@@ -2888,6 +2893,24 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const brings = (change.patch as { connector?: { off: boolean | null } } | null)?.connector;
       const brought = c.apps.find((a) => a.name === change.app)?.knowledge;
       if (approved && brings && brought) Object.assign(brought, brings.off ? { off: true, entries: 0, total: undefined, problem: undefined } : { off: false, at: undefined, since: undefined });
+      // What the platform reads itself (E-920): on, off, or parts of it kept out.
+      const reads = (change.patch as { knowledge?: { read?: boolean; leaveOut?: string[] } } | null)?.knowledge;
+      if (approved && reads && opened && brought) {
+        opened.spec = { ...opened.spec, knowledge: { ...(opened.spec as { knowledge?: object }).knowledge, ...reads } };
+        if (reads.leaveOut) {
+          const out = reads.leaveOut;
+          brought.leaveOut = out;
+          brought.places = brought.places?.map((p) => (out.includes(p.name) ? { ...p, read: 0, skipped: "leftOut" } : p.skipped === "leftOut" ? { ...p, read: p.found, skipped: undefined } : p));
+        }
+        if (reads.read === false) Object.assign(brought, { off: true, entries: 0, total: undefined, since: undefined, at: undefined, places: undefined });
+        if (reads.read) {
+          Object.assign(brought, { off: false });
+          setTimeout(() => {
+            Object.assign(brought, { entries: 214, total: 214, since: new Date().toISOString(), at: new Date().toISOString(), places: [{ name: "memo", kind: "table", title: "Memos", found: 214, read: 214 }, { name: "attachment", kind: "table", title: "Attachments", found: 31, read: 31 }] });
+            tell({ type: "MODIFIED", kind: "App", name: opened.name, phase: opened.phase });
+          }, 8000);
+        }
+      }
       const entry = c.catalog.find((e) => e.name === change.app);
       if (approved && change.action === "install" && entry) {
         const app: S["App"] = { ...(c.apps[0] ?? c.sample)!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, usedFor: entry.usedFor, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };

@@ -12,6 +12,7 @@
   import { takeSheet } from "../../lib/emergency";
   import { lastBackup } from "../../lib/home";
   import { logoKeys, mark } from "../../lib/logos";
+  import { personName } from "../../lib/who";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -232,7 +233,7 @@
       {#if !configured}
         <Step n={2} state="now" title="First a place for the backups" note="Without copies outside the cell nothing can come back" />
       {:else if sheet}
-        <Step n={2} state={sheet.current ? "done" : "now"} title="Your emergency sheet" note={sheet.current ? `${sheet.by ? `${sheet.by} downloaded it` : "Downloaded"} ${when(sheet.at!)}. It has to lie outside the cell` : "One page with everything it takes. Keep it outside the cell"}>
+        <Step n={2} state={sheet.current ? "done" : "now"} title="Your emergency sheet" note={sheet.current ? `${sheet.by ? `${personName(sheet.by)} downloaded it` : "Downloaded"} ${when(sheet.at!)}. It has to lie outside the cell` : "One page with everything it takes. Keep it outside the cell"}>
           <div class="pact"><button class="b" class:p={!sheet.current} disabled={doing === "sheet"} onclick={getSheet}>{sheet.current ? "Download it again" : "Download it"}</button></div>
           {#if saved}<p class="q" role="status">{KEEP}</p>{/if}
           {@render failure("sheet")}

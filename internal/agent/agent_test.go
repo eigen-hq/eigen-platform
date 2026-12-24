@@ -1958,7 +1958,7 @@ func TestResumeAfterTwoCuts(t *testing.T) {
 // starts with its step, a refused answer goes back as an error to fix, the
 // turn's last checked answer wins, and the task keeps the answer in parts.
 func TestAnswer(t *testing.T) {
-	found := map[string]any{"summary": "Board runs 1.0.", "findings": []any{map[string]any{"claim": "getApp shows 1.0.", "status": "confirmed", "steps": []int{1}}}}
+	found := map[string]any{"summary": "Board runs 1.0.", "followUps": "Which is the newest?", "findings": []any{map[string]any{"claim": "getApp shows 1.0.", "status": "confirmed", "steps": []int{1}}}}
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
 		switch conv.Turn {
 		case 0:
@@ -1980,7 +1980,7 @@ func TestAnswer(t *testing.T) {
 	}, board.DeepCopy(), askTask("Which version runs?"))
 	c.once(t)
 	got, calls := c.task(t, "board-ask-1")
-	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Answer == nil || got.Status.Answer.Summary != "Board runs 1.0." ||
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Answer == nil || got.Status.Answer.Summary != "Board runs 1.0." || !slices.Equal(got.Status.Answer.FollowUps, []string{"Which is the newest?"}) ||
 		got.Status.Result != "Board runs 1.0.\n\nFound:\n- [confirmed] getApp shows 1.0. (step 1)" || !slices.Equal(calls, []string{"GET /v0/apps/board"}) {
 		t.Fatalf("task %+v, steps %q", got.Status, calls)
 	}
@@ -2147,7 +2147,8 @@ func TestStartAtBudget(t *testing.T) {
 	window = len(prompt) + 3000
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models-status"},
 		Data: map[string]string{"models.json": `{"configured":true,"model":"main/scripted","providers":[{"name":"main","provider":"openai","baseUrl":"http://x/v1","model":"scripted"}],"longContext":{"model":"cell-big","tokens":1000000}}`}}
-	// No price for the paid model: a bounded agent may not call it.
+	// The agent used up its budget this month, on a model whose price nobody
+	// knows (E-935).
 	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-budget"},
 		Data: map[string]string{"budget.json": `{"currency":"USD","agents":{"ops":3}}`}}
 	free := &cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: "free"}, Status: cellv1.ModelStatus{Ready: 1}}
@@ -2181,6 +2182,9 @@ func TestStartAtBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := c.items.AddNote(context.Background(), store.Note{Scope: store.AppScope("board"), Text: strings.Repeat("n", 300), WriterKind: store.ByPerson, Writer: "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.items.RecordUsage(context.Background(), store.Usage{Task: "uid-before", Agent: "ops", Model: "scripted", Input: 10_000_000, At: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	// Long tasks wait for the model for long ones.

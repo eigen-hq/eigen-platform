@@ -277,8 +277,29 @@ func TestRequestAccess(t *testing.T) {
 	if field(items[0], "state") != "closed" || field(items[0], "name") != "board" || field(items[0], "url") != nil {
 		t.Fatalf("software: %v", items)
 	}
-	// A tool of those who run the cell is nobody's business.
-	h.as("person:cai", "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "watch"}, 404)
+	// A tool of those who run the cell is not suggested. Who knows its name
+	// hears that it is there and closed, not that it would have to be brought
+	// in (E-937).
+	names := func(path string) (out []string) {
+		list := h.as("person:cai", "GET", path, nil, 200)
+		if strings.HasPrefix(path, "/v0/me/software") {
+			list = field(list, "items")
+		}
+		for _, a := range list.([]any) {
+			if field(a, "state") == "closed" || field(a, "closed") == true {
+				out = append(out, field(a, "name").(string))
+			}
+		}
+		return out
+	}
+	for path, want := range map[string][]string{"/v0/me/software?for=watch": {"watch"}, "/v0/me/software?for=wat": nil, "/v0/me/apps?for=our+Watch": {"watch"}, "/v0/me/apps?for=board": {"board"}, "/v0/me/apps": nil} {
+		if got := names(path); !slices.Equal(got, want) {
+			t.Errorf("%s: closed %v, want %v", path, got, want)
+		}
+	}
+	h.as("person:cai", "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "nothing"}, 404)
+	asked := field(h.as("person:cai", "POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "watch"}, 201), "id").(string)
+	h.as("person:cai", "POST", "/v0/me/requests/"+asked+"/withdraw", nil, 200)
 	id := field(h.as("person:cai", "POST", "/v0/me/requests", field(items[0], "ask"), 201), "id").(string)
 	v := h.view(id)
 	var ids []string
@@ -808,7 +829,7 @@ func TestRequestDeploys(t *testing.T) {
 // here with why not: a new one fails until somebody decided.
 func TestGainsKnowEveryField(t *testing.T) {
 	reaches := []string{
-		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning", "AppSpec.TraceModels",
+		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning", "AppSpec.TraceModels", "AppSpec.Knowledge",
 		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents", "Access.Reach", "Access.AppTools",
 		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.Traces", "Needs.Outbound", "Needs.Internet", "Needs.Bandwidth",
 		"Host.Subdomain", "Host.Kind", "Host.Domain",

@@ -9,9 +9,11 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -70,6 +72,37 @@ func (p ProviderView) Host() string {
 		return u.Host
 	}
 	return a
+}
+
+// Near tells whether the provider is a server of the company's own: one at
+// a private address, or at a name only its network knows. It costs nothing
+// per token (E-935).
+func (p ProviderView) Near() bool {
+	if p.Provider == ProviderCell {
+		return true
+	}
+	u, err := url.Parse(ModelProvider{Provider: p.Provider, BaseURL: p.BaseURL}.Address())
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || cgnat.Contains(ip)
+	}
+	_, top, dotted := cutLast(host)
+	return !dotted || slices.Contains([]string{"local", "internal", "lan", "home", "arpa", "localhost", "svc"}, top)
+}
+
+// cgnat is the shared address space (RFC 6598), which networks such as
+// Tailscale's give their machines.
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+func cutLast(host string) (before, last string, found bool) {
+	i := strings.LastIndexByte(host, '.')
+	if i < 0 {
+		return "", host, false
+	}
+	return host[:i], host[i+1:], true
 }
 
 // From is what Offered.From holds for the provider's list.

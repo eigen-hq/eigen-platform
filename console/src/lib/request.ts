@@ -1,6 +1,8 @@
 // What staff ask for, in plain words for the admin who decides (E-496).
 import type { components } from "./api/schema";
 import type { IconName } from "./ui/icons";
+import { groupNames } from "./groupname.ts";
+import { personName } from "./who.ts";
 
 export type Request = components["schemas"]["Request"];
 type Plan = NonNullable<Request["plan"]>;
@@ -8,7 +10,7 @@ export type Source = components["schemas"]["RequestSource"];
 
 /** "ana", "ana and ben", "ana and 2 others": the API's words for the same people. */
 export function names(r: Request): string {
-  const n = [...new Set(r.people.map((p) => p.username))];
+  const n = [...new Set(r.people.map((p) => personName(p.username)))];
   return n.length < 3 ? n.join(" and ") : `${n[0]} and ${n.length - 1} others`;
 }
 
@@ -41,7 +43,7 @@ export function question(r: Request, plan: Plan | undefined = r.plan): string {
 export const yes = (plan?: Plan) => ({ access: "Let them in", share: "Share it", catalog: "Install it", source: "Set it up" })[plan?.way ?? "source"];
 
 /** Whom a person asks for. */
-export const forWhom = (p: { for: string; groups?: string[] }) => (p.for === "everyone" ? "for everyone" : p.for === "groups" ? `for ${(p.groups ?? []).join(", ")}` : "for themselves");
+export const forWhom = (p: { for: string; groups?: string[] }) => (p.for === "everyone" ? "for everyone" : p.for === "groups" ? `for ${groupNames(p.groups ?? []).join(", ")}` : "for themselves");
 
 /** Where a request stands, for the list and the page. */
 export function standing(r: Request): { label: string; tone: "neutral" | "agent" | "warn" | "ok" } {

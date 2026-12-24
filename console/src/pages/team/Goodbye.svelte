@@ -18,12 +18,20 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import { moment } from "../../shell/moment.svelte";
+  import { ask } from "../../shell/ask.svelte";
   import type { TeamData } from "./data";
   import { titleOf, type Device } from "./devices";
 
+  const PRIVATE = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|t-online|freenet|mail|posteo|proton|protonmail|pm)\.[a-z]{2,3}(\.[a-z]{2})?$/;
   let { u, d, box, onback, onchanged, onnavigate }: { u: User; d: TeamData; box?: components["schemas"]["Mailbox"]; onback: () => void; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
   const first = $derived(firstName(u));
   const opens = $derived(appsOf(u, d.apps, d.groups));
+  // An address of the company at another mail service: a colleague has one there too, and it is no private one.
+  const outside = $derived.by(() => {
+    const at = (x: User) => x.email?.split("@")[1]?.toLowerCase();
+    const home = at(u);
+    return !box && !!home && !PRIVATE.test(home) && peopleOf(d.users).some((x) => x.username !== u.username && at(x) === home);
+  });
   const own = $derived((u.ownApps ?? []).filter((a) => !a.assistant));
   // People read a shared mailbox with the login of their own.
   const readers = $derived(peopleOf(d.users).filter((x) => x.username !== u.username && x.active && d.boxes?.mailboxes.some((m) => m.name === x.username)));
@@ -149,6 +157,22 @@
             </span>
           {/if}
         </span>
+      </li>
+    {/if}
+    {#if opens.length}
+      <li>
+        <span class="wr"></span>
+        <span class="it">
+          <b><Icon name="files" size={16} />What {first} made in the apps</b>
+          <small>Stays there, with everyone it is shared with.{done ? "" : ` What only ${first} can open, ${first} should share before the last day.`}</small>
+          {#if ask.can && ask.brain}<span class="pk"><button type="button" onclick={() => ask.open(`${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?`, "Team")}>Plan the handover with me</button></span>{/if}
+        </span>
+      </li>
+    {/if}
+    {#if outside}
+      <li>
+        <span class="wr"></span>
+        <span class="it"><b><Icon name="mail" size={16} />{u.email}</b><small>This mailbox is not on the cell. Close it, or send its mail on to a colleague, where your company has its mail.</small></span>
       </li>
     {/if}
     {#each computers as c (c.id)}

@@ -76,6 +76,8 @@ func (s ChangeRequestSpec) whyInstall(asked bool) string {
 		return "the app reads what people and agents write to each other"
 	case !asked && spec.TraceModels:
 		return "it shows others what people write to the app's AI"
+	case !asked && spec.Knowledge != nil && spec.Knowledge.Read:
+		return "everything in the app becomes findable for all who may open it"
 	case !asked && len(spec.Access.AppTools) > 0:
 		return "the app uses other apps' tools in people's names"
 	}
@@ -311,8 +313,9 @@ func (s ChangeRequestSpec) KeepsData(before AppSpec) bool {
 }
 
 // AroundApp tells whether the change only sets what the platform does around
-// the app: who may open it and from where, how much comes in, its name and
-// whether it updates by itself (E-910). The app's program and its data see
+// the app: who may open it and from where, how much comes in, its name,
+// whether it updates by itself (E-910) and what of it is in Knowledge
+// (E-920). The app's program and its data see
 // nothing of it, so it needs no backup before and applies at once, also on a
 // cell that has no place for backups yet.
 func (s ChangeRequestSpec) AroundApp(before AppSpec) bool {
@@ -325,7 +328,7 @@ func (s ChangeRequestSpec) AroundApp(before AppSpec) bool {
 	}
 	keys := changedKeys(before, next)
 	return len(keys) > 0 && !slices.ContainsFunc(keys, func(k string) bool {
-		return !slices.ContainsFunc([]string{"title", "usedFor", "autoUpdate", "safeConfig", "rules", "access.groups", "access.reach", "access.limits"}, func(of string) bool {
+		return !slices.ContainsFunc([]string{"title", "usedFor", "autoUpdate", "safeConfig", "rules", "knowledge", "access.groups", "access.reach", "access.limits"}, func(of string) bool {
 			return k == of || strings.HasPrefix(k, of+".")
 		})
 	})
@@ -484,7 +487,7 @@ func inWords(keys []string) string {
 		{"access.appTools", "which other apps it uses"}, {"access", "how people reach the app"},
 		{"needs.volumes", "how much room the app has"}, {"needs.database", "how much room the app has"}, {"needs.outbound", "what the app reaches outside"},
 		{"needs.internet", "what the app reaches outside"}, {"needs.mailboxes", "whether the app reads people's mail"}, {"needs.bandwidth", "how much the app sends"}, {"needs", "what the app gets from the cell"},
-		{"placement", "where the app runs"}, {"paused", "whether the app runs"}, {"traceModels", "who sees what people write to the app's AI"}, {"version", "the version it stays at"}, {"digests", "the version it stays at"}, {"autoUpdate", "whether it updates by itself"},
+		{"placement", "where the app runs"}, {"paused", "whether the app runs"}, {"traceModels", "who sees what people write to the app's AI"}, {"knowledge", "what of the app goes to Knowledge"}, {"version", "the version it stays at"}, {"digests", "the version it stays at"}, {"autoUpdate", "whether it updates by itself"},
 		{"title", "the app's name"}, {"usedFor", "the app's name"}, {"secondCopy", "whether it keeps a second copy"}, {"health", "how the platform checks the app"},
 		{"source.image.env", "the app's settings"}, {"source.image.files", "the app's settings"}, {"source.helm.values", "the app's settings"},
 		{"source", "what the app runs"},
@@ -582,6 +585,9 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 	}
 	if AddsModelTraces(&cur, &next) {
 		add(&kinds, "it shows others what people write to the app's AI")
+	}
+	if ReadsMore(&cur, &next) {
+		add(&kinds, "everything in the app becomes findable for all who may open it")
 	}
 	if GrantsPlatformAPI(cur.Access, next.Access) {
 		add(&kinds, "it lets the app use the platform in people's names")

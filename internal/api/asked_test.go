@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -453,16 +455,23 @@ func TestAnswered(t *testing.T) {
 		{wiki, "Ja, aber nur zum Lesen", ""},
 		{wiki, "Ja?", ""},
 		{"Für wen soll ich das Wiki öffnen?", "Öffne bitte das CRM für Sales und dann sehen wir weiter", ""},
+		// How agents ask and people answer in real talks (E-934).
+		{"Nur Engineering darf ins Wiki. Soll ich Marketing freigeben? Beachte: Neue Konten dürfen dort schreiben.", "Ja", "Soll ich Marketing freigeben: Ja"},
+		{"Was soll mit seinem Postfach passieren?", "Ja, mach es so, wie du es empfiehlst.", "Was soll mit seinem Postfach passieren: Ja, mach es so, wie du es empfiehlst."},
+		{"Pauls Austritt wartet nur noch auf dich. Antworte einfach „Ja“, dann trage ich ihn ein.", "Ja", "Antworte einfach „Ja“, dann trage ich ihn ein: Ja"},
+		{"I can open the wiki to marketing. A plain yes is enough.", "Yes, please", "A plain yes is enough: Yes, please"},
+		{"Möchten Sie das so?", "Ja", ""},
+		{"Ja, das habe ich gemacht. Paul ist weg.", "Ja gut", ""},
 		// What cannot be undone needs more than a passing word.
 		{"Soll ich HedgeDoc mit allen Daten löschen?", "ok", ""},
 		{"Soll ich HedgeDoc mit allen Daten löschen?", "Ja", "Soll ich HedgeDoc mit allen Daten löschen: Ja"},
 	} {
-		if got := answered(questionIn(c.asked), c.answer); got != c.want {
+		if got := answered(c.asked, c.answer); got != c.want {
 			t.Errorf("%q %q: %q", c.asked, c.answer, got)
 		}
 	}
 	// What the question takes away, the answer does not open.
-	if q := (request{Words: answered(questionIn("Wem soll ich den Zugriff auf das Wiki entziehen?"), "Marketing")}); q.Words == "" || q.opens([]string{"marketing"}, nil) {
+	if q := (request{Words: answered("Wem soll ich den Zugriff auf das Wiki entziehen?", "Marketing")}); q.Words == "" || q.opens([]string{"marketing"}, nil) {
 		t.Errorf("%q opens it to marketing", q.Words)
 	}
 }
@@ -507,6 +516,30 @@ func TestAnswerRuns(t *testing.T) {
 		t.Errorf("a yes to the question: %d %v", code, body)
 	}
 
+	// A group goes by what people call it, and a title a plan gives one group
+	// passes it off as no other (E-911).
+	h.server.Identity.(*fakeIdentity).groups["buero-sued"] = nil
+	h.server.Identity.(*fakeIdentity).groups["staff"] = nil
+	h.server.Identity.(*fakeIdentity).groups["lager"] = nil
+	h.server.Identity.(*fakeIdentity).structure["buero-sued"] = keycloak.Group{Name: "buero-sued", Title: "Büro Süd"}
+	access := func(steps ...any) (int, any) {
+		return h.do("POST", "/v0/plans", "agent", map[string]any{"steps": steps})
+	}
+	to := func(group string) any {
+		return map[string]any{"access": map[string]any{"app": "wiki", "groups": []string{"staff", group}}, "why": "asked"}
+	}
+	talk("Soll ich eine Abteilung Einkauf anlegen und ihr das Wiki geben?", "Ja")
+	if code, body := access(map[string]any{"group": map[string]any{"name": "ek", "title": "Einkauf", "kind": "department"}}, to("ek")); code != 200 {
+		t.Errorf("a new group by its title: %d %v", code, body)
+	}
+	talk("Soll ich das Wiki auch für Büro Süd öffnen?", "Ja")
+	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open wiki to Büro Süd, staff") {
+		t.Errorf("a group by its title: %d %v", code, body)
+	}
+	if code, body := access(map[string]any{"group": map[string]any{"name": "lager", "title": "Büro Süd"}}, to("lager")); code == 200 {
+		t.Errorf("another group under the title they named: %v", body)
+	}
+
 	talk("Wie hoch soll ich das Limit für die KI im Monat setzen?", "50 Dollar")
 	limit := func(monthly int) (int, any) {
 		return h.do("POST", "/v0/operations/setModelsBudget", "agent", map[string]any{"body": map[string]any{"monthly": monthly}})
@@ -516,6 +549,91 @@ func TestAnswerRuns(t *testing.T) {
 	}
 	if code, body := limit(50); code != 200 || field(body.(map[string]any)["steps"].([]any)[0], "outcome") != "done" {
 		t.Errorf("the limit they named: %d %v", code, body)
+	}
+}
+
+// The talks a real model had with a person (E-934): each yes in them does
+// what the agent offered, whatever words it stands in, and one that names
+// somebody else does not.
+func TestYesInRealTalks(t *testing.T) {
+	ctx := context.Background()
+	const (
+		found = "Ich habe die Ursache gefunden: Das Wiki (BookStack) ist nur für die Gruppe „staff“ freigegeben. Die Gruppe „marketing“ (Lena, Tom) steht nicht auf der Liste, deshalb kommen sie nicht hinein. Soll ich Marketing freigeben? Beachte: Neue Konten im Wiki können Seiten bearbeiten."
+		ready = "Ich habe die Änderung vorbereitet: Das Wiki (BookStack) wird zusätzlich für die Gruppe „marketing“ geöffnet. Sie wird erst wirksam, wenn du sie hier bestätigst. Ein klares „Ja“ in dieser Unterhaltung genügt."
+	)
+	for _, c := range []struct {
+		name, said, answer string
+		// waits: the change was proposed before the answer. approve: the
+		// agent approves it with the answer, without a revision.
+		waits, approve, done bool
+	}{
+		{"a yes to what the message named", found, "Ja", false, false, true},
+		{"a yes and more to what waits", ready, "Ja, bitte öffnen", true, false, true},
+		{"a yes that says it all", ready, "Ja, öffne das Wiki für Marketing", true, false, true},
+		{"the agent approves with their words", "Das ist noch nicht aktiv.", "Öffne das Wiki für Marketing", true, true, true},
+		{"a yes to somebody else", ready, "Ja, öffne es für Sales", true, false, false},
+		{"a yes with a but", ready, "Ja, aber erst morgen", true, false, false},
+		{"a question", ready, "Ja, und was dürfen die dann?", true, false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			wiki := installed("bookstack", "oidc")
+			wiki.Spec.Title, wiki.Spec.UsedFor, wiki.Spec.Access.Groups = "BookStack", "Wiki", []string{"staff"}
+			job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", UID: "uid-job", Annotations: map[string]string{assistantAnnotation: "false"}},
+				Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Marketing kommt nicht ins Wiki, kannst du mal schauen?", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+				Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+			h := newHarness(t, job, wiki)
+			groups := h.server.Identity.(*fakeIdentity).groups
+			groups["staff"], groups["marketing"], groups["sales"] = nil, nil, nil
+			mem := &store.Memory{}
+			h.server.Transcripts, h.server.Actions, h.server.Usage = mem, mem, mem
+			if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"x"}]}`)}); err != nil {
+				t.Fatal(err)
+			}
+			h.agentTask = "job"
+			open := func() string {
+				t.Helper()
+				code, body := h.do("PATCH", "/v0/apps/bookstack", "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"staff", "marketing"}}}})
+				if code != 202 {
+					t.Fatalf("%d %v", code, body)
+				}
+				return field(body, "name").(string)
+			}
+			var name string
+			if c.waits {
+				name = open()
+				cr, err := h.server.change(ctx, name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if cr.Status.Phase = cellv1.RunWaitingForApproval; cr.Spec.Approval.Decision != "" {
+					t.Fatalf("nobody asked for it yet: %+v", cr.Spec.Approval)
+				}
+				if err := h.kube.Update(ctx, cr); err != nil {
+					t.Fatal(err)
+				}
+			}
+			h.phase("job", cellv1.RunSucceeded, c.said)
+			if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": c.answer}); code >= 300 {
+				t.Fatalf("%d %v", code, body)
+			}
+			h.phase("job", cellv1.RunRunning, "")
+			h.asked = c.answer
+			if !c.waits {
+				name = open()
+			}
+			if c.approve {
+				if code, body := h.do("POST", "/v0/operations/approveChange", "agent", map[string]any{"path": map[string]any{"name": name}}); code != 200 || field(body.(map[string]any)["steps"].([]any)[0], "outcome") != "done" {
+					t.Errorf("approving it: %d %v", code, body)
+				}
+			}
+			cr, err := h.server.change(ctx, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if done := cr.Spec.Approval.Decision == "Approved"; done != c.done {
+				t.Errorf("%q to %q: approved %v, want %v", c.answer, c.said, done, c.done)
+			}
+		})
 	}
 }
 

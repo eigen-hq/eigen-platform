@@ -817,7 +817,7 @@ func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation,
 // What gives rights or reach names at least one of them; what cannot be
 // undone or costs money waits for the person in any case, but for a limit
 // they named themselves (E-900).
-func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation) (bool, error) {
+func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation) (asks bool, err error) {
 	op, err := callableOf(p.Operation)
 	if err == nil && op.ID == "setModelsBudget" {
 		return s.budgetAsked(ctx, q, p.Body)
@@ -834,6 +834,16 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if err != nil {
 			return false, err
 		}
+		// Their words are held to the change as it is now, so that is what
+		// the yes is for; a model rarely knows of the revision.
+		defer func() {
+			if _, sent := p.Body["revision"]; asks && !sent && app != nil && op.ID == "approveChange" {
+				if p.Body == nil {
+					p.Body = map[string]json.RawMessage{}
+				}
+				p.Body["revision"], _ = json.Marshal(revisionOf(app))
+			}
+		}()
 		title := ""
 		if app != nil {
 			title = app.Spec.Title
@@ -866,7 +876,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		next.Access.Groups = groups
 		return q.about(app.Name, app.Spec.Title) && q.opens(cellv1.Widens(app.Name, app.Spec, next)), nil
 	}
-	if tellsOthers[op.ID] {
+	if tellsOthers[op.ID] && op.ID != "createMyRequest" {
 		// What a private task read goes to others only after its person saw
 		// it (E-236).
 		if private, err := s.readPrivately(ctx, taskOf(ctx).Name); err != nil || private {
@@ -912,7 +922,11 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			}
 		}
 	}
-	for _, v := range p.Query {
+	for k, v := range p.Query {
+		// The name of the file they gave: menu.zip is no address (E-937).
+		if op.file && k == "file" {
+			continue
+		}
 		walk(v)
 	}
 	for k, raw := range p.Body {
@@ -922,7 +936,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 		walk(v)
 		// What it makes is no one's yet: the name they gave it says which.
-		if name, _ := v.(string); (k == "name" || k == "username") && strings.HasPrefix(op.ID, "create") && q.names(name) {
+		if name, _ := v.(string); (k == "name" || k == "username" || k == "title") && strings.HasPrefix(op.ID, "create") && q.names(name) {
 			named++
 		}
 	}
@@ -963,7 +977,7 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 		out[a.Name] = append(out[a.Name], a.Spec.Title)
 	}
 	for _, g := range groups {
-		out[g.Name] = append(out[g.Name], g.Name)
+		out[g.Name] = append(out[g.Name], g.Name, g.Title)
 	}
 	for _, u := range users {
 		ways := sayPerson(users, u)
