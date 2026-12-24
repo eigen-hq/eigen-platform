@@ -44,6 +44,9 @@ var (
 	// polite is a request that looks like a question, unless asksBack says
 	// that it is one.
 	polite   = regexp.MustCompile(` (?:(?:can|could|would|will) you|(?:könnten|würden) sie|kannst|könntest|könnt|könntet|würdest|magst|bitte|please) `)
+	// youDo asks them to do it: "Kümmerst du dich darum?", "Machst du das?"
+	youDo    = regexp.MustCompile(`^ (?:und |dann |bitte )*\p{L}+st du `)
+	wonders  = regexp.MustCompile(` (?:hast|bist|weißt|weisst|denkst|glaubst|meinst|findest|siehst|kennst|warst|hattest|darfst|musst|solltest|merkst|verstehst|sagst|rätst|empfiehlst|brauchst|arbeitest|heißt) du `)
 	asksBack = anyOf(`who whom whose what which why how where is are was were do does did has have should
 		wer wen wem wessen was welche\p{L}* warum wieso wie wo ist sind war waren hat haben soll sollen sollte sollten`)
 	// closes takes away, so what it names is not to be opened.
@@ -206,7 +209,7 @@ func isRequest(s string) bool {
 	}
 	return !saysNo.MatchString(no) && !depends.MatchString(p) &&
 		!strings.Contains(strings.ReplaceAll(p, " as soon as possible ", " "), " as soon as ") &&
-		(!strings.Contains(s, "?") || polite.MatchString(p) && !asksBack.MatchString(p))
+		(!strings.Contains(s, "?") || (polite.MatchString(p) || youDo.MatchString(p) && !wonders.MatchString(p)) && !asksBack.MatchString(p))
 }
 
 // withoutReason is sentence s without the clause at its start or its end

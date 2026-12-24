@@ -817,7 +817,7 @@ func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation,
 // What gives rights or reach names at least one of them; what cannot be
 // undone or costs money waits for the person in any case, but for a limit
 // they named themselves (E-900).
-func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation) (bool, error) {
+func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation) (asks bool, err error) {
 	op, err := callableOf(p.Operation)
 	if err == nil && op.ID == "setModelsBudget" {
 		return s.budgetAsked(ctx, q, p.Body)
@@ -834,6 +834,16 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if err != nil {
 			return false, err
 		}
+		// Their words are held to the change as it is now, so that is what
+		// the yes is for; a model rarely knows of the revision.
+		defer func() {
+			if _, sent := p.Body["revision"]; asks && !sent && app != nil && op.ID == "approveChange" {
+				if p.Body == nil {
+					p.Body = map[string]json.RawMessage{}
+				}
+				p.Body["revision"], _ = json.Marshal(revisionOf(app))
+			}
+		}()
 		title := ""
 		if app != nil {
 			title = app.Spec.Title
@@ -866,7 +876,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		next.Access.Groups = groups
 		return q.about(app.Name, app.Spec.Title) && q.opens(cellv1.Widens(app.Name, app.Spec, next)), nil
 	}
-	if tellsOthers[op.ID] {
+	if tellsOthers[op.ID] && op.ID != "createMyRequest" {
 		// What a private task read goes to others only after its person saw
 		// it (E-236).
 		if private, err := s.readPrivately(ctx, taskOf(ctx).Name); err != nil || private {

@@ -36,8 +36,11 @@ const maxAskedFor = 1000
 // zero value is no request.
 type request struct {
 	Words string
-	By    *keycloak.User
-	Role  string
+	// Seen is what the agent said before the answer that asks: the person
+	// read it, so what it names is named (E-934).
+	Seen string
+	By   *keycloak.User
+	Role string
 	// Without is what they leave out of the account they ask for (E-899).
 	Without []detail
 	// app is the app the task is about, which its words need not name;
@@ -62,7 +65,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if task.Requester.Kind != "Human" {
 		return request{}, nil
 	}
-	wrote, question, err := s.wrote(ctx, task.Name)
+	wrote, said, err := s.wrote(ctx, task.Name)
 	if err != nil {
 		return request{}, err
 	}
@@ -78,10 +81,11 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if !clear || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
 		return request{}, notClear(task.Requester.Name)
 	}
-	// Their answer to the agent's question asks for what the question named.
-	if both := answered(question, asks); both != "" && utf8.RuneCountInString(both) <= maxAskedFor && strings.Contains(wrote[len(wrote)-1], asks) {
-		_, more := leftOut(question)
-		asks, without = both, append(without, more...)
+	// Their answer to the agent's offer asks for what the agent said.
+	seen := ""
+	if both := answered(said, asks); both != "" && utf8.RuneCountInString(both) <= maxAskedFor && strings.Contains(wrote[len(wrote)-1], asks) {
+		_, more := leftOut(questionIn(said))
+		asks, seen, without = both, said, append(without, more...)
 	}
 	if via, err := s.viaApp(ctx, task.Name); err != nil || via {
 		return request{}, err
@@ -98,7 +102,12 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if err != nil {
 		return request{}, err
 	}
-	return request{Words: asks, By: u, Role: role, Without: without, app: task.App, called: called}, nil
+	if len(called) == 0 && seen != "" {
+		if called, err = s.calledApps(ctx, seen); err != nil {
+			return request{}, err
+		}
+	}
+	return request{Words: asks, Seen: seen, By: u, Role: role, Without: without, app: task.App, called: called}, nil
 }
 
 // byAdmin tells whether an admin asked: only their words are the yes to what
@@ -118,13 +127,13 @@ func agentsTask(ctx context.Context) string {
 
 // wrote are the messages the person of task name wrote in it and in the
 // tasks above it, oldest first: an agent wrote what a task below another
-// starts with, and what one it opened in their name does. question is what
-// the agent asked before the last of them (E-900).
-func (s *Server) wrote(ctx context.Context, name string) (texts []string, question string, err error) {
+// starts with, and what one it opened in their name does. said is what the
+// agent offered before the last of them (E-900).
+func (s *Server) wrote(ctx context.Context, name string) (texts []string, said string, err error) {
 	for name != "" {
 		var t cellv1.Task
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
-			return texts, question, client.IgnoreNotFound(err)
+			return texts, said, client.IgnoreNotFound(err)
 		}
 		here := t.Status.Said
 		// Once messages after it were dropped, nobody knows whether one of
@@ -133,12 +142,12 @@ func (s *Server) wrote(ctx context.Context, name string) (texts []string, questi
 			here = append([]string{t.Spec.Input}, here...)
 		}
 		if len(texts) == 0 {
-			question = t.Status.SaidTo
+			said = t.Status.SaidTo
 		}
 		texts = append(slices.Clone(here), texts...)
 		name = t.Spec.Parent
 	}
-	return texts, question, nil
+	return texts, said, nil
 }
 
 // maxSaid is how many of a person's messages a task keeps to find a
@@ -166,7 +175,7 @@ func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string) {
 	case c.ID != me.ID:
 		t.Status.Said, t.Status.SaidBy = nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	}
-	t.Status.Said, t.Status.SaidTo = append(t.Status.Said, text), lastAsked(t)
+	t.Status.Said, t.Status.SaidTo = append(t.Status.Said, text), lastOffer(t)
 	if n := len(t.Status.Said); n > maxSaid {
 		t.Status.Said = t.Status.Said[n-maxSaid:]
 	}
@@ -182,7 +191,7 @@ func mentions(text, words string) bool {
 // names tells whether the request names one of ways to say the same thing,
 // such as a person's user name and their name.
 func (q request) names(ways ...string) bool {
-	return slices.ContainsFunc(ways, func(w string) bool { return w != "" && mentions(q.Words, w) })
+	return slices.ContainsFunc(ways, func(w string) bool { return w != "" && (mentions(q.Words, w) || mentions(q.Seen, w)) })
 }
 
 // about tells whether the request is about app, called title.
@@ -196,7 +205,7 @@ func (q request) about(app, title string) bool {
 // internet. Everyone has a word of its own: a request for one group is none
 // for all (E-795).
 func (q request) opens(named, kinds []string) bool {
-	all := sentences(q.Words)
+	all := append(sentences(q.Words), sentences(q.Seen)...)
 	if slices.Contains(kinds, cellv1.ToEveryone) && !toAll.MatchString(spoken(q.Words)) {
 		return false
 	}
