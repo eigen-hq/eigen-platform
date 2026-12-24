@@ -25,7 +25,7 @@ func TestCopyApp(t *testing.T) {
 	notes.Spec.Access.Ports = []cellv1.Port{{Name: "ssh", Port: 22, Protocol: "TCP"}}
 	notes.Spec.Access.Hosts = []cellv1.Host{{Name: "call", Subdomain: "call"}}
 	notes.Spec.MCP = &cellv1.MCP{Path: "/mcp"}
-	notes.Spec.SecondCopy, notes.Spec.TraceModels = true, true
+	notes.Spec.SecondCopy, notes.Spec.TraceModels, notes.Spec.Knowledge = true, true, &cellv1.Knowledge{Read: true}
 	copied := installed("old-copy", "oidc")
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "old", Backup: "old-1"}
 	h := newHarness(t, notes, installed("plain", "none"), copied, backup)
@@ -40,7 +40,7 @@ func TestCopyApp(t *testing.T) {
 	if field(body, "patch", "access", "subdomain") != "notes-copy" || field(body, "patch", "title") != "Notes (copy)" {
 		t.Errorf("address and title: %v", field(body, "patch"))
 	}
-	for _, f := range [][]string{{"access", "ports"}, {"access", "hosts"}, {"mcp"}, {"secondCopy"}, {"traceModels"}} {
+	for _, f := range [][]string{{"access", "ports"}, {"access", "hosts"}, {"mcp"}, {"secondCopy"}, {"traceModels"}, {"knowledge"}} {
 		if v := field(body, append([]string{"patch"}, f...)...); v != nil {
 			t.Errorf("%v kept: %v", f, v)
 		}

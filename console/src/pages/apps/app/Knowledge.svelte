@@ -1,7 +1,7 @@
 <script lang="ts">
-  // How what people write in this app reaches Knowledge (E-479): the way as
-  // a picture, how much is there and since when, and when it stopped why
-  // and what to do. An admin keeps the app out of it, or lets it in again.
+  // How what people write in this app reaches Knowledge (E-479, E-920): the
+  // way as a picture, how much is there and since when, and when it stopped
+  // why and what to do. An admin keeps the app out of it, or lets it in.
   import type { components } from "../../../lib/api/schema";
   import { obj, open, type Change } from "../../../lib/change";
   import { logoKeys, mark } from "../../../lib/logos";
@@ -14,6 +14,7 @@
   import Tech from "../../../ds/page/Tech.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
   import Wires from "../../../ds/viz/Wires.svelte";
+  import Reads from "./Reads.svelte";
 
   type App = components["schemas"]["App"];
   let {
@@ -22,6 +23,8 @@
     changes,
     task,
     onswitch,
+    onleave,
+    onaccess,
     onrestart,
     ondiagnose,
   }: {
@@ -32,13 +35,16 @@
     // What Ops was just asked to look at on this page.
     task: string | undefined;
     onswitch: (on: boolean) => Promise<void>;
+    // Keeps parts of what the platform reads out, and opens who may use the app.
+    onleave: (out: string[], what: string) => Promise<void>;
+    onaccess: () => void;
     onrestart: () => Promise<void>;
     ondiagnose: () => Promise<void>;
   } = $props();
 
   const title = $derived(app.title || app.name);
   const k = $derived(app.knowledge);
-  const asked = $derived(changes.some((c) => open(c) && c.action === "update" && "connector" in obj(c.patch)));
+  const asked = $derived(changes.some((c) => open(c) && c.action === "update" && ("connector" in obj(c.patch) || "knowledge" in obj(c.patch))));
   const n = (x: number) => x.toLocaleString("en");
   const reading = $derived(!!k && !k.problem && !!k.total && k.entries < k.total);
 
@@ -57,6 +63,8 @@
   const trouble = $derived.by((): Trouble | null => {
     if (!k?.problem || k.off) return null;
     if (!up) return { says: `Waits for ${title}`, why: `It goes on by itself once ${title} runs.` };
+    const reads = k.data && (k.problem === "away" || k.problem === "refused");
+    if (reads) return { says: `The data of ${title} does not answer`, why: "What was read stays and is still found. New things arrive by themselves once it answers again.", next: "ask" };
     switch (k.problem) {
       case "away":
         return { says: `${title} does not answer`, why: `Changes wait, and nobody finds its entries meanwhile: only ${title} says who may read them. It goes on by itself once ${title} answers.`, next: "ask" };
@@ -71,7 +79,7 @@
   // How it stands, in a word with its dot.
   const word = $derived.by((): [string, string] => {
     if (!k) return ["", "none"];
-    if (k.off) return ["Off", "none"];
+    if (k.off) return [k.data ? "Not in it" : "Off", "none"];
     if (trouble) return !up ? ["Waiting", "wait"] : [k.problem === "failed" ? "Incomplete" : "Stopped", "warn"];
     if (!k.at) return ["Starting", "wait"];
     if (reading) return ["Reading", "ok"];
@@ -87,13 +95,14 @@
     {#if !k.off && k.entries}<span class="ap-a"><a class="b" href="/knowledge#{app.name}">See its entries</a></span>{/if}
   </div>
 
+  {#if !(k.off && k.data)}
   <div class="ax-pic">
     <div class="kw" class:off={k.off} role="img" aria-label="How it gets to Knowledge: {k.off ? 'nothing goes' : trouble ? 'stopped' : 'flowing'}">
       <Wires wires={[{ from: "app", to: "know", state: k.off ? "rest" : trouble ? "cut" : "works" }, { from: "know", to: "team", state: k.off ? "rest" : "works", both: true }]} />
       <span class="n" data-at="app"><AppIcon {title} mark={mark(logoKeys(app))} size={32} /><b>{title}</b><small>{k.total ? `${n(k.total)} to find` : "where people write"}</small></span>
       <span class="l"><small>{k.off ? "nothing goes" : k.connector ? "every 5 minutes" : `sent by ${title}`}</small></span>
       <span class="n hub" data-at="know"><span class="mt neu"><Icon name="know" /></span><b>Knowledge</b><small>{plural(k.entries, "entry", "entries")}</small></span>
-      <span class="l"><small>{k.off ? "nothing found" : "each by their rights"}</small></span>
+      <span class="l"><small>{k.off ? "nothing found" : k.data ? "who may open it" : "each by their rights"}</small></span>
       <span class="n" data-at="team"><span class="mt neu"><Icon name="team" /></span><b>People</b><small>and their assistants</small></span>
     </div>
   </div>
@@ -146,6 +155,9 @@
     {/if}
     {#if k.off && asked}<p class="ax-open ax-note">This is being changed.</p>{/if}
   </div>
+  {/if}
+
+  {#if k.data}<Reads {app} {asked} {onswitch} {onleave} {onaccess} />{/if}
 
   <Tech
     cells={[

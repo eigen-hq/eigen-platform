@@ -328,6 +328,21 @@ func network(app *cellv1.App, cellNet cellv1.Network, env *cellv1.RuleEnv) []cli
 			},
 		})
 	}
+	if app.Reads() {
+		// The connector alone brings what it read to the API: the app's own
+		// pods gain no way there (E-920).
+		objs = append(objs, &networkingv1.NetworkPolicy{
+			ObjectMeta: meta(app, cell.Connector),
+			Spec: networkingv1.NetworkPolicySpec{
+				PodSelector: metav1.LabelSelector{MatchLabels: map[string]string{componentLabel: cell.Connector}},
+				PolicyTypes: []networkingv1.PolicyType{networkingv1.PolicyTypeEgress},
+				Egress: []networkingv1.NetworkPolicyEgressRule{{
+					To:    []networkingv1.NetworkPolicyPeer{platform("cell-api")},
+					Ports: []networkingv1.NetworkPolicyPort{{Port: ptr(intstr.FromInt32(8080))}},
+				}},
+			},
+		})
+	}
 	return append(objs, &networkingv1.NetworkPolicy{
 		ObjectMeta: fenceMeta(app, appEgress),
 		Spec: networkingv1.NetworkPolicySpec{

@@ -892,6 +892,9 @@ func (s *Server) routes() []route {
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},
 		{"GET", "/v0/apps/{name}/documents", "", s.listAppDocuments},
+		// What an app the platform reads holds right now (E-920).
+		{"GET", "/v0/apps/{name}/data", RoleNone, s.describeAppData},
+		{"POST", "/v0/apps/{name}/data", RoleNone, s.queryAppData},
 		// Anything the API does, for whoever works through words (E-710).
 		{"GET", "/v0/operations", RoleNone, s.findOperation},
 		{"POST", callPath, RoleNone, s.callOperation},
