@@ -1,0 +1,115 @@
+# Eigen Service (AGPL-3.0, eigen-hq/eigen-service): customer service that answers by itself, with
+# the cell's models, mail server and Knowledge. Taken from the repository's cell.yaml, which stays
+# its truth. Cells take its releases by themselves (E-640); a new setting in it needs a change here.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: service
+  annotations:
+    cell.internal/description: Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.
+    cell.internal/source: https://github.com/eigen-hq/eigen-service
+    cell.internal/category: Customers
+    cell.internal/follows: releases
+    cell.internal/capabilities: helpdesk
+spec:
+  title: Eigen Service
+  usedFor: Customer service
+  version: '0.1.0'
+  digests:
+    '0.1.0': sha256:0000000000000000000000000000000000000000000000000000000000000000
+  autoUpdate: true
+  architectures: [amd64, arm64]
+  source:
+    image:
+      repository: ghcr.io/eigen-hq/eigen-service
+      env:
+        - { name: APP_URL, value: '{{ .access.url }}' }
+        - { name: COMPANY_NAME, value: '{{ .cell.company }}' }
+        # What locks the passwords of outside mailboxes and people's sign-ins on the disk.
+        - name: SECRET_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .secrets.key }}', key: password } }
+        # Who signs in, and who is an admin (group cell-admins).
+        - { name: OIDC_ISSUER, value: '{{ .auth.issuer }}' }
+        - { name: OIDC_TOKEN_URL, value: '{{ .auth.tokenUrl }}' }
+        - { name: OIDC_CLIENT_ID, value: '{{ .auth.clientId }}' }
+        - name: OIDC_CLIENT_SECRET
+          valueFrom: { secretKeyRef: { name: '{{ .auth.secretName }}', key: clientSecret } }
+        - name: SCIM_TOKEN
+          valueFrom: { secretKeyRef: { name: '{{ .secrets.scim }}', key: password } }
+        # People's own assistants come through the cell's gateway, as the person.
+        - { name: MCP_GATEWAY_CLIENT, value: '{{ .auth.gatewayClientId }}' }
+        # The model: the usual one writes, the fast one sorts.
+        - { name: MODEL_URL, value: '{{ .models.openaiUrl }}' }
+        - { name: MODEL_DEFAULT, value: '{{ .models.names.default }}' }
+        - { name: MODEL_FAST, value: '{{ .models.names.fast }}' }
+        - name: MODEL_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .models.secretName }}', key: apiKey } }
+        # Mail: its own login on the cell's mail server, which also opens the shared mailboxes an
+        # admin gives it. Empty on a cell without a mail server; then it takes a mailbox elsewhere.
+        - { name: SMTP_HOST, value: '{{ .mail.host }}' }
+        - { name: SMTP_PORT, value: '{{ .mail.port }}' }
+        - { name: SMTP_USER, value: '{{ .mail.username }}' }
+        - { name: MAIL_FROM, value: '{{ .mail.from }}' }
+        - name: SMTP_PASSWORD
+          valueFrom: { secretKeyRef: { name: '{{ .mail.secretName }}', key: password } }
+        - { name: SHARED_IMAP_HOST, value: '{{ .mail.imapHost }}' }
+        - { name: SHARED_IMAP_PORT, value: '{{ .mail.imapPort }}' }
+        # The platform, for the admin who connects a mailbox, and what the other apps know.
+        - { name: PLATFORM_API_URL, value: '{{ .auth.platformApi.url }}' }
+        - { name: PLATFORM_API_AUDIENCE, value: '{{ .auth.platformApi.audience }}' }
+        - { name: PLATFORM_API_SCOPE, value: '{{ .auth.platformApi.scope }}' }
+        - { name: APP_TOOLS_URL, value: '{{ .auth.appTools.url }}' }
+        - { name: APP_TOOLS_SCOPE, value: '{{ .auth.appTools.scope }}' }
+        # Knowledge gets what customers are told and how requests were solved.
+        - { name: CONTEXT_URL, value: '{{ .context.url }}' }
+        - name: CONTEXT_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .context.secretName }}', key: key } }
+      resources:
+        requests: { cpu: 20m, memory: 48Mi }
+        limits: { memory: 384Mi }
+      probes:
+        ready: { path: /healthz }
+        live: { path: /healthz, periodSeconds: 30, failureThreshold: 5 }
+  needs:
+    # The database (SQLite), attachments and the search index.
+    volumes:
+      - { name: data, size: 5Gi, mountPath: /data }
+    secrets: [scim, key]
+    mail: true
+    sharedMailboxes: true
+    optional: [mail]
+    context: true
+    models:
+      - { name: default, model: default }
+      - { name: fast, model: fast }
+    outbound:
+      - { port: 993, purpose: IMAP of a mailbox at another provider }
+      - { port: 465, purpose: SMTP of a mailbox at another provider }
+      - { port: 587, purpose: SMTP submission of a mailbox at another provider }
+  # The database is copied at rest right before the cell copies the volume.
+  backup:
+    hooks:
+      - { name: database, when: before, container: app, command: [/service, backup] }
+  contextCheck:
+    path: /knowledge/check
+  firstSignIn:
+    way: cell
+  provisioning:
+    scim:
+      path: /scim/v2
+      secret: scim
+  access:
+    subdomain: service
+    port: 8080
+    auth:
+      mode: oidc
+      redirectPaths: [/auth/callback]
+      backchannelLogout:
+        path: /auth/ended
+    # For the admin who connects contact@ from the app's own first screen.
+    platformApi: [listMailboxes, createSharedMailbox, setSharedMailboxApp, removeSharedMailboxApp]
+  mcp:
+    path: /mcp
+  health:
+    path: /healthz
+    timeoutSeconds: 120
