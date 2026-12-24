@@ -42,8 +42,28 @@ data:
     source: appsec
     listen_addr: 0.0.0.0:7422
     path: /
-    appsec_configs: [crowdsecurity/appsec-default]
+    appsec_configs: [crowdsecurity/appsec-default, cell/appsec]
     labels: {type: appsec}
+  # The web firewall takes a request's body apart into its values, reads
+  # 1,000 of them by default and refuses a request with more (E-940). A long
+  # talk with a model, a saved document or a push from a Git host has more,
+  # so it reads 10,000, at every address: more is checked than before, not
+  # less. The largest body it reads (1 MiB) then takes 26 ms instead of 15.
+  # What someone writes to a model, a tool or an agent is text for it, not
+  # the input of a web app: it passes at any length, also when it is about
+  # an attack. The gateways and the API check the key of each call, and the
+  # firewall still checks its path and headers.
+  appsec-config.yaml: |
+    name: cell/appsec
+    on_load:
+      - apply:
+          - SetArgumentsLimit(10000)
+    pre_eval:
+      - filter: >-
+          req.Host in ['models.${CELL_DOMAIN}', 'mcp.${CELL_DOMAIN}']
+          || (req.Host in ['api.${CELL_DOMAIN}', 'console.${CELL_DOMAIN}'] && req.URL.Path matches '^/v0/agents/[^/]+/a2a(/|$)')
+        apply:
+          - DisableBodyInspection()
   # What the platform's API answered to someone signed in is no attack
   # (E-588): opening the console reads some 70 different paths in seconds,
   # which the rule against crawlers takes for one. Without a sign-in the API
@@ -176,6 +196,7 @@ spec:
             - {name: cell, mountPath: /etc/crowdsec/config.yaml.local, subPath: config.yaml.local}
             - {name: cell, mountPath: /etc/crowdsec/profiles.yaml, subPath: profiles.yaml}
             - {name: cell, mountPath: /etc/crowdsec/parsers/s02-enrich/cell-signed-in.yaml, subPath: signed-in.yaml}
+            - {name: cell, mountPath: /etc/crowdsec/appsec-configs/cell-appsec.yaml, subPath: appsec-config.yaml}
             - {name: cell, mountPath: /etc/cell-crowdsec}
             - {name: containers, mountPath: /var/log/containers, readOnly: true}
             - {name: pods, mountPath: /var/log/pods, readOnly: true}
@@ -192,6 +213,7 @@ spec:
               - {key: signed-in.yaml, path: signed-in.yaml}
               - {key: traefik.yaml, path: traefik.yaml}
               - {key: appsec.yaml, path: appsec/appsec.yaml}
+              - {key: appsec-config.yaml, path: appsec-config.yaml}
         - {name: containers, hostPath: {path: /var/log/containers}}
         - {name: pods, hostPath: {path: /var/log/pods}}
 ---

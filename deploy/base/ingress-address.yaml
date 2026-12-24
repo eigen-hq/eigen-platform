@@ -138,6 +138,8 @@ spec:
       banFilePath: /etc/traefik/refused/ban.html
 ---
 # What a refused visitor sees (E-541): why, for how long, and whom to ask.
+# The bouncer fills it in (Go's text/template): LAPI is an address on the ban
+# list, anything else one request the web firewall refused (E-940).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -147,7 +149,7 @@ data:
   ban.html: |
     <!doctype html>
     <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex"><title>Blocked for a while</title>
+    <meta name="robots" content="noindex"><title>{{if eq .RemediationReason "LAPI"}}Blocked for a while{{else}}This did not go through{{end}}</title>
     <style>
     *{box-sizing:border-box}
     :root{color-scheme:dark light;--bg:#0c0d0f;--ink:#f1f1f3;--mute:#a4a5a9;--glow:#27354d}
@@ -157,9 +159,15 @@ data:
     svg{display:block;width:120px;height:120px;margin:0 0 28px -8px}
     h1{margin:0 0 20px;font-size:clamp(36px,4.4vw,60px);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
     p{margin:0 0 14px;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
+    button{margin:14px 0 0;padding:12px 24px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
     </style></head><body><main>
     <svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="140" y2="0"><stop stop-color="#4fb0e8"/><stop offset=".45" stop-color="#b68be8"/><stop offset=".75" stop-color="#ee7f9c"/><stop offset="1" stop-color="#f0a03c"/></linearGradient></defs><g fill="url(#g)" transform="rotate(-9 80 80)"><rect x="37" y="40" width="26" height="45" rx="13"/><rect x="93" y="40" width="26" height="45" rx="13"/><path d="M44 140 78 131 112 139" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
-    <h1>This address is blocked for a while</h1>
+    {{if eq .RemediationReason "LAPI"}}<h1>This address is blocked for a while</h1>
     <p class="why">Requests from your internet address looked like an attack on this site, such as a search for known weak spots or many guessed passwords, so the site refuses them for up to 4 hours.</p>
     <p>If you work here, tell whoever runs your company's IT: they lift the block in one step, and it never comes back for an address someone signs in from.</p>
-    </main></body></html>
+    {{else}}<h1>This did not go through</h1>
+    <p class="why">What you just sent looked like an attack, or was unusually long, so the site did not take it. That can happen with harmless text too. You are not blocked: everything else on the site works as before.</p>
+    <p>If you work here, sign in again, wait a minute, then go back and send it once more. It goes through then, because the site trusts an address someone signed in from.</p>
+    <p>If you are a visitor, go back and send it shorter or in other words.</p>
+    <button type="button" onclick="history.back()">Go back</button>
+    {{end}}</main></body></html>
