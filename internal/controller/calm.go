@@ -44,8 +44,16 @@ type calmApp struct {
 	// url and host are where the app answers its health check; none for a
 	// database of its own.
 	url, host string
-	// credentials is the version of what people entered for the app.
-	credentials string
+	// told are the answers the last whole pass got where nothing tells the
+	// operator of a change: the identity, the mail server, DNS, and what
+	// people entered. The same answers again mean nothing changed (E-996).
+	told map[string]answer
+}
+
+// answer is what the operator was told, and how it asks again.
+type answer struct {
+	was string
+	ask func(context.Context) (string, error)
 }
 
 // change changes what calm knows of the app.
@@ -92,6 +100,17 @@ func (c *calm) by(app string, at time.Time) {
 	})
 }
 
+// tell keeps an answer about the app for the glances after this whole pass:
+// was is what it said, ask asks the same again.
+func (c *calm) tell(app, about, was string, ask func(context.Context) (string, error)) {
+	c.change(app, func(a *calmApp) {
+		if a.told == nil {
+			a.told = map[string]answer{}
+		}
+		a.told[about] = answer{was: was, ask: ask}
+	})
+}
+
 // well says that a whole pass found the app well, which had heard news before
 // it read anything: what happened since counts as unseen.
 func (c *calm) well(app string, news int) {
@@ -126,18 +145,17 @@ func (r *AppReconciler) wakes(f handler.MapFunc) handler.EventHandler {
 }
 
 // glance looks after an app that was well and that nothing happened to since:
-// it asks whether the app answers, whether people entered a credential anew,
-// and where its second copies are. false when the app needs a whole pass.
+// it asks whether the app answers, whether it is told the same about the app
+// as before (calmApp.told), and where its second copies are. false when the
+// app needs a whole pass.
 func (r *AppReconciler) glance(ctx context.Context, app *cellv1.App) (bool, error) {
 	was, ok := r.calm.of(app.Name, r.now())
 	if !ok {
 		return false, nil
 	}
-	if len(app.Spec.Needs.Credentials) > 0 {
-		// The API writes them where no watch of the operator looks.
-		store, err := r.credentialStore(ctx, app)
-		if err != nil || store.ResourceVersion != was.credentials {
-			return false, err
+	for _, a := range was.told {
+		if now, err := a.ask(ctx); err != nil || now != a.was {
+			return false, nil // the whole pass says what an error means for the app
 		}
 	}
 	if was.url != "" && r.probe(ctx, was.url, was.host) != nil {
@@ -164,17 +182,21 @@ func (r *AppReconciler) credentialStore(ctx context.Context, app *cellv1.App) (*
 }
 
 // expects tells whether something of a healthy app may change with nothing
-// that says so to the operator, so that it goes over the whole app each time:
-// a name that is not live yet, a port it waits for, the addresses of a
-// device's name, a person's address an assistant reads.
+// that says so to the operator, and no single question tells (calmApp.told),
+// so that it goes over the whole app each time: a certificate on its way, a
+// port it waits for, a copy, an app cut off or not set up yet.
 func expects(app *cellv1.App) bool {
 	st := &app.Status
-	waits := func(d *cellv1.DomainStatus) bool { return d != nil && d.State != cellv1.DomainLive }
-	shut := func(state string) bool { return state != cellv1.PortOpen && state != cellv1.PortInternal }
-	return app.Spec.IsAssistant() || app.Spec.CopyOf != nil || app.Spec.Guarded() || app.CutOff() ||
-		len(st.Without) > 0 || len(st.OfficeNames) > 0 || waits(st.Domain) ||
+	waits := func(d *cellv1.DomainStatus) bool { return d != nil && d.State == cellv1.DomainIssuing }
+	return app.Spec.CopyOf != nil || app.Spec.Guarded() || app.CutOff() || waits(st.Domain) ||
 		slices.ContainsFunc(st.Aliases, func(d cellv1.DomainStatus) bool { return waits(&d) }) ||
-		slices.ContainsFunc(st.Hosts, func(h cellv1.HostStatus) bool { return waits(h.Domain) }) ||
-		slices.ContainsFunc(st.Ports, func(p cellv1.PortStatus) bool { return shut(p.State) }) ||
-		st.Outside != nil && shut(st.Outside.State)
+		slices.ContainsFunc(st.Hosts, func(h cellv1.HostStatus) bool { return waits(h.Domain) }) || shut(app)
+}
+
+// shut tells whether a port of the app is not open yet, or its database not
+// for the clients outside the cell.
+func shut(app *cellv1.App) bool {
+	is := func(state string) bool { return state != cellv1.PortOpen && state != cellv1.PortInternal }
+	return slices.ContainsFunc(app.Status.Ports, func(p cellv1.PortStatus) bool { return is(p.State) }) ||
+		app.Status.Outside != nil && is(app.Status.Outside.State)
 }

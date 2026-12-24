@@ -181,15 +181,17 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			return true
 		}))).
 		Watches(&corev1.Secret{}, allApps, named(cell.BackupTargetSecret, cell.MailSettings)).
-		// Cell settings every app renders from: the cell's own config, the
-		// ports its machine listens on itself; an admin switches people's
-		// assistants off or on (E-506), a place the reach rules name changed
-		// (E-545), the cell's bandwidth for apps or the host's ceiling
-		// changed (E-541), the company's name changed and apps that show it
-		// render anew (#603), a new mail domain moves the apps' mail logins
-		// (E-340, E-341).
-		Watches(&corev1.ConfigMap{}, allApps, named(cell.ConfigName, cell.HostPortsConfigMap, cell.BackupSettings,
+		// Cell settings every app renders from: the cell's own config; an
+		// admin switches people's assistants off or on (E-506), a place the
+		// reach rules name changed (E-545), the cell's bandwidth for apps or
+		// the host's ceiling changed (E-541), the company's name changed and
+		// apps that show it render anew (#603), a new mail domain moves the
+		// apps' mail logins (E-340, E-341), and the cell's time zone, which
+		// assistants go by.
+		Watches(&corev1.ConfigMap{}, allApps, named(cell.ConfigName, cell.Updates, cell.BackupSettings,
 			cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig, cell.HostingProfile, cell.Company, cell.OwnMail)).
+		// The machine listens on another port itself: the apps it is about.
+		Watches(&corev1.ConfigMap{}, r.wakes(portApps(mgr.GetClient())), named(cell.HostPortsConfigMap)).
 		// An app comes under attack or the attack ends (E-541): the apps
 		// named before and after.
 		Watches(&corev1.ConfigMap{}, r.wakes(underAttackApps), named(cell.UnderAttackConfig)).
@@ -219,6 +221,19 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		// is issued (E-330).
 		Watches(watch(gvkCertificate), byLabel).
 		Complete(r)
+}
+
+// ensureOfficeNames keeps what the app's device names resolve to.
+func (r *AppReconciler) ensureOfficeNames(ctx context.Context, app *cellv1.App, cellNet cellv1.Network) {
+	app.Status.OfficeNames = r.officeNames(ctx, app, cellNet)
+	if len(app.Status.OfficeNames) == 0 {
+		return
+	}
+	// A device gets another address in the office's DNS.
+	of := app.DeepCopy()
+	r.calm.tell(app.Name, "device names", fmt.Sprint(of.Status.OfficeNames), func(ctx context.Context) (string, error) {
+		return fmt.Sprint(r.officeNames(ctx, of, cellNet)), nil
+	})
 }
 
 // officeNames looks up the device names of the app's needs.outbound
@@ -304,6 +319,27 @@ func officeApps(c client.Client) handler.MapFunc {
 		var out []reconcile.Request
 		for _, a := range apps.Items {
 			if a.Spec.Reach() == cellv1.AppReachNetwork || len(a.Spec.Rules) > 0 || slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
+			}
+		}
+		return out
+	}
+}
+
+// portApps are the apps a report of the ports the machine listens on itself
+// is about: one names a port of theirs, or theirs is not open yet. The machine
+// opens and closes others all the time, such as for a question to DNS.
+func portApps(c client.Client) handler.MapFunc {
+	return func(ctx context.Context, o client.Object) []reconcile.Request {
+		var apps cellv1.AppList
+		if err := c.List(ctx, &apps); err != nil {
+			ctrl.LoggerFrom(ctx).Error(err, "list apps for the machine's ports")
+			return nil
+		}
+		host := strings.Fields(o.(*corev1.ConfigMap).Data["ports"])
+		var out []reconcile.Request
+		for _, a := range apps.Items {
+			if shut(&a) || slices.ContainsFunc(portsOf(&a), func(p cellv1.Port) bool { return slices.Contains(host, hostPort(p)) }) {
 				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
 			}
 		}

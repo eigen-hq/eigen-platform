@@ -55,25 +55,13 @@ func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg 
 	if err != nil {
 		return nil, err
 	}
-	person, _, err := r.personAddresses(ctx, app, domain)
+	person, err := r.personOf(ctx, app, domain)
 	if err != nil {
 		return nil, err
 	}
-	name := app.Spec.Owner
-	if r.People != nil {
-		users, err := r.People.ListUsers(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, u := range users {
-			if u.Username == app.Spec.Owner && u.Name != "" {
-				name = u.Name
-			}
-		}
-	}
 	from, to := cmp.Or(app.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(app.Spec.Assistant.QuietTo, set.QuietTo)
 	return map[string]any{"name": cmp.Or(app.Spec.Title, app.Name), "client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
-		"person": person[0], "allowed": strings.Join(person, ","), "personName": name, "quietFrom": from, "quietTo": to,
+		"person": person.addrs[0], "allowed": strings.Join(person.addrs, ","), "personName": person.name, "quietFrom": from, "quietTo": to,
 		"briefCron": fmt.Sprintf("%d %d * * 1-5", atoi(to[3:]), atoi(to[:2])),
 		"timeZone":  loc.String()}, nil
 }
@@ -84,54 +72,81 @@ func atoi(s string) int {
 	return n
 }
 
-// personAddresses are where an assistant's person reads mail: their
-// mailbox on the cell and their address in the identity (E-505). The first
-// is where it writes: the mailbox in the cell when they have one, so its
-// mail stays in the cell, else their address in the identity. reads is false
-// for a person with neither: mail to them reaches nobody (E-953).
-func (r *AppReconciler) personAddresses(ctx context.Context, app *cellv1.App, domain string) (addrs []string, reads bool, err error) {
-	box := strings.ToLower(app.Spec.Owner + "@" + domain)
+// person is whom an assistant works for. addrs are where they read mail:
+// their mailbox on the cell and their address in the identity (E-505). The
+// first is where it writes: the mailbox in the cell when they have one, so
+// its mail stays in the cell, else their address in the identity. reads is
+// false for a person with neither: mail to them reaches nobody (E-953).
+type person struct {
+	name  string
+	addrs []string
+	reads bool
+}
+
+// personOf is the person of the assistant app.
+func (r *AppReconciler) personOf(ctx context.Context, app *cellv1.App, domain string) (person, error) {
+	owner := app.Spec.Owner
+	p, err := r.lookUpPerson(ctx, owner, domain)
+	if err == nil {
+		// Their name and address change in the identity, their mailbox in
+		// the mail server.
+		r.calm.tell(app.Name, "its person", fmt.Sprint(p), func(ctx context.Context) (string, error) {
+			now, err := r.lookUpPerson(ctx, owner, domain)
+			return fmt.Sprint(now), err
+		})
+	}
+	return p, err
+}
+
+func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) (person, error) {
+	p := person{name: owner}
+	box := strings.ToLower(owner + "@" + domain)
 	boxes, err := r.Mail.List(ctx)
 	if err != nil {
-		return nil, false, err
+		return person{}, err
 	}
-	has := slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == app.Spec.Owner })
+	has := slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == owner })
 	email := ""
 	if r.People != nil {
 		users, err := r.People.ListUsers(ctx)
 		if err != nil {
-			return nil, false, err
+			return person{}, err
 		}
 		for _, u := range users {
-			if u.Username == app.Spec.Owner && !strings.EqualFold(u.Email, box) {
+			if u.Username != owner {
+				continue
+			}
+			p.name = cmp.Or(u.Name, p.name)
+			if !strings.EqualFold(u.Email, box) {
 				email = strings.ToLower(u.Email)
 			}
 		}
 	}
-	out := []string{box}
+	p.addrs = []string{box}
 	switch {
 	case email == "":
 	case has:
-		out = append(out, email)
+		p.addrs = append(p.addrs, email)
 	default:
-		out = []string{email, box}
+		p.addrs = []string{email, box}
 	}
 	// The addresses go into the mail server's rules (E-505).
-	for _, a := range out {
+	for _, a := range p.addrs {
 		if err := stalwart.CheckAddress(a); err != nil {
-			return nil, false, err
+			return person{}, err
 		}
 	}
-	if has || email == "" {
-		return out, has, nil
+	if p.reads = has; has || email == "" {
+		return p, nil
 	}
 	// An address of the cell's own that is no mailbox of theirs is nobody's.
 	cfg, err := cell.LoadConfig(ctx, r)
 	if err != nil {
-		return nil, false, err
+		return person{}, err
 	}
 	_, at, _ := strings.Cut(email, "@")
-	return out, !strings.EqualFold(at, domain) && !strings.EqualFold(at, cfg.Domain), nil
+	p.reads = !strings.EqualFold(at, domain) && !strings.EqualFold(at, cfg.Domain)
+	return p, nil
 }
 
 // ensureMail keeps the app's login in its Secret cell.AppMailSecret and
@@ -204,9 +219,9 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		r.Mail.SetDomain(domain)
 		var login stalwart.Login
 		if app.Spec.IsAssistant() {
-			var person []string
-			if person, _, err = r.personAddresses(ctx, app, domain); err == nil {
-				login, err = r.Mail.AssistantLogin(ctx, app.Name, person, want["passwordId"])
+			var p person
+			if p, err = r.personOf(ctx, app, domain); err == nil {
+				login, err = r.Mail.AssistantLogin(ctx, app.Name, p.addrs, want["passwordId"])
 			}
 		} else {
 			login, err = r.Mail.AppLogin(ctx, app.Name, want["passwordId"])

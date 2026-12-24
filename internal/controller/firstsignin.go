@@ -99,6 +99,7 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 		}
 	}
 
+	var again time.Time // when to try once more
 	switch f.Way {
 	case "password", "command":
 		var s corev1.Secret
@@ -112,6 +113,11 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 			}
 			if p != "" {
 				problem = p
+				if st.TriedAt == nil {
+					again = r.now()
+				} else if st.Tries < signInTries {
+					again = st.TriedAt.Add(signInRetry)
+				}
 			}
 		}
 		if f.Way == "password" || st.Ran {
@@ -123,7 +129,7 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 		switch {
 		case found("file"):
 		case st.TriedAt != nil && r.now().Sub(*st.TriedAt) < signInFileEvery:
-			problem = cmp.Or(problem, st.Problem)
+			problem, again = cmp.Or(problem, st.Problem), st.TriedAt.Add(signInFileEvery)
 		default:
 			v, p, err := r.readFile(ctx, app, f, container)
 			if err != nil {
@@ -132,7 +138,7 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 			at := r.now()
 			st.TriedAt = &at
 			if p != "" {
-				problem = p
+				problem, again = p, at.Add(signInFileEvery)
 			}
 			v.Login = login
 			add(v)
@@ -159,8 +165,8 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 	}
 
 	st.Values, st.Problem = values, problem
-	if problem != "" {
-		r.calm.by(app.Name, r.now()) // it tries again
+	if !again.IsZero() {
+		r.calm.by(app.Name, again)
 	}
 	now, err := json.Marshal(st)
 	if err != nil || bytes.Equal(now, was) && have.Name != "" {

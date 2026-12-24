@@ -36,8 +36,8 @@ func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, err
 	if err != nil {
 		return false, err
 	}
-	_, reads, err := r.personAddresses(ctx, app, domain)
-	return !reads, err
+	p, err := r.personOf(ctx, app, domain)
+	return !p.reads, err
 }
 
 // rolledOut reports whether d runs as many pods of its current template as
