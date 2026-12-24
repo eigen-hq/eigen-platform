@@ -94,25 +94,25 @@ copied() { [[ $(settings saved) > $since ]]; }
 within 8 "what was set does not reach the target" copied
 
 log "they work in an app that keeps files, a database and a key of its own"
-person ask POST /v0/apps '{"catalog":"memos","reason":"the notes of the bakery"}' >/dev/null || fail "the app could not be asked for"
-memos() { kc -n app-memos "$@"; }
-ready() { kc wait --for=condition=Ready app/memos --timeout=1s; }
+person ask POST /v0/apps '{"catalog":"umami","reason":"the visitors of the bakery"}' >/dev/null || fail "the app could not be asked for"
+umami() { kc -n app-umami "$@"; }
+ready() { kc wait --for=condition=Ready app/umami --timeout=1s; }
 within 15 "the app does not run" ready
-app_sql() { memos exec "$(memos get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(memos get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc "$1"; }
-app_key() { memos get secret -o json | python3 -c 'import json,sys; print(sorted((s["metadata"]["name"], s["data"]["password"]) for s in json.load(sys.stdin)["items"] if s["metadata"]["name"].endswith("admin") and "password" in s.get("data", {})))'; }
+app_sql() { umami exec "$(umami get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(umami get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc "$1"; }
+app_key() { umami get secret -o json | python3 -c 'import json,sys; print(sorted((s["metadata"]["name"], s["data"]["password"]) for s in json.load(sys.stdin)["items"] if s["metadata"]["name"].endswith("admin") and "password" in s.get("data", {})))'; }
 note=$(rand)
-memos exec deploy/memos -c app -- sh -c "echo $note >/var/opt/memos/note.txt" || fail "no file could be written"
+umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt" || fail "no file could be written"
 app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
 key=$(app_key)
 [[ $key == *admin* ]] || fail "the app has no key of its own: $key"
-batch=$(person ask POST /v0/backups '{"apps":["memos"]}') || fail "the backup could not be asked for"
+batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
 batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
 noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
 within 15 "the app's backup does not complete" noted
 
 log "they open a copy of the app from that backup"
-memos exec deploy/memos -c app -- sh -c 'echo later >/var/opt/memos/note.txt'
-copy=$(person ask POST /v0/apps/memos/copy '{"reason":"a look into the backup"}') || fail "no copy could be asked for"
+umami exec deploy/umami -c app -- sh -c 'echo later >/app/cell-geo/note.txt'
+copy=$(person ask POST /v0/apps/umami/copy '{"reason":"a look into the backup"}') || fail "no copy could be asked for"
 copy=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["name"])' "$copy")
 opened() {
   case $(kc get changerequest "$copy" -o jsonpath='{.status.phase}') in
@@ -123,11 +123,11 @@ opened() {
 }
 within 20 "the copy does not come up" opened
 # Done means with its data: nobody opens an empty copy (E-908).
-[ "$(kc -n app-memos-copy exec deploy/memos-copy -c app -- cat /var/opt/memos/note.txt)" = "$note" ] || fail "the copy is done without the backup's files"
-[ "$(kc -n app-memos-copy exec "$(kc -n app-memos-copy get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(memos get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc 'select note from cell_note')" = "$note" ] || fail "the copy is done without the backup's database"
-[ "$(memos exec deploy/memos -c app -- cat /var/opt/memos/note.txt)" = later ] || fail "the copy changed its original"
-memos exec deploy/memos -c app -- sh -c "echo $note >/var/opt/memos/note.txt"
-person ask DELETE '/v0/apps/memos-copy?deleteData=true' >/dev/null || fail "the copy could not be removed"
+[ "$(kc -n app-umami-copy exec deploy/umami-copy -c app -- cat /app/cell-geo/note.txt)" = "$note" ] || fail "the copy is done without the backup's files"
+[ "$(kc -n app-umami-copy exec "$(kc -n app-umami-copy get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(umami get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc 'select note from cell_note')" = "$note" ] || fail "the copy is done without the backup's database"
+[ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = later ] || fail "the copy changed its original"
+umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt"
+person ask DELETE '/v0/apps/umami-copy?deleteData=true' >/dev/null || fail "the copy could not be removed"
 
 log "someone keeps the emergency sheet"
 person ask POST /v0/emergency-sheet >"$work/sheet.html" || fail "there is no emergency sheet"
@@ -201,7 +201,7 @@ within 5 "the new cell warns about the backup of the accounts" healthy
 
 log "the app comes back by itself, with what it held"
 within 30 "the app does not come back by itself" ready
-back() { [ "$(memos exec deploy/memos -c app -- cat /var/opt/memos/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
+back() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
 within 15 "the app came back without its files or its database" back
 [ "$(app_key)" = "$key" ] || fail "the app has other keys than before"
 echo "everything is back after $(((SECONDS - lost) / 60)) minutes"

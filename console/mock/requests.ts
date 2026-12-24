@@ -41,15 +41,15 @@ export function requests(c: Cell, now: number): S["Request"][] {
     return { name, title: e.title, description: e.description };
   };
   return [
-    base("request-tasks", "Vikunja", 2 * HOUR, {
+    base("request-tasks", "Kaneo", 2 * HOUR, {
       waits: true,
       people: [
         person("request-tasks", "lea", 2 * HOUR, { what: "Plan the trade fair in February: who does what until when, with a board we can all see.", for: "groups", groups: ["finance"], until: "2027-01-15" }),
         person("request-tasks-2", "mira", HOUR, { what: "Something like Trello for our sprint.", via: "assistant" }),
       ],
-      plan: install(c, "vikunja", [only("lea and mira"), { id: "group:finance", says: "Everyone in finance (2 people)", recommended: true }, { id: "group:engineering", says: "Everyone in engineering (3 people)", recommended: false }, everyone]),
+      plan: install(c, "kaneo", [only("lea and mira"), { id: "group:finance", says: "Everyone in finance (2 people)", recommended: true }, { id: "group:engineering", says: "Everyone in engineering (3 people)", recommended: false }, everyone]),
       same: [{ app: "nextcloud", title: "Nextcloud", open: true }],
-      choices: [choice("vikunja"), choice("nextcloud"), choice("etherpad")],
+      choices: [choice("kaneo"), choice("nextcloud"), choice("erpnext")],
     }),
     base("request-paperless", "Access to Paperless-ngx", 5 * HOUR, {
       kind: "access", waits: true,

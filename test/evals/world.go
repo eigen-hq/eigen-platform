@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"testing/fstest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -44,6 +46,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
+	"github.com/eigen-hq/eigen-platform/test/apps"
 )
 
 // World is a small company's cell before a scenario changes it: seven
@@ -97,10 +100,34 @@ func newWorld() (*World, error) {
 	return w, nil
 }
 
+// offered is the catalog of this company: ours, and the wiki, the task board
+// and the pads the scenarios speak of.
+var offered = func() fstest.MapFS {
+	out := fstest.MapFS{}
+	add := func(from fs.FS, pattern string) {
+		files, err := fs.Glob(from, pattern)
+		if err != nil {
+			panic(err)
+		}
+		for _, f := range files {
+			raw, err := fs.ReadFile(from, f)
+			if err != nil {
+				panic(err)
+			}
+			out[f] = &fstest.MapFile{Data: raw}
+		}
+	}
+	for _, app := range []string{"bookstack", "etherpad", "hedgedoc", "memos", "vikunja"} {
+		add(apps.FS, app+"/manifest.yaml")
+	}
+	add(appcatalog.FS, "*/manifest.yaml")
+	return out
+}()
+
 // install puts the catalog's entry into the cell as app name, healthy for
 // days and using mib MiB of memory.
 func (w *World) install(entry, name string, mib float64) error {
-	raw, err := appcatalog.FS.ReadFile(entry + "/manifest.yaml")
+	raw, err := offered.ReadFile(entry + "/manifest.yaml")
 	if err != nil {
 		return err
 	}
@@ -238,7 +265,7 @@ func (w *World) start(m *agent.Model, kind string) error {
 	}
 	w.stats = httptest.NewServer(http.HandlerFunc(w.measure))
 	api := &cellapi.Server{
-		Kube: w.Kube, Pods: podLogs{k8sfake.NewSimpleClientset(pods...).CoreV1(), w}, Catalog: appcatalog.FS, OpenAPI: apidoc.OpenAPI, Domain: "brightside.example",
+		Kube: w.Kube, Pods: podLogs{k8sfake.NewSimpleClientset(pods...).CoreV1(), w}, Catalog: offered, OpenAPI: apidoc.OpenAPI, Domain: "brightside.example",
 		Transcripts: w.Items, Notes: w.Items, Usage: w.Items, Attachments: w.Items, Actions: w.Items, ContextIndex: w.Items, Promises: w.Items, Lookups: w.Items, Traffic: w.Items, Finds: w.Items, Devices: w.Items, Shared: w.Items,
 		Identity: w.People, Metrics: w.stats.URL, Log: slog.New(slog.DiscardHandler),
 		Public: func(context.Context, string) ([]netip.Addr, error) { return nil, nil },

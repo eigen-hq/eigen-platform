@@ -7,7 +7,7 @@ icon: apps
 page: /apps
 ---
 
-An app is a program your people use, such as a wiki, a file share or a task board. Install it from the catalog, and the cell runs it for you.
+An app is a program your people use, such as a file share, a task board or a place for passwords. Install it from the catalog, and the cell runs it for you.
 
 Every app gets its own address, `<name>.{{domain}}`, the cell's sign-in so nobody makes a second account, nightly backups when it keeps data, and what else it needs, such as a database. The cell checks that it answers and restarts it when it hangs.
 
@@ -35,7 +35,7 @@ What runs already stays as it is: no app is stopped for a new one without you.
 
 ## Ask an agent to install
 
-Press the agent in the bottom right corner of the console and write what you need, for example "install a wiki" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.
+Press the agent in the bottom right corner of the console and write what you need, for example "install something for our passwords" or "we need a tool for tasks". The agent looks in the catalog first, and a catalog app installs by itself. The change log shows it, and removing the app is its undo. For anything else the agent proposes the app's official image or repository: approve it in the task, and it goes on as in Guide: Bring your own app.
 
 ## Sign in to the new app as its admin
 
@@ -132,5 +132,5 @@ Result: the app restarts with it within a minute. The key goes straight into the
 - Only admins install, change and remove apps. Viewers and managers see an app's state; the inside of an app (containers, logs, events) is for admins. Every change of an app is kept in the change log (Guide: Decide what waits for you).
 - An agent installs a catalog app by itself only when an admin asked for it, choosing at most its address. The daily summary mail to the admins lists it. It does not install by itself when an earlier app of that name left data behind: then it waits for an admin.
 - Your own assistant (Guide: Connect your own assistant) can start a deploy the same way. A company app still waits for an admin in the console. A password or key the app needs is only ever entered by a person in the console.
-- How an app hands over its first admin: your cell account, where the cell's admins are the app's admins (BookStack, Forgejo) or the app has no admin of its own; a login with a password the cell made at install (Nextcloud, Memos); a token or password the app printed as it started, wrote to a file, or its installer stored, which the cell reads and keeps, also after a restart; the app's own setup, where the first person who opens it becomes its admin; or the app's well-known default password. A password you made new later takes the place of all these. Each value is hidden until you press **Show**, and the app's own words about it are one press deeper. The cell's agents and assistants never get these values; they give you a link where only you read them.
+- How an app hands over its first admin: your cell account, where the cell's admins are the app's admins (Paperless-ngx, Forgejo) or the app has no admin of its own; a login with a password the cell made at install (Nextcloud); a token or password the app printed as it started, wrote to a file, or its installer stored, which the cell reads and keeps, also after a restart; the app's own setup, where the first person who opens it becomes its admin; or the app's well-known default password. A password you made new later takes the place of all these. Each value is hidden until you press **Show**, and the app's own words about it are one press deeper. The cell's agents and assistants never get these values; they give you a link where only you read them.
 - An app you bring yourself shows as a card on Apps while it is set up. One that failed in the last day stays there so you can read why.

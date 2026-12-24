@@ -505,20 +505,16 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi", knowledge: true }),
     entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.1.3", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
     entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.3", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
-    entry("etherpad", "Etherpad", "Writing and knowledge", "Write documents together in real time, everyone's text in their own color, with chat beside it.", "3.3.22", "pad", { auth: "proxy" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
-    entry("hedgedoc", "HedgeDoc", "Writing and knowledge", "Write notes, agendas and slides together in Markdown and share them with a link.", "1.12.3", "md", { storage: "2Gi" }),
     entry("hr", "Eigen HR", "People", "Staff files, leave, sick notes, working time by project, contracts and applicants. It does the paperwork and asks only where a person has to decide.", "0.1.1", "hr", { database: undefined, storage: "5Gi" }),
     entry("kaneo", "Kaneo", "Teamwork", "Plan projects on boards, in lists and on a timeline, and see at a glance who does what and what is late. Your AI can work in it too.", "2.53.0", "projects", { bucket: true }),
     entry("langfuse", "Langfuse", "Development", "See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.", "4.103.0", "langfuse", { storage: "10Gi", bucket: true }),
     entry("listmonk", "listmonk", "Marketing", "Write newsletters, send them to your lists and see who opened them. People sign up and leave by themselves, and the addresses stay with you.", "6.2.0", "newsletter", { storage: "2Gi" }),
-    entry("memos", "Memos", "Writing and knowledge", "Jot down quick notes, links and to-dos, keep them private or share them with your team.", "26.11.3", "notes", { storage: "2Gi" }),
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("paperless", "Paperless-ngx", "Files and documents", "Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.", "3.6.3", "archive", { storage: "12Gi" }),
     entry("penpot", "Penpot", "Marketing", "Design screens, flyers and logos together in the browser, click through them as if they were real, and hand them to whoever builds them. Your AI can read and draw along.", "2.20.0", "design", { storage: "10Gi" }),
@@ -526,15 +522,13 @@ export function cell(now: number, domain: string): Cell {
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
     entry("vaultwarden", "Vaultwarden", "Security", "Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.", "1.37.5", "passwords", { storage: "2Gi" }),
-    entry("vikunja", "Vikunja", "Teamwork", "Plan work in lists, boards and timelines, and see who does what by when.", "2.8.0", "tasks", { bucket: true, downloads: [{ name: "Vikunja", platform: "android", url: "https://play.google.com/store/apps/details?id=io.vikunja.app" }] }),
   ];
 
   // What the cell found at the registries of the images it runs (E-640).
   const follows: Record<string, S["CatalogEntry"]["follows"]> = {
-    bookstack: { rule: "minor", afterDays: 3, image: "lscr.io/linuxserver/bookstack", version: "26.09.3", waiting: "26.12.1", from: at(-2 * DAY), newest: "26.12.1", lookedAt: at(20 * MIN) },
-    etherpad: { rule: "minor", afterDays: 3, image: "docker.io/etherpad/etherpad", version: "3.3.22", lookedAt: at(20 * MIN) },
     nextcloud: { rule: "patch", afterDays: 3, image: "docker.io/library/nextcloud", version: "34.0.6", newest: "35.0.4", lookedAt: at(20 * MIN) },
-    vikunja: { rule: "minor", afterDays: 3, image: "docker.io/vikunja/vikunja", version: "2.8.0", newest: "2.8.0", lookedAt: at(3 * HOUR), unread: "docker.io: too many requests, it answers again later (429)" },
+    paperless: { rule: "minor", afterDays: 3, image: "ghcr.io/paperless-ngx/paperless-ngx", version: "3.6.3", newest: "3.6.3", lookedAt: at(3 * HOUR), unread: "ghcr.io: too many requests, it answers again later (429)" },
+    vaultwarden: { rule: "minor", afterDays: 3, image: "docker.io/vaultwarden/server", version: "1.37.5", waiting: "1.38.0", from: at(-2 * DAY), newest: "1.38.0", lookedAt: at(20 * MIN) },
     umami: { rule: "minor", afterDays: 3, image: "docker.io/umamisoftware/umami", version: "3.5.1" },
   };
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
