@@ -99,6 +99,8 @@ Status 2026-11-19: Helm through Flux (E-18), manifest sharpened (`app-manifest.m
 | Apps isolated (E-45) | `make e2e`, `TestReferenceApps`; envtest (`helm-deployer`) | passed (2026-11-25); full `make e2e` 15 min green |
 | Narrow rights of operator and API (E-70) | `go test ./deploy`: `TestRightsAllowlist`, `TestRightsAllowlistRejectsBroadRights`; envtest `TestRightsStayOutOfOtherNamespaces`, `TestOperatorScopePolicy`; `TestNodes` | passed (2026-11-26) |
 | Operator logic | `make test`: envtest with a real API server | passed |
+| The clients of the identity, the mail server and S3 against the real programs, in containers without a cell (E-990) | `make live-test` | passed (2026-12-24); skipped there: an app's own mail address and the mail scanner, which need more services |
+| All passes of the API over a cell where nothing happens end without an error and ask no more than counted (E-990) | envtest `TestPassesOverAQuietCell` | passed (2026-12-24) |
 | Login proxy wait outside the deadline (E-75) | envtest `TestLoginProxyWait`, `TestHealthDeadline` | passed; not yet: a real outpost delay on a fresh proxy app (daily run) |
 | Apps of several containers, resources, architectures (E-112) | `go test ./internal/controller -run 'TestExtraContainers\|TestMergeEnv\|TestHelmArchitecture'` | passed (2026-11-29); not yet: a real Compose app with a worker (daily run) |
 | A cache of the app's own (E-111) | `go test ./internal/controller -run 'TestCacheWorkload\|TestRolledOut\|TestCacheRemovalRetries'` | passed (2026-11-29); not yet: a real app on the cache (daily run) |

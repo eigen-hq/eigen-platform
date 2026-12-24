@@ -492,7 +492,7 @@ func TestA2APush(t *testing.T) {
 	stopped := make(chan struct{})
 	go func() {
 		defer close(stopped)
-		h.server.WatchPush(watching)
+		h.server.repeat(watching, h.server.pushes())
 	}()
 	t.Cleanup(func() { stop(); <-stopped })
 	expect := func(state string) delivery {

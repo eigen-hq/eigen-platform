@@ -83,23 +83,23 @@ func setLock(ctx context.Context, c client.Client, app *cellv1.App, holder strin
 	return err == nil, holder, err
 }
 
-func operationActive(ctx context.Context, c client.Client, holder string) (bool, error) {
+func operationActive(ctx context.Context, rd client.Reader, holder string) (bool, error) {
 	kind, name, _ := strings.Cut(holder, "/")
-	var obj client.Object
+	var o client.Object
 	var phase func() cellv1.RunPhase
 	switch kind {
 	case "ChangeRequest":
 		cr := &cellv1.ChangeRequest{}
-		obj, phase = cr, func() cellv1.RunPhase { return cr.Status.Phase }
+		o, phase = cr, func() cellv1.RunPhase { return cr.Status.Phase }
 	case "Restore":
 		rs := &cellv1.Restore{}
-		obj, phase = rs, func() cellv1.RunPhase { return rs.Status.Phase }
+		o, phase = rs, func() cellv1.RunPhase { return rs.Status.Phase }
 	case "Backup":
 		b := &cellv1.Backup{}
-		obj, phase = b, func() cellv1.RunPhase { return b.Status.Phase }
+		o, phase = b, func() cellv1.RunPhase { return b.Status.Phase }
 	case "Export":
 		ex := &cellv1.Export{}
-		obj, phase = ex, func() cellv1.RunPhase {
+		o, phase = ex, func() cellv1.RunPhase {
 			if ex.Status.AppsDone {
 				return cellv1.RunCompleted
 			}
@@ -108,11 +108,8 @@ func operationActive(ctx context.Context, c client.Client, holder string) (bool,
 	default:
 		return false, nil
 	}
-	if err := c.Get(ctx, client.ObjectKey{Name: name}, obj); err != nil {
-		if apierrors.IsNotFound(err) {
-			return false, nil
-		}
-		return false, err
+	if err := rd.Get(ctx, client.ObjectKey{Name: name}, o); err != nil {
+		return false, client.IgnoreNotFound(err)
 	}
 	return !finished(phase()), nil
 }

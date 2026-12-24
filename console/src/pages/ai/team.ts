@@ -11,7 +11,7 @@ export type Agent = components["schemas"]["Agent"];
 export const and = (xs: string[]) => (xs.length > 2 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs.join(" and "));
 
 /** The kinds of task it takes now. */
-export const kinds = (a: Agent) => a.kinds.filter((k) => !a.withoutKinds?.includes(k));
+const kinds = (a: Agent) => a.kinds.filter((k) => !a.withoutKinds?.includes(k));
 
 const JOB: Record<string, [says: string, icon: IconName, short: string]> = {
   diagnose: ["find out why something does not work", "search", "Finds causes"],

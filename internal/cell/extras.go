@@ -2,11 +2,8 @@ package cell
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -62,15 +59,5 @@ type ExtraState struct {
 
 // ReadExtras reads how the extras are; none before the operator wrote it.
 func ReadExtras(ctx context.Context, c client.Reader) (map[string]ExtraState, error) {
-	out := map[string]ExtraState{}
-	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: ExtrasState}, &cm); err != nil {
-		return out, client.IgnoreNotFound(err)
-	}
-	if raw := cm.Data[ScanStateKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &out); err != nil {
-			return out, fmt.Errorf("ConfigMap %s: %w", ExtrasState, err)
-		}
-	}
-	return out, nil
+	return readState(ctx, c, ExtrasState, ScanStateKey, map[string]ExtraState{})
 }

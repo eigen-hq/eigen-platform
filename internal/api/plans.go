@@ -196,29 +196,16 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 	if err != nil {
 		return identityError(err)
 	}
-	knownGroup := func(name string) bool {
-		return slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.Name == name })
-	}
-	knownUser := func(name string) bool {
-		return slices.ContainsFunc(users, func(u keycloak.User) bool { return u.Username == name && u.Removed == nil })
-	}
+	k := &planKnows{groups: groups, users: users}
 	for i := range p.Steps {
 		st := &p.Steps[i]
 		st.Offer = nil
-		says, err := s.checkStep(ctx, c, st, groups, users, knownGroup, knownUser)
+		says, err := s.checkStep(ctx, c, st, k)
 		if err != nil {
 			return stepError(i, err)
 		}
 		st.Says = says
-		// What this step makes, the steps after it may use.
-		if st.Group != nil && st.Group.Remove {
-			groups = slices.DeleteFunc(groups, func(g keycloak.Group) bool { return g.Name == st.Group.Name })
-		} else if st.Group != nil && !knownGroup(st.Group.Name) {
-			groups = append(groups, keycloak.Group{Name: st.Group.Name, Title: st.Group.Title, Kind: st.Group.Kind, Parent: st.Group.Parent})
-		}
-		if st.Person != nil && !knownUser(st.Person.Username) {
-			users = append(users, keycloak.User{Username: st.Person.Username, Name: st.Person.Name, Email: st.Person.Email})
-		}
+		k.makes(st)
 	}
 	groupOffers(p.Steps)
 	return nil
@@ -235,8 +222,35 @@ func stepError(i int, err error) error {
 	return &out
 }
 
-func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups []keycloak.Group, users []keycloak.User,
-	knownGroup, knownUser func(string) bool) (string, error) {
+// planKnows is what a plan's step may name: the cell's groups and people, and
+// what the steps before it make.
+type planKnows struct {
+	groups []keycloak.Group
+	users  []keycloak.User
+}
+
+func (k *planKnows) hasGroup(name string) bool {
+	return slices.ContainsFunc(k.groups, func(g keycloak.Group) bool { return g.Name == name })
+}
+
+func (k *planKnows) hasUser(name string) bool {
+	return slices.ContainsFunc(k.users, func(u keycloak.User) bool { return u.Username == name && u.Removed == nil })
+}
+
+// makes adds what a step makes, for the steps after it.
+func (k *planKnows) makes(st *planStep) {
+	if st.Group != nil && st.Group.Remove {
+		k.groups = slices.DeleteFunc(k.groups, func(g keycloak.Group) bool { return g.Name == st.Group.Name })
+	} else if st.Group != nil && !k.hasGroup(st.Group.Name) {
+		k.groups = append(k.groups, keycloak.Group{Name: st.Group.Name, Title: st.Group.Title, Kind: st.Group.Kind, Parent: st.Group.Parent})
+	}
+	if st.Person != nil && !k.hasUser(st.Person.Username) {
+		k.users = append(k.users, keycloak.User{Username: st.Person.Username, Name: st.Person.Name, Email: st.Person.Email})
+	}
+}
+
+// checkStep checks a step and gives what it says.
+func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *planKnows) (string, error) {
 	kinds := 0
 	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil, st.Tool != nil, st.Call != nil, st.Operation != nil} {
 		if set {
@@ -246,165 +260,190 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 	if kinds != 1 {
 		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool, call or operation")
 	}
-	group := func(name string) error {
-		switch {
-		case strings.TrimSpace(name) == "":
-			return errorf(http.StatusBadRequest, "The group has no name yet | People find it by its name. | Give it one, such as Sales.")
-		case roleGroup(name):
-			return &Error{Status: http.StatusForbidden, Code: "role-group", Msg: fmt.Sprintf("%s is one of the platform's roles", name),
-				Detail: "The platform's role groups stay as they are: nobody makes, changes or removes one. Who is in them can change.",
-				Next:   []Step{{Text: "To give or take a role, use a step with members."}}}
-		}
-		return nil
-	}
 	switch {
 	case st.Group != nil:
-		g := st.Group
-		if err := group(g.Name); err != nil {
-			return "", err
-		}
-		if g.Remove {
-			if g.Title != "" || g.Kind != "" || g.Parent != "" {
-				return "", errorf(http.StatusBadRequest, "a step that removes a group names only the group")
-			}
-			if !knownGroup(g.Name) {
-				return g.Name + " is not there, so there is nothing to remove", nil
-			}
-			rm, _, err := s.removalOf(ctx, g.Name)
-			if err != nil {
-				return "", err
-			}
-			return removalSays(rm), nil
-		}
-		kind, err := groupKind(g.Kind, g.Parent)
-		if err != nil {
-			return "", err
-		}
-		g.Kind = kind
-		if g.Parent != "" && !knownGroup(g.Parent) {
-			return "", errorf(http.StatusBadRequest, "department %s does not exist, nor does a step before this one make it", g.Parent)
-		}
-		return groupSays(g, groups), nil
+		return s.checkGroupStep(ctx, st.Group, k)
 	case st.Members != nil:
-		m := st.Members
-		if !roleGroup(m.Group) {
-			if err := group(m.Group); err != nil {
-				return "", err
-			}
-		}
-		if !knownGroup(m.Group) {
-			return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", m.Group)
-		}
-		if len(m.Add)+len(m.Remove) == 0 {
-			return "", errorf(http.StatusBadRequest, "members: add or remove someone")
-		}
-		for _, u := range m.Add {
-			if slices.Contains(m.Remove, u) {
-				return "", errorf(http.StatusBadRequest, "%s is both added and removed", u)
-			}
-			if !knownUser(u) {
-				return "", errorf(http.StatusBadRequest, "nobody is called %s, nor does a step before this one make them: a person step makes the account", u)
-			}
-		}
-		return membersSays(m, groups), nil
+		return checkMembersStep(st.Members, k)
 	case st.Person != nil:
-		p := st.Person
-		if !userName.MatchString(p.Username) {
-			return "", errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 2 to 63 of them. | Try one like anna.weber.", p.Username)
-		}
-		if strings.TrimSpace(p.Name) == "" {
-			return "", errorf(http.StatusBadRequest, "The name is missing | Colleagues see it everywhere. | Enter it as they are called.")
-		}
-		i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) })
-		if i >= 0 && users[i].Removed != nil {
-			return "", errorf(http.StatusConflict, "%s was removed | They need their account back first. | An admin brings them back under Team (listUsers)", p.Username)
-		}
-		if i >= 0 && users[i].Machine {
-			return "", errorf(http.StatusForbidden, "This account belongs to a program | %s is not a person. | An admin looks after it under Team.", p.Username)
-		}
-		if p.Invite {
-			if err := s.mailsInvites(ctx, p.Username, p.Email); err != nil {
-				return "", err
-			}
-		}
-		if i >= 0 {
-			if err := accountDiffers(p, &users[i]); err != nil {
-				return "", err
-			}
-			p.Invite = false // only a new account is invited by a plan
-			return personSays(p, &users[i], nil), nil
-		}
-		apps, err := s.guestFits(ctx, &userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps})
-		if err != nil {
-			return "", err
-		}
-		if p.Until != nil {
-			if err := s.leaveTime(*p.Until); err != nil {
-				return "", err
-			}
-		}
-		return personSays(p, nil, apps), nil
+		return s.checkPersonStep(ctx, st.Person, k)
 	case st.Access != nil:
-		a := st.Access
-		app, err := s.planApp(ctx, c, a.App)
-		if err != nil {
-			return "", err
-		}
-		want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
-		for _, g := range want {
-			if !knownGroup(g) && !roleGroup(g) {
-				return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", g)
-			}
-		}
-		a.Groups = want
-		return accessSays(a, app.Spec.Access.Groups, groups), nil
+		return s.checkAccessStep(ctx, c, st.Access, k)
 	case st.Tool != nil:
-		t := st.Tool
-		app, err := s.planApp(ctx, c, t.App)
-		if err != nil {
-			return "", err
-		}
-		if !toolName.MatchString(t.Tool) {
-			return "", errorf(http.StatusBadRequest, "tool %q: the tool's name, as listAppTools gives it", t.Tool)
-		}
-		args, err := json.Marshal(t.Arguments)
-		if err != nil {
-			return "", err
-		}
-		if len(args) > 8<<10 {
-			return "", errorf(http.StatusBadRequest, "the tool's arguments have %d bytes, at most 8192", len(args))
-		}
-		if err := oneKeyEach(t.Arguments); err != nil {
-			return "", err
-		}
-		call := toolCall(t.Tool, t.Arguments)
-		if c.Role == RoleAgent {
-			// What the app says of the tool decides whether calls like it
-			// may ever run by themselves; a list that does not come offers
-			// no rule.
-			if p, err := s.personOf(ctx, c); err == nil {
-				if m, err := s.markOf(ctx, app, p, call); err == nil {
-					st.Offer = s.offer(ctx, c, app, call, m)
-				}
-			}
-		}
-		return callSays(app, call), nil
+		return s.checkToolStep(ctx, c, st)
 	case st.Call != nil:
-		app, err := s.planApp(ctx, c, st.Call.App)
-		if err != nil {
-			return "", err
-		}
-		if err := st.Call.check(); err != nil {
-			return "", err
-		}
-		if c.Role == RoleAgent && !reads(st.Call.Method) {
-			st.Offer = s.offer(ctx, c, app, st.Call.appCall(), toolMark{})
-		}
-		return st.Call.says(app), nil
+		return s.checkCallStep(ctx, c, st)
 	case st.Operation != nil:
 		return s.checkOperation(ctx, c, st.Operation)
 	}
-	cmd := st.Command
+	return s.checkCommandStep(ctx, c, st.Command)
+}
+
+// mayMake tells whether a step may make, change or remove a group so named.
+func mayMake(name string) error {
+	switch {
+	case strings.TrimSpace(name) == "":
+		return errorf(http.StatusBadRequest, "The group has no name yet | People find it by its name. | Give it one, such as Sales.")
+	case roleGroup(name):
+		return &Error{Status: http.StatusForbidden, Code: "role-group", Msg: fmt.Sprintf("%s is one of the platform's roles", name),
+			Detail: "The platform's role groups stay as they are: nobody makes, changes or removes one. Who is in them can change.",
+			Next:   []Step{{Text: "To give or take a role, use a step with members."}}}
+	}
+	return nil
+}
+
+func (s *Server) checkGroupStep(ctx context.Context, g *planGroup, k *planKnows) (string, error) {
+	if err := mayMake(g.Name); err != nil {
+		return "", err
+	}
+	if g.Remove {
+		if g.Title != "" || g.Kind != "" || g.Parent != "" {
+			return "", errorf(http.StatusBadRequest, "a step that removes a group names only the group")
+		}
+		if !k.hasGroup(g.Name) {
+			return g.Name + " is not there, so there is nothing to remove", nil
+		}
+		rm, _, err := s.removalOf(ctx, g.Name)
+		if err != nil {
+			return "", err
+		}
+		return removalSays(rm), nil
+	}
+	kind, err := groupKind(g.Kind, g.Parent)
+	if err != nil {
+		return "", err
+	}
+	g.Kind = kind
+	if g.Parent != "" && !k.hasGroup(g.Parent) {
+		return "", errorf(http.StatusBadRequest, "department %s does not exist, nor does a step before this one make it", g.Parent)
+	}
+	return groupSays(g, k.groups), nil
+}
+
+func checkMembersStep(m *planMembers, k *planKnows) (string, error) {
+	if !roleGroup(m.Group) {
+		if err := mayMake(m.Group); err != nil {
+			return "", err
+		}
+	}
+	if !k.hasGroup(m.Group) {
+		return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", m.Group)
+	}
+	if len(m.Add)+len(m.Remove) == 0 {
+		return "", errorf(http.StatusBadRequest, "members: add or remove someone")
+	}
+	for _, u := range m.Add {
+		if slices.Contains(m.Remove, u) {
+			return "", errorf(http.StatusBadRequest, "%s is both added and removed", u)
+		}
+		if !k.hasUser(u) {
+			return "", errorf(http.StatusBadRequest, "nobody is called %s, nor does a step before this one make them: a person step makes the account", u)
+		}
+	}
+	return membersSays(m, k.groups), nil
+}
+
+func (s *Server) checkPersonStep(ctx context.Context, p *planPerson, k *planKnows) (string, error) {
+	if !userName.MatchString(p.Username) {
+		return "", errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 2 to 63 of them. | Try one like anna.weber.", p.Username)
+	}
+	if strings.TrimSpace(p.Name) == "" {
+		return "", errorf(http.StatusBadRequest, "The name is missing | Colleagues see it everywhere. | Enter it as they are called.")
+	}
+	i := slices.IndexFunc(k.users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) })
+	if i >= 0 && k.users[i].Removed != nil {
+		return "", errorf(http.StatusConflict, "%s was removed | They need their account back first. | An admin brings them back under Team (listUsers)", p.Username)
+	}
+	if i >= 0 && k.users[i].Machine {
+		return "", errorf(http.StatusForbidden, "This account belongs to a program | %s is not a person. | An admin looks after it under Team.", p.Username)
+	}
+	if p.Invite {
+		if err := s.mailsInvites(ctx, p.Username, p.Email); err != nil {
+			return "", err
+		}
+	}
+	if i >= 0 {
+		if err := accountDiffers(p, &k.users[i]); err != nil {
+			return "", err
+		}
+		p.Invite = false // only a new account is invited by a plan
+		return personSays(p, &k.users[i], nil), nil
+	}
+	apps, err := s.guestFits(ctx, &userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps})
+	if err != nil {
+		return "", err
+	}
+	if p.Until != nil {
+		if err := s.leaveTime(*p.Until); err != nil {
+			return "", err
+		}
+	}
+	return personSays(p, nil, apps), nil
+}
+
+func (s *Server) checkAccessStep(ctx context.Context, c *Caller, a *planAccess, k *planKnows) (string, error) {
+	app, err := s.planApp(ctx, c, a.App)
+	if err != nil {
+		return "", err
+	}
+	want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
+	for _, g := range want {
+		if !k.hasGroup(g) && !roleGroup(g) {
+			return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", g)
+		}
+	}
+	a.Groups = want
+	return accessSays(a, app.Spec.Access.Groups, k.groups), nil
+}
+
+func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (string, error) {
+	t := st.Tool
+	app, err := s.planApp(ctx, c, t.App)
+	if err != nil {
+		return "", err
+	}
+	if !toolName.MatchString(t.Tool) {
+		return "", errorf(http.StatusBadRequest, "tool %q: the tool's name, as listAppTools gives it", t.Tool)
+	}
+	args, err := json.Marshal(t.Arguments)
+	if err != nil {
+		return "", err
+	}
+	if len(args) > 8<<10 {
+		return "", errorf(http.StatusBadRequest, "the tool's arguments have %d bytes, at most 8192", len(args))
+	}
+	if err := oneKeyEach(t.Arguments); err != nil {
+		return "", err
+	}
+	call := toolCall(t.Tool, t.Arguments)
+	if c.Role == RoleAgent {
+		// What the app says of the tool decides whether calls like it
+		// may ever run by themselves; a list that does not come offers
+		// no rule.
+		if p, err := s.personOf(ctx, c); err == nil {
+			if m, err := s.markOf(ctx, app, p, call); err == nil {
+				st.Offer = s.offer(ctx, c, app, call, m)
+			}
+		}
+	}
+	return callSays(app, call), nil
+}
+
+func (s *Server) checkCallStep(ctx context.Context, c *Caller, st *planStep) (string, error) {
+	app, err := s.planApp(ctx, c, st.Call.App)
+	if err != nil {
+		return "", err
+	}
+	if err := st.Call.check(); err != nil {
+		return "", err
+	}
+	if c.Role == RoleAgent && !reads(st.Call.Method) {
+		st.Offer = s.offer(ctx, c, app, st.Call.appCall(), toolMark{})
+	}
+	return st.Call.says(app), nil
+}
+
+func (s *Server) checkCommandStep(ctx context.Context, c *Caller, cmd *planCommand) (string, error) {
 	app, err := s.planApp(ctx, c, cmd.App)
 	if err != nil {
 		return "", err

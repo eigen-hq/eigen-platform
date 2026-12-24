@@ -31,7 +31,7 @@ type requestWork struct {
 	kick chan struct{}
 	once sync.Once
 	// retry is, by listener (an app, or mail), when to try it again; only
-	// the leader's loop (KeepRequests) keeps it.
+	// the leader's loop (keepRequests) keeps it.
 	mu    sync.Mutex
 	retry map[string]tries
 }
@@ -54,12 +54,12 @@ func (s *Server) kickRequests() {
 // requestsKept is how long a closed request stays on record.
 const requestsKept = 365 * 24 * time.Hour
 
-// KeepRequests moves requests on until ctx ends: what runs at each tick,
+// keepRequests moves requests on until ctx ends: what runs at each tick,
 // what waits for a decision once a minute and when somebody did something.
 // ponytail: reads the cell every few seconds while a request runs; watches
 // of requests, changes and deploys once that shows in the cluster's load.
-func (s *Server) KeepRequests(ctx context.Context, every time.Duration) {
-	tick := time.NewTicker(every)
+func (s *Server) keepRequests(ctx context.Context) {
+	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	var looked time.Time
 	for all := true; ; {

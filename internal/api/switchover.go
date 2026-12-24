@@ -28,7 +28,7 @@ import (
 // and takes its own access away at the end.
 //
 // The whole move is one state every API pod reads (switchRun). One pod at a
-// time drives it (KeepSwitchover); calls and the mover's reports change it
+// time drives it (driveSwitch); calls and the mover's reports change it
 // under a lock of their own that is never held for long (alterSwitch).
 
 // Where a move stands.

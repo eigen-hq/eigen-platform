@@ -43,33 +43,15 @@ const (
 	sourceCell     = "cell"
 )
 
-// MeterLookups reads, every tick, the lines the cell's DNS logged since
-// the last read from the log store and keeps them per day, source and name
-// (E-512). It starts after the newest lookup kept, so lines logged while
-// the API was down are read then too, as long as the store holds them.
-func (s *Server) MeterLookups(ctx context.Context, every time.Duration) {
-	var since time.Time
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if s.Lookups != nil {
-			if next, err := s.meterLookups(ctx, since); err != nil {
-				s.log().Error("DNS meter", "err", err)
-			} else {
-				since = next
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-	}
-}
-
-// meterLookups records the lines after since and gives where the next read
-// starts; on an error since stays, and the next tick reads again.
+// meterLookups reads the lines the cell's DNS logged after since from the
+// log store and keeps them per day, source and name (E-512). It gives where
+// the next read starts; on an error since stays, and the next pass reads
+// again. A zero since starts after the newest lookup kept, so lines logged
+// while the API was down are read then too, as long as the store holds them.
 func (s *Server) meterLookups(ctx context.Context, since time.Time) (time.Time, error) {
+	if s.Lookups == nil {
+		return since, nil
+	}
 	end := s.now().UTC().Add(-dnsLag)
 	if since.IsZero() {
 		last, err := s.Lookups.LastLookup(ctx)

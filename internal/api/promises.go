@@ -191,37 +191,18 @@ func (s *Server) endPromise(from, to string) func(http.ResponseWriter, *http.Req
 	}
 }
 
-// KeepPromises wakes each promise's task at its time (E-555), as E-109's
-// news does: a reply by the platform, "It is time: ...". A task that is
-// busy, waits for a person or holds a proposal waits its turn; one that
-// cannot take a reply any more misses it, with the reason. Problems people
-// told an agent of come back the same way (E-892), and what a conversation
-// answers then reaches a person who is not there by mail. So does how an
-// install asked for in a conversation stands (E-895).
-func (s *Server) KeepPromises(ctx context.Context, every time.Duration) {
-	tick := time.NewTicker(every)
-	defer tick.Stop()
-	for {
-		if err := s.keepPromises(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("keeping promises", "error", err)
-		}
-		if err := s.tellReports(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("telling people what became of what they asked", "error", err)
-		}
-		if err := s.tellDeploys(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("telling conversations how their installs stand", "error", err)
-		}
-		if err := s.clearDesks(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("giving on work an assistant left halfway", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-	}
+// keepWord does what the agents owe people: promises, what became of a
+// problem someone told an agent of (E-892), how an install asked for in a
+// conversation stands (E-895), and work an assistant left halfway.
+func (s *Server) keepWord(ctx context.Context) error {
+	return errors.Join(s.keepPromises(ctx), s.tellReports(ctx), s.tellDeploys(ctx), s.clearDesks(ctx))
 }
 
+// keepPromises wakes each promise's task at its time (E-555), as E-109's
+// news does: a reply by the platform, "It is time: ...". A task that is
+// busy, waits for a person or holds a proposal waits its turn; one that
+// cannot take a reply any more misses it, with the reason. What a
+// conversation answers then reaches a person who is not there by mail.
 func (s *Server) keepPromises(ctx context.Context) error {
 	if s.Promises == nil {
 		return nil

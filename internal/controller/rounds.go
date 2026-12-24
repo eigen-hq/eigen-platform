@@ -9,7 +9,6 @@ import (
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -41,18 +40,7 @@ type Rounds struct {
 func (r *Rounds) NeedLeaderElection() bool { return true }
 
 func (r *Rounds) Start(ctx context.Context) error {
-	t := time.NewTicker(5 * time.Minute)
-	defer t.Stop()
-	for {
-		if err := r.Look(ctx, time.Now()); err != nil {
-			ctrl.Log.Error(err, "rounds through the cell")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, 5*time.Minute, "rounds through the cell", func(ctx context.Context) error { return r.Look(ctx, time.Now()) })
 }
 
 // Look starts a round that is due at now, and mails a letter that is ready.

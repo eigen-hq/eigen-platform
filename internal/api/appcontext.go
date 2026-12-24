@@ -524,24 +524,8 @@ func (s *Server) knowledgeOf(ctx context.Context, a *cellv1.App) *knowledgeView 
 	return v
 }
 
-// SweepAppEntries deletes, every interval, what apps wrote that no longer
-// may: removed, without needs.context, with its connector off or no longer
-// read (E-920).
-func (s *Server) SweepAppEntries(ctx context.Context, every time.Duration) {
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if err := s.sweepAppEntries(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("context index: sweeping what apps wrote", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-	}
-}
-
+// sweepAppEntries deletes what apps wrote that no longer may: removed,
+// without needs.context, with its connector off or no longer read (E-920).
 func (s *Server) sweepAppEntries(ctx context.Context) error {
 	if s.ContextIndex == nil {
 		return nil

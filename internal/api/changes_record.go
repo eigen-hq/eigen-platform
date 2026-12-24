@@ -199,67 +199,19 @@ type proposalTaskKey struct{}
 
 // newChange is record without the answer.
 func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec, pin ...*cellv1.App) (*cellv1.ChangeRequest, error) {
-	// A person's assistant changes only on Your assistant (E-503): its
-	// reach, settings and image are what the catalog reviewed. A restart
-	// is anyone's who may, a removal an admin's (a person who leaves).
-	var target cellv1.App
-	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target)
-	// A removal of an app that is gone removes the data it left (E-564).
-	leftover := spec.Action == "remove" && apierrors.IsNotFound(err)
-	if err != nil && !apierrors.IsNotFound(err) {
+	leftover, err := s.changeable(ctx, c, spec)
+	if err != nil {
 		return nil, err
-	} else if err == nil && target.Spec.IsAssistant() {
-		switch {
-		case spec.Action == "restart":
-		case onlyTitle(spec) && (c.Username == target.Spec.Owner || c.Role == RoleAgent && taskOf(ctx).Person == target.Spec.Owner):
-			// Its person calls it what they like (E-880).
-		case spec.Action == "remove" && c.Role == RoleAdmin:
-			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
-				return nil, identityError(err)
-			}
-		case spec.Action == "remove" && c.Role == RoleAgent && taskOf(ctx).theirHands():
-			// It waits for a yes, and the yes signs it out (decide).
-		default:
-			return nil, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, or an agent they ask to (updateMyAssistant)", target.Name, target.Spec.Owner)
-		}
-	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
-		return nil, pausedError(&target)
-	} else if err == nil && target.Backed() && (spec.Action == "" || spec.Action == "update") && spec.NeedsCopy(&target) {
-		// It would fail at its first step (E-910).
-		if t, err := s.backupTarget(ctx); err != nil {
-			return nil, err
-		} else if !t.Configured {
-			return nil, noPlaceError(&target)
-		}
 	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}
-	if task, ok := ctx.Value(proposalTaskKey{}).(string); ok && spec.Task == "" {
-		spec.Task = task
-	}
-	// What runs as the person who asked keeps their words too (E-690).
-	if task := taskOf(ctx); c.Role != RoleAgent && task.Asked.By != nil && spec.Task == task.Name {
-		t, err := s.task(ctx, task.Name)
-		if err != nil {
-			return nil, err
-		}
-		if spec.AskedFor = task.Asked.Words; t.IsPrivate() {
-			spec.AskedFor = task.askedInPrivate()
-		}
+	if err := s.fromTask(ctx, c, &spec); err != nil {
+		return nil, err
 	}
 	// why a person decides on an agent's change (E-690).
 	why := ""
+	var run *metav1.Time
 	if c.Role == RoleAgent {
-		// An agent proposes changes only for the app its task is about,
-		// and for that app's copy (E-319).
-		task := taskOf(ctx)
-		target, err := s.changeTarget(ctx, spec, task)
-		if err != nil {
-			return nil, err
-		}
-		// Under its Agent's name; the task names the account.
-		spec.Requester = cellv1.Requester{Kind: "Agent", Name: agentOf(ctx).Name}
-		spec.Task = task.Name
 		// The news of each change wakes the task again (E-109): a cap keeps
 		// changes that do not work from going round without end. The lock
 		// holds until the change exists, so parallel calls see each other.
@@ -268,132 +220,19 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 			return nil, err
 		}
 		defer unlock()
-		var changes cellv1.ChangeRequestList
-		if err := s.Kube.List(ctx, &changes); err != nil {
+		var judged *cellv1.App
+		if why, judged, err = s.agentsChange(ctx, &spec); err != nil {
 			return nil, err
 		}
-		n, open, rejected := 0, false, false
-		var last *cellv1.ChangeRequest
-		for i, cr := range changes.Items {
-			// It changed nothing (E-531, E-536), or it was a call a rule
-			// let run, whose failure is mostly the app refusing a wrong id:
-			// it must not keep the app's next update from applying itself
-			// (E-608). Its backup and health check are its own (E-618).
-			// An install that waits for room changed nothing yet, maybe for
-			// days (E-791).
-			if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
-				continue
-			}
-			// Nor does the next change of the app wait for a person while its
-			// install runs or is checked: it starts after it, and an install
-			// has no rollback that would meet it (E-840).
-			if cr.Spec.App == spec.App && cr.Spec.Action == "install" && cr.Spec.Approval.Decision == "Approved" && !cr.Status.Phase.Ended() {
-				continue
-			}
-			if f := cr.Status.FinishedAt; cr.Spec.App == spec.App && f != nil && cr.Status.Phase != cellv1.RunRejected && (last == nil || last.Status.FinishedAt.Before(f)) {
-				last = &changes.Items[i]
-			}
-			// Another task's change that applied itself may yet fail too.
-			if cr.Spec.App == spec.App && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !cr.Status.Phase.Ended() {
-				open = true
-			}
-			if cr.Spec.Task != task.Name {
-				continue
-			}
-			switch cr.Status.Phase {
-			case cellv1.RunFailed, cellv1.RunRolledBack:
-				n++
-			case cellv1.RunRejected:
-				// Set aside for another option or a revision (E-247,
-				// E-527): no verdict on it.
-				rejected = rejected || !cr.Spec.Approval.SetAside()
-			case cellv1.RunSucceeded:
-			default:
-				open = true
-			}
+		if judged != nil {
+			pin = append(pin, judged)
 		}
-		if n >= maxFailedChanges {
-			return nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", n, task.Name)
-		}
-		// After a person rejected one, or while one has not ended (it may
-		// yet fail), or one of the app that applied itself, a person looks at
-		// the next; so too after the app's last change applied itself and
-		// failed in another task (a diagnosis of that failure would repeat
-		// it). The task itself tries another way, up to the cap (E-690).
-		relapse := last != nil && last.Spec.Approval.By == cellv1.PolicyAutonomy && last.Spec.Task != task.Name &&
-			(last.Status.Phase == cellv1.RunFailed || last.Status.Phase == cellv1.RunRolledBack)
-		// A change of a copy applies itself also after another failed:
-		// trying is what the copy is for (E-319).
-		tries := target != nil && target.Spec.CopyOf != nil
-		// A command that only reads changes nothing to repeat (E-531).
-		reads := spec.Command.Reads()
-		if ok, err := s.asksFor(ctx, task.Asked, spec, target); err != nil {
-			return nil, err
-		} else if ok && task.Asked.byAdmin() {
-			spec.AskedFor = task.Asked.Words
-		}
-		app := &cellv1.App{}
-		switch {
-		case !tries && !reads && rejected:
-			why = "a person said no to a change of this task"
-		case !tries && !reads && open:
-			why = "another change of the app or the task has not ended"
-		case !tries && !reads && relapse:
-			why = "the app's last change applied itself and failed"
-		default:
-			ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action)
-			if err != nil {
-				return nil, err
-			}
-			if ask {
-				why = "a person set the agent to ask first"
-			} else if why, err = s.whyPerson(ctx, spec, task, app); err != nil {
-				return nil, err
-			}
-			if why == "" {
-				spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyAutonomy, &metav1.Time{Time: s.now()}
-				// It runs only on the app as it was judged here; an install
-				// has none.
-				if spec.Action != "install" {
-					pin = append(pin, app)
-				}
-			}
-		}
-	}
-	if c.Role != RoleAgent && spec.Action != "install" {
-		// A person's own change to their personal app is theirs to decide
-		// (E-190): recorded decided, by policy. The operator checks the
-		// owner again before it runs.
-		var app cellv1.App
-		err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
-		if err != nil && !apierrors.IsNotFound(err) {
+		if run, err = s.keepPrivate(ctx, &spec); err != nil {
 			return nil, err
 		}
-		if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
-			if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
-				return nil, err
-			}
-		}
-		if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
-			spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
-		}
-	}
-	var run *metav1.Time
-	if c.Role == RoleAgent {
-		// Other tasks read the change log: a private task's evidence stays
-		// in the task (E-236). Read last: a parallel call may have marked it.
-		task := taskOf(ctx)
-		if t, err := s.task(ctx, task.Name); err != nil {
+	} else if spec.Action != "install" {
+		if err := s.ownersChange(ctx, c, &spec); err != nil {
 			return nil, err
-		} else if run = t.Status.StartedAt; t.IsPrivate() {
-			warn := ""
-			if strings.HasSuffix(spec.Reason, reusesData+spec.App) {
-				warn = reusesData + spec.App
-			}
-			if spec.AskedFor != "" {
-				spec.AskedFor = task.askedInPrivate()
-			}
-			spec.Reason = fmt.Sprintf("%s of %s by task %s, which read what only %s reads: its reasons stay in the task%s", cmp.Or(spec.Action, "update"), spec.App, task.Name, task.Requester.Name, warn)
 		}
 	}
 	// A call is recorded only as it goes by a rule: one a person decides
@@ -411,7 +250,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	for _, a := range pin {
 		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
 	}
-	if c.Role == RoleAgent && spec.Approval.Decision == "" && why != "" {
+	if spec.Approval.Decision == "" && why != "" {
 		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationWhyPerson, why)
 	}
 	affects(ctx, "app/"+spec.App)
@@ -428,6 +267,229 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		}
 	}
 	return cr, nil
+}
+
+// changeable refuses a change the app does not take now, or not from the
+// caller. leftover: the app is gone, and a removal takes the data it left
+// (E-564).
+func (s *Server) changeable(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec) (leftover bool, err error) {
+	// A person's assistant changes only on Your assistant (E-503): its
+	// reach, settings and image are what the catalog reviewed. A restart
+	// is anyone's who may, a removal an admin's (a person who leaves).
+	var target cellv1.App
+	err = s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &target)
+	// A removal of an app that is gone removes the data it left (E-564).
+	leftover = spec.Action == "remove" && apierrors.IsNotFound(err)
+	if err != nil && !apierrors.IsNotFound(err) {
+		return false, err
+	} else if err == nil && target.Spec.IsAssistant() {
+		switch {
+		case spec.Action == "restart":
+		case onlyTitle(spec) && (c.Username == target.Spec.Owner || c.Role == RoleAgent && taskOf(ctx).Person == target.Spec.Owner):
+			// Its person calls it what they like (E-880).
+		case spec.Action == "remove" && c.Role == RoleAdmin:
+			if err := s.Identity.RemoveOwnAssistant(ctx, keycloak.AssistantPrefix+target.Name); err != nil && !errors.Is(err, keycloak.ErrNotFound) {
+				return false, identityError(err)
+			}
+		case spec.Action == "remove" && c.Role == RoleAgent && taskOf(ctx).theirHands():
+			// It waits for a yes, and the yes signs it out (decide).
+		default:
+			return false, errorf(http.StatusForbidden, "This is someone's own assistant | %s belongs to %s. | Only they change it, or an agent they ask to (updateMyAssistant)", target.Name, target.Spec.Owner)
+		}
+	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
+		return false, pausedError(&target)
+	} else if err == nil && target.Backed() && (spec.Action == "" || spec.Action == "update") && spec.NeedsCopy(&target) {
+		// It would fail at its first step (E-910).
+		if t, err := s.backupTarget(ctx); err != nil {
+			return false, err
+		} else if !t.Configured {
+			return false, noPlaceError(&target)
+		}
+	}
+	return leftover, nil
+}
+
+// fromTask names the task a change comes from, and the words it was asked for
+// in.
+func (s *Server) fromTask(ctx context.Context, c *Caller, spec *cellv1.ChangeRequestSpec) error {
+	if task, ok := ctx.Value(proposalTaskKey{}).(string); ok && spec.Task == "" {
+		spec.Task = task
+	}
+	// What runs as the person who asked keeps their words too (E-690).
+	if task := taskOf(ctx); c.Role != RoleAgent && task.Asked.By != nil && spec.Task == task.Name {
+		t, err := s.task(ctx, task.Name)
+		if err != nil {
+			return err
+		}
+		if spec.AskedFor = task.Asked.Words; t.IsPrivate() {
+			spec.AskedFor = task.askedInPrivate()
+		}
+	}
+	return nil
+}
+
+// ownersChange decides a change its app's owner may make themselves.
+func (s *Server) ownersChange(ctx context.Context, c *Caller, spec *cellv1.ChangeRequestSpec) error {
+	// A person's own change to their personal app is theirs to decide
+	// (E-190): recorded decided, by policy. The operator checks the
+	// owner again before it runs.
+	var app cellv1.App
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, &app)
+	if err != nil && !apierrors.IsNotFound(err) {
+		return err
+	}
+	if next, ok, e := spec.Next(&app); err == nil && app.Spec.Owner != "" && e == nil && ok && next.Needs.ModelKey() && !app.Spec.Needs.ModelKey() {
+		if err := s.ownModelsOpen(ctx, app.Spec.Owner); err != nil {
+			return err
+		}
+	}
+	if err == nil && app.Spec.Owner != "" && app.Spec.Owner == c.Username && spec.ForAdmin(&app) == "" {
+		spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyPersonal, &metav1.Time{Time: s.now()}
+	}
+	return nil
+}
+
+// agentsChange settles an agent's change: it applies itself, on the app as it
+// was judged here (an install has none), or why says why a person decides.
+func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpec) (why string, judged *cellv1.App, err error) {
+	// An agent proposes changes only for the app its task is about,
+	// and for that app's copy (E-319).
+	task := taskOf(ctx)
+	target, err := s.changeTarget(ctx, *spec, task)
+	if err != nil {
+		return "", nil, err
+	}
+	// Under its Agent's name; the task names the account.
+	spec.Requester = cellv1.Requester{Kind: "Agent", Name: agentOf(ctx).Name}
+	spec.Task = task.Name
+	before, err := s.changesBefore(ctx, spec.App, task.Name)
+	if err != nil {
+		return "", nil, err
+	}
+	if before.failed >= maxFailedChanges {
+		return "", nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", before.failed, task.Name)
+	}
+	// After a person rejected one, or while one has not ended (it may
+	// yet fail), or one of the app that applied itself, a person looks at
+	// the next; so too after the app's last change applied itself and
+	// failed in another task (a diagnosis of that failure would repeat
+	// it). The task itself tries another way, up to the cap (E-690).
+	// A change of a copy applies itself also after another failed:
+	// trying is what the copy is for (E-319).
+	tries := target != nil && target.Spec.CopyOf != nil
+	// A command that only reads changes nothing to repeat (E-531).
+	reads := spec.Command.Reads()
+	if ok, err := s.asksFor(ctx, task.Asked, *spec, target); err != nil {
+		return "", nil, err
+	} else if ok && task.Asked.byAdmin() {
+		spec.AskedFor = task.Asked.Words
+	}
+	switch {
+	case tries || reads:
+	case before.rejected:
+		return "a person said no to a change of this task", nil, nil
+	case before.open:
+		return "another change of the app or the task has not ended", nil, nil
+	case before.relapse(task.Name):
+		return "the app's last change applied itself and failed", nil, nil
+	}
+	if ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action); err != nil {
+		return "", nil, err
+	} else if ask {
+		return "a person set the agent to ask first", nil, nil
+	}
+	judged = &cellv1.App{}
+	if why, err := s.whyPerson(ctx, *spec, task, judged); err != nil || why != "" {
+		return why, nil, err
+	}
+	spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyAutonomy, &metav1.Time{Time: s.now()}
+	if spec.Action == "install" {
+		return "", nil, nil
+	}
+	return "", judged, nil
+}
+
+// earlier is what the changes before one say about it.
+type earlier struct {
+	failed         int  // of the task: failed or rolled back
+	open, rejected bool // of the task or the app: not ended; a person said no
+	last           *cellv1.ChangeRequest
+}
+
+// relapse tells that the app's last change applied itself and failed in
+// another task.
+func (e earlier) relapse(task string) bool {
+	return e.last != nil && e.last.Spec.Approval.By == cellv1.PolicyAutonomy && e.last.Spec.Task != task &&
+		(e.last.Status.Phase == cellv1.RunFailed || e.last.Status.Phase == cellv1.RunRolledBack)
+}
+
+// changesBefore reads the changes of the app and the task.
+func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier, err error) {
+	var changes cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &changes); err != nil {
+		return e, err
+	}
+	for i, cr := range changes.Items {
+		// It changed nothing (E-531, E-536), or it was a call a rule
+		// let run, whose failure is mostly the app refusing a wrong id:
+		// it must not keep the app's next update from applying itself
+		// (E-608). Its backup and health check are its own (E-618).
+		// An install that waits for room changed nothing yet, maybe for
+		// days (E-791).
+		if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
+			continue
+		}
+		// Nor does the next change of the app wait for a person while its
+		// install runs or is checked: it starts after it, and an install
+		// has no rollback that would meet it (E-840).
+		if cr.Spec.App == app && cr.Spec.Action == "install" && cr.Spec.Approval.Decision == "Approved" && !cr.Status.Phase.Ended() {
+			continue
+		}
+		if f := cr.Status.FinishedAt; cr.Spec.App == app && f != nil && cr.Status.Phase != cellv1.RunRejected && (e.last == nil || e.last.Status.FinishedAt.Before(f)) {
+			e.last = &changes.Items[i]
+		}
+		// Another task's change that applied itself may yet fail too.
+		if cr.Spec.App == app && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !cr.Status.Phase.Ended() {
+			e.open = true
+		}
+		if cr.Spec.Task != task {
+			continue
+		}
+		switch cr.Status.Phase {
+		case cellv1.RunFailed, cellv1.RunRolledBack:
+			e.failed++
+		case cellv1.RunRejected:
+			// Set aside for another option or a revision (E-247,
+			// E-527): no verdict on it.
+			e.rejected = e.rejected || !cr.Spec.Approval.SetAside()
+		case cellv1.RunSucceeded:
+		default:
+			e.open = true
+		}
+	}
+	return e, nil
+}
+
+// keepPrivate keeps a private task's evidence out of the change log, which
+// other tasks read (E-236). run is when the task's run began.
+func (s *Server) keepPrivate(ctx context.Context, spec *cellv1.ChangeRequestSpec) (run *metav1.Time, err error) {
+	// Read last: a parallel call may have marked it.
+	task := taskOf(ctx)
+	t, err := s.task(ctx, task.Name)
+	if err != nil {
+		return nil, err
+	}
+	if t.IsPrivate() {
+		warn := ""
+		if strings.HasSuffix(spec.Reason, reusesData+spec.App) {
+			warn = reusesData + spec.App
+		}
+		if spec.AskedFor != "" {
+			spec.AskedFor = task.askedInPrivate()
+		}
+		spec.Reason = fmt.Sprintf("%s of %s by task %s, which read what only %s reads: its reasons stay in the task%s", cmp.Or(spec.Action, "update"), spec.App, task.Name, task.Requester.Name, warn)
+	}
+	return t.Status.StartedAt, nil
 }
 
 // setAsideRevised rejects, by policy:revised, the changes of cr's app that

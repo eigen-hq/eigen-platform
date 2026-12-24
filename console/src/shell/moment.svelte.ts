@@ -3,7 +3,7 @@
 // for a few seconds and says it in a line; a tap opens what it is about.
 import type { Mood } from "@cell/ui/mascot";
 
-export type Moment = { mood: Mood; say: string; href?: string; /** The conversation it is about: a tap opens it right there. */ task?: string; n: number };
+type Moment = { mood: Mood; say: string; href?: string; /** The conversation it is about: a tap opens it right there. */ task?: string; n: number };
 let now = $state<Moment | null>(null);
 let n = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;

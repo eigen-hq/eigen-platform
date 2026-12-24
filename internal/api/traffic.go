@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -37,41 +38,28 @@ type Traffic interface {
 // sourcePerson is a person's own assistant, by their username.
 const sourcePerson = "person/"
 
-// MeterTraffic records, every tick, the calls through the ingress and the
-// tool calls through the MCP gateway since the last read, from their
-// access logs in the log store, and the connections to each database apps
-// share as they are now (E-530). Each log is read on from where its last
-// recorded read ended, so lines logged while the API was down count then,
-// as long as the store holds them.
-func (s *Server) MeterTraffic(ctx context.Context, every time.Duration) {
-	since := map[string]time.Time{}
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if s.Traffic != nil {
-			s.meterTraffic(ctx, since)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
+// meterTraffic records the calls through the ingress and the tool calls
+// through the MCP gateway since the last read, from their access logs in the
+// log store, and the connections to each database apps share as they are now
+// (E-530). Each log is read on from where its last recorded read ended, so
+// lines logged while the API was down count then, as long as the store holds
+// them.
+func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) error {
+	if s.Traffic == nil {
+		return nil
 	}
-}
-
-func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) {
 	sources, err := s.lookupSources(ctx)
 	if err != nil {
-		s.log().Error("traffic meter", "err", err)
-		return
+		return err
 	}
+	var errs []error
 	for _, kind := range []string{store.TrafficCalls, store.TrafficTools} {
 		// A read covers an hour at most: after a pause, read on until now,
 		// at most the store's week.
 		for range 24 * 8 {
 			next, err := s.meterLog(ctx, kind, since[kind], sources)
 			if err != nil {
-				s.log().Error("traffic meter", "kind", kind, "err", err)
+				errs = append(errs, fmt.Errorf("%s: %w", kind, err))
 				break
 			}
 			if next.Equal(since[kind]) {
@@ -81,16 +69,17 @@ func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) {
 		}
 	}
 	if err := s.meterConnections(ctx, sources); err != nil {
-		s.log().Error("traffic meter", "kind", store.TrafficConnections, "err", err)
+		errs = append(errs, fmt.Errorf("%s: %w", store.TrafficConnections, err))
 	}
 	// The databases' sizes once an hour (E-534).
 	if s.now().Sub(since[sizesRead]) >= time.Hour {
 		if err := s.meterSizes(ctx); err != nil {
-			s.log().Error("traffic meter", "kind", sizesRead, "err", err)
+			errs = append(errs, fmt.Errorf("%s: %w", sizesRead, err))
 		} else {
 			since[sizesRead] = s.now()
 		}
 	}
+	return errors.Join(errs...)
 }
 
 // sizesRead keys when the meter last read the databases' sizes.

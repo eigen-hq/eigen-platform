@@ -113,17 +113,17 @@ func directJob(cr *cellv1.ChangeRequest, app *cellv1.App) (job *batchv1.Job, fil
 func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	d := cr.Spec.Direct
 	if d == nil {
-		return end(cellv1.RunFailed, "This does not say what should open. Ask for the change again.")
+		return end(ctx, cellv1.RunFailed, "This does not say what should open. Ask for the change again.")
 	}
 	what := "Direct access to " + app.Name + " (" + directWhat(d) + ")"
 	notRun := func(why string) (ctrl.Result, error) {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " did not run", Why: why, State: "Nothing changed"}.String())
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " did not run", Why: why, State: "Nothing changed"}.String())
 	}
 	if why := pinned(cr, app); why != "" {
-		return end(cellv1.RunFailed, why)
+		return end(ctx, cellv1.RunFailed, why)
 	}
 	if cr.Status.AppliedAt != nil {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the operator restarted while it ran, so how it ended is not known",
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the operator restarted while it ran, so how it ended is not known",
 			State: "It does not run again", Next: "Read the app's state, or ask an agent to"}.String())
 	}
 	mark := func() error {
@@ -195,7 +195,7 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 				}
 				return notRun("its pod did not start within " + cell.Took(directStart) + waiting)
 			}
-			return set(cellv1.RunRunning, "starting the direct access", 2*time.Second)
+			return set(ctx, cellv1.RunRunning, "starting the direct access", 2*time.Second)
 		}
 		if err := mark(); err != nil {
 			return ctrl.Result{}, err
@@ -242,10 +242,10 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 				f.State, f.Next = "The file may be half written", restore
 			}
 		}
-		return end(cellv1.RunFailed, f.String())
+		return end(ctx, cellv1.RunFailed, f.String())
 	}
 	if d.Reads() {
-		return end(cellv1.RunSucceeded, "read: "+directWhat(d))
+		return end(ctx, cellv1.RunSucceeded, "read: "+directWhat(d))
 	}
 	// A container that crashed waits up to 5 minutes before its next try:
 	// the repaired app starts now, inside its health check's time.

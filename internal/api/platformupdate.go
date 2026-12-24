@@ -280,26 +280,19 @@ type hostBack struct {
 	Error   string `json:"error,omitempty"`
 }
 
-// TellHost tells the cell's host, when it has one, which release runs and
+// hostNews tells the cell's host, when it has one, which release runs and
 // how the last update went: every hour, and at once when that changes. The
 // host holds a release back that went wrong, and sees a cell that went
 // silent. It learns nothing about the company's apps, people or data.
-func (s *Server) TellHost(ctx context.Context, every time.Duration) {
+func (s *Server) hostNews() func(context.Context) error {
 	var last string
 	var at time.Time
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if said, err := s.tellHost(ctx, last, at); err != nil {
-			s.log().Warn("the cell's host did not hear which release runs", "error", err)
-		} else if said != "" {
+	return func(ctx context.Context) error {
+		said, err := s.tellHost(ctx, last, at)
+		if err == nil && said != "" {
 			last, at = said, s.now()
 		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
+		return err
 	}
 }
 

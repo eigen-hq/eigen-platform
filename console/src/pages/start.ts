@@ -55,9 +55,9 @@ export type Data = {
   planned?: { machine: string; line: string; apps: string[] }[];
 };
 
-export type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: string } | { icon: IconName } | { agent: true; sorry?: boolean };
+type Lead = { app: { title: string; mark?: Mark; state: AppState } } | { face: string } | { icon: IconName } | { agent: true; sorry?: boolean };
 export type Row = { lead: Lead; name: string; note: string; trail?: string; tone?: "ok" | "warn" | "bad" | "mute"; href?: string; /** A heading above the row where a new part of the list starts. */ section?: string };
-export type Visual =
+type Visual =
   | { kind: "apps"; /** Apps that did not fit. */ more: number; apps: { title: string; mark?: Mark; state: AppState; href: string }[] }
   | { kind: "nights"; nights: { state: NightState; label: string }[] }
   | { kind: "arcs"; layers: Layer[] }

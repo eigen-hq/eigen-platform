@@ -17,7 +17,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -50,18 +49,7 @@ const (
 )
 
 func (p *PlatformUpdater) Start(ctx context.Context) error {
-	t := time.NewTicker(time.Minute)
-	defer t.Stop()
-	for {
-		if err := p.Run(ctx, time.Now()); err != nil {
-			ctrl.Log.Error(err, "updating the platform")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, time.Minute, "updating the platform", func(ctx context.Context) error { return p.Run(ctx, time.Now()) })
 }
 
 // Run is one pass at now.

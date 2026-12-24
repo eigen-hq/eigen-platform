@@ -3,7 +3,7 @@
 import type { components } from "./api/schema";
 
 export type Problem = components["schemas"]["Error"];
-export type Way = { text: string; href?: string; label?: string };
+type Way = { text: string; href?: string; label?: string };
 export type Said = {
   /** What happened, one line. */
   title: string;

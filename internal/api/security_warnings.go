@@ -154,21 +154,7 @@ func (s *Server) importIdentityChanges(ctx context.Context, since time.Time) err
 // warnKey is the key of the mail that told the admins of action id.
 func warnKey(id int64) string { return "warned/" + strconv.FormatInt(id, 10) + "/" }
 
-// WarnSecurity mails the admins of each security event in the action
-// record, every interval until ctx ends.
-func (s *Server) WarnSecurity(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.warnSecurity(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("security warnings", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// warnSecurity mails the admins of each security event in the action record.
 func (s *Server) warnSecurity(ctx context.Context) error {
 	if s.Actions == nil {
 		return nil

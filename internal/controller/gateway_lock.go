@@ -150,31 +150,5 @@ func releaseGateway(ctx context.Context, c client.Client, rd client.Reader, user
 // gone or finished left the lock behind (a crash between end and release).
 func usesGateway(ctx context.Context, rd client.Reader, user string) (bool, error) {
 	kind, name, _ := strings.Cut(user, "/")
-	var o client.Object
-	var phase func() cellv1.RunPhase
-	switch kind {
-	case "backup":
-		b := &cellv1.Backup{}
-		o, phase = b, func() cellv1.RunPhase { return b.Status.Phase }
-	case "restore":
-		rs := &cellv1.Restore{}
-		o, phase = rs, func() cellv1.RunPhase { return rs.Status.Phase }
-	case "change":
-		cr := &cellv1.ChangeRequest{}
-		o, phase = cr, func() cellv1.RunPhase { return cr.Status.Phase }
-	case "export":
-		ex := &cellv1.Export{}
-		o, phase = ex, func() cellv1.RunPhase {
-			if ex.Status.AppsDone {
-				return cellv1.RunCompleted
-			}
-			return ex.Status.Phase
-		}
-	default:
-		return false, nil
-	}
-	if err := rd.Get(ctx, client.ObjectKey{Name: name}, o); err != nil {
-		return false, client.IgnoreNotFound(err)
-	}
-	return !finished(phase()), nil
+	return operationActive(ctx, rd, map[string]string{"backup": "Backup", "restore": "Restore", "change": "ChangeRequest", "export": "Export"}[kind]+"/"+name)
 }

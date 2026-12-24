@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/dnszone"
@@ -22,18 +21,7 @@ type DNSRecords struct {
 }
 
 func (d *DNSRecords) Start(ctx context.Context) error {
-	tick := time.NewTicker(10 * time.Minute)
-	defer tick.Stop()
-	for {
-		if err := d.Run(ctx); err != nil {
-			ctrl.Log.Error(err, "DNS records at the company's zones")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-tick.C:
-		}
-	}
+	return again(ctx, 10*time.Minute, "DNS records at the company's zones", d.Run)
 }
 
 // Run looks at every needed record once; a cell without a connected zone

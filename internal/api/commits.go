@@ -71,30 +71,16 @@ func gitDialer() *net.Dialer {
 // commitID is a full commit: a ref that is one never moves.
 var commitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
-// WatchCommits runs a Git deploy again when what it follows (E-363) is
-// new, every interval until ctx ends: a new commit of its branch, or a new
-// release, which it then builds by its tag. A personal app updates
-// itself; a company app's waits for an admin unless the app or the cell
-// lets a new build apply itself (E-195, E-385). A deploy
-// that follows nothing holds its version, and an app that is gone stays
-// gone.
+// watchCommits runs a Git deploy again when what it follows (E-363) is
+// new: a new commit of its branch, or a new release, which it then builds by
+// its tag. A personal app updates itself; a company app's waits for an admin
+// unless the app or the cell lets a new build apply itself (E-195, E-385). A
+// deploy that follows nothing holds its version, and an app that is gone
+// stays gone.
 // The starter's account and right are checked again: a locked account or
 // one that may no longer start the deploy updates nothing.
 // ponytail: asks every repository each round; a webhook when there are
 // many.
-func (s *Server) WatchCommits(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.watchCommits(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("watching repositories for new commits", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
 func (s *Server) watchCommits(ctx context.Context) error {
 	var list cellv1.DeployList
 	if err := s.Kube.List(ctx, &list); err != nil {

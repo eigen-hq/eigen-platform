@@ -19,7 +19,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -92,16 +91,7 @@ func (f *BackupFinder) now() time.Time {
 
 // Start looks every findTick whether a look is due or one ended.
 func (f *BackupFinder) Start(ctx context.Context) error {
-	for {
-		if err := f.step(ctx); err != nil {
-			ctrl.Log.Error(err, "looking for a lost cell's backups")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-time.After(findTick):
-		}
-	}
+	return again(ctx, findTick, "looking for a lost cell's backups", f.step)
 }
 
 // NeedLeaderElection: one operator looks.

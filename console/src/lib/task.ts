@@ -50,7 +50,7 @@ export function agentFor(t: Task): { name: string; does: string } {
 }
 
 /** Each agent once, with the kinds of task it does. */
-export const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
+const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
   { ...ops, kinds: ["diagnose", "ask", "request", "alert", "round"] },
   { ...packer, kinds: ["package"] },
 ];

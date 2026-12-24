@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -44,28 +43,13 @@ func (s *Server) cellID(ctx context.Context) (string, error) {
 	return string(cm.UID), nil
 }
 
-// KeepTaskHeaders writes the header of each task that changed into the
-// platform database every interval, and once makes the database this
-// cell's: one a restore brought has the actions it held as running closed.
-func (s *Server) KeepTaskHeaders(ctx context.Context, every time.Duration) {
-	if s.Headers == nil {
-		return
-	}
-	written := map[string]string{}
-	adopted := false
-	for {
-		if err := s.keepHeaders(ctx, written, &adopted); err != nil && ctx.Err() == nil {
-			s.log().Error("keeping the tasks in the platform database", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// keepHeaders writes the header of each task that changed into the platform
+// database, and once makes the database this cell's: one a restore brought
+// has the actions it held as running closed.
 func (s *Server) keepHeaders(ctx context.Context, written map[string]string, adopted *bool) error {
+	if s.Headers == nil {
+		return nil
+	}
 	id, err := s.cellID(ctx)
 	if err != nil {
 		return err

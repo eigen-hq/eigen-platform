@@ -72,8 +72,8 @@ export function nightsOf(backups: Backup[], now = Date.now(), n = 14, apps?: App
 }
 
 /** What a night holds for each app: its backup that completed then, else the one that failed. */
-export type Kept = { app: App; ok?: Backup; failed?: Backup };
-export function keptOn(n: Night, apps: App[]): Kept[] {
+type Kept = { app: App; ok?: Backup; failed?: Backup };
+function keptOn(n: Night, apps: App[]): Kept[] {
   return apps.filter(backedUp).map((a) => {
     const own = n.backups.filter((b) => b.app === a.name).sort((x, y) => at(y).localeCompare(at(x)));
     return { app: a, ok: own.find((b) => b.phase === "Completed"), failed: own.find((b) => b.phase === "Failed") };

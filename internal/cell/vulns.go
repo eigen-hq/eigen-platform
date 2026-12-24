@@ -2,11 +2,8 @@ package cell
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/vulns"
@@ -49,15 +46,5 @@ func (s VulnState) Stale(now time.Time) bool { return now.Sub(s.Database) > vuln
 
 // ReadVulnState reads the state; a zero one while nothing ran yet.
 func ReadVulnState(ctx context.Context, c client.Reader) (VulnState, error) {
-	var st VulnState
-	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: VulnStatus}, &cm); err != nil {
-		return st, client.IgnoreNotFound(err)
-	}
-	if raw := cm.Data[VulnStatusKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &st); err != nil {
-			return st, fmt.Errorf("ConfigMap %s: %w", VulnStatus, err)
-		}
-	}
-	return st, nil
+	return readState(ctx, c, VulnStatus, VulnStatusKey, VulnState{})
 }

@@ -35,7 +35,7 @@ import (
 // runs, and every API pod reads it from the shared state (moveNow, E-620),
 // written as each step starts and ends, at most once a second between, and
 // at least every moveBeat, so a pod sees when the one that ran it is gone
-// and goes on with it (KeepMoving, E-631).
+// and goes on with it (goOnMoving, E-631).
 type moving struct {
 	mu  sync.Mutex
 	run *moveRun
@@ -147,23 +147,9 @@ func (s *Server) moveNow(ctx context.Context) (*moveRun, []string, error) {
 	return v.Run, v.People, nil
 }
 
-// KeepMoving goes on with a move whose pod is gone, an API restart in the
-// middle of it (E-631).
-func (s *Server) KeepMoving(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.goOnMoving(ctx); err != nil && ctx.Err() == nil {
-			s.log().Warn("the move that stopped does not go on yet", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
-// goOnMoving takes a stopped move up where it stands: steps that ended
-// stay, the one it stopped in runs again and takes what is not here yet.
+// goOnMoving goes on with a move whose pod is gone, an API restart in the
+// middle of it (E-631): steps that ended stay, the one it stopped in runs
+// again and takes what is not here yet.
 func (s *Server) goOnMoving(ctx context.Context) error {
 	s.moving.mu.Lock()
 	here := s.moving.run != nil && s.moving.run.Ended == nil

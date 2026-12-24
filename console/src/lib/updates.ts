@@ -76,7 +76,7 @@ export type Item = { id: string; app: string; kind: "done" | "failed" | "run" | 
 export type Slot = { key: string; label: string; when: "past" | "now" | "next" | "later" | "wait"; items: Item[] };
 
 /** The night a postponed update runs, as the slot says it: "Sat night". A window that opens after midnight belongs to the evening before. */
-export const later = (runsAt: string) => {
+const later = (runsAt: string) => {
   const d = new Date(runsAt);
   if (d.getHours() < 12) d.setDate(d.getDate() - 1);
   return `${d.toLocaleDateString("en", { weekday: "short" })} night`;

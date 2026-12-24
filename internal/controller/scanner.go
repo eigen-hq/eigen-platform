@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -19,7 +20,6 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -58,21 +58,9 @@ type Scanner struct {
 }
 
 func (s *Scanner) Start(ctx context.Context) error {
-	t := time.NewTicker(30 * time.Second)
-	defer t.Stop()
-	for {
-		if err := s.Sync(ctx); err != nil {
-			ctrl.Log.Error(err, "running the malware scanner")
-		}
-		if err := s.Extras.Sync(ctx); err != nil {
-			ctrl.Log.Error(err, "running the extras")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, 30*time.Second, "running the malware scanner and the extras", func(ctx context.Context) error {
+		return errors.Join(s.Sync(ctx), s.Extras.Sync(ctx))
+	})
 }
 
 // Sync brings the scanner to what the cell uses and writes its state.

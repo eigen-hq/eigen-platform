@@ -71,7 +71,7 @@ async function login(): Promise<Login> {
 }
 
 /** The current access token, or undefined when a login is needed. */
-export function token(): string | undefined {
+function token(): string | undefined {
   const t = load<Tokens>(TOKENS);
   return t && t.expires > Date.now() + 30_000 ? t.access : undefined;
 }

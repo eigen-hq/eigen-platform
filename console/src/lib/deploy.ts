@@ -471,7 +471,7 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
 // them; a loop (a manifest that did not run, so the packer writes the
 // next) goes back to an earlier phase, which then runs again.
 export type PhaseKey = "read" | "understand" | "prepare" | "try" | "install" | "check" | "run";
-export type PhaseState = "done" | "live" | "you" | "failed" | "stopped" | "todo" | "skipped";
+type PhaseState = "done" | "live" | "you" | "failed" | "stopped" | "todo" | "skipped";
 export type Phase = {
   key: PhaseKey;
   title: string;

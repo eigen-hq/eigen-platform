@@ -7,7 +7,7 @@ import type { components } from "./api/schema";
 export type Block = NonNullable<components["schemas"]["TaskAnswer"]["blocks"]>[number];
 
 /** The console page a block belongs to; "" for none (a guide section). */
-export function pageOf(b: Block): string {
+function pageOf(b: Block): string {
   switch (b.component) {
     case "UsageChart":
       return b.read?.operation === "nodeUsage" ? "/machines" : "/apps";

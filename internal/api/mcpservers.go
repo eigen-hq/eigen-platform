@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"net/url"
@@ -19,7 +18,6 @@ import (
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -220,26 +218,9 @@ func (s *Server) setMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller)
 	return nil
 }
 
-// removeMCPServer removes an outside MCP server, its credential first.
+// removeMCPServer removes an outside MCP server.
 func (s *Server) removeMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	name := r.PathValue("name")
-	unlock, err := s.lock(r.Context(), lockRemote)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	if err := s.setCred(r.Context(), mcpServersSecret, name, nil); err != nil {
-		return err
-	}
-	err = s.Kube.Delete(r.Context(), &cellv1.MCPServer{ObjectMeta: metav1.ObjectMeta{Name: name}})
-	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "This outside tool is not there any more | %q was renamed or removed. | See what is there under AI.", name)
-	}
-	if err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
+	return s.removeOutside(w, r, mcpServersSecret, &cellv1.MCPServer{}, errorf(http.StatusNotFound, "This outside tool is not there any more | %q was renamed or removed. | See what is there under AI.", r.PathValue("name")))
 }
 
 // mcpServer is the server of the path if the caller may call it, with its
@@ -487,11 +468,9 @@ func mcpApproval(_ *Server, r *http.Request, values []byte) (*http.Request, erro
 		return nil, fmt.Errorf("proposed MCP call: %w", err)
 	}
 	r = r.WithContext(context.WithValue(r.Context(), mcpEndpointKey{}, q.Endpoint))
-	r.SetPathValue("name", q.Server)
 	r.SetPathValue("tool", q.Tool)
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
 	affects(r.Context(), "mcp-server/"+q.Server, "tool/"+q.Tool)
-	return r, nil
+	return askedWith(r, "name", q.Server, json.RawMessage(body))
 }
 
 // toolAnswer bounds the part of a tool's answer an approval tells the

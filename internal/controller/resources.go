@@ -1745,7 +1745,7 @@ func ptr[T any](v T) *T { return &v }
 // it (E-435), past the machines' sites.
 func publicPeers(cellNet cellv1.Network) []networkingv1.NetworkPolicyPeer {
 	public := []networkingv1.NetworkPolicyPeer{{IPBlock: &networkingv1.IPBlock{CIDR: "0.0.0.0/0",
-		Except: []string{"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}}}}
+		Except: cellv1.Private4()}}}
 	if cellNet.IPv6 {
 		public = append(public, networkingv1.NetworkPolicyPeer{IPBlock: &networkingv1.IPBlock{CIDR: cellv1.GlobalRange6.String(), Except: cellNet.Closed6()}})
 	}

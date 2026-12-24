@@ -16,7 +16,7 @@ const midnight = (t: number, shift = 0) => {
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /** The time a question names, if any. */
-export function spanOf(q: string, now = Date.now()): Span | undefined {
+function spanOf(q: string, now = Date.now()): Span | undefined {
   const n = q.match(/\b(?:last|past)\s+(\d{1,2})\s+(day|week)s?\b/);
   if (n) {
     const days = Number(n[1]) * (n[2] === "week" ? 7 : 1);

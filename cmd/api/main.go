@@ -107,6 +107,20 @@ func run(log *slog.Logger) error {
 	return serve(ctx, log, cfg, kube, clientset.CoreV1(), ln)
 }
 
+// door answers for the API: while it starts, only its liveness.
+type door struct{ api atomic.Pointer[http.Handler] }
+
+func (d *door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if h := d.api.Load(); h != nil {
+		(*h).ServeHTTP(w, r)
+	} else if r.URL.Path == "/healthz" {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = io.WriteString(w, "ok\n")
+	} else {
+		http.Error(w, "the API is starting", http.StatusServiceUnavailable)
+	}
+}
+
 // serve starts the API on the cluster. The mail passwords that wait to be
 // revoked (E-215) need only the cluster and the mail server, so their passes
 // start before the database and the identity, which may still be starting.
@@ -114,20 +128,8 @@ func run(log *slog.Logger) error {
 // not restart it while it waits; its readiness (/readyz) and every other
 // route come with the setup.
 func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.WithWatch, pods corev1client.PodsGetter, ln net.Listener) error {
-	var ready atomic.Pointer[http.Handler]
-	srv := &http.Server{
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if h := ready.Load(); h != nil {
-				(*h).ServeHTTP(w, r)
-			} else if r.URL.Path == "/healthz" {
-				w.Header().Set("Content-Type", "text/plain")
-				_, _ = io.WriteString(w, "ok\n")
-			} else {
-				http.Error(w, "the API is starting", http.StatusServiceUnavailable)
-			}
-		}),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
+	front := &door{}
+	srv := &http.Server{Handler: front, ReadHeaderTimeout: 10 * time.Second}
 	served := make(chan error, 1)
 	go func() { served <- srv.Serve(ln) }()
 	// A setup that fails stops the server; after a shutdown this does nothing.
@@ -141,325 +143,26 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		_ = srv.Shutdown(shutdown)
 	}()
 	log.Info("api listening", "addr", ln.Addr().String())
-	secret := os.Getenv("CELL_PLATFORM_SECRET")
-	if secret == "" {
-		return fmt.Errorf("CELL_PLATFORM_SECRET is not set")
-	}
-	domain := os.Getenv("CELL_DOMAIN")
-	if domain == "" {
-		return fmt.Errorf("CELL_DOMAIN is not set")
-	}
-	dbURI := os.Getenv("CELL_DB_URI")
-	if dbURI == "" {
-		return fmt.Errorf("CELL_DB_URI is not set")
-	}
-	hc := &http.Client{Timeout: 20 * time.Second}
 	// The drain and the handlers share this server and so its mail lock; the
 	// drain reads only Kube and Mailboxes, the rest is set further down.
 	platform := &cellapi.Server{Kube: kube, Desk: &agent.Desk{Log: log}, Pods: pods, Log: log, RateLimits: true, ForkOf: cellapi.ForkOf}
-	db, err := store.Open(ctx, dbURI)
-	if err != nil {
-		return fmt.Errorf("platform database: %w", err)
-	}
-	defer db.Close()
-	// Changes hold their locks in the database, in every API pod, and it
-	// keeps the tasks' headers, so a restore brings conversations back
-	// (E-537).
-	platform.Locks, platform.Headers = db, db
-	// What every API pod reads alike, and the words they tell each other
-	// (E-620).
-	platform.Shared = db
-	go db.Listen(ctx, platform.Heard, platform.Lost)
-	cellCfg := cell.Config{Domain: domain}
-	db.Console = "https://" + cellCfg.Host("console")
-	platform.ModelsHost, platform.Domain = cellCfg.Host(cell.ModelsSubdomain), domain
-	authOrigin := "https://" + cellCfg.Host("auth")
-	consoleURL := "https://" + cellCfg.Host("console") + "/"
-	authURL := env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
-	identity := &keycloak.Client{BaseURL: authURL, ClientSecret: secret, HTTP: hc, ConsoleURL: consoleURL, Lock: db.Lock}
-	// The start page (E-981), where everyone without a role in the cell begins.
-	var start *cellapi.StartPage
-	if dir := os.Getenv("START_DIR"); dir != "" {
-		files := os.DirFS(dir)
-		if _, err := fs.Stat(files, "index.html"); err != nil {
-			return fmt.Errorf("start page: %w", err)
-		}
-		start = &cellapi.StartPage{Host: cellCfg.Host("start"), Files: files}
-		identity.StartURL = "https://" + start.Host + "/"
-		identity.AtStart = func(groups []string) bool { return cellapi.RoleOf(groups) == cellapi.RoleNone }
-	}
-
-	// The own mail server (E-120): the API sets it up and keeps it so; its
-	// certificate comes later and renews in place.
-	if pw := os.Getenv("MAIL_ADMIN_PASSWORD"); pw != "" {
-		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, Domain: domain,
-			Host: "mail." + domain, HTTP: cell.InsideHTTP(20 * time.Second),
-			// People's own tokens open their mailboxes in apps (E-446).
-			Issuer: keycloak.Issuer(authOrigin), Audience: keycloak.MailAudience, Log: log}
-		platform.Mailboxes, mail.Asleep, mail.Starting = mail, platform.MailAsleep, platform.MailStarting
-		setup := func(ctx context.Context) error {
-			// The mail domain may be the company's own (E-340).
-			if err := platform.SyncMailDomain(ctx); err != nil {
-				return err
-			}
-			// Its nightly copy is written at night where the company is (E-426).
-			loc, err := cell.Zone(ctx, kube)
-			if err != nil {
-				return err
-			}
-			mail.SetZone(loc)
-			// The reputation lists an admin switched on (E-553).
-			lists, key, err := platform.Reputation(ctx)
-			if err != nil {
-				return err
-			}
-			mail.SetReputation(lists, key)
-			// The company's own addresses, never kept out (E-952).
-			office, err := platform.OfficeNets(ctx)
-			if err != nil {
-				return err
-			}
-			mail.SetOffice(office)
-			if err := mail.Setup(ctx); err != nil {
-				return err
-			}
-			// Apps reach exactly the mailboxes there are (E-446); a failure
-			// retries on the short interval, after the server's own setup.
-			if err := platform.SyncMailboxes(ctx, identity); err != nil {
-				return fmt.Errorf("mailbox role: %w", err)
-			}
-			return nil
-		}
-		go keepMail(ctx, log, setup, platform.DrainMail, 30*time.Second)
-		// People's tokens work again soon after a restart of the cell (E-446).
-		go repeat(ctx, log, "mail server without the identity", mail.ReloadIdentity, 30*time.Second)
-	}
-
-	// The identity side of the API: its login client and the role groups.
-	if err := retry(ctx, log, "identity setup", func() error {
-		if err := identity.EnsureAPIClient(ctx, apiClient, "Platform API", 0); err != nil {
-			return err
-		}
-		if err := identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: consoleClient, Title: "Console", LaunchURL: consoleURL,
-			RedirectURIs: []string{consoleURL}, Public: true, API: true}); err != nil {
-			return err
-		}
-		if start != nil {
-			if err := identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: startClient, Title: "Start", LaunchURL: identity.StartURL,
-				RedirectURIs: []string{identity.StartURL}, Public: true, API: true}); err != nil {
-				return err
-			}
-		}
-		if err := identity.EnsureGroup(ctx, cellapi.GroupAdmins, "admin"); err != nil {
-			return err
-		}
-		if err := identity.EnsureGroup(ctx, cellapi.GroupAgents); err != nil {
-			return err
-		}
-		for _, g := range []string{cellapi.GroupViewers, cellapi.GroupAuditors, cellapi.GroupManagers, cellapi.GroupSupport, cellapi.GroupGuests} {
-			if err := identity.EnsureGroup(ctx, g); err != nil {
-				return err
-			}
-		}
-		// Every account signs in to the console: the people who run the cell
-		// see it by their role, everyone else shares knowledge there (E-147).
-		// The API stays the gate.
-		if err := identity.EnsureAccess(ctx, consoleClient, nil, "", ""); err != nil {
-			return err
-		}
-		if start != nil {
-			if err := identity.EnsureAccess(ctx, startClient, nil, "", ""); err != nil {
-				return err
-			}
-		}
-		// The mesh (E-56): members of cell-mesh and the admins join it with
-		// their cell login.
-		if mesh := os.Getenv("MESH_CLIENT_SECRET"); mesh != "" {
-			meshURL := "https://" + cellCfg.Host("mesh")
-			if err := identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: meshClient, Title: "Mesh", LaunchURL: meshURL,
-				ClientSecret: mesh, RedirectURIs: []string{meshURL + "/oidc/callback"}}); err != nil {
-				return err
-			}
-			if err := identity.EnsureGroup(ctx, meshGroup); err != nil {
-				return err
-			}
-			return identity.EnsureAccess(ctx, meshClient, []string{cellapi.GroupAdmins, meshGroup}, "", "")
-		}
-		return nil
-	}); err != nil {
+	s := &setup{log: log, platform: platform, http: &http.Client{Timeout: 20 * time.Second}}
+	if err := s.open(ctx); err != nil {
 		return err
 	}
-	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(authURL) + "/protocol/openid-connect/token/introspect", Secret: secret,
-		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: hc, TTL: 30 * time.Second}
-	issuer := keycloak.Issuer(authOrigin)
-	login := &cellapi.Login{
-		Issuer:                issuer,
-		AuthorizationEndpoint: issuer + "/protocol/openid-connect/auth",
-		TokenEndpoint:         issuer + "/protocol/openid-connect/token",
-		EndSessionEndpoint:    issuer + "/protocol/openid-connect/logout",
-		ClientID:              consoleClient,
-		RedirectURI:           consoleURL,
-		Scope:                 "openid profile email",
+	defer s.db.Close()
+	s.mail(ctx)
+	// The identity side of the API: its login client and the role groups.
+	if err := cellapi.Retry(ctx, log, "identity setup", func() error { return s.signIn(ctx) }); err != nil {
+		return err
 	}
-	var console *cellapi.Console
-	if dir := os.Getenv("CONSOLE_DIR"); dir != "" {
-		files := os.DirFS(dir)
-		if _, err := fs.Stat(files, "index.html"); err != nil {
-			return fmt.Errorf("console: %w", err)
-		}
-		console = &cellapi.Console{Host: cellCfg.Host("console"), MCPHost: cellCfg.Host("mcp"), Files: files, AuthOrigin: authOrigin, Start: start}
+	if err := s.wire(cfg); err != nil {
+		return err
 	}
-
-	// More machines join on the server's address (E-44); a local cell has none.
-	var join *cellapi.Join
-	if server := os.Getenv("CELL_JOIN_SERVER"); server != "" {
-		ca := cfg.CAData
-		if len(ca) == 0 {
-			if ca, err = os.ReadFile(cfg.CAFile); err != nil {
-				return fmt.Errorf("cluster CA: %w", err)
-			}
-		}
-		sum := sha256.Sum256(ca)
-		join = &cellapi.Join{Server: server, APIHost: cellCfg.Host("api"), CAHash: hex.EncodeToString(sum[:]), Script: deploy.NodeScript}
-	}
-
-	platform.Identity, platform.Authenticate, platform.Exchange = identity, tokens.Check, tokens
-	platform.Catalog, platform.OpenAPI, platform.Login, platform.Console, platform.Join = catalog.FS, api.OpenAPI, login, console, join
-	platform.A2A = &cellapi.A2A{URL: "https://" + cellCfg.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
-	platform.Promises, platform.Devices, platform.APIHost = db, db, cellCfg.Host("api")
-	platform.DeviceDir = os.Getenv("DEVICE_DIR")
-	platform.Transcripts, platform.Notes, platform.Usage, platform.Actions, platform.ContextIndex, platform.Attachments, platform.Finds, platform.Lookups, platform.Traffic, platform.Traces = db, db, db, db, db, db, db, db, db, db
-	platform.ModelKey = cell.PlatformModelKey(secret)
-	// The detection at the edge (E-541), on a cell reachable from the
-	// internet; the API's password there comes from the platform's secret.
-	if token := os.Getenv("CROWDSEC_REGISTRATION"); token != "" {
-		sum := sha256.Sum256([]byte("crowdsec\x00" + secret))
-		platform.CrowdSec = &cellapi.CrowdSec{URL: env("CROWDSEC_URL", "http://cell-crowdsec.cell-system.svc.cluster.local:8080"),
-			Token: token, Password: hex.EncodeToString(sum[:]), HTTP: hc}
-		// Counted while the API still starts; KeepProtection tries again.
-		go func() {
-			if err := platform.CrowdSec.CountPast(ctx); err != nil && ctx.Err() == nil {
-				log.Warn("what the detection caught on the days before is not counted yet", "error", err)
-			}
-		}()
-	}
-	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
-		platform.Registry = &oci.Registry{Password: pw}
-	}
-	// Support from outside signs in only to the platform's own pages and the
-	// API (E-392). Apart from the rest: until the gate stands, no one from
-	// support is let in, and everything else runs.
-	own := []string{apiClient, consoleClient}
-	if start != nil {
-		own = append(own, startClient)
-	}
-	go func() {
-		if retry(ctx, log, "support gate", func() error {
-			return identity.EnsureSupportGate(ctx, cellapi.GroupSupport, own)
-		}) == nil {
-			platform.SupportGate.Store(true)
-		}
-		// People from outside open only the apps they were let in to (E-939).
-		if retry(ctx, log, "guest gate", func() error { return identity.EnsureGuestGate(ctx, cellapi.GroupGuests) }) == nil {
-			platform.GuestGate.Store(true)
-		}
-	}()
-	// Whoever forgot their password gets back in from the sign-in page
-	// (E-933).
-	go func() {
-		_ = retry(ctx, log, "forgotten passwords", func() error { return identity.EnsureForgotten(ctx) })
-	}()
-	// The passes over the cell run in one API pod, the one that holds the
-	// Lease (E-537): two would record, mail and meter everything twice.
-	go platform.FollowSearch(ctx, 10*time.Second)
-	lead(ctx, log, cfg, func(ctx context.Context) {
-		platform.Leads(ctx)
-		go platform.RecordRuns(ctx, 30*time.Second)
-		go platform.KeepTaskHeaders(ctx, 30*time.Second)
-		go platform.WarnSecurity(ctx, 30*time.Second)
-		go platform.MeterKeys(ctx, time.Minute)
-		// Apps that ask for them get what the agents did (E-774).
-		go platform.SendTraces(ctx, time.Minute)
-		go platform.MeterLookups(ctx, time.Minute)
-		go platform.MeterTraffic(ctx, time.Minute)
-		// The edge as its settings say, the flood rule and the mail guard
-		// (E-541).
-		go platform.KeepProtection(ctx, time.Minute)
-		go platform.WatchCommits(ctx, 5*time.Minute)
-		go platform.WatchPush(ctx)
-		// What staff asked for moves on and is told of (E-494 to E-496).
-		go platform.KeepRequests(ctx, 5*time.Second)
-		// Who leaves today loses their access on time (E-627).
-		go platform.RunLeaves(ctx, time.Minute)
-		// The cell's host hears which release runs (E-750).
-		go platform.TellHost(ctx, time.Minute)
-		// What agents promised comes due (E-555).
-		go platform.KeepPromises(ctx, 30*time.Second)
-		// The calls rules let run by themselves go once their app is backed
-		// up (E-618).
-		go platform.SendCalls(ctx, 3*time.Second)
-		go platform.KeepExports(ctx, 15*time.Second)
-		// A move an API restart interrupted goes on (E-631).
-		go platform.KeepMoving(ctx, 15*time.Second)
-		// A company's move from Microsoft or Google (E-960).
-		go platform.KeepSwitchover(ctx, 3*time.Second)
-		go platform.SweepAppEntries(ctx, time.Minute)
-		go platform.KeepMeaning(ctx)
-		// What belongs together goes by the rules of this release (E-466).
-		go func() {
-			_ = retry(ctx, log, "the links in the context index", func() error {
-				err := db.RelinkContext(ctx)
-				if err != nil {
-					log.Error("the links in the context index are not made anew", "error", err)
-				}
-				return err
-			})
-		}()
-		// The guide of this release with this cell's addresses (E-406); the
-		// domain changes only with a new install, which starts the API again.
-		go func() {
-			_ = retry(ctx, log, "the guide in the context index", func() error {
-				err := platform.WriteGuide(ctx, domain)
-				if err != nil {
-					log.Error("the guide is not in the context index", "error", err)
-				}
-				return err
-			})
-		}()
-		// Removed people go 20 days after their removal (E-271).
-		go platform.DeleteRemoved(ctx, time.Hour)
-		go platform.ExpireSupport(ctx, 30*time.Second)
-		// The hosting profile's support account (E-473) and the first person's
-		// invite (E-474); without either it has nothing to do.
-		go platform.KeepHosting(ctx, 15*time.Second)
-		// The link the installation ended with goes once someone runs the cell (E-681).
-		go platform.KeepFirstLink(ctx, time.Minute)
-		// The machines booked at the host come in by themselves (E-660).
-		go platform.KeepBookings(ctx, 15*time.Second)
-		// postmaster@ and abuse@ reach the admins (E-273).
-		go platform.KeepAdminMail(ctx, time.Minute)
-		// Everyone who may open an app has an address there (E-540).
-		go platform.KeepAddresses(ctx, time.Minute)
-		// Files whose time is over go within the hour, sent or read or not (E-209).
-		go func() {
-			for tick := time.NewTicker(time.Hour); ; {
-				if err := db.PruneAttachments(ctx); err != nil && ctx.Err() == nil {
-					log.Error("pruning files", "error", err)
-				}
-				if err := db.PruneQuarantine(ctx); err != nil && ctx.Err() == nil {
-					log.Error("pruning the quarantine", "error", err)
-				}
-				if err := platform.PruneShared(ctx); err != nil && ctx.Err() == nil {
-					log.Error("pruning what the API pods share", "error", err)
-				}
-				select {
-				case <-ctx.Done():
-					return
-				case <-tick.C:
-				}
-			}
-		}()
-	})
+	s.detection(ctx)
+	s.gates(ctx)
+	go platform.FollowSearch(ctx)
+	lead(ctx, log, cfg, func(ctx context.Context) { platform.RunPasses(ctx, s.db) })
 	// The first page that opens finds the memory filled; the API before this
 	// one answers until then. It also runs without: slower, from the cluster.
 	fill, filled := context.WithTimeout(ctx, 10*time.Second)
@@ -468,7 +171,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	}
 	filled()
 	handler := platform.Handler()
-	ready.Store(&handler)
+	front.api.Store(&handler)
 	log.Info("api ready")
 	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
 		return err
@@ -476,6 +179,288 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	// Running requests get the shutdown's 10 seconds before the API ends.
 	<-stopped
 	return nil
+}
+
+// setup brings the API's parts together.
+type setup struct {
+	log      *slog.Logger
+	platform *cellapi.Server
+	http     *http.Client
+	cell     cell.Config
+	secret   string
+	db       *store.DB
+
+	identity               *keycloak.Client
+	authURL                string // the identity inside the cell
+	authOrigin, consoleURL string
+	// start is the start page (E-981), where everyone without a role in the
+	// cell begins; nil without one.
+	start *cellapi.StartPage
+}
+
+// open reads what the deployment says and opens the platform's database.
+func (s *setup) open(ctx context.Context) (err error) {
+	var dbURI string
+	for name, into := range map[string]*string{"CELL_PLATFORM_SECRET": &s.secret, "CELL_DOMAIN": &s.cell.Domain, "CELL_DB_URI": &dbURI} {
+		if *into = os.Getenv(name); *into == "" {
+			return fmt.Errorf("%s is not set", name)
+		}
+	}
+	if s.db, err = store.Open(ctx, dbURI); err != nil {
+		return fmt.Errorf("platform database: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			s.db.Close()
+		}
+	}()
+	// Changes hold their locks in the database, in every API pod, and it
+	// keeps the tasks' headers, so a restore brings conversations back
+	// (E-537).
+	s.platform.Locks, s.platform.Headers = s.db, s.db
+	// What every API pod reads alike, and the words they tell each other
+	// (E-620).
+	s.platform.Shared = s.db
+	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
+	s.db.Console = "https://" + s.cell.Host("console")
+	s.platform.ModelsHost, s.platform.Domain = s.cell.Host(cell.ModelsSubdomain), s.cell.Domain
+	s.authOrigin, s.consoleURL = "https://"+s.cell.Host("auth"), "https://"+s.cell.Host("console")+"/"
+	s.authURL = env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
+	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
+	files, err := page("START_DIR", "start page")
+	if err != nil || files == nil {
+		return err
+	}
+	s.start = &cellapi.StartPage{Host: s.cell.Host("start"), Files: files}
+	s.identity.StartURL = "https://" + s.start.Host + "/"
+	s.identity.AtStart = func(groups []string) bool { return cellapi.RoleOf(groups) == cellapi.RoleNone }
+	return nil
+}
+
+// page are the files of what, in the directory the variable names; nil when it
+// names none.
+func page(variable, what string) (fs.FS, error) {
+	dir := os.Getenv(variable)
+	if dir == "" {
+		return nil, nil
+	}
+	files := os.DirFS(dir)
+	if _, err := fs.Stat(files, "index.html"); err != nil {
+		return nil, fmt.Errorf("%s: %w", what, err)
+	}
+	return files, nil
+}
+
+// mail sets up the cell's own mail server (E-120) and keeps it so; its
+// certificate comes later and renews in place.
+func (s *setup) mail(ctx context.Context) {
+	pw := os.Getenv("MAIL_ADMIN_PASSWORD")
+	if pw == "" {
+		return
+	}
+	mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, Domain: s.cell.Domain,
+		Host: "mail." + s.cell.Domain, HTTP: cell.InsideHTTP(20 * time.Second),
+		// People's own tokens open their mailboxes in apps (E-446).
+		Issuer: keycloak.Issuer(s.authOrigin), Audience: keycloak.MailAudience, Log: s.log}
+	s.platform.Mailboxes, mail.Asleep, mail.Starting = mail, s.platform.MailAsleep, s.platform.MailStarting
+	go keepMail(ctx, s.log, func(ctx context.Context) error { return s.mailServer(ctx, mail) }, s.platform.DrainMail, 30*time.Second)
+	// People's tokens work again soon after a restart of the cell (E-446).
+	go repeat(ctx, s.log, "mail server without the identity", mail.ReloadIdentity, 30*time.Second)
+}
+
+// mailServer brings the mail server into the state the cell's settings say.
+func (s *setup) mailServer(ctx context.Context, mail *stalwart.Client) error {
+	// The mail domain may be the company's own (E-340).
+	if err := s.platform.SyncMailDomain(ctx); err != nil {
+		return err
+	}
+	// Its nightly copy is written at night where the company is (E-426).
+	loc, err := cell.Zone(ctx, s.platform.Kube)
+	if err != nil {
+		return err
+	}
+	mail.SetZone(loc)
+	// The reputation lists an admin switched on (E-553).
+	lists, key, err := s.platform.Reputation(ctx)
+	if err != nil {
+		return err
+	}
+	mail.SetReputation(lists, key)
+	// The company's own addresses, never kept out (E-952).
+	office, err := s.platform.OfficeNets(ctx)
+	if err != nil {
+		return err
+	}
+	mail.SetOffice(office)
+	if err := mail.Setup(ctx); err != nil {
+		return err
+	}
+	// Apps reach exactly the mailboxes there are (E-446); a failure
+	// retries on the short interval, after the server's own setup.
+	if err := s.platform.SyncMailboxes(ctx, s.identity); err != nil {
+		return fmt.Errorf("mailbox role: %w", err)
+	}
+	return nil
+}
+
+// signIn makes the API, the console and the start page clients of the cell's
+// sign-in, with the groups that give people their roles.
+func (s *setup) signIn(ctx context.Context) error {
+	if err := s.identity.EnsureAPIClient(ctx, apiClient, "Platform API", 0); err != nil {
+		return err
+	}
+	if err := s.identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: consoleClient, Title: "Console", LaunchURL: s.consoleURL,
+		RedirectURIs: []string{s.consoleURL}, Public: true, API: true}); err != nil {
+		return err
+	}
+	if s.start != nil {
+		if err := s.identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: startClient, Title: "Start", LaunchURL: s.identity.StartURL,
+			RedirectURIs: []string{s.identity.StartURL}, Public: true, API: true}); err != nil {
+			return err
+		}
+	}
+	if err := s.identity.EnsureGroup(ctx, cellapi.GroupAdmins, "admin"); err != nil {
+		return err
+	}
+	if err := s.identity.EnsureGroup(ctx, cellapi.GroupAgents); err != nil {
+		return err
+	}
+	for _, g := range []string{cellapi.GroupViewers, cellapi.GroupAuditors, cellapi.GroupManagers, cellapi.GroupSupport, cellapi.GroupGuests} {
+		if err := s.identity.EnsureGroup(ctx, g); err != nil {
+			return err
+		}
+	}
+	// Every account signs in to the console: the people who run the cell
+	// see it by their role, everyone else shares knowledge there (E-147).
+	// The API stays the gate.
+	if err := s.identity.EnsureAccess(ctx, consoleClient, nil, "", ""); err != nil {
+		return err
+	}
+	if s.start != nil {
+		if err := s.identity.EnsureAccess(ctx, startClient, nil, "", ""); err != nil {
+			return err
+		}
+	}
+	return s.mesh(ctx)
+}
+
+// mesh lets members of cell-mesh and the admins join the mesh (E-56) with
+// their cell login.
+func (s *setup) mesh(ctx context.Context) error {
+	secret := os.Getenv("MESH_CLIENT_SECRET")
+	if secret == "" {
+		return nil
+	}
+	url := "https://" + s.cell.Host("mesh")
+	if err := s.identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: meshClient, Title: "Mesh", LaunchURL: url,
+		ClientSecret: secret, RedirectURIs: []string{url + "/oidc/callback"}}); err != nil {
+		return err
+	}
+	if err := s.identity.EnsureGroup(ctx, meshGroup); err != nil {
+		return err
+	}
+	return s.identity.EnsureAccess(ctx, meshClient, []string{cellapi.GroupAdmins, meshGroup}, "", "")
+}
+
+// wire hands the API what it works with.
+func (s *setup) wire(cfg *rest.Config) error {
+	issuer := keycloak.Issuer(s.authOrigin)
+	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret,
+		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
+	files, err := page("CONSOLE_DIR", "console")
+	if err != nil {
+		return err
+	}
+	p := s.platform
+	if files != nil {
+		p.Console = &cellapi.Console{Host: s.cell.Host("console"), MCPHost: s.cell.Host("mcp"), Files: files, AuthOrigin: s.authOrigin, Start: s.start}
+	}
+	if p.Join, err = joining(cfg, s.cell); err != nil {
+		return err
+	}
+	p.Identity, p.Authenticate, p.Exchange = s.identity, tokens.Check, tokens
+	p.Login = &cellapi.Login{
+		Issuer:                issuer,
+		AuthorizationEndpoint: issuer + "/protocol/openid-connect/auth",
+		TokenEndpoint:         issuer + "/protocol/openid-connect/token",
+		EndSessionEndpoint:    issuer + "/protocol/openid-connect/logout",
+		ClientID:              consoleClient,
+		RedirectURI:           s.consoleURL,
+		Scope:                 "openid profile email",
+	}
+	p.A2A = &cellapi.A2A{URL: "https://" + s.cell.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
+	p.Catalog, p.OpenAPI = catalog.FS, api.OpenAPI
+	p.APIHost, p.DeviceDir = s.cell.Host("api"), os.Getenv("DEVICE_DIR")
+	p.Promises, p.Devices, p.Transcripts, p.Notes, p.Usage, p.Actions = s.db, s.db, s.db, s.db, s.db, s.db
+	p.ContextIndex, p.Attachments, p.Finds, p.Lookups, p.Traffic, p.Traces = s.db, s.db, s.db, s.db, s.db, s.db
+	p.ModelKey = cell.PlatformModelKey(s.secret)
+	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
+		p.Registry = &oci.Registry{Password: pw}
+	}
+	return nil
+}
+
+// joining is how more machines join on the server's address (E-44); a local
+// cell has none.
+func joining(cfg *rest.Config, c cell.Config) (*cellapi.Join, error) {
+	server := os.Getenv("CELL_JOIN_SERVER")
+	if server == "" {
+		return nil, nil
+	}
+	ca := cfg.CAData
+	if len(ca) == 0 {
+		var err error
+		if ca, err = os.ReadFile(cfg.CAFile); err != nil {
+			return nil, fmt.Errorf("cluster CA: %w", err)
+		}
+	}
+	sum := sha256.Sum256(ca)
+	return &cellapi.Join{Server: server, APIHost: c.Host("api"), CAHash: hex.EncodeToString(sum[:]), Script: deploy.NodeScript}, nil
+}
+
+// detection reads what the edge catches (E-541), on a cell reachable from the
+// internet; the API's password there comes from the platform's secret.
+func (s *setup) detection(ctx context.Context) {
+	token := os.Getenv("CROWDSEC_REGISTRATION")
+	if token == "" {
+		return
+	}
+	sum := sha256.Sum256([]byte("crowdsec\x00" + s.secret))
+	s.platform.CrowdSec = &cellapi.CrowdSec{URL: env("CROWDSEC_URL", "http://cell-crowdsec.cell-system.svc.cluster.local:8080"),
+		Token: token, Password: hex.EncodeToString(sum[:]), HTTP: s.http}
+	// Counted while the API still starts; keepProtection tries again.
+	go func() {
+		if err := s.platform.CrowdSec.CountPast(ctx); err != nil && ctx.Err() == nil {
+			s.log.Warn("what the detection caught on the days before is not counted yet", "error", err)
+		}
+	}()
+}
+
+// gates keep people from outside to what is theirs. Apart from the rest: until
+// a gate stands, no one from support is let in, and everything else runs.
+func (s *setup) gates(ctx context.Context) {
+	// Support from outside signs in only to the platform's own pages and the
+	// API (E-392).
+	own := []string{apiClient, consoleClient}
+	if s.start != nil {
+		own = append(own, startClient)
+	}
+	go func() {
+		if cellapi.Retry(ctx, s.log, "support gate", func() error {
+			return s.identity.EnsureSupportGate(ctx, cellapi.GroupSupport, own)
+		}) == nil {
+			s.platform.SupportGate.Store(true)
+		}
+		// People from outside open only the apps they were let in to (E-939).
+		if cellapi.Retry(ctx, s.log, "guest gate", func() error { return s.identity.EnsureGuestGate(ctx, cellapi.GroupGuests) }) == nil {
+			s.platform.GuestGate.Store(true)
+		}
+	}()
+	// Whoever forgot their password gets back in from the sign-in page
+	// (E-933).
+	go func() {
+		_ = cellapi.Retry(ctx, s.log, "forgotten passwords", func() error { return s.identity.EnsureForgotten(ctx) })
+	}()
 }
 
 // lead runs passes, with a context that ends with its lead, while this
@@ -513,23 +498,6 @@ func lead(ctx context.Context, log *slog.Logger, cfg *rest.Config, passes func(c
 			})
 		}
 	}()
-}
-
-// retry runs f until it succeeds or the context ends (the identity may
-// still be starting).
-func retry(ctx context.Context, log *slog.Logger, what string, f func() error) error {
-	for {
-		err := f()
-		if err == nil {
-			return nil
-		}
-		log.Info("waiting", "for", what, "error", err)
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(5 * time.Second):
-		}
-	}
 }
 
 // keepMail sets the mail server up every 10 minutes, every 30 seconds

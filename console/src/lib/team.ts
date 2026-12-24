@@ -35,7 +35,7 @@ export const initials = (name: string) =>
     .slice(0, 2) || "?";
 export const nameOf = (u: User) => u.name || u.username;
 /** The account the installation made: the way in for emergencies, and nobody's own once an admin has one (E-681). */
-export const isSpare = (u: User, users: User[]) => u.username === "admin" && users.some((x) => x.username !== "admin" && x.active && !x.machine && x.groups.includes("cell-admins"));
+const isSpare = (u: User, users: User[]) => u.username === "admin" && users.some((x) => x.username !== "admin" && x.active && !x.machine && x.groups.includes("cell-admins"));
 export const firstName = (u: User) => nameOf(u).split(/\s+/)[0]!;
 
 /** People: every account but an agent's. */

@@ -29,7 +29,7 @@ const refused = () => {
   return html.replace(/^ {4}/gm, "");
 };
 
-export const PAGES: Place[] = [
+const PAGES: Place[] = [
   ...nav.map((p) => ({ name: p.href === "/" ? "Start" : p.label, path: p.href })),
   { name: "Jobs", path: "/jobs" },
   { name: "Installs", path: "/deploys" },

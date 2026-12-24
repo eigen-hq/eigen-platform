@@ -13,7 +13,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -37,18 +36,7 @@ type NamesAddress struct {
 }
 
 func (n *NamesAddress) Start(ctx context.Context) error {
-	tick := time.NewTicker(10 * time.Minute)
-	defer tick.Stop()
-	for {
-		if err := n.Run(ctx); err != nil {
-			ctrl.Log.Error(err, "cell address at the naming service")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-tick.C:
-		}
-	}
+	return again(ctx, 10*time.Minute, "cell address at the naming service", n.Run)
 }
 
 // Run sends the address if it is due.
