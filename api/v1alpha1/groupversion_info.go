@@ -94,6 +94,9 @@ var (
 	// as the platform API that sent it writes it (E-608): CallOutcome as
 	// JSON.
 	AnnotationCallOutcome = GroupVersion.Group + "/call-outcome"
+	// AnnotationAskedWeb on a Task: its agent asked the person to let it
+	// search the web, and asks once (E-938).
+	AnnotationAskedWeb = GroupVersion.Group + "/asked-web"
 	// AnnotationCallSent on a change of action call is when the platform
 	// API took it to send (E-618), written before the call goes: a call is
 	// sent once, and one taken without an outcome may have run.

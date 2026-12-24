@@ -4,6 +4,8 @@ in a browser, with the password and the code of the authenticator app.
   person.py <domain> <ca> <file> make <keycloak>   makes them (admin)
   person.py <domain> <ca> <file> sign-in           signs in to the console
   person.py <domain> <ca> <file> name              prints their name
+  person.py <domain> <ca> <file> ask <method> <path> [json]
+                                                   asks the API as them, prints the answer
 
 <file> keeps what the person knows: name, password, the app's secret.
 """
@@ -20,6 +22,8 @@ def call(url, data=None, token=None, method=None):
         data, headers["Content-Type"] = json.dumps(data).encode(), "application/json"
     with urllib.request.urlopen(urllib.request.Request(url, data, headers, method=method), context=context, timeout=30) as r:
         body = r.read()
+        if "html" in r.headers.get("Content-Type", ""):
+            return body.decode()
         return json.loads(body) if body.strip() else None
 
 
@@ -119,10 +123,27 @@ def sign_in():
     print("ok: %s signed in with password and second factor, as an admin, under the same id" % who["name"])
 
 
+def ask(method, path, body=None):
+    with open(file) as f:
+        who = json.load(f)
+    # Keycloak takes each code once: the next one starts within 30 seconds.
+    time.sleep(31 - time.time() % 30)
+    token, refused = attempt(who, code(who["secret"], time.time()))
+    if not token:
+        sys.exit("the right password and code were refused at the " + refused)
+    try:
+        answer = call("https://api." + domain + path, json.loads(body) if body else None, token, method)
+    except urllib.error.HTTPError as e:
+        sys.exit("%s %s: %d %.600s" % (method, path, e.code, e.read().decode()))
+    print(answer if isinstance(answer, str) else json.dumps(answer))
+
+
 if do == "make":
     make(sys.argv[5])
 elif do == "sign-in":
     sign_in()
+elif do == "ask":
+    ask(*sys.argv[5:])
 else:
     with open(file) as f:
         print(json.load(f)["name"])

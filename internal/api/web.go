@@ -10,6 +10,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -24,6 +25,7 @@ import (
 	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -161,13 +163,52 @@ type webResult struct {
 	Content string `json:"content"`
 }
 
-func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// askForWeb answers a search while web access is off (E-896, E-938). An agent
+// in someone's conversation that wants to look something up has its reason to
+// ask for it, so the question for their yes is put to them right here: a model
+// that only knows that it could offer it forgets to. Once per conversation;
+// whoever let it pass is not asked again.
+func (s *Server) askForWeb(r *http.Request, c *Caller) error {
+	ctx, ref := r.Context(), taskOf(r.Context())
+	if c.Role != RoleAgent || !ref.theirHands() {
+		return errWebOff
+	}
+	t, err := s.task(ctx, ref.Name)
+	if err != nil {
+		return err
+	}
+	if t.Status.Proposed() == nil && t.Annotations[cellv1.AnnotationAskedWeb] != "" {
+		return errorf(http.StatusConflict, "You still may not go online | You asked them for it in this conversation, and they went on without a yes. | Answer from what you have here, and do not ask for it again.")
+	}
+	op, err := callableOf("setWebAccess")
+	if err != nil {
+		return err
+	}
+	err = s.callForAgent(httptest.NewRecorder(), r, c, op, planOperation{Operation: op.ID, Body: map[string]json.RawMessage{"enabled": json.RawMessage("true")}}, nil)
+	var refused *Error
+	switch {
+	case errors.As(err, &refused) && refused.Status == http.StatusForbidden:
+		return errorf(http.StatusConflict, "The agents may not go online here | Only an admin switches that on, and you answer someone who is none. | Answer from what you have, and say in half a sentence that you could not look it up on the web.")
+	case errors.As(err, &refused) && refused.Status == http.StatusConflict:
+		return errorf(http.StatusConflict, "The agents may not go online here | Another question of yours waits for their yes, and one at a time is asked. | Answer, say what you would look up on the web, and search again once they decided.")
+	case err != nil:
+		return err
+	}
+	if err := s.annotateTask(ctx, ref.Name, func(t *cellv1.Task) { metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.AnnotationAskedWeb, "true") }); err != nil {
+		return err
+	}
+	return &Error{Status: http.StatusConflict, Code: "web-needs-yes", Msg: "You may not go online here yet, so the platform asks them for it under your answer",
+		Detail: "Their yes switches it on, and you go on from here with the search.",
+		Next:   []Step{{Text: "Ask nothing else of them now. Say what you know so far, and in one sentence what you would look up on the web and that their yes is enough for it."}}}
+}
+
+func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	on, err := s.webOn(r.Context())
 	if err != nil {
 		return err
 	}
 	if !on {
-		return errWebOff
+		return s.askForWeb(r, c)
 	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" || len(q) > 400 {

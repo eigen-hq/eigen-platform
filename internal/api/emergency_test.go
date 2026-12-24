@@ -95,6 +95,23 @@ func TestEmergencySheet(t *testing.T) {
 		if _, body := h.do("GET", "/v0/backup-target", "viewer", nil); field(body, "sheet") != nil {
 			t.Errorf("%s: a viewer reads who has the sheet: %v", name, body)
 		}
+		// On another machine, as a cell that came back runs: the sheet looks
+		// for the lost cell where this one no longer is.
+		moved := func(to string) {
+			var cm corev1.ConfigMap
+			if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: "cell-config"}, &cm); err != nil {
+				t.Fatal(err)
+			}
+			cm.Data["publicAddress"] = to
+			if err := h.kube.Update(context.Background(), &cm); err != nil {
+				t.Fatal(err)
+			}
+		}
+		moved("198.51.100.99")
+		if _, body := h.do("GET", "/v0/backup-target", "admin", nil); field(body, "sheet", "current") != false {
+			t.Errorf("%s: on another machine: %v", name, field(body, "sheet"))
+		}
+		moved(cfg["publicAddress"])
 		// The backups go elsewhere now: the sheet leads to the old place.
 		var cm corev1.ConfigMap
 		if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, &cm); err != nil {
