@@ -11,7 +11,19 @@ The model is the Cloudron manifest, where database, login and mail are requested
 - The platform fills in the concrete values at install time (placeholders).
 - The customer states only what only the customer can know, for example the desired subdomain.
 
-A catalog manifest (`catalog/<app>/manifest.yaml`) is itself an `App`. Installing means: create this object, possibly with a changed subdomain. Its annotations `cell.internal/description` (one plain sentence on what the app is for) and `cell.internal/category` are what the console's catalog shows, and `cell.internal/capabilities` names the jobs it does, by their ids in `internal/capability` with commas between them (E-464): what people pick it for, most often one or two. `cell.internal/source` is the repository the app is made in, where a company that wants to change it starts its copy (E-498), and `cell.internal/source-not-built` says, in a sentence for a person, why the cell cannot build the app from that repository alone; without it, it can. `cell.internal/follows` says how far its installed apps follow the releases of its image between two platforms (E-640): `releases` (every one), `minor` (within the major version) or `patch` (within the minor version); `cell.internal/follows-after-days` how many days a release is out first. Every image entry with `autoUpdate` has a rule. They stay in the catalog, not on the installed app.
+A catalog manifest (`catalog/<app>/manifest.yaml`) is itself an `App`. Installing means: create this object, possibly with a changed subdomain. Its annotations `cell.internal/description` (one plain sentence on what the app is for) and `cell.internal/category` are what the console's catalog shows, and `cell.internal/capabilities` names the jobs it does, by their ids in `internal/capability` with commas between them (E-464): what people pick it for, most often one or two. `cell.internal/source` is the repository the app is made in, where a company that wants to change it starts its copy (E-498), and `cell.internal/source-not-built` says, in a sentence for a person, why the cell cannot build the app from that repository alone; without it, it can. `cell.internal/follows` says how far its installed apps follow the releases of its image between two platforms (E-640): `releases` (every one), `minor` (within the major version) or `patch` (within the minor version); `cell.internal/follows-after-days` how many days a release is out first. Every image entry with `autoUpdate` has a rule. `cell.internal/dav` says where the app keeps people's files over WebDAV (E-960, below). They stay in the catalog, not on the installed app.
+
+`cell.internal/dav` lets a company's files, calendars and contacts come into the app when it moves over from Microsoft 365 or Google Workspace. It is JSON, on a catalog entry or on an app of the company's own:
+
+| Field | What it is |
+|---|---|
+| `files` | A person's WebDAV folder, with `{username}` in it. The files go into a new folder there, signed in as the person |
+| `vendor` | The app's kind of WebDAV as rclone names it (`nextcloud`, `owncloud`, ...), for times and large files; leave it out for plain WebDAV |
+| `volume` | The volume in `needs.volumes` that holds the files, so it grows before they come |
+| `quiet` | The header (`Name: value`) that keeps the app from writing to the guests of an event it is handed. Without it, the events are marked for that (RFC 6638) |
+| `share` | The request that shares a folder with a colleague: `path`, `headers` and `body`, with `{path}` and `{username}` in them. Without it, a team's files stay with one person |
+
+Calendars and contacts come along when the app names `calendar` or `contacts` among its capabilities; the app is found through `/.well-known/caldav` and `/.well-known/carddav`.
 
 ## Example
 

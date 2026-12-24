@@ -26,7 +26,7 @@ How to read the columns:
 | Longhorn | 1.13.0 | Apache-2.0 (LICENSE) | yes | none | upgrade checker and usage data were on: **off** (E-548, chart values read) |
 | external-snapshotter (snapshot-controller) | v8.7.0 manifests, v8.6.0 image | Apache-2.0 (LICENSE) | yes | none | none known |
 | Flux source-controller, helm-controller | v1.10.1, v1.7.1 (flux 2.10.0) | Apache-2.0 (LICENSE) | yes | none | function: charts an app names |
-| restic, rclone | 0.19.1, 1.76.0 | BSD-2-Clause, MIT (LICENSE, COPYING) | yes | none | function: the backup target |
+| restic, rclone | 0.19.1, 1.76.0 | BSD-2-Clause, MIT (LICENSE, COPYING) | yes | none | function: the backup target; the files at Microsoft or Google during a move (E-960) |
 | Valkey | 9.2.2-alpine | BSD-3-Clause (COPYING) | yes | none | none known |
 | Knot DNS | v3.6.3 | GPL-2.0-or-later (COPYING) | yes | source offer only if we redistribute; we pull upstream's image | function: DNS answers |
 | Garage | v2.6.0 | AGPL-3.0 (LICENSE) | yes | source offer if modified; we run it unmodified | none known |
@@ -66,6 +66,7 @@ How to read the columns:
 | MaxMind GeoLite2 (in the CrowdSec image, through its linux collection) | with the image | MaxMind's EULA: **fails** guardrail 12 | **no** | | its parser is **off** and the files stay out of the data folder, so nothing loads them (E-548, checked: CrowdSec warns that GeoIP is off and still bans); they remain inside upstream's image |
 | Anubis | v1.29.0 | MIT (LICENSE) | yes | none | none known; Techaro's Thoth needs a key, none set (search) |
 | Stalwart (our build `cell-mail`) | v1.2.2, commit 9944df8 | AGPL-3.0-only; the enterprise code (LicenseRef-SEL) is left out at build (E-208) | yes | **source offer** in the image (E-551, from the next `make mail-image`); the notices of the Rust crates it links are not in the image yet (**open**) | web UI download from GitHub: **off** (E-549) after the first setup pass, so a new server fetches it once; function: follows the redirects of links in incoming mail on its list of URL shorteners |
+| Vandelay (E-960) | v2.0.3, upstream's image | AGPL-3.0-only or LicenseRef-SEL, at our choice: AGPL-3.0-only (read at the tag) | yes | none for us: a cell pulls the maker's unchanged image from GitHub's registry, whose source is public | runs only during a move; function: Microsoft Graph or Google's APIs, with the access an admin gave |
 | Stalwart web UI | GitHub release v2 | AGPL-3.0-only and LicenseRef-SEL (LICENSES) | not used | | **off** (E-549) |
 | Stalwart spam filter rules | v3.0.5, pinned (E-549) | Apache-2.0 (stalwartlabs/spam-filter) | yes | none | downloaded once per pinned version; a new server fetches upstream's latest once before the first setup pass |
 | Spam filter DNS blocklists: Spamhaus ZEN and DBL, SURBL, URIBL, MSBL EBL, Barracuda, DNSWL, Mailspike, SenderScore, Spam Eating Monkey, virusfree.cz, SpamCop, blocklist.de | upstream's rules | own terms: non-commercial, small users, registration, or no terms found | **no** | | **off** (E-549); the cell's own copies of the lists an admin switches on are asked instead (E-553) |
