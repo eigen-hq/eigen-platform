@@ -21,7 +21,7 @@ While it is on, it takes about 400 MB of the cell's memory. If the button cannot
 
 ## Talk to it
 
-Write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, and it writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
+Write to its address from your own mail, the one your account has, or your mailbox in the cell. It answers in the same thread, each mail under its own subject. What it starts itself, such as a reminder or the morning brief, comes as a mail of its own, and you can simply answer it. It writes you at your mailbox in the cell when you have one, else at the address your account has. Examples:
 
 - "Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app." It sets that up as a schedule and mails you each time.
 - "Every Monday morning, tell me what changed last week in the apps I use."
@@ -41,7 +41,7 @@ It takes orders only from your mail. The mail server refuses mail to it from any
 
 On **Your assistant**:
 
-- **Rename** gives it a name of your own: it calls itself so in its mails, and the console shows it. Its address stays. You can also tell an agent, "call my assistant Ada".
+- **Rename** gives it a name of your own: it calls itself so in its mails, and the console shows it. Its address stays. You can also tell it by mail, "call yourself Ada", or tell an agent, "call my assistant Ada". The same goes for a pause, your quiet hours and what it may spend.
 - **Pause** stops it: it does nothing and answers no mail, and keeps its memory. **Start it again** brings it back.
 - **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The row of lights shows what it spent this month. At the limit it gets no answers until next month.
 - The day under it shows your quiet hours: pull the two handles. Letting go saves.
@@ -65,6 +65,7 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 - The card says it is signed out: press **Sign it in again** and agree on the sign-in page.
 - You get no answer to a mail: check that you wrote from the address your account has or from your mailbox in the cell. Mail from any other address does not reach it.
 - It says it cannot do something in an app: it has your rights. What you may not do there, it may not either.
+- It writes that it could not answer: the AI model was out for a moment, or the month's limit is used. Its card shows which; send the mail again later.
 - The card says the limit is used: it waits until next month, or lower use and ask an admin to raise what each may spend.
 
 ## Details
