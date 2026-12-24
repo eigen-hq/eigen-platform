@@ -168,7 +168,7 @@ spec.needs.models[] object
 spec.needs.models[].model string
 spec.needs.models[].name string required
 spec.needs.optional array
-spec.needs.optional[] string enum=mail|turn
+spec.needs.optional[] string enum=mail|mailboxes|turn
 spec.needs.outbound array
 spec.needs.outbound[] object
 spec.needs.outbound[].address string
@@ -622,5 +622,5 @@ status.without array
 status.without[] object
 status.without[].message string required
 status.without[].name string
-status.without[].need string enum=credential|mail|turn required
+status.without[].need string enum=credential|mail|mailboxes|turn required
 status.workloadGeneration integer

@@ -24,7 +24,7 @@ func TestOptionalNeeds(t *testing.T) {
 	c := fakeClient(k8s.Scheme(), store)
 	r := &AppReconciler{Client: c}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "slides"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{
-		Mail: true, Turn: true, Optional: []string{"mail", "turn"},
+		Mail: true, Turn: true, Mailboxes: true, Optional: []string{"mail", "turn", "mailboxes"},
 		Credentials: []cellv1.Credential{
 			{Name: "UNSPLASH_ACCESS_KEY", Optional: true, Without: "No stock photos"},
 			{Name: "PEXELS_API_KEY", Optional: true},
@@ -69,10 +69,17 @@ func TestOptionalNeeds(t *testing.T) {
 		t.Fatalf("mail secret: %v", got)
 	}
 
+	// People's mailboxes there.
+	boxes, wait, err := r.ensureMailboxes(ctx, app, cell.Config{Domain: "cell.example"})
+	if host, there := boxes["imapHost"]; err != nil || wait != "" || !there || host != "" || app.Status.Mailboxes != nil {
+		t.Fatalf("mailboxes: %v %q %v", boxes, wait, err)
+	}
+
 	want := []cellv1.Without{
 		{Need: "credential", Name: "UNSPLASH_ACCESS_KEY", Message: "No stock photos: UNSPLASH_ACCESS_KEY is not set"},
 		{Need: "turn"},
 		{Need: "mail", Message: "Sends no mail: this cell has no mail server of its own"},
+		{Need: "mailboxes"},
 	}
 	if len(app.Status.Without) != len(want) {
 		t.Fatalf("without: %+v", app.Status.Without)
@@ -100,6 +107,11 @@ func TestOptionalNeeds(t *testing.T) {
 		t.Fatalf("mail login: %v", got)
 	}
 
+	boxes, wait, err = r.ensureMailboxes(ctx, app, cell.Config{Domain: "cell.example"})
+	if err != nil || wait != "" || boxes["imapHost"] != "mail.cell.example" || boxes["domain"] != "example.com" || len(app.Status.Without) != 0 {
+		t.Fatalf("mailboxes arrived: %v %q %v %+v", boxes, wait, err, app.Status.Without)
+	}
+
 	// Required ones still wait.
 	app.Spec.Needs.Optional = nil
 	app.Spec.Needs.Credentials[0].Optional = false
@@ -111,5 +123,25 @@ func TestOptionalNeeds(t *testing.T) {
 	}
 	if _, wait, err := (&AppReconciler{Client: c}).ensureMail(ctx, app); err != nil || !strings.Contains(wait, "no mail server") {
 		t.Fatalf("required mail: %q %v", wait, err)
+	}
+	if _, wait, err := (&AppReconciler{Client: c}).ensureMailboxes(ctx, app, cell.Config{}); err != nil || !strings.Contains(wait, "no mail server") {
+		t.Fatalf("required mailboxes: %q %v", wait, err)
+	}
+
+	// Only what the app cannot do without starts the mail server.
+	for _, tc := range []struct {
+		needs      cellv1.Needs
+		uses, must bool
+	}{
+		{cellv1.Needs{Mailboxes: true}, true, true},
+		{cellv1.Needs{Mailboxes: true, Optional: []string{"mailboxes"}}, false, false},
+		{cellv1.Needs{Mail: true, Mailboxes: true, Optional: []string{"mailboxes"}}, true, true},
+		{cellv1.Needs{Mail: true, Mailboxes: true, Optional: []string{"mail"}}, true, true},
+		{cellv1.Needs{Mail: true, Mailboxes: true, Optional: []string{"mail", "mailboxes"}}, true, false},
+	} {
+		s := cellv1.AppSpec{Needs: tc.needs}
+		if s.UsesMail() != tc.uses || s.MustHaveMail() != tc.must {
+			t.Errorf("%+v: uses %v, must have %v", tc.needs, s.UsesMail(), s.MustHaveMail())
+		}
 	}
 }

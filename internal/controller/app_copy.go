@@ -85,7 +85,7 @@ func (r *AppReconciler) copyWithout(ctx context.Context, app *cellv1.App, data m
 		return m
 	}
 	if orig.Spec.Needs.Mailboxes {
-		data["mailboxes"] = empty("imapHost", "imapPort", "smtpHost", "smtpPort", "domain", "scope")
+		data["mailboxes"] = noMailboxes()
 	}
 	if orig.Spec.Needs.SFU != nil {
 		sfu := empty("url", "apiUrl", "tcpPort", "udpPort")

@@ -264,7 +264,7 @@
           <Row icon="mail" title={a.mail.sends ? `Sends as ${a.mail.address}` : "Sends no mail"} note={a.mail.sends ? (a.mail.relay ? `Through ${a.mail.relay}` : "Delivered by the cell's mail server") : "A personal app or a copy"} />
         {/if}
         {#each a.without as w, i (i)}
-          <Row icon={w.need === "mail" ? "mail" : w.need === "turn" ? "phone" : "key"} title={w.need === "mail" ? "Without mail" : w.need === "turn" ? "Without a relay for calls" : `Without ${w.name ?? "a key"}`} note={w.message} />
+          <Row icon={w.need === "mail" || w.need === "mailboxes" ? "mail" : w.need === "turn" ? "phone" : "key"} title={w.need === "mail" ? "Without mail" : w.need === "mailboxes" ? "Without the cell's mailboxes" : w.need === "turn" ? "Without a relay for calls" : `Without ${w.name ?? "a key"}`} note={w.message} />
         {/each}
         <Tech cells={a.conditions.map((c): [string, string] => [c.type, `${c.status}${c.reason ? `, ${c.reason}` : ""}${c.message ? `: ${c.message}` : ""}`])} />
       {:else if g.kind === "pods"}
