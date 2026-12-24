@@ -24,7 +24,7 @@ func talkDeploy(t *testing.T, h *harness, asked string) {
 	groups[GroupAdmins], groups["hr"] = nil, nil
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-x", Annotations: map[string]string{talkAnnotation: "talk"}},
 		Spec:   cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "upload"}, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
-		Status: cellv1.DeployStatus{Stage: cellv1.DeployReading, Name: "menu", Detected: &cellv1.DeployDetected{Kind: "static", Port: 80}}}
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployReading, Name: "menu", Detected: &cellv1.DeployDetected{Kind: "language", Port: 80}}}
 	if err := h.kube.Create(ctx, d); err != nil {
 		t.Fatal(err)
 	}
@@ -76,6 +76,20 @@ func TestInstallGoesOnByItself(t *testing.T) {
 			}
 		}
 	}
+	// reads is what its agent reads there of how it goes on (E-943).
+	reads := func(want string) {
+		t.Helper()
+		_, body := h.do("GET", "/v0/deploys/deploy-x", "agent", nil)
+		if got, _ := field(body, "goesOn").(string); !strings.Contains(got, want) {
+			t.Errorf("how it goes on: %v, want %q", body, want)
+		}
+		if _, body := h.do("GET", "/v0/deploys/deploy-x", "admin", nil); field(body, "goesOn") != nil {
+			t.Errorf("a person reads what is for the agent: %v", body)
+		}
+	}
+	h.phase("talk", cellv1.RunRunning, "")
+	reads("wakes you here once it is read, and start it then. Their asking for it was the yes to all of it: say what happens now, and name no approval")
+	h.answered("talk", cellv1.RunSucceeded)
 	hears("")
 	stage(func(d *cellv1.Deploy) {
 		d.Status.Stage, d.Status.Summary = cellv1.DeployUnderstood, "A static site."
@@ -120,6 +134,7 @@ func TestInstallGoesOnByItself(t *testing.T) {
 	if !start("Installier das", map[string]any{"name": "e2e-zip", "mode": "company", "groups": []string{GroupAdmins}}) {
 		t.Error("the request is the yes to start it")
 	}
+	reads("wakes you here once it runs or needs something")
 	h.answered("talk", cellv1.RunSucceeded)
 	hears("")
 

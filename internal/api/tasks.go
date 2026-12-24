@@ -129,7 +129,9 @@ func (t taskRef) theirHands() bool {
 
 // everyApp tells whether the task's agent reads and changes each of the
 // company's apps: in a person's conversation, and on a round, which looks
-// after all of them (E-891).
+// after all of them (E-891). A round is the platform's own, also one a
+// person asked for (E-943); only once somebody answers its letter does it go
+// on with their hands.
 func (t taskRef) everyApp() bool {
 	return t.theirHands() || t.Kind == cellv1.TaskRound
 }
@@ -403,6 +405,8 @@ type taskView struct {
 	Finding string `json:"finding,omitempty"`
 	// ReportedBy is who told an agent of the problem (E-892).
 	ReportedBy string `json:"reportedBy,omitempty"`
+	// AskedBy is who asked for this round now (E-943).
+	AskedBy string `json:"askedBy,omitempty"`
 	// Private: the task read what only its requester reads (E-236).
 	Private bool `json:"private,omitempty"`
 	// Withheld: what it says stays between its person and the agent (E-892).
@@ -449,7 +453,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], Desk: viewDesk(t), Todos: viewTodos(t), Rights: viewRights(t)}
+		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], AskedBy: t.Annotations[cellv1.AnnotationAskedBy], Desk: viewDesk(t), Todos: viewTodos(t), Rights: viewRights(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -474,6 +478,8 @@ func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	v := viewTask(t)
 	v.ReplyClosed = onlyRequester(ctx, c, t) != nil
 	if staysBetween(c, t) {
+		// Whose it is by now: the platform opened a letter, an admin answered.
+		v.Requester = requesterView{Kind: t.Person().Kind, Name: t.Person().Name}
 		v.withhold()
 	}
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
@@ -738,7 +744,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 		if st.Last != nil && underWay(st.Last) {
 			return st.Last, nil
 		}
-		req.App, req.Input = "", cell.RoundInput(st.Letter)
+		req.App, req.Input, req.Effort = "", cell.RoundInput(st.Letter), cmp.Or(req.Effort, "medium")
 	default:
 		return nil, errorf(http.StatusBadRequest, "kind must be diagnose, package, ask or round")
 	}
@@ -782,11 +788,18 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 		metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.AnnotationWrittenBy, from)
 		if private, err := s.readPrivately(ctx, from); err != nil {
 			return nil, err
-		} else if private {
+		} else if private && req.Kind != cellv1.TaskRound {
 			metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.PrivateAnnotation, "true")
 		}
 	}
-	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp))
+	metav1.SetMetaDataAnnotation(&t.ObjectMeta, assistantAnnotation, strconv.FormatBool(c.Via == ViaApp && req.Kind != cellv1.TaskRound))
+	if req.Kind == cellv1.TaskRound {
+		// The same round as each Monday's (E-943): its letter goes to every
+		// admin, so it reads nothing with the hands of the one who asked, and
+		// nothing they alone may read keeps it from writing its notes.
+		t.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "cell-operator"}
+		metav1.SetMetaDataAnnotation(&t.ObjectMeta, cellv1.AnnotationAskedBy, c.Username)
+	}
 	if c.Via != "" {
 		metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedAnnotation, c.Via)
 	}

@@ -40,7 +40,7 @@ You can also just tell the agent, or your own assistant: "look after everything 
 
 ## Details
 
-- The letter goes once to every admin, at most two days after the round. A round you started with **Look now** sends no mail: you read it where you asked.
+- The letter goes once to every admin, at most two days after the round. A round you started with **Look now** sends no mail: you read it where you asked. It is the same round as Monday's and reads nothing that only you may see, so every admin may read its letter.
 - It comes at 06:00 in the cell's time zone: weekly on Monday, monthly on the first.
 - On its round the agent reads all of the company's apps and changes only what an undo brings back. It never installs an app, opens something to others, invites someone or spends money on an idea of its own: that stands in the letter as a recommendation. People's private apps it leaves alone.
 - A round costs what its work costs, within the budget you set (Guide: Set budgets for AI). In most cells that is one task a week.
