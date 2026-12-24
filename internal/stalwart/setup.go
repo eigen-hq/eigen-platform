@@ -36,7 +36,9 @@ var ErrNoCertificate = errors.New("no certificate yet")
 // most hosts allow: Apple Mail picks 25 first and sends without a login
 // where 25 offers none (E-150). A ban for failed logins ends after an hour
 // instead of never: one phone with an old password would otherwise lock a
-// whole office behind one address out for good (E-250). Whoever logs in
+// whole office behind one address out for good (E-250). The other bans (a
+// scanner, a guesser of addresses, connections held open) end after a day,
+// for the same reason: whoever goes on is out again at once (E-952). Whoever logs in
 // sends only from that address, in the From header too (E-341). Each night
 // the server writes a consistent copy of its store to backup/ of its volume,
 // which the operator puts into the backup target (E-276); copySchedule says
@@ -54,6 +56,9 @@ var rules = []rule{
 	{"MtaStageData", "script", `{"match":{"0":{"if":"!is_empty(authenticated_as)","then":"'` + fromScript + `'"},"1":{"if":"listener != 'internal'","then":"'` + assistantInScript + `'"}},"else":"false"}`},
 	{"MtaStageData", "enableSpamFilter", `{"match":{"0":{"if":"listener == 'internal'","then":"false"}},"else":"is_empty(authenticated_as)"}`},
 	{"Security", "authBanPeriod", `3600000`},
+	{"Security", "scanBanPeriod", `86400000`},
+	{"Security", "abuseBanPeriod", `86400000`},
+	{"Security", "loiterBanPeriod", `86400000`},
 	{"DataRetention", "backupTarget", `{"@type":"FileSystem","path":"/var/lib/stalwart/backup"}`},
 	// The spam filter's rules, pinned like an image (E-549); upstream's
 	// default is the latest release.
@@ -212,6 +217,10 @@ func (c *Client) Setup(ctx context.Context) error {
 		}
 	}
 
+	// After the rules: a ban made from here on has an end.
+	if err := c.ensureBans(ctx); err != nil {
+		return fmt.Errorf("the addresses the mail server always lets in: %w", err)
+	}
 	if err := c.ensureRelay(ctx); err != nil {
 		return err
 	}

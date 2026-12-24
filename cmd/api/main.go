@@ -195,7 +195,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, Domain: domain,
 			Host: "mail." + domain, HTTP: cell.InsideHTTP(20 * time.Second),
 			// People's own tokens open their mailboxes in apps (E-446).
-			Issuer: keycloak.Issuer(authOrigin), Audience: keycloak.MailAudience}
+			Issuer: keycloak.Issuer(authOrigin), Audience: keycloak.MailAudience, Log: log}
 		platform.Mailboxes, mail.Asleep, mail.Starting = mail, platform.MailAsleep, platform.MailStarting
 		setup := func(ctx context.Context) error {
 			// The mail domain may be the company's own (E-340).
@@ -214,6 +214,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 				return err
 			}
 			mail.SetReputation(lists, key)
+			// The company's own addresses, never kept out (E-952).
+			office, err := platform.OfficeNets(ctx)
+			if err != nil {
+				return err
+			}
+			mail.SetOffice(office)
 			if err := mail.Setup(ctx); err != nil {
 				return err
 			}

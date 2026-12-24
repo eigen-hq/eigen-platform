@@ -10,8 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -64,8 +66,10 @@ type Client struct {
 	// SMTP is where other servers deliver (PutsOff); empty means port 25
 	// of URL's host.
 	SMTP string
+	// Log is told what Setup found and put right by itself; nil: nobody.
+	Log *slog.Logger
 
-	mu    sync.Mutex // guards Domain, relay, zone, later, scanner, reputation, access and the blob paths
+	mu    sync.Mutex // guards Domain, relay, zone, later, scanner, reputation, office, access and the blob paths
 	relay *Relay
 	zone  *time.Location
 	// later is the mail from other servers put off (SetLater).
@@ -76,6 +80,8 @@ type Client struct {
 	// (SetReputation).
 	reputation []cell.ReputationList
 	repKey     string
+	// office are the company's own addresses (SetOffice).
+	office []netip.Prefix
 	// access is who reads and sends as each shared mailbox (SetShared);
 	// nil until the platform said, and then no shared address sends.
 	access map[string]SharedAccess
