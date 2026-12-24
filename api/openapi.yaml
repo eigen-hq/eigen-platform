@@ -3310,6 +3310,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createUser
+      x-app: true
       x-opens: true
       description: |
         Makes an account of the cell for a person, or a machine account for a
@@ -3320,7 +3321,9 @@ paths:
         a `guest`: they open only the `apps` named here, `until` a day if
         one is set. A person
         needs no password here: inviteUser mails them a link to choose one. A
-        program's comes from createUserToken.
+        program's comes from createUserToken. An app calling for an admin
+        takes in people who work here, and nothing more: no groups, guests
+        or machine accounts (E-1020).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UserRequest"}}}
@@ -3420,6 +3423,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: inviteUser
+      x-app: true
       x-for-person: true
       description: |
         Invites a person to set their password, and a second factor where
@@ -3432,7 +3436,9 @@ paths:
         is also the reset of someone who lost their password; a locked
         account gets none (409) until it is unlocked. A person whose address
         is on the cell's own mail server gets the one-time password too: a
-        mailbox here opens only once they can sign in (E-785).
+        mailbox here opens only once they can sign in (E-785). An app calling
+        for an admin invites only who never signed in and holds no role in
+        the cell (E-1020).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3479,6 +3485,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setLeave
+      x-app: true
       x-asked-for: true
       x-agent: true
       description: |
@@ -3493,6 +3500,8 @@ paths:
         two years. Same guards as a removal, checked again when the time
         comes: not oneself, no superuser, no agent's account, and never the
         last admin. An agent's call proposes it in its task instead (E-202).
+        An app calling for an admin sets the day alone; what becomes of the
+        mail stays as an admin said it (E-1020).
       requestBody:
         required: true
         content:
