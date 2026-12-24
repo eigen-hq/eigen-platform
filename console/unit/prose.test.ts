@@ -109,3 +109,19 @@ test("a code span the text ends in, cut short, is code without a stray backtick"
   assert.equal(plain("Use `a` then `b c\u2026"), "Use a then b c\u2026");
   assert.equal(plain("Press the ` key twice"), "Press the ` key twice");
 });
+
+test("the address of a page of this console is a link, any other stays text", () => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", { value: { origin: "https://console.example.com" }, configurable: true });
+  try {
+    const page = { t: "page", v: "console.example.com/move", href: "/move" };
+    assert.deepEqual(prose("1. Open https://console.example.com/move, and press Go."), [{ t: "ol", start: 1, items: [[{ t: "text", v: "Open " }, page, { t: "text", v: ", and press Go." }]] }]);
+    assert.deepEqual(prose("`https://console.example.com/move`"), [{ t: "p", parts: [page] }]);
+    for (const s of ["See https://console.example.com.evil.example/move now", "http://console.example.com/move", "https://user@evil.example/console.example.com"])
+      assert.ok(!JSON.stringify(prose(s)).includes('"page"'), s);
+    assert.equal(plain("Open https://login.example.net/device."), "Open https://login.example.net/device.");
+  } finally {
+    if (before) Object.defineProperty(globalThis, "location", before);
+    else Reflect.deleteProperty(globalThis, "location");
+  }
+});

@@ -126,6 +126,10 @@ func (h *harness) answerOf(id, token string, in map[string]any) (int, map[string
 	defer stop()
 	req, _ := http.NewRequestWithContext(ctx, "POST", h.srv.URL+"/v0/operations/"+id, bytes.NewReader(raw))
 	req.Header.Set("Content-Type", "application/json")
+	return h.answers(req, token)
+}
+
+func (h *harness) answers(req *http.Request, token string) (int, map[string]any) {
 	req.Header.Set("Authorization", "Bearer "+token)
 	if token == "agent" {
 		req.Header.Set(TaskHeader, h.agentTask)
@@ -140,6 +144,32 @@ func (h *harness) answerOf(id, token string, in map[string]any) (int, map[string
 	var out map[string]any
 	_ = json.Unmarshal(data, &out)
 	return resp.StatusCode, out
+}
+
+// directly calls operation op on its own route as token does, as agents call
+// the tools they have of their own.
+func (h *harness) directly(op *callable, token string, in map[string]any) (int, map[string]any) {
+	h.t.Helper()
+	var p planOperation
+	raw, err := json.Marshal(in)
+	if err == nil {
+		err = json.Unmarshal(raw, &p)
+	}
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 3*time.Second)
+	defer stop()
+	inner, err := op.request(ctx, p)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	req, err := http.NewRequestWithContext(ctx, op.Method, h.srv.URL+inner.URL.RequestURI(), inner.Body)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	req.Header = inner.Header
+	return h.answers(req, token)
 }
 
 func noFenceHarness(t *testing.T, how string) *harness {
@@ -175,7 +205,9 @@ func noFenceHarness(t *testing.T, how string) *harness {
 // Whatever an admin may do, the AI does for them (E-880): every operation,
 // about a company's app and their own assistant, through the agent in the
 // console, their own assistant (MCP) and an agent a program outside gave
-// the task to (A2A). None of them is refused where the person is not.
+// the task to (A2A), with callOperation and with the agents' own tools
+// ("tool"), which go to the route itself. None of them is refused where the
+// person is not.
 func TestNoFence(t *testing.T) {
 	ops, err := callables()
 	if err != nil {
@@ -196,12 +228,22 @@ func TestNoFence(t *testing.T) {
 				t.Parallel()
 				in := sampleCall(op, app)
 				code, body := noFenceHarness(t, "").answerOf(id, "admin", in)
-				for _, way := range []string{"assistant", "agent", "outside"} {
+				ways := []string{"assistant", "agent", "outside"}
+				if op.Agent {
+					ways = append(ways, "tool")
+				}
+				for _, way := range ways {
 					token := way
-					if way == "outside" {
+					if way == "outside" || way == "tool" {
 						token = "agent"
 					}
-					got, answer := noFenceHarness(t, way).answerOf(id, token, in)
+					call := noFenceHarness(t, way)
+					got, answer := 0, map[string]any(nil)
+					if way == "tool" {
+						got, answer = call.directly(op, token, in)
+					} else {
+						got, answer = call.answerOf(id, token, in)
+					}
 					if answer["code"] == "theirs-to-decide" || id == "handOver" {
 						continue // only when the person asks for it: TestAgentApprovesOnlyWhatWasAsked, TestOwnAssistantInWords
 					}

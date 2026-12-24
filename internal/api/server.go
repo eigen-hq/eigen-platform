@@ -64,10 +64,6 @@ var granted = map[string]map[string]bool{
 		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true, "GET /v0/certificates": true,
 		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
-	// An agent's call to a setting is only a proposal (E-202).
-	// So is its plan (E-531); its reads of people and groups are open to it.
-	RoleAgent: {"POST /v0/plans": true, "GET /v0/users": true, "GET /v0/evidence": true, "GET /v0/groups": true, "POST /v0/support": true, "PUT /v0/backup-target": true, "PUT /v0/mail": true, "PUT /v0/mail/domain": true, "PUT /v0/dns/zones/{zone}": true, "POST /v0/dns/records": true, "PUT /v0/models": true, "PUT /v0/models/cell/{name}": true, "POST /v0/deploys": true,
-		"PUT /v0/protection": true, "PUT /v0/mail/sender-limits": true, "PUT /v0/places/{place}": true, "PUT /v0/users/{name}/leave": true},
 }
 
 // Caller is the authenticated user of a request.
@@ -1166,6 +1162,15 @@ func (s *Server) agentRun(rt route) func(http.ResponseWriter, *http.Request, *Ca
 	}
 }
 
+// agentTool tells whether the contract gives agents call as a tool of their
+// own (x-agent). That is all that opens it to them (E-960): a setting they
+// only propose (E-202), a plan too (E-531), and forRequester keeps what the
+// role of the task's person does not reach.
+func agentTool(call string) bool {
+	ops, err := operations()
+	return err == nil && ops[call].Agent
+}
+
 // roleMay refuses a call c's role does not reach.
 func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	call := rt.method + " " + rt.path
@@ -1173,7 +1178,7 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	// (E-405), not even what is open to everyone signed in.
 	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"
 	got, ok := rank[c.Role]
-	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt) || s.ownTaskMay(r, c, rt)) {
+	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || c.Role == RoleAgent && agentTool(call) || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt) || s.ownTaskMay(r, c, rt)) {
 		return nil
 	}
 	if c.Support != "" {

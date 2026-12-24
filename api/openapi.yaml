@@ -7316,10 +7316,11 @@ paths:
       description: |
         A company's move from Microsoft 365 or Google Workspace into the cell
         (E-960): where it stands in plain words (`says`, `what`) with the one
-        thing to do now (`next`), who and what comes along with how far each
-        mailbox, calendar and folder is, what stays behind, and the entries at
-        the company's domain. `move` is null before the first. Read it again to
-        follow it: it goes on by itself.
+        thing to do now (`next`), what the administrator does to let the cell
+        in (`steps`), its page in the console (`page`), who and what comes
+        along with how far each mailbox, calendar and folder is, what stays
+        behind, and the entries at the company's domain. `move` is null before
+        the first. Read it again to follow it: it goes on by itself.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7333,12 +7334,13 @@ paths:
         Starts a move from Microsoft 365 or Google Workspace: mail, calendars,
         contacts, files, accounts, shared mailboxes and mailing lists. First an
         administrator of the company there lets the cell in, to read only:
-        `connect` in the answer says how. At Microsoft that is a code to enter
-        (`way` code, the usual one), a link to sign in with (`way` link) or a
-        registration made by hand (`way` key); at Google a command to paste into
-        Google's own window (`way` code) or a key file (`way` key). Nothing is
-        copied and nobody notices until copySwitchover. Calling it again while
-        nobody was let in yet gives a new code.
+        `steps` in the answer is all they do, in order. At Microsoft that is a
+        code to enter (`way` code, the usual one), a link to sign in with
+        (`way` link) or a registration made by hand (`way` key); at Google a
+        command to paste into Google's own window (`way` code) or a key file
+        (`way` key). Nothing is copied and nobody notices until
+        copySwitchover. Calling it again while nobody was let in yet gives a
+        new code.
       requestBody:
         required: true
         content:
@@ -10111,9 +10113,10 @@ components:
       type: object
       description: A company's move from Microsoft 365 or Google Workspace (E-960).
       additionalProperties: false
-      required: [mail, move]
+      required: [mail, page, move]
       properties:
         mail: {type: boolean, description: "The cell runs its own mail server, so mailboxes can come along."}
+        page: {type: string, description: "The console's page for the move: hand it to whoever is not looking at it."}
         found: {type: string, enum: [microsoft, google], description: "Who keeps the caller's mail today, by the mail servers its domain names: a good place to start from. Absent once a move is known."}
         move:
           nullable: true
@@ -10128,6 +10131,7 @@ components:
             says: {type: string, description: Where it stands.}
             what: {type: string, description: What that means for the company.}
             next: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string}, operation: {type: string}}, description: The one thing to do now. Absent while the platform works alone.}
+            steps: {type: array, items: {type: string}, description: "All the administrator of the old place does to let the cell in, in order, with every link and code: hand them over whole. Only while nobody was let in."}
             trouble: {$ref: "#/components/schemas/Error"}
             by: {type: string}
             started: {type: string, format: date-time}
