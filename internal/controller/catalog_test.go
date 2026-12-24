@@ -47,6 +47,7 @@ func TestCatalogRenders(t *testing.T) {
 			"assistant": map[string]any{"name": "Ada", "client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P",
 				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},
 			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
+			"context":     map[string]any{"url": "http://context", "secretName": "context"},
 			"turn":        map[string]any{"host": "turn", "port": "3478", "tlsHost": "turn.cell.test", "iceServers": "[]", "secretName": "turn"},
 			"firstSignIn": signInData(&app, "cell.test"),
 			"adminKey":    map[string]any{"secretName": cell.AppAdminKeySecret},

@@ -1,0 +1,110 @@
+# Eigen ERP (AGPL-3.0, eigen-hq/eigen-erp): quotes, invoices, bills, payments, projects and the
+# hand-over to the tax advisor, with the cell's models. Taken from the repository's cell.yaml, which
+# stays its truth. Cells take its releases by themselves (E-640); a new setting in it needs a change here.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: erp
+  annotations:
+    cell.internal/description: Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.
+    cell.internal/source: https://github.com/eigen-hq/eigen-erp
+    cell.internal/category: Finance
+    cell.internal/follows: releases
+    cell.internal/capabilities: invoices, expenses
+spec:
+  title: Eigen ERP
+  usedFor: Invoices, expenses and projects
+  version: '0.1.1'
+  # Digest of the multi-arch index of the image for this version (amd64 and arm64).
+  digests:
+    '0.1.1': sha256:06ba3e296dfc4053d977b90a1138a4a82827290726300f4a8df5e5047bf18bb0
+  autoUpdate: true
+  architectures: [amd64, arm64]
+  source:
+    image:
+      repository: ghcr.io/eigen-hq/eigen-erp
+      env:
+        - { name: APP_URL, value: '{{ .access.url }}' }
+        - { name: COMPANY_NAME, value: '{{ .cell.company }}' }
+        # What locks people's sign-ins on the disk.
+        - name: SECRET_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .secrets.key }}', key: password } }
+        # Who signs in, and who is an admin (group cell-admins).
+        - { name: OIDC_ISSUER, value: '{{ .auth.issuer }}' }
+        - { name: OIDC_TOKEN_URL, value: '{{ .auth.tokenUrl }}' }
+        - { name: OIDC_CLIENT_ID, value: '{{ .auth.clientId }}' }
+        - name: OIDC_CLIENT_SECRET
+          valueFrom: { secretKeyRef: { name: '{{ .auth.secretName }}', key: clientSecret } }
+        - name: SCIM_TOKEN
+          valueFrom: { secretKeyRef: { name: '{{ .secrets.scim }}', key: password } }
+        # People's own assistants come through the cell's gateway, as the person.
+        - { name: MCP_GATEWAY_CLIENT, value: '{{ .auth.gatewayClientId }}' }
+        # The model: the usual one reads papers and talks, the fast one sorts.
+        - { name: MODEL_URL, value: '{{ .models.openaiUrl }}' }
+        - { name: MODEL_DEFAULT, value: '{{ .models.names.default }}' }
+        - { name: MODEL_FAST, value: '{{ .models.names.fast }}' }
+        - name: MODEL_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .models.secretName }}', key: apiKey } }
+        # Mail: its own login on the cell's mail server. Invoices go out with it, and bills come in
+        # through the shared mailboxes an admin gives it, such as invoices@. Empty on a cell without a
+        # mail server: then people download the papers and send them themselves.
+        - { name: SMTP_HOST, value: '{{ .mail.host }}' }
+        - { name: SMTP_PORT, value: '{{ .mail.port }}' }
+        - { name: SMTP_USER, value: '{{ .mail.username }}' }
+        - { name: MAIL_FROM, value: '{{ .mail.from }}' }
+        - name: SMTP_PASSWORD
+          valueFrom: { secretKeyRef: { name: '{{ .mail.secretName }}', key: password } }
+        - { name: SHARED_IMAP_HOST, value: '{{ .mail.imapHost }}' }
+        - { name: SHARED_IMAP_PORT, value: '{{ .mail.imapPort }}' }
+        # The platform, for the admin who connects a mailbox, and the other apps: customers come from
+        # the CRM, hours from the app for working time, as the person who is signed in.
+        - { name: PLATFORM_API_URL, value: '{{ .auth.platformApi.url }}' }
+        - { name: PLATFORM_API_AUDIENCE, value: '{{ .auth.platformApi.audience }}' }
+        - { name: PLATFORM_API_SCOPE, value: '{{ .auth.platformApi.scope }}' }
+        - { name: APP_TOOLS_URL, value: '{{ .auth.appTools.url }}' }
+        - { name: APP_TOOLS_SCOPE, value: '{{ .auth.appTools.scope }}' }
+      resources:
+        requests: { cpu: 20m, memory: 48Mi }
+        limits: { memory: 512Mi }
+      probes:
+        ready: { path: /healthz }
+        live: { path: /healthz, periodSeconds: 30, failureThreshold: 5 }
+  needs:
+    # The database (SQLite) and every paper, which the law wants kept for years.
+    volumes:
+      - { name: data, size: 5Gi, mountPath: /data }
+    secrets: [scim, key]
+    mail: true
+    sharedMailboxes: true
+    optional: [mail]
+    models:
+      - { name: default, model: default }
+      - { name: fast, model: fast }
+  # The database is copied at rest right before the cell copies the volume.
+  backup:
+    hooks:
+      - { name: database, when: before, container: app, command: [/erp, backup] }
+  firstSignIn:
+    way: cell
+  provisioning:
+    scim:
+      path: /scim/v2
+      secret: scim
+  access:
+    subdomain: erp
+    port: 8080
+    auth:
+      mode: oidc
+      redirectPaths: [/auth/callback]
+      backchannelLogout:
+        path: /auth/ended
+    # Whoever opens it sees the company's money, wages included, so it starts with the admins. One of
+    # them lets in who keeps the books.
+    groups: [cell-admins]
+    # For the admin who sets up invoices@ on the page for expenses.
+    platformApi: [listMailboxes, createSharedMailbox, setSharedMailboxApp, removeSharedMailboxApp]
+  mcp:
+    path: /mcp
+  health:
+    path: /healthz
+    timeoutSeconds: 120

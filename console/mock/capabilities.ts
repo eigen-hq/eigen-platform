@@ -37,6 +37,7 @@ const catalogJobs: Record<string, Id[]> = {
   bookstack: ["wiki"], etherpad: ["notes"], forgejo: ["code", "builds", "issues", "packages"], hedgedoc: ["notes"], memos: ["notes"],
   nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], langfuse: ["ai-quality"], vikunja: ["projects"],
   documenso: ["e-signature"], kaneo: ["projects"], listmonk: ["newsletter"], paperless: ["document-archive"], penpot: ["design"], vaultwarden: ["passwords"],
+  erp: ["invoices", "expenses"],
   hr: ["time-tracking", "staff", "absences", "recruiting"],
   office: ["mail", "video-calls", "file-storage", "office-editing"],
 };
