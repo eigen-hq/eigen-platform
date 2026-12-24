@@ -25,8 +25,10 @@ type ContextEntry struct {
 	Body  string `json:"body,omitempty"`
 	Ref   string `json:"ref,omitempty"`
 	// App is the app it is about, empty for the whole cell.
-	App   string `json:"app,omitempty"`
-	Owner string `json:"owner"`
+	App string `json:"app,omitempty"`
+	// AppTitle is what people call that app; the API sets it per call.
+	AppTitle string `json:"appTitle,omitempty"`
+	Owner    string `json:"owner"`
 	// OwnerID is the owner's account id, which no later account of the
 	// same name gets.
 	OwnerID string `json:"-"`

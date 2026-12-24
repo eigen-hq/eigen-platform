@@ -16335,6 +16335,7 @@ components:
         body: {type: string, description: "The text; absent in search results."}
         ref: {type: string, description: "An http or https link to where the rest lives."}
         app: {type: string, description: "The app it is about; absent for the whole cell."}
+        appTitle: {type: string, description: "What people call that app; absent for one that is not there any more."}
         owner: {type: string, description: "The person who shared it, who alone changes it."}
         mine: {type: boolean, description: "Whether the caller's account shared it and so may change it; a later account of the same name does not."}
         readers: {type: array, items: {type: string}, description: "Who reads it besides the owner: * for everyone, group:<name> for a group's members and the members of its teams, user:<account id> for one person's account, which a later account of the same name is not; app:<name> for everyone who may open that app (E-920); check when its app answers per person (E-241)."}

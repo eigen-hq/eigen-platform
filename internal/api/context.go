@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -120,7 +121,8 @@ func named(es []store.ContextEntry, ids map[string]string) {
 	}
 }
 
-// name names the persons among the entries' readers.
+// name names the persons among the entries' readers and the apps they are
+// about, so that nobody is told an app's technical name.
 func (s *Server) name(ctx context.Context, es []store.ContextEntry) error {
 	var all []string
 	for _, e := range es {
@@ -131,6 +133,20 @@ func (s *Server) name(ctx context.Context, es []store.ContextEntry) error {
 		return err
 	}
 	named(es, ids)
+	if !slices.ContainsFunc(es, func(e store.ContextEntry) bool { return e.App != "" }) {
+		return nil
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	titles := map[string]string{}
+	for i := range apps.Items {
+		titles[apps.Items[i].Name] = titleOf(&apps.Items[i])
+	}
+	for i := range es {
+		es[i].AppTitle = titles[es[i].App]
+	}
 	return nil
 }
 
