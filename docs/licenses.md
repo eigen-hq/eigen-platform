@@ -100,6 +100,7 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
 | Paperless-ngx | 3.6.3 | GPL-3.0 (image label) | update check: **off** (E-1001); its AI asks the cell's models only |
 | Penpot (web server, backend, exporter, MCP) | 2.20.0 | MPL-2.0 (image label) | usage reports: **off**, and their address leads nowhere, since upstream sends the mail addresses of people who tick its newsletter even so (E-1002); its server fetches a Google font when a design uses one (function) |
+| Eigen CRM | 0.1.1 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none: it reads a website, or looks up a mail provider's settings, only when a person asks for it; mailboxes elsewhere only when their person connects one |
 | Eigen ERP | 0.1.3 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none; it reaches the cell only (no outbound) |
 | Eigen HR | 0.1.0 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none; it reaches the cell only (no outbound) |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
