@@ -181,6 +181,15 @@ func TestPlatformDBKeep(t *testing.T) {
 	if n, ok, _ := unstructured.NestedInt64(u.Object, "spec", "smartShutdownTimeout"); !ok || n != 0 {
 		t.Errorf("smart shutdown %d %v", n, ok)
 	}
+	// The standby takes over soon after the first machine goes; without one
+	// the database writes its lease a fifth as often.
+	every := func(u *unstructured.Unstructured) int64 {
+		n, _, _ := unstructured.NestedInt64(u.Object, "spec", "primaryLease", "retryPeriodSeconds")
+		return n
+	}
+	if n := every(u); n != 2 {
+		t.Errorf("with a standby the lease is renewed every %d seconds", n)
+	}
 	sb := &unstructured.Unstructured{}
 	sb.SetGroupVersionKind(gvkScheduledBackup)
 	if err := c.Get(ctx, system(platformDB.schedule()), sb); err != nil {
@@ -196,6 +205,9 @@ func TestPlatformDBKeep(t *testing.T) {
 	u = platformCell(t, c)
 	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 1 {
 		t.Errorf("instances %d on one machine", n)
+	}
+	if n := every(u); n != 10 {
+		t.Errorf("alone the lease is renewed every %d seconds", n)
 	}
 	if s, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "postgresql", "synchronous"); s != nil {
 		t.Errorf("synchronous without a standby: %v", s)

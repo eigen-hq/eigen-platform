@@ -664,9 +664,10 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	room := app.Spec.Needs.Database.Room()
 	size := room.String()
 	spec := map[string]any{
-		"instances": int64(1),
-		"storage":   map[string]any{"size": size},
-		"affinity":  map[string]any{"nodeAffinity": nodeAffinity(app)},
+		"instances":    int64(1),
+		"primaryLease": primaryLease(1),
+		"storage":      map[string]any{"size": size},
+		"affinity":     map[string]any{"nodeAffinity": nodeAffinity(app)},
 		"bootstrap": map[string]any{"initdb": map[string]any{
 			"database": dbName(app), "owner": dbName(app),
 			"secret": map[string]any{"name": dbCredentials},

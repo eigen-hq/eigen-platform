@@ -120,6 +120,9 @@ func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec m
 	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
 		spec["resources"] = wantRes // nil removes them
 	}
+	if lease, _, _ := unstructured.NestedMap(cluster.Object, "spec", "primaryLease"); !hasAll(lease, want["primaryLease"]) {
+		spec["primaryLease"] = want["primaryLease"]
+	}
 	na, _, _ := unstructured.NestedMap(cluster.Object, "spec", "affinity", "nodeAffinity")
 	if wantNA := nodeAffinity(app); !sameValues(na, wantNA) {
 		// Replaced as a whole: a merge patch would keep a required term the

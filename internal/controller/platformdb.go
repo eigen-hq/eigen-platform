@@ -215,7 +215,7 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 		spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
-	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName"} {
+	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease"} {
 		if !hasAll(cur[k], want[k]) {
 			spec[k] = want[k]
 		}
@@ -443,9 +443,10 @@ func platformSpec(machines int) map[string]any {
 		instances, sync = 2, map[string]any{"method": "any", "number": int64(1), "dataDurability": "preferred"}
 	}
 	return map[string]any{
-		"instances": instances,
-		"imageName": PostgresImage,
-		"storage":   map[string]any{"size": "2Gi"},
+		"instances":    instances,
+		"primaryLease": primaryLease(instances),
+		"imageName":    PostgresImage,
+		"storage":      map[string]any{"size": "2Gi"},
 		// A restart in place does not wait for the API's pooled
 		// connections, which never end by themselves: CloudNativePG 1.30
 		// waits 180 s for them by default, and the API waits with it.
@@ -476,9 +477,10 @@ func platformSpec(machines int) map[string]any {
 // Keycloak runs (E-233, E-240).
 func identitySpec(int) map[string]any {
 	return map[string]any{
-		"instances": int64(1),
-		"imageName": PostgresImage,
-		"storage":   map[string]any{"size": "2Gi"},
+		"instances":    int64(1),
+		"primaryLease": primaryLease(1),
+		"imageName":    PostgresImage,
+		"storage":      map[string]any{"size": "2Gi"},
 		// Keycloak's pooled connections never end by themselves either.
 		"smartShutdownTimeout": int64(0),
 		"affinity":             map[string]any{"nodeSelector": map[string]any{"node-role.kubernetes.io/control-plane": "true"}},
@@ -487,6 +489,18 @@ func identitySpec(int) map[string]any {
 		"resources":         map[string]any{"requests": map[string]any{"memory": "256Mi"}, "limits": map[string]any{"memory": "1Gi"}},
 		"priorityClassName": "system-cluster-critical",
 	}
+}
+
+// primaryLease is how often a database says that it is the primary, and how
+// long that holds. One with a standby keeps CloudNativePG's own times (1.30):
+// the standby takes over 15 seconds after a machine goes. With one instance
+// nobody waits to take over, so it writes every 10 seconds instead of every
+// 2, and does not stop when the control plane is away for half a minute.
+func primaryLease(instances int64) map[string]any {
+	if instances > 1 {
+		return map[string]any{"leaseDurationSeconds": int64(15), "renewDeadlineSeconds": int64(10), "retryPeriodSeconds": int64(2)}
+	}
+	return map[string]any{"leaseDurationSeconds": int64(60), "renewDeadlineSeconds": int64(40), "retryPeriodSeconds": int64(10)}
 }
 
 // platformAPI is the platform API's Deployment.

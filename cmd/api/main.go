@@ -487,7 +487,9 @@ func lead(ctx context.Context, log *slog.Logger, cfg *rest.Config, passes func(c
 		for ctx.Err() == nil {
 			leaderelection.RunOrDie(ctx, leaderelection.LeaderElectionConfig{
 				Lock: lock, Name: "cell-api", ReleaseOnCancel: true,
-				LeaseDuration: 15 * time.Second, RenewDeadline: 10 * time.Second, RetryPeriod: 2 * time.Second,
+				// An API that stops gives the lead back at once, so only one
+				// whose machine went holds it for the minute.
+				LeaseDuration: time.Minute, RenewDeadline: 40 * time.Second, RetryPeriod: 10 * time.Second,
 				Callbacks: leaderelection.LeaderCallbacks{
 					OnStartedLeading: func(ctx context.Context) {
 						log.Info("leading the passes over the cell")
