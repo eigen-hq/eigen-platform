@@ -127,7 +127,12 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 	}
 
-	// What the apps and agents declare.
+	// What the apps and agents declare. An app may name others it works with
+	// before they are installed (E-1003): without them there is no link yet.
+	here := map[string]bool{}
+	for _, a := range apps.Items {
+		here[a.Name] = a.DeletionTimestamp.IsZero()
+	}
 	for _, a := range apps.Items {
 		if a.Hidden() {
 			continue
@@ -144,7 +149,9 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 			link(id, "model/"+m.Target(), "model").Declared = true
 		}
 		for _, t := range a.Spec.Access.AppTools {
-			link(id, sourceApp+t.App, "tools").Declared = true
+			if here[t.App] {
+				link(id, sourceApp+t.App, "tools").Declared = true
+			}
 		}
 		if len(a.Spec.Access.PlatformAPI) > 0 {
 			link(id, sourcePlatform+"api", "platformApi").Declared = true
@@ -152,7 +159,7 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	for _, ag := range agents.Items {
 		for _, app := range ag.Spec.Apps {
-			if app != "*" {
+			if here[app] {
 				link("agent/"+ag.Name, sourceApp+app, "agent").Declared = true
 			}
 		}

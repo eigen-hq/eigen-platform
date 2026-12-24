@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -155,8 +156,8 @@ func TestWiring(t *testing.T) {
 	reports.Spec.Needs.Models = []cellv1.AppModel{{Name: "default"}}
 	notes.Spec.Needs.Database = &cellv1.Database{Engine: "postgres"}
 	reports.Spec.Access.PlatformAPI = []string{"listMyApps"}
-	reports.Spec.Access.AppTools = []cellv1.AppTools{{App: "shop", Groups: []string{"sales"}}}
-	bookkeeper := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "bookkeeper"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"shop"}, Tools: []string{"*"}}}
+	reports.Spec.Access.AppTools = []cellv1.AppTools{{App: "shop", Groups: []string{"sales"}}, {App: "hr"}} // hr is not installed
+	bookkeeper := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "bookkeeper"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"shop", "crm"}, Tools: []string{"*"}}}
 	viewers := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "viewer-ask", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
@@ -222,6 +223,9 @@ func TestWiring(t *testing.T) {
 	}
 	if l := find(v, "app/reports", "model/claude-x", "model"); l == nil || l.Used.Count != 120 || l.Used.Unit != "tokens" {
 		t.Errorf("reports used claude-x: %+v", l)
+	}
+	if l := find(v, "app/reports", "app/hr", "tools"); l != nil || find(v, "agent/bookkeeper", "app/crm", "agent") != nil || slices.ContainsFunc(v.Nodes, func(n wiringNode) bool { return n.ID == "app/hr" || n.ID == "app/crm" }) {
+		t.Errorf("an app that is not in the cell is in its wiring: %+v", v.Nodes)
 	}
 	if l := find(v, "app/reports", "platform/api", "platformApi"); l == nil || !l.Declared {
 		t.Errorf("reports calls the platform API: %+v", l)

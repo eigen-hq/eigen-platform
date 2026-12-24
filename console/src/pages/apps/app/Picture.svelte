@@ -58,9 +58,10 @@
     if (typeof shared === "string") found.set(shared, shared);
     for (const l of s.wiring?.links ?? []) for (const id of [l.from, l.to]) if (id.startsWith("app/") && id !== `app/${app.name}`) found.set(id.slice(4), s.wiring!.nodes.find((n) => n.id === id)?.title ?? id.slice(4));
     for (const o of s.others) if (obj(obj(o.spec).needs).sharedDatabase === app.name) found.set(o.name, o.title || o.name);
-    return [...found].map(([name, title]) => {
+    // Only apps the cell has: one it names and nobody installed, or one removed since, has no page to open.
+    return [...found].flatMap(([name, title]) => {
       const o = s.others.find((x) => x.name === name);
-      return { name, title: o?.title || title, mark: mark(o ? logoKeys(o) : [name]) };
+      return o ? [{ name, title: o.title || title, mark: mark(logoKeys(o)) }] : [];
     });
   });
 
@@ -134,7 +135,7 @@
       {#if friends.length || app.copyOf}
         <div class="with">
           <small>{app.copyOf ? "A copy of" : "Works with"}</small>
-          {#if app.copyOf}{@const o = s.others.find((x) => x.name === app.copyOf!.app)}<a class="t" href={itemPath("/apps", app.copyOf.app)}><AppIcon title={o?.title || app.copyOf.app} mark={mark(o ? logoKeys(o) : [app.copyOf.app])} size={20} />{o?.title || app.copyOf.app}</a>{/if}
+          {#if app.copyOf}{@const o = s.others.find((x) => x.name === app.copyOf!.app)}<a class="t" href={o && itemPath("/apps", o.name)}><AppIcon title={o?.title || app.copyOf.app} mark={mark(o ? logoKeys(o) : [app.copyOf.app])} size={20} />{o?.title || app.copyOf.app}</a>{/if}
           {#each friends.slice(0, 5) as f (f.name)}<a class="t" href={itemPath("/apps", f.name)}><AppIcon title={f.title} mark={f.mark} size={20} />{f.title}</a>{/each}
           {#if friends.length > 5}<button class="lk" onclick={() => s.show("wiring")}>{friends.length - 5} more ›</button>{/if}
         </div>
@@ -423,7 +424,7 @@
     text-decoration: none;
     transition: box-shadow var(--d1) var(--ease);
   }
-  .t:hover {
+  .t[href]:hover {
     box-shadow: inset 0 0 0 1px var(--hl3);
   }
   .none {
