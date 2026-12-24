@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode/utf8"
 
 	"sigs.k8s.io/yaml"
@@ -433,6 +434,54 @@ const answerName = "answer"
 const answerDescription = "End the task with your answer: the summary, what you understood, what you found with the steps that show it, where your investigation stopped, the readings and the things of the cell to show as blocks (the person acts on those right there), and the options. " +
 	"Call it alone in your last turn, once the results it names are in; the task ends after this call's turn. " +
 	"The platform checks the answer against the task: an error says what to fix, then call it again."
+
+// briefWords is how long an answer to a person is before the agent reads it
+// once more (E-938): the prompt asks for 80 words and a model that means well
+// writes 200.
+const briefWords = 120
+
+const briefNote = "Your answer has %d words, and they read it between two things. Say it again in at most 80: the answer first, then the one or two things that help most. Leave out how the platform works, what is fine and what they did not ask; what proves it goes into findings. Did they ask for every detail, give it once more as it was."
+
+// brevity sends a long answer to a person back once in a run: they read it in
+// a hurry, or not at all. The second one counts as it is, since some questions
+// do need more. Who set long answers for themselves gets them.
+type brevity struct{ done atomic.Bool }
+
+func brevityFor(t task) *brevity {
+	b := &brevity{}
+	b.done.Store(t.Kind != "ask" || t.Parent != "" || t.Person != nil && t.Person.Length == "long")
+	return b
+}
+
+// note is what to tell the agent about text, "" when it may stay.
+func (b *brevity) note(text string) string {
+	n := len(strings.Fields(text))
+	if n <= briefWords || b.done.Swap(true) {
+		return ""
+	}
+	return fmt.Sprintf(briefNote, n)
+}
+
+// watch has the answer tool among tools look at the length.
+func (b *brevity) watch(tools []tool) {
+	i := slices.IndexFunc(tools, func(x tool) bool { return x.Name == answerName })
+	if i < 0 {
+		return
+	}
+	check := tools[i].Run
+	tools[i].Run = func(ctx context.Context, args json.RawMessage) (string, error) {
+		out, err := check(ctx, args)
+		var in struct {
+			Summary string `json:"summary"`
+		}
+		if err == nil && json.Unmarshal(args, &in) == nil {
+			if n := b.note(in.Summary); n != "" {
+				return "", errors.New(n)
+			}
+		}
+		return out, err
+	}
+}
 
 // call makes one API call in task and returns its body for the model.
 func (a *Agent) call(ctx context.Context, method, path, task string, in any) (string, error) {

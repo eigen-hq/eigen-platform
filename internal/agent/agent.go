@@ -789,6 +789,8 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 	if err != nil {
 		return stuck(err)
 	}
+	short := brevityFor(t)
+	short.watch(tools)
 	model := *a.Model
 	// The model a call goes to, as the API named it at the call's check:
 	// an answer without its model counts there, also when the provider
@@ -887,6 +889,7 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 			if tools, _, err = a.offered(ctx, t.Name); err != nil {
 				return stuck(err)
 			}
+			short.watch(tools)
 		}
 		// Asked before each call: the budget may run out mid-task (E-169).
 		// ponytail: each running task may spend one call past the budget;
@@ -978,6 +981,17 @@ func (a *Agent) work(ctx context.Context, t task) answer {
 			continue
 		}
 		cuts = 0
+		if len(reply.Calls) == 0 {
+			// As a turn that was cut: the note stands in its place.
+			if n := short.note(text); n != "" {
+				note := message{Role: "user", Text: n}
+				msgs = append(msgs, note)
+				if err := tr.add(ctx, note); err != nil {
+					return stuck(err)
+				}
+				continue
+			}
+		}
 		msgs = append(msgs, reply)
 		if err := tr.add(ctx, reply); err != nil {
 			return stuck(err)
@@ -1445,11 +1459,17 @@ func cut(m message) bool {
 	return m.Role == "user" && strings.HasPrefix(m.Text, cutNote[:strings.Index(cutNote, " (")])
 }
 
+// tooLong tells the note that stands in the place of an answer sent back for
+// its length.
+func tooLong(m message) bool {
+	return m.Role == "user" && m.Name == "" && strings.HasPrefix(m.Text, briefNote[:strings.Index(briefNote, "%")])
+}
+
 // turns counts the model calls in msgs: the turns it answered, each of
-// one or more assistant messages, and the turns cut off.
+// one or more assistant messages, and the turns dropped.
 func turns(msgs []message) (n int) {
 	for i, m := range msgs {
-		if m.Role == "assistant" && (i == 0 || msgs[i-1].Role != "assistant") || cut(m) {
+		if m.Role == "assistant" && (i == 0 || msgs[i-1].Role != "assistant") || cut(m) || tooLong(m) {
 			n++
 		}
 	}

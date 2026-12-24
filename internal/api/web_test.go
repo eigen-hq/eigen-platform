@@ -15,6 +15,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // Web access is off until an admin turns it on; then agents search through
@@ -45,8 +46,8 @@ func TestWebAccess(t *testing.T) {
 	if code, _ := h.do("GET", "/v0/web/search?q=nextcloud+apps", "agent", nil); code != 409 {
 		t.Errorf("search while off: %d", code)
 	}
-	if code, body := h.do("GET", "/v0/whoami", "agent", nil); code != 200 || jsonOf(field(body, "agent", "withoutTools")) != `["webSearch","readWebPage"]` {
-		t.Errorf("an agent is offered the web tools while off: %v", body)
+	if code, body := h.do("GET", "/v0/whoami", "agent", nil); code != 200 || jsonOf(field(body, "agent", "withoutTools")) != `["readWebPage"]` {
+		t.Errorf("an agent reads pages while off: %v", body)
 	}
 	if code, _ := h.do("PUT", "/v0/web-access", "agent", map[string]any{"enabled": true}); code != 403 {
 		t.Errorf("an agent turns it on: %d", code)
@@ -54,7 +55,7 @@ func TestWebAccess(t *testing.T) {
 	if code, body := h.do("PUT", "/v0/web-access", "admin", map[string]any{"enabled": true}); code != 200 || field(body, "enabled") != true {
 		t.Fatalf("turn on: %d %v", code, body)
 	}
-	if _, body := h.do("GET", "/v0/whoami", "agent", nil); strings.Contains(jsonOf(field(body, "agent", "withoutTools")), "webSearch") {
+	if _, body := h.do("GET", "/v0/whoami", "agent", nil); strings.Contains(jsonOf(field(body, "agent", "withoutTools")), "readWebPage") {
 		t.Errorf("the web tools stay hidden while on: %v", body)
 	}
 
@@ -112,9 +113,44 @@ func TestWebOffered(t *testing.T) {
 	if code, body := h.do("POST", "/v0/tasks/diagnose-notes/proposal/approve", "admin", map[string]any{"step": field(body, "step")}); code != 200 {
 		t.Fatalf("the yes: %d %v", code, body)
 	}
-	if _, me := h.do("GET", "/v0/whoami", "agent", nil); strings.Contains(jsonOf(field(me, "agent", "withoutTools")), "webSearch") {
+	if _, me := h.do("GET", "/v0/whoami", "agent", nil); strings.Contains(jsonOf(field(me, "agent", "withoutTools")), "readWebPage") {
 		t.Errorf("after the yes: %v", me)
 	}
+}
+
+// In someone's conversation the search itself asks for the yes (E-938), once.
+func TestSearchAsksForTheWeb(t *testing.T) {
+	ask, lena := askOf("ask-1", "admin-user", "Do others have this too?", cellv1.RunRunning), askOf("ask-2", "none-user", "Do others have this too?", cellv1.RunRunning)
+	h := newHarness(t, ask, lena, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h.agentTask = "ask-1"
+	search := func(want string) {
+		t.Helper()
+		if code, body := h.do("GET", "/v0/web/search?q=P3018", "agent", nil); code != 409 || !strings.Contains(jsonOf(body), want) {
+			t.Errorf("%d %v, want %q", code, body, want)
+		}
+	}
+	search("under your answer")
+	search("under your answer") // once more in the same turn: still one question
+	_, v := h.do("GET", "/v0/tasks/ask-1", "admin", nil)
+	if says := field(nth(field(v, "proposal", "values", "steps"), 0), "says"); says != "Web search and web pages for the cell's agents: on" {
+		t.Fatalf("what waits: %v", v)
+	}
+	if _, now := h.do("GET", "/v0/web-access", "admin", nil); field(now, "enabled") != false {
+		t.Fatal("it went online without a yes")
+	}
+	// They went on without a yes.
+	var cur cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "ask-1"}, &cur); err != nil {
+		t.Fatal(err)
+	}
+	cur.Status.Proposal = nil
+	if err := h.kube.Status().Update(context.Background(), &cur); err != nil {
+		t.Fatal(err)
+	}
+	search("do not ask for it again")
+	h.server.Identity.(*fakeIdentity).users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Active: true}
+	h.agentTask = "ask-2"
+	search("Only an admin switches that on")
 }
 
 // A long page comes in parts that end on whole characters.

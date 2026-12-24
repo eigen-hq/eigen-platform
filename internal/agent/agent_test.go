@@ -1954,6 +1954,43 @@ func TestResumeAfterTwoCuts(t *testing.T) {
 	}
 }
 
+// An answer nobody would read to its end goes back to the agent once, whether
+// it came as a call or as text; the second one counts (E-938).
+func TestLongAnswer(t *testing.T) {
+	long := strings.Repeat("word ", briefWords+1)
+	for name, turn := range map[string]func(string) agenttest.Turn{
+		"call": func(s string) agenttest.Turn {
+			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "answer", Input: map[string]any{"summary": s}}}}
+		},
+		"text": func(s string) agenttest.Turn { return agenttest.Turn{Text: s} },
+	} {
+		for _, second := range []string{"Switch it off and on.", strings.TrimSpace(long) + " again"} {
+			calls := 0
+			tk := askTask("The printer does not print!")
+			c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+				calls++
+				if calls == 1 {
+					return turn(long), nil
+				}
+				if said := strings.Join(conv.Results, " ") + strings.Join(conv.Notes, " "); !strings.Contains(said, "has 121 words") {
+					return agenttest.Turn{}, fmt.Errorf("the agent was not told: %q", said)
+				}
+				return turn(second), nil
+			}, tk)
+			if err := c.agent.Once(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := c.task(t, tk.Name); calls != 2 || got.Status.Result != second {
+				t.Errorf("%s: %d calls, %+v", name, calls, got.Status)
+			}
+		}
+	}
+	// Who wants every detail gets it at once.
+	if b := brevityFor(task{Kind: "ask", Person: &person{Length: "long"}}); b.note(long) != "" {
+		t.Error("a long answer someone asked for went back")
+	}
+}
+
 // The model ends a task with the answer tool (E-100): every tool result
 // starts with its step, a refused answer goes back as an error to fix, the
 // turn's last checked answer wins, and the task keeps the answer in parts.
