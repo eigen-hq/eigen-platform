@@ -2974,7 +2974,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const check = { state: "checking" as const, target: where, at: now, by: me.username };
       c.backupTarget = { ...c.backupTarget, check };
       setTimeout(() => {
-        const t: S["BackupTarget"] = { configured: true, kind: type, where, prefix: q.prefix || c.backupTarget.prefix };
+        const t: S["BackupTarget"] = { configured: true, kind: type, where, prefix: q.prefix || c.backupTarget.prefix, sheet: { ...c.backupTarget.sheet, current: false } };
         if (type === "s3") Object.assign(t, { endpoint: q.endpoint, region: q.region ?? "us-east-1", bucket: q.bucket, accessKey: q.accessKey });
         else Object.assign(t, { endpoint: q.endpoint, host: q.host, port: type === "webdav" ? undefined : port, user: q.user, share: q.share, domain: q.domain, vendor: q.vendor });
         if (type === "sftp") t.hostKeys = ["ssh-ed25519 SHA256:pUQ4gk2Hn3mXxL3W8nX5vE0dYp9n1VQ6xqzK2mR7cJo", "ecdsa-sha2-nistp256 SHA256:Bq2m7xW0yJ4Vh1t8LkE3sZ9rN6cU5aP2dG7fQ0iHwXk"];
@@ -3296,6 +3296,13 @@ export function mock(): Plugin {
           handoff("POST", "evidence", {});
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="evidence-2026-q3.zip"' });
           return void setTimeout(() => res.end(evidenceZip("evidence-2026-q3", "The audit evidence of July to September.")), 900);
+        }
+        // The emergency sheet (E-905), as the API draws it (internal/api/emergency.html).
+        if (path === "/v0/emergency-sheet" && req.method === "POST") {
+          if (role !== "admin") return send(403, { error: "Only admins take the emergency sheet" });
+          state.backupTarget.sheet = { at: new Date().toISOString(), by: "anna", current: true };
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": 'attachment; filename="emergency-sheet-acme.example.html"' });
+          return void setTimeout(() => res.end("<!doctype html><title>Emergency sheet</title><p>The mock keeps no keys: in a cell this page brings everything back."), 600);
         }
         // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
         if (path === "/v0/evidence" && req.method === "POST") {

@@ -1,6 +1,7 @@
 // Start in plain words (E-552): from what the API answers, the tiles of the
 // overview, each a title, one statement, one picture and the detail behind
 // it. Pure, so every number is the platform's and the logic is tested.
+import { sheetGap } from "../lib/backup.ts";
 import { Whom } from "../lib/who.ts";
 import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
@@ -24,6 +25,8 @@ export type Data = {
   apps: S["App"][];
   changes: Change[];
   backups?: S["Backup"][];
+  /** Where they go, with the emergency sheet (E-905); admins only. */
+  target?: S["BackupTarget"];
   /** The apps whose backups are not as they should be. */
   gaps?: S["BackupGap"][];
   users?: S["User"][];
@@ -401,7 +404,10 @@ export function waits(d: Data, admin: boolean): Wait[] {
   const set: Wait[] = next
     ? [{ key: `setup/${next}`, lead: { icon: WORDS[next].icon }, head: "Your cell's setup", question: WORDS[next].question, sub: WORDS[next].without, href: `/setup#${next}`, go: "Answer it" }]
     : [];
-  return [...cut, ...scanner, ...misfit, ...set];
+  // The emergency sheet (E-905): only a person can keep it outside the cell. After the setup, so one thing is asked at a time.
+  const gap = !next && sheetGap(d.target?.sheet);
+  const sheet: Wait[] = admin && gap ? [{ key: `sheet/${d.target!.sheet!.at ?? ""}`, lead: { icon: "backup" }, head: "For an emergency", question: gap.say, sub: gap.why, href: "/backups", go: gap.yes }] : [];
+  return [...cut, ...scanner, ...misfit, ...set, ...sheet];
 }
 
 /** What happened since the person was last here (E-552, the soul): the

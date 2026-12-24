@@ -23,7 +23,8 @@ import (
 // for a new one through the API (Secret BackupTargetRequest); the operator
 // checks it and tells what the target is, without its secrets, in
 // ConfigMap BackupTargetStatus (key BackupTargetStatusKey), which the API
-// serves. The API never reads BackupTargetSecret.
+// serves. The API reads BackupTargetSecret only for the emergency sheet
+// (E-905).
 const (
 	BackupTargetSecret = "backup-target"
 	// ExportsKeySecret holds the API's key at the backup gateway to the
@@ -65,6 +66,22 @@ const (
 	RetentionMin     = 7
 	RetentionMax     = 365
 )
+
+// When and by whom the emergency sheet was last made (E-905), in ConfigMap
+// BackupSettings; the API writes both.
+const (
+	SheetAtKey = "sheetAt"
+	SheetByKey = "sheetBy"
+)
+
+// EmergencySheet tells whether the cell has the page that brings it back.
+type EmergencySheet struct {
+	// At is when it was last made, nil while nobody did.
+	At *time.Time `json:"at,omitempty"`
+	By string     `json:"by,omitempty"`
+	// Current: the backups still go where it says.
+	Current bool `json:"current"`
+}
 
 // How many of an app's newest completed backups stay however old (E-268):
 // key KeepCopiesKey of ConfigMap BackupSettings. One at least: the newest
@@ -133,6 +150,9 @@ type BackupTarget struct {
 	// the last check of a place an admin added.
 	Places     []BackupPlace `json:"places,omitempty"`
 	PlaceCheck *BackupCheck  `json:"placeCheck,omitempty"`
+	// Sheet is the emergency sheet (E-905), which the API adds; nil while
+	// the cell needs none.
+	Sheet *EmergencySheet `json:"sheet,omitempty"`
 }
 
 // The places beyond the target (E-565): Secret BackupPlaces holds each

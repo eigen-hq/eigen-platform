@@ -7450,6 +7450,30 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/emergency-sheet:
+    post:
+      operationId: createEmergencySheet
+      x-for-person: true
+      x-opens: true
+      description: |
+        The emergency sheet (E-905), for disaster recovery: what brings
+        everything back when the whole cell is lost, stolen, broken or
+        burns down. One HTML file to keep outside the cell, in plain words,
+        with a recovery code for the installer of the next one.
+        It holds the login to the backups and the backup key, so whoever
+        has it can read every backup: admins only, on record. Make a new one
+        after the backup target changed (its `sheet.current` turns false).
+        409: no backup target yet, or a host keeps the backups and brings
+        the cell back.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The sheet.
+          content: {text/html: {schema: {type: string, format: binary}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/move-in:
     get:
       operationId: getMoveIn
@@ -10248,6 +10272,7 @@ components:
             detail: {type: string, description: "Why, and what still works or goes on by itself."}
             change: {type: string, description: "The change that did not go through, where one is the cause."}
             raw: {type: string, description: "The technical text behind it; only for admins, managers and agents."}
+            since: {type: string, format: date-time, description: "When it stopped working. An update that ended shortly before is the first thing to undo (undoChange); absent while the app still runs."}
         ports:
           type: array
           description: "How each port of access.ports stands (E-214); a port the operator has not handled yet is absent."
@@ -15503,6 +15528,15 @@ components:
         placeCheck:
           allOf: [{$ref: "#/components/schemas/BackupCheck"}]
           description: "The last check of a place an admin added (E-565), with place set; check stays the target's."
+        sheet:
+          type: object
+          additionalProperties: false
+          required: [current]
+          description: "The emergency sheet that brings a lost cell back (createEmergencySheet). Absent while there is no target, while a host keeps the backups, and for viewers."
+          properties:
+            at: {type: string, format: date-time, description: When it was last made; absent while nobody did.}
+            by: {type: string}
+            current: {type: boolean, description: "Someone made it, and the backups still go where it says."}
     BackupPlace:
       type: object
       additionalProperties: false

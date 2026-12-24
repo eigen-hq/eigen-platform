@@ -585,8 +585,9 @@ func checkJob(name, secret, image, root string) *batchv1.Job {
 
 var logPrefix = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} (?:[A-Z]+ *: *)?`)
 
-// checkMessage is why a check failed in one line: the last line rclone
-// logged, without its time, the keys blanked out.
+// checkMessage is why a check failed, in plain words (cell.StorageCause) and
+// after them the last line rclone logged, without its time, the keys blanked
+// out.
 func checkMessage(job *batchv1.Job, out string, secrets ...string) string {
 	line := ""
 	for _, l := range strings.Split(out, "\n") {
@@ -603,15 +604,15 @@ func checkMessage(job *batchv1.Job, out string, secrets ...string) string {
 	if line == "" {
 		for _, c := range job.Status.Conditions {
 			if c.Type == batchv1.JobFailed && c.Reason == batchv1.JobReasonDeadlineExceeded {
-				return "no answer within 2 minutes: is the endpoint right and reachable from the cell?"
+				return cell.StorageCause("no answer within 2 minutes")
 			}
 		}
-		return "the check failed without saying why"
+		return "It failed without saying why. Try again in a few minutes."
 	}
 	if r := []rune(line); len(r) > 300 {
 		line = string(r[:300]) + "..."
 	}
-	return line
+	return cell.StorageCause(line)
 }
 
 // setKey sets a key of a Secret's data, or deletes it when v is empty.

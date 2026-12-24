@@ -95,6 +95,8 @@
   const marks = $derived((usage?.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) })));
 </script>
 
+{#snippet first()}<Row icon="reset" title="Look at it first" note={booked ? `Restart it at ${plan?.name ?? "your host"}. That often brings it back within minutes, and nothing has to move.` : "Is it switched on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move."} />{/snippet}
+
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}{/snippet}
 
 <Sheet title={machineName(m.name)} icon="server" wide {onclose}>
@@ -165,6 +167,7 @@
           <div class="pact"><button class="b" disabled={doing === "remove"} onclick={planRemoval}><Icon name="out" size={14} />See what happens</button></div>
         {/if}
       {:else if canDeclare(m) || m.gone}
+        {#if !m.gone && !declaring}{@render first()}{/if}
         {#if declaring}
           <p class="says">Its apps start on the other machines. Data that lived only on it comes back from each app's newest backup; what no backup holds starts empty.</p>
           <div class="pact"><button class="b p" disabled={doing === "gone"} onclick={declare}>It is gone for good</button><button class="b" onclick={() => (declaring = false)}>Cancel</button></div>
@@ -178,6 +181,7 @@
           </Row>
         {/if}
       {:else}
+        {@render first()}
         <p class="small">If it stays away for half an hour, you can say here that it is gone, and I move its apps.</p>
       {/if}
       {@render failure("remove")}{@render failure("gone")}

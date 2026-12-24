@@ -357,7 +357,7 @@ export function cell(now: number, domain: string): Cell {
       // Waits for its mail login (E-341).
       spec: { title: "Vaultwarden", version: "1.36.0", source: { image: { repository: "ghcr.io/dani-garcia/vaultwarden" } }, needs: { mail: true }, access: { subdomain: "vaultwarden", auth: { mode: "oidc" } } },
       conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "health check: HTTP 500 at /alive" }],
-      trouble: { error: "Vaultwarden is down", detail: "Its program runs, but answers with an error. Its data stays where it is, and the cell keeps trying by itself.", raw: "HTTP 500 at /alive" },
+      trouble: { error: "Vaultwarden is down", detail: "Its program runs, but answers with an error. Its data stays where it is, and the cell keeps trying by itself.", raw: "HTTP 500 at /alive", since: at(2 * HOUR) },
     }),
     app("outline", "Outline", "1.4.0", { image: { repository: "docker.io/outlinewiki/outline" } }, [], {
       phase: "Updating",
@@ -2701,6 +2701,8 @@ export function cell(now: number, domain: string): Cell {
       accessKey: "MOCKACCESSKEY",
       check: { state: "passed", target: "bucket cell-backups at fsn1.your-objectstorage.com", at: at(30 * DAY), by: "anna" },
       recheck: { state: "passed", target: "bucket cell-backups at fsn1.your-objectstorage.com", at: at(14 * MIN), by: "the cell" },
+      // Nobody took the emergency sheet yet (E-905).
+      sheet: { current: false },
       // Two places with a copy (E-565): a machine in the office and a second provider.
       places: [
         { name: "office-nas", title: "Office NAS", where: `http://192.168.1.20:3900/backups/${domain}`, endpoint: "http://192.168.1.20:3900", region: "garage", bucket: "backups", accessKey: "MOCKNASKEY", root: `backups/${domain}`, local: true, added: at(20 * DAY), by: "anna",

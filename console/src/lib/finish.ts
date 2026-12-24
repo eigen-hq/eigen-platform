@@ -33,6 +33,7 @@ const JOBS: Record<string, [title: string, button: string]> = {
   setBackupTarget: ["Connect the place your backups go to", "Connect it"],
   setBackupPlace: ["Connect a second place for your backups", "Connect it"],
   moveOutName: ["Take the cell's address along to a new server", "Download names.env"],
+  createEmergencySheet: ["Keep the page that brings a lost cell back", "Download it"],
   downloadExport: ["Download everything the cell holds", "Download it"],
   getFindContent: ["Download a file that was held back", "Download it"],
   getTaskAttachment: ["Download a file from a conversation", "Download it"],

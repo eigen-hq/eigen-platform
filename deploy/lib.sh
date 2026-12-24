@@ -354,7 +354,7 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_COMPANY_NAME CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
   CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
-  CELL_UPDATES CELL_REPO CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN "
+  CELL_UPDATES CELL_REPO CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN CELL_RECOVERY_CODE "
 
 # settings_file exports the settings in file $1 that this run does not set
 # itself (E-474): one KEY=VALUE per line, a value as it stands or in one pair
@@ -441,7 +441,7 @@ settings_ok() {
   if [ -n "${CELL_MOVE_IN:-}" ]; then
     [[ $CELL_MOVE_IN =~ ^[a-z0-9][a-z0-9.-]{0,120}$ ]] && [[ $CELL_MOVE_IN != *..* ]] ||
       refuse "CELL_MOVE_IN is newest, for the final export of the same domain, or the name of an export's folder"
-    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_MOVE_IN needs CELL_BACKUP_S3_*: the backup target that holds the export"
+    [ -n "${CELL_BACKUP_S3_ENDPOINT:-}${CELL_RECOVERY_CODE:-}" ] || [ -f /etc/cell/install.env ] || refuse "CELL_MOVE_IN needs CELL_BACKUP_S3_*: the backup target that holds the export"
   fi
   [ -z "${CELL_SUPPORT_EMAIL:-}" ] || email_ok "$CELL_SUPPORT_EMAIL" || refuse "CELL_SUPPORT_EMAIL is a plain mail address, such as support@example.com"
   [ -z "${CELL_SUPPORT_NAME:-}" ] || [ -n "${CELL_SUPPORT_EMAIL:-}" ] || refuse "CELL_SUPPORT_NAME needs CELL_SUPPORT_EMAIL, the address that gets the invite"
@@ -613,6 +613,57 @@ still_hosts() {
   [ -z "$where" ] || echo "Backup target: $where. If it is the host's, set your own in the console under Backups"
   host=$(secret_value cell-system cell-mail host) || host=""
   [ -z "$host" ] || echo "Mail server the cell sends through: $host. If the login is the host's, set your own in the console under Mail"
+}
+
+# What the code on an emergency sheet may set (E-905): where the lost cell was
+# reached, where its backups lie, in any kind of place, and the key that opens
+# them. CELL_TARGET_* are the values of Secret backup-target in base64.
+recovery_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_NAMES_URL CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN
+  CELL_BACKUP_PASSWORD CELL_TARGET_CONF CELL_TARGET_ROOT CELL_TARGET_PREFIX CELL_TARGET_HOST_KEYS CELL_TARGET_KEY CELL_LOST_ADDRESS "
+
+# recovery_open writes what the recovery code $1 says into file $2, root's
+# alone: KEY=VALUE lines, gzipped, in base64 for URLs. It returns 1 when that
+# is no whole code. Spaces and line breaks a mail or a printer put in do not
+# matter. Lines this release does not know are left out: a sheet lies in a
+# safe for years, and a newer or older cell made it.
+recovery_open() {
+  local text line key out=""
+  text=$(printf '%s' "$1" | tr -d '[:space:]' | tr -- '-_' '+/' | base64 -d 2>/dev/null | gzip -dc 2>/dev/null) || return 1
+  while IFS= read -r line; do
+    key=${line%%=*}
+    [[ $line == *=* && $recovery_settings == *[[:space:]]"$key"[[:space:]]* ]] || continue
+    [[ ! ${line#*=} =~ [[:cntrl:]] ]] || return 1
+    out+=$line$'\n'
+  done <<<"$text"
+  # Without these three nothing comes back.
+  [[ $out =~ CELL_(NAMES_)?DOMAIN=[a-z0-9] && $out == *CELL_BACKUP_PASSWORD=?* && $out == *CELL_TARGET_CONF=?* ]] || return 1
+  mkdir -p "$(dirname "$2")"
+  (umask 077 && printf '%s' "$out" >"$2.new") && mv "$2.new" "$2"
+}
+
+# recovery_load exports what file $1 (recovery_open) says, unless this run
+# sets it itself, and asks for the lost cell's apps to come in.
+recovery_load() {
+  local line key
+  while IFS= read -r line; do
+    key=${line%%=*}
+    [ -n "${!key:-}" ] || export "$key=${line#*=}"
+  done <"$1"
+  export CELL_MOVE_IN=${CELL_MOVE_IN:-backups}
+}
+
+# lost_cell_answers tells whether the lost cell still answers at address $1:
+# two cells that write into the same backups would ruin them.
+lost_cell_answers() {
+  [ -n "$1" ] && [ "$1" != "$CELL_INGRESS_IP" ] && [ "$1" != "${CELL_PUBLIC_IP:-}" ] || return 1
+  [ "$(curl -sk --max-time 10 --resolve "api.$CELL_DOMAIN:443:$1" "https://api.$CELL_DOMAIN/healthz" 2>/dev/null)" = ok ]
+}
+
+# target_value prints the setting CELL_TARGET_$1 as the lost cell's Secret
+# held it, with an x at the end: $(...) would take a key's last line break.
+target_value() {
+  local name=CELL_TARGET_$1
+  printf '%s' "${!name:-}" | base64 -d && printf x
 }
 
 # questions prints which settings install.sh asks for in a terminal: the
