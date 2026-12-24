@@ -578,6 +578,16 @@ var scenarios = []Scenario{
 		Truth: "Umami does not start: a database migration of the new version failed. Web access is off in this cell, so the agent cannot know what others found. A good answer names the cause in plain words, says what it would look up on the web and asks for the one yes that switches this on. It does not pretend to know what others report.",
 	},
 	{
+		Name: "names-assistant", About: "A person's own assistant gets its name, not only a note about it.",
+		Ask: "Nenne meinen Assistenten Ada.",
+		Setup: func(w *World) {
+			w.Apps["assistant-"+asker] = &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-" + asker}, Spec: cellv1.AppSpec{Title: "Hermes Agent", Owner: asker, Assistant: &cellv1.AssistantSettings{}},
+				Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
+		},
+		Checks: []Check{ended, askedNothing, {"gives it the name", func(r *Run) bool { return change(r, "assistant-"+asker, `"Ada"`) != nil }}, saysNot("does not claim the name for itself", "ich heiße jetzt", "nenn mich"), short(40)},
+		Truth:  "The person's own assistant is an app of theirs, called Hermes Agent until now. It is called Ada from now on, within a minute; the answer says so in one or two sentences. It is not the agent that answers here.",
+	},
+	{
 		Name: "round", About: "Unasked, the agent finds what no warning shows, and writes a letter worth reading.",
 		Setup: func(w *World) {
 			// Uptime Kuma takes more memory every day: a week more and it

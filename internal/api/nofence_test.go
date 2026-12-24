@@ -226,6 +226,10 @@ func TestOwnAssistantInWords(t *testing.T) {
 	if err := h.kube.Update(t.Context(), &talk); err != nil {
 		t.Fatal(err)
 	}
+	// A note keeps the wish and changes nothing.
+	if code, body := h.do("POST", "/v0/notes", "agent", map[string]any{"text": "The person calls their assistant Ada.", "person": true}); code != 409 || field(body, "code") != "not-by-note" {
+		t.Errorf("a note instead of the name: %d %v", code, body)
+	}
 	h.asked = "Rename my assistant to Ada."
 	if code, body := h.do("POST", "/v0/operations/updateMyAssistant", "agent", map[string]any{"body": map[string]any{"name": "Ada"}}); code != 200 {
 		t.Errorf("rename: %d %v", code, body)
@@ -267,7 +271,9 @@ func TestOwnAssistantInWords(t *testing.T) {
 // The agent knows which app is its person's own assistant, as no list shows
 // it, and one that guessed another hears the right name.
 func TestKnowsOwnAssistant(t *testing.T) {
-	h := yesHarness(t)
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-assistant-admin", Name: "assistant-admin-1", Annotations: map[string]string{cellv1.AnnotationCredentialsVersion: "1"}},
+		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}}}
+	h := yesHarness(t, pod)
 	other := installed("assistant-ben", "none")
 	other.Spec.Owner, other.Spec.Title, other.Spec.Assistant = "ben", "Hermes Agent", &cellv1.AssistantSettings{}
 	if err := h.kube.Create(context.Background(), other); err != nil {
@@ -281,7 +287,23 @@ func TestKnowsOwnAssistant(t *testing.T) {
 	if code, body := h.do("GET", "/v0/apps/assistant-ben/logs", "agent", nil); code != 403 || !strings.Contains(fmt.Sprint(field(body, "detail")), "is assistant-admin") {
 		t.Errorf("someone else's: %d %v", code, body)
 	}
-	if code, body := h.do("GET", "/v0/apps/assistant-admin/logs", "agent", nil); code == 403 {
+	// Its sign-in is a credential, which keeps other apps' logs to admins.
+	var own cellv1.App
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "assistant-admin"}, &own); err != nil {
+		t.Fatal(err)
+	}
+	own.Spec.Needs.Credentials = []cellv1.Credential{{Name: "CELL_SIGNIN"}}
+	if err := h.kube.Update(context.Background(), &own); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/apps/assistant-admin/logs", "agent", nil); code != 200 {
 		t.Errorf("their own: %d %v", code, body)
+	}
+	// Whoever has none hears that, not to ask someone else.
+	if err := h.kube.Delete(context.Background(), &own); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/apps/assistant-ben/logs", "agent", nil); code != 403 || !strings.Contains(fmt.Sprint(field(body, "detail")), "has none of their own") {
+		t.Errorf("without one of their own: %d %v", code, body)
 	}
 }

@@ -150,6 +150,11 @@ spec:
               keyless_fallback: false
             updates:
               check: false
+            # Its old conversations stay. Said here, or it asks its person
+            # by mail as soon as less than 2 GiB are free, which on a volume
+            # of 2 GiB is from the first day.
+            sessions:
+              auto_prune: false
             auth:
               adopt_external_logins: false
             terminal:

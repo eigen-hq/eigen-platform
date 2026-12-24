@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -258,6 +259,9 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 			n.Scope = store.PersonScope(task.Requester.ID)
 		}
+		if err := s.noNoteForAWish(r.Context(), task, text); err != nil {
+			return err
+		}
 		n.WriterKind, n.Task = store.ByAgent, task.Name
 	} else if req.Person {
 		if c.ID == "" {
@@ -278,6 +282,37 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 	affects(r.Context(), "note/"+strconv.FormatInt(out.ID, 10))
 	writeJSON(w, http.StatusCreated, out)
 	return nil
+}
+
+var (
+	// theirAssistant and callsIt are "call my assistant Ada" in a text of
+	// wordsOf.
+	theirAssistant = regexp.MustCompile(` (?:my|mein\p{L}*) (?:(?:own|personal|ai|eigen\p{L}*|persönlich\p{L}*|ki) )*(?:assistant|assistent\p{L}*) `)
+	callsIt        = anyOf(`name\p{L}* call\p{L}* rename\p{L}* nenn\p{L}* benenn\p{L}* umbenenn\p{L}* heiß\p{L}* heiss\p{L}*`)
+)
+
+// noNoteForAWish refuses a note that stands in for giving someone's own
+// assistant the name they want: it keeps the wish and changes nothing, and
+// they read that it is done.
+func (s *Server) noNoteForAWish(ctx context.Context, task taskRef, text string) error {
+	if task.Person == "" {
+		return nil
+	}
+	wrote, _, err := s.wrote(ctx, task.Name)
+	if err != nil || len(wrote) == 0 {
+		return err
+	}
+	said, note := wordsOf(wrote[len(wrote)-1]), wordsOf(text)
+	if !theirAssistant.MatchString(said) || !callsIt.MatchString(said) || !strings.Contains(note, " assist") {
+		return nil
+	}
+	a, err := s.assistantOf(ctx, task.Person)
+	if err != nil || a == nil || strings.Contains(note, wordsOf(titleOf(a))) {
+		return err
+	}
+	return &Error{Status: http.StatusConflict, Code: "not-by-note", Msg: "A note does not rename their assistant",
+		Detail: "It is an app of its own, " + a.Name + ", and still called " + titleOf(a) + ".",
+		Next:   []Step{{Text: "Give it the name they want. No note is needed then.", Operation: "updateMyAssistant"}}}
 }
 
 // updateNote replaces a note's text: the old text is retired, and an admin

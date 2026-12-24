@@ -14,14 +14,14 @@ func TestPersonPrompt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so.\n") {
+	if !strings.HasSuffix(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so. They have no assistant of their own in the cell: if they speak of theirs, say so, and never take someone else's. getMyAssistant says how they get one.\n") {
 		t.Errorf("prompt ends:\n%s", p[max(0, len(p)-400):])
 	}
 	var own person
 	if err := json.Unmarshal([]byte(`{"name":"Anna","length":"short","words":"plain","assistant":{"app":"assistant-anna","name":"Ada"}}`), &own); err != nil {
 		t.Fatal(err)
 	}
-	if s := personPrompt(&own); !strings.Contains(s, `Their own assistant is the app assistant-anna, which they call "Ada"`) {
+	if s := personPrompt(&own); !strings.Contains(s, `Their own assistant is the app assistant-anna, which they call "Ada"`) || !strings.Contains(s, "updateMyAssistant") || strings.Contains(s, "no assistant of their own") {
 		t.Errorf("their assistant: %q", s)
 	}
 	if s := personPrompt(&person{Name: "x", Length: "huge", Words: "plain"}); s != "" {
