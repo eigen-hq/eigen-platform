@@ -134,14 +134,15 @@ func TestRequestToReady(t *testing.T) {
 	h := newRequests(t)
 	found := h.as("person:ana", "GET", "/v0/me/software?for=something+like+Trello", nil, 200)
 	items := field(found, "items").([]any)
-	// Eigen Office brings tasks and boards too.
-	if len(items) != 2 || field(items[0], "name") != "office" || field(items[1], "state") != "available" || field(items[1], "name") != "vikunja" {
+	// Eigen Office brings tasks and boards too, and the catalog grows.
+	at := slices.IndexFunc(items, func(x any) bool { return field(x, "name") == "vikunja" })
+	if field(items[0], "name") != "office" || at < 0 || field(items[at], "state") != "available" {
 		t.Fatalf("software: %v", items)
 	}
 	if a := field(found, "audiences").([]any); len(a) != 3 || field(a[1], "title") != "sales" {
 		t.Errorf("audiences: %v", a)
 	}
-	ask := field(items[1], "ask").(map[string]any)
+	ask := field(items[at], "ask").(map[string]any)
 	ask["what"], ask["for"], ask["groups"], ask["until"] = "Plan our trade fair", "groups", []string{"sales"}, "2027-01-31"
 	sent := h.as("person:ana", "POST", "/v0/me/requests", ask, 201)
 	ana := field(sent, "id").(string)
