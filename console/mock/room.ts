@@ -61,3 +61,13 @@ export function ways(c: Cell, machine = true): S["RoomWay"][] {
     ...(idle ? [{ kind: "pause" as const, text: `Pause ${idle.title || idle.name} while nobody needs it. Its data stays, and it frees ${big(asks(idle.name))}`, operation: "updateApp", target: idle.name, memory: asks(idle.name) }] : []),
   ];
 }
+
+/** What a step of the install of name lacks on the first machine (E-912). */
+export function stepWaits(c: Cell, name: string): S["RoomCheck"] {
+  const need = 512 * MB, free = 180 * MB;
+  return {
+    size: { memory: 7.6 * GB }, free: { memory: free },
+    wishes: [{ name, kind: "step", memory: need, fits: "no", code: "first-machine", why: `Its next step needs ${big(need)} of memory for a while on the first machine, which has ${big(free)} free.` }],
+    ways: ways(c, false).map((w) => ({ ...w, memory: need, text: w.text.replace(/frees .*$/, `frees ${big(need)}`) })),
+  };
+}

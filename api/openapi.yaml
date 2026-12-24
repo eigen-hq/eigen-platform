@@ -10003,7 +10003,7 @@ components:
       required: [kind, text, operation]
       description: "One way to make room (E-791)."
       properties:
-        kind: {type: string, enum: [book, connect, pause, switchOff, clean], description: "book: one more machine from the cell's host. connect: a server of the company's own. pause: an app nobody needs right now, its data stays. switchOff: a service an admin set to run in any case. clean: what fills the disks."}
+        kind: {type: string, enum: [book, connect, pause, switchOff, clean, look], description: "book: one more machine from the cell's host. connect: a server of the company's own. pause: an app nobody needs right now, its data stays. switchOff: a service an admin set to run in any case. clean: what fills the disks. look: no single app is enough, so see what uses the memory."}
         text: {type: string}
         operation: {type: string, description: "The operationId that does it: for pause updateApp with `paused`, for switchOff setExtra."}
         target: {type: string, description: "The app or service it does it to."}
@@ -10018,13 +10018,13 @@ components:
       properties:
         name: {type: string}
         title: {type: string}
-        kind: {type: string, enum: [app, service]}
+        kind: {type: string, enum: [app, service, step], description: "step: a step of an install, for as long as it runs."}
         memory: {type: integer, format: int64, description: "Bytes it needs; for an app from a chart at least."}
         disk: {type: integer, format: int64}
         fits: {type: string, enum: ["yes", "no", unknown], description: "no: the machines could not run it. unknown: it shows only once it runs; it may be installed."}
         tight: {type: boolean, description: "It fits, and leaves less than a fifth of the memory free."}
         stops: {type: array, items: {type: string}, description: "Services of GET /v0/extras that make way for it and come back once there is room."}
-        code: {type: string, enum: [memory, one-machine, first-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. first-machine: the cell's mail server, which it needs, has no room on the first machine, and one more machine does not help. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
+        code: {type: string, enum: [memory, one-machine, first-machine, disk, placement, spare], description: "Why not. memory: the machines together have too little. one-machine: no single one has enough. first-machine: the cell's mail server, which it needs, or a step of its install has no room on the first machine, and one more machine does not help. placement: none of them is one it may run on. spare: a service leaves a fifth of the memory free for the apps."}
         why: {type: string, description: "Why not or unknown; or what is missing at first though it fits, such as mail until the mail server has room."}
     RoomCheck:
       type: object
@@ -12473,6 +12473,8 @@ components:
         adapts: {$ref: "#/components/schemas/DeployAdapts"}
         fit: {$ref: "#/components/schemas/DeployFit"}
         image: {type: string, description: "The built or resolved image, pinned by digest."}
+        waitsFor: {type: string, enum: [no-room], description: "no-room: a step of it, such as the build or the check of an image, waits for memory on the first machine (E-912). It goes on by itself once there is room."}
+        room: {$ref: "#/components/schemas/RoomCheck", description: "While it waits for room: how much memory the step needs, what the first machine has, and what makes room, the recommended first (the ways for an admin only). On getDeploy alone."}
         awaitsImage: {type: string, description: "The image, repository:tag, that a run of a followed release or commit needs and its registry does not have yet (E-637). While the stage is not Failed the run waits up to an hour for it to be built; on a failed run the platform takes the version again, for a day."}
         manifest: {type: object, nullable: true, additionalProperties: true, description: The App spec that is installed.}
         found: {$ref: "#/components/schemas/DeploySetup"}

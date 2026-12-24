@@ -40,7 +40,7 @@
   // Where no machine helps, freeing memory is the way.
   const first = $derived(more ? undefined : others[0]);
   const waitable = $derived(!!onwait && !waits.every(nowhere));
-  const page = (w: Way) => (w.kind === "clean" ? "/storage" : w.kind === "pause" ? `/apps/${encodeURIComponent(w.target ?? "")}` : "");
+  const page = (w: Way) => (w.kind === "clean" || w.kind === "look" ? "/storage" : w.kind === "pause" ? `/apps/${encodeURIComponent(w.target ?? "")}` : "");
   const d = new Doing(() => onfreed());
   const off = (w: Way) => d.act(w.target!, async () => {
     if (w.target === "malware-scan") must(await api.PUT("/v0/malware/scanner", { body: { mode: "off" } }));
