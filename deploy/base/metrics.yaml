@@ -58,7 +58,7 @@ data:
           - action: keep
             source_labels: [__name__]
             # container_start_time_seconds changes with every restart: noRestarts.
-            regex: (node|container)_(cpu_usage_seconds_total|memory_working_set_bytes)|container_start_time_seconds
+            regex: (node|container)_(cpu_usage_seconds_total|memory_working_set_bytes)|node_swap_usage_bytes|container_start_time_seconds
       # Each machine's filesystems, as the kubelet's cAdvisor sees them from
       # its root container (E-266): the disk's history and how fast it fills.
       - job_name: kubelet-disk

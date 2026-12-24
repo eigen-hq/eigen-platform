@@ -61,7 +61,7 @@ Tip: only admins see this list, since the names of files are what the apps hold.
 Open a backup as a second app to see what it holds, for one entry that was deleted, a file the list does not show or an app that keeps its files in a database. The original is untouched.
 
 1. On Backups, choose **A file** or **An app** under **Bring something back**, pick the app and the moment, and press **Open a copy** at the end.
-2. Press **Open the copy**. That is your approval, so it starts at once, like an install. It is ready once the data is in it: a few minutes, longer for an app with much data.
+2. Press **Open the copy**. That is your approval, so it starts at once, like an install. It is ready once the data is in it: a few minutes, longer for an app with much data. Is there no room for it, the page says so instead, with the way to one more machine. **Open it once there is room** lets it wait and start by itself.
 3. Open the copy, `<app>-copy`, at the app's address with `-copy` added.
 4. Export what you need and import it into the original, or bring the whole backup back with **Bring back**.
 5. Remove the copy from its page, or under **Clean up** on Storage. This deletes only the copy.

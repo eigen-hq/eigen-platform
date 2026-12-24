@@ -36,7 +36,7 @@ import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
 import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
-import { memoryOf, stepWaits, ways, weigh } from "./room.ts";
+import { memoryOf, stepWaits, ways, weigh, wishOf } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
@@ -815,7 +815,7 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   // What waited for room starts by itself once there is some.
   for (const w of c.changes.filter((x) => x.waitsFor === "no-room")) {
-    if (weigh(c, { apps: [{ catalog: w.app }] }).wishes[0]!.fits === "no") continue;
+    if (weigh(c, { apps: [wishOf(w)] }).wishes[0]!.fits === "no") continue;
     Object.assign(w, { phase: "WaitingForApproval", message: undefined, waitsFor: undefined });
     respond(c, "POST", `/v0/changes/${w.name}/approve`, new URLSearchParams(), { revision: w.revision ?? "" });
   }
@@ -824,6 +824,20 @@ export function answer(c: Cell, method: string, path: string, query: URLSearchPa
   const ch = out as Partial<S["ChangeRequest"]> | null;
   if (method === "GET" || path.startsWith("/v0/changes/") || !ch?.approval || ch.phase !== "WaitingForApproval" || !ch.mayDecide || role === "agent") return out;
   return ch.requester?.name === me.username ? respond(c, "POST", `/v0/changes/${ch.name}/approve`, new URLSearchParams(), { revision: ch.revision ?? "" }) : out;
+}
+/** An app goes back to a backup: first it is backed up itself, as on a cell, then it takes a moment. */
+function goesBack(c: Cell, change: S["ChangeRequest"]) {
+  const at = new Date().toISOString();
+  Object.assign(change, { phase: "Running", finishedAt: null, backup: `${change.name}-pre` });
+  setTimeout(() => {
+    const like = c.backups.find((x) => x.name === change.restores) ?? c.backups.find((x) => x.app === change.app);
+    if (like) c.backups.unshift({ ...like, name: change.backup!, reason: "pre-change", createdAt: at, completedAt: new Date().toISOString() });
+    tell({ type: "ADDED", kind: "Backup", name: change.backup!, app: change.app, phase: "Completed" });
+  }, 2000);
+  setTimeout(() => {
+    Object.assign(change, { phase: "Succeeded", finishedAt: new Date().toISOString() });
+    tell({ type: "MODIFIED", kind: "ChangeRequest", name: change.name, app: change.app, phase: change.phase });
+  }, 8000);
 }
 function respond(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   const parts = path.split("/");
@@ -1361,6 +1375,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // One file of the backup (E-570): it comes back beside the original.
       const file = d === "restore" && typeof body.path === "string" ? body.path : "";
       const day = pick ? (c.backups.find((x) => x.name === pick)!.completedAt ?? now).slice(0, 10) : "";
+      const fit = copy ? weigh(c, { apps: [{ copyOf: a.name }] }).wishes[0]! : undefined;
+      if (fit?.fits === "no" && !body.whenRoom) throw new Refused(409, `There is no room for ${a.title} (copy) yet`, { code: "no-room", detail: `${fit.why} Nothing was installed.`, ways: ways(c) });
       const ch: Cell["changes"][number] = {
         name: `${a.name}-${copy ? "copy" : "restore"}-${Math.random().toString(36).slice(2, 7)}`,
         app: copy ? `${a.name}-copy` : a.name,
@@ -1382,10 +1398,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         checkedFrom: null,
         rollback: { kind: "none" },
         platformApi: [],
+        ...(fit?.fits === "no" ? { phase: "Pending" as const, waitsFor: "no-room" as const, message: `Waits for room. ${fit.why}`, approval: { required: true, decision: "Approved" as const, by: me.username, at: now } } : {}),
       };
       c.changes.unshift(ch);
       // The copy shows at once, so Storage's clean up has something to remove.
-      if (copy && pick && !c.apps.some((x) => x.name === ch.app)) c.apps.push({ ...a, name: ch.app, title: `${a.title} (copy)`, copyOf: { app: a.name, backup: pick } });
+      if (copy && pick && fit?.fits !== "no" && !c.apps.some((x) => x.name === ch.app)) c.apps.push({ ...a, name: ch.app, title: `${a.title} (copy)`, copyOf: { app: a.name, backup: pick } });
       tell({ type: "ADDED", kind: "ChangeRequest", name: ch.name, app: ch.app, phase: ch.phase });
       return ch;
     }
@@ -2905,6 +2922,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
           tell({ type: "MODIFIED", kind: "ChangeRequest", name: change.name, app: change.app, phase: change.phase });
         }, 3000);
       }
+      if (approved && change.action === "restore" && change.restores && !change.path) goesBack(c, change);
       // A pause or a start (E-569) takes effect at once in the mock.
       const pausing = c.apps.find((a) => a.name === change.app);
       const pause = (change.patch as { paused?: boolean | null } | null)?.paused;
@@ -2970,7 +2988,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const undo = {
         ...done,
         name: `${done.app}-${done.action}-undo-${c.changes.length}`,
-        ...(done.action === "restore" ? { risk: "high", restores: `${done.name}-pre`, backup: `${done.app}-${done.action}-undo-${c.changes.length}-pre` } : {}),
+        ...(done.action === "restore" ? { risk: "high", restores: done.backup ?? `${done.name}-pre` } : {}),
         reason: `Undo of ${done.name}`,
         requester: { kind: "Human" as const, name: me.username },
         approval: { required: true, decision: "Approved", by: me.username, at: now },
@@ -2979,6 +2997,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         startedAt: now,
         finishedAt: now,
       };
+      if (undo.action === "restore") goesBack(c, undo);
       c.changes.unshift(undo);
       tell({ type: "ADDED", kind: "ChangeRequest", name: undo.name, app: undo.app, phase: undo.phase });
       return undo;

@@ -84,6 +84,8 @@ func copyName(app string) string { return app + "-copy" }
 type copyRequest struct {
 	Backup string `json:"backup"`
 	Reason string `json:"reason"`
+	// WhenRoom: where it does not fit it waits, as an install does (E-791).
+	WhenRoom bool `json:"whenRoom"`
 }
 
 // copyApp proposes a copy of an app restored from one of its backups, at
@@ -140,6 +142,9 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	spec := app.CopySpec(req.Backup, "-copy", "copy")
 	spec.CopyOf.Trial = c.Role == RoleAgent
 	if err := s.subdomainFree(r.Context(), name, spec.Access.Subdomains()...); err != nil {
+		return err
+	}
+	if err := s.roomForInstall(r.Context(), name, &spec, req.WhenRoom); err != nil {
 		return err
 	}
 	raw, err := json.Marshal(spec)

@@ -88,6 +88,16 @@ type machine struct {
 
 func (m *machine) free() int64 { return max(0, m.Memory-m.Requested) }
 
+// freeFor is what x has left for spec. A copy is something to try or to look
+// into, never worth an app: it takes no more than really lies idle, also
+// where what runs uses more than it asked for (E-909).
+func (m *machine) freeFor(spec *cellv1.AppSpec) int64 {
+	if spec == nil || spec.CopyOf == nil || m.Used == 0 {
+		return m.free()
+	}
+	return max(0, min(m.free(), m.node.Status.Capacity.Memory().Value()-m.Used))
+}
+
 // Machines are the cell's machines with the room each has left.
 type Machines struct {
 	list []machine
@@ -122,7 +132,7 @@ func Of(nodes []corev1.Node, said map[string]cell.Machine, rooms []cell.MachineR
 // Read reads the machines and holds the room of what is being installed and
 // has no pods yet, so two installs at once do not count the same room. rooms
 // is what the pods on each machine ask for; nil reads what the operator last
-// wrote of it.
+// wrote of it, as what they really use is always read.
 func Read(ctx context.Context, rd client.Reader, rooms []cell.MachineRoom) (*Machines, error) {
 	var nodes corev1.NodeList
 	var apps cellv1.AppList
@@ -136,15 +146,23 @@ func Read(ctx context.Context, rd client.Reader, rooms []cell.MachineRoom) (*Mac
 	if err != nil {
 		return nil, err
 	}
-	if rooms == nil {
-		var cm corev1.ConfigMap
-		if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}, &cm); client.IgnoreNotFound(err) != nil {
-			return nil, err
+	var told []cell.MachineRoom
+	var cm corev1.ConfigMap
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}, &cm); client.IgnoreNotFound(err) != nil {
+		return nil, err
+	}
+	if raw := cm.Data[cell.ModelsRoomKey]; raw != "" {
+		if err := json.Unmarshal([]byte(raw), &told); err != nil {
+			return nil, fmt.Errorf("ConfigMap %s: %w", cell.ModelsRoom, err)
 		}
-		if raw := cm.Data[cell.ModelsRoomKey]; raw != "" {
-			if err := json.Unmarshal([]byte(raw), &rooms); err != nil {
-				return nil, fmt.Errorf("ConfigMap %s: %w", cell.ModelsRoom, err)
-			}
+	}
+	if rooms == nil {
+		rooms = told
+	}
+	for i := range rooms {
+		// What the machines really use only the operator's round measures.
+		if at := slices.IndexFunc(told, func(r cell.MachineRoom) bool { return r.Name == rooms[i].Name }); at >= 0 {
+			rooms[i].Used = told[at].Used
 		}
 	}
 	disks, measured, err := health.Disks(ctx, rd)
@@ -206,11 +224,12 @@ func Waiting(changes []cellv1.ChangeRequest) []Wish {
 	return out
 }
 
-// Free is the memory the open machines have left.
-func (m *Machines) Free() (n int64) {
+// Free is the memory the open machines have left for spec, nil for an app or
+// service in general.
+func (m *Machines) Free(spec *cellv1.AppSpec) (n int64) {
 	for i := range m.list {
 		if m.list[i].Open {
-			n += m.list[i].free()
+			n += m.list[i].freeFor(spec)
 		}
 	}
 	return n
@@ -277,7 +296,8 @@ func (m *Machines) Insists(name string) bool { return m.insist[name] }
 func (m *Machines) Without(name string) *Machines {
 	c := m.Clone()
 	for i := range c.list {
-		c.list[i].Requested -= c.list[i].Apps[name] + c.list[i].Extras[name]
+		gone := c.list[i].Apps[name] + c.list[i].Extras[name]
+		c.list[i].Requested, c.list[i].Used = c.list[i].Requested-gone, max(0, c.list[i].Used-gone)
 		delete(c.list[i].Extras, name)
 	}
 	return c
@@ -320,7 +340,7 @@ func (m *Machines) most(spec *cellv1.AppSpec, makeWay bool) int {
 		if !x.Open || spec != nil && !cell.Allows(spec, x.node, x.said) {
 			continue
 		}
-		have := x.free()
+		have := x.freeFor(spec)
 		if makeWay {
 			have += m.yields(x)
 		}
@@ -405,7 +425,7 @@ func (m *Machines) judge(w Wish) Fit {
 		may++
 		if x.Open {
 			open++
-			free += x.free()
+			free += x.freeFor(w.Spec)
 		}
 	}
 	switch {
@@ -431,7 +451,7 @@ func (m *Machines) judge(w Wish) Fit {
 	for _, p := range slices.Backward(pods) {
 		i := m.most(w.Spec, false)
 		// The scheduler stops nothing for a copy: it has their priority (E-601).
-		if m.list[i].free() < p && w.Spec.CopyOf == nil {
+		if m.list[i].freeFor(w.Spec) < p && w.Spec.CopyOf == nil {
 			i = m.most(w.Spec, true)
 		}
 		x := &m.list[i]
@@ -445,13 +465,16 @@ func (m *Machines) judge(w Wish) Fit {
 				stops[name] = true
 			}
 		}
-		if x.free() < p {
+		if x.freeFor(w.Spec) < p {
 			if free < f.Memory {
 				return no(Memory, "It needs %s of memory, and %s is free.", health.Size(float64(f.Memory)), health.Left(float64(free)))
 			}
-			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Left(float64(x.free())))
+			return no(OneMachine, "One part of it needs %s of memory on a single machine, and none has more than %s left for it.", health.Size(float64(p)), health.Left(float64(x.freeFor(w.Spec))))
 		}
 		x.Requested += p
+		if x.Used > 0 {
+			x.Used += p
+		}
 	}
 	if m.disks != nil {
 		slices.Sort(disks)

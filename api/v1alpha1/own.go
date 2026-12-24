@@ -91,6 +91,8 @@ func (s *AppSpec) PodsMemory() []int64 {
 			pods = append(pods, db.Memory.Value())
 		case db.Engine == "mariadb" || db.Engine == "mysql":
 			pods = append(pods, 256<<20)
+		default:
+			pods = append(pods, ask(corev1.ResourceRequirements{})) // what its namespace gives a container that names none
 		}
 	}
 	return pods

@@ -2,15 +2,18 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A copy is proposed as an install of <name>-copy for a person to approve,
@@ -28,7 +31,7 @@ func TestCopyApp(t *testing.T) {
 	notes.Spec.SecondCopy, notes.Spec.TraceModels, notes.Spec.Knowledge = true, true, &cellv1.Knowledge{Read: true}
 	copied := installed("old-copy", "oidc")
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "old", Backup: "old-1"}
-	h := newHarness(t, notes, installed("plain", "none"), copied, backup)
+	h := newHarness(t, notes.DeepCopy(), installed("plain", "none"), copied.DeepCopy(), backup.DeepCopy())
 
 	code, body := h.do("POST", "/v0/apps/notes/copy", "admin", map[string]any{})
 	if code != 202 || field(body, "app") != "notes-copy" || field(body, "action") != "install" || field(body, "approval", "required") != true {
@@ -47,6 +50,36 @@ func TestCopyApp(t *testing.T) {
 	}
 	if v := field(body, "patch", "needs", "volumes"); v == nil {
 		t.Errorf("volumes dropped: %v", field(body, "patch"))
+	}
+
+	// A machine that is full in truth takes no copy, though by what its pods
+	// ask for it would (E-909): why, what makes room, or it waits.
+	const gi = int64(1) << 30
+	full := machine("m1", "amd64")
+	full.Status.Allocatable = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("8Gi")}
+	full.Status.Capacity = full.Status.Allocatable
+	full.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}
+	rooms, err := json.Marshal([]cell.MachineRoom{{Name: "m1", Memory: 8 * gi, Requested: 4 * gi, Used: 8 * gi, Open: true, Apps: map[string]int64{"notes": gi, "plain": gi}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h = newHarness(t, full, notes.DeepCopy(), installed("plain", "none"), copied.DeepCopy(), backup.DeepCopy(),
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.ModelsRoom}, Data: map[string]string{cell.ModelsRoomKey: string(rooms)}})
+	if code, body = h.do("POST", "/v0/room", "viewer", map[string]any{"apps": []any{map[string]any{"copyOf": "notes"}}}); code != 200 || field(body, "free", "memory") != 0.0 ||
+		field(body.(map[string]any)["wishes"].([]any)[0], "fits") != "no" {
+		t.Errorf("room for a copy: %d %v", code, body)
+	}
+	code, body = h.do("POST", "/v0/apps/notes/copy", "admin", map[string]any{})
+	if code != 409 || field(body, "code") != "no-room" {
+		t.Fatalf("copy without room: %d %v", code, body)
+	}
+	for _, w := range body.(map[string]any)["ways"].([]any) {
+		if field(w, "target") == "notes" {
+			t.Errorf("pausing the app its copy is wanted of: %v", w)
+		}
+	}
+	if code, body = h.do("POST", "/v0/apps/notes/copy", "admin", map[string]any{"whenRoom": true}); code != 202 {
+		t.Errorf("a copy that may wait: %d %v", code, body)
 	}
 
 	for path, want := range map[string]int{
@@ -91,7 +124,8 @@ func TestTryOnCopy(t *testing.T) {
 		return a
 	}
 	// Its volumes must fit on the disks: 1 GiB of 4 is free above Longhorn's
-	// line, or none.
+	// line, or none. Then the agent reads so (E-909), and one that waits for
+	// room is a person's to decide.
 	for free, by := range map[int64]any{2 << 30: cellv1.PolicyAutonomy, 1 << 30: nil} {
 		disk := &unstructured.Unstructured{Object: map[string]any{
 			"spec": map[string]any{"disks": map[string]any{"d": map[string]any{"storageReserved": int64(0)}}},
@@ -103,14 +137,19 @@ func TestTryOnCopy(t *testing.T) {
 		disk.SetName("m1")
 		h := newHarness(t, withData(installed("notes", "oidc")), backup.DeepCopy(), disk)
 		h.inPerson()
-		if code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{}); code != 202 || field(body, "app") != "notes-copy" || field(body, "approval", "by") != by {
+		if by == nil {
+			if code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{}); code != 409 || field(body, "code") != "no-room" {
+				t.Errorf("a copy without room: %d %v", code, body)
+			}
+		}
+		if code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{"whenRoom": true}); code != 202 || field(body, "app") != "notes-copy" || field(body, "approval", "by") != by {
 			t.Errorf("a copy with %d bytes free: %d %v", free, code, field(body, "approval"))
 		}
 		// An older backup may hold what people deleted since.
 		old := backup.DeepCopy()
 		old.Name, old.CreationTimestamp, old.ResourceVersion = "notes-old", metav1.NewTime(done.Add(-24*time.Hour)), ""
 		h = newHarness(t, withData(installed("notes", "oidc")), backup.DeepCopy(), old, disk.DeepCopy())
-		if code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{"backup": "notes-old"}); code != 202 || field(body, "approval", "by") != nil {
+		if code, body := h.do("POST", "/v0/apps/notes/copy", "agent", map[string]any{"backup": "notes-old", "whenRoom": true}); code != 202 || field(body, "approval", "by") != nil {
 			t.Errorf("a copy of an older backup: %d %v", code, field(body, "approval"))
 		}
 	}

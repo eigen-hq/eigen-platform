@@ -19,7 +19,7 @@ const gib = int64(1) << 30
 
 func node(name, memory string) corev1.Node {
 	return corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{corev1.LabelArchStable: "amd64"}},
-		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)},
+		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)}, Capacity: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)},
 			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
 }
 
@@ -49,6 +49,12 @@ func TestJudge(t *testing.T) {
 	}
 	trial := app("1536Mi")
 	trial.CopyOf = &cellv1.CopyOf{}
+	look := app("256Mi")
+	look.CopyOf, look.Needs.Database = &cellv1.CopyOf{}, &cellv1.Database{}
+	// By what the pods ask for half of each is free; in truth one is full.
+	busy := func(b int64) []cell.MachineRoom {
+		return []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 2 * gib, Used: 4*gib + gib/4}, {Name: "b", Memory: 4 * gib, Requested: 2 * gib, Used: b}}
+	}
 	for _, c := range []struct {
 		name  string
 		rooms []cell.MachineRoom
@@ -66,6 +72,9 @@ func TestJudge(t *testing.T) {
 		{"no single machine", two, Wish{Spec: app("3Gi")}, No, OneMachine, "One part of it needs 3 GB of memory on a single machine, and none has more than 2 GB left for it.", nil, false},
 		{"an extra makes way", speech, Wish{Spec: app("1536Mi")}, Yes, "", "", []string{"voice-input"}, true},
 		{"but not for a copy", speech, Wish{Spec: trial}, No, Memory, "", nil, false},
+		{"a copy takes what really lies idle", busy(3 * gib), Wish{Spec: look}, Yes, "", "", nil, false},
+		{"and nothing from what runs", busy(4*gib - gib/4), Wish{Spec: look}, No, Memory, "It needs 384 MB of memory, and 256 MB is free.", nil, false},
+		{"an app goes by what is asked for", busy(4 * gib), Wish{Spec: app("256Mi")}, Yes, "", "", nil, false},
 		{"disk", two, Wish{Spec: big}, No, Disk, "It needs 30 GB of disk in one piece, and the disks have at most 20 GB free for it.", nil, false},
 		{"two volumes on one disk's free space", two, Wish{Spec: files}, Yes, "", "", nil, false},
 		{"the second pod finds the first one's room taken", uneven, Wish{Spec: app("1536Mi", "1536Mi")}, No, OneMachine, "none has more than 1 GB left for it", nil, false},
@@ -82,13 +91,13 @@ func TestJudge(t *testing.T) {
 			nodes = append(nodes, node(r.Name, "4Gi"))
 		}
 		m := Of(nodes, nil, c.rooms, []health.Disk{{Free: 20 * gib, Promise: 100 * gib}, {Free: 5 * gib, Promise: 100 * gib}})
-		before := m.Free()
+		before := m.Free(c.wish.Spec)
 		f := m.Judge(c.wish)[0]
 		if f.Fits != c.fits || f.Code != c.code || !strings.Contains(f.Why, c.why) || !slices.Equal(f.Stops, c.stops) || f.Tight != c.tight {
 			t.Errorf("%s: %+v", c.name, f)
 		}
-		if f.Fits == No && m.Free() != before {
-			t.Errorf("%s: what does not fit took %d bytes", c.name, before-m.Free())
+		if f.Fits == No && m.Free(c.wish.Spec) != before {
+			t.Errorf("%s: what does not fit took %d bytes", c.name, before-m.Free(c.wish.Spec))
 		}
 	}
 }

@@ -148,7 +148,7 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	entries = slices.DeleteFunc(slices.Clone(entries), func(a cellv1.App) bool {
 		return here[a.Name] || a.Annotations[cellv1.AnnotationPerPerson] == "true"
 	})
-	free := machines.Free()
+	free := machines.Free(nil)
 	p := planOf(entries, needs, more, req.Jobs, machines)
 	// What an app that runs here does already is no gap.
 	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool { return done[n.Capability] })

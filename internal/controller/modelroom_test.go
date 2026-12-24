@@ -1,11 +1,16 @@
 package controller
 
 import (
+	"context"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // Each machine's memory for pods and what the pods on it ask for, as the
@@ -41,5 +46,25 @@ func TestMachineRoom(t *testing.T) {
 	}
 	if b := got[1]; b.Name != "b" || b.Open || b.Requested != 0 {
 		t.Errorf("b: %+v", b)
+	}
+
+	// What a machine really uses comes along, read by the operator's own rule
+	// on room too, which counts the pods itself (E-909).
+	a := node("a", "16Gi", true, false)
+	a.Status.Capacity = a.Status.Allocatable
+	c := fakeClient(healthScheme(), &a)
+	r := &ModelRoom{Client: c, Reader: c, Metrics: func(context.Context, string) ([]cell.Series, error) {
+		return []cell.Series{{Metric: map[string]string{"node": "a"}, Value: []any{1.0, "17179869184"}}, {Metric: map[string]string{"node": "gone"}, Value: []any{1.0, "1"}}}, nil
+	}}
+	if err := r.Sync(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	spec := cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{}}}
+	if f, err := roomFor(t.Context(), c, "notes", &spec); err != nil || f.Fits != room.Yes {
+		t.Errorf("an app: %+v %v", f, err)
+	}
+	spec.CopyOf = &cellv1.CopyOf{App: "notes"}
+	if f, err := roomFor(t.Context(), c, "notes-copy", &spec); err != nil || f.Fits != room.No || f.Code != room.Memory {
+		t.Errorf("a copy on a full machine: %+v %v", f, err)
 	}
 }

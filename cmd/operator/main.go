@@ -389,7 +389,7 @@ func run() error {
 	if err := mgr.Add(&controller.NamesAddress{Client: mgr.GetClient(), HTTP: &http.Client{Timeout: 30 * time.Second}}); err != nil {
 		return err
 	}
-	if err := mgr.Add(&controller.ModelRoom{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
+	if err := mgr.Add(&controller.ModelRoom{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Metrics: health.StoreQuery("")}); err != nil {
 		return err
 	}
 	// The malware scanner for files and mail, while something uses it (E-470),

@@ -10,6 +10,7 @@
   import { incomplete, KEEP } from "../../lib/backup";
   import { obj, type Change } from "../../lib/change";
   import { takeSheet } from "../../lib/emergency";
+  import { waitsForRoom } from "../../lib/fits";
   import { lastBackup } from "../../lib/home";
   import { logoKeys, mark } from "../../lib/logos";
   import { personName } from "../../lib/who";
@@ -25,6 +26,7 @@
   import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
   import { backedUp, broughtAs, copyable, plainOf, quoted, restorable, sentenceOf, when } from "./backups";
+  import CopyRoom from "./CopyRoom.svelte";
   import { waits } from "./shared";
 
   type S = components["schemas"];
@@ -61,8 +63,20 @@
   const app = $derived(offered.find((a) => a.name === chosen));
   const list = $derived(app ? of(app.name) : []);
   let picked = $state(0);
+  // The app's last time back from a backup, while it runs and for an hour after: who comes back to the page still reads how it went.
+  const lately = $derived.by(() => {
+    if (kind !== "app" || !app) return undefined;
+    const c = changes.filter((c) => c.action === "restore" && c.app === app.name && c.restores && !c.path && !c.at).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+    return c && (!c.finishedAt || Date.now() - Date.parse(c.finishedAt) < 36e5) ? c : undefined;
+  });
+  // The backup taken right before the app went back to another one: nobody means that one by "the newest".
+  const safetyOf = (x: Backup) => changes.find((c) => c.action === "restore" && !c.path && c.backup === x.name);
   // For a file the backup before the newest: what changed since then is what one usually misses.
-  const b = $derived(list.find((x) => at(x) === picked) ?? list[kind === "file" ? 1 : 0] ?? list[0]);
+  const b = $derived(list.find((x) => at(x) === picked) ?? list.find((x) => x.name === lately?.restores) ?? (kind === "file" ? list[1] : list.find((x) => !safetyOf(x))) ?? list[0]);
+  // The moment stays where it is when a newer backup comes in, such as the one a restore takes first.
+  $effect(() => {
+    if (b && at(b) !== picked) picked = at(b);
+  });
   const from = $derived(Math.min(Date.now() - 7 * 864e5, (list.length ? at(list.at(-1)!) : Date.now()) - 6 * 36e5));
   const then = $derived(b ? when(b.completedAt ?? b.createdAt) : "");
 
@@ -115,10 +129,10 @@
       const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `brought back to the backup of ${w}, asked on the Backups page` } }));
       asked({ key: `app:${x.name}`, what: "app", app: a, text: w }, c);
     });
-  const copy = (a: App, x: Backup) =>
+  const copy = (a: App, x: Backup, whenRoom = false) =>
     act(`copy:${x.name}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = must(await api.POST("/v0/apps/{name}/copy", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `a look into the backup of ${w}, asked on the Backups page` } }));
+      const c = must(await api.POST("/v0/apps/{name}/copy", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `a look into the backup of ${w}, asked on the Backups page`, ...(whenRoom ? { whenRoom } : {}) } }));
       asked({ key: `copy:${x.name}`, what: "copy", app: a, text: w }, c);
     });
   const bringFile = (a: App, x: Backup, f: Changed) =>
@@ -129,9 +143,21 @@
     });
   const undo = (r: Run) =>
     act(`undo:${r.change}`, async () => {
-      must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: r.change } } }));
-      runs = runs.filter((x) => x !== r);
+      const c = must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: r.change } } }));
+      runs = runs.filter((x) => x.key !== r.key);
+      // Followed like the way there: to the backup from right before it.
+      const to = backups.find((x) => x.name === c.restores);
+      if (to) {
+        asked({ key: `app:${to.name}`, what: "app", app: r.app, text: when(to.completedAt ?? to.createdAt) }, c);
+        picked = at(to);
+      }
       moment.show("happy", `${called(r.app)} goes back to how it was before.`);
+    });
+  // A copy that waits for room, taken back.
+  const drop = (r: Run) =>
+    act(`undo:${r.change}`, async () => {
+      must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: r.change } } }));
+      runs = runs.filter((x) => x !== r);
     });
   const backUp = (a: App) =>
     act(`again:${a.name}`, async () => {
@@ -143,7 +169,12 @@
   // What did not happen, by its name: a copy that failed says nothing about the app itself, which nobody touched.
   const missed = (r: Run) => (r.what === "copy" ? `The copy of ${called(r.app)} did not come up.` : `${r.file ? base(r.file.shown) : called(r.app)} did not come back.`);
   const changeOf = (r?: Run) => changes.find((c) => c.name === r?.change);
-  const runOf = (key: string) => runs.find((r) => r.key === key);
+  // A copy on its way or waiting for room is the app's only one, whichever backup stands picked.
+  const copying = $derived(app && changes.find((c) => c.action === "install" && c.app === `${app.name}-copy` && (waitsForRoom(c) || c.phase === "Running")));
+  const runOf = (key: string): Run | undefined =>
+    runs.find((r) => r.key === key) ??
+    (app && lately && key === `app:${lately.restores}` ? { key, what: "app", app, text: then, change: lately.name } : undefined) ??
+    (app && copying && key.startsWith("copy:") ? (runs.find((r) => r.change === copying.name) ?? { key, what: "copy", app, text: then, change: copying.name }) : undefined);
   // Said once when it comes to its end: the person may be somewhere else by then.
   let told: string[] = [];
   $effect(() => {
@@ -198,6 +229,8 @@
   {:else}<div class="res" role="status">
     {#if c && waits(c)}
       <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b><small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
+    {:else if c && waitsForRoom(c)}
+      <Mascot mood="listen" size={32} /><span><b>The copy of {called(r.app)} waits for room.</b><small>It opens by itself as soon as there is some. {called(r.app)} itself runs on as it is.</small></span><a class="b" href="/storage">See what uses the room</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => drop(r)}>Go without it</button>
     {:else if c?.phase === "Succeeded"}
       <Mascot mood="happy" size={32} />
       {#if r.file}
@@ -293,6 +326,7 @@
           {#if r}{@render result(r)}
           {:else}
             {#if incomplete(b)}<Row icon="warn" title="This backup lacks the app's keys" note="On this cell that does not matter; on a new one the app may not open its data." />{/if}
+            {#if safetyOf(b)}<Row icon="undo" title="From right before you went back" note={`${called(app)} as it was before an earlier backup came back. Pick it to take that back.`} />{/if}
             {#if b.formerTarget}<Row icon="warn" title="It lies in the former place" note="It can only come back once that place is in use again." />{/if}
             <div class="pact">
               {#if asking === key}<span class="sure">Away for a few minutes. What changed since {then} stays in a safety backup, so you can undo it.</span><button class="b p" disabled={doing === key} onclick={() => restore(app, b)}>Yes, bring it back</button><button class="b" onclick={() => (asking = "")}>Cancel</button>
@@ -307,7 +341,7 @@
           {@const r = runOf(key)}
           {#if r}{@render result(r)}
           {:else if asking === key}
-            <div class="or"><span>A copy as it was {then} opens at its own address and takes a little room.</span><button class="b p" disabled={doing === key} onclick={() => copy(app, b)}>Open the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div>
+            <CopyRoom app={app.name} title={called(app)} busy={doing === key} onwait={() => copy(app, b, true)}><div class="or"><span>A copy as it was {then} opens at its own address and takes a little room.</span><button class="b p" disabled={doing === key} onclick={() => copy(app, b)}>Open the copy</button><button class="b" onclick={() => (asking = "")}>Cancel</button></div></CopyRoom>
           {:else if !(kind === "file" && hasDb && fc[b.name]?.state === "listed" && !fc[b.name]?.files.length)}
             <div class="or"><span>{kind === "file" ? "Not in the list, or was it an entry and no file?" : "Only one thing is missing? Take it from a copy, and everything else stays."}</span><button class="b" onclick={() => (asking = key)}>Open a copy</button></div>
           {/if}
@@ -434,6 +468,7 @@
     border-radius: var(--r-md);
     background: var(--bg-page);
   }
+  .pact + .res,
   .res + .res {
     margin-top: 8px;
   }

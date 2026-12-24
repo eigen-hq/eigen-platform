@@ -725,7 +725,7 @@ func (d *requestDesk) fits(spec *cellv1.AppSpec) *requestRoom {
 	}
 	var needs []string
 	if f.Memory > 0 {
-		needs = append(needs, fmt.Sprintf("%s of memory of %s free", size(f.Memory), size(d.room.Free())))
+		needs = append(needs, fmt.Sprintf("%s of memory of %s free", size(f.Memory), size(d.room.Free(spec))))
 	}
 	if free, ok := d.room.Disk(); ok && f.Disk > 0 {
 		needs = append(needs, fmt.Sprintf("%s of disk of %s", size(f.Disk), size(free)))

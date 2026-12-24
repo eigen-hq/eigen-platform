@@ -431,6 +431,10 @@ type MachineRoom struct {
 	Memory int64 `json:"memory"`
 	// Requested is what the pods on it ask for, in bytes.
 	Requested int64 `json:"requested"`
+	// Used is what runs on it needs in all, in bytes: what is in use and what
+	// the machine moved to its disk for lack of memory (swap). 0: nobody
+	// measures it.
+	Used int64 `json:"used,omitempty"`
 	// Open: ready and taking new pods.
 	Open bool `json:"open"`
 	// Models are the bytes the copies of each model the cell runs ask for
