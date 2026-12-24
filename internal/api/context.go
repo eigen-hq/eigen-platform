@@ -171,6 +171,8 @@ func (s *Server) contextIndex() (ContextIndex, error) {
 // in the task's transcript, which every admin reads. And an agent has more
 // rights than most people, so it reads only what an admin or that person
 // wrote: any other person's text would steer it past that person's rights.
+// What the platform read from an app a person turned that on for reaches
+// whoever may open the app, and an agent working for one of them (withApps).
 // As is whom an app is asked about for what it checks itself (E-241): the
 // person, or the one an agent's task works for, while the task's role cap
 // takes none of their groups; else nil.
@@ -212,6 +214,9 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 				if len(groups) == len(u.Groups) {
 					as = &asker{ID: u.UID, User: u.Username, Groups: u.Groups, reads: p}
 				}
+				if err := s.withApps(ctx, &q, p); err != nil {
+					return store.ContextQuery{}, nil, err
+				}
 			} else if slices.Contains(u.Groups, GroupAdmins) {
 				q.Owners = append(q.Owners, u.UID)
 			}
@@ -222,7 +227,14 @@ func (s *Server) reader(ctx context.Context, c *Caller) (q store.ContextQuery, a
 		return store.ContextQuery{}, nil, errorf(http.StatusForbidden, "This account cannot do this | %s was not made by the cell's sign-in. | Sign out and in again.", c.Username)
 	}
 	p, err := s.principals(ctx, c.ID, c.Groups)
-	return store.ContextQuery{User: c.ID, Principals: p}, &asker{ID: c.ID, User: c.Username, Groups: c.Groups, reads: p}, err
+	if err != nil {
+		return store.ContextQuery{}, nil, err
+	}
+	q = store.ContextQuery{User: c.ID, Principals: slices.Clone(p)}
+	if err := s.withApps(ctx, &q, p); err != nil {
+		return store.ContextQuery{}, nil, err
+	}
+	return q, &asker{ID: c.ID, User: c.Username, Groups: c.Groups, reads: p}, nil
 }
 
 // principals are whom an account reads as: everyone, itself, its groups

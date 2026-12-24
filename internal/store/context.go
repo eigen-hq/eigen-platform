@@ -70,6 +70,10 @@ const ReadersAll = "*"
 // is asked. No person's or app's reader is written so.
 const ReadersCheck = "check"
 
+// AppReader is the reader of what the platform read from an app (E-920):
+// whoever may open the app when they ask.
+func AppReader(app string) string { return "app:" + app }
+
 // Group names a group's members as readers.
 func Group(name string) string { return "group:" + name }
 

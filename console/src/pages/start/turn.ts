@@ -61,6 +61,7 @@ export function turn(c: Change, changes: Change[], app: App | undefined, when: (
       if (only === "assistant" && typeof obj(p.assistant).paused === "boolean") return obj(p.assistant).paused ? to("Runs", "Paused") : to("Paused", "Runs");
       if (only === "secondCopy") return p.secondCopy ? to("On one machine", "On two machines") : to("On two machines", "On one machine");
       if (only === "traceModels") return p.traceModels ? to("Nobody reads along", "What it asks its AI is shown") : to("What it asks its AI is shown", "Nobody reads along");
+      if (only === "knowledge" && typeof obj(p.knowledge).read === "boolean") return obj(p.knowledge).read ? to("Only in the app", "Found by whoever may open it") : to("Found by whoever may open it", "Only in the app");
       if (only === "access" && typeof access.reach === "string") return to(open(c) && app ? REACH[app.reach]! : "As before", REACH[access.reach] ?? access.reach);
       if (only === "access" && "groups" in access) {
         const now = groupsOf(c);

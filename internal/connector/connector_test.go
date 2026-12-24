@@ -19,6 +19,9 @@ type index struct {
 	docs   map[string]Document
 	report report
 	calls  int
+	// places are the last it heard of, written how many documents came.
+	places  []Place
+	written int
 	// refuse is an id the API does not take.
 	refuse string
 }
@@ -53,7 +56,10 @@ func (x *index) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	for _, id := range req.Deleted {
 		delete(x.docs, id)
 	}
-	x.report = req.Report
+	x.report, x.written = req.Report, x.written+len(req.Documents)
+	if len(req.Report.Places) > 0 {
+		x.places = req.Report.Places
+	}
 	_, _ = w.Write([]byte(`{"written":0,"deleted":0}`))
 }
 
@@ -244,5 +250,78 @@ func TestCheck(t *testing.T) {
 	b.status = 500
 	if code, _ := ask("key", `{"id":"anna",`+ids); code != 502 {
 		t.Errorf("an app that fails: %d", code)
+	}
+}
+
+// shelf is an app read without an adapter: long texts, places, looks.
+type shelf struct {
+	items  []Item
+	unsure string
+}
+
+func (s *shelf) List(context.Context) ([]Item, error) { return slices.Clone(s.items), nil }
+func (s *shelf) Read(_ context.Context, d *Document) error {
+	d.Kind, d.Title, d.Body, d.More = "document", "Long", "one", []string{"two", "three"}
+	return nil
+}
+func (s *shelf) MayRead(context.Context, Person, []string) ([]string, error) { return nil, nil }
+func (s *shelf) Places() []Place {
+	return []Place{{Name: "notes", Kind: "table", Title: "Notes", Found: 1, Read: 1}}
+}
+func (s *shelf) Unsure(id string) bool { return s.unsure != "" && strings.HasPrefix(id, s.unsure) }
+func (s *shelf) Look(_ context.Context, l Look) (*Looked, error) {
+	if l.Place != "notes" {
+		return nil, BadLook("there is no place")
+	}
+	return &Looked{Place: l.Place, Total: 1, Rows: []map[string]any{{"title": "Long"}}}, nil
+}
+
+// An app read from its own data (E-920): a text too long for one entry is
+// several, the page hears what it is made of, and what could not be looked at
+// this time stays.
+func TestShelf(t *testing.T) {
+	ctx := context.Background()
+	x := &index{docs: map[string]Document{}}
+	srv := httptest.NewServer(x)
+	t.Cleanup(srv.Close)
+	s := &shelf{items: []Item{{Partial: true, Document: Document{ID: "notes/1", Version: "a"}}}}
+	c := &Connector{App: s, Documents: srv.URL, Key: "key", Log: slog.New(slog.DiscardHandler)}
+	round := func() []string {
+		t.Helper()
+		if _, err := c.round(ctx); err != nil {
+			t.Fatal(err)
+		}
+		return slices.Sorted(maps.Keys(x.docs))
+	}
+	all := []string{"notes/1", "notes/1 ¶2", "notes/1 ¶3"}
+	if got := round(); !slices.Equal(got, all) || x.docs["notes/1 ¶3"].Body != "three" || x.docs["notes/1 ¶3"].Title != "Long (part 3)" || !slices.Equal(x.docs["notes/1 ¶2"].Refs, []string{"notes/1"}) {
+		t.Errorf("a long text: %v %+v", got, x.docs)
+	}
+	if len(x.places) != 1 || x.places[0].Name != "notes" {
+		t.Errorf("its places: %+v", x.places)
+	}
+	before := x.written
+	if got := round(); !slices.Equal(got, all) || x.written != before {
+		t.Errorf("nothing changed: %v, %d written", got, x.written-before)
+	}
+	s.items, s.unsure = nil, "notes/"
+	if got := round(); !slices.Equal(got, all) {
+		t.Errorf("not looked at: %v", got)
+	}
+	s.unsure = ""
+	if got := round(); len(got) != 0 {
+		t.Errorf("gone from the app: %v", got)
+	}
+	for _, q := range []struct {
+		key, body string
+		code      int
+	}{{"other", `{"place":"notes"}`, 401}, {"key", `{"place":"users"}`, 422}, {"key", `{`, 400}, {"key", `{"place":"notes"}`, 200}} {
+		r := httptest.NewRequest(http.MethodPost, "/look", strings.NewReader(q.body))
+		r.Header.Set("Authorization", "Bearer "+q.key)
+		w := httptest.NewRecorder()
+		c.ServeLook(w, r)
+		if w.Code != q.code || q.code == 200 && !strings.Contains(w.Body.String(), `"total":1`) {
+			t.Errorf("a look %s with key %s: %d %s", q.body, q.key, w.Code, w.Body)
+		}
 	}
 }

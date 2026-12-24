@@ -278,7 +278,11 @@ func testAppEntries(t *testing.T, s appIndex) {
 	if !still.ProblemSince.Equal(*away.ProblemSince) || !still.Since.Equal(first.Since) || !still.At.After(first.At) {
 		t.Errorf("first %+v, away %+v, still %+v", first, away, still)
 	}
-	report(AppWriting{Total: 2})
+	report(AppWriting{Total: 2, Places: []byte(`[{"name":"tasks"}]`)})
+	// What the app is made of stays until it is said anew (E-920).
+	if got := report(AppWriting{Total: 2}); !strings.Contains(string(got.Places), "tasks") {
+		t.Errorf("places %s", got.Places)
+	}
 	person, err := s.AddContextEntry(ctx, ContextEntry{Title: "Mine", Body: "x", Owner: "alice", OwnerID: "a1", Readers: []string{}})
 	if err != nil {
 		t.Fatal(err)

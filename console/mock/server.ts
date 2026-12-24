@@ -2891,6 +2891,24 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const brings = (change.patch as { connector?: { off: boolean | null } } | null)?.connector;
       const brought = c.apps.find((a) => a.name === change.app)?.knowledge;
       if (approved && brings && brought) Object.assign(brought, brings.off ? { off: true, entries: 0, total: undefined, problem: undefined } : { off: false, at: undefined, since: undefined });
+      // What the platform reads itself (E-920): on, off, or parts of it kept out.
+      const reads = (change.patch as { knowledge?: { read?: boolean; leaveOut?: string[] } } | null)?.knowledge;
+      if (approved && reads && opened && brought) {
+        opened.spec = { ...opened.spec, knowledge: { ...(opened.spec as { knowledge?: object }).knowledge, ...reads } };
+        if (reads.leaveOut) {
+          const out = reads.leaveOut;
+          brought.leaveOut = out;
+          brought.places = brought.places?.map((p) => (out.includes(p.name) ? { ...p, read: 0, skipped: "leftOut" } : p.skipped === "leftOut" ? { ...p, read: p.found, skipped: undefined } : p));
+        }
+        if (reads.read === false) Object.assign(brought, { off: true, entries: 0, total: undefined, since: undefined, at: undefined, places: undefined });
+        if (reads.read) {
+          Object.assign(brought, { off: false });
+          setTimeout(() => {
+            Object.assign(brought, { entries: 214, total: 214, since: new Date().toISOString(), at: new Date().toISOString(), places: [{ name: "memo", kind: "table", title: "Memos", found: 214, read: 214 }, { name: "attachment", kind: "table", title: "Attachments", found: 31, read: 31 }] });
+            tell({ type: "MODIFIED", kind: "App", name: opened.name, phase: opened.phase });
+          }, 8000);
+        }
+      }
       const entry = c.catalog.find((e) => e.name === change.app);
       if (approved && change.action === "install" && entry) {
         const app: S["App"] = { ...(c.apps[0] ?? c.sample)!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, usedFor: entry.usedFor, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };

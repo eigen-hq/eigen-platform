@@ -132,6 +132,10 @@ spec.firstSignIn.way string enum=cell|command|default|file|log|password|secret|w
 spec.health object
 spec.health.path string
 spec.health.timeoutSeconds integer
+spec.knowledge object
+spec.knowledge.leaveOut array
+spec.knowledge.leaveOut[] string
+spec.knowledge.read boolean
 spec.mcp object
 spec.mcp.path string required
 spec.needs object
