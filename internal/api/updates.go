@@ -75,32 +75,24 @@ type pendingUpdate struct {
 // pendingUpdates lists the apps the catalog has a newer version for, as the
 // operator's Updater sees them (E-380), also the ones that hold theirs.
 func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string) ([]pendingUpdate, error) {
-	var apps cellv1.AppList
-	var changes cellv1.ChangeRequestList
-	var deploys cellv1.DeployList
-	if err := s.Kube.List(ctx, &apps); err != nil {
-		return nil, err
-	}
-	if err := s.Kube.List(ctx, &deploys); err != nil {
-		return nil, err
-	}
-	if err := s.Kube.List(ctx, &changes); err != nil {
-		return nil, err
-	}
-	entries, _, err := s.updatesFrom(ctx, now)
-	if err != nil {
-		return nil, err
-	}
-	win, err := cell.ReadUpdateWindow(ctx, s.Kube)
-	if err != nil {
-		return nil, err
-	}
-	postponed, err := cell.ReadPostponed(ctx, s.Kube)
-	if err != nil {
-		return nil, err
-	}
-	backups, err := s.backupTarget(ctx)
-	if err != nil {
+	var (
+		apps      cellv1.AppList
+		changes   cellv1.ChangeRequestList
+		deploys   cellv1.DeployList
+		entries   []cellv1.App
+		win       cell.UpdateWindow
+		postponed map[string]cell.Postponement
+		backups   cell.BackupTarget
+	)
+	if err := sideBySide(ctx,
+		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &deploys) },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &changes) },
+		func(ctx context.Context) (err error) { entries, _, err = s.updatesFrom(ctx, now); return },
+		func(ctx context.Context) (err error) { win, err = cell.ReadUpdateWindow(ctx, s.Kube); return },
+		func(ctx context.Context) (err error) { postponed, err = cell.ReadPostponed(ctx, s.Kube); return },
+		func(ctx context.Context) (err error) { backups, err = s.backupTarget(ctx); return },
+	); err != nil {
 		return nil, err
 	}
 	out := []pendingUpdate{}

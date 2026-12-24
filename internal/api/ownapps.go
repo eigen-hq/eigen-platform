@@ -98,20 +98,23 @@ type ownAppsView struct {
 // each reaches and what their owners spent.
 func (s *Server) listOwnApps(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx := r.Context()
-	p, err := s.ownPolicy(ctx)
-	if err != nil {
-		return err
-	}
-	var apps cellv1.AppList
-	if err := s.Kube.List(ctx, &apps); err != nil {
-		return err
-	}
-	b, err := s.budget(ctx)
-	if err != nil {
-		return err
-	}
-	sp, err := s.spent(ctx, b)
-	if err != nil {
+	var (
+		p    ownPolicy
+		apps cellv1.AppList
+		b    Budget
+		sp   Spent
+	)
+	if err := sideBySide(ctx,
+		func(ctx context.Context) (err error) { p, err = s.ownPolicy(ctx); return },
+		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
+		func(ctx context.Context) (err error) {
+			if b, err = s.budget(ctx); err != nil {
+				return err
+			}
+			sp, err = s.spent(ctx, b)
+			return err
+		},
+	); err != nil {
 		return err
 	}
 	out := ownAppsView{Policy: p, PerPerson: ownAppsPerPerson, Apps: []ownAppView{}, Spent: map[string]float64{}, Limit: b.OwnApps, Currency: b.Currency}

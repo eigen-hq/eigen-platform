@@ -291,18 +291,22 @@ func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, c *Cal
 		return err
 	}
 	list.Items = slices.DeleteFunc(list.Items, func(a cellv1.App) bool { return !mapped(&a) })
-	users, err := s.Identity.ListUsers(ctx)
-	if err != nil {
-		return identityError(err)
-	}
-	read, err := s.jobs(ctx)
-	if err != nil {
+	var users []keycloak.User
+	var read func(*cellv1.App) readJobs
+	var seen appsSeen
+	if err := sideBySide(ctx,
+		func(ctx context.Context) (err error) {
+			if users, err = s.Identity.ListUsers(ctx); err != nil {
+				return identityError(err)
+			}
+			return nil
+		},
+		func(ctx context.Context) (err error) { read, err = s.jobs(ctx); return },
+		func(ctx context.Context) (err error) { seen, err = s.seen(ctx, list.Items); return },
+	); err != nil {
 		return err
 	}
-	uses, err := s.uses(ctx, list.Items, inside(users))
-	if err != nil {
-		return err
-	}
+	uses := usesOf(list.Items, inside(users), seen)
 	out := capabilityMap{Groups: capability.Groups, Capabilities: capability.List, Apps: []mapApp{}}
 	for i := range list.Items {
 		a := &list.Items[i]
@@ -324,22 +328,53 @@ func inside(users []keycloak.User) []keycloak.User {
 	})
 }
 
-// uses reads what the platform knows about the use of apps by the people
+// appsSeen is what the platform saw of the use of apps.
+type appsSeen struct {
+	// memory is what each app holds, by its namespace; empty while the
+	// metrics store is away.
+	memory map[string]float64
+	// signed are the accounts that signed in to each app lately.
+	signed map[string][]string
+}
+
+// seen reads what the platform saw of the use of apps.
+func (s *Server) seen(ctx context.Context, apps []cellv1.App) (appsSeen, error) {
+	var out appsSeen
+	var ask []string
+	for i := range apps {
+		if !apps[i].Spec.Open() {
+			ask = append(ask, apps[i].Name)
+		}
+	}
+	err := sideBySide(ctx,
+		func(ctx context.Context) error {
+			memory, err := s.current(ctx, func(m map[string]string) string { return m["namespace"] },
+				`sum by (namespace) (last_over_time(container_memory_working_set_bytes{namespace=~"app-.+"}[1m]))`)
+			if err != nil {
+				s.log().Warn("the capability map has no memory figures", "error", err)
+				return nil
+			}
+			out.memory = memory[0]
+			return nil
+		},
+		func(ctx context.Context) (err error) {
+			if out.signed, err = s.Identity.SignedIn(ctx, ask, s.now().Add(-usedWithin)); err != nil {
+				return identityError(err)
+			}
+			return nil
+		},
+	)
+	return out, err
+}
+
+// usesOf is what the platform knows about the use of apps by the people
 // inside, in the apps' order.
-func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.User) ([]appUse, error) {
+func usesOf(apps []cellv1.App, users []keycloak.User, seen appsSeen) []appUse {
 	people := map[string]bool{}
 	for _, u := range users {
 		people[u.UID] = true
 	}
-	// The metrics store may be away: then memory is not known.
-	memory, err := s.current(ctx, func(m map[string]string) string { return m["namespace"] },
-		`sum by (namespace) (last_over_time(container_memory_working_set_bytes{namespace=~"app-.+"}[1m]))`)
-	if err != nil {
-		s.log().Warn("the capability map has no memory figures", "error", err)
-		memory = []map[string]float64{{}}
-	}
 	out := make([]appUse, len(apps))
-	var ask []string
 	for i := range apps {
 		a, u := &apps[i], &out[i]
 		u.InstalledAt, u.who = a.CreationTimestamp.UTC(), map[string]bool{}
@@ -349,7 +384,7 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.U
 		if d := a.Spec.Needs.Database; d != nil {
 			u.Storage += d.Size.Value()
 		}
-		if b, ok := memory[0]["app-"+a.Name]; ok {
+		if b, ok := seen.memory["app-"+a.Name]; ok {
 			m := int64(b)
 			u.Memory = &m
 		}
@@ -364,26 +399,15 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.U
 			}
 		}
 		u.MayOpen = new(len(u.who))
-		ask = append(ask, a.Name)
-	}
-	signed, err := s.Identity.SignedIn(ctx, ask, s.now().Add(-usedWithin))
-	if err != nil {
-		return nil, identityError(err)
-	}
-	for i := range out {
-		u := &out[i]
-		if u.Open {
-			continue
-		}
 		u.signed = map[string]bool{}
-		for _, id := range signed[apps[i].Name] {
+		for _, id := range seen.signed[a.Name] {
 			if people[id] {
 				u.signed[id] = true
 			}
 		}
 		u.SignedIn = new(len(u.signed))
 	}
-	return out, nil
+	return out
 }
 
 // overlaps are the jobs more than one app does, each set of apps once, with
