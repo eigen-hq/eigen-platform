@@ -89,7 +89,10 @@ func AppDocumentsURL(name string) string { return APIURL + "/v0/apps/" + name + 
 // as Connector in the app's namespace and answers what a person may read at
 // ConnectorCheckPath (E-479).
 const (
-	Connector          = "cell-connector"
+	Connector = "cell-connector"
+	// ConnectorLookPath answers what an app the platform reads itself holds
+	// right now (E-920).
+	ConnectorLookPath  = "/look"
 	ConnectorPort      = 8080
 	ConnectorCheckPath = "/check"
 )
