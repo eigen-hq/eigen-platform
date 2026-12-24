@@ -442,6 +442,13 @@ func TestReportProblem(t *testing.T) {
 	if len(followsOf(talk)) != 0 || talk.Annotations[newsAnnotation] == "" || len(talk.Status.Said) != 0 {
 		t.Errorf("after the news: %v %v", talk.Annotations, talk.Status.Said)
 	}
+	// What the agent read for an admin alone stays with them (E-236).
+	mine := h.taskNow(d.Name)
+	mine.Status.Private = true
+	mine.Status.Answer = &cellv1.TaskAnswer{Summary: "Your private note says so."}
+	if text, err := h.server.becameOf(ctx, mine, false); err != nil || strings.Contains(text, "private note") || !strings.Contains(text, "Notes") {
+		t.Errorf("a private answer passed on: %q %v", text, err)
+	}
 	// She is not there: the answer goes out by mail, once.
 	finish("talk", "Notes **works** again. Load the page once more.")
 	tell()
