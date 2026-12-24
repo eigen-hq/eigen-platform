@@ -123,7 +123,7 @@ func TestReadyConditionPerConditionGeneration(t *testing.T) {
 		map[string]any{"type": "Ready", "status": "False", "message": "Issuing certificate as Secret does not exist"},
 		map[string]any{"type": "Issuing", "status": "False", "reason": "Failed", "message": "429 rateLimited: too many certificates"},
 	}}
-	if ok, msg, _ := readyCondition(u); ok || !strings.Contains(msg, "rateLimited") || !strings.Contains(msg, "tries again") {
+	if ok, msg, _ := readyCondition(u); ok || msg != "429 rateLimited: too many certificates" {
 		t.Errorf("failed issuance: %v %q", ok, msg)
 	}
 }

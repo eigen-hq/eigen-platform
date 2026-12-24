@@ -778,7 +778,7 @@ const (
 	fluxGrace = 10 * time.Minute
 	// certGrace is how long the certificate of a change's app may take
 	// before the health window starts anyway: it is asked for only once the
-	// program runs, and nothing the app does makes it come sooner (E-908).
+	// program runs, and nothing the app does makes it come sooner (E-908, E-948).
 	certGrace  = 10 * time.Minute
 	rollingOut = "waiting for the change to roll out"
 )
@@ -789,7 +789,7 @@ const (
 // the app began to come up with the change; a certificate on its way starts
 // the window anew once it is there, up to certGrace after that.
 func (r *ChangeReconciler) healthFrom(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, since time.Time) (*metav1.Time, error) {
-	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse && c.Message == certPrefix+beingIssued &&
+	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse && (c.Message == certPrefix+beingIssued || strings.HasPrefix(c.Message, certPrefix+problemOfTheirs)) &&
 		c.ObservedGeneration >= cr.Status.AppliedGeneration && r.now().Sub(since) < certGrace {
 		if cr.Status.HealthFrom == nil {
 			return nil, nil

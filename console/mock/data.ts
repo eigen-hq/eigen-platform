@@ -295,8 +295,8 @@ export function cell(now: number, domain: string): Cell {
         {
           name: "shop.example.org",
           state: "Issuing",
-          message: "Let's Encrypt could not reach the cell at shop.example.org on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself",
-          detail: 'Failed to wait for order resource "nextcloud-d3f1a2b4-tls-1-2207" to become ready: order is in "invalid" state: acme: urn:ietf:params:acme:error:connection: 203.0.113.7: Timeout during connect (likely firewall problem); cert-manager tries again on its own',
+          message: "Let's Encrypt could not reach the cell at shop.example.org on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself on " + at(-12 * MIN).slice(0, 16).replace("T", " ") + " UTC",
+          detail: 'The certificate request has failed to complete and will be retried: Failed to wait for order resource "nextcloud-d3f1a2b4-tls-1-2207" to become ready: order is in "invalid" state: Error accepting authorization: acme: authorization error for shop.example.org: 400 urn:ietf:params:acme:error:connection: 203.0.113.7: Timeout during connect (likely firewall problem)',
           record: { type: "A", name: "shop.example.org", value: "203.0.113.7" },
         },
         { name: "files.example.net", state: "Waiting", message: "DNS has no record for files.example.net yet", record: { type: "A", name: "files.example.net", value: "203.0.113.7" } },
@@ -351,7 +351,7 @@ export function cell(now: number, domain: string): Cell {
       lastBackup: null,
       restoreTest: undefined,
       conditions: [
-        { type: "Ready", status: "False", reason: "CertificateLimit", message: `certificate: Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself on ${at(-3 * HOUR).slice(0, 16).replace("T", " ")} UTC` },
+        { type: "Ready", status: "False", reason: "CertificateWaits", message: `certificate: Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself on ${at(-3 * HOUR).slice(0, 16).replace("T", " ")} UTC` },
         { type: "ChangeSucceeded", status: "False", reason: "ChangeFailed", message: "change hedgedoc-install-4kq2p: Failed (unhealthy after 5m0s)" },
       ],
     }),

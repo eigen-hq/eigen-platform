@@ -134,9 +134,10 @@ func TestInstallWithData(t *testing.T) {
 			says: "its certificate is not there yet. Shop itself was not touched.", window: at(time.Hour + 10*time.Minute)},
 		"the data did not come": {rs: restore(cellv1.RunFailed, "volumes: no space left", at(time.Hour)), ready: dead, after: time.Hour, phase: cellv1.RunFailed,
 			says: "The install of Shop (copy) stopped: the data did not come back from the backup. Shop itself was not touched. The copy stays, so an agent can find out why; remove it to try again. Details: volumes: no space left."},
-		"never set up":              {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), ready: "database: starting", after: 16 * time.Minute, phase: cellv1.RunFailed, says: "Shop itself was not touched"},
-		"an empty app, certificate": {plain: true, ready: coming, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
-		"an empty app, dead":        {plain: true, ready: dead, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunFailed, says: "stays installed", window: at(5 * time.Second)},
+		"never set up":                              {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), ready: "database: starting", after: 16 * time.Minute, phase: cellv1.RunFailed, says: "Shop itself was not touched"},
+		"an empty app, certificate":                 {plain: true, ready: coming, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
+		"an empty app, Let's Encrypt has a problem": {plain: true, ready: certPrefix + problemOfTheirs + " on 2026-12-24 08:06 UTC", from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
+		"an empty app, dead":                        {plain: true, ready: dead, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunFailed, says: "stays installed", window: at(5 * time.Second)},
 	} {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop-copy", UID: uid, Generation: 1}, Spec: cellv1.AppSpec{Title: "Shop (copy)", Source: cellv1.Source{Image: &cellv1.ImageSource{}},
 			Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data"}}}}}

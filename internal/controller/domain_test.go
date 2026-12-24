@@ -361,6 +361,15 @@ func TestIssueProblem(t *testing.T) {
 		`acme: urn:ietf:params:acme:error:caa: CAA record for example.com prevents issuance`:                                                                                                                                        "CAA record",
 		`acme: urn:ietf:params:acme:error:rejectedIdentifier: Error creating new order :: Cannot issue for "a.example.com": The ACME server refuses to issue a certificate for this domain name, because it is forbidden by policy`: "policy forbids",
 		`something else`: "did not issue the certificate yet",
+		// The certificate was made and could not be handed out: the cell
+		// was reached, whatever the number says (E-948).
+		lostByThem: "a problem of its own at the moment. Nothing is wrong with the app, its address or the cell",
+		orderFailed + `Failed to finalize Order: 403 urn:ietf:params:acme:error:orderNotReady: Order's status ("pending") is not acceptable for finalization`:                                      "a problem of its own",
+		orderFailed + `Failed to create Order: 403 urn:ietf:params:acme:error:unauthorized: Account is not valid, has status "deactivated"`:                                                        "did not issue the certificate yet",
+		orderFailed + `Failed to finalize Order: 400 urn:ietf:params:acme:error:badCSR: CSR contains an unsupported key`:                                                                           "did not issue the certificate yet",
+		checkRefused + `Error accepting authorization: acme: authorization error for a.example.com: 403 urn:ietf:params:acme:error:unauthorized: 203.0.113.7: Invalid response from http://a: 404`: "on port 80",
+		checkRefused + `Error accepting authorization: acme: authorization error for a.example.com: 400 urn:ietf:params:acme:error:dns: DNS problem: NXDOMAIN looking up A for a.example.com`:      "DNS record",
+		checkRefused + `Error accepting authorization: acme: authorization error for a.example.com: 500 urn:ietf:params:acme:error:serverInternal: Remote PerformValidation RPC failed`:            "a problem of its own",
 	} {
 		if got := issueProblem("a.example.com", detail, time.Time{}); !strings.Contains(got, want) {
 			t.Errorf("%s: %q, want %q", detail, got, want)
@@ -399,7 +408,7 @@ func TestLimitSaysWhen(t *testing.T) {
 	app.Status.Phase = cellv1.PhaseNeedsAttention
 	c := fakeClient(k8s.Scheme(), app)
 	r := &AppReconciler{Client: c}
-	for why, want := range map[string]bool{"certificate: " + limitUsedUp + " on 2026-12-07 16:00 UTC": false, "workload: crashed": true} {
+	for why, want := range map[string]bool{"certificate: " + limitUsedUp + " on 2026-12-07 16:00 UTC": false, "certificate: " + problemOfTheirs + " on 2026-12-07 15:01 UTC": false, "workload: crashed": true} {
 		app.Status.Conditions = nil
 		r.setPhase(app, false, why, activity{failedChange: "change x: Failed"})
 		if err := r.askAgent(context.Background(), app, activity{failedChange: "change x: Failed"}); err != nil {
@@ -641,12 +650,11 @@ func TestChallengeReason(t *testing.T) {
 	if err := k8s.Status().Update(ctx, ch); err != nil {
 		t.Fatal(err)
 	}
-	c := &challenges{r: &AppReconciler{Client: k8s}, ns: "app-chal"}
+	c := &challenges{rd: k8s, ns: "app-chal", now: time.Now()}
 	if got, err := c.reason(ctx, "stuck.example.com"); err != nil || got != "" {
 		t.Errorf("a fresh challenge: %q, %v", got, err)
 	}
-	later := func() time.Time { return time.Now().Add(stuckAfter + time.Minute) }
-	c = &challenges{r: &AppReconciler{Client: k8s, Now: later}, ns: "app-chal"}
+	c = &challenges{rd: k8s, ns: "app-chal", now: time.Now().Add(stuckAfter + time.Minute)}
 	if got, err := c.reason(ctx, "stuck.example.com"); err != nil || !strings.Contains(got, "404") {
 		t.Errorf("a stuck challenge: %q, %v", got, err)
 	}

@@ -80,7 +80,7 @@ func (s ownServed) names() []string {
 // whatever DNS does.
 func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg cell.Config) (out ownServed, err error) {
 	app.Status.Domain, app.Status.Aliases = nil, nil
-	ch := &challenges{r: r, ns: Namespace(app.Name)}
+	ch := &challenges{rd: apiReader(r.Reader, r), ns: Namespace(app.Name), now: r.now()}
 	var want []string
 	if d := app.Spec.Access.Domain; d != "" {
 		if app.Status.Domain, err = r.serveName(ctx, app, cfg, d, ch); err != nil {
@@ -135,8 +135,9 @@ func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg 
 // Encrypt checks a name, cert-manager checks it from inside the cell, and
 // only the challenge says why that fails.
 type challenges struct {
-	r      *AppReconciler
+	rd     client.Reader
 	ns     string
+	now    time.Time
 	items  []unstructured.Unstructured
 	loaded bool
 }
@@ -145,21 +146,29 @@ type challenges struct {
 // new route takes some seconds to serve it.
 const stuckAfter = 3 * time.Minute
 
+func (c *challenges) load(ctx context.Context) error {
+	if c.loaded {
+		return nil
+	}
+	var list unstructured.UnstructuredList
+	list.SetGroupVersionKind(gvkChallenge.GroupVersion().WithKind(gvkChallenge.Kind + "List"))
+	if err := c.rd.List(ctx, &list, client.InNamespace(c.ns)); err != nil && !apimeta.IsNoMatchError(err) {
+		return err
+	}
+	c.items, c.loaded = list.Items, true
+	return nil
+}
+
 // reason is why the challenge of name has waited for longer than
 // stuckAfter, "" when none has.
 func (c *challenges) reason(ctx context.Context, name string) (string, error) {
-	if !c.loaded {
-		var list unstructured.UnstructuredList
-		list.SetGroupVersionKind(gvkChallenge.GroupVersion().WithKind(gvkChallenge.Kind + "List"))
-		if err := apiReader(c.r.Reader, c.r).List(ctx, &list, client.InNamespace(c.ns)); err != nil && !apimeta.IsNoMatchError(err) {
-			return "", err
-		}
-		c.items, c.loaded = list.Items, true
+	if err := c.load(ctx); err != nil {
+		return "", err
 	}
 	for _, ch := range c.items {
 		dns, _, _ := unstructured.NestedString(ch.Object, "spec", "dnsName")
 		why, _, _ := unstructured.NestedString(ch.Object, "status", "reason")
-		if dns == name && why != "" && c.r.now().Sub(ch.GetCreationTimestamp().Time) > stuckAfter {
+		if dns == name && why != "" && c.now.Sub(ch.GetCreationTimestamp().Time) > stuckAfter {
 			return why, nil
 		}
 	}
@@ -240,22 +249,28 @@ const notIssuedYet = "Let's Encrypt did not issue the certificate yet; the cell 
 // Encrypt's limit alone: nobody can do anything about it.
 const limitUsedUp = "Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself"
 
+// problemOfTheirs starts the message of a certificate that failed for a
+// reason of Let's Encrypt's own: nobody can do anything about it either.
+const problemOfTheirs = "Let's Encrypt, which gives out the certificates, has a problem of its own at the moment. Nothing is wrong with the app, its address or the cell, which asks again by itself"
+
 // issueProblem says in plain words why Let's Encrypt did not issue the
 // certificate of name, from cert-manager's message, and what to do; next
-// is when the cell asks again after a used up limit, zero when unknown.
+// is when the cell asks again, zero when unknown.
 func issueProblem(name, detail string, next time.Time) string {
-	d := strings.ToLower(detail)
-	switch {
-	case strings.Contains(d, "ratelimit") || strings.Contains(d, "rate limit") || strings.Contains(d, "too many"):
-		if next.IsZero() {
-			return limitUsedUp + ", within a week at most"
-		}
-		return limitUsedUp + " on " + next.UTC().Format(cell.Stamp)
-	case strings.Contains(d, "connection") || strings.Contains(d, "timeout") || strings.Contains(d, "unauthorized") || strings.Contains(d, "invalid response") || strings.Contains(d, "404"):
-		return "Let's Encrypt could not reach the cell at " + name + " on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself"
-	case strings.Contains(d, "rejectedidentifier") || strings.Contains(d, "forbidden by policy"):
+	when := ""
+	if !next.IsZero() {
+		when = " on " + next.UTC().Format(cell.Stamp)
+	}
+	switch certCauseOf(detail) {
+	case causeLimit:
+		return limitUsedUp + cmp.Or(when, ", within a week at most")
+	case causeTheirs:
+		return problemOfTheirs + when
+	case causeReach:
+		return "Let's Encrypt could not reach the cell at " + name + " on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself" + when
+	case causeName:
 		return "Let's Encrypt does not issue certificates for " + name + ": its policy forbids this name; use another name"
-	case strings.Contains(d, "caa"):
+	case causeCAA:
 		return "a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself"
 	}
 	return notIssuedYet

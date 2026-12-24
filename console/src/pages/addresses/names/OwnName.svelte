@@ -5,6 +5,7 @@
   import type { components } from "../../../lib/api/schema";
   import { addresses } from "../../../lib/addressview";
   import { obj } from "../../../lib/change";
+  import { localTimes } from "../../../lib/time";
   import { Doing } from "../../../lib/doing.svelte";
   import { logoKeys, mark } from "../../../lib/logos";
   import Failure from "../../../lib/ui/Failure.svelte";
@@ -118,7 +119,7 @@
         <p class="sh-p"><a class="lk" href="https://{asked}" target="_blank" rel="noreferrer">Open it ›</a></p>
       {/if}
       {#if doing.said.record}<Notice>{doing.said.record}</Notice>{/if}
-      {#if st.message && st.state !== "Live"}<p class="q">{st.message}</p>{/if}
+      {#if st.message && st.state !== "Live"}<p class="q">{localTimes(st.message)}</p>{/if}
       <div class="dsec in"><Way a={{ ...a, host: asked, own: st, aliases: [] }} small /></div>
     {/if}
     {#if doing.tried.record}<Failure error={doing.tried.record.error} onretry={setIt} />{/if}

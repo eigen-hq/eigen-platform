@@ -2193,7 +2193,7 @@ func TestDeployWaitsForCertificate(t *testing.T) {
 	limit := limitUsedUp + " on 2026-12-13 05:56 UTC"
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo", UID: "u1"}, Spec: plainSpec("memo"),
 		Status: cellv1.AppStatus{ObservedGeneration: 5, URL: "https://memo.cell.localhost", Conditions: []metav1.Condition{{
-			Type: condReady, Status: metav1.ConditionFalse, Reason: reasonCertLimit, Message: certPrefix + limit, ObservedGeneration: 5}}}}
+			Type: condReady, Status: metav1.ConditionFalse, Reason: reasonCertWaits, Message: certPrefix + limit, ObservedGeneration: 5}}}}
 	cl := fakeClient(k8s.Scheme(), cr, app)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
 	if _, err := r.follow(ctx, d); err != nil || d.Status.Summary != "The app runs; its address waits for its certificate: "+limit+"." {

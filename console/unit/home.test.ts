@@ -100,7 +100,7 @@ test("the app state comes from the health check where the phase is not enough", 
 });
 
 test("an app that only waits for its certificate is not down (E-477)", () => {
-  const late = { ...(app("pad", "NeedsAttention") as object), conditions: [{ type: "Ready", status: "False", reason: "CertificateLimit" }] } as never;
+  const late = { ...(app("pad", "NeedsAttention") as object), conditions: [{ type: "Ready", status: "False", reason: "CertificateWaits" }] } as never;
   assert.equal(isDown(late), false);
   assert.deepEqual(appState(late), { label: "Waits for certificate", tone: "wait" });
   assert.deepEqual(hero([late, app("wiki")], [], title), { lines: ["Pad waits for its certificate.", "Its address opens once the platform has it."], mood: "busy" });

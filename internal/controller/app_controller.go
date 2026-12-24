@@ -468,8 +468,8 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 	switch {
 	case strings.HasPrefix(msg, loginProxyPrefix):
 		reason = reasonLoginProxy
-	case strings.Contains(msg, limitUsedUp):
-		reason = reasonCertLimit
+	case strings.Contains(msg, limitUsedUp), strings.Contains(msg, problemOfTheirs):
+		reason = reasonCertWaits
 	case strings.HasPrefix(msg, certPrefix):
 		reason = reasonCertPending
 	}
@@ -509,11 +509,11 @@ const (
 	loginProxyGrace = 10 * time.Minute
 
 	// certPrefix starts the message of an app that runs and has no
-	// certificate for its address yet; with reasonCertLimit only time helps
-	// (E-477).
+	// certificate for its address yet; with reasonCertWaits only time helps
+	// (E-477, E-948).
 	certPrefix        = "certificate: "
 	reasonCertPending = "CertificatePending"
-	reasonCertLimit   = "CertificateLimit"
+	reasonCertWaits   = "CertificateWaits"
 
 	// probeAnswered starts the message of an app that answered its health
 	// check, with an error.

@@ -484,7 +484,7 @@ export class AppPage {
   badge = $derived(this.app ? (this.app.phase === "Ready" && this.updating?.phase === "Running" ? "upd" : appBadge(this.app, ask.atWork(this.tasks))) : "");
   ready = $derived(this.app?.conditions.find((c) => c.type === "Ready"));
   certWait = $derived(this.app && waitsForCert(this.app) ? localTimes((this.ready?.message ?? "").replace(/^certificate: /, "")) : "");
-  certCalm = $derived(this.ready?.reason === "CertificateLimit" || this.certWait === "being issued");
+  certCalm = $derived(this.ready?.reason === "CertificateWaits" || this.certWait === "being issued");
   // What is wrong, shown at all only when it is no calm wait for a certificate and no moment of a restart.
   wrong = $derived(this.app && !this.app.cutOff && !this.certCalm ? faults(this.app) : []);
   waiting = $derived(this.changes.filter((c) => c.phase === "WaitingForApproval" && c.mayDecide));
@@ -527,7 +527,7 @@ export class AppPage {
     if (this.working) return task(this.working, this.title);
     if (a.cutOff) return "Nobody opens it, and it reaches nothing outside. Its data is untouched.";
     if (this.paused) return pausedLine(a.paused);
-    if (this.certWait) return this.certWait === "being issued" ? "Its address opens once the certificate is there, usually within a minute." : `${this.ready?.reason === "CertificateLimit" ? "Only time helps here" : "What holds it up"}: ${this.certWait}.`;
+    if (this.certWait) return this.certWait === "being issued" ? "Its address opens once the certificate is there, usually within a minute." : `${this.ready?.reason === "CertificateWaits" ? "Only time helps here" : "What holds it up"}: ${this.certWait}.`;
     if (this.badge === "upd") return "Usually done within a few minutes. I backed it up first; if anything goes wrong, I put it back.";
     if (startsAgain(a)) return "Its sign-in starts anew, usually done within a minute or two. You need to do nothing.";
     if (a.phase === "Ready" && !isUp(a)) return "It may just be starting. If it does not come back within a few minutes, I say here what is wrong.";
