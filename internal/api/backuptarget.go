@@ -55,6 +55,11 @@ func (s *Server) getBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 			}
 		}
 	}
+	if !forViewer(c) {
+		if t.Sheet, err = s.sheetOf(r.Context(), t); err != nil {
+			return err
+		}
+	}
 	writeJSON(w, http.StatusOK, t)
 	return nil
 }

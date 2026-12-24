@@ -6,7 +6,7 @@
   // the agent keeps what was said (E-99) and reads a message sent while it
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
-  import { byWhom } from "../../lib/who";
+  import { byWhom, personName } from "../../lib/who";
   import { setContext, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -365,7 +365,7 @@
 {#snippet q(raw: string, by = "", files: { id: string; name: string; mediaType: string }[] = [], next = false)}
   {@const x = spoken(raw)}
   <div class="tk-q" class:next>
-    {#if by && by !== me()}<small>{by}</small>{/if}
+    {#if by && by !== me()}<small>{byWhom(by)}</small>{/if}
     {x.text}
     {#if x.tech}<details><summary>With the technical text</summary><pre class="mono">{x.tech}</pre></details>{/if}
     {#if files.length}<Files {task} files={files.map((x) => ({ ...x, mediaType: x.mediaType as S["TaskAttachment"]["mediaType"] }))} />{/if}
@@ -507,7 +507,7 @@
   {#if after && !task && !pending}{@render after()}{/if}
 
   {#if closed}
-    <p class="tk-n">{t?.readOnly ? "This conversation came back from a backup. It reads as it was and no longer goes on." : `Only ${t?.requester.name} replies here: the conversation read what only they read.`}</p>
+    <p class="tk-n">{t?.readOnly ? "This conversation came back from a backup. It reads as it was and no longer goes on." : `Only ${personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.`}</p>
   {:else}
     <div class="tk-box">
       {#if opt}

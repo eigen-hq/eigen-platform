@@ -21,13 +21,20 @@ type people struct {
 	mu     sync.Mutex
 	users  []keycloak.User
 	groups []keycloak.Group
+	// signedOut and invited are who was signed out everywhere, and who got
+	// a way to a new password.
+	signedOut, invited map[string]bool
+	// replaced are the passwords that open nothing any more.
+	replaced map[string]bool
+	// opens tells the groups an app is for: none is everyone.
+	opens func(app string) []string
 }
 
 // asker is the admin the tasks are from: not a technical person.
 const asker = "sarah"
 
 func newPeople(now time.Time) *people {
-	p := &people{groups: []keycloak.Group{
+	p := &people{signedOut: map[string]bool{}, invited: map[string]bool{}, replaced: map[string]bool{}, groups: []keycloak.Group{
 		{Name: cellapi.GroupAdmins, Members: []string{asker, "jonas"}},
 		{Name: "marketing", Kind: keycloak.KindDepartment, Members: []string{"lena", "tom"}},
 		{Name: "sales", Kind: keycloak.KindDepartment, Members: []string{"mia", "paul"}},
@@ -128,7 +135,7 @@ func (p *people) UpdateUser(_ context.Context, username string, name, email *str
 }
 
 func (p *people) LockUser(_ context.Context, username string) (keycloak.User, error) {
-	return p.person(username, func(u *keycloak.User) { u.Active = false })
+	return p.person(username, func(u *keycloak.User) { u.Active, p.signedOut[username] = false, true })
 }
 
 func (p *people) UnlockUser(_ context.Context, username string) (keycloak.User, error) {
@@ -144,8 +151,13 @@ func (p *people) SetLeave(_ context.Context, username string, l *keycloak.Leave)
 }
 
 func (p *people) EndSessions(_ context.Context, username string) (int, error) {
-	_, err := p.person(username, nil)
+	_, err := p.person(username, func(*keycloak.User) { p.signedOut[username] = true })
 	return 1, err
+}
+
+func (p *people) ReplacePassword(_ context.Context, username string) error {
+	_, err := p.person(username, func(*keycloak.User) { p.signedOut[username], p.replaced[username] = true, true })
+	return err
 }
 
 func (p *people) Sessions(context.Context, string) ([]keycloak.Session, error) { return nil, nil }
@@ -184,14 +196,34 @@ func (p *people) ChangeGroupMembers(_ context.Context, group string, add, remove
 	return keycloak.Group{}, fmt.Errorf("group %q: %w", group, keycloak.ErrNotFound)
 }
 
-func (p *people) GetMail(context.Context) (*keycloak.Mail, error) { return nil, nil }
-
-func (p *people) InviteUser(_ context.Context, username string, valid time.Duration, _ bool) (keycloak.Invite, error) {
-	_, err := p.person(username, nil)
-	return keycloak.Invite{Link: "https://auth.brightside.example/invite", Expires: time.Now().Add(valid)}, err
+// CredentialsOf: everyone has a password since they joined, and one phone.
+func (p *people) CredentialsOf(_ context.Context, username string) (keycloak.Credentials, error) {
+	users, _ := p.ListUsers(context.Background())
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == username })
+	if i < 0 {
+		return keycloak.Credentials{}, keycloak.ErrNotFound
+	}
+	return keycloak.Credentials{PasswordSet: users[i].Joined, Factors: []keycloak.Factor{{ID: "phone-" + username, Name: "Phone", Added: users[i].Joined}}}, nil
 }
 
-func (p *people) CheckAccess(context.Context, string, string) (bool, error) { return true, nil }
+// GetMail is set: invites go by mail, as on most cells.
+func (p *people) GetMail(context.Context) (*keycloak.Mail, error) {
+	return &keycloak.Mail{Host: "smtp.brightside.example", Port: 465, TLS: true, From: "cell@brightside.example", Username: "cell"}, nil
+}
+
+func (p *people) InviteUser(_ context.Context, username string, valid time.Duration, _ bool) (keycloak.Invite, error) {
+	_, err := p.person(username, func(*keycloak.User) { p.invited[username] = true })
+	return keycloak.Invite{Mailed: true, Expires: time.Now().Add(valid)}, err
+}
+
+func (p *people) CheckAccess(_ context.Context, app, username string) (bool, error) {
+	u, err := p.person(username, nil)
+	if err != nil || p.opens == nil {
+		return err == nil, err
+	}
+	groups := p.opens(app)
+	return len(groups) == 0 || slices.ContainsFunc(groups, func(g string) bool { return slices.Contains(u.Groups, g) }), nil
+}
 
 func (p *people) SignedIn(context.Context, []string, time.Time) (map[string][]string, error) {
 	return map[string][]string{}, nil

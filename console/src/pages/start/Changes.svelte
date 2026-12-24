@@ -3,7 +3,7 @@
   // (an agent's own mistakes in its voice), and taking it back. What waits
   // for an OK comes first; one change opens under /changes/<name>, what
   // staff asked for under /changes/requests/<id>.
-  import { Whom } from "../../lib/who";
+  import { Whom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
@@ -288,7 +288,7 @@
   {:else}
     <span class="ld app">
       {#if c.app === "cell-mail"}<span class="mt neu"><Icon name="mail" /></span>{:else}<AppIcon title={title(c.app)} mark={mark(logoKeys(byName.get(c.app) ?? { name: c.app }))} size={32} />{/if}
-      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}{initials(c.requester.name)}{/if}</span>
+      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}{initials(personName(c.requester.name))}{/if}</span>
     </span>
   {/if}
 {/snippet}
@@ -322,7 +322,7 @@
 
 {#snippet note(n: Note)}
   <div class="prow">
-    <span class="ld"><span class="fa" data-i={initials(n.requester.name)}></span></span>
+    <span class="ld"><span class="fa" data-i={initials(personName(n.requester.name))}></span></span>
     <span class="nm" title={n.note}>{n.title}</span>
     <span class="tr"><time datetime={n.createdAt} title={full(n.createdAt)}>{clock24(n.createdAt)}</time></span>
   </div>

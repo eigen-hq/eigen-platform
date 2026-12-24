@@ -1042,6 +1042,28 @@ spec:
                     format: int32
                     type: integer
                 type: object
+              knowledge:
+                description: |-
+                  Knowledge has the platform read what the app holds into the cell's
+                  knowledge, whatever app it is (E-920). Off until a person turns it on:
+                  whoever may open the app then finds everything in it.
+                properties:
+                  leaveOut:
+                    description: |-
+                      LeaveOut are places of the app's data that stay out, as the platform
+                      names them: a table (salaries), the files of a volume (files:data) or
+                      a folder of them (files:data/hr).
+                    items:
+                      maxLength: 300
+                      minLength: 1
+                      type: string
+                    maxItems: 200
+                    type: array
+                    x-kubernetes-list-type: set
+                  read:
+                    description: Read turns it on; off, what was read goes.
+                    type: boolean
+                type: object
               mcp:
                 description: |-
                   MCP is the app's MCP endpoint, if it has one. The cell's gateway
@@ -2949,6 +2971,12 @@ spec:
                 a personal app''s words are its owner''s'
               rule: '!has(self.traceModels) || !self.traceModels || (!has(self.owner)
                 && !has(self.copyOf))'
+            - message: 'the platform reads a company app into Knowledge (knowledge.read):
+                not a personal app or a copy, and not one that brings its content
+                itself (needs.context)'
+              rule: '!has(self.knowledge) || !has(self.knowledge.read) || !self.knowledge.read
+                || (!has(self.owner) && !has(self.copyOf) && (!has(self.needs) ||
+                !has(self.needs.context) || !self.needs.context))'
             - message: provisioning needs the app's own login (auth oidc) and names
                 its token in one of needs.secrets
               rule: '!has(self.provisioning) || (self.access.auth.mode == ''oidc''

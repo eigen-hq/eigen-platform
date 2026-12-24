@@ -1,5 +1,5 @@
-// What a model costs, as the budgets need it: which prices are missing for
-// the models someone with a limit calls, and which the release's list knows.
+// What a model costs, as the budgets show it: which prices nobody knows, so
+// they count at a guess, and which the release's list knows.
 import { prefill } from "../../lib/prices";
 
 export type PriceField = { input: number | null; output: number | null };
@@ -17,9 +17,9 @@ export function covered(m: string, prices: Prices): boolean {
   return p?.input != null && p.output != null;
 }
 
-/** The models of bound that have no full price yet. */
-export const lacking = (prices: Prices, bound: Iterable<string>): string[] =>
-  [...new Set(bound)].filter((m) => !covered(m, prices) && (prices[m]?.input == null || prices[m]?.output == null));
+/** The models that have no full price, so they count at a guess (E-935). */
+export const guessed = (prices: Prices): string[] =>
+  Object.keys(prices).filter((m) => !covered(m, prices) && (prices[m]?.input == null || prices[m]?.output == null));
 
-/** Fills the empty prices from the release's list (E-177), never one set; which it filled. */
+/** Fills the empty prices from the release's list (E-177), in the currency, never one set; which it filled. */
 export const prefilled = prefill;

@@ -30,6 +30,7 @@
   import Looks from "./Looks.svelte";
   import MailAddress from "./MailAddress.svelte";
   import Memory from "./Memory.svelte";
+  import MySignIn from "./MySignIn.svelte";
   import { withNote, type Note } from "./notes";
   import Promises from "./Promises.svelte";
   import Quiet from "./Quiet.svelte";
@@ -213,8 +214,9 @@
 
   <div class="dh"><span class="ct"><Icon name="user" /><span>What is yours</span></span></div>
   <div class="dgrid">
+    <MySignIn />
     <Yours {role} />
-    <AppKeys />
+    <AppKeys wide />
     <Looks />
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
     <section class="dsec wide you">

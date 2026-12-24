@@ -24,7 +24,7 @@ import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, ori
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
-import { soul } from "./soul.ts";
+import { identity, soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
@@ -35,7 +35,7 @@ import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
 import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
-import { memoryOf, ways, weigh } from "./room.ts";
+import { memoryOf, stepWaits, ways, weigh } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
@@ -216,13 +216,13 @@ let lastRead = 0;
 // and runs a few seconds later. Everyone's list holds three more.
 type Own = S["MyAssistant"];
 const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "20:00", quietTo: "07:00" };
-const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", unpriced: false, quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
+const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
 let own: Own = ownOff();
 let ownLimit: number | undefined;
 const others = [
-  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12, unpriced: false },
-  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48, unpriced: false },
-  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5, unpriced: false },
+  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12 },
+  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48 },
+  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5 },
 ];
 function ownView(): Own {
   if (own.state === "off") return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
@@ -269,7 +269,7 @@ function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
 }
 
 function everyone(quiet?: boolean): S["AssistantsOverview"] {
-  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
+  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent }];
   const people = [...mine, ...others].map((p) => {
     const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
     // In the design's quiet states nobody's assistant sits at its limit.
@@ -1788,13 +1788,16 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const r = body as S["GroupRequest"];
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.name ?? "")) throw new Refused(400, "name: small letters, digits and . _ -");
       if (c.groups.some((g) => g.name === r.name)) throw new Refused(409, `${r.name} is taken`);
-      const g: S["Group"] = { name: r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
+      if (r.title && c.groups.some((g) => g.title.toLowerCase() === r.title!.trim().toLowerCase())) throw new Refused(409, "This name is taken");
+      const g: S["Group"] = { name: r.name, title: r.title?.trim() || r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
       c.groups.push(g);
       return g;
     }
     case "PATCH groups/:name": {
       const g = find(c.groups, b!, "group");
       if (g.name.startsWith("cell-")) throw new Refused(403, "the console roles neither nest nor hold groups");
+      if (body.title) g.title = String(body.title).trim();
+      if (!body.kind) return g;
       const kind = body.kind as S["GroupKind"];
       if (kind !== "department" && c.groups.some((x) => x.parent === g.name)) throw new Refused(409, `${g.name} has teams: it stays a department until they move`);
       g.kind = kind;
@@ -2319,8 +2322,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return impact(c, b!);
     case "GET deploys":
       return c.deploys;
-    case "GET deploys/:name":
-      return find(c.deploys, b!, "deploy");
+    case "GET deploys/:name": {
+      const x = find(c.deploys, b!, "deploy");
+      return x.waitsFor && x.stage === "Build" ? { ...x, room: stepWaits(c, x.start!.name) } : x;
+    }
     case "GET deploys/:name/files": {
       const deploy = find(c.deploys, b!, "deploy");
       const path = query.get("path") ?? "";
@@ -2888,6 +2893,24 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const brings = (change.patch as { connector?: { off: boolean | null } } | null)?.connector;
       const brought = c.apps.find((a) => a.name === change.app)?.knowledge;
       if (approved && brings && brought) Object.assign(brought, brings.off ? { off: true, entries: 0, total: undefined, problem: undefined } : { off: false, at: undefined, since: undefined });
+      // What the platform reads itself (E-920): on, off, or parts of it kept out.
+      const reads = (change.patch as { knowledge?: { read?: boolean; leaveOut?: string[] } } | null)?.knowledge;
+      if (approved && reads && opened && brought) {
+        opened.spec = { ...opened.spec, knowledge: { ...(opened.spec as { knowledge?: object }).knowledge, ...reads } };
+        if (reads.leaveOut) {
+          const out = reads.leaveOut;
+          brought.leaveOut = out;
+          brought.places = brought.places?.map((p) => (out.includes(p.name) ? { ...p, read: 0, skipped: "leftOut" } : p.skipped === "leftOut" ? { ...p, read: p.found, skipped: undefined } : p));
+        }
+        if (reads.read === false) Object.assign(brought, { off: true, entries: 0, total: undefined, since: undefined, at: undefined, places: undefined });
+        if (reads.read) {
+          Object.assign(brought, { off: false });
+          setTimeout(() => {
+            Object.assign(brought, { entries: 214, total: 214, since: new Date().toISOString(), at: new Date().toISOString(), places: [{ name: "memo", kind: "table", title: "Memos", found: 214, read: 214 }, { name: "attachment", kind: "table", title: "Attachments", found: 31, read: 31 }] });
+            tell({ type: "MODIFIED", kind: "App", name: opened.name, phase: opened.phase });
+          }, 8000);
+        }
+      }
       const entry = c.catalog.find((e) => e.name === change.app);
       if (approved && change.action === "install" && entry) {
         const app: S["App"] = { ...(c.apps[0] ?? c.sample)!, name: entry.name, uid: `uid-${entry.name}`, title: entry.title, usedFor: entry.usedFor, version: entry.version, runningVersion: "", phase: "Installing", downloads: entry.downloads, url: `https://${entry.subdomain}.${c.mailboxes.domain}`, groups: [], lastBackup: null, conditions: [], ports: [], hosts: [], spec: { title: entry.title, version: entry.version, access: { subdomain: entry.subdomain, auth: { mode: entry.auth } } } };
@@ -2974,7 +2997,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const check = { state: "checking" as const, target: where, at: now, by: me.username };
       c.backupTarget = { ...c.backupTarget, check };
       setTimeout(() => {
-        const t: S["BackupTarget"] = { configured: true, kind: type, where, prefix: q.prefix || c.backupTarget.prefix };
+        const t: S["BackupTarget"] = { configured: true, kind: type, where, prefix: q.prefix || c.backupTarget.prefix, sheet: { ...c.backupTarget.sheet, current: false } };
         if (type === "s3") Object.assign(t, { endpoint: q.endpoint, region: q.region ?? "us-east-1", bucket: q.bucket, accessKey: q.accessKey });
         else Object.assign(t, { endpoint: q.endpoint, host: q.host, port: type === "webdav" ? undefined : port, user: q.user, share: q.share, domain: q.domain, vendor: q.vendor });
         if (type === "sftp") t.hostKeys = ["ssh-ed25519 SHA256:pUQ4gk2Hn3mXxL3W8nX5vE0dYp9n1VQ6xqzK2mR7cJo", "ecdsa-sha2-nistp256 SHA256:Bq2m7xW0yJ4Vh1t8LkE3sZ9rN6cU5aP2dG7fQ0iHwXk"];
@@ -3273,8 +3296,11 @@ export function mock(): Plugin {
           res.writeHead(200, { "Content-Type": f.mediaType === "text/plain" ? "text/plain; charset=utf-8" : f.mediaType });
           return void res.end(f.data);
         }
-        // The link of a new cell (E-681): /welcome#<anything>, "over" for one that ended. There is no identity here, so its sign-in is the setup itself.
-        if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/setup`, tokenEndpoint: "", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });
+        // The link of a new cell (E-681): /welcome#<anything>, "over" for one that ended. There is no identity here, so its sign-in is the setup
+        // itself, and a new password or phone (E-933) is there at once.
+        if (path === "/v0/identity") return void res.writeHead(302, { Location: identity(new URL(req.url!, "http://x").searchParams) }).end();
+        if (path === "/v0/identity/token") return send(200, { access_token: "mock", id_token: "mock", expires_in: 1e9 });
+        if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/v0/identity`, tokenEndpoint: "/v0/identity/token", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });
         if (path === "/v0/first-account") {
           if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
           return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
@@ -3293,6 +3319,13 @@ export function mock(): Plugin {
           handoff("POST", "evidence", {});
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="evidence-2026-q3.zip"' });
           return void setTimeout(() => res.end(evidenceZip("evidence-2026-q3", "The audit evidence of July to September.")), 900);
+        }
+        // The emergency sheet (E-905), as the API draws it (internal/api/emergency.html).
+        if (path === "/v0/emergency-sheet" && req.method === "POST") {
+          if (role !== "admin") return send(403, { error: "Only admins take the emergency sheet" });
+          state.backupTarget.sheet = { at: new Date().toISOString(), by: "anna", current: true };
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": 'attachment; filename="emergency-sheet-acme.example.html"' });
+          return void setTimeout(() => res.end("<!doctype html><title>Emergency sheet</title><p>The mock keeps no keys: in a cell this page brings everything back."), 600);
         }
         // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
         if (path === "/v0/evidence" && req.method === "POST") {

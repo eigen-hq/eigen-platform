@@ -78,7 +78,7 @@
     try {
       const [list, keys] = await Promise.all([api.GET("/v0/me/apps").then(must), api.GET("/v0/me/app-keys").then(must)]);
       const own = new Set((keys.data ?? []).map((k) => k.app));
-      apps = list.map((a) => ({ name: a.name, title: a.title, url: a.url, mark: mark([a.name, a.title]), own: own.has(a.name) }));
+      apps = list.flatMap((a) => (a.url ? [{ name: a.name, title: a.title, url: a.url, mark: mark([a.name, a.title]), own: own.has(a.name) }] : []));
       appsLost = null;
     } catch (e) {
       appsLost = e;

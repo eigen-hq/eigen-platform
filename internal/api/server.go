@@ -147,6 +147,9 @@ type Identity interface {
 	EndSessions(ctx context.Context, username string) (int, error)
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
+	CredentialsOf(ctx context.Context, username string) (keycloak.Credentials, error)
+	RemoveFactor(ctx context.Context, username, id string) error
+	ReplacePassword(ctx context.Context, username string) error
 	SecondFactors(ctx context.Context) (map[string]bool, error)
 	LoginPolicy(ctx context.Context) (keycloak.LoginPolicy, error)
 	SetLoginPolicy(ctx context.Context, p keycloak.LoginPolicy) (keycloak.LoginPolicy, error)
@@ -155,6 +158,7 @@ type Identity interface {
 	// GroupParents names each group's parent, without reading any members.
 	GroupParents(ctx context.Context) (map[string]string, error)
 	CreateGroup(ctx context.Context, g keycloak.Group) (keycloak.Group, error)
+	RenameGroup(ctx context.Context, name, title string) (keycloak.Group, error)
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
 	DeleteGroup(ctx context.Context, name string) error
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)
@@ -601,6 +605,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/users/{name}/sessions", RoleAdmin, s.listSessions},
 		{"DELETE", "/v0/users/{name}/sessions", RoleAdmin, s.endSessions},
 		{"DELETE", "/v0/users/{name}/authenticators", RoleAdmin, s.resetSecondFactor},
+		{"POST", "/v0/users/{name}/password", RoleAdmin, s.replacePassword},
 		{"GET", "/v0/mailboxes", RoleAdmin, s.listMailboxes},
 		{"POST", "/v0/users/{name}/mailbox", RoleAdmin, s.createMailbox},
 		{"DELETE", "/v0/users/{name}/mailbox", RoleAdmin, s.removeMailbox},
@@ -750,6 +755,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
 		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
 		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
+		// Their own password and phones, without an admin (E-933).
+		{"GET", "/v0/me/sign-in", RoleNone, s.getMySignIn},
+		{"DELETE", "/v0/me/sign-in/phones/{id}", RoleNone, s.removeMyPhone},
 		// What does not work for someone who is no admin (E-892).
 		{"POST", "/v0/problems", RoleAgent, s.reportProblem},
 		// What agents promised to come back to (E-555).
@@ -817,6 +825,7 @@ func (s *Server) routes() []route {
 		// Moving the whole cell, or leaving for good (E-616).
 		{"GET", "/v0/move-out", RoleAdmin, s.moveOutPlan},
 		{"POST", "/v0/move-out/name", RoleAdmin, s.moveOutName},
+		{"POST", "/v0/emergency-sheet", RoleAdmin, s.createEmergencySheet},
 		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
 		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
 		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},
@@ -832,6 +841,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/update-settings", RoleAdmin, s.setUpdateSettings},
 		{"GET", "/v0/rounds", RoleAdmin, s.getRounds},
 		{"PUT", "/v0/rounds", RoleAdmin, s.setRounds},
+		{"GET", "/v0/rounds/noticed", RoleAdmin, s.listNoticed},
 		// Which update waits and when it runs, what it brings, and moving it (E-562).
 		{"GET", "/v0/updates", RoleViewer, s.listUpdates},
 		{"GET", "/v0/platform-update", RoleViewer, s.getPlatformUpdate},
@@ -903,6 +913,9 @@ func (s *Server) routes() []route {
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},
 		{"GET", "/v0/apps/{name}/documents", "", s.listAppDocuments},
+		// What an app the platform reads holds right now (E-920).
+		{"GET", "/v0/apps/{name}/data", RoleNone, s.describeAppData},
+		{"POST", "/v0/apps/{name}/data", RoleNone, s.queryAppData},
 		// Anything the API does, for whoever works through words (E-710).
 		{"GET", "/v0/operations", RoleNone, s.findOperation},
 		{"POST", callPath, RoleNone, s.callOperation},

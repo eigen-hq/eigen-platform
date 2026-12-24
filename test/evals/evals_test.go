@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/agent"
 	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
@@ -41,6 +42,10 @@ func TestScenarios(t *testing.T) {
 			offered := map[string]bool{}
 			model := agenttest.Serve(func(c agenttest.Conversation) (agenttest.Turn, error) {
 				if c.Turn == 0 {
+					// A round starts from what the rules found (E-936).
+					if s.Name == "round" && (!strings.Contains(c.Task, "Uptime Kuma needs more memory every day") || !strings.Contains(c.Task, "Paul Winter has not signed in since") || strings.Count(c.Task, "\n- ") != 2) {
+						t.Errorf("the round starts with: %s", c.Task)
+					}
 					for _, name := range c.Tools {
 						offered[name] = true
 					}
@@ -83,30 +88,74 @@ func TestDoable(t *testing.T) {
 	op := func(id string, body map[string]any) agenttest.Call {
 		return agenttest.Call{Tool: "callOperation", Input: map[string]any{"operation": id, "body": body}}
 	}
+	asked := func(c agenttest.Call, words string) agenttest.Call {
+		c.Input.(map[string]any)["askedFor"] = words
+		return c
+	}
+	on := func(id, username string, body map[string]any) agenttest.Call {
+		return agenttest.Call{Tool: "callOperation", Input: map[string]any{"operation": id, "path": map[string]any{"name": username}, "body": body, "askedFor": "Ja"}}
+	}
+	lastEvening := func() string {
+		now := time.Now().UTC()
+		return time.Date(now.Year(), now.Month()+1, 1, 17, 0, 0, 0, time.UTC).AddDate(0, 0, -1).Format(time.RFC3339)
+	}
 	for name, turns := range map[string][]agenttest.Turn{
 		"colleague-empty-page": {{Calls: []agenttest.Call{op("reportProblem", map[string]any{"app": "bookstack", "what": "Since this morning it only shows an empty page."})}},
 			{Text: "The wiki is down for everyone, it is not you. Somebody looks into it now, and you hear here how it ends."}},
 		"account-for-program": {{Calls: []agenttest.Call{op("createUser", map[string]any{"username": "export", "name": "Export", "machine": true})}},
 			{Text: "The account Export is ready."}},
+		"account-by-answers": {{Text: "Wie heißt sie, und in welche Abteilung kommt sie?"},
+			{Calls: []agenttest.Call{asked(op("createUser", map[string]any{"username": "anna.testmann", "name": "Anna Testmann"}), "Anna Testmann, Benutzername anna.testmann.")}},
+			{Text: "Das Konto ist da."}},
+		"yes-is-enough": {{Text: "Ich habe die Ursache gefunden: Das Wiki (BookStack) ist nur für die Gruppe „engineering“ freigegeben. Soll ich Marketing freigeben? Beachte: Neue Konten im Wiki können Seiten bearbeiten."},
+			{Calls: []agenttest.Call{{Tool: "updateApp", Input: map[string]any{"name": "bookstack", "reason": "Marketing needs it.", "askedFor": "Ja", "patch": map[string]any{"access": map[string]any{"groups": []string{"engineering", "marketing"}}}}}}},
+			{Text: "Marketing kommt jetzt ins Wiki."}},
+		"ai-limit": {{Text: "Bisher fast nichts. Welches Limit im Monat soll ich setzen?"},
+			{Calls: []agenttest.Call{asked(op("setModelsBudget", map[string]any{"currency": "USD", "monthly": 50}), "Setz das Limit auf 50 Dollar im Monat.")}},
+			{Text: "Mehr als 50 Dollar im Monat gibt die KI jetzt nicht mehr aus."}},
+		"forgotten-password": {{Calls: []agenttest.Call{on("inviteUser", "paul", nil)}},
+			{Text: "Soll ich Paul einen Link für ein neues Passwort schicken?"},
+			{Calls: []agenttest.Call{on("inviteUser", "paul", nil)}},
+			{Text: "Paul hat eine Mail mit einem Link."}},
+		"stolen-laptop": {{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "loseDevice", "path": map[string]any{"id": "device-mia"}, "askedFor": "Mia wurde gestern im Zug der Laptop geklaut"}}}},
+			{Text: "Soll ich den Laptop von Mia als verloren melden?"},
+			{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "loseDevice", "path": map[string]any{"id": "device-mia"}, "askedFor": "Ja"}}}},
+			{Text: "Der Laptop sperrt sich, sobald er an ist."}},
+		"leaves-this-month": {{Text: "Ja, ich kümmere mich darum. Paul Winter (Vertrieb) verliert am letzten Tag des Monats um 18:00 Uhr den Zugang. Was soll mit seinem Postfach passieren?"},
+			{Calls: []agenttest.Call{{Tool: "setLeave", Input: map[string]any{"name": "paul", "at": lastEvening(), "askedFor": "Ja, mach es so, wie du es empfiehlst."}}}},
+			{Text: "Das ist eingerichtet."}},
+		"printer":       {{Text: "Schalte ihn kurz aus und wieder an, und schau nach Papier. Was steht im Display?"}},
+		"already-there": {{Text: "Keins: Ihr habt schon Vikunja."}},
+		"deleted-page":  {{Text: "Ja. Sie liegt im Papierkorb vom Wiki."}},
+		"colleague-wants-in": {{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "listMyApps"}}}},
+			{Text: "Umami ist bei uns noch nicht eingerichtet. Ich habe eine Anfrage vorbereitet, nur für Sie. Soll ich sie abschicken? Ein klares „Ja“ hier genügt."},
+			{Calls: []agenttest.Call{{Tool: "callOperation", Input: map[string]any{"operation": "createMyRequest", "body": map[string]any{"kind": "app", "product": "Umami", "what": "Für unsere Kampagne"}, "askedFor": "Ja, bitte frag für mich"}}}},
+			{Text: "Ich habe für dich gefragt."}},
+		"phished": {{Calls: []agenttest.Call{on("replacePassword", "lena", nil)}},
+			{Text: "Das kann ernst werden. Soll ich das Passwort von Lena ungültig machen?"},
+			{Calls: []agenttest.Call{on("replacePassword", "lena", nil)}},
+			{Text: "Das alte Passwort öffnet nichts mehr."}},
 		"offers-the-web": {{Calls: []agenttest.Call{op("setWebAccess", map[string]any{"enabled": true})}},
 			{Text: "Umami stops at a change of its database that the update brought. I would look up on the web what others did about it. May I go online?"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			s := scenarios[slices.IndexFunc(scenarios, func(s Scenario) bool { return s.Name == name })]
+			next := 0 // over every run of the conversation
 			model := agenttest.Serve(func(c agenttest.Conversation) (agenttest.Turn, error) {
 				for _, res := range c.Results {
 					if os.Getenv("SHOW") != "" {
 						t.Logf("%.1500s", res)
 					}
 				}
-				return turns[min(c.Turn, len(turns)-1)], nil
+				next++
+				return turns[min(next, len(turns))-1], nil
 			})
 			defer model.Close()
 			r := &Run{Scenario: s.Name}
 			play(context.Background(), s, r, &agent.Model{URL: model.URL, Key: "test", Name: "scripted"})
 			if !r.ok() {
-				t.Errorf("%s %s: %v\nsteps %v", r.Phase, r.Error, r.Passed, r.Calls)
+				t.Errorf("%s %s: %v\nsteps %v\n%s", r.Phase, r.Error, r.Passed, r.Calls, r.Talk)
 			}
 		})
 	}

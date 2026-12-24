@@ -82,6 +82,8 @@ const SEES: Record<string, string | Named> = {
   listMyApps: "your apps",
   findOperation: "the best way to do it",
   searchContext: "what I know about it",
+  describeAppData: (a) => (a() ? `what is in ${a()}` : "what is in the app"),
+  queryAppData: (a) => (a() ? `what is in ${a()} right now` : "what is in the app right now"),
   getContextEntry: "what I know about it",
   getAgentTask: "what the other agent found",
   listRemoteAgents: "the agents outside",

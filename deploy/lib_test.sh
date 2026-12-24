@@ -1442,6 +1442,29 @@ check "a move that does not begin fails the run with its reason" "1:1" "$rc:$(gr
 unset CELL_MOVE_IN
 unset -f kubectl
 
+# The recovery code of an emergency sheet (E-905): only a whole one counts,
+# what it does not know is left out, a mail's line breaks do not matter.
+code() { printf '%s\n' "$@" | gzip -nc | base64 | tr -d '\n' | tr '+/' '-_'; }
+sheet=(CELL_DOMAIN=acme.example CELL_BACKUP_PASSWORD=k3y "CELL_TARGET_CONF=$(printf '[target]\ntype = sftp\n' | base64 | tr -d '\n')"
+  "CELL_TARGET_KEY=$(printf 'KEY\n' | base64 | tr -d '\n')" CELL_LATER=x CELL_LOST_ADDRESS=203.0.113.7)
+opened() { # code; prints what the file says, or no
+  rm -rf "$tmp/rec"
+  (recovery_open "$1" "$tmp/rec/recovery.env" && cut -d= -f1 "$tmp/rec/recovery.env" | paste -sd' ' -) || echo no
+}
+whole=$(code "${sheet[@]}")
+check "a code opens" "CELL_DOMAIN CELL_BACKUP_PASSWORD CELL_TARGET_CONF CELL_TARGET_KEY CELL_LOST_ADDRESS" "$(opened "$whole")"
+check "a code broken into lines opens too" "CELL_DOMAIN CELL_BACKUP_PASSWORD CELL_TARGET_CONF CELL_TARGET_KEY CELL_LOST_ADDRESS" "$(opened "$(fold -w 60 <<<"$whole")")"
+check "what it says is root's alone" 600 "$(stat -c %a "$tmp/rec/recovery.env" 2>/dev/null || stat -f %Lp "$tmp/rec/recovery.env")"
+check "a cut off code, a domain and a code without the key open nothing" "no no no" \
+  "$(echo "$(opened "${whole:0:80}") $(opened acme.example) $(opened "$(code CELL_DOMAIN=acme.example CELL_TARGET_CONF=x)")")"
+opened "$whole" >/dev/null
+check "a code brings the target back as it was, and the apps" "own [target]:type = sftp|KEY:x backups" \
+  "$(unset CELL_MOVE_IN; export CELL_DOMAIN=own; recovery_load "$tmp/rec/recovery.env"; echo "$CELL_DOMAIN $(target_value CONF | paste -sd: - | cut -d: -f1,2)|$(target_value KEY | paste -sd: -) $CELL_MOVE_IN")"
+curl() { [[ $* == *":443:$ALIVE "* ]] && echo ok; }
+check "only a lost cell that still answers elsewhere stops the way back" "yes no no no" \
+  "$(export CELL_DOMAIN=acme.example CELL_INGRESS_IP=198.51.100.4 ALIVE=203.0.113.7; for at in 203.0.113.7 203.0.113.8 198.51.100.4 ""; do lost_cell_answers "$at" && echo yes || echo no; done | paste -sd' ' -)"
+unset -f curl code opened
+
 # names_moved (E-651) keeps the name the old cell hands over, checked.
 taken() { # KEY=VALUE...; prints what names.env holds, or the exit
   rm -rf "$tmp/names"

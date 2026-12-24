@@ -1,21 +1,39 @@
 ---
 title: "Help someone who cannot sign in"
-summary: "Send a new invite, reset a forgotten password or a lost second factor, and unlock an account."
+summary: "Who forgot their password helps themselves; what you do for a lost phone, a stolen password or a locked account."
 area: People and sign-in
 order: 2
 icon: lock
 page: /team
 ---
 
-The sign-in page has no "forgot password" link, so when someone forgot their password, lost their phone or is locked, you get them back in. Each fix starts on their sheet: open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards. Someone who needs help often shows under **Stands out** already.
+Most people get back in by themselves: the sign-in page sends them a new password's link. You help who lost their phone, is locked or gets no mail from the cell. Each fix starts on their sheet: open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards. Someone who needs help often shows under **Stands out** already.
 
 Before you start: you need an admin role. For your own account, another admin does it.
 
-## Reset a forgotten password
+## Someone forgot their password
 
-On their sheet, press **Send a link** under **Password**.
+They press "Forgot your password?" on the sign-in page and type their username or mail address. A mail with a link comes within a minute, they choose a new password and sign in with it. The link works once, for an hour, and the code from their phone is still asked for.
+
+Send them a link yourself when that does not reach them: the cell sends no mail yet, or their mail goes to a mailbox on the cell, which only opens once they are signed in. On their sheet, press **Send a link** under **Password**.
 
 They get an invite to choose a new password, by mail or as a one-time password you hand over (Guide: Add a person).
+
+Or tell an agent: "Paul forgot his password." When the cell sends mail, Paul has the link a moment later.
+
+## Someone else may know a password
+
+Someone typed it into a fake page, it stood on a note, or their account does things they did not do. Do not wait for a new one, and do not lock them out.
+
+Tell an agent what happened: "Lena entered her password on a fake page. Make it useless."
+
+Result: the old password opens nothing any more, at once. Everyone signed in with it is out, on every device, and app passwords, mail passwords and connected assistants end too. Lena gets a mail with a link to choose a new one; without mail, you get a one-time password to hand over. Her second factor stays.
+
+Note: a new link alone does not do this, and neither does "Forgot your password?". After **Send a link** the old password works until the person chose a new one.
+
+## Someone has a new phone
+
+With the old phone at hand they need nobody: in their Settings, under **How you sign in**, they press **New phone**, scan the code with the new one and take the old one out (Guide: How people sign in). Only a phone that is gone is yours to reset.
 
 ## Reset a lost second factor
 

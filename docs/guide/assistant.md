@@ -153,7 +153,7 @@ The tools of the platform are named `cell-api_` followed by the operation. What 
 
 - Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices" or with a word of their title), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
 - Decide: `listInbox` lists everything that waits for you, with the calls that answer it (Guide: Decide what waits for you).
-- Search what people shared, and this guide: `searchContext`, `getContextEntry`.
+- Search Knowledge: `searchContext`, `getContextEntry`. Look into an app: `describeAppData`, `queryAppData`.
 - Ask the cell's agents: `createTask`, `getTask`, `listTaskItems`, `replyTask`.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 

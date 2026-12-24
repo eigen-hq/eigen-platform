@@ -205,6 +205,46 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 	return op, nil
 }
 
+// listed is args with each list a model wrote as text made one: the list as
+// JSON in a string, or its only item (E-937). Everything else stays as sent,
+// for the API to judge.
+func listed(schema map[string]any, args json.RawMessage) json.RawMessage {
+	props, _ := schema["properties"].(map[string]any)
+	var in map[string]json.RawMessage
+	if json.Unmarshal(args, &in) != nil {
+		return args
+	}
+	mended := false
+	for name, raw := range in {
+		p, _ := props[name].(map[string]any)
+		var s string
+		if p["type"] != "array" || json.Unmarshal(raw, &s) != nil {
+			continue
+		}
+		var list []json.RawMessage
+		items, _ := p["items"].(map[string]any)
+		switch s = strings.TrimSpace(s); {
+		case json.Unmarshal([]byte(s), &list) == nil:
+			in[name] = json.RawMessage(s)
+		case s == "":
+			in[name] = json.RawMessage("[]")
+		case items["type"] == "string":
+			in[name], _ = json.Marshal([]string{s})
+		default:
+			continue
+		}
+		mended = true
+	}
+	if !mended {
+		return args
+	}
+	out, err := json.Marshal(in)
+	if err != nil {
+		return args
+	}
+	return out
+}
+
 // numbered tells whether the contract takes a whole number for the argument.
 func (op operation) numbered(name string) bool {
 	props, _ := op.Params["properties"].(map[string]any)

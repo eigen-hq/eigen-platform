@@ -34,7 +34,7 @@ func (s *Server) namesAll(ctx context.Context, q request, to []string) (bool, er
 		}
 		for _, u := range users {
 			if strings.EqualFold(u.Email, at) || strings.EqualFold(u.Address, at) {
-				ways = append(ways, u.Username, u.Name)
+				ways = append(ways, sayPerson(users, u)...)
 			}
 		}
 		if !q.names(ways...) {

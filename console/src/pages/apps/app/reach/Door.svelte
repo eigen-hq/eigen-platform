@@ -15,6 +15,7 @@
   import type { IconName } from "../../../../ds/icons";
   import Wires, { type Wire } from "../../../../ds/viz/Wires.svelte";
   import type { Mark } from "../../../../lib/logos";
+  import { groupNames } from "../../../../lib/groupname";
   import { either } from "./rules";
 
   let { arrivals, app, part, names, picked, checked, onpick }: { arrivals: Arrival[]; app: { title: string; mark?: Mark }; part: string; names: Record<string, string>; picked: string; checked: boolean; onpick: (o: Origin) => void } = $props();
@@ -23,7 +24,7 @@
   const says = (a: Answer) => {
     if (!a.allow) return "stays out";
     if (!a.signIn) return a.check || checked ? "gets in after a check" : "gets in";
-    const who = [...(a.groups ?? []), ...(a.people ?? []).map((p) => names[p] ?? p)];
+    const who = [...groupNames(a.groups ?? []), ...(a.people ?? []).map((p) => names[p] ?? p)];
     return who.length ? `only ${either(who)}, signed in` : "signs in first";
   };
   const wires = $derived(

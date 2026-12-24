@@ -134,7 +134,7 @@ func TestBackupPlace(t *testing.T) {
 		t.Fatalf("second copy: %+v", s.Places[0].Copy)
 	}
 	finishJob(t, c, placeJobName("helsinki"), false, "2026/12/14 11:00:05 ERROR : Failed to sync: AccessDenied for PKID\n")
-	if s = step(); s.Places[0].Copy.State != cell.CopyFailed || s.Places[0].Copy.Message != "Failed to sync: AccessDenied for ***" || s.Places[0].Copy.Copied == nil {
+	if s = step(); s.Places[0].Copy.State != cell.CopyFailed || s.Places[0].Copy.Message != cell.StorageCause("Failed to sync: AccessDenied for ***") || s.Places[0].Copy.Copied == nil {
 		t.Errorf("failed: %+v", s.Places[0].Copy)
 	}
 

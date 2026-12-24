@@ -78,3 +78,20 @@ func TestListModels(t *testing.T) {
 		}
 	}
 }
+
+// A server of the company's own costs nothing per token; one on the
+// internet does (E-935).
+func TestProviderNear(t *testing.T) {
+	for url, want := range map[string]bool{
+		"http://10.0.0.5:8000/v1": true, "http://192.168.1.4/v1": true, "http://100.101.7.3:11434/v1": true, "http://[fd00::5]/v1": true, "http://gpu:8000/v1": true,
+		"http://llm.office.lan/v1": true, "http://vllm.ai.svc.cluster.local/v1": true,
+		"https://api.openai.com/v1": false, "https://llm.example.com/v1": false, "https://8.8.8.8/v1": false, "": false,
+	} {
+		if got := (ProviderView{Provider: ProviderOpenAI, BaseURL: url}).Near(); got != want {
+			t.Errorf("%q: %v", url, got)
+		}
+	}
+	if (ProviderView{Provider: ProviderAnthropic}).Near() || !(ProviderView{Provider: ProviderCell}).Near() {
+		t.Error("a provider by its kind")
+	}
+}

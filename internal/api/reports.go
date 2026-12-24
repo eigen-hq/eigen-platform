@@ -72,7 +72,7 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	title := "the company's IT"
+	title, now := "the company's IT", ""
 	if req.App != "" {
 		app, err := s.app(ctx, req.App)
 		if err != nil {
@@ -84,6 +84,15 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 			return errorf(http.StatusForbidden, "%s is not open to them | So it is access they need, not a repair. | Ask for access in their name (createMyRequest) | raw: %s", titleOf(app), app.Name)
 		}
 		title = titleOf(app)
+		// The first thing they want to know: is it me?
+		switch app.Status.Phase {
+		case cellv1.PhaseReady:
+			now = title + " answers the platform's own check right now, so it may be a part of it or only them. "
+		case cellv1.PhaseNeedsAttention:
+			now = title + " does not work properly for anyone right now: it is not them or their computer. "
+		default:
+			now = title + " is being changed right now and may be back in a few minutes. "
+		}
 	}
 	// Two who tell of the same at once are one problem.
 	unlock, err := s.lock(ctx, lockReporting)
@@ -131,6 +140,7 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 	}); err != nil {
 		return err
 	}
+	out.Says = now + out.Says
 	affects(ctx, "task/"+on.Name)
 	if req.App != "" {
 		affects(ctx, "app/"+req.App)

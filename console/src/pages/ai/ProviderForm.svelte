@@ -76,10 +76,9 @@
   const suggested = $derived(offer?.fast ?? "");
 
   // The first one that costs money comes with a limit for the month
-  // (E-897); empty is none. No limit holds for a model without a price.
+  // (E-897); empty is none.
   let monthly = $state<number | null>(50);
-  const priced = (name: string) => of(name)?.output != null;
-  const limits = $derived(first && f.provider !== "cell" && (!choosing || (priced(f.model) && (!f.fast || priced(f.fast)))));
+  const limits = $derived(first && f.provider !== "cell");
 
   const asked = newest();
   async function ask(model: string) {
@@ -173,7 +172,7 @@
 {#snippet price(name: string, than = "")}
   {@const m = of(name)}
   {@const less = than && m ? cheaper(m, of(than)) : ""}
-  {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less}` : ""}</small>{:else if name && offer}<small>No known price. Set it under What a model costs.</small>{/if}
+  {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less}` : ""}</small>{:else if name && offer}<small>I do not know its price and count it as expensive. You can set it later.</small>{/if}
 {/snippet}
 
 <form class="frm" onsubmit={submit}>

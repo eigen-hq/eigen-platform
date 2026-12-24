@@ -7,7 +7,7 @@ icon: pulse
 page: /ai
 ---
 
-Providers charge for every token an agent, an app or an outside tool uses. A budget caps that spend per calendar month, so a bill never surprises you. The first provider you connect brings one: $50 a month for all agents, unless you enter another amount beside the key. Without one, agents spend without a bound.
+Providers charge for every token an agent, an app or an outside tool uses. A budget caps that spend per calendar month, so a bill never surprises you. The first provider you connect brings one: $50 a month for all agents, unless you enter another amount beside the key; a model on a server of your own is free and brings none. Without one, agents spend without a bound.
 
 Before you start: you need an admin role. Agents cannot set budgets; they read what was spent per day and the amount for all agents, not the other amounts.
 
@@ -25,7 +25,7 @@ Result: the line in the picture moves to the new amount, and the page says wheth
 2. Set an amount for **All agents together**, or leave it empty for no bound.
 3. Set an amount for **Each person's own apps** to let the apps people make for themselves use the AI models: one amount for everyone, counted per person over all their own apps. Empty, the models stay closed to these apps.
 4. Set an amount on the line of each agent, department, app or key from outside that needs a budget of its own, and on **Knowledge search** if a provider reads the texts for it. Type it, or press + and −. Leave the others empty.
-5. Open **What a model costs** and check the prices: what each model takes for a million tokens it reads and for a million it writes, and the **Currency**, such as `EUR` or `USD`. The console fills in known models from the release's price list; compare them with what your provider charges.
+5. Open **What a model costs** to choose the **Currency**, such as Euro, and to see what each model takes for a million tokens it reads and for a million it writes. The platform fills in the models it knows, so you do not have to enter anything. Where it says "a guess", you may enter the price from your provider's page.
 6. Press **Save**.
 
 Result: **Who may spend how much** shows what each one spent this month next to its amount, as a row of lights.
@@ -42,7 +42,7 @@ Result: **Who may spend how much** shows what each one spent this month next to 
 
 ## See spend per day
 
-AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it with its name and amount, the amount at which the agents pause as a line across, and where the month ends at the pace of its full days so far (from the fourth day on). The picture at the top draws where this month's money went: who asked on the left, the model that answered on the right, each with what it cost, and a stream of lights as wide as the money between them. A model in your cell costs nothing and has no stream; a model without a price says so. Under **Who uses it** AI names one that used far more than on its usual day, and offers to find out why. For assistants and scripts, and for the agents:
+AI draws this month day by day: the agents' spend against their budget when there is one, else everything, last month faint behind it with its name and amount, the amount at which the agents pause as a line across, and where the month ends at the pace of its full days so far (from the fourth day on). The picture at the top draws where this month's money went: who asked on the left, the model that answered on the right, each with what it cost, and a stream of lights as wide as the money between them. A model in your cell costs nothing and has no stream; one whose price nobody knows says "a guess". Under **Who uses it** AI names one that used far more than on its usual day, and offers to find out why. For assistants and scripts, and for the agents:
 
 - `getModelsSpend` gives for each day of this month and of all of last month what the cell spent on AI: `all` for everything (agents, apps, keys from outside, people's own apps and assistants, the knowledge search) and `agents` for the part the budget of **All agents together** bounds, with that budget as `monthly`. Days are the cell's days in its time zone, as the budget month is; today counts up to now. This month's `agents` add up to what **Who may spend how much** shows the agents spent.
 - `getModelsSpend` also gives `models`: this month per account and model, what it cost and its tokens, for "which model costs the most?". An agent working on one app reads only that app's there.
@@ -60,8 +60,8 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 
 ## If it does not work
 
-- A model without a price: its tokens are not counted, and AI says so. While something is bounded, agents with a budget wait and apps or keys with a budget stop until it has one. Press **Set a price** on AI, or type its name beside **Another model** under **What a model costs**.
-- "Model ... has no price": while a budget bounds agents, every model that may answer them needs a price, so the save, a new provider or a task's model is refused. A budget in US dollars takes the price of each provider's models from the release's price list when you leave it empty; enter the prices the list does not know, and all of them in another currency.
+- AI says it does not know what a model costs: the price list has no such model, so its use counts at a guess that is rather high, and a budget may be used up too early. Everything goes on. Press **Set a price** on AI and enter what your provider's page says; the month so far is counted anew at that price.
+- A server of your own (at an address inside your network) counts as free. Does it pass the questions on to a paid provider? Then enter that provider's price.
 - **The budget is used up**: the budget of all agents is spent, and agent tasks wait until next month or a higher budget. Raise it, or wait for the next month.
 - No warning mail came: the cell has no mail server or the admin has no address (see Guide: Set up the cell's mail). The console is then the only sign.
 - The spend runs a little above the invoice: cache reads count at the full input price.
@@ -70,7 +70,8 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 
 - What can have a budget: all agents together; one agent, such as Ops; a department, meaning the members of the group of kind department and of its teams; an app whose manifest has `needs.models`, for its own calls; the own apps of each person together; a key from outside (see Guide: Let outside tools use the cell's models); the knowledge search. Each amount is more than 0, and only departments, apps and keys that exist can have one.
 - A task may overshoot by one model call. An app or key at its budget gets `401` until next month or a higher budget.
-- The prices the console asks for are those of every model that may answer agents: each agent's own model, each provider's usual model (its fast one for an agent that uses that) and the model for long conversations.
+- Where a price comes from: what an admin entered; else the price list of the release, for the models of the usual providers; a server of your own is free; and a model nobody knows counts at a price that is higher than that of nine in ten models. `getModelsBudget` names those models as `unpriced`, and `guess` is what they count at.
+- In another currency than US dollars, a price from the list is converted at the euro reference rate of the European Central Bank as of the release, and a tenth is added so that the budget holds when the dollar rises. When you change the currency, the other budgets are converted.
 - A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** under **What a model costs**.
 - Agents report their tokens after each call; apps and keys are counted from the gateway once a minute. A budget can be passed by about one call or one minute of use.
 - Not counted: the tokens of a call that fails, of a task that ends without another report, and of apps and keys while the API was down.

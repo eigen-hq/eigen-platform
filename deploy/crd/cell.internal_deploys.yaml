@@ -1417,6 +1417,12 @@ spec:
               name:
                 description: Name is the app name the platform proposes.
                 type: string
+              needsMemory:
+                description: |-
+                  NeedsMemory is how much memory, in bytes, the step at work waits for
+                  on the first machine; 0 while it waits for none (E-912).
+                format: int64
+                type: integer
               question:
                 description: Question is what only the person can answer.
                 type: string

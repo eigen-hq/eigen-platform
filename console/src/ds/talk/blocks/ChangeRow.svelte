@@ -7,6 +7,7 @@
   import { initials } from "../../../lib/team";
   import { clock24, day } from "../../../lib/time";
   import { undoable } from "../../../lib/weeklog";
+  import { personName } from "../../../lib/who";
   import Mascot from "../../Mascot.svelte";
   import Row from "../../page/Row.svelte";
   import type { Act } from "./read.svelte";
@@ -21,9 +22,9 @@
     });
 </script>
 
-<Row title={headline(c, title)} note="{ended(c).label} · {day(at)}, {clock24(at)}{c.requester.kind === 'Human' ? ` · ${c.requester.name}` : ''}">
+<Row title={headline(c, title)} note="{ended(c).label} · {day(at)}, {clock24(at)}{c.requester.kind === 'Human' ? ` · ${personName(c.requester.name)}` : ''}">
   {#snippet lead()}
-    {#if c.requester.kind === "Human"}<span class="fa" data-i={initials(c.requester.name)}></span>{:else}<span class="ag"><Mascot mood={ended(c).tone === "bad" ? "sorry" : "happy"} size={28} /></span>{/if}
+    {#if c.requester.kind === "Human"}<span class="fa" data-i={initials(personName(c.requester.name))}></span>{:else}<span class="ag"><Mascot mood={ended(c).tone === "bad" ? "sorry" : "happy"} size={28} /></span>{/if}
   {/snippet}
   {#snippet trail()}
     {#if admin && undoable(c)}

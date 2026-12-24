@@ -58,7 +58,7 @@
   {#if m.end !== undefined}<div class="st" class:bad={!!budget && m.end > budget}><span>At this pace</span><b>≈ {money(m.end)}</b></div>{/if}
   <div class="st"><span>Last month</span><b>{money(last)}</b></div>
   <div class="st"><span>Models</span><b>{new Set(s.models.map((x) => x.model)).size}</b></div>
-  {#if s.unpriced.length}<div class="st warn"><span>Without a price</span><b>{s.unpriced.length}</b></div>{/if}
+  {#if s.unpriced.length}<div class="st"><span>Price guessed</span><b>{s.unpriced.length}</b></div>{/if}
 </div>
 
 <style>

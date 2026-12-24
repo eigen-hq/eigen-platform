@@ -72,6 +72,22 @@ Result: the entry opens beside its place in the space, linked with what it names
 
 Or ask an agent, or your own assistant: "Share with everyone: the printer on the first floor needs a restart on Mondays." Name who reads it: everyone, a group or a person. The entry is yours, as if you had written it here. "Remember that ..." alone makes a note the agents work with, not an entry.
 
+## Bring an app into Knowledge
+
+Most of what a company knows sits in its apps: files, tasks, notes, contacts, tickets. An admin brings an app in with one press, and from then on people ask instead of searching: "what did we agree with Akkutec, and what is still open?"
+
+1. In Knowledge, go to **Your apps** and press **Bring it in** beside the app. Or open the app under Apps and press **Bring it into Knowledge** under **My notes**.
+2. Read who finds it then. Whoever may open the app finds everything in it, also what someone keeps private in there, such as own notes or a board for two. If that is too many people, press **Change who** first.
+3. Press **Bring it into Knowledge**.
+
+Result: the first entries are there after a few minutes, a big app takes longer. After that the cell looks every five minutes. It only reads: nothing in the app changes, and passwords and keys stay where they are.
+
+To keep a part out, open the app's page again and press **In Knowledge**. Under **What is read** you see what the app is made of, such as Files, Calendar or Comments. **Keep out** beside one takes it out for everyone, **Bring in** brings it back. For a single folder, ask Ops: "Keep the folder HR of Nextcloud out of Knowledge".
+
+To take the whole app out again, press **Keep it out of Knowledge**, then **Yes, keep it out**. Everything of it leaves Knowledge within a minute.
+
+Or ask an agent, or your own assistant: "Bring Nextcloud into Knowledge."
+
 ## What apps bring
 
 The pages of BookStack arrive here by themselves; there is nothing to set up. The first ones take a few minutes after the install, thousands of them up to an hour. Each person finds only what BookStack shows them: close a page there, and it is gone from their search here at once.
@@ -90,7 +106,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 ## What the agents read
 
 - Agents read entries an admin wrote and shared with everyone or with the admins, about the whole cell or the app of their task.
-- While an agent works for a person, it also reads what that person reads, if they or an admin wrote it.
+- While an agent works for a person, it also reads what that person reads, if they or an admin wrote it, and what is in the apps you brought into Knowledge that this person may open.
 - What an agent reads goes into its task, which every admin can read, and to the model provider (see Guide: Choose the AI models). Put no passwords or keys in an entry.
 
 ## Good to know
@@ -109,6 +125,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - A page of the wiki is missing: new and changed pages arrive within five minutes or so. If the person cannot open it in BookStack, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in BookStack.
 - Someone who just joined a group finds its wiki pages here after they signed in to BookStack again: only then does BookStack know. Someone who left one no longer finds them, at once.
 - "In Knowledge" on the app's page says **Stopped**: it says why and what to do. **Restart** the app when it no longer lets Knowledge in; otherwise **Let Ops find out**. While the app does not answer, nobody finds its entries, as only the app knows who may read them.
+- Something from an app you brought in is missing: the person may not open the app, its part is kept out, or it is not among the newest of a very big list. Your assistant and the agents look up the rest in the app itself. Scans and pictures without text are found by their name only.
 - A colleague cannot see your entry: they are not among its readers. **Change** it and add their group or username.
 - An agent does not know something you shared: it is not about the whole cell or the app of its task, not for everyone or the admins, or a non-admin wrote it. Ask an admin to share it for everyone in their name, or put it into a note (see Guide: Read what the agents remember).
 - A task no longer writes notes or searches the web: it read an entry only its person reads, and became private. Start a new task to do the rest without it.
@@ -128,4 +145,5 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - An agent reads as its person only while that account is active, and a task handed on to another agent keeps the same view.
 - A private task writes no note, calls no outside tool, messages no outside agent, and neither searches nor reads the web (see Guide: Let agents look things up on the web). Only the person it works for replies to it or decides what it proposes.
 - An assistant reads as its person, into the person's own client.
-- An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. For BookStack the cell does it: it reads books, chapters and pages with an account of its own that can change nothing, not comments, attachments and pictures. An app's entries go within a minute after it is removed or kept out. Agents read only those an admin or the person themselves wrote; what an app writes as itself never reaches an agent.
+- An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. For BookStack the cell does it: it reads books, chapters and pages with an account of its own that can change nothing, not comments, attachments and pictures. An app's entries go within a minute after it is removed or kept out. Of those, agents read only what an admin or the person themselves wrote.
+- Of an app you bring in, the cell reads the database (PostgreSQL, MariaDB, MySQL or SQLite), the files (text, Office, OpenDocument, PDF, calendars, contacts, mails) and the storage bucket, whatever app it is. The newest 3,000 of each list and 5,000 files of each volume are found in the search; `queryAppData` reaches all of them. It takes about 20 MB of memory for each app. A person's own app, a copy, and a database shared by several apps stay out. Over the API: `updateApp` with `{"knowledge": {"read": true}}`, `describeAppData`, `queryAppData`.

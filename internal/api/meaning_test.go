@@ -468,7 +468,7 @@ func TestKnowledgeSearchAtAProvider(t *testing.T) {
 			t.Errorf("with 0.04 of %v spent it finds %q", c.budget, got)
 		}
 	}
-	if code, _ := l.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "knowledge": 1}); code != 400 {
+	if code, _ := l.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "knowledge": 1, "prices": map[string]any{}}); code != 200 {
 		t.Errorf("a budget without the price: %d", code)
 	}
 }

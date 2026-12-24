@@ -16,6 +16,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { quoted } from "../backups/backups";
   import Prose from "../../lib/ui/Prose.svelte";
+  import { groupName } from "../../lib/groupname";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -91,7 +92,7 @@
     if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };
     if (k === "people") return { name: `Only ${who}`, icon: "user", people: askers.map(nameFor) };
     if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${g}`, icon: "user", people: askers.map(nameFor) };
-    if (k === "group") return { name: g, icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
+    if (k === "group") return { name: groupName(g), icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
     return { name: a.says, icon: "user", people: [] };
   }
   const ways = $derived((plan?.access ?? []).filter((a) => picked.includes(a.id)));

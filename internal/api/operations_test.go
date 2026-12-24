@@ -180,7 +180,7 @@ func TestAssistantDoesEverything(t *testing.T) {
 		code int
 		says string
 	}{
-		"createGroup":   {map[string]any{"body": map[string]any{"title": "x"}}, 400, "takes no title"},
+		"createGroup":   {map[string]any{"body": map[string]any{"colour": "x"}}, 400, "takes no colour"},
 		"nothing":       {nil, 404, "no operation"},
 		"speak":         {nil, 403, "no AI"},
 		"findOperation": {nil, 400, "directly"},

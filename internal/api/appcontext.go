@@ -22,6 +22,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/connector"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -68,6 +69,9 @@ type appReport struct {
 	// none. Detail is the error behind it.
 	Problem string `json:"problem"`
 	Detail  string `json:"detail"`
+	// Places are what an app the platform reads itself is made of (E-920);
+	// without them those of the last report stay.
+	Places []connector.Place `json:"places"`
 }
 
 // appProblems: the app does not answer, it refuses the connector, or
@@ -80,6 +84,8 @@ const (
 	maxAppRefs      = 50
 	maxAppID        = 200
 	maxAppDetail    = 500
+	// maxAppCall is 1 MiB of documents or the places of a large app.
+	maxAppCall = 2 << 20
 )
 
 var appKinds = []string{"document", "ticket", "person", "company"}
@@ -104,7 +110,7 @@ func (s *Server) putAppDocuments(w http.ResponseWriter, r *http.Request, _ *Call
 		return err
 	}
 	var req appDocuments
-	if err := readJSON(r, &req); err != nil {
+	if err := readJSONUpTo(r, &req, maxAppCall); err != nil {
 		return err
 	}
 	if len(req.Documents) > maxAppDocuments || len(req.Deleted) > maxAppDeleted {
@@ -127,7 +133,13 @@ func (s *Server) putAppDocuments(w http.ResponseWriter, r *http.Request, _ *Call
 		return err
 	}
 	rep := req.Report
-	if err := ix.ReportApp(r.Context(), name, store.AppWriting{Total: rep.Total, Problem: rep.Problem, Detail: cutTo(strings.ToValidUTF8(strings.ReplaceAll(rep.Detail, "\x00", ""), ""), maxAppDetail, "")}); err != nil {
+	var places json.RawMessage
+	if app.Reads() && len(rep.Places) > 0 {
+		if places, err = json.Marshal(rep.Places); err != nil {
+			return err
+		}
+	}
+	if err := ix.ReportApp(r.Context(), name, store.AppWriting{Total: rep.Total, Places: places, Problem: rep.Problem, Detail: cutTo(strings.ToValidUTF8(strings.ReplaceAll(rep.Detail, "\x00", ""), ""), maxAppDetail, "")}); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]int64{"written": int64(len(es)), "deleted": n})
@@ -252,14 +264,6 @@ func (s *Server) askApp(ctx context.Context, name string, as asker, ids []string
 	if open := app.Spec.Access.Groups; len(open) > 0 && !slices.ContainsFunc(open, func(g string) bool { return slices.Contains(as.reads, store.Group(g)) }) {
 		return nil, nil
 	}
-	var sec corev1.Secret
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "app-" + name, Name: cell.AppContextSecret}, &sec); err != nil {
-		return nil, err
-	}
-	key := sec.Data[cell.AppContextKey]
-	if len(key) == 0 {
-		return nil, fmt.Errorf("no context key")
-	}
 	base, path := s.Apps, cell.ConnectorCheckPath
 	if c != nil {
 		path = c.Path
@@ -275,20 +279,10 @@ func (s *Server) askApp(ctx context.Context, name string, as asker, ids []string
 		}
 		base = fmt.Sprintf("http://%s.app-%s.svc.cluster.local:%d", svc, name, cmp.Or(c.Port, app.Spec.Access.Port))
 	}
-	body, err := json.Marshal(struct {
+	res, err := s.postApp(ctx, appCheckClient, name, base+path, struct {
 		asker
 		IDs []string `json:"ids"`
 	}{as, ids})
-	if err != nil {
-		return nil, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+path, bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+string(key))
-	res, err := appCheckClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -308,6 +302,29 @@ func (s *Server) askApp(ctx context.Context, name string, as asker, ids []string
 		may[id] = slices.Contains(ids, id)
 	}
 	return may, nil
+}
+
+// postApp posts body to the app name at url, with its context key.
+func (s *Server) postApp(ctx context.Context, by *http.Client, name, url string, body any) (*http.Response, error) {
+	var sec corev1.Secret
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: "app-" + name, Name: cell.AppContextSecret}, &sec); err != nil {
+		return nil, err
+	}
+	key := sec.Data[cell.AppContextKey]
+	if len(key) == 0 {
+		return nil, fmt.Errorf("no context key")
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+string(key))
+	return by.Do(req)
 }
 
 // appEntries checks the documents as entries and turns the app's names
@@ -395,6 +412,10 @@ func (s *Server) appEntries(ctx context.Context, app *cellv1.App, docs []appDocu
 				readers = append(readers, rd)
 			}
 		}
+		if app.Reads() {
+			// Whoever may open the app, asked at each read (E-920).
+			readers = []string{store.AppReader(app.Name)}
+		}
 		slices.Sort(readers)
 		e.Readers, e.ExternalID, e.Kind, e.Refs = slices.Compact(readers), d.ID, d.Kind, slices.Compact(slices.Sorted(slices.Values(d.Refs)))
 		if e.Refs == nil {
@@ -429,9 +450,12 @@ const connectorSilent = 20 * time.Minute
 type knowledgeView struct {
 	// Connector: the platform reads the app; else it writes itself.
 	Connector bool `json:"connector"`
-	Off       bool `json:"off"`
-	Entries   int  `json:"entries"`
-	Total     int  `json:"total,omitempty"`
+	// Data: it reads the app's own data (E-920), which a person turns on
+	// and off with knowledge.read; Off until then.
+	Data    bool `json:"data,omitempty"`
+	Off     bool `json:"off"`
+	Entries int  `json:"entries"`
+	Total   int  `json:"total,omitempty"`
 	// Since is when the first of it came, At when it was last looked at.
 	Since *time.Time `json:"since,omitempty"`
 	At    *time.Time `json:"at,omitempty"`
@@ -440,12 +464,17 @@ type knowledgeView struct {
 	Problem      string     `json:"problem,omitempty"`
 	Detail       string     `json:"detail,omitempty"`
 	ProblemSince *time.Time `json:"problemSince,omitempty"`
+	// Places are what the app's data is made of, without columns; LeaveOut
+	// those a person keeps out.
+	Places   []connector.Place `json:"places,omitempty"`
+	LeaveOut []string          `json:"leaveOut,omitempty"`
 }
 
 // knowledgeOf is nil for an app that brings nothing to Knowledge, and while
 // the platform database does not answer: the app's page shows the rest.
 func (s *Server) knowledgeOf(ctx context.Context, a *cellv1.App) *knowledgeView {
-	if !a.Spec.Needs.Context || a.Spec.CopyOf != nil || s.ContextIndex == nil {
+	data := a.Readable()
+	if !a.Spec.Needs.Context && !data || a.Spec.CopyOf != nil || s.ContextIndex == nil {
 		return nil
 	}
 	w, err := s.ContextIndex.AppWriting(ctx, a.Name)
@@ -454,12 +483,29 @@ func (s *Server) knowledgeOf(ctx context.Context, a *cellv1.App) *knowledgeView 
 		return nil
 	}
 	c := a.Spec.Connector
-	v := &knowledgeView{Connector: c != nil, Off: c != nil && c.Off}
+	v := &knowledgeView{Connector: c != nil || data, Data: data, Off: c != nil && c.Off}
+	if data {
+		k := a.Spec.Knowledge
+		if k != nil {
+			v.LeaveOut = k.LeaveOut
+		}
+		if v.Off = k == nil || !k.Read; v.Off {
+			return v
+		}
+	}
 	var heard time.Time
 	if w != nil {
 		v.Entries, v.Total, v.Since, v.At = w.Entries, w.Total, &w.Since, &w.At
 		v.Problem, v.Detail, v.ProblemSince = w.Problem, w.Detail, w.ProblemSince
 		heard = w.At
+		if data && len(w.Places) > 0 {
+			if err := json.Unmarshal(w.Places, &v.Places); err != nil {
+				s.log().Error("context index: what an app is made of", "app", a.Name, "error", err)
+			}
+			for i := range v.Places {
+				v.Places[i].Columns = nil
+			}
+		}
 	} else if a.Connected() {
 		// Its first report is due once its connector runs.
 		var pods corev1.PodList
@@ -479,7 +525,8 @@ func (s *Server) knowledgeOf(ctx context.Context, a *cellv1.App) *knowledgeView 
 }
 
 // SweepAppEntries deletes, every interval, what apps wrote that no longer
-// may: removed, without needs.context, or with its connector off.
+// may: removed, without needs.context, with its connector off or no longer
+// read (E-920).
 func (s *Server) SweepAppEntries(ctx context.Context, every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()

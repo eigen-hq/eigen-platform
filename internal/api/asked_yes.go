@@ -68,6 +68,48 @@ func plainYes(text string, names ...string) (yes, rest string) {
 	return p, strings.TrimSpace(strings.Join(all[1:], ""))
 }
 
+// maxYes is the most words of a yes that goes on: "Yes, open the wiki to
+// marketing". A longer one is for the agent to read.
+const maxYes = 12
+
+// startsYes is the yes a message begins with.
+var startsYes = regexp.MustCompile(`^ (?:yes|yeah|yep|sure|ok|okay|ja|jo|jep|jawohl|klar|gerne|genau|passt|einverstanden) `)
+
+// fullYes is the first sentence of text when it says yes and goes on to say
+// to what ("Yes, open it to marketing", "Ja, mach es so, wie du es
+// empfiehlst"), and what they wrote after it; "" for anything else. Whether
+// what it names is what waits, the caller checks (E-934).
+func fullYes(text string) (yes, rest string) {
+	all := sentences(strings.TrimSpace(text))
+	p := spoken(all[0])
+	if !startsYes.MatchString(p) || len(strings.Fields(p)) > maxYes || !isRequest(all[0]) || takesBack.MatchString(p) || strings.Contains(all[0], "?") || slices.ContainsFunc(all[1:], withdraws) {
+		return "", ""
+	}
+	return p, strings.TrimSpace(strings.Join(all[1:], ""))
+}
+
+// namesOther tells whether text names an app, a group or a person that the
+// agent did not speak of: then it is no plain yes to what the agent said.
+func (s *Server) namesOther(ctx context.Context, text string, t *cellv1.Task) (bool, error) {
+	known, err := s.known(ctx)
+	if err != nil {
+		return false, err
+	}
+	said := t.Status.Result
+	if a := t.Status.Answer; a != nil {
+		said += "\n" + a.Summary
+	}
+	for name, ways := range known {
+		if n := (request{Words: text}); !n.names(append(ways, name)...) {
+			continue
+		}
+		if !(request{Words: said}).names(append(ways, name)...) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // sayYes carries out what waits in task name when c's message text is a
 // plain yes to it, and answers the task as it is then; nil when the message
 // is for the agent. Only what the agent's last run brought up counts, as
@@ -144,8 +186,14 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 	// The longer name first: "Wiki Test" before "Wiki".
 	slices.SortFunc(names, func(a, b string) int { return len(b) - len(a) })
 	yes, rest := plainYes(text, names...)
-	if yes == "" {
-		return nil, nil
+	plain := yes != ""
+	if !plain {
+		if yes, rest = fullYes(text); yes == "" {
+			return nil, nil
+		}
+		if other, err := s.namesOther(ctx, text, t); err != nil || other {
+			return nil, err
+		}
 	}
 	// A yes to a question of the agent's is its to read, unless it says what
 	// to do.
@@ -165,7 +213,7 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 		} else if len(open) > 1 {
 			return nil, nil
 		}
-		if forGoodHere && len(open) > 1 {
+		if forGoodHere && (len(open) > 1 || !plain) {
 			return nil, nil
 		}
 		if forGoodHere && !clearYes.MatchString(yes) && !deletes.MatchString(yes) {

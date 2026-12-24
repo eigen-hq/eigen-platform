@@ -23,6 +23,10 @@ import { isVersion } from "../../../lib/updates";
 import type { PageProps } from "../../page";
 import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
+import { groupNames } from "../../../lib/groupname";
+import { settle } from "../../../lib/settle";
+
+const ON_ITS_WAY = "On its way. It takes a moment.";
 
 type S = components["schemas"];
 export type Backup = S["Backup"];
@@ -105,6 +109,7 @@ export class AppPage {
   night = $state("");
   inspect = $state.raw<{ pod: Pod; c: Container } | null>(null);
   note = $state<Note | null>(null);
+  #followed = "";
   asking = $state(false);
   confirming = $state("");
   copied = $state("");
@@ -142,6 +147,8 @@ export class AppPage {
       ]);
       const [b, c, missed, cut] = await Promise.all([backupsP, changesP, readP, cutP]);
       missed.push(...cut);
+      // A link to its knowledge (/apps/<name>#knowledge) opens it once.
+      if (!this.app && a.knowledge && location.hash === "#knowledge") this.show("knowledge");
       this.app = a;
       this.backups = b.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       this.changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -228,7 +235,7 @@ export class AppPage {
         () => {},
         true,
       );
-      return () => (clearTimeout(soon), this.reload.stop(), this.#rest.stop(), stop());
+      return () => ((this.#followed = ""), clearTimeout(soon), this.reload.stop(), this.#rest.stop(), stop());
     });
     const moved = $derived(this.app ? `${this.app.phase} ${this.app.url ?? ""} ${this.changes.map((c) => c.name + c.phase).join()}` : "");
     $effect(() => {
@@ -267,7 +274,17 @@ export class AppPage {
   // themselves (E-692), else it waits for someone who may.
   outcome = (c: Change): Note => {
     this.changes = withChange(this.changes, c);
-    return { text: c.approval.required && !c.approval.decision ? "Sent for approval. It runs once someone approves it." : "Running now." };
+    if (c.approval.required && !c.approval.decision) return { text: "Sent for approval. It runs once someone approves it." };
+    void this.#follow(c.name);
+    return { text: ON_ITS_WAY };
+  };
+  // Says how it ended where the person asked for it (E-910), unless they moved on.
+  #follow = async (change: string) => {
+    this.#followed = change;
+    const gone = () => this.#followed !== change || (!!this.note && this.note.text !== ON_ITS_WAY);
+    const c = await settle(async () => must(await api.GET("/v0/changes/{name}", { params: { path: { name: change } } })), gone);
+    if (!c || this.#followed !== change || this.note?.text !== ON_ITS_WAY) return;
+    this.note = c.phase === "Succeeded" ? { text: "Done." } : c.phase === "WaitingForApproval" ? { text: "Sent for approval. It runs once someone approves it." } : { text: c.message || "It did not work, so I left it as it was.", bad: true };
   };
   send = async (patch: Record<string, unknown>, reason: string) => this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch, reason } })));
   // A form keeps its own failure (patch); a one-click change says it in the note (change).
@@ -305,13 +322,14 @@ export class AppPage {
     this.changes = withChange(this.changes, c);
     return c.name;
   };
-  // Its content in Knowledge (E-479).
+  // Its content in Knowledge (E-479), or all of its data (E-920).
   setKnowledge = (on: boolean) =>
     this.act(async () => {
       const reason = on ? "its content comes into Knowledge, from the console" : "its content stays out of Knowledge, from the console";
-      this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: { connector: { off: on ? null : true } }, reason } })));
+      this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: this.app?.knowledge?.data ? { knowledge: { read: on } } : { connector: { off: on ? null : true } }, reason } })));
       return { text: on ? `${this.title}'s content comes into Knowledge in a few minutes.` : `${this.title}'s content leaves Knowledge in a few minutes.` };
     });
+  setLeftOut = (leaveOut: string[], what: string) => this.change({ knowledge: { leaveOut } }, `what goes to Knowledge changed in the console: ${what}`);
   // Its setup in a deploy's words (E-361), and where it runs (E-350).
   setup = (x: S["DeploySetup"], values?: Record<string, string>) =>
     this.act(async () => {
@@ -488,7 +506,9 @@ export class AppPage {
     if (a.phase === "Installing" || a.phase === "") return `${t} is on the way.`;
     if (a.phase === "Restoring") return `${t} comes back from a backup.`;
     if (a.phase === "RollingBack") return `${t} goes back to how it was.`;
-    if (this.badge === "upd") return `${t} is getting an update.`;
+    // A new setting goes through the same steps as a new version, and is none.
+    const last = this.changes.toSorted((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+    if (this.badge === "upd") return last && !isVersion(last) ? `${t} is taking over a change.` : `${t} is getting an update.`;
     if (startsAgain(a)) return `${t} is starting again.`;
     if (a.phase === "Ready" && !isUp(a)) return `${t} does not answer.`;
     if (a.phase === "NeedsAttention") return `${t} needs a look.`;
@@ -502,6 +522,8 @@ export class AppPage {
     const a = this.app;
     if (!a) return "";
     if (isDown(a) && this.working) return "I am repairing it right now. You need to do nothing.";
+    // "Find out what is wrong" beside "is running" would say both.
+    if (this.up && this.working?.kind === "diagnose" && !this.working.reportedBy) return "It works again. I am still finding out why it did not, so that it stays that way.";
     if (this.working) return task(this.working, this.title);
     if (a.cutOff) return "Nobody opens it, and it reaches nothing outside. Its data is untouched.";
     if (this.paused) return pausedLine(a.paused);
@@ -525,6 +547,6 @@ export class AppPage {
     if (a.owner) return this.mine ? "Only you" : `Only ${this.names[a.owner] ?? a.owner}`;
     if (a.open) return "Anyone with the address";
     if (a.firstSignIn.pending) return "Only the cell's admins, until its setup is done";
-    return a.groups.length ? andList([...new Set(a.groups)]) : "Everyone with an account";
+    return a.groups.length ? andList(groupNames(a.groups)) : "Everyone with an account";
   });
 }

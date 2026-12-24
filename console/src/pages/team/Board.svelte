@@ -147,12 +147,12 @@
   {@const on = !!hand && "app" in hand && hand.picks.includes(g.name)}
   <div class="room" class:sub class:go={movable} class:on={movable && on} class:dim={seen && !seen.groups.includes(g.name)}>
     <div class="rh">
-      <button type="button" class="rn" onclick={() => ongroup(g.name)} aria-label="{g.name}: people and kind">{g.name}</button>
+      <button type="button" class="rn" onclick={() => ongroup(g.name)} aria-label="{g.title}: people and kind">{g.title}</button>
       <span class="fs">{#each us.slice(0, 6) as u (u.username)}{@render face(u)}{/each}{#if us.length > 6}<em>+{us.length - 6}</em>{/if}{#if !us.length}<em>empty</em>{/if}</span>
     </div>
     <div class="as">{#each inside(g) as a (a.name)}{@render tile(a)}{/each}</div>
     {#if !sub && teams(g).length}<div class="subs">{#each teams(g) as t (t.name)}{@render room(t, true)}{/each}</div>{/if}
-    {@render door(g.name, g.name)}
+    {@render door(g.name, g.title)}
   </div>
 {/snippet}
 

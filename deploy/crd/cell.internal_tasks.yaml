@@ -922,8 +922,8 @@ spec:
                 type: object
               saidTo:
                 description: |-
-                  SaidTo is what the agent had offered to do in the question the last of
-                  Said answers: a yes to it asks for that (E-900).
+                  SaidTo is what the agent had said before the last of Said, when it
+                  offered to do something: a yes to it asks for that (E-900, E-934).
                 type: string
               stalls:
                 format: int32

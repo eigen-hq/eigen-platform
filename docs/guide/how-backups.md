@@ -35,11 +35,25 @@ To a backup target you choose, outside the cell: a storage bucket, a server or a
 
 Every copy stays 30 days, and the newest 3 of each app stay however old they are, so an app that keeps failing still has something to go back to. You can change both on Backups with **Change**. A copy you keep on purpose stays until you release it (Guide: Back up now, or keep a backup).
 
+## The emergency sheet
+
+If the whole cell is ever gone, this one page brings it back: it says what to do in plain steps and holds the code that opens your backups.
+
+1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **Everything**.
+2. Press **Download it** under **Your emergency sheet**.
+3. Save the file in two places that work without the cell, such as your password manager and a USB stick in the safe.
+
+Result: the page says who downloaded the sheet and when. Once the place of your backups or its login changes, the old sheet no longer works and the cell asks for a new download.
+
+Warning: whoever has the sheet can read all your backups. Keep it like the key to your office, and do not paste its code into a chat, not even with an AI.
+
+Note: when your host keeps the backups, there is no sheet: they bring the cell back.
+
 ## The backup key
 
 The cell locks every copy with a key it made when it was installed. The target never holds the key, and without it nobody can read a copy, including you.
 
-Warning: keep the key somewhere safe outside the cell, next to the target's own login. If the cell itself is lost, you need the target, its login and this key to bring your data back on a new cell (Guide: Restore data from a backup).
+The emergency sheet holds it, with the login of the target. If you keep the key by hand instead, keep it outside the cell, next to that login: without both, nothing comes back on a new cell (Guide: Bring a lost cell back).
 
 To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' | base64 -d`
 
@@ -50,6 +64,7 @@ To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cel
 - Retention: 7 to 365 days, and 1 to 100 newest copies, for the whole cell (`getBackupSettings`, `setBackupSettings`). Older copies are deleted for good: an app's files with its next backups, at most 23 at a time, its database within 30 minutes. Database backups from before a restore stay.
 - Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. The copy starts like the app on a new cell, with nothing but what the backup holds, its keys included. A test that fails raises a warning.
 - Nobody sees the keys in a backup: no page, log or agent shows them, only which parts a backup has (`holds` in `listBackups`: `files`, `database`, `bucket`, `keys`). Keys that belong to the cell, such as its certificates and the key to the backups, are not in an app's backup.
-- The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Restore data from a backup).
+- The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Bring a lost cell back).
+- `createEmergencySheet` makes the sheet, for an admin only: an agent never reads it, and says where to press instead. `getBackupTarget` tells in `sheet` when one was downloaded and whether it still fits. Each download is in the audit log.
 - What the target gets of the accounts and the settings is locked with the backup key before it leaves the cell, names included. Only the platform reads it: no app, no agent and no page has access.
 - The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app's database, and the setup of the cell's own mail server.

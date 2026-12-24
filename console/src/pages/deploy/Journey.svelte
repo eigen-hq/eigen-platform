@@ -20,6 +20,7 @@
     phases,
     from,
     parts = [],
+    waits = false,
     lasted,
     onopen,
   }: {
@@ -31,6 +32,8 @@
     from?: M;
     /** The logos of what was found in it. */
     parts?: M[];
+    /** What is at work waits for memory (E-912). */
+    waits?: boolean;
     lasted: (k: PhaseKey) => string;
     onopen: (k: PhaseKey) => void;
   } = $props();
@@ -38,7 +41,7 @@
   const ICON: Record<PhaseKey, IconName> = { read: "cloud", understand: "search", prepare: "tools", try: "copy", install: "lock", check: "eye", run: "globe" };
   const WORD: Record<Phase["state"], string> = { done: "", live: "now", you: "waits for you", failed: "failed", stopped: "cancelled", todo: "", skipped: "not needed" };
   const WIRE: Record<Phase["state"], "works" | "rest" | "cut"> = { done: "works", live: "works", you: "works", failed: "cut", stopped: "cut", todo: "rest", skipped: "rest" };
-  const note = (p: Phase) => WORD[p.state] || (p.state === "done" ? lasted(p.key) : "");
+  const note = (p: Phase) => (waits && p.state === "live" ? "waits" : "") || WORD[p.state] || (p.state === "done" ? lasted(p.key) : "");
   // Where the app stands: the station that works, waits or broke, else the last that is done.
   const at = $derived.by(() => {
     const i = phases.findIndex((p) => ["live", "you", "failed", "stopped"].includes(p.state));

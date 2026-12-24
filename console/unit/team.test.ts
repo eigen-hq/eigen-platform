@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, loudest, marks, reach, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, justInvited, loudest, marks, reach, swayed, swayWords, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -27,6 +27,22 @@ test("a person not in yet: the invitation says why", () => {
   const inv = (state: string, more = {}) => ({ lastLogin: undefined, invite: { state, sentAt: "2026-12-10T09:00:00Z", ...more } });
   assert.equal(marks(user("a", [], inv("pending", { expires: "2026-12-17T09:00:00Z" })), sec, now)[0]?.short, "invited");
   assert.equal(marks(user("a", [], inv("expired", { expires: "2026-12-17T09:00:00Z" })), sec, now)[0]?.tone, "warn");
+});
+
+test("someone invited a moment ago needs no reminder yet", () => {
+  const inv = (sentAt: string, more = {}) => user("a", [], { lastLogin: undefined, invite: { state: "pending", sentAt }, ...more });
+  assert.equal(justInvited(inv("2026-12-14T11:00:00Z"), now), true);
+  assert.equal(justInvited(inv("2026-12-10T11:00:00Z"), now), false);
+  assert.equal(justInvited(user("b", []), now), false);
+});
+
+test("what a group changes for a person: only what no other group gives them", () => {
+  const groups = [group("sales", "department"), group("north", "team", "sales"), group("office", "group")] as never;
+  const apps = [app("crm", ["sales"]), app("books", ["office", "sales"], { title: "Books" }), app("wiki", [])] as never;
+  assert.deepEqual(swayed(user("a", ["office"]), "north", apps, groups).map((a) => a.name), ["crm"]);
+  assert.deepEqual(swayed(user("a", ["office", "north"]), "office", apps, groups), []);
+  assert.equal(swayWords(swayed(user("a", ["north"]), "north", apps, groups), false), " and no longer opens crm and Books");
+  assert.equal(swayWords([], true), "");
 });
 
 test("a team reaches its department's apps; an app without groups or a sign-in reaches everyone", () => {

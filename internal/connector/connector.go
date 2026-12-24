@@ -17,6 +17,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -46,7 +47,7 @@ type Item struct {
 
 // Document is what putAppDocuments takes (api/openapi.yaml).
 type Document struct {
-	// ID is the app's id of it, at most 200 bytes.
+	// ID is the app's id of it, at most 200 bytes, 190 with More.
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
 	Title string `json:"title"`
@@ -58,7 +59,15 @@ type Document struct {
 	Version string `json:"version"`
 	// Check has the API ask MayRead at each read.
 	Check bool `json:"check"`
+	// More is the rest of a text too long for one entry: an entry each.
+	More []string `json:"-"`
 }
+
+// Part n of the document id, from 2 on, is an entry of its own in the index,
+// with the document's version (More).
+func partID(id string, n int) string { return fmt.Sprintf("%s ¶%d", id, n) }
+
+var partMark = regexp.MustCompile(` ¶\d+$`)
 
 // Person is who wants to read: ID is the sub of their tokens, Groups are
 // their groups in the cell, for one who never signed in to the app.
@@ -200,6 +209,8 @@ type report struct {
 	Total   int    `json:"total"`
 	Problem string `json:"problem,omitempty"`
 	Detail  string `json:"detail,omitempty"`
+	// Places are what an app is made of, for one read without an adapter.
+	Places []Place `json:"places,omitempty"`
 }
 
 type call struct {
@@ -271,19 +282,42 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 	if err := c.index().Do(ctx, http.MethodGet, "", nil, &have); err != nil {
 		return total, fmt.Errorf("%w: %w", errIndex, err)
 	}
+	parts := map[string][]string{}
+	for id := range have.Versions {
+		if of := partMark.ReplaceAllString(id, ""); of != id {
+			parts[of] = append(parts[of], id)
+		}
+	}
 	var changed []Item
 	for _, it := range items {
 		if v, ok := have.Versions[it.ID]; !ok || v != it.Version {
+			// Its parts of before go below: it may have fewer now.
 			changed = append(changed, it)
+		} else {
+			for _, id := range parts[it.ID] {
+				delete(have.Versions, id)
+			}
 		}
 		delete(have.Versions, it.ID)
 	}
+	survey, _ := c.App.(Surveyor)
 	// What the app lists no more goes first: it was deleted.
 	gone := make([]string, 0, len(have.Versions))
 	for id := range have.Versions {
-		gone = append(gone, id)
+		if survey == nil || !survey.Unsure(partMark.ReplaceAllString(id, "")) {
+			gone = append(gone, id)
+		}
 	}
 	still := report{Total: total, Problem: c.failed.Problem, Detail: c.failed.Detail}
+	if survey != nil {
+		// Once a round, and before the texts: the app's page shows what is
+		// read while it is.
+		with := still
+		with.Places = survey.Places()
+		if err := c.send(ctx, call{Report: with}); err != nil {
+			return total, fmt.Errorf("%w: %w", errIndex, err)
+		}
+	}
 	for ids := range slices.Chunk(gone, 1000) {
 		if err := c.send(ctx, call{Deleted: ids, Report: still}); err != nil {
 			return total, fmt.Errorf("%w: %w", errIndex, err)
@@ -332,15 +366,25 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 				continue
 			}
 		}
-		it.Body = strings.ToValidUTF8(it.Body[:min(len(it.Body), maxBody)], "")
-		raw, err := json.Marshal(it.Document)
-		if err != nil {
-			return total, err
+		// The document itself last: with its version in the index, all of it
+		// is there.
+		docs := []Document{it.Document}
+		for i, body := range slices.Backward(it.More) {
+			d := it.Document
+			d.ID, d.Title, d.Body, d.Refs = partID(it.ID, i+2), fmt.Sprintf("%s (part %d)", it.Title, i+2), body, []string{it.ID}
+			docs = append([]Document{d}, docs...)
 		}
-		next.Documents, size = append(next.Documents, raw), size+len(raw)
-		if len(next.Documents) == perCall || size > callBytes {
-			if err := flush(); err != nil {
+		for _, d := range docs {
+			d.Body = strings.ToValidUTF8(d.Body[:min(len(d.Body), maxBody)], "")
+			raw, err := json.Marshal(d)
+			if err != nil {
 				return total, err
+			}
+			next.Documents, size = append(next.Documents, raw), size+len(raw)
+			if len(next.Documents) == perCall || size > callBytes {
+				if err := flush(); err != nil {
+					return total, err
+				}
 			}
 		}
 	}
@@ -359,10 +403,44 @@ func (c *Connector) round(ctx context.Context) (total int, err error) {
 	return total, nil
 }
 
-// ServeHTTP answers the API's context check (E-241) with the app's word.
-func (c *Connector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+// ours tells whether r comes with the app's context key.
+func (c *Connector) ours(w http.ResponseWriter, r *http.Request) bool {
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+c.Key)) != 1 {
 		http.Error(w, "not the app's context key", http.StatusUnauthorized)
+		return false
+	}
+	return true
+}
+
+// ServeLook answers what the app holds right now (E-920), for the API, which
+// checked who asks.
+func (c *Connector) ServeLook(w http.ResponseWriter, r *http.Request) {
+	app, ok := c.App.(Looker)
+	if !c.ours(w, r) {
+		return
+	}
+	var l Look
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&l); err != nil || !ok {
+		http.Error(w, "no look", http.StatusBadRequest)
+		return
+	}
+	out, err := app.Look(r.Context(), l)
+	var bad BadLook
+	switch {
+	case errors.As(err, &bad):
+		http.Error(w, bad.Error(), http.StatusUnprocessableEntity)
+	case err != nil:
+		c.Log.Error("looking into the app", "error", err)
+		http.Error(w, err.Error(), http.StatusBadGateway)
+	default:
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(out)
+	}
+}
+
+// ServeHTTP answers the API's context check (E-241) with the app's word.
+func (c *Connector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !c.ours(w, r) {
 		return
 	}
 	var req struct {

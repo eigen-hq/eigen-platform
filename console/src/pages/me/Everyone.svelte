@@ -117,7 +117,7 @@
 
     <div class="people">
       {#each all.people as p (p.app)}
-        <Row title={p.name || p.person} note={`${LABEL[p.state]}${p.since ? `, since ${ago(p.since)}` : ""}${p.unpriced ? ". Its model has no price" : ""}`} off={p.state === "paused" || p.state === "stopped"}>
+        <Row title={p.name || p.person} note={`${LABEL[p.state]}${p.since ? `, since ${ago(p.since)}` : ""}`} off={p.state === "paused" || p.state === "stopped"}>
           {#snippet lead()}<span class="fa" data-i={initials(p.name || p.person)}></span>{/snippet}
           {#snippet trail()}
             <span class="spend">

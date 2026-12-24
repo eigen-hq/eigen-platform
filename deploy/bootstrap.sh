@@ -183,6 +183,8 @@ metadata:
 data:
   domain: "$CELL_DOMAIN"
   tls: "$CELL_TLS"
+  # Who hears from Let's Encrypt: the emergency sheet names it (E-905).
+  acmeEmail: "${CELL_ACME_EMAIL:-}"
   storage: "$CELL_STORAGE"
   address: "$address"
   publicAddress: "${CELL_PUBLIC_IP:-$address}"
@@ -200,8 +202,9 @@ data:
   updates: "${CELL_UPDATES:-}"
 EOF
 
-# The backup target: an S3 bucket from the environment, or any kind from the
-# console (the operator writes it here). Only the backup gateway holds it
+# The backup target: an S3 bucket from the environment, the lost cell's from
+# its recovery code (E-905), or any kind from the console (the operator writes
+# it here). Only the backup gateway holds it
 # (E-47); apps get keys of their own. Without a target the secret still holds the password and the gateway
 # key, and the gateway runs: setting a target then changes nothing else.
 step "Backups"
@@ -211,7 +214,7 @@ stored_backup_target
 s3_set=0
 for v in "${s3_vars[@]}"; do [ -n "${!v:-}" ] && s3_set=$((s3_set + 1)); done
 prefix=${CELL_BACKUP_PREFIX:-${CELL_BACKUP_S3_PREFIX:-$CELL_DOMAIN}}
-conf="" root="" where=""
+conf="" root="" where="" login=()
 if [ -n "$stored" ]; then
   where="the stored target"
   conf=$stored
@@ -225,6 +228,14 @@ elif [ "$s3_set" -eq "${#s3_vars[@]}" ]; then
   root="$CELL_BACKUP_S3_BUCKET/$prefix"
 elif [ "$s3_set" -ne 0 ]; then
   refuse "an S3 backup target needs all of: ${s3_vars[*]}"
+elif [ -n "${CELL_TARGET_CONF:-}" ]; then
+  # The lost cell's place, whatever kind it is (E-905).
+  { conf=$(target_value CONF) && root=$(target_value ROOT) && prefix=$(target_value PREFIX); } || refuse "the recovery code does not say where the backups are"
+  conf=${conf%x} root=${root%x} prefix=${prefix%x} where="the lost cell's: $root"
+  for kv in knownHosts=HOST_KEYS privateKey=KEY; do
+    value=$(target_value "${kv#*=}") || refuse "the recovery code does not say how to sign in where the backups are"
+    [ -z "${value%x}" ] || login+=("${kv%%=*}=${value%x}")
+  done
 fi
 # A cell with a gateway keeps its target; one named again goes through
 # the operator's checked switch (E-69), below.
@@ -240,7 +251,7 @@ if [ -z "$backup_kept" ]; then
   key=$(secret_value cell-system backup-target gatewayKey)
   [ -n "$key" ] || key=$(rand)
   changed=$(backup_target_manifest "$conf" root="$root" gatewayKey="$key" password="$CELL_BACKUP_PASSWORD" \
-    prefix="$prefix" | apply_secret)
+    prefix="$prefix" "${login[@]}" | apply_secret)
 fi
 gw=$(render backup-gateway.yaml | kubectl apply -f -)
 # rclone keeps an app's backend while its key is in use (WAL archiving uses

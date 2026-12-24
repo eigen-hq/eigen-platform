@@ -10,6 +10,7 @@
   import { open } from "../../../lib/change";
   import { itemPath } from "../../../lib/route";
   import Failure from "../../../lib/ui/Failure.svelte";
+  import { groupNames } from "../../../lib/groupname";
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
@@ -86,7 +87,7 @@
   };
   const an = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
   // Who reaches it once its setup is done, in words.
-  const after = $derived(app.open ? "anyone with its address" : app.groups.length ? `members of ${[...new Set(app.groups)].join(", ")}` : "everyone with a cell account");
+  const after = $derived(app.open ? "anyone with its address" : app.groups.length ? `members of ${groupNames(app.groups).join(", ")}` : "everyone with a cell account");
 
   // What the person does to become its admin, in the app's terms.
   const how = $derived.by(() => {

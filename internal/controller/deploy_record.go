@@ -189,7 +189,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		Spec: cellv1.ChangeRequestSpec{
 			App: st.Name, Action: actionInstall, Patch: &apiextensionsv1.JSON{Raw: desired},
 			Requester: cellv1.Requester{Kind: "Human", Name: st.By, ID: st.ByID},
-			Reason:    fmt.Sprintf("Deploy %s (%s): %s", d.Name, d.Spec.Input.Kind, cmp.Or(d.Status.Summary, "install")),
+			Reason:    cmp.Or(d.Status.Summary, "Asked for on Deploy"),
 			Risk:      "high",
 			Approval:  cellv1.Approval{Required: true},
 		},
@@ -199,7 +199,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 	}
 	if by := d.Spec.ManifestBy; rev > 0 && by != nil && by.Kind == "Human" {
 		cr.Spec.Requester = *by
-		cr.Spec.Reason = fmt.Sprintf("Deploy %s: manifest %d by %s", d.Name, rev, by.Name)
+		cr.Spec.Reason = fmt.Sprintf("Set up the way %s wrote it, version %d", by.Name, rev)
 	} else if rev > 0 {
 		// The packer's manifest: the packer proposes it in its task, which
 		// hears how it went (E-109).
@@ -216,7 +216,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 		}
 		cr.Spec.Requester = cellv1.Requester{Kind: "Agent", Name: agent}
 		cr.Spec.Task = t.Name
-		cr.Spec.Reason = fmt.Sprintf("Deploy %s: manifest %d by the packer", d.Name, rev)
+		cr.Spec.Reason = fmt.Sprintf("Set up the way the packer agent worked it out, version %d", rev)
 	}
 	if len(left) > 0 {
 		cr.Spec.Reason += ". As an app of one person it goes without " + cell.AndList(left)

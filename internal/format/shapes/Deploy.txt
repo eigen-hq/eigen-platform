@@ -298,6 +298,7 @@ status.malware.unread[].what string required
 status.malware.unread[].why string required
 status.manifest any
 status.name string
+status.needsMemory integer
 status.question string
 status.revision integer
 status.source object

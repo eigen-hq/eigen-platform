@@ -39,8 +39,9 @@ type Client struct {
 
 // Object is one entry of a listing.
 type Object struct {
-	Key  string `xml:"Key"`
-	Size int64  `xml:"Size"`
+	Key     string    `xml:"Key"`
+	Size    int64     `xml:"Size"`
+	Changed time.Time `xml:"LastModified"`
 }
 
 // Buckets lists the buckets the key sees.

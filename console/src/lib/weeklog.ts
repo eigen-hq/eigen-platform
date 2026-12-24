@@ -98,6 +98,17 @@ export function oops(c: Change, changes: Change[], tasks: Task[], title: string)
 /** Whether an admin can take a change back (E-221): a finished update or restore, not one of the mailboxes. */
 export const undoable = (c: Change) => c.phase === "Succeeded" && (c.action === "update" || (c.action === "restore" && c.app !== "cell-mail" && !c.path));
 
+/** What probably took an app down (E-906): the last change to it, when it can be taken back and ended within the day before the app stopped. */
+export function culprit<T extends Change>(changes: T[], app: string, since?: string): T | undefined {
+  if (!since) return undefined;
+  const down = Date.parse(since);
+  // Newer changes stand on older ones: only the last one is undone as it is.
+  const last = changes.filter((c) => c.app === app && c.finishedAt && c.phase === "Succeeded" && c.action !== "restart").sort((x, y) => y.finishedAt!.localeCompare(x.finishedAt!))[0];
+  if (!last || !undoable(last) || /^Undo of /.test(last.reason)) return undefined;
+  const before = down - Date.parse(last.finishedAt!);
+  return before > -10 * 60_000 && before < 24 * 36e5 ? last : undefined;
+}
+
 export type Mark = { hour: number; agent: boolean; hit: boolean; text: string };
 export type Day = { key: string; label: string; title: string; today: boolean; marks: Mark[]; hits: number };
 

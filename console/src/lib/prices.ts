@@ -15,21 +15,38 @@ export function listed(list: PriceList | undefined, model: string): Listed | und
   return undefined;
 }
 
-// prefill fills the empty prices of the form from the list and returns the
-// models it filled. The list is in US dollars: other currencies get none.
+/** What a US dollar counts in each currency (getModelPrices). */
+export type Rates = Record<string, number>;
+
+/** v to four digits, as the API rounds a price it converts. */
+const round = (v: number) => Number(v.toPrecision(4));
+
+/** Moves the prices of the form from one currency to another. */
+export function convert(prices: Record<string, { input: number | null; output: number | null }>, from: string, to: string, rates: Rates) {
+  const r = (rates[to] ?? 1) / (rates[from] ?? 1);
+  for (const p of Object.values(prices)) {
+    if (p.input != null) p.input = round(p.input * r);
+    if (p.output != null) p.output = round(p.output * r);
+  }
+}
+
+// prefill fills the empty prices of the form from the list, which is in US
+// dollars, and returns the models it filled.
 export function prefill(
   prices: Record<string, { input: number | null; output: number | null }>,
   currency: string,
   list: PriceList | undefined,
+  rates: Rates = { USD: 1 },
 ): string[] {
-  if (currency.trim().toUpperCase() !== "USD") return [];
+  const rate = rates[currency];
+  if (!rate) return [];
   const filled: string[] = [];
   for (const [m, p] of Object.entries(prices)) {
     if (p.input != null || p.output != null) continue;
     const l = listed(list, m);
     if (!l) continue;
-    p.input = l.input;
-    p.output = l.output;
+    p.input = round(l.input * rate);
+    p.output = round(l.output * rate);
     filled.push(m);
   }
   return filled;

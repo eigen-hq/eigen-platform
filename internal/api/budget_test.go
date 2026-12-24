@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -57,7 +58,7 @@ func TestBudget(t *testing.T) {
 		t.Errorf("without a budget: %q", r)
 	}
 	if code, body := h.do("GET", "/v0/models/budget", "admin", nil); code != 200 || field(body, "currency") != "USD" ||
-		field(body, "spent", "all") != 0.0 || len(field(body, "spent", "unpriced").([]any)) != 1 {
+		field(body, "spent", "all") != 4.4 || len(field(body, "spent", "unpriced").([]any)) != 1 {
 		t.Errorf("no budget: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/tasks/notes-diagnose-1/items", "agent", map[string]any{"from": 1, "items": []any{msg},
@@ -69,7 +70,7 @@ func TestBudget(t *testing.T) {
 		t.Errorf("usage past the bound: %d %v", code, body)
 	}
 
-	// A person sets it, never an agent; it must add up and price the model.
+	// A person sets it, never an agent; it must add up.
 	price := map[string]any{"m1": map[string]any{"input": 1, "output": 10}}
 	for _, tc := range []struct {
 		token string
@@ -80,7 +81,7 @@ func TestBudget(t *testing.T) {
 		{"viewer", map[string]any{"currency": "USD", "monthly": 10}, 403},
 		{"admin", map[string]any{"currency": "usd"}, 400},
 		{"admin", map[string]any{"currency": "USD", "monthly": 10, "agents": map[string]any{"ops": 20}, "prices": price}, 400},
-		{"admin", map[string]any{"currency": "USD", "monthly": 10}, 400},
+		{"admin", map[string]any{"currency": "XAU", "monthly": 10}, 400}, // no rate
 		{"admin", map[string]any{"currency": "USD", "agents": map[string]any{"ops": 0}, "prices": price}, 400},
 		{"admin", map[string]any{"currency": "USD", "agents": map[string]any{"cell-agent-ops": 1}, "prices": price}, 400}, // an account, not an agent
 		{"admin", map[string]any{"currency": "USD", "monthly": 10, "prices": map[string]any{"m1": map[string]any{"input": 1}}}, 400},
@@ -160,7 +161,8 @@ func TestBudget(t *testing.T) {
 		t.Errorf("usage with a model: %v", body)
 	}
 
-	// Tokens of a model without a price stop the agents: spend is unknown.
+	// Tokens of a model nobody knows the price of count at a guess and stop
+	// nobody by themselves (E-935): two tokens so far.
 	status.Data[cell.ModelsStatusKey] = `{"configured":true,"model":"anthropic/m2","providers":[{"name":"anthropic","provider":"anthropic","model":"m2"}]}`
 	if err := h.kube.Update(t.Context(), status); err != nil {
 		t.Fatal(err)
@@ -169,23 +171,44 @@ func TestBudget(t *testing.T) {
 		"prices": map[string]any{"m2": map[string]any{"input": 1, "output": 1}}}); code != 200 {
 		t.Fatal(code)
 	}
-	if r := reached("agent-other"); !strings.Contains(r, "no price for model") || !strings.Contains(r, "m0") || !strings.Contains(r, "m1") {
-		t.Errorf("unpriced: %q", r)
+	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "guess", "input").(float64) <= 1 || field(body, "spent", "all").(float64) <= 0 {
+		t.Errorf("a guess: %v", body)
 	}
-	// With only budgets of their own, only an agent's own unpriced tokens stop it.
 	m2 := map[string]any{"m2": map[string]any{"input": 1, "output": 1}}
-	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "agents": map[string]any{"ops": 5, "other": 5}, "prices": m2}); code != 200 {
+	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "monthly": 0, "agents": map[string]any{"ops": 5, "other": 5}, "prices": m2}); code != 200 {
+		t.Fatal(code)
+	}
+	// What a change leaves out stays (E-932).
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": 40}); code != 200 || field(body, "monthly") != 40.0 || field(body, "currency") != "EUR" || field(body, "agents", "other") != 5.0 || field(body, "prices", "m2", "input") != 1.0 {
+		t.Errorf("one amount alone: %d %v", code, body)
+	}
+	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": 0}); code != 200 {
 		t.Fatal(code)
 	}
 	if r := reached("agent-other"); r != "" {
 		t.Errorf("another agent's unpriced tokens: %q", r)
 	}
-	if r := reached("agent"); !strings.Contains(r, "no price for model") {
-		t.Errorf("own unpriced tokens: %q", r)
+	// But a limit holds for them all the same.
+	if code, body := h.do("POST", "/v0/tasks/notes-diagnose-1/items", "agent", map[string]any{"from": 4, "items": []any{msg},
+		"usage": map[string]any{"model": "m0", "inputTokens": 10_000_000}}); code != 204 {
+		t.Fatalf("usage: %d %v", code, body)
 	}
-	// While a budget applies, the cell switches only to a model with a price.
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"model": "m9", "apiKey": "k"}); code != 400 || field(body, "error") != "Model m9 has no price" {
-		t.Errorf("switch to a model without a price: %d %v", code, body)
+	if r := reached("agent"); !strings.Contains(r, "agent ops spent") {
+		t.Errorf("a limit without a price: %q", r)
+	}
+	// "Set the limit to 40 francs": the other limits move along at the
+	// rate, the prices a little above it (E-935).
+	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"model": "claude-opus-4-8", "apiKey": "k"}); code != 200 {
+		t.Fatalf("switch to a known model: %d %v", code, body)
+	}
+	status.Data[cell.ModelsStatusKey] = `{"configured":true,"model":"anthropic/claude-opus-4-8","providers":[{"name":"anthropic","provider":"anthropic","model":"claude-opus-4-8"}]}`
+	if err := h.kube.Update(t.Context(), status); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "CHF", "monthly": 40}); code != 200 || field(body, "monthly") != 40.0 || field(body, "prices", "claude-opus-4-8", "input") != 4.775 ||
+		field(body, "agents", "other") != 4.65 || field(body, "prices", "m2", "input") != 0.9293 {
+		t.Errorf("a budget in francs: %d %v", code, body)
 	}
 
 	// A new month starts from nothing.

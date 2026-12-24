@@ -1175,7 +1175,8 @@ func settle(calls []toolCall, outputs []message) (answer, bool) {
 	case len(asked) > 0:
 		return answer{Result: strings.Join(asked, "\n\n"), Waiting: true}, true
 	case final >= 0:
-		return answer{Answer: calls[final].Args}, true
+		schema, _ := answerSchema()
+		return answer{Answer: listed(schema, calls[final].Args)}, true
 	}
 	return answer{}, false
 }
@@ -1247,6 +1248,9 @@ func (a *Agent) conversation(ctx context.Context, t task, tr *transcript, tools 
 	if len(said) == 0 && t.About != nil {
 		// Kept in the transcript with the brief, so it is read once.
 		more[0].Text += a.item(ctx, t, tools)
+	}
+	if len(said) == 0 && t.Kind == cellv1.TaskRound {
+		more[0].Text += a.noticed(ctx, t)
 	}
 	return append(msgs, more...), made, tr.add(ctx, more...)
 }
@@ -1518,7 +1522,7 @@ func run(ctx context.Context, tools []tool, c toolCall) string {
 	if i < 0 {
 		return "ERROR no tool " + c.Name
 	}
-	out, err := tools[i].Run(ctx, c.Args)
+	out, err := tools[i].Run(ctx, listed(tools[i].Params, c.Args))
 	if err != nil {
 		return "ERROR " + err.Error()
 	}

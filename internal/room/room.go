@@ -32,6 +32,10 @@ type Wish struct {
 	Runs bool
 	// Mail: the cell's own mail server, which starts when first used (E-797).
 	Mail bool
+	// Step is the memory a step of an install takes for as long as it runs,
+	// such as a build: on the first machine, and nothing makes way for it by
+	// itself (E-912).
+	Step int64
 }
 
 const (
@@ -49,8 +53,9 @@ const (
 	// OneMachine: together they have enough, no single one does.
 	OneMachine = "one-machine"
 	Disk       = "disk"
-	// FirstMachine: the cell's own mail server has no room on the first
-	// machine, the only one it runs on; one more machine does not help.
+	// FirstMachine: the cell's own mail server, or a step of an install, has
+	// no room on the first machine, the only one it runs on; one more machine
+	// does not help.
 	FirstMachine = "first-machine"
 	// Placement: it may run on none of the cell's machines.
 	Placement = "placement"
@@ -372,6 +377,9 @@ func (m *Machines) judge(w Wish) Fit {
 		}
 		return f
 	}
+	if w.Step > 0 {
+		return m.step(w)
+	}
 	if w.Spec == nil {
 		return m.service(w)
 	}
@@ -467,14 +475,41 @@ func (m *Machines) judge(w Wish) Fit {
 	return f
 }
 
+// first is the cell's first machine, or -1.
+func (m *Machines) first() int {
+	return slices.IndexFunc(m.list, func(x machine) bool {
+		_, first := x.node.Labels["node-role.kubernetes.io/control-plane"]
+		return first
+	})
+}
+
+// First is the memory of the first machine and what it has left.
+func (m *Machines) First() (size, free int64) {
+	if i := m.first(); i >= 0 {
+		return m.list[i].Memory, m.list[i].free()
+	}
+	return 0, 0
+}
+
+func (m *Machines) step(w Wish) Fit {
+	f := Fit{Name: w.Name, Title: w.Title, Kind: "step", Memory: w.Step, Fits: Yes}
+	i := m.first()
+	switch {
+	case i < 0 || !m.list[i].Open:
+		f.Fits, f.Why = Unknown, "The first machine takes nothing new right now."
+	case m.list[i].free() < w.Step:
+		f.Fits, f.Code, f.Why = No, FirstMachine, fmt.Sprintf("Its next step needs %s of memory for a while on the first machine, which has %s free.", health.Size(float64(w.Step)), health.Left(float64(m.list[i].free())))
+	default:
+		m.list[i].Requested += w.Step
+	}
+	return f
+}
+
 // startMail takes the room of the cell's own mail server, if it does not run
 // yet: its ports are the first machine's, and extras make way for it. why
 // says why it cannot start.
 func (m *Machines) startMail() (stops []string, why string) {
-	i := slices.IndexFunc(m.list, func(x machine) bool {
-		_, first := x.node.Labels["node-role.kubernetes.io/control-plane"]
-		return first
-	})
+	i := m.first()
 	if m.mail == 0 || i < 0 {
 		return nil, ""
 	}
