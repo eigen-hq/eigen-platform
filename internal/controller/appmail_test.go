@@ -242,6 +242,25 @@ func TestAppMailboxes(t *testing.T) {
 	}
 }
 
+// An app that answers shared mailboxes by itself learns where to read them
+// (E-985); a copy learns nothing, or it would answer twice.
+func TestSharedMailboxesOfAnApp(t *testing.T) {
+	ctx := context.Background()
+	c := fakeClient(k8s.Scheme(),
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "cell.example"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example"}})
+	r := &AppReconciler{Client: c, Mail: &fakeAppMail{}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "desk"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true, SharedMailboxes: true}}}
+	m, wait, err := r.ensureMail(ctx, app)
+	if err != nil || wait != "" || m["imapHost"] != "mail.cell.example" || m["imapPort"] != "993" || m["port"] != "2525" {
+		t.Fatalf("%v %q %v", m, wait, err)
+	}
+	app.Name, app.Spec.CopyOf = "desk-copy", &cellv1.CopyOf{App: "desk"}
+	if m, _, err = r.ensureMail(ctx, app); err != nil || m["imapHost"] != "" || m["username"] == "" {
+		t.Errorf("a copy: %v %v", m, err)
+	}
+}
+
 // A person's assistant gets a mailbox that hears and writes its person
 // alone, by their address in the identity and their mailbox in the cell
 // (E-505), and the catalog's assistant renders with what the operator

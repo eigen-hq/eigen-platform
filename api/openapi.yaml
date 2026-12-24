@@ -3836,6 +3836,46 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
+  /v0/shared-mailboxes/{name}/apps/{app}:
+    parameters:
+      - {$ref: "#/components/parameters/name"}
+      - {name: app, in: path, required: true, schema: {type: string, maxLength: 40}}
+    put:
+      operationId: setSharedMailboxApp
+      x-opens: true
+      description: |
+        Lets an app read the shared mailbox by itself, also while nobody is
+        signed in, and with `sends` answer as its address (E-985): a help
+        desk that answers contact@, or the books that take in invoices@. It
+        reads with the login it sends mail with. Only an app whose manifest
+        asks for it (`needs.sharedMailboxes`). Applies on the mail server at
+        once; people who read the mailbox go on doing so.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, additionalProperties: false, properties: {
+          sends: {type: boolean, description: "Also answers as the shared address; default false: reads only."}}}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The shared mailbox., content: {application/json: {schema: {$ref: "#/components/schemas/SharedMailbox"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removeSharedMailboxApp
+      description: Takes the shared mailbox away from an app, reading and answering, at once. The mail stays.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The shared mailbox., content: {application/json: {schema: {$ref: "#/components/schemas/SharedMailbox"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/security:
     get:
       operationId: getSecurity
@@ -13830,7 +13870,7 @@ components:
     Mailboxes:
       type: object
       additionalProperties: false
-      required: [domain, host, imapPort, smtpPort, mailboxes, adminMail, shared]
+      required: [domain, host, imapPort, smtpPort, mailboxes, adminMail, shared, mailApps]
       properties:
         domain: {type: string, description: "The domain of every address: <username>@<domain>."}
         host: {type: string, description: "The server mail clients set for IMAP and SMTP."}
@@ -13846,6 +13886,10 @@ components:
             postmaster: {type: array, items: {type: string}, description: "The active admins' mailboxes here only: certificate authorities mail postmaster@ to check who owns the domain, so it never leaves the cell."}
             abuse: {type: array, items: {type: string}, description: "Every active admin: at their mailbox here, else at their mail address outside the cell's domain."}
         shared: {type: array, items: {$ref: "#/components/schemas/SharedMailbox"}, description: "The shared mailboxes (E-573), by name."}
+        mailApps:
+          type: array
+          description: "The apps that can read and answer a shared mailbox by themselves (`needs.sharedMailboxes`, E-985); `setSharedMailboxApp` lets one in."
+          items: {type: object, additionalProperties: false, required: [name, title], properties: {name: {type: string}, title: {type: string}}}
     Mailbox:
       type: object
       additionalProperties: false
@@ -13871,7 +13915,7 @@ components:
     SharedMailbox:
       type: object
       additionalProperties: false
-      required: [name, address, description, created, used, people]
+      required: [name, address, description, created, used, people, apps]
       description: |
         A shared mailbox (E-573). People who read it see it in their own
         mailbox under `Shared Folders/<address>/` (IMAP NAMESPACE, RFC 2342),
@@ -13895,6 +13939,18 @@ components:
               name: {type: string}
               sends: {type: boolean, description: "Also sends as the shared address."}
               state: {type: string, enum: [reads, locked, noMailbox], description: "reads: reads it now. locked: reads nothing while locked. noMailbox: needs a mailbox of their own here first."}
+        apps:
+          type: array
+          description: "The apps that read it by themselves (E-985), by name."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, sends, state]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              sends: {type: boolean, description: "Also answers as the shared address."}
+              state: {type: string, enum: [reads, noLogin], description: "reads: reads it now. noLogin: it has no login on the mail server yet, or reads no shared mailboxes any more."}
     MailPassword:
       type: object
       additionalProperties: false

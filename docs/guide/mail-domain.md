@@ -31,7 +31,7 @@ Under **Address and sending**, beside your domain, press **Change**, then **Back
 ## Good to know
 
 - A cell has one mail domain at a time: all mailboxes, shared ones too, move together, and there is no second domain or nickname for a person. For an address several people answer, such as `contact@`, make a shared mailbox (Guide: Give people a mailbox).
-- An app that sends mail, such as a wiki's notifications, gets a login of its own on the cell's mail server, so you hand out no password. Its page says under **Mail** what it sends as, such as `wiki@example.com`. It only sends: mail to it is refused.
+- An app that sends mail, such as a wiki's notifications, gets a login of its own on the cell's mail server, so you hand out no password. Its page says under **Mail** what it sends as, such as `wiki@example.com`. Mail to that address is refused. An app that answers mail gets a shared mailbox instead (Guide: Give people a mailbox).
 
 Tip: ask the agents "move our mail to example.com". They tell you which records to add and propose the switch once the domain is proven and nobody is taken. You approve it, and you add the DNS records yourself.
 

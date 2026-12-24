@@ -612,8 +612,8 @@ func TestLiveArchive(t *testing.T) {
 
 // TestLiveShared has two people read a shared mailbox (E-573) on the
 // server of TestLiveMailDomain, one of them send as it, and a third
-// neither; then takes the access away again, and turns a person's
-// mailbox into a shared one. Needs STALWART_TEST_MX (port 25),
+// neither, and an app read and answer it by itself (E-985); then takes the
+// access away again, and turns a person's mailbox into a shared one. Needs STALWART_TEST_MX (port 25),
 // STALWART_TEST_SMTP (465) and STALWART_TEST_IMAP (993).
 func TestLiveShared(t *testing.T) {
 	url, mx, smtps, imaps := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_MX"), os.Getenv("STALWART_TEST_SMTP"), os.Getenv("STALWART_TEST_IMAP")
@@ -750,9 +750,41 @@ func TestLiveShared(t *testing.T) {
 		}
 	}
 
-	// Taken away: ann neither reads nor sends.
+	// An app reads and answers it with the login it sends mail with (E-985),
+	// and one that was not let in does neither.
+	for _, app := range []string{"helpdesk", "notes"} {
+		_ = c.RemoveApp(ctx, app)
+		login, err := c.AppLogin(ctx, app, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = c.RemoveApp(ctx, app) })
+		secret[app] = login.Secret
+	}
+	if err := c.SetShared(ctx, map[string]SharedAccess{"desk": {Readers: []string{"ann", "bob", "helpdesk"}, Senders: []string{"ann", "helpdesk"}}}); err != nil {
+		t.Fatal(err)
+	}
+	for app, let := range map[string]bool{"helpdesk": true, "notes": false} {
+		if got := imap(app, look); let != strings.Contains(got, "* SEARCH 1") {
+			t.Errorf("the app %s reads the shared mailbox: %v\n%s", app, !let, got)
+		}
+		if err := sendFrom(smtps, app, secret[app], "desk@corp.test"); let != (err == nil) {
+			t.Errorf("the app %s answers as desk@: %v", app, err)
+		}
+	}
+	if list, err := c.ListShared(ctx); err != nil || !slices.ContainsFunc(list, func(s Shared) bool { return s.Name == "desk" && slices.Contains(s.Readers, "helpdesk") }) {
+		t.Errorf("shared %+v %v", list, err)
+	}
+
+	// Taken away: neither ann nor the app reads or sends.
 	if err := c.SetShared(ctx, map[string]SharedAccess{"desk": {Readers: []string{"bob"}}}); err != nil {
 		t.Fatal(err)
+	}
+	if got := imap("helpdesk", look); strings.Contains(got, "* SEARCH 1") {
+		t.Errorf("the app still reads the shared mailbox:\n%s", got)
+	}
+	if err := sendFrom(smtps, "helpdesk", secret["helpdesk"], "desk@corp.test"); err == nil {
+		t.Error("the app still answers as desk@")
 	}
 	if got := imap("ann", look); strings.Contains(got, "desk@corp.test/INBOX\"\r\n") || strings.Contains(got, "* SEARCH 1") {
 		t.Errorf("ann still reads the shared mailbox:\n%s", got)

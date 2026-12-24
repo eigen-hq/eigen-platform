@@ -1,6 +1,6 @@
 <script lang="ts">
-  // One shared mailbox (E-573): who reads it, who answers as it, how they
-  // open it, and removing it.
+  // One shared mailbox (E-573): who reads it, who answers as it, the app
+  // that answers it by itself (E-985), how they open it, and removing it.
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { bytes } from "../../../lib/change";
@@ -11,6 +11,8 @@
   import Sheet from "../../../ds/Sheet.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
+  import { mark } from "../../../lib/logos";
   import Switch from "../../deploy/Switch.svelte";
 
   type Boxes = components["schemas"]["Mailboxes"];
@@ -48,6 +50,18 @@
       must(await api.DELETE("/v0/shared-mailboxes/{name}/people/{username}", { params: { path: { name: sm.name, username } } }));
       return "";
     });
+  // The apps that can answer mail by themselves and do not read this one yet.
+  const canAnswer = $derived(boxes.mailApps.filter((a) => !sm.apps.some((x) => x.name === a.name)));
+  const setApp = (app: string, sends: boolean) =>
+    doing.act("p", async () => {
+      must(await api.PUT("/v0/shared-mailboxes/{name}/apps/{app}", { params: { path: { name: sm.name, app } }, body: { sends } }));
+      return "";
+    });
+  const takeApp = (app: string) =>
+    doing.act("p", async () => {
+      must(await api.DELETE("/v0/shared-mailboxes/{name}/apps/{app}", { params: { path: { name: sm.name, app } } }));
+      return "";
+    });
   const remove = () =>
     doing.act("p", async () => {
       const { name, address } = sm;
@@ -61,7 +75,7 @@
   <div class="ap-h">
     <div class="ap-s">
       <span class="ap-n">{sm.description}</span>
-      <span class="ap-z"><span class="zs {sharedUse(sm.people).reads ? '' : 'off'}"><i></i>{sharedUse(sm.people).reads ? "Shared" : "Nobody reads it"}</span><span>{bytes(sm.used)} of mail, since {day(sm.created)}</span></span>
+      <span class="ap-z"><span class="zs {sharedUse(sm).reads ? '' : 'off'}"><i></i>{sharedUse(sm).reads ? "Shared" : "Nobody reads it"}</span><span>{bytes(sm.used)} of mail, since {day(sm.created)}</span></span>
     </div>
   </div>
   <h3 class="sh-h">Who reads it</h3>
@@ -90,6 +104,27 @@
     </form>
   {:else if !sm.people.length}
     <p class="sh-p">Give someone a mailbox first.</p>
+  {/if}
+  {#if sm.apps.length || canAnswer.length}
+    <h3 class="sh-h">Answers by itself</h3>
+    <div class="pcard">
+      {#each sm.apps as a (a.name)}
+        <Row title={a.title} note={a.state === "reads" ? "everyone who opens it sees this mail" : "gets no mail from here right now"}>
+          {#snippet lead()}<AppIcon title={a.title} mark={mark([a.name])} size={32} />{/snippet}
+          {#snippet trail()}
+            <span class="an" aria-hidden="true">answers too</span>
+            <Switch on={a.sends} label="{a.title} answers as {sm.address}" disabled={doing.busy === "p"} onflip={() => setApp(a.name, !a.sends)} />
+            <button class="b" disabled={doing.busy === "p"} onclick={() => takeApp(a.name)}>Take away</button>
+          {/snippet}
+        </Row>
+      {/each}
+      {#each canAnswer as a (a.name)}
+        <Row title={a.title} note="everyone who opens it would see this mail">
+          {#snippet lead()}<AppIcon title={a.title} mark={mark([a.name])} size={32} />{/snippet}
+          {#snippet trail()}<button class="b p" disabled={doing.busy === "p"} onclick={() => setApp(a.name, true)}>Let it answer</button>{/snippet}
+        </Row>
+      {/each}
+    </div>
   {/if}
   {#if doing.tried.p}<Failure error={doing.tried.p.error} onretry={doing.tried.p.again} />{/if}
   <h3 class="sh-h">How they open it</h3>

@@ -180,6 +180,7 @@ spec.needs.secrets[] string
 spec.needs.sfu object
 spec.needs.sfu.webhookPath string
 spec.needs.sharedDatabase string
+spec.needs.sharedMailboxes boolean
 spec.needs.speech boolean
 spec.needs.traces object
 spec.needs.traces.path string required

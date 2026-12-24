@@ -2568,9 +2568,10 @@ export function cell(now: number, domain: string): Cell {
       adminMail: { postmaster: [`anna@${domain}`], abuse: [`anna@${domain}`, "jonas@example.com"] },
       shared: [
         { name: "contact", address: `contact@${domain}`, description: "Contact", created: at(40 * DAY), used: 96 * 1024 ** 2,
-          people: [{ username: "anna", name: "Anna Weber", sends: true, state: "reads" }, { username: "mira", name: "Mira Schulz", sends: false, state: "reads" }, { username: "tom", name: "Tom Brandt", sends: true, state: "locked" }] },
-        { name: "invoices", address: `invoices@${domain}`, description: "Invoices", created: at(5 * DAY), used: 3 * 1024 ** 2, people: [] },
+          people: [{ username: "anna", name: "Anna Weber", sends: true, state: "reads" }, { username: "mira", name: "Mira Schulz", sends: false, state: "reads" }, { username: "tom", name: "Tom Brandt", sends: true, state: "locked" }], apps: [] },
+        { name: "invoices", address: `invoices@${domain}`, description: "Invoices", created: at(5 * DAY), used: 3 * 1024 ** 2, people: [], apps: [] },
       ],
+      mailApps: [{ name: "helpdesk", title: "Help desk" }],
     },
     models: {
       configured: true,

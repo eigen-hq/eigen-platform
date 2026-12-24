@@ -12,7 +12,8 @@ import (
 )
 
 // Shared mailboxes (E-573): an address several people read and send from,
-// each with their own login. On the server a shared mailbox is a group
+// each with their own login. An app reads and answers one the same way,
+// with the account it sends mail with (E-985). On the server a shared mailbox is a group
 // account on the mail domain with its own store; mail to its address lands
 // there. The people who read it are the group's members: their own login
 // shows its folders in the shared namespace (RFC 2342) as "Shared
@@ -27,12 +28,14 @@ type Shared struct {
 	Description string    `json:"description"`
 	Created     time.Time `json:"created"`
 	Used        int64     `json:"used"`
-	// Readers are the names of the people's mailboxes that read it.
+	// Readers are the names of the people's mailboxes and the apps that
+	// read it.
 	Readers []string `json:"readers"`
 }
 
 // SharedAccess is who uses a shared mailbox, by the names of their own
-// mailboxes. Senders send as its address; a sender who does not read it
+// mailboxes, or of the app: both are names of accounts on one domain, so
+// no app has a person's. Senders send as its address; a sender who does not read it
 // does not send either: the server lets only readers use the address.
 type SharedAccess struct {
 	Readers, Senders []string
@@ -42,8 +45,10 @@ type SharedAccess struct {
 // people (RFC 2342); a shared mailbox's folders follow under its address.
 const SharedFolders = "Shared Folders"
 
-// groups are the group accounts on the mail domain: the shared mailboxes.
-func (c *Client) groups(ctx context.Context) (domain string, groups, people []account, err error) {
+// groups are the group accounts on the mail domain, the shared mailboxes,
+// and the accounts that can read one: people's mailboxes and apps, never an
+// assistant, which hears its person alone (E-505).
+func (c *Client) groups(ctx context.Context) (domain string, groups, readers []account, err error) {
 	domain, err = c.domainID(ctx)
 	if err != nil || domain == "" {
 		return domain, nil, nil, err
@@ -57,17 +62,17 @@ func (c *Client) groups(ctx context.Context) (domain string, groups, people []ac
 		case a.DomainID != domain:
 		case a.Type == "Group":
 			groups = append(groups, a)
-		case a.Type == "User" && !a.isApp():
-			people = append(people, a)
+		case a.Type == "User" && !a.isAssistant():
+			readers = append(readers, a)
 		}
 	}
 	sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
-	return domain, groups, people, nil
+	return domain, groups, readers, nil
 }
 
-func (g account) shared(people []account) Shared {
+func (g account) shared(readers []account) Shared {
 	s := Shared{Name: g.Name, Address: g.Address, Description: g.Description, Created: g.Created, Used: g.Used, Readers: []string{}}
-	for _, p := range people {
+	for _, p := range readers {
 		if p.Members[g.ID] {
 			s.Readers = append(s.Readers, p.Name)
 		}
@@ -78,7 +83,7 @@ func (g account) shared(people []account) Shared {
 
 // ListShared returns the shared mailboxes by name.
 func (c *Client) ListShared(ctx context.Context) ([]Shared, error) {
-	_, groups, people, err := c.groups(ctx)
+	_, groups, readers, err := c.groups(ctx)
 	if errors.Is(err, ErrAsleep) {
 		return nil, nil
 	}
@@ -87,7 +92,7 @@ func (c *Client) ListShared(ctx context.Context) ([]Shared, error) {
 	}
 	out := make([]Shared, 0, len(groups))
 	for _, g := range groups {
-		out = append(out, g.shared(people))
+		out = append(out, g.shared(readers))
 	}
 	return out, nil
 }
@@ -126,7 +131,7 @@ func (c *Client) sharedNamed(ctx context.Context, name string) (Shared, error) {
 // RemoveShared deletes the shared mailbox and the mail in it; its readers
 // lose it at once.
 func (c *Client) RemoveShared(ctx context.Context, name string) error {
-	_, groups, people, err := c.groups(ctx)
+	_, groups, readers, err := c.groups(ctx)
 	if errors.Is(err, ErrAsleep) {
 		return ErrNotFound // it holds none
 	}
@@ -138,7 +143,7 @@ func (c *Client) RemoveShared(ctx context.Context, name string) error {
 		return ErrNotFound
 	}
 	g := groups[i]
-	for _, p := range people {
+	for _, p := range readers {
 		if p.Members[g.ID] {
 			if err := c.setMembers(ctx, p, without(p.Members, g.ID)); err != nil {
 				return err
@@ -240,7 +245,7 @@ func (c *Client) groupID(ctx context.Context, name string) (string, error) {
 }
 
 // SetShared makes access, by shared mailbox name, who reads and sends as
-// each: people's mailboxes that read none lose their membership, and the
+// each: accounts that read none lose their membership, and the
 // senders' rule follows. Until the first call the server refuses every
 // shared address as a sender (fail closed); Setup keeps the last access.
 func (c *Client) SetShared(ctx context.Context, access map[string]SharedAccess) error {
@@ -257,7 +262,7 @@ func (c *Client) SetShared(ctx context.Context, access map[string]SharedAccess) 
 // applyShared brings memberships and the senders' rule to c.access, and
 // reloads the settings when the rule changed (noReply).
 func (c *Client) applyShared(ctx context.Context) error {
-	_, groups, people, err := c.groups(ctx)
+	_, groups, readers, err := c.groups(ctx)
 	if errors.Is(err, ErrAsleep) {
 		return nil // Setup applies it once the server runs
 	}
@@ -269,7 +274,7 @@ func (c *Client) applyShared(ctx context.Context) error {
 	known := access != nil
 	c.mu.Unlock()
 	if known {
-		for _, p := range people {
+		for _, p := range readers {
 			want := map[string]bool{}
 			for _, g := range groups {
 				if slices.Contains(access[g.Name].Readers, p.Name) {
@@ -293,9 +298,9 @@ type sharedSenders struct {
 	senders []string
 }
 
-// sendersOf is, per shared mailbox, the addresses of the people who read
-// it and may send as it.
-func sendersOf(groups, people []account, access map[string]SharedAccess) []sharedSenders {
+// sendersOf is, per shared mailbox, the addresses of the people and apps
+// that read it and may send as it.
+func sendersOf(groups, readers []account, access map[string]SharedAccess) []sharedSenders {
 	out := []sharedSenders{}
 	for _, g := range groups {
 		if g.Address == "" {
@@ -303,7 +308,7 @@ func sendersOf(groups, people []account, access map[string]SharedAccess) []share
 		}
 		s := sharedSenders{address: strings.ToLower(g.Address), senders: []string{}}
 		a := access[g.Name]
-		for _, p := range people {
+		for _, p := range readers {
 			if p.Address != "" && slices.Contains(a.Senders, p.Name) && slices.Contains(a.Readers, p.Name) {
 				s.senders = append(s.senders, strings.ToLower(p.Address))
 			}

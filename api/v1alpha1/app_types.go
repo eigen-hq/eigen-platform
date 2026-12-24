@@ -46,7 +46,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || (has(self.source.image) && !has(self.mcp) && (!has(self.access.groups) || size(self.access.groups) == 0) && self.access.auth.mode == 'proxy')",message="a personal app (owner set) runs an image behind the cell login (auth proxy), without MCP or access groups"
 // +kubebuilder:validation:XValidation:rule="!has(self.needs) || !has(self.needs.database) || !has(self.needs.database.copyOf) || (has(self.owner) && self.needs.database.engine == 'postgres')",message="a copy of company data (needs.database.copyOf) is for a person's own app with PostgreSQL (E-493)"
 // +kubebuilder:validation:XValidation:rule="!has(oldSelf.needs) || !has(oldSelf.needs.database) || !has(oldSelf.needs.database.copyOf) || (has(self.needs) && has(self.needs.database) && has(self.needs.database.copyOf))",message="an own app's database that holds a copy of company data stays one: remove the app to end the copy (E-493)"
-// +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs) || (!has(self.needs.sharedDatabase) && !has(self.needs.speech) && !has(self.needs.context) && !has(self.needs.turn) && !has(self.needs.mailboxes))",message="a personal app has no shared database, speech, writing to the context index, TURN or people's mailboxes: these belong to others or reach them (E-492)"
+// +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs) || (!has(self.needs.sharedDatabase) && !has(self.needs.speech) && !has(self.needs.context) && !has(self.needs.turn) && !has(self.needs.mailboxes) && !has(self.needs.sharedMailboxes))",message="a personal app has no shared database, speech, writing to the context index, TURN or people's mailboxes: these belong to others or reach them (E-492)"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.needs) || !has(self.needs.bucketPublic) || !self.needs.bucketPublic",message="a personal app's bucket stays inside the cell: opening it to the internet needs an admin's approval"
 // +kubebuilder:validation:XValidation:rule="!has(self.owner) || !has(self.access.ports) || size(self.access.ports) == 0",message="a personal app opens no ports: only its owner reaches it, through the cell login; start it for the company"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.sfu)",message="a personal app or a copy has no call server: its media ports open to the internet; start it for the company"
@@ -799,6 +799,7 @@ type File struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.sharedDatabase) || !has(self.database)",message="an app has a database of its own or shares one, not both"
 // +kubebuilder:validation:XValidation:rule="!(has(oldSelf.database) && has(self.sharedDatabase)) && !(has(oldSelf.sharedDatabase) && has(self.database))",message="an app does not switch between a database of its own and a shared one; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket) && self.bucket)",message="bucketPublic needs bucket"
+// +kubebuilder:validation:XValidation:rule="!has(self.sharedMailboxes) || !self.sharedMailboxes || (has(self.mail) && self.mail)",message="sharedMailboxes needs mail: true, the login the app reads and answers them with"
 // +kubebuilder:validation:XValidation:rule="!has(self.optional) || self.optional.all(o, o == 'mail' ? has(self.mail) && self.mail : has(self.turn) && self.turn)",message="optional names a need the app declares: mail: true or turn: true"
 type Needs struct {
 	Database *Database `json:"database,omitempty"`
@@ -912,6 +913,15 @@ type Needs struct {
 	// "username" and "password"). The login goes with the app or when this
 	// is unset. A personal app or a copy gets a login that sends nothing.
 	Mail bool `json:"mail,omitempty"`
+	// SharedMailboxes says that the app reads and answers mail by itself, at
+	// night too, in the shared mailboxes an admin gives it (E-985), such as
+	// contact@ for a help desk or invoices@ for the books. It signs in with
+	// the login of Mail, which it needs: templates see {{ .mail.imapHost }}
+	// and {{ .mail.imapPort }} (993, implicit TLS); each mailbox given to it
+	// is at "Shared Folders/<address>/INBOX" (RFC 2342), and one it may
+	// answer from is a sender it uses at {{ .mail.host }}. It is given none
+	// by this alone. Company apps only.
+	SharedMailboxes bool `json:"sharedMailboxes,omitempty"`
 	// Optional names needs among mail and turn the app runs without
 	// (E-444): while the cell cannot give one (no mail server of its own,
 	// no address of its own for TURN) the app installs and runs anyway,
