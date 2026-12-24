@@ -95,9 +95,6 @@
   li + li:not(.det) {
     border-top: 1px solid var(--hl);
   }
-  li.off > :is(.f, .n, .s) {
-    opacity: 0.5;
-  }
   .f {
     position: relative;
     display: grid;
@@ -110,6 +107,11 @@
     font-weight: 600;
   }
   .f.waiting {
+    color: var(--mute);
+  }
+  li.off .f {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--hl);
     color: var(--mute);
   }
   .f.copying::before {
@@ -163,14 +165,21 @@
     color: var(--mute);
     overflow-wrap: anywhere;
   }
+  li.off .n b {
+    font-weight: 500;
+    color: var(--mute);
+  }
   .s {
     color: var(--t2);
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
     text-wrap: pretty;
   }
+  li.off .s {
+    color: var(--mute);
+  }
   .warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .det {
     display: grid;
@@ -201,7 +210,7 @@
     overflow-wrap: anywhere;
   }
   .part small.warn {
-    color: var(--warn);
+    color: var(--warn-ink);
   }
   .rest {
     margin-top: var(--s2);

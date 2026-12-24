@@ -10151,7 +10151,7 @@ components:
             totals:
               type: object
               additionalProperties: false
-              required: [people, shared, teams, mails, mailBytes, fileBytes, mailsHere, filesHere, bytesHere, events, contacts]
+              required: [people, shared, teams, mails, mailBytes, fileBytes, mailsHere, filesHere, events, contacts]
               properties:
                 people: {type: integer}
                 shared: {type: integer}
@@ -10161,7 +10161,6 @@ components:
                 fileBytes: {type: integer}
                 mailsHere: {type: integer}
                 filesHere: {type: integer}
-                bytesHere: {type: integer}
                 events: {type: integer}
                 contacts: {type: integer}
             room: {type: object, additionalProperties: false, required: [needs, free, fits], properties: {needs: {type: integer}, free: {type: integer}, fits: {type: boolean}}, description: Whether all of it fits on the disks.}

@@ -129,11 +129,20 @@
   }
   .ways {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s4);
     min-width: 0;
   }
   .ways > .ds-b {
     margin-bottom: 0;
+  }
+  /* With large text a long button wraps instead of leaving the page. */
+  .ways .b {
+    height: auto;
+    min-height: var(--h-m);
+    padding-block: 6px;
+    line-height: 1.2;
+    white-space: normal;
   }
   .steps {
     margin: 0;
@@ -161,6 +170,10 @@
   .other {
     margin: 0;
     font-size: var(--t-sm);
+  }
+  .other .lk {
+    text-align: left;
+    white-space: normal;
   }
   details.other summary {
     width: fit-content;

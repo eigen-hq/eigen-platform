@@ -106,7 +106,6 @@ type switchTotals struct {
 	FileBytes int64 `json:"fileBytes"`
 	MailsHere int64 `json:"mailsHere"`
 	FilesHere int64 `json:"filesHere"`
-	BytesHere int64 `json:"bytesHere"`
 	Events    int64 `json:"events"`
 	Contacts  int64 `json:"contacts"`
 }
@@ -566,7 +565,7 @@ func partsState(parts []*switchover.Part) (state, says string) {
 func (v *switchRun) totals() (t switchTotals) {
 	add := func(p *switchover.Part) {
 		if p != nil {
-			t.FilesHere, t.BytesHere = t.FilesHere+p.Here, t.BytesHere+p.Bytes
+			t.FilesHere += p.Here
 		}
 	}
 	for i := range v.People {

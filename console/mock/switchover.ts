@@ -123,7 +123,7 @@ function view(r: Run): S["Switchover"] {
   const totals: Move["totals"] = {
     people: on.filter((p) => p.kind === "person").length, shared: on.filter((p) => p.kind !== "person").length, teams: groups.filter((t) => t.take).length,
     mails: sum((p) => p.mails), mailBytes: sum((p) => p.mailBytes), fileBytes: sum((p) => p.fileBytes) + groups.filter((t) => t.take).reduce((x, t) => x + t.fileBytes, 0),
-    mailsHere: sum((p) => p.mail?.here ?? 0), filesHere: sum((p) => p.files?.here ?? 0) + groups.reduce((x, t) => x + (t.files?.here ?? 0), 0), bytesHere: 0,
+    mailsHere: sum((p) => p.mail?.here ?? 0), filesHere: sum((p) => p.files?.here ?? 0) + groups.reduce((x, t) => x + (t.files?.here ?? 0), 0),
     events: sum((p) => p.dates?.events ?? 0), contacts: sum((p) => p.dates?.contacts ?? 0),
   };
   const percent = Math.min(r.miss ? 96 : 100, Math.round(k * 100)), proven = r.sets > 0;

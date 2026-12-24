@@ -268,6 +268,14 @@
     align-items: center;
     gap: 8px;
   }
+  /* With large text a long button wraps instead of leaving the page. */
+  .act .b:not(.big) {
+    height: auto;
+    min-height: var(--h-m);
+    padding-block: 6px;
+    line-height: 1.2;
+    white-space: normal;
+  }
   .pic {
     padding: 12px;
   }
