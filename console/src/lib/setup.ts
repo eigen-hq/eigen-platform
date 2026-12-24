@@ -41,7 +41,7 @@ export const WORDS: Record<StepId, Words> = {
     title: "Backups", icon: "backup", page: "/backups",
     question: "Where should the copies of your data go?",
     why: "I copy your apps there every day. If this machine breaks, I bring them back.",
-    without: "Until then, no app is backed up. I ask again tomorrow.",
+    without: "Until then, no app is backed up, and I hold back updates: I copy an app before I change it.",
     has: "Your apps are copied every day.",
   },
   mail: {

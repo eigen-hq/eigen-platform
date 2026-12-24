@@ -62,8 +62,9 @@ type pendingUpdate struct {
 	From  string `json:"from"`
 	To    string `json:"to"`
 	// State: window (it takes it by itself in the update window), postponed
-	// (an admin moved it), holds (the app holds its version) or wentBack
-	// (this version rolled back once, so it waits for a person).
+	// (an admin moved it), holds (the app holds its version), wentBack (this
+	// version rolled back once, so it waits for a person) or noBackup (it
+	// comes by itself once the cell has a place for backups, E-910).
 	State string `json:"state"`
 	// RunsAt is when the operator may start it, for window and postponed:
 	// now while the window is open.
@@ -98,6 +99,10 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 	if err != nil {
 		return nil, err
 	}
+	backups, err := s.backupTarget(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := []pendingUpdate{}
 	for i := range apps.Items {
 		if !listed(&apps.Items[i], only) {
@@ -122,6 +127,8 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 				continue // another change is under way; the changes show it
 			}
 			u.State = "wentBack"
+		case !backups.Configured && a.Backed():
+			u.State = "noBackup"
 		case moved && now.Before(p.Until):
 			u.State, u.Postponed = "postponed", &p
 			t := win.NextOpen(p.Until)

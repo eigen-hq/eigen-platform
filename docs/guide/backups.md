@@ -8,7 +8,7 @@ page: /backups
 picture: backup
 ---
 
-The cell copies every company app's data on a schedule, but only once you tell it where the copies go: a backup target, a place outside the cell. Until then no app is backed up, so do this before people put data into apps. How the copies work is in Guide: How backups keep your data safe.
+The cell copies every company app's data on a schedule, but only once you tell it where the copies go: a backup target, a place outside the cell. Until then no app is backed up, and apps with data get no new versions, as the cell copies an app before it updates it. Who opens an app and its settings change as ever. So do this before people put data into apps. How the copies work is in Guide: How backups keep your data safe.
 
 Before you start: you need an admin role and a place for the copies with its own login. Any of these works:
 

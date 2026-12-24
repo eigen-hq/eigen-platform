@@ -51,7 +51,7 @@
     <div class="st"><span>Next update</span><b>{next.title} {next.to}</b></div>
     <div class="st"><span>When</span><b>{when(next.runsAt)}</b></div>
   {:else if updates}
-    <div class="st"><span>Updates</span><b>nothing waiting</b></div>
+    <div class="st"><span>Updates</span><b>{updates.some((u) => u.state === "noBackup") ? "wait for a place for copies" : "nothing waiting"}</b></div>
   {/if}
 </div>
 
