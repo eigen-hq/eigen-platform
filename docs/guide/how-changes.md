@@ -41,6 +41,8 @@ Your request is the yes. Tell an agent "open the wiki to marketing" or "remove t
 
 The platform looks for your words in what you wrote yourself, and for the app, group, person or address in them. What an agent read in a log, a mail or on a page never counts as your request. It must be something you may do yourself, so only an admin's request counts.
 
+When the agent asks you first, your answer is the request: "Shall I open the wiki to marketing?" and "Yes", or "For whom shall I open it?" and "Marketing". "Set the limit for AI to 50 dollars a month" is done right away, too.
+
 Mail works the same way. "Send sales@partner.example a short summary" goes out at once, from any app, with or without backups. An address the agent found somewhere waits for your yes.
 
 It has to be a clear yes. "Do not open the wiki to marketing", "open it once Robert agrees" and "should we open it?" open nothing, and neither does a request you took back or limited in a later sentence or message. The agent then asks you once, or the change waits for you. Say it again in one clear sentence, such as "open the wiki to marketing", and it happens. The platform knows these words in German and English; in another language it may miss a "no". For a new account, what it goes without is no "no": "no invitation yet, no department" makes the account that way.

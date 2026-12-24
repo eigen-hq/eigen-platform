@@ -803,9 +803,13 @@ func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation,
 // operationAsked tells whether request q asks for operation p: it names
 // what the call is about and every person, group, app and address in it.
 // What gives rights or reach names at least one of them; what cannot be
-// undone or costs money waits for the person in any case.
+// undone or costs money waits for the person in any case, but for a limit
+// they named themselves (E-900).
 func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation) (bool, error) {
 	op, err := callableOf(p.Operation)
+	if err == nil && op.ID == "setModelsBudget" {
+		return s.budgetAsked(ctx, q, p.Body)
+	}
 	if err != nil || op.NeedsYes != "" {
 		return false, err
 	}

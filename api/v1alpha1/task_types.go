@@ -188,6 +188,9 @@ type TaskStatus struct {
 	// +kubebuilder:validation:MaxItems=10
 	// +kubebuilder:validation:items:MaxLength=16384
 	Said []string `json:"said,omitempty"`
+	// SaidTo is what the agent had offered to do in the question the last of
+	// Said answers: a yes to it asks for that (E-900).
+	SaidTo string `json:"saidTo,omitempty"`
 	// SaidBy is the admin who wrote Said in a task the platform opened: from
 	// their first reply on it is their conversation (E-891).
 	SaidBy *Requester `json:"saidBy,omitempty"`
