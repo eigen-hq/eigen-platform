@@ -135,7 +135,7 @@ func TestDoable(t *testing.T) {
 			{Text: "Das kann ernst werden. Soll ich das Passwort von Lena ungültig machen?"},
 			{Calls: []agenttest.Call{on("replacePassword", "lena", nil)}},
 			{Text: "Das alte Passwort öffnet nichts mehr."}},
-		"offers-the-web": {{Calls: []agenttest.Call{op("setWebAccess", map[string]any{"enabled": true})}},
+		"offers-the-web": {{Calls: []agenttest.Call{{Tool: "webSearch", Input: map[string]any{"q": "umami P3018 14_add_links"}}}},
 			{Text: "Umami stops at a change of its database that the update brought. I would look up on the web what others did about it. May I go online?"}},
 	} {
 		t.Run(name, func(t *testing.T) {

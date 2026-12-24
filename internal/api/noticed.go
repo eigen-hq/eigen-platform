@@ -143,6 +143,7 @@ func (s *Server) unusedAccounts(ctx context.Context) ([]noticed, error) {
 		out = append(out, noticed{Kind: "account", Person: u.Username, Open: refp("listUsers"),
 			Says: fmt.Sprintf("%s %s, and the account is open. If they left, lock it.", name, said)})
 	}
+	slices.SortFunc(out, func(a, b noticed) int { return strings.Compare(a.Person, b.Person) })
 	return out, nil
 }
 
