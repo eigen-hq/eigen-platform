@@ -121,7 +121,62 @@ spec:
               echo "$CELL_BRIEF_CRON" > "$H/.cell-brief"
             fi
             chown -R 10000:10000 "$H"
-            exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 /opt/hermes/bin/hermes gateway run
+            exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 /bin/sh /etc/cell/run.sh
+        # Told to stop, Hermes drops the answer it is at and comes back to it
+        # only when its person writes again: the one that says it has its new
+        # name would never come. SIGUSR1 is its own way to stop as soon as
+        # nothing is under way, and it takes mail until then. The cell gives
+        # an app 30 seconds, so after 25 it stops in the middle, and the mail
+        # it was at waits for its next start.
+        - path: /etc/cell/run.sh
+          content: |
+            /opt/hermes/.venv/bin/python3 -I /etc/cell/waiting-mail.py &
+            /opt/hermes/bin/hermes gateway run &
+            G=$!
+            trap 'kill -USR1 $G; (sleep 25; touch "$HOME/.cell-cut"; kill $G) &' TERM
+            while kill -0 $G 2>/dev/null; do wait $G && C=0 || C=$?; done
+            exit $C
+        # Hermes takes all mail it finds at its start as read, also what its
+        # person wrote while it was restarting: they would wait for an answer
+        # that never comes. So for ten minutes after each start, mail nobody
+        # took over three looks goes into the mailbox once more, where Hermes
+        # finds it as new. The first one counts as read from then on, so each
+        # is answered once.
+        - path: /etc/cell/waiting-mail.py
+          content: |
+            import datetime, imaplib, os, ssl, time
+
+            cut = os.path.join(os.environ["HOME"], ".cell-cut")
+            looks = {}
+            for _ in range(30):
+                try:
+                    with imaplib.IMAP4_SSL(os.environ["EMAIL_IMAP_HOST"], int(os.environ["EMAIL_IMAP_PORT"]),
+                                           ssl_context=ssl.create_default_context(), timeout=30) as box:
+                        box.login(os.environ["EMAIL_ADDRESS"], os.environ["EMAIL_PASSWORD"])
+                        box.select("INBOX")
+                        # Stopped in the middle: the mail it was at is unread
+                        # again, unless its work had nothing to do with mail.
+                        if os.path.exists(cut):
+                            for uid in box.uid("search", None, "SEEN")[1][0].split()[-1:]:
+                                came = imaplib.Internaldate2tuple(box.uid("fetch", uid, "(INTERNALDATE)")[1][0])
+                                if time.time() - time.mktime(came) < 900:
+                                    box.uid("store", uid, "-FLAGS", "(\\Seen)")
+                            os.remove(cut)
+                        # Older mail waited through a pause: its day is over.
+                        since = datetime.date.today() - datetime.timedelta(days=1)
+                        unread = box.uid("search", None, "UNSEEN", "SINCE", since.strftime("%d-%b-%Y"))[1][0].split()
+                        looks = {uid: looks.get(uid, 0) + 1 for uid in unread}
+                        for uid in unread:
+                            # Hermes looks every 15 seconds.
+                            if looks[uid] < 3:
+                                continue
+                            mail = box.uid("fetch", uid, "(BODY.PEEK[])")[1][0][1]
+                            if box.append("INBOX", None, None, mail)[0] == "OK":
+                                box.uid("store", uid, "+FLAGS", "(\\Seen)")
+                                print("A mail that came while it was not running is handed over.", flush=True)
+                except (OSError, imaplib.IMAP4.error) as e:
+                    print("Looking for mail that waits:", e, flush=True)
+                time.sleep(20)
         - path: /etc/cell/config.yaml
           content: |
             _config_version: 57
@@ -141,6 +196,8 @@ spec:
                   token_endpoint_auth_method: none
             agent:
               disabled_toolsets: [browser, code_execution, image_gen, delegation, tts, vision, web, search, skills_hub]
+              # The run script waited for its work already.
+              cron_drain_timeout: 3
             approvals:
               mode: manual
               cron_mode: deny
@@ -150,6 +207,10 @@ spec:
               keyless_fallback: false
             updates:
               check: false
+            # Its person gets mail about their work, not about a restart.
+            platforms:
+              email:
+                gateway_restart_notification: false
             # Its old conversations stay. Said here, or it asks its person
             # by mail as soon as less than 2 GiB are free, which on a volume
             # of 2 GiB is from the first day.
