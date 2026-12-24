@@ -206,6 +206,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	if err := appTakesIn(c, &req); err != nil {
+		return err
+	}
 	if req.Username == "" || req.Name == "" {
 		return errorf(http.StatusBadRequest, "Name or username is missing | Both are needed for an account. | Fill in both.")
 	}
