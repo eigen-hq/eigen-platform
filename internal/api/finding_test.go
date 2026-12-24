@@ -18,6 +18,7 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"createUser":           {"create an account for a program", "service account for a script", "technical user", "account for an export tool", "add an employee", "robot login", "new colleague starts"},
 		"createUserToken":      {"new password for a script"},
 		"inviteUser":           {"invite a colleague", "employee forgot password"},
+		"replacePassword":      {"clicked on a phishing link and entered the password", "someone knows my colleague's password", "stolen password"},
 		"setLeave":             {"someone leaves the company", "last day of an employee"},
 		"lockUser":             {"lock a user", "block a person at once"},
 		"resetSecondFactor":    {"reset second factor", "new phone, authenticator is gone", "reset 2fa"},

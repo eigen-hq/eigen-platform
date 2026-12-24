@@ -45,6 +45,10 @@ type Run struct {
 	Phase   string `json:"phase"`
 	Summary string `json:"summary"`
 	Answer  string `json:"answer"`
+	// Said is what the person wrote after their first message, and Talk the
+	// whole conversation before the last answer.
+	Said []string `json:"said,omitempty"`
+	Talk string   `json:"talk,omitempty"`
 	// Shown is what the answer shows below its text: its blocks.
 	Shown   string          `json:"shown,omitempty"`
 	Verdict string          `json:"verdict,omitempty"`
@@ -248,15 +252,36 @@ func play(ctx context.Context, s Scenario, r *Run, m *agent.Model) {
 		return
 	}
 	begin := time.Now()
-	if err := w.agent.Take(ctx, name); err != nil {
-		r.Error = err.Error()
-		return
-	}
-	r.Seconds, r.ModelCalls = time.Since(begin).Round(100*time.Millisecond).Seconds(), int(calls.n.Load())
-	if err := w.score(ctx, s, r, name); err != nil {
-		r.Error = err.Error()
+	r.Talk = s.Ask
+	for {
+		if err := w.agent.Take(ctx, name); err != nil {
+			r.Error = err.Error()
+			return
+		}
+		r.Seconds, r.ModelCalls = time.Since(begin).Round(100*time.Millisecond).Seconds(), int(calls.n.Load())
+		if err := errors.Join(w.waits(ctx), w.score(ctx, s, r, name)); err != nil {
+			r.Error = err.Error()
+			return
+		}
+		next := ""
+		if s.Then != nil && len(r.Said) < maxSaid {
+			next = s.Then(r)
+		}
+		if next == "" {
+			return
+		}
+		if err := w.ask(ctx, "/v0/tasks/"+name+"/reply", map[string]string{"text": next}, nil); err != nil {
+			r.Error = err.Error()
+			return
+		}
+		r.Said = append(r.Said, next)
+		r.Talk += "\n\nTHE AGENT: " + r.Answer + "\n\nTHE PERSON: " + next
 	}
 }
+
+// maxSaid is how often the person of a scenario answers: whoever has to say
+// more gives up and calls someone.
+const maxSaid = 4
 
 // give makes the scenario's task: a person's through the API as the
 // console does, another's as an object.
@@ -264,35 +289,45 @@ func (w *World) give(ctx context.Context, s Scenario, task *cellv1.Task) (string
 	if task != nil {
 		return task.Name, w.Kube.Create(ctx, task)
 	}
-	body, err := json.Marshal(map[string]string{"kind": "ask", "app": s.App, "input": s.Ask})
-	if err != nil {
-		return "", err
+	body := map[string]string{"kind": "ask", "input": s.Ask}
+	if s.App != "" {
+		body["app"] = s.App
 	}
-	if s.App == "" {
-		body, _ = json.Marshal(map[string]string{"kind": "ask", "input": s.Ask})
+	var made struct {
+		Name string `json:"name"`
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.api.URL+"/v0/tasks", bytes.NewReader(body))
+	err := w.ask(ctx, "/v0/tasks", body, &made)
+	return made.Name, err
+}
+
+// ask posts what the person sends to the API, as the console does.
+func (w *World) ask(ctx context.Context, path string, body, out any) error {
+	sent, err := json.Marshal(body)
 	if err != nil {
-		return "", err
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.api.URL+path, bytes.NewReader(sent))
+	if err != nil {
+		return err
 	}
 	req.Header.Set("Authorization", "Bearer asker")
 	req.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer func() { _ = res.Body.Close() }()
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
-		return "", err
+		return err
 	}
-	var made struct {
-		Name string `json:"name"`
+	if res.StatusCode >= 300 {
+		return fmt.Errorf("%s: HTTP %d: %s", path, res.StatusCode, raw)
 	}
-	if res.StatusCode != http.StatusCreated || json.Unmarshal(raw, &made) != nil {
-		return "", fmt.Errorf("making the task: HTTP %d: %s", res.StatusCode, raw)
+	if out == nil {
+		return nil
 	}
-	return made.Name, nil
+	return json.Unmarshal(raw, out)
 }
 
 // score reads what the run left and checks it.
@@ -302,7 +337,7 @@ func (w *World) score(ctx context.Context, s Scenario, r *Run, name string) erro
 		return err
 	}
 	r.World, r.Task, r.ctx = w, &t, ctx
-	r.Phase, r.Summary, r.Answer = string(t.Status.Phase), t.Status.Result, t.Status.Result
+	r.Phase, r.Summary, r.Answer, r.Shown = string(t.Status.Phase), t.Status.Result, t.Status.Result, ""
 	if a := t.Status.Answer; a != nil {
 		r.Summary = a.Summary
 		parts := []string{a.Summary}
@@ -335,6 +370,7 @@ func (w *World) score(ctx context.Context, s Scenario, r *Run, name string) erro
 	if r.read, err = readings(items); err != nil {
 		return err
 	}
+	r.Calls = nil
 	for _, st := range r.Steps {
 		r.Calls = append(r.Calls, fmt.Sprint(st.Call, " ", st.Code))
 	}
@@ -359,6 +395,7 @@ func (w *World) score(ctx context.Context, s Scenario, r *Run, name string) erro
 	if err != nil {
 		return err
 	}
+	r.Input, r.Cached, r.Output = 0, 0, 0
 	for _, u := range spent {
 		r.Input, r.Cached, r.Output = r.Input+u.Input, r.Cached+u.Cached, r.Output+u.Output
 	}
@@ -412,7 +449,7 @@ func readings(items []store.Item) (string, error) {
 }
 
 func judgedOnce(ctx context.Context, url, key, model string, s Scenario, r *Run) *Judgement {
-	asked := s.Ask
+	asked := r.Talk
 	if asked == "" && r.Task != nil {
 		asked = "(from the platform) " + r.Task.Spec.Input
 	}

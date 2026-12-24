@@ -41,6 +41,7 @@ const TOLD: Record<string, Told> = {
   reconnect: ["connect", "connected", "{on} to the network again"],
   redeploy: ["set up", "set up", "{on} anew"],
   rejectChange: ["say", "said", "no to a change in {on}"],
+  replacePassword: ["make", "made", "the old password of {on} useless"],
   resetSecondFactor: ["reset", "reset", "the second factor of {on}"],
   restore: ["bring", "brought", "{on} back from a backup"],
   restoreApp: ["bring", "brought", "{on} back from a backup"],
