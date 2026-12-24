@@ -6,7 +6,7 @@
   import { modelLogo } from "../../lib/aimodels";
   import { who, whoKey, type Month } from "../../lib/spend";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Num from "../../ds/Num.svelte";
   import Spark from "../../ds/viz/Spark.svelte";
   import Flow, { type FlowBand, type FlowNode } from "../../ds/viz/Flow.svelte";

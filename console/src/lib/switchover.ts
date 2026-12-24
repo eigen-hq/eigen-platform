@@ -3,7 +3,7 @@
 // the company's domain. Where the move stands, and what to do about it, the
 // API says itself. Pure, for the tests.
 import type { components, paths } from "./api/schema";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { bytes } from "./change.ts";
 
 export type Switchover = components["schemas"]["Switchover"];

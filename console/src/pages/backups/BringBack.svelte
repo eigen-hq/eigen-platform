@@ -17,9 +17,9 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Step from "../../ds/page/Step.svelte";

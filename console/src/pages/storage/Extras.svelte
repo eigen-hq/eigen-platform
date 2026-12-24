@@ -8,7 +8,7 @@
   import { gib } from "../../lib/malware";
   import { EXTRAS, extraPath, extraSaid, extrasHead, squeezes, turning, waits, type Extra } from "../../lib/extras";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
 

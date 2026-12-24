@@ -1,7 +1,7 @@
 <script lang="ts">
   // An app on a phone or a computer, in three steps: get the vendor's app
   // where there is one (E-358), give it the address, sign in as on the web.
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Code from "../../../ds/viz/Code.svelte";
   import type { AppPage } from "./page.svelte";
 

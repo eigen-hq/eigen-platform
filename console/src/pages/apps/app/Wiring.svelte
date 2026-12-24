@@ -10,8 +10,8 @@
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";

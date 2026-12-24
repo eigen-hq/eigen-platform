@@ -13,12 +13,12 @@
   import { behind, isVersion, neverRan, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
   import { clockIn, span, zoneTime } from "../../lib/zone";
   import { visit } from "../../lib/visit";
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";

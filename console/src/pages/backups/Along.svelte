@@ -5,8 +5,8 @@
   // ready; the box fills meanwhile.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Wires from "../../ds/viz/Wires.svelte";
 
   let {

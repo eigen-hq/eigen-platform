@@ -3,7 +3,7 @@
 // back; where a gate is open the curtain parts and it walks through; a
 // limit squeezes a stream, so only so much of it gets through.
 import { dice, drift, fit, hand, lights, lit, loop, palette, spark, spread } from "../motion";
-import { icons, type IconName } from "../icons";
+import { icons, type IconName } from "@cell/ui/icons";
 import { critter } from "./critter";
 import { drawFoe } from "./shield";
 

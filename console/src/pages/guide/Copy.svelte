@@ -2,7 +2,7 @@
   // A value to copy (an address, a command): inline as a chip in the text,
   // or as a box of its own with what it is. The text stays selectable when
   // the browser refuses the clipboard.
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { value, box = false, prose = false, label = "" }: { value: string; box?: boolean; /** Words to say to someone, not a command: read like text, the button below. */ prose?: boolean; label?: string } = $props();
   let copied = $state(false);

@@ -11,7 +11,7 @@
   import { cores, mb } from "../../lib/container";
   import { percent, rate, seconds } from "../../lib/usage";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   type Impact = components["schemas"]["ActionImpact"];
   type Figures = components["schemas"]["ImpactFigures"];

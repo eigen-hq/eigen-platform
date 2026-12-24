@@ -11,7 +11,7 @@
   // through its walls. Point at anything and what it is connected to stays
   // lit; an app stays lit once it is pressed.
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
   import { hue } from "./Wires.svelte";

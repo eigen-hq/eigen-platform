@@ -1,7 +1,7 @@
 // Where the console's places are and who sees them (E-552). The sidebar,
 // the tabs of an area, the search and the routing all read these tables,
 // so moving a page is one line here.
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import type { Caller } from "../lib/api/client";
 import { route } from "../lib/route";
 

@@ -9,10 +9,10 @@
   import { initials } from "../../lib/team";
   import { byAgent } from "../../lib/weeklog";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import type { Turn } from "./turn";
 
   let { change: c, turn, title, app }: { change: Change; turn: Turn; title: string; app?: components["schemas"]["App"] } = $props();

@@ -6,7 +6,7 @@
   import type { components } from "../../../lib/api/schema";
   import { obj } from "../../../lib/change";
   import { machineName } from "../../../lib/text";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Failure from "../../../lib/ui/Failure.svelte";
 
   type App = components["schemas"]["App"];

@@ -13,7 +13,7 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Access from "./Access.svelte";
   import Choice from "./Choice.svelte";
   import Todo from "./Todo.svelte";

@@ -2,7 +2,7 @@
   // How long an update waits, and why: the same question for an app and for
   // the platform itself.
   import type { Snippet } from "svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
 
   let { title, night, busy, failure, onmove, onclose }: { title: string; /** The window opens at night. */ night: boolean; busy: boolean; failure: Snippet; onmove: (windows: number, why: string) => void; onclose: () => void } = $props();

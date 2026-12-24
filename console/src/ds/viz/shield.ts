@@ -2,7 +2,7 @@
 // outermost first. Each streams along its arc; one that is not complete has
 // a tear its light leaks out of. Who was caught flies at the outer shell,
 // and the blow runs through it.
-import { theme } from "../../lib/theme/theme.svelte";
+import { theme } from "@cell/ui/theme";
 import { along, dice, drift, fit, hand, lights, lit, loop, palette, spark, spread } from "../motion";
 import { critter } from "./critter";
 

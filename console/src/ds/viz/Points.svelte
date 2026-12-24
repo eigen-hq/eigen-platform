@@ -2,7 +2,7 @@
   // Days in a row of a list as points of light (E-587), each as large as its
   // amount; the last is today, and orange when it is far over the usual one,
   // so the others take only the cool half of the gradient. They stand still. The pointer can read a day where the list says it.
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   let { of, hot = false, on = -1, height = 24, onover }: { of: number[]; /** The last one stands out. */ hot?: boolean; /** The one being read. */ on?: number; height?: number; onover?: (i: number) => void } = $props();
   const top = $derived(Math.max(1, ...of));
 </script>

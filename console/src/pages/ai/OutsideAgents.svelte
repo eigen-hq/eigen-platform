@@ -4,7 +4,7 @@
   // reads to ask this cell (E-145).
   import type { components } from "../../lib/api/schema";
   import { api, ApiError, must } from "../../lib/api/client";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";

@@ -7,7 +7,7 @@
   // An app as people know it from their phone: its logo on its brand color.
   // A badge says the state; no badge means all is well.
   import type { Mark } from "../lib/logos";
-  import Mascot from "./Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { title, mark, state = "", size = 56 }: { title: string; mark?: Mark; state?: AppState; size?: number } = $props();
   const initials = $derived(title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase());

@@ -4,7 +4,7 @@
   // color, a person's is white; many at one time move close together, and
   // where that is too close their number stands there. What the filter leaves
   // out fades. A day is a button that narrows the list.
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import { clusters, type Day, type Mark } from "../../lib/weeklog";
 
   // plan: what is planned for the next days, one more column at the right, its lights still out.

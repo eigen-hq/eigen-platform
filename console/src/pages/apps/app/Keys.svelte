@@ -9,7 +9,7 @@
   import type { components } from "../../../lib/api/schema";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
 

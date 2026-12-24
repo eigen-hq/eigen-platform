@@ -10,7 +10,7 @@
   import { holesSaid, serious } from "../../../lib/vulns";
   import { obj } from "../../../lib/change";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Dots from "../../../ds/viz/Dots.svelte";
   import Thread from "../../../ds/viz/Thread.svelte";

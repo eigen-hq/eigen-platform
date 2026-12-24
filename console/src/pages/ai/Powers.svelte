@@ -6,8 +6,8 @@
   // agent alone shows the switches at once.
   import { api, must } from "../../lib/api/client";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import { MODE, mode, modes, POWERS, setMode, type Agent, type Mode, type Power } from "./team";
   import { cap } from "./words";

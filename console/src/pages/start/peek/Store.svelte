@@ -7,7 +7,7 @@
   import { lasts, sizeOf } from "../../../lib/room";
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Vessel from "../../../ds/viz/Vessel.svelte";
   import { fillOf, partsOf, tight } from "../../storage/storage";
   import type { Data } from "../../start";

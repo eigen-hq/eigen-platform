@@ -8,7 +8,7 @@
   // open, ticked when this cell has done it.
   import type { Snippet } from "svelte";
   import { readState } from "../../lib/guidestate";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { stops, start = 1, line }: { stops: Stop[]; start?: number; /** Draws a piece of the text. */ line: Snippet<[Inline[]]> } = $props();
   let ticks = $state<Record<string, boolean | undefined>>({});

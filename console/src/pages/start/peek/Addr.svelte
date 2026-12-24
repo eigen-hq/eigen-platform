@@ -7,8 +7,8 @@
   import { certOf } from "../../../lib/addressview";
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Bar from "../../../ds/viz/Bar.svelte";
   import type { Data } from "../../start";
 

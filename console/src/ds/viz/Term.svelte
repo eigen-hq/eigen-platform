@@ -1,9 +1,9 @@
 <script lang="ts">
   // A term that runs out and renews (E-566): what it is, how much of it is
   // over, and when it ends.
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "./Bar.svelte";
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
 
   let { icon, title, note, pct, end, bad = false }: { icon: IconName; title: string; note: string; pct: number; end: string; bad?: boolean } = $props();
 </script>

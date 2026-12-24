@@ -1,6 +1,6 @@
 // Audit evidence (E-607): the period a person picks, the answer at the top,
 // and the package's download, shared by the page and the agent's block.
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { api, must } from "./api/client";
 import type { components } from "./api/schema";
 import { Word } from "./layers";

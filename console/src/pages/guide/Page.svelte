@@ -7,8 +7,8 @@
   import { clients } from "../../lib/clients";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";

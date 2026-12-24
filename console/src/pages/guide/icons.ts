@@ -1,6 +1,6 @@
 // The guide names its pages' icons in the console's older set; the pages
 // draw them with the design's icons, the nearest one each.
-import type { IconName } from "../../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 
 const NEAR: Record<string, IconName> = {
   agents: "robot",

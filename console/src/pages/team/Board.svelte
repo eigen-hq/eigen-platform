@@ -19,7 +19,7 @@
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../../ds/alive";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import type { TeamData } from "./data";
 
   let { d, admin, start, ongroup, onnew, onchanged }: { d: TeamData; admin: boolean; /** An app to start with in hand. */ start?: string; ongroup: (name: string) => void; onnew: () => void; onchanged: () => Promise<void> } = $props();

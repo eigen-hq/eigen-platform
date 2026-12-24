@@ -6,8 +6,8 @@
   import type { Snippet } from "svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dialog } from "../../ds/dialog";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Talk from "../../ds/talk/Talk.svelte";
 
   let {

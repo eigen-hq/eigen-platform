@@ -16,8 +16,8 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Ok from "../../ds/page/Ok.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";

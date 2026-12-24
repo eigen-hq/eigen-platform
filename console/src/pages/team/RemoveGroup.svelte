@@ -11,7 +11,7 @@
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { moment } from "../../shell/moment.svelte";
   import type { Group } from "../../lib/team";
   import { groupName } from "../../lib/groupname";

@@ -11,7 +11,7 @@
   import { signedIn } from "../../lib/api/client";
   import { route } from "../../lib/route";
   import { AREAS, START_TABS, visible, type Place } from "../../shell/nav";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Access from "./blocks/Access.svelte";
   import Address from "./blocks/Address.svelte";
   import App from "./blocks/App.svelte";

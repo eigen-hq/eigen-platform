@@ -13,7 +13,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import GuideText from "../../lib/ui/GuideText.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
   import { ask } from "../../shell/ask.svelte";
 

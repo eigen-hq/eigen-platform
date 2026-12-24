@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   export type Shell = { key: string; icon: IconName; label: string; value: string; done: boolean; tone: "ok" | "warn" | "bad" };
 </script>
 
@@ -9,9 +9,9 @@
   // closed, one that is not has a tear. What was caught today flies against
   // the outer shell and goes out there. Each shell is a button.
   import { onMount } from "svelte";
-  import type { Mood } from "../mascot";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import type { Mood } from "@cell/ui/mascot";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { radius, shield, type Frame } from "./shield";
 
   let { layers, caught = 0, selected, onpick }: { layers: Shell[]; caught?: number; selected?: string; onpick: (key: string) => void } = $props();

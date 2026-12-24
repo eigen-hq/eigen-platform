@@ -4,7 +4,7 @@
   // whether it holds them all. Places are added on Backups.
   import { api, must } from "../../../lib/api/client";
   import { copiesLine, placeTag, placeTitle } from "../../../pages/backups/backups";
-  import Icon from "../../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
   import { Reading, type Props } from "./read.svelte";

@@ -4,9 +4,9 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { companyApps, type Agent, type App } from "../../lib/team";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { a, apps }: { /** Absent for whoever may not read the agents, an auditor. */ a?: Agent; apps: App[] } = $props();
   const DOES: Record<string, [IconName, string]> = { diagnose: ["wrench", "Repairs"], ask: ["chat", "Answers"], request: ["search", "Finds apps"], alert: ["bell", "Checks alarms"], package: ["apps", "Packs apps"] };

@@ -6,7 +6,7 @@
   import type { Mark } from "../../lib/logos";
   import { neverRan, type Item } from "../../lib/updates";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Strands from "./Strands.svelte";
   import { hue } from "./Wires.svelte";
 

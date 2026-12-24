@@ -2,7 +2,7 @@
   // What a conversation is about, how it stands and its number (E-790): the
   // context stands around the messages, never in them.
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { pathOf } from "../../lib/item";
   import { logoKeys, mark } from "../../lib/logos";
   import { needsYou } from "../../lib/rights";

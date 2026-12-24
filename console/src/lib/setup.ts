@@ -1,7 +1,7 @@
 // The first setup of a new cell (E-652) in words: what each step asks, why,
 // and what happens without it. Pure, for the tests.
 import type { components } from "./api/schema";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 
 export type Setup = components["schemas"]["Setup"];
 export type Step = Setup["steps"][number];

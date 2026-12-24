@@ -11,8 +11,8 @@
   import { names } from "../../lib/clients";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Thread from "../../ds/viz/Thread.svelte";

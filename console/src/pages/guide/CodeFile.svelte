@@ -2,7 +2,7 @@
   // A file to paste, as an editor shows it: its name, syntax colors in the
   // console's ink and accent, and one button that copies it whole.
   import { languageOf } from "../../lib/files";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { text, path }: { text: string; path: string } = $props();
   let html = $state("");

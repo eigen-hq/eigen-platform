@@ -11,8 +11,8 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { machineName, plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";

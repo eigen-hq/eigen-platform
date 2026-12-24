@@ -2,7 +2,7 @@
   // The way in at the old provider (E-960). One button does what one hand
   // cannot: it copies what is entered there and opens the page. The other
   // ways wait below for companies whose rules forbid the usual one.
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { clock24 } from "../../lib/time";

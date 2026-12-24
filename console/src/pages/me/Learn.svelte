@@ -7,8 +7,8 @@
   import { offerWords } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import { learning, type Offer, type Said } from "./learning.svelte";

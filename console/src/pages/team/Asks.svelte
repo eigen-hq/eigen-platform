@@ -10,7 +10,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
 

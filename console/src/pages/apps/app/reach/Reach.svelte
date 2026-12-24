@@ -9,8 +9,8 @@
   import { waits } from "../../../../lib/decide";
   import { andList } from "../../../../lib/deploy";
   import Failure from "../../../../lib/ui/Failure.svelte";
-  import type { IconName } from "../../../../ds/icons";
-  import Mascot from "../../../../ds/Mascot.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Row from "../../../../ds/page/Row.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
   import { ask } from "../../../../shell/ask.svelte";

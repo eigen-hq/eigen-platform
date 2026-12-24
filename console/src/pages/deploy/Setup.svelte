@@ -12,7 +12,7 @@
   import { NAME } from "../../lib/package";
   import { initials, ordered, staffOf } from "../../lib/team";
   import Mark from "../../lib/ui/Mark.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Kit from "../../ds/viz/Kit.svelte";
   import Details from "./Details.svelte";
   import type { Taken } from "./install.svelte";

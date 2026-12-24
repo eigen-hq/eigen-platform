@@ -6,7 +6,7 @@
   import type { App } from "../../lib/team";
   import { plural } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { apps, picked, who, busy = "", onpick }: { apps: App[]; picked: string[]; /** Whom it is for, in the label. */ who: string; /** The app that is being opened or closed. */ busy?: string; onpick: (name: string, on: boolean) => void } = $props();
 

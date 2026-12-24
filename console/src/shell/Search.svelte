@@ -3,8 +3,8 @@
   // the agent. Arrows move, Enter opens, Esc closes.
   import { onMount } from "svelte";
   import { dialog } from "../ds/dialog";
-  import Icon from "../ds/Icon.svelte";
-  import type { IconName } from "../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import { api } from "../lib/api/client";
   import { itemPath } from "../lib/route";
   import { task } from "../lib/task";

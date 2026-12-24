@@ -1,7 +1,7 @@
 // In and out (E-511) as its area page tells it (E-552): the head's one
 // sentence, the apps with what wants a look first, and the old picture's
 // icons in the new set.
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { places, type BApp, type BHost, type Boundary } from "./boundary.ts";
 import { plural } from "./text.ts";
 

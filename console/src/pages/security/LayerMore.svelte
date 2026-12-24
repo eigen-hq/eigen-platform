@@ -12,7 +12,7 @@
   import { ACT_ORDER, blind, count, countsSaid, holesSaid, serious, type ScanApp } from "../../lib/vulns";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Folk from "../../ds/viz/Folk.svelte";
   import HoleLights from "../../ds/viz/HoleLights.svelte";

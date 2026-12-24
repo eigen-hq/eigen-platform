@@ -8,7 +8,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { lasts, sizeOf as big } from "../../lib/room";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Num from "../../ds/Num.svelte";
   import Vessel from "../../ds/viz/Vessel.svelte";
   import { SMALL, type Fill } from "./storage";

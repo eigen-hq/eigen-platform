@@ -24,7 +24,7 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
   import Blocks from "./Blocks.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
   import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";

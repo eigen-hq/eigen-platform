@@ -6,7 +6,7 @@
   import { api, must } from "../../../lib/api/client";
   import { hostName, repo, tokenWay, type GitAccess } from "../../../lib/adapted";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Copy from "./Copy.svelte";
 

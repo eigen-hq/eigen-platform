@@ -3,7 +3,7 @@
   // card, a node of the picture or a tile names it, and it opens here.
   import { isUp } from "../../../lib/home";
   import { obj } from "../../../lib/change";
-  import type { IconName } from "../../../ds/icons";
+  import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../../ds/Sheet.svelte";
   import Access from "./Access.svelte";
   import ActsFor from "./ActsFor.svelte";

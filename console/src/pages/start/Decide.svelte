@@ -12,9 +12,9 @@
   import { ago } from "../../lib/time";
   import { sentence } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { inbox, tomorrow } from "../../shell/inbox.svelte";
   import Checks from "./Checks.svelte";
 

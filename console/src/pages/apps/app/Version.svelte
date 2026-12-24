@@ -9,8 +9,8 @@
   import { waits } from "../../../lib/decide";
   import { undoable } from "../../../lib/weeklog";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Section from "../../../ds/page/Section.svelte";
   import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
   import type { AppPage } from "./page.svelte";

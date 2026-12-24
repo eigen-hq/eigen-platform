@@ -11,7 +11,7 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Amount from "../ai/Amount.svelte";
   import Copy from "../guide/Copy.svelte";

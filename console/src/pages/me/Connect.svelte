@@ -10,7 +10,7 @@
   import { inline, type Inline } from "../../lib/prose";
   import { ago } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import CodeFile from "../guide/CodeFile.svelte";
   import Copy from "../guide/Copy.svelte";
   import Step from "./Step.svelte";

@@ -8,7 +8,7 @@
   import { icon } from "../../../pages/guide/icons";
   import Picture from "../../../pages/guide/Picture.svelte";
   import State from "../../../pages/guide/State.svelte";
-  import Icon from "../../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../page/Row.svelte";
 
   let { section }: { section: Section } = $props();

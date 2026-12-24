@@ -2,7 +2,7 @@
   // A page whose code may still be on its way (code.svelte.ts). One that
   // breaks while it is drawn says so, instead of what stood there before.
   import type { Component, Snippet } from "svelte";
-  import Mascot from "../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Waiting from "../ds/page/Waiting.svelte";
   import { ApiError } from "../lib/api/client";
   import Failure from "../lib/ui/Failure.svelte";

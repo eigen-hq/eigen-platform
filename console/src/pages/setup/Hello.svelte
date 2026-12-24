@@ -3,7 +3,7 @@
   // their own words, or a tap; what it can find out by itself stands below,
   // for them to correct.
   import type { Snippet } from "svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { callOf, listed } from "../../lib/onboard";
   import { movable } from "../../lib/switchover";
   import { city } from "../../lib/zone";

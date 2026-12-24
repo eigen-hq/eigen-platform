@@ -10,7 +10,7 @@
   import { AGENTS, initials, nameOf, ordered, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import { hue } from "../../ds/viz/Wires.svelte";
   import Sheet from "../../ds/Sheet.svelte";

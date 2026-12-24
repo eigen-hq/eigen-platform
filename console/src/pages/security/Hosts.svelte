@@ -5,10 +5,10 @@
   // offers Expected and Ask why.
   import { hostLogo, type BHost } from "../../lib/boundary";
   import { mark } from "../../lib/logos";
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import { ago } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Ok from "../../ds/page/Ok.svelte";
 
   let {

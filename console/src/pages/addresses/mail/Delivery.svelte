@@ -5,7 +5,7 @@
   import { delivery } from "../../../lib/mailview";
   import { ago } from "../../../lib/time";
   import { ask } from "../../../shell/ask.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import type { IconName } from "@cell/ui/icons";
   import Section from "../../../ds/page/Section.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import MailWay from "../../../ds/viz/MailWay.svelte";

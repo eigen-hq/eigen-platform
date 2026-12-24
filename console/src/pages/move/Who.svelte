@@ -5,8 +5,8 @@
   import { SvelteSet } from "svelte/reactivity";
   import { slide } from "svelte/transition";
   import { moves } from "../../ds/alive";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import { ApiError } from "../../lib/api/client";
   import { brings, byState, partsOf, progress, type Move, type Person, type Team } from "../../lib/switchover";
   import { bytes } from "../../lib/change";

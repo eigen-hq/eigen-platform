@@ -25,8 +25,6 @@ RUN npm ls --omit=dev --all --parseable | tail -n +2 | while read -r dir; do \
       find "$dir" -maxdepth 1 -type f \( -iname 'LICEN[CS]E*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) -exec cp {} "$to/" \; && \
       { [ -n "$(ls "$to")" ] || cp "$dir/package.json" "$to/"; }; \
     done
-# The icons are copied into the console as paths, so their notice comes along (E-552).
-RUN mkdir -p /notices/console/phosphor-icons && cp src/ds/icons.LICENSE /notices/console/phosphor-icons/LICENSE
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS build
 WORKDIR /src

@@ -3,7 +3,7 @@
 // and the sentences of what is off come from the API; this file only names
 // them and knows the value each starts with.
 import type { components } from "./api/schema";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 
 type S = components["schemas"];
 export type Reputation = { zone: string; name: string; terms: string; termsUrl?: string; keyed?: boolean; domains?: boolean };

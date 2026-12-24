@@ -5,7 +5,7 @@
   // full as they are, one line between them that keeps them the same.
   import { plural } from "../../../lib/text";
   import { ago, localTimes } from "../../../lib/time";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Moon from "../../../ds/viz/Moon.svelte";
   import Tank from "../../../ds/viz/Tank.svelte";

@@ -3,7 +3,7 @@
   // the month ends at this pace against the budget and last month.
   import { month, who } from "../../../lib/spend";
   import Spark from "../../../ds/viz/Spark.svelte";
-  import { theme } from "../../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import type { Data } from "../../start";
 
   let { d, title }: { d: Data; title: (app: string) => string } = $props();

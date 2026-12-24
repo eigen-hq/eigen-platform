@@ -3,7 +3,7 @@
   // everyone who reads it, and who answers as it. Where nobody reads it,
   // nothing runs.
   import { initials } from "../../lib/mailview";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Thread from "./Thread.svelte";
 
   let { address, note, people, onopen }: { address: string; note: string; people: { name: string; on: boolean; sends: boolean }[]; onopen: () => void } = $props();

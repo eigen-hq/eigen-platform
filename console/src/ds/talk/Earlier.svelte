@@ -8,7 +8,7 @@
   import { said } from "../../lib/said";
   import { type Task } from "../../lib/task";
   import { ago, byDay } from "../../lib/time";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { running } from "./follow.svelte";
 
   let { tasks, title, brief = false, onpick }: {

@@ -11,7 +11,7 @@
   import type { Task } from "../../lib/task";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { correct, forget, purge, restore, type Note } from "./notes";
   import Slip from "./Slip.svelte";
 

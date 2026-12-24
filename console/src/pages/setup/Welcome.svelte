@@ -5,7 +5,7 @@
   // are in the setup. The link works until then, so a closed tab costs nothing.
   import { onMount } from "svelte";
   import { moves } from "../../ds/alive";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import LivingCell from "../../ds/viz/LivingCell.svelte";
   import { signIn } from "../../lib/api/auth";
   import { ApiError, linked, must } from "../../lib/api/client";

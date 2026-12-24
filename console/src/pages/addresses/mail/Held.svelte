@@ -8,7 +8,7 @@
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Need from "../../../ds/page/Need.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";

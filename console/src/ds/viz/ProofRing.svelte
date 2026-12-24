@@ -4,7 +4,7 @@
   // a faint dashed line where the platform records nothing yet. The parts
   // draw themselves in, and the one picked stands out;
   // the list beside the ring is what picks.
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
 
   type Part = { key: string; title: string; state: "covered" | "gaps" | "missing"; gaps: number };
   let { parts, picked = "", size = 200 }: { parts: Part[]; picked?: string; size?: number } = $props();

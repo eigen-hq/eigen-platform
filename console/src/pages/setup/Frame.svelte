@@ -3,7 +3,7 @@
   // itself on the other. Setup.svelte and Welcome.svelte fill it.
   import type { Snippet } from "svelte";
   import { alive, moves } from "../../ds/alive";
-  import Mark from "../../ds/Mark.svelte";
+  import Mark from "@cell/ui/Mark.svelte";
   import Aurora from "../../shell/Aurora.svelte";
 
   let { scene = "", way, picture, children }: { scene?: string; /** Beside the name: the steps, if there are any. */ way?: Snippet; picture: Snippet; children: Snippet } = $props();

@@ -2,7 +2,7 @@
   // The entries at the company's domain (E-960), as the form at its provider
   // asks for them, each with a copy button and whether the world sees it
   // yet. Who has never done this walks through it with the agent.
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { entryName, entryNote, type Entry, type Move } from "../../lib/switchover";

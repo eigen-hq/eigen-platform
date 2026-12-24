@@ -11,8 +11,8 @@
   // where they get in, and ends at the wall where they stay out. A way that
   // a draft would change says what it was.
   import AppIcon from "../../../../ds/AppIcon.svelte";
-  import Icon from "../../../../ds/Icon.svelte";
-  import type { IconName } from "../../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Wires, { type Wire } from "../../../../ds/viz/Wires.svelte";
   import type { Mark } from "../../../../lib/logos";
   import { groupNames } from "../../../../lib/groupname";

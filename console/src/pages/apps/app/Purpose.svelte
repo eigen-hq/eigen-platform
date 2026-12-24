@@ -8,7 +8,7 @@
   import { basis, type CapabilityMap, type Purpose } from "../../../lib/capabilities";
   import { andList } from "../../../lib/deploy";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
 

@@ -8,8 +8,8 @@
   import { andList, money, type Deploy } from "../../lib/deploy";
   import { logoKeys, mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Thread from "../../ds/viz/Thread.svelte";
   import { hue } from "../../ds/viz/Wires.svelte";
   import Switch from "./Switch.svelte";

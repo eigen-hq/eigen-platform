@@ -8,11 +8,11 @@
   import { asksAgent, task as line, type Task } from "../../lib/task";
   import { ago } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Num from "../../ds/Num.svelte";
   import Piles from "../../ds/viz/Piles.svelte";
-  import type { Mood } from "../../ds/mascot";
+  import type { Mood } from "@cell/ui/mascot";
   import { failed, job, signOf, signs, type Agent, type Day } from "./team";
   import { cap } from "./words";
 

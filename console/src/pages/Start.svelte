@@ -24,8 +24,8 @@
   import { give, inbox, tap, tomorrow, whole, type Answer, type Item } from "../shell/inbox.svelte";
   import { moment } from "../shell/moment.svelte";
   import AppIcon from "../ds/AppIcon.svelte";
-  import Icon from "../ds/Icon.svelte";
-  import Mascot from "../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../ds/Sheet.svelte";
   import Talk from "../ds/talk/Talk.svelte";
   import Tile from "../ds/Tile.svelte";

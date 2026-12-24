@@ -10,7 +10,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../../ds/alive";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
   import { waits } from "../backups/shared";

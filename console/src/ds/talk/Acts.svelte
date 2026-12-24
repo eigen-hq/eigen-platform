@@ -9,7 +9,7 @@
   import type { Task } from "../../lib/task";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let {
     text,

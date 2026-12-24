@@ -9,7 +9,7 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Swarm from "../../../ds/viz/Swarm.svelte";
 

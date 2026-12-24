@@ -8,8 +8,8 @@
   import { consolePath, copyable, pageName, parts, problem, refs, type Callout, type GuideBlock, type Section } from "../../lib/guide";
   import { readGuide } from "../../lib/guidestate";
   import type { Inline } from "../../lib/prose";
-  import type { IconName } from "../../ds/icons";
-  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import Copy from "./Copy.svelte";
   import Stops, { type Stop } from "./Stops.svelte";
 

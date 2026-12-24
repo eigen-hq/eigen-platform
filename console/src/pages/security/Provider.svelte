@@ -4,8 +4,8 @@
   import { appOfUse, money, nameOf, providerLogo, providerPlace, providerTitle, tokens, useKind, type Boundary, type BProvider } from "../../lib/boundary";
   import { mark, type Mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../ds/Sheet.svelte";
   import Tech from "../../ds/page/Tech.svelte";
 

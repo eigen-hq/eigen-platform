@@ -29,8 +29,8 @@
   import { ask } from "../../shell/ask.svelte";
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../alive";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { offers, about, max = 2 }: { offers: (Offer | null | undefined | false)[]; /** The page, for "Ask back". */ about: string; max?: number } = $props();
 

@@ -13,8 +13,8 @@
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { moves } from "../../../ds/alive";
-  import Icon from "../../../ds/Icon.svelte";
-  import Mascot from "../../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import type { AppPage } from "./page.svelte";
 

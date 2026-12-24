@@ -12,9 +12,9 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires from "../../ds/viz/Wires.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Alarm from "./Alarm.svelte";
   import Choice from "./Choice.svelte";

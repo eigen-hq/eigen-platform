@@ -10,7 +10,7 @@
   import { firstName, initials, nameOf, type App, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";

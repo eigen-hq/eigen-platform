@@ -8,7 +8,7 @@
   import { edgeToday } from "../../lib/layers";
   import { ceiling, isOn, LISTS, settingsOf, was, type Change, type Field, type Guard, type Reputation } from "../../lib/protections";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Gates from "./Gates.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
 

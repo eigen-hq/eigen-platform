@@ -1,7 +1,7 @@
 <script lang="ts">
   // A value to hand on, as a pill that copies it on a click; a secret one
   // shows dots until asked.
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { value, secret = false, label = "" }: { value: string; secret?: boolean; label?: string } = $props();
   let copied = $state(false);

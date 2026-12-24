@@ -8,7 +8,7 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import { letterLine, rhythm, RHYTHMS, type Rounds } from "../../lib/rounds";

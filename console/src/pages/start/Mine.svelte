@@ -8,7 +8,7 @@
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Row from "../../ds/page/Row.svelte";

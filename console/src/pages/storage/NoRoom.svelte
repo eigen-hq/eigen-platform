@@ -9,7 +9,7 @@
   import { sizeOf } from "../../lib/room";
   import Failure from "../../lib/ui/Failure.svelte";
   import Message from "../../lib/ui/Message.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import type { Grow } from "./grow.svelte";
 

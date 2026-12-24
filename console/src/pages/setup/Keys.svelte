@@ -11,7 +11,7 @@
   import { WORDS } from "../../lib/setup";
   import { Word } from "../../lib/soul";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { setup } from "../../shell/setup.svelte";
   import RelayForm from "../addresses/mail/RelayForm.svelte";

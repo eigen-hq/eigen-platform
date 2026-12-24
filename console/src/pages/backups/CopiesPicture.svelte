@@ -5,8 +5,8 @@
   // where one did not arrive the line is red and still.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Wires, { type Wire } from "../../ds/viz/Wires.svelte";
 
   export type Spot = { key: string; icon: IconName; title: string; note: string; tag: string; state: "ok" | "copying" | "behind" | "failed"; onpick?: () => void };

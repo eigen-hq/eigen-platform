@@ -2,7 +2,7 @@
 // server stands as one statement and rows (the words of mailStates), and
 // what went out today.
 import type { components } from "./api/schema";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { mailStates } from "./mailhealth.ts";
 
 type S = components["schemas"];

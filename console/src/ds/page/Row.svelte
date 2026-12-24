@@ -2,8 +2,8 @@
   // One row of a section (E-552): a lead (an icon, a face, an app's tile),
   // what it is, a note under it and what one can do with it on the right.
   import type { Snippet } from "svelte";
-  import type { IconName } from "../icons";
-  import Icon from "../Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let {
     icon,

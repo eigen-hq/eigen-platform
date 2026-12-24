@@ -5,7 +5,7 @@
   import { startPath, type Guide } from "../../lib/guide";
   import { readState } from "../../lib/guidestate";
   import { Word } from "../../lib/soul";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";

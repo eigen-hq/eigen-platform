@@ -6,7 +6,7 @@
   import { mb } from "../../../lib/container";
   import { Word } from "../../../lib/soul";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Thread from "../../../ds/viz/Thread.svelte";
   import type { AppPage } from "./page.svelte";

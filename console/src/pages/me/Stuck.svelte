@@ -3,8 +3,8 @@
   // agent, the cell's other admins, who get a mail, then the host's support.
   import type { components } from "../../lib/api/schema";
   import { initials } from "../../lib/team";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
 

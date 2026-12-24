@@ -3,7 +3,7 @@
   // question the person brings, a line under it, and while the agent acts
   // there, what it does with a way to ask it about that.
   import type { Snippet } from "svelte";
-  import Mascot from "../Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { ask } from "../../shell/ask.svelte";
   import Gloss from "./Gloss.svelte";
 

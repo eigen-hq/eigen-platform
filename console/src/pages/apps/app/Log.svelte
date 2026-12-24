@@ -7,7 +7,7 @@
   import { addPiece, lineOf } from "../../../lib/logtail";
   import { textOf } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let {
     app,

@@ -4,7 +4,7 @@
   import { clean, UNCHECKED, type Check } from "../../lib/malware";
   import { ago } from "../../lib/time";
   import { plural } from "../../lib/text";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
 

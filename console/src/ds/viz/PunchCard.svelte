@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   /** A row: a person with a face, an agent, or the platform, with how much they did in each column. */
   export type Puncher = { key: string; name: string; kind: "person" | "agent" | "other"; icon?: IconName; n: number[]; /** How many of them did not go through. */ bad: number[] };
 </script>
@@ -9,9 +9,9 @@
   // Who did something when (E-577, E-587): a row per person or agent, a
   // column per day, a light for each thing they did, close together. An
   // orange one did not go through, so the days stay green to purple. A face or a day narrows the page to it.
-  import { theme } from "../../lib/theme/theme.svelte";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import { theme } from "@cell/ui/theme";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { rows, cols, who = "", col = -1, label, onpick }: { rows: Puncher[]; cols: { short: string; long: string }[]; who?: string; col?: number; label: string; onpick: (who: string, col: number) => void } = $props();
 

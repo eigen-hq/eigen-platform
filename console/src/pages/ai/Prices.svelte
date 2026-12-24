@@ -7,7 +7,7 @@
   import { modelLogo } from "../../lib/aimodels";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { bare } from "./askers";
   import { convert, type Rates } from "../../lib/prices";
   import { guessed, prefilled, type Prices } from "./pricing";

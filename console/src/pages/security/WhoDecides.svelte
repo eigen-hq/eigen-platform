@@ -9,8 +9,8 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { moves } from "../../ds/alive";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Section from "../../ds/page/Section.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
 

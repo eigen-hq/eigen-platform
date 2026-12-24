@@ -16,13 +16,13 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import TaskNumber from "../../ds/talk/TaskNumber.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
   import { proposalTitle, proposed } from "../../ds/talk/proposal";
   import { running } from "../../ds/talk/follow.svelte";
-  import type { Mood } from "../../ds/mascot";
+  import type { Mood } from "@cell/ui/mascot";
   import Head from "../../ds/page/Head.svelte";
   import Section from "../../ds/page/Section.svelte";
   import { signOf } from "../../shell/nav";

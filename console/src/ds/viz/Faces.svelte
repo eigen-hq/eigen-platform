@@ -1,6 +1,6 @@
 <script lang="ts">
   // The people and agents with access: initials in a row, then the agents' faces.
-  import Mascot from "../Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   let { people, agents = [] }: { people: { initials: string; name: string }[]; agents?: string[] } = $props();
 </script>
 

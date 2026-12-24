@@ -8,7 +8,7 @@
   import { ownLimits, type SenderDay } from "../../../lib/mailview";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
   import Notice from "../../../lib/ui/Notice.svelte";

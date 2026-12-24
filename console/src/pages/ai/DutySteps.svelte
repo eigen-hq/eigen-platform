@@ -8,7 +8,7 @@
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Copy from "../guide/Copy.svelte";
 

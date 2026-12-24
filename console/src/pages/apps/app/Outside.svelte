@@ -11,7 +11,7 @@
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Tech from "../../../ds/page/Tech.svelte";

@@ -3,7 +3,7 @@
   // (E-313): kind, limit in plain units and how long, at most 8. onchange
   // hears the checks as the API takes them and whether all are complete.
   import type { components } from "../../lib/api/schema";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   type Spec = components["schemas"]["Check"];
   type Kind = Spec["kind"];

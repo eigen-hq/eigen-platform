@@ -8,8 +8,8 @@
   import { atMailbox, mailService, type MailAddress } from "../../lib/mailaddress";
   import type { Mine, Preferences } from "../../lib/prefs.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Wires, { type Wire } from "../../ds/viz/Wires.svelte";

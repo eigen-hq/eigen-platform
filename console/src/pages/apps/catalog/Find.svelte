@@ -9,8 +9,8 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import Mascot from "../../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   type Software = components["schemas"]["Software"];
   let { ideas, onpick }: { /** Jobs the catalog covers and no app of the company does. */ ideas: string[]; onpick: (name: string) => void } = $props();

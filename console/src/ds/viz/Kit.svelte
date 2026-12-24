@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Mark as M } from "../../lib/logos";
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   /** A thing an app comes with: what it keeps, uses or leaves out. */
   export type Thing = { icon: IconName; mark?: M; name: string; size?: string; /** Against what was found: added or taken away. */ change?: "+" | "-" };
 </script>
@@ -13,7 +13,7 @@
   import { initials } from "../../lib/team";
   import Mark from "../../lib/ui/Mark.svelte";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires from "./Wires.svelte";
 
   let {

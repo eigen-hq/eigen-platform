@@ -17,9 +17,9 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import Thread from "../../ds/viz/Thread.svelte";
   import { hue } from "../../ds/viz/Wires.svelte";
   import Sheet from "../../ds/Sheet.svelte";

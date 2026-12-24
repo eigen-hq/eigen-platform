@@ -6,8 +6,8 @@
   // with the way to more, and starts by itself once there is some.
   import { untrack } from "svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import { EXTRAS } from "../../lib/extras";
   import { nowhere, takes, waiting } from "../../lib/fits";
   import { because, callOf, listed, quoted, understood } from "../../lib/onboard";

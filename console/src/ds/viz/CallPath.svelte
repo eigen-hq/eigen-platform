@@ -4,7 +4,7 @@
   // get through; a still line is a way they do not get through yet.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires from "./Wires.svelte";
 
   let {

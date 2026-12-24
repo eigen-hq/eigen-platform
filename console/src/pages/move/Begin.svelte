@@ -2,8 +2,8 @@
   // Before a move (E-960): what it brings, and the one question there is,
   // where the company is today. The domain usually says it already.
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import First from "../../ds/page/First.svelte";
   import Head from "../../ds/page/Head.svelte";
   import Section from "../../ds/page/Section.svelte";

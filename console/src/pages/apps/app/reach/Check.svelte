@@ -3,7 +3,7 @@
   // and the platform's answer played out at the door, with its reason.
   import { api, must } from "../../../../lib/api/client";
   import Failure from "../../../../lib/ui/Failure.svelte";
-  import Icon from "../../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { passes } from "./Door.svelte";
   import { countries, countryFrom, reason, targetBody, type Answer, type From, type Origin, type Rule } from "./rules";
 

@@ -5,7 +5,7 @@
   import { api, must } from "../../../lib/api/client";
   import { downloadEvidence, headOf, shortPrint } from "../../../lib/evidence";
   import { day } from "../../../lib/time";
-  import Icon from "../../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import ProofRing from "../../viz/ProofRing.svelte";
   import Frame from "./Frame.svelte";
   import { Act, isAdmin, Reading, type Props } from "./read.svelte";

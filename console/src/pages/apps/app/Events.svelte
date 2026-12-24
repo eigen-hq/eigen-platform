@@ -43,7 +43,7 @@
   import type { components } from "../../../lib/api/schema";
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
 
   type AppEvent = components["schemas"]["AppEvent"];

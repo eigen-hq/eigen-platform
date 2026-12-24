@@ -6,8 +6,8 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import type { Note } from "./notes";
 
   let { n, app, label = "", hint = "", me = "", sign, href, onsave, onforget, onrestore, onpurge }: {

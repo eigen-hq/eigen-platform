@@ -3,8 +3,8 @@
   // inside, a thread of light with what goes out, and where it goes.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
-  import type { IconName } from "../icons";
-  import Icon from "../Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import Thread from "./Thread.svelte";
 
   let {

@@ -2,9 +2,9 @@
   // A day as a ring of lights, midnight on top where the moon stands, noon
   // below at the sun (E-587): the hours the window is open are lit, and the
   // bright one is now. A slow light goes round the lit ones.
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import { CALM } from "../motion";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { start, hours, now, label }: { start: number; hours: number; /** The hour now, in the same zone. */ now: number; label: string } = $props();
   // A light every twenty minutes.

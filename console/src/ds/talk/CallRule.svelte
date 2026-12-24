@@ -5,7 +5,7 @@
   // then allows, what it never allows and that each run is backed up first
   // (E-618, E-614). Pinned by default: only what the admin opens may differ;
   // alike steps of the plan come with the parts they differ in open.
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { callParts, type PlanStep } from "./proposal";
 
   let { st, title, on = $bindable(false), open = $bindable([]), busy = false }: { st: PlanStep; title: string; on?: boolean; open?: string[]; busy?: boolean } = $props();

@@ -3,8 +3,8 @@
   // with a sign-in inside it, only the company's network at the core. An
   // address is a card that opens its detail; a card that waits says so.
   import type { Snippet } from "svelte";
-  import Icon from "../Icon.svelte";
-  import type { IconName } from "../icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
 
   type Card = { key: string; host: string; what: string; note: string; warn?: boolean };
   let {

@@ -6,7 +6,7 @@
   import { city, clockIn, isUTC } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Clock from "../../ds/viz/Clock.svelte";
   import Notice from "../../lib/ui/Notice.svelte";

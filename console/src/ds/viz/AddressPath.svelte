@@ -3,8 +3,8 @@
   // certificate and the door on the way. Light runs through what is in place;
   // from where something is missing the thread is still, and red where it broke.
   import type { Snippet } from "svelte";
-  import Icon from "../Icon.svelte";
-  import type { IconName } from "../icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Chain from "./Chain.svelte";
 
   export type Stop = { key: string; icon?: IconName; title: string; note: string; state: "ok" | "wait" | "bad" | "later" };

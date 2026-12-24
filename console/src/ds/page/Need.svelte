@@ -2,7 +2,7 @@
   // "Waits for you" at the top of a view (E-552): what only the person
   // can decide here, before anything else.
   import type { Snippet } from "svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { title = "Waits for you", children }: { title?: string; children: Snippet } = $props();
 </script>

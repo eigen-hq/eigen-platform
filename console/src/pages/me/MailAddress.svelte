@@ -9,8 +9,8 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Wires from "../../ds/viz/Wires.svelte";
 
   let { v, admin, warned, channels, onchange }: { v: MailAddress; admin: boolean; /** They get the cell's warnings. */ warned: boolean; /** How many other places warnings reach. */ channels: number; onchange: (v: MailAddress) => void } = $props();

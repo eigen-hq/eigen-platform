@@ -6,7 +6,7 @@
   // gate; a number changes how wide it is.
   import { onMount, type Snippet } from "svelte";
   import { GUARDS, isOn, type Field, type Guard, type Settings } from "../../lib/protections";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { gates, type Gate } from "../../ds/viz/gates";
   import Switch from "../deploy/Switch.svelte";
 

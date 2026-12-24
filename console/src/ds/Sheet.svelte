@@ -4,9 +4,9 @@
   // about exactly this.
   import type { Snippet } from "svelte";
   import { ask } from "../shell/ask.svelte";
-  import Icon from "./Icon.svelte";
-  import type { IconName } from "./icons";
-  import Mascot from "./Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { dialog } from "./dialog";
   import { more } from "./more";
 
