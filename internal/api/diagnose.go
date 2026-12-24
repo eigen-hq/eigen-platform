@@ -209,9 +209,13 @@ func (s *Server) printsCredentials(ctx context.Context, c *Caller, name string, 
 // appLogs returns the end of a container's log as text.
 func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	// An assistant's log can hold what its person told it (E-505).
+	theirs := false
 	if a, err := s.app(r.Context(), r.PathValue("name")); err == nil && a.Spec.IsAssistant() {
 		if task := taskOf(r.Context()); c.Role == RoleAgent && task.Person == a.Spec.Owner {
 			// For its person, and then the task is theirs alone too (E-236).
+			// Its one credential is the sign-in the platform gave it, no key
+			// someone entered.
+			theirs = true
 			if err := s.taint(r.Context(), task.Name); err != nil {
 				return err
 			}
@@ -223,6 +227,8 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 					return err
 				} else if own != nil {
 					refused = errorf(http.StatusForbidden, "This is someone else's assistant | %s belongs to %s, and nobody else reads along. The assistant of the person you answer is %s. | Read that one (appLogs)", a.Name, a.Spec.Owner, own.Name)
+				} else {
+					refused = errorf(http.StatusForbidden, "This is someone else's assistant | %s belongs to %s, and nobody else reads along. The person you answer has none of their own. | Tell them so, and how they get one (getMyAssistant)", a.Name, a.Spec.Owner)
 				}
 			}
 			return refused
@@ -291,7 +297,9 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		}
 		return errorf(http.StatusNotFound, "%s does not run right now | So there is nothing to look into. | See on its page what holds it up.", r.PathValue("name"))
 	}
-	if bare, err := s.printsCredentials(r.Context(), c, r.PathValue("name"), pods); err != nil {
+	if theirs {
+		// All of it is theirs to read.
+	} else if bare, err := s.printsCredentials(r.Context(), c, r.PathValue("name"), pods); err != nil {
 		return err
 	} else if bare {
 		return errorf(http.StatusForbidden, "Only an admin reads this log | %s works with passwords and keys, and they may show up in it. | Ask an admin.", r.PathValue("name"))

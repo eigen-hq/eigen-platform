@@ -141,9 +141,9 @@ func personPrompt(p *person) string {
 	if length == "" || words == "" {
 		return ""
 	}
-	assistant := ""
+	assistant := " They have no assistant of their own in the cell: if they speak of theirs, say so, and never take someone else's. getMyAssistant says how they get one."
 	if a := p.Assistant; a != nil {
-		assistant = fmt.Sprintf(" Their own assistant is the app %s, which they call %q; no list of apps shows it.", a.App, strings.Join(strings.Fields(a.Name), " "))
+		assistant = fmt.Sprintf(" Their own assistant is the app %s, which they call %q; no list of apps shows it. It is not you: what they want for it, such as another name, a pause or quiet hours, you do with updateMyAssistant (callOperation), and a note does none of it.", a.App, strings.Join(strings.Fields(a.Name), " "))
 	}
 	return fmt.Sprintf("\n\n## The person of this task\n\n%s set in their settings how they want answers: %s, %s. Write your answer and your questions so.%s\n",
 		strings.Join(strings.Fields(p.Name), " "), length, words, assistant)
