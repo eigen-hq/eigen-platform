@@ -212,6 +212,7 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 			}
 			for _, u := range users {
 				if strings.EqualFold(u.Address, addr) {
+					r.calm.by(app.Name, r.now()) // the address comes free in the identity
 					return without(fmt.Sprintf("%s is %s's address: the app needs another name to send mail", addr, u.Username))
 				}
 			}
@@ -228,6 +229,7 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		}
 		switch {
 		case errors.Is(err, stalwart.ErrTaken):
+			r.calm.by(app.Name, r.now()) // it comes free in the mail server
 			return without(fmt.Sprintf("%s@%s is a person's mailbox or kept for the mail server: the app needs another name to send mail", app.Name, domain))
 		case errors.Is(err, stalwart.ErrNotReady), errors.Is(err, stalwart.ErrDown):
 			return nil, err.Error(), nil
