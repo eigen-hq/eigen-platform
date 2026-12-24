@@ -187,15 +187,30 @@ func (t *backupTarget) appSecret(app string) string {
 	return hex.EncodeToString(h[:])
 }
 
+// minKeyID is the shortest key id the gateway's S3 server takes; it refuses
+// a shorter one before it asks the auth proxy (rclone's gofakes3,
+// accessKeyMinLen).
+const minKeyID = 3
+
+// volumesKey is the key id for an app's volumes: its name, and
+// "<app>.volumes" where that is too short, such as "hr" (E-1022). Both open
+// the same folder.
+func volumesKey(app string) string {
+	if len(app) < minKeyID {
+		return app + ".volumes"
+	}
+	return app
+}
+
 const resticRepository = "s3:" + gatewayURL + "/volumes"
 
 // backupResources are the per-app credentials and, for apps with a
 // database, the barman object store. A copy gets its original's keys for
 // reading (E-318): the gateway serves a key id ending in ".read" read-only.
 func backupResources(app *cellv1.App, t *backupTarget) []client.Object {
-	volumes, db := app.BackupApp(), app.BackupApp()+".db"
+	volumes, db := volumesKey(app.BackupApp()), app.BackupApp()+".db"
 	if app.Spec.CopyOf != nil {
-		volumes, db = volumes+".read", db+".read"
+		volumes, db = app.BackupApp()+".read", db+".read"
 	}
 	objs := []client.Object{
 		&corev1.Secret{

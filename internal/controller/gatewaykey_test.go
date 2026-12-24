@@ -1,9 +1,11 @@
 package controller
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,6 +19,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -166,6 +170,33 @@ func TestGatewayProxy(t *testing.T) {
 		read["_secret_access_key"] != gk.appSecret("notes.read") || read["_secret_access_key"] == gk.appSecret("notes") {
 		t.Errorf("read key: %v %v", read, err)
 	}
+	// The S3 server refuses a key id under three characters before it asks
+	// the proxy: a short name gets a longer one (E-1022), a longer name
+	// keeps its own. Each key an app gets opens that app's folder.
+	for name, want := range map[string]string{"x": "x.volumes", "hr": "hr.volumes", "crm": "crm", "notes": "notes"} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}}
+		twin := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name + "-copy"}, Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: name}}}
+		folder := "target:bucket/cell/apps/" + name
+		for _, k := range []struct {
+			app              *cellv1.App
+			id, field, opens string
+		}{
+			{app, want, "remote", folder},
+			{twin, name + ".read", "upstreams", `"` + folder + `:ro" :memory::ro`},
+		} {
+			creds := backupResources(k.app, gk)[0].(*corev1.Secret).StringData
+			id, dbID := creds["AWS_ACCESS_KEY_ID"], creds["CRYPT_ACCESS_KEY_ID"]
+			if id != k.id || len(id) < minKeyID || len(dbID) < minKeyID {
+				t.Errorf("%s has the keys %q and %q", k.app.Name, id, dbID)
+			}
+			if out, err := proxy(id); err != nil || out[k.field] != k.opens || out["_secret_access_key"] != creds["AWS_SECRET_ACCESS_KEY"] {
+				t.Errorf("key %q: %v %v", id, out, err)
+			}
+			if out, err := proxy(dbID); err != nil || !strings.Contains(out["upstreams"], folder+"/crypt'") || out["_secret_access_key"] != creds["CRYPT_ACCESS_SECRET_KEY"] {
+				t.Errorf("key %q: %v %v", dbID, out, err)
+			}
+		}
+	}
 	dbRead, err := proxy("notes.db.read")
 	crypt := `:crypt,remote='target:bucket/cell/apps/notes/crypt',password='obscured-` + sum("crypt:notes:pw") + "',password2='obscured-" + sum("crypt-salt:notes:pw") + "'"
 	if err != nil || dbRead["type"] != "union" || dbRead["upstreams"] != `"`+crypt+`::ro" :memory::ro` || dbRead["_secret_access_key"] != gk.appSecret("notes.db.read") {
@@ -214,7 +245,8 @@ func TestGatewayProxy(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "root"), []byte(files["root"]), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, bad := range []string{"", ".db", "notes.db.db", "Notes", "-notes", "notes-.db", "a/b", ".read", "notes.read.read", "notes.read.db"} {
+	for _, bad := range []string{"", ".db", "notes.db.db", "Notes", "-notes", "notes-.db", "a/b", ".read", "notes.read.read", "notes.read.db",
+		".volumes", "hr.db.volumes", "hr.read.volumes", "hr.volumes.db", "hr.volumes.read", "hr.volumes.volumes"} {
 		if out, err := proxy(bad); err == nil {
 			t.Errorf("key id %q accepted: %v", bad, out)
 		}
@@ -228,6 +260,45 @@ func TestGatewayProxy(t *testing.T) {
 	if out, err := proxy("notes"); err != nil {
 		t.Errorf("app key needs no backup password: %v %v", out, err)
 	}
+}
+
+// An app with a short name that a cell already runs holds the key the
+// gateway refuses, so it could neither be changed nor removed. The operator
+// gives it the longer one by itself, and its removal, which backs it up
+// first, goes through (E-1022).
+func TestShortNameRecovers(t *testing.T) {
+	ctx := context.Background()
+	app := readyDataApp(t, "hr")
+	phase(t, "hr", cellv1.PhaseReady)
+	target, err := loadTarget(ctx, k8s)
+	if err != nil || target == nil {
+		t.Fatalf("target %v (%v)", target, err)
+	}
+	var s corev1.Secret
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-hr", Name: backupSecret}, &s); err != nil {
+			return err
+		}
+		s.Data["AWS_ACCESS_KEY_ID"], s.Data["AWS_SECRET_ACCESS_KEY"] = []byte("hr"), []byte(target.appSecret("hr"))
+		return k8s.Update(ctx, &s)
+	})
+	// The operator of a new release looks at every app once it starts.
+	if err := k8s.Patch(ctx, app, client.RawPatch(types.MergePatchType, []byte(`{"metadata":{"annotations":{"test/looked-at":"again"}}}`))); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		if ok, err := backupReady(ctx, k8s, app, target); err != nil || !ok {
+			return fmt.Errorf("the app still holds the refused key (%v)", err)
+		}
+		return nil
+	})
+	if err := k8s.Get(ctx, client.ObjectKeyFromObject(&s), &s); err != nil || string(s.Data["AWS_ACCESS_KEY_ID"]) != "hr.volumes" {
+		t.Errorf("key id %q (%v)", s.Data["AWS_ACCESS_KEY_ID"], err)
+	}
+	approvedChange(t, "remove-hr", cellv1.ChangeRequestSpec{App: "hr", Action: "remove"})
+	completeBackup(t, "app-hr", "remove-hr-pre", "pre-hr", "snap-hr")
+	gone(t, app)
+	changePhase(t, "remove-hr", cellv1.RunSucceeded)
 }
 
 // Archives are encrypted, and a restore reads the encrypted store.
