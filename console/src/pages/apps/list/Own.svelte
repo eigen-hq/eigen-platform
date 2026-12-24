@@ -107,7 +107,7 @@
       {#each mine as a (a.name)}
         {@const gone = ended.includes(a.name)}
         <Row title={a.title} note="Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${a.phase.toLowerCase()}` : ''} · {reaches(a)}" off={gone}>
-          {#snippet lead()}<AppIcon title={a.title} mark={mark(logoKeys({ name: a.name }))} size={32} />{/snippet}
+          {#snippet lead()}<AppIcon title={a.title} mark={mark(logoKeys({ name: a.name, title: a.title }))} size={32} />{/snippet}
           {#snippet trail()}
             {#if gone}<a class="lk" href="/changes">Ending: see Changes</a>
             {:else if ending !== a.name}

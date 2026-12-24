@@ -120,12 +120,13 @@ export const imageKey = (ref: string) =>
 type Source = { helm?: { chart?: string }; image?: { repository?: string } };
 
 /** The names an app's logo may be filed under, most specific first. */
-export function logoKeys(app: { name: string; spec?: unknown }): string[] {
+export function logoKeys(app: { name: string; title?: string; spec?: unknown }): string[] {
   const source = (app.spec as { source?: Source } | undefined)?.source;
   return [
     source?.helm?.chart,
     source?.image?.repository && imageKey(source.image.repository),
     app.name,
+    app.title,
   ].filter((k): k is string => !!k);
 }
 

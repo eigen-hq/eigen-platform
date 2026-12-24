@@ -65,7 +65,7 @@
     <div class="ax-card">
       {#each sources as s (s.app)}
         <Row title={s.title} note={s.fits ? `${quantity(s.size)}, from ${ago(s.at)}` : "No machine has room for it: free disk first"}>
-          {#snippet lead()}<AppIcon title={s.title} mark={mark(logoKeys({ name: s.app }))} size={32} />{/snippet}
+          {#snippet lead()}<AppIcon title={s.title} mark={mark(logoKeys({ name: s.app, title: s.title }))} size={32} />{/snippet}
           {#snippet trail()}<button class="b" disabled={busy || !s.fits} onclick={() => askCopy(s.app)}>{admin ? "Take a copy" : "Ask an admin"}</button>{/snippet}
         </Row>
       {:else}<p class="ax-note">No company database has a backup yet.</p>{/each}

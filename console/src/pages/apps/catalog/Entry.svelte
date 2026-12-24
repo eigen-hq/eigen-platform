@@ -68,7 +68,7 @@
   void load();
   const grow = new Grow(() => void weigh().catch((x: unknown) => (failed = x)));
 
-  const logo = $derived(mark(logoKeys({ name: e.name, spec: full?.manifest })));
+  const logo = $derived(mark(logoKeys({ name: e.name, title: e.title, spec: full?.manifest })));
   const groups = $derived((full?.manifest as { access?: { groups?: string[] } } | undefined)?.access?.groups ?? []);
   const fit = $derived(room?.wishes[0]);
   const short = $derived((st === "free" && waiting(room).length > 0) || st === "waits");

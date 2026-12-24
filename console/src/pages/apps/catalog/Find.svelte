@@ -53,7 +53,7 @@
       <ul class="hits">
         {#each hits.slice(0, 3) as h, i (h.name)}
           <li style:--i={i}>
-            <AppIcon title={h.title} mark={mark(logoKeys({ name: h.name }))} size={56} />
+            <AppIcon title={h.title} mark={mark(logoKeys({ name: h.name, title: h.title }))} size={56} />
             <span class="n"><b>{h.title}</b><span class="why">{#each h.capabilities.slice(0, 3) as j (j.capability)}<i><Icon name="check" size={11} />{j.title}</i>{/each}</span></span>
             {#if h.state === "available"}<button type="button" class="b p" onclick={() => onpick(h.name)}>Look at it</button>
             {:else}<a class="b" href="/apps/{encodeURIComponent(h.name)}">You have it</a>{/if}
