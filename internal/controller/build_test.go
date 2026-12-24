@@ -96,7 +96,7 @@ func TestComposeTooLargeForPacker(t *testing.T) {
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-c"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/stack.git"}}}
 	c := fakeClient(k8s.Scheme(), d)
-	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now,
+	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 	if _, err := r.read(ctx, d); err != nil {
 		t.Fatal(err)
@@ -176,7 +176,7 @@ func TestDeployBuildsFromGit(t *testing.T) {
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-g"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/site.git", Path: "web"}}}
 	c := fakeClient(k8s.Scheme(), d)
-	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now,
+	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 
 	if _, err := r.read(ctx, d); err != nil || d.Status.Stage != cellv1.DeployReading || d.Status.Job != "deploy-g-fetch" {
@@ -305,14 +305,40 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	// The build's BuildKit has no machine: no Job starts to give up on it.
 	b := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-b"}, Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "web"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: &cellv1.DeploySource{Artifact: "x"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile"}}}
+	noJob := func() bool {
+		return apierrors.IsNotFound(c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: "deploy-b-build"}, &job))
+	}
+	if res, err := r.build(ctx, b); err != nil || res.RequeueAfter == 0 || !noJob() {
+		t.Errorf("a build whose BuildKit was just made: %v %+v", err, res)
+	}
 	daemon := r.Builder.buildDaemon(b)
-	daemon.Status.Conditions = full
-	if err := c.Create(ctx, daemon); err != nil {
+	if err := c.Get(ctx, client.ObjectKeyFromObject(daemon), daemon); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != 512<<20 || c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: "deploy-b-build"}, &job) == nil {
+	daemon.Status.Conditions = full
+	if err := c.Status().Update(ctx, daemon); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != 512<<20 || !noJob() {
 		t.Errorf("a build whose BuildKit waits: %v %+v", err, b.Status)
 	}
+	daemon.Spec.NodeName, daemon.Status.Conditions = "node-1", nil
+	if err := c.Update(ctx, daemon); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.build(ctx, b); err != nil || noJob() {
+		t.Errorf("a build whose BuildKit has a machine: %v", err)
+	}
+}
+
+// withRoom is a cell whose machine takes each pod at once.
+type withRoom struct{ client.Client }
+
+func (c withRoom) Create(ctx context.Context, o client.Object, opts ...client.CreateOption) error {
+	if p, ok := o.(*corev1.Pod); ok {
+		p.Spec.NodeName = "node-1"
+	}
+	return c.Client.Create(ctx, o, opts...)
 }
 
 // An app without a Dockerfile builds with Railpack's plan and listens on
@@ -364,7 +390,7 @@ func TestDeployBuildThenPacker(t *testing.T) {
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-p"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/office.git"}}}
 	c := fakeClient(k8s.Scheme(), d, modelsSet())
-	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now,
+	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 	if _, err := r.read(ctx, d); err != nil {
 		t.Fatal(err)
@@ -453,7 +479,7 @@ func TestDetectDeep(t *testing.T) {
 			Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/x.git"}},
 			Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Artifact: artifact}}}
 		c := fakeClient(k8s.Scheme(), d)
-		r := &DeployReconciler{Client: c, Reader: c, Now: time.Now,
+		r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 			Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 		if _, err := r.read(ctx, d); err != nil || d.Status.Stage != cellv1.DeployUnderstood || d.Status.Detected == nil || d.Status.Detected.Kind != tc.kind || d.Status.Detected.Path != tc.path {
 			t.Errorf("%v: %v %s %+v", tc.files, err, d.Status.Summary, d.Status.Detected)
@@ -493,7 +519,7 @@ func TestDeployUnknownAndFailedBuildGoToPacker(t *testing.T) {
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: src, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile", Scan: scan}}}
 	c = fakeClient(k8s.Scheme(), b, modelsSet())
 	reg, _ := sourceRegistry(t, "sources/d", map[string]string{"Dockerfile": "FROM x\n"})
-	r = &DeployReconciler{Client: c, Reader: c, Now: time.Now, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
+	r = &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 	if _, err := r.follow(ctx, b); err != nil {
 		t.Fatal(err)
 	}
@@ -508,7 +534,7 @@ func TestDeployUnknownAndFailedBuildGoToPacker(t *testing.T) {
 	b2 := b.DeepCopy()
 	b2.Name, b2.Status.Task, b2.Status.Stage = "deploy-g", "", cellv1.DeployBuild
 	c = fakeClient(k8s.Scheme(), b2)
-	r.Client, r.Reader = c, c
+	r.Client, r.Reader = withRoom{c}, c
 	if _, err := r.follow(ctx, b2); err != nil {
 		t.Fatal(err)
 	}

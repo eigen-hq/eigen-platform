@@ -753,13 +753,19 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 			if err := r.Create(ctx, daemon); err != nil && !apierrors.IsAlreadyExists(err) {
 				return ctrl.Result{}, err
 			}
+			runs = *daemon
 		}
 	} else if err != nil {
 		return ctrl.Result{}, err
-	} else if why, _ := unplaced([]corev1.Pod{runs}); strings.Contains(why, noMemory) && !ended {
-		// Its Job would give up on a BuildKit that has no machine yet.
-		d.Status.NeedsMemory = podMemory(&runs)
+	}
+	// Its Job starts once it has a machine: it would give up on a BuildKit
+	// without one (E-912).
+	if why, _ := unplaced([]corev1.Pod{runs}); !ended && runs.Spec.NodeName == "" && (why == "" || strings.Contains(why, noMemory)) {
 		r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".")
+		if why == "" { // the scheduler has not looked at it yet
+			return ctrl.Result{RequeueAfter: 2 * time.Second}, nil
+		}
+		d.Status.NeedsMemory = podMemory(&runs)
 		return ctrl.Result{}, nil
 	}
 	platforms, err := cell.MachinePlatforms(ctx, r.Reader)
