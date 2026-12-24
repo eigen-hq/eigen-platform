@@ -21,14 +21,23 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
-// stopped tells whether app runs no pod: an assistant its person paused, or
-// any assistant while an admin switched them off (E-506).
+// stopped tells whether app runs no pod: an assistant its person paused, any
+// assistant while an admin switched them off (E-506), and one whose person
+// reads mail nowhere: it could neither write them nor hear them (E-953).
 func (r *AppReconciler) stopped(ctx context.Context, app *cellv1.App) (bool, error) {
 	if !app.Spec.IsAssistant() || app.Spec.AssistantPaused() {
 		return app.Spec.AssistantPaused(), nil
 	}
 	s, err := cell.LoadAssistants(ctx, r)
-	return s.Off, err
+	if err != nil || s.Off {
+		return s.Off, err
+	}
+	domain, err := r.mailDomain(ctx)
+	if err != nil {
+		return false, err
+	}
+	_, reads, err := r.personAddresses(ctx, app, domain)
+	return !reads, err
 }
 
 // rolledOut reports whether d runs as many pods of its current template as

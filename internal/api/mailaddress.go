@@ -50,6 +50,9 @@ type mailAddressView struct {
 	SendsMail bool `json:"sendsMail"`
 	// MakesMailboxes: the cell has a mail server of its own.
 	MakesMailboxes bool `json:"makesMailboxes"`
+	// Assistant: an assistant of their own talks to them by mail, and
+	// sleeps while they read none (E-953).
+	Assistant bool `json:"assistant,omitempty"`
 }
 
 type addressWaiting struct {
@@ -101,6 +104,11 @@ func (s *Server) viewMailAddress(ctx context.Context, u *keycloak.User) (mailAdd
 	if v.Mailbox, err = s.mailboxOf(ctx, u.Username); err != nil {
 		return v, err
 	}
+	a, err := s.assistantOf(ctx, u.Username)
+	if err != nil {
+		return v, err
+	}
+	v.Assistant = a != nil
 	if n := u.NewAddress; n != nil && s.now().Before(n.Until) {
 		if n.Code == "" {
 			v.Before = n.Address

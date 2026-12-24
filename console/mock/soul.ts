@@ -50,7 +50,7 @@ const mine = (c: Cell, me: Me) => c.notes.filter((n) => n.scope.kind === "person
 
 // Where the person's mail goes (E-785). The code is always 123456.
 let next: { address: string; code?: string; until: number } | undefined;
-function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unknown>, now: number): S["MyMailAddress"] {
+function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unknown>, now: number, assistant: boolean): S["MyMailAddress"] {
   const u = c.users.find((x) => x.username === me.username);
   const mailbox = c.mailboxes.mailboxes.find((m) => m.name === me.username)?.address;
   if (next && next.until < now) next = undefined;
@@ -69,11 +69,11 @@ function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unkno
     else if (next?.address === to && body.code === next.code) set(to);
     else throw new Refused(400, "That is not the code I sent", { code: "wrong-code", detail: `It has six digits and is in the newest mail to ${to}.`, next: [{ text: "Compare it with the mail and type it again." }] });
   }
-  return { address: u?.email ?? "", mailbox, apps: u?.email || `${me.username}@${c.mailboxes.domain}`, ...(next?.code ? { waiting: { address: next.address, until: iso(next.until) } } : next ? { before: next.address } : {}), sendsMail: true, makesMailboxes: true };
+  return { address: u?.email ?? "", mailbox, apps: u?.email || `${me.username}@${c.mailboxes.domain}`, ...(next?.code ? { waiting: { address: next.address, until: iso(next.until) } } : next ? { before: next.address } : {}), sendsMail: true, makesMailboxes: true, assistant: assistant || undefined };
 }
 
 /** Answers /v0/me/{preferences,mail-address,sign-in,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
-export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string, b: string | undefined, d: string | undefined, e: string | undefined, body: Record<string, unknown>): { answer: unknown } | undefined {
+export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string, b: string | undefined, d: string | undefined, e: string | undefined, body: Record<string, unknown>, assistant: boolean): { answer: unknown } | undefined {
   const now = Date.now();
   if (a === "me" && b === "preferences") {
     if (method === "PUT") {
@@ -85,7 +85,7 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     const user = c.users.find((u) => u.username === me.username);
     return { answer: { ...prefs, timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
   }
-  if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now) };
+  if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now, assistant) };
   if (a === "me" && b === "sign-in") {
     phones ??= first();
     if (method === "DELETE") {

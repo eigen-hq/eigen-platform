@@ -57,12 +57,15 @@ const signinState = "signin/"
 
 type myAssistant struct {
 	// State: off, starting, running, paused, stopped (an admin switched
-	// assistants off), signedOut, failed or removing.
+	// assistants off), noAddress (its person reads mail nowhere), signedOut,
+	// failed or removing.
 	State string `json:"state"`
 	// Why says in a sentence what the state means for the person.
 	Why string `json:"why,omitempty"`
 	// Unavailable says why it cannot be switched on now, "" when it can.
 	Unavailable string `json:"unavailable,omitempty"`
+	// NeedsAddress: it waits for its person to say where they read mail.
+	NeedsAddress bool `json:"needsAddress,omitempty"`
 	// Name is what its person calls it.
 	Name    string     `json:"name,omitempty"`
 	App     string     `json:"app,omitempty"`
@@ -222,6 +225,34 @@ func (s *Server) assistantUnavailable(ctx context.Context, set cell.AssistantSet
 	return "", nil
 }
 
+// readsMail tells whether mail reaches u: at an address outside the cell or in
+// a mailbox of their own on it. Without either an assistant has nobody to
+// talk to (E-953).
+func (s *Server) readsMail(ctx context.Context, u *keycloak.User) (bool, error) {
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return false, err
+	}
+	if u.AtMailbox || u.Email != "" && !o.holds(u.Email) {
+		return true, nil
+	}
+	box, err := s.mailboxOf(ctx, u.Username)
+	return box != "", err
+}
+
+// personReadsMail is readsMail for the person of that name.
+func (s *Server) personReadsMail(ctx context.Context, username string) (bool, error) {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return false, identityError(err)
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == username })
+	if i < 0 {
+		return false, nil
+	}
+	return s.readsMail(ctx, &users[i])
+}
+
 // myAssistantView is the caller's assistant as the console shows it.
 func (s *Server) myAssistantView(ctx context.Context, username string) (myAssistant, error) {
 	set, err := cell.LoadAssistants(ctx, s.Kube)
@@ -260,7 +291,13 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 			out.Why = "It could not be installed: " + strings.TrimSuffix(cmp.Or(cr.Status.Message, "the change failed"), ".") + ". Try again, or ask an agent."
 			return out, nil
 		}
-		out.Unavailable, err = s.assistantUnavailable(ctx, set)
+		if out.Unavailable, err = s.assistantUnavailable(ctx, set); err != nil || out.Unavailable != "" {
+			return out, err
+		}
+		reads, err := s.personReadsMail(ctx, username)
+		if err == nil && !reads {
+			out.Unavailable, out.NeedsAddress = "It talks to you by mail, and I do not know yet where you read yours. Tell me, then switch it on.", true
+		}
 		return out, err
 	}
 	m, err := s.assistantSpend(ctx, b)
@@ -276,6 +313,10 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		out.Address = a.Status.Mail.Address
 	}
 	if out.Changing, err = s.assistantChanging(ctx, a.Name); err != nil {
+		return out, err
+	}
+	reads, err := s.personReadsMail(ctx, username)
+	if err != nil {
 		return out, err
 	}
 	signedIn := false
@@ -297,6 +338,9 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		out.State, out.Why = "stopped", "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on."
 	case a.Spec.Assistant.Paused:
 		out.State, out.Why = "paused", "It does nothing and answers no mail until you start it again. Its memory stays."
+	case !reads:
+		out.State, out.NeedsAddress = "noAddress", true
+		out.Why = "It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays."
 	case !signedIn:
 		out.State, out.Why = "signedOut", "It is signed out of your account, so it cannot work in your apps. Sign it in again."
 	case a.Status.Phase == cellv1.PhaseReady:
@@ -365,6 +409,13 @@ func (s *Server) switchOnAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 		}
 		if why != "" {
 			return errorf(http.StatusConflict, "Your assistant cannot start yet | %s", why)
+		}
+		if reads, err := s.personReadsMail(ctx, c.Username); err != nil {
+			return err
+		} else if !reads {
+			return &Error{Status: http.StatusConflict, Code: "nowhere-to-write", Msg: "Your assistant does not know where to write you",
+				Detail: "It talks to you by mail, and you have no mailbox and no mail address here yet.",
+				Next:   []Step{{Text: "Say where you read your mail, then switch it on.", Operation: "setMyMailAddress"}, {Text: "Or ask an admin for a mailbox of your own here."}}}
 		}
 		var apps cellv1.AppList
 		if err := s.Kube.List(ctx, &apps); err != nil {
@@ -678,8 +729,14 @@ func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error)
 		since := a.CreationTimestamp.UTC()
 		row := assistantRow{Person: a.Spec.Owner, Name: a.Spec.Owner, App: a.Name, Since: &since, Spent: m.spent[a.Spec.Owner],
 			Limit: m.limit[a.Spec.Owner], Reached: m.reached(a.Spec.Owner)}
-		if j := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == a.Spec.Owner }); j >= 0 && users[j].Name != "" {
-			row.Name = users[j].Name
+		reads := false
+		if j := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == a.Spec.Owner }); j >= 0 {
+			if users[j].Name != "" {
+				row.Name = users[j].Name
+			}
+			if reads, err = s.readsMail(ctx, &users[j]); err != nil {
+				return out, err
+			}
 		}
 		switch {
 		case !a.DeletionTimestamp.IsZero():
@@ -688,6 +745,8 @@ func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error)
 			row.State = "stopped"
 		case a.Spec.Assistant.Paused:
 			row.State = "paused"
+		case !reads:
+			row.State = "noAddress"
 		case a.Status.Phase == cellv1.PhaseReady:
 			row.State = "running"
 		case a.Status.Phase == cellv1.PhaseNeedsAttention:

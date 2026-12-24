@@ -10374,9 +10374,10 @@ components:
       additionalProperties: false
       required: [state, paused, limit, maxLimit, spent, reached, currency, quietFrom, quietTo, timeZone, software, memory, changing]
       properties:
-        state: {type: string, enum: ["off", starting, running, paused, stopped, signedOut, failed, removing]}
+        state: {type: string, enum: ["off", starting, running, paused, stopped, noAddress, signedOut, failed, removing], description: "stopped: an admin switched assistants off. noAddress: it sleeps because the person has neither a mailbox nor a mail address here."}
         why: {type: string, description: "What the state means for the person, in a sentence."}
         unavailable: {type: string, description: "With state off: why it cannot be switched on now."}
+        needsAddress: {type: boolean, description: "It waits for the person to say where they read their mail (setMyMailAddress)."}
         app: {type: string}
         name: {type: string, description: What its person calls it.}
         address: {type: string, description: Its mail address; the person talks to it by mail.}
@@ -10422,7 +10423,7 @@ components:
               person: {type: string}
               name: {type: string}
               app: {type: string}
-              state: {type: string, enum: [starting, running, paused, stopped, failed, removing]}
+              state: {type: string, enum: [starting, running, paused, stopped, noAddress, failed, removing], description: "noAddress: it sleeps because its person has neither a mailbox nor a mail address here."}
               since: {type: string, format: date-time}
               spent: {type: number}
               limit: {type: number}
@@ -14819,6 +14820,7 @@ components:
         before: {type: string, description: "The address until just now: it can be taken back without a code, for an hour."}
         sendsMail: {type: boolean, description: "The cell can send mail at all."}
         makesMailboxes: {type: boolean, description: "The cell has a mail server of its own, so an admin can make mailboxes."}
+        assistant: {type: boolean, description: "An assistant of their own in the cell talks to them by mail. Without an address and a mailbox it sleeps."}
     MyPreferences:
       type: object
       additionalProperties: false

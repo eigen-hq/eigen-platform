@@ -231,12 +231,19 @@ const others = [
   { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48 },
   { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5 },
 ];
+const ownOn = () => own.state !== "off";
+/** Whether mail reaches them: at an address or in a mailbox (E-953). */
+const readsMail = () => !state || !!state.users.find((u) => u.username === me.username)?.email || state.mailboxes.mailboxes.some((m) => m.name === me.username);
 function ownView(): Own {
-  if (own.state === "off") return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
+  const reads = readsMail();
+  if (own.state === "off") {
+    if (ownSettings.off || reads) return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
+    return { ...ownOff(), unavailable: "It talks to you by mail, and I do not know yet where you read yours. Tell me, then switch it on.", needsAddress: true };
+  }
   const limit = Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit);
-  const state = own.state === "removing" ? own.state : ownSettings.off ? "stopped" : own.paused ? "paused" : own.state === "stopped" || own.state === "paused" ? "running" : own.state;
-  const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory." } as Record<string, string>;
-  return { ...own, state, why: why[state], limit, maxLimit: ownSettings.limit, reached: own.spent >= limit };
+  const state = own.state === "removing" ? own.state : ownSettings.off ? "stopped" : own.paused ? "paused" : !reads ? "noAddress" : own.state === "stopped" || own.state === "paused" ? "running" : own.state;
+  const why = { stopped: "An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.", paused: "It does nothing and answers no mail until you start it again. Its memory stays.", noAddress: "It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays.", starting: "It starts, which takes a few minutes the first time. It writes you as soon as it runs.", removing: "It is being removed with its memory." } as Record<string, string>;
+  return { ...own, state, why: why[state], needsAddress: state === "noAddress" || undefined, limit, maxLimit: ownSettings.limit, reached: own.spent >= limit };
 }
 function ownAnswer(method: string, d: string | undefined, body: Record<string, unknown>): unknown {
   if (method === "GET" && !d) return ownView();
@@ -856,7 +863,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   if (a === "me" && b === "handoffs" && d) return handoff(method, d, body);
   // Preferences, promises, notes, learning and handovers (E-554 to E-558).
-  const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body);
+  const manner = soul(c, me, !!process.env.MOCK_HOSTED, method, a!, b, d, e, body, ownOn());
   if (manner) return manner.answer;
   const own = ai(c, role, method, a, b, d, body);
   if (own) return own.answer;

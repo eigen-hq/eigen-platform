@@ -107,7 +107,7 @@
       </li>
       {#if sure}
         <li class="ask" role="alert">
-          <p>{warned ? (channels ? "Then warnings reach you in your channels only." : "Then no warning reaches you outside the console.") : "Then I can only answer you in here."} If you forget your password, an admin hands you a new one.</p>
+          <p>{warned ? (channels ? "Then warnings reach you in your channels only." : "Then no warning reaches you outside the console.") : "Then I can only answer you in here."}{v.assistant ? " Your assistant sleeps until you give me another one." : ""} If you forget your password, an admin hands you a new one.</p>
           <span><button class="b p" disabled={busy} onclick={takeOut}>Take it out</button><button class="b" onclick={() => (sure = false)}>Keep it</button></span>
         </li>
       {/if}

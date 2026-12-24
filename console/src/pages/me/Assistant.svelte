@@ -103,7 +103,7 @@
   );
   const ghosts = clients.filter((c) => c.kind === "chat").slice(0, 4).map((c) => ({ title: c.name, mark: mark([c.logo]) }));
   const head = $derived(
-    n ? `${names([...new Set((assistants ?? []).map(title))])} ${n === 1 ? "works" : "work"} in your name.` : ownOn ? "Your assistant works in your name." : "Let your assistant work in your name.",
+    n ? `${names([...new Set((assistants ?? []).map(title))])} ${n === 1 ? "works" : "work"} in your name.` : own?.state === "noAddress" ? "Your assistant cannot reach you." : ownOn ? "Your assistant works in your name." : "Let your assistant work in your name.",
   );
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 
@@ -177,7 +177,7 @@
         {friends}
         {ghosts}
         {apps}
-        own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" ? "need" : "work" } : undefined}
+        own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" || own!.state === "noAddress" ? "need" : "work" } : undefined}
         face={initials(fullName() || (me?.username ?? "?"))}
         onfriend={() => go("signed-in")}
         onconnect={() => go("connect")}
