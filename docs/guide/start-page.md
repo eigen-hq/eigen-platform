@@ -1,0 +1,32 @@
+---
+title: "Show your people where they start"
+summary: "Everyone who works here has one page for their day: their apps, one line that finds, answers and does, and their computer. What is on it and what you can change."
+area: People and sign-in
+order: 3
+icon: overview
+page: /team
+---
+
+The console is for you, who look after the cell. Everyone else begins at the start page, `https://start.{{domain}}`: their apps to open, one line for everything else, and their computer. Nobody needs an introduction to it. The invite leads there by itself, so there is nothing for you to hand out.
+
+## What is on it
+
+- Their apps, by what they are for: "Files" instead of a product's name. An app they asked for shows there while it is set up, and one that is down says so, so nobody has to report it.
+- One line. It opens an app, finds what is written in the apps you brought into Knowledge, answers a question and takes a task: "What do we pay for flour?", "Write to the Brandts that 80 tarts are fine". What reaches outside or cannot be undone waits for their yes. Without an AI model the line still opens and finds.
+- Their computer, once your company's computers join the cell: its name, whether all is well, and what to do when it is not. When it is lost they lock it there themselves, from their phone too (Guide: Look after everyone's computers).
+- Themselves, behind their initials: password and phone, the address the cell writes to, quiet hours, what the agent keeps in mind about them, and their own assistant.
+
+It speaks German and English, as their browser does, and works on a phone.
+
+## What you can change
+
+- Who sees which app: the page shows what someone may open (Guide: Sort people into groups).
+- What an app is for: the word under its icon is the one on the app's own page in the console.
+- Whether they can speak instead of type: that comes with voice input, under Machines in the console (Guide: Add a machine).
+- Your company's name at the top (Guide: Name your company).
+
+## Good to know
+
+- With a role in the cell you have both: the start page for your own day, and from your initials there a way to the console.
+- Someone without a role who opens the console's address lands on the start page. What they need the console for, such as publishing an app of their own, opens there by its link as before (Guide: Bring your own app).
+- Someone from outside sees only the apps you let them in to, and their own settings (Guide: Let someone in from outside).

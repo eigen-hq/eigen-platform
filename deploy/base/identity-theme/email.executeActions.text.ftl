@@ -13,7 +13,7 @@ Your cell is ready. Your company's own place for its apps, people and data runs 
 ${link}
 
 Username: ${user.username}
-Sign in at: https://console.${realmName}
+Sign in at: ${(user.attributes["cell-home"])!("https://console." + realmName)}
 
 <#if first>At the first sign-in you also set up a second factor<#else>The first sign-in may also ask you to connect your phone</#if>: for that, have an authenticator app ready on it, such as Microsoft or Google Authenticator. Both are free in the phone's app store.
 

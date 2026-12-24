@@ -26,6 +26,15 @@ type trouble struct {
 	Since *time.Time `json:"since,omitempty"`
 }
 
+// isDown says that the operator gave up waiting for an app and nobody can use
+// it. NeedsAttention alone can be a failed change on an app that runs, and a
+// missing certificate comes by itself (E-477).
+func isDown(a *cellv1.App) bool {
+	ready := apimeta.FindStatusCondition(a.Status.Conditions, "Ready")
+	return a.Status.Phase == cellv1.PhaseNeedsAttention &&
+		(ready == nil || ready.Status != metav1.ConditionTrue && !strings.HasPrefix(ready.Reason, "Certificate"))
+}
+
 // troubleOf says what an app the operator gave up waiting for is missing.
 // A certificate that is not there yet has its own words.
 func troubleOf(a *cellv1.App) *trouble {

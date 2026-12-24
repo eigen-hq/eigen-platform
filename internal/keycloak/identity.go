@@ -148,6 +148,8 @@ const (
 	// What someone from outside is let in to, and until when (E-939).
 	inviterOpensAttr = "cell-inviter-opens"
 	inviterUntilAttr = "cell-inviter-until"
+	// Where they sign in and begin (homeOf).
+	homeAttr = "cell-home"
 )
 
 func (u kuser) invite() *InviteNote {
@@ -404,15 +406,9 @@ func (c *Client) one(ctx context.Context, id string) (User, error) {
 	if err := c.do(ctx, http.MethodGet, "users/"+id, nil, &u); err != nil {
 		return User{}, err
 	}
-	var gs []struct {
-		Name string `json:"name"`
-	}
-	if err := c.do(ctx, http.MethodGet, "users/"+id+"/groups?max=100000", nil, &gs); err != nil {
+	names, err := c.groupsOf(ctx, id)
+	if err != nil {
 		return User{}, err
-	}
-	var names []string
-	for _, g := range gs {
-		names = append(names, g.Name)
 	}
 	last, err := c.lastLogin(ctx, id, "")
 	if err != nil {
@@ -683,16 +679,21 @@ func (c *Client) RemoveUser(ctx context.Context, username string) error {
 }
 
 func (c *Client) inGroup(ctx context.Context, id, group string) (bool, error) {
+	in, err := c.groupsOf(ctx, id)
+	return slices.Contains(in, group), err
+}
+
+// groupsOf names the groups an account is in.
+func (c *Client) groupsOf(ctx context.Context, id string) ([]string, error) {
 	var gs []struct{ Name string }
 	if err := c.do(ctx, http.MethodGet, "users/"+id+"/groups?max=100000", nil, &gs); err != nil {
-		return false, err
+		return nil, err
 	}
+	var names []string
 	for _, g := range gs {
-		if g.Name == group {
-			return true, nil
-		}
+		names = append(names, g.Name)
 	}
-	return false, nil
+	return names, nil
 }
 
 // RemoveServiceAccount deletes a machine account and with it its password

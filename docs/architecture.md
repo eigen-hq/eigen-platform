@@ -228,6 +228,8 @@ REST with an OpenAPI description (`api/openapi.yaml`), login through tokens of t
 
 The console of the cell (`https://console.<domain>`, E-39) is a client of this API like any other: its own login client in the identity service (`cell-console`, PKCE, E-40), no logic of its own on the server. `GET /v0/login` tells custom clients where and how to log in.
 
+Everyone without a role in the cell begins at the start page (`https://start.<domain>`, E-981): the same kind of client with its own login client (`cell-start`), served by the API from the same image, built and released in the repo `eigen-start`.
+
 In addition there is the one MCP endpoint of the gateway for the agents in the UI: `https://mcp.<domain>/mcp`, with tokens of the identity service for the audience `cell-mcp` (E-36): each assistant registers a client of its own, whose tokens carry that audience and last five minutes (E-430), because the gateway checks them without asking the identity (E-74).
 
 ## Security

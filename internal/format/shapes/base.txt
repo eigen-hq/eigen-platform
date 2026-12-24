@@ -101,6 +101,7 @@ Ingress/cell-system/cell-mcp name
 Ingress/cell-system/cell-mesh name
 Ingress/cell-system/cell-models name
 Ingress/cell-system/cell-names name
+Ingress/cell-system/cell-start name
 Ingress/cell-system/keycloak name
 IngressRouteTCP/cell-system/cell-turn name
 Job/cell-system/cell-format name

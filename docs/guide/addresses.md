@@ -10,6 +10,7 @@ page: /
 The addresses of this cell, ready to copy.
 
 - The console, where you run the cell: `https://console.{{domain}}`
+- The start page, where everyone who works here opens their apps: `https://start.{{domain}}`
 - The sign-in page of the cell's accounts: `https://auth.{{domain}}`
 - Your own assistant (Claude, Claude Code and other MCP clients) connects to `https://mcp.{{domain}}/mcp`
 - The platform API, for scripts: `https://api.{{domain}}`

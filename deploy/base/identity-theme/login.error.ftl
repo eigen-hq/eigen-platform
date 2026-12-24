@@ -10,7 +10,7 @@
         <p class="instruction">${kcSanitize(message.summary)?no_esc}</p>
         <#if traceId??><p class="instruction" id="traceId">${msg("traceIdSupportMessage", traceId)}</p></#if>
         <#if closed && realm.displayName?has_content>
-        <p><a id="backToApplication" href="https://console.${realm.displayName}">${msg("cellYourApps")}</a></p>
+        <p><a id="backToApplication" href="https://start.${realm.displayName}">${msg("cellYourApps")}</a></p>
         <#elseif !skipLink?? && (client.baseUrl)?has_content>
         <p><a id="backToApplication" href="${client.baseUrl}">${msg("backToApplication")}</a></p>
         </#if>

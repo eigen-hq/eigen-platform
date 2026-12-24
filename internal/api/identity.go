@@ -964,12 +964,13 @@ func (s *Server) endSessions(w http.ResponseWriter, r *http.Request, c *Caller) 
 }
 
 // sessionView is one open sign-in of a person: the apps it opened by name,
-// the console apart; other login clients of the platform are left out.
+// the console and the start page apart; other login clients of the platform are left out.
 type sessionView struct {
 	Address  string    `json:"address"`
 	Started  time.Time `json:"started"`
 	LastSeen time.Time `json:"lastSeen"`
 	Console  bool      `json:"console"`
+	Start    bool      `json:"start"`
 	Apps     []string  `json:"apps"`
 }
 
@@ -986,9 +987,12 @@ func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller)
 	for _, x := range ss {
 		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Apps: []string{}}
 		for _, c := range x.Clients {
-			if c == keycloak.ConsoleClient {
+			switch {
+			case c == keycloak.ConsoleClient:
 				v.Console = true
-			} else if slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == c }) {
+			case c == keycloak.StartClient:
+				v.Start = true
+			case slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == c }):
 				v.Apps = append(v.Apps, c)
 			}
 		}

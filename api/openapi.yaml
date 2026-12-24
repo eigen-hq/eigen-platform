@@ -5872,6 +5872,7 @@ paths:
       description: |
         Turns a spoken request into text with the speech model in the cell
         (E-162). The recording goes to no model provider and is not kept.
+        Open to everyone who works here (E-892).
         The model finds the language itself. 502 when the speech model
         does not answer or fails; 503 while it does not run (E-700): code
         voice-input-waits (for a machine with room, with how much it
@@ -8592,6 +8593,21 @@ paths:
                 items: {$ref: "#/components/schemas/MyApp"}
         "403": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
+  /v0/me/workplace:
+    get:
+      operationId: getMyWorkplace
+      description: >-
+        Who do I ask when something does not work, and where am I: the company's name, the
+        people who look after its IT, by name, and whether one may speak to the agent
+        instead of typing (E-981). Open to everyone who works here.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The place the caller works at.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MyWorkplace"}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/me/software:
     get:
       operationId: findSoftware
@@ -10320,6 +10336,18 @@ components:
         usedFor: {type: string, description: "What it is for in a word, such as Files (E-562)."}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
+        down: {type: boolean, description: "It has a problem right now, for everyone: the platform knows and is at it, so nobody has to report it."}
+        logo: {type: string, description: "The product's short name, such as nextcloud, by which a start page finds its logo; the app's title may be the company's own word for it."}
+    MyWorkplace:
+      type: object
+      description: What a person needs to know about the place they work at (E-981).
+      additionalProperties: false
+      required: [company, admins, voice]
+      properties:
+        company: {type: string, description: "The company's name; empty when nobody entered it."}
+        admins: {type: array, items: {type: string}, description: "The people who look after the company's IT, by the name a colleague knows; the caller is left out."}
+        voice: {type: boolean, description: "Whether one may speak to the agent instead of typing (transcribe)."}
+        console: {type: string, description: "Where those who look after the IT do so; absent for everyone who has no role there."}
     PlatformOperation:
       type: object
       description: "An operation of this API an app calls for the person signed in to it (E-445), as its manifest names it in access.platformApi."
@@ -14453,12 +14481,13 @@ components:
     Session:
       type: object
       additionalProperties: false
-      required: [address, started, lastSeen, console, apps]
+      required: [address, started, lastSeen, console, start, apps]
       properties:
         address: {type: string, description: The network address the sign-in came from.}
         started: {type: string, format: date-time}
         lastSeen: {type: string, format: date-time}
         console: {type: boolean, description: It opened the console.}
+        start: {type: boolean, description: "It opened the start page (E-981)."}
         apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
     TaskRequest:
       type: object

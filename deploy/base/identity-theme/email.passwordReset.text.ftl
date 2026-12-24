@@ -4,7 +4,7 @@ Someone asked for a new password for your account at ${realmName}. If it was you
 ${link}
 
 Username: ${user.username}
-Sign in at: https://console.${realmName}
+Sign in at: ${(user.attributes["cell-home"])!("https://console." + realmName)}
 
 The link works once and is valid for ${linkExpirationFormatter(linkExpiration)}. Do not pass it on.
 

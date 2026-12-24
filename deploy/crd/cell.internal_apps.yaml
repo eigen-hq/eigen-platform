@@ -305,11 +305,12 @@ spec:
                       - subdomain
                       type: object
                       x-kubernetes-validations:
-                      - message: subdomains auth, api, mcp, models, console, turn
-                          and s3 belong to the cell (identity, platform API, MCP gateway,
-                          model gateway, console, TURN server and object storage)
+                      - message: subdomains auth, api, mcp, models, console, start,
+                          turn and s3 belong to the cell (identity, platform API,
+                          MCP gateway, model gateway, console, start page, TURN server
+                          and object storage)
                         rule: '!(self.subdomain in [''auth'', ''api'', ''mcp'', ''models'',
-                          ''console'', ''turn'', ''s3''])'
+                          ''console'', ''start'', ''turn'', ''s3''])'
                     maxItems: 4
                     type: array
                     x-kubernetes-list-map-keys:
@@ -516,11 +517,11 @@ spec:
                 - message: groups need a login (auth mode oidc or proxy)
                   rule: '!has(self.groups) || size(self.groups) == 0 || self.auth.mode
                     != ''none'''
-                - message: subdomains auth, api, mcp, models, console, turn and s3
-                    belong to the cell (identity, platform API, MCP gateway, model
-                    gateway, console, TURN server and object storage)
+                - message: subdomains auth, api, mcp, models, console, start, turn
+                    and s3 belong to the cell (identity, platform API, MCP gateway,
+                    model gateway, console, start page, TURN server and object storage)
                   rule: '!(self.subdomain in [''auth'', ''api'', ''mcp'', ''models'',
-                    ''console'', ''turn'', ''s3''])'
+                    ''console'', ''start'', ''turn'', ''s3''])'
                 - message: 'platformEvents needs platformApi: an event only says that
                     something changed, the app reads it with the person''s rights'
                   rule: '!has(self.platformEvents) || (has(self.platformApi) && size(self.platformApi)

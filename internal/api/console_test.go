@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -19,6 +20,22 @@ func TestLogin(t *testing.T) {
 	if code, body := h.do("GET", "/v0/login", "", nil); code != http.StatusOK || field(body, "clientId") != "cell-console" {
 		t.Errorf("login: %d %v", code, body)
 	}
+	// The start page signs in with a client of its own (E-981).
+	h.server.Console = &Console{Host: "console.x", Start: &StartPage{Host: "start.x"}}
+	for host, want := range map[string]string{"start.x": "cell-start https://start.x/", "console.x": "cell-console https://console.x/"} {
+		req, _ := http.NewRequest("GET", h.srv.URL+"/v0/login", nil)
+		req.Host = host
+		resp, err := h.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var l Login
+		err = json.NewDecoder(resp.Body).Decode(&l)
+		_ = resp.Body.Close()
+		if got := l.ClientID + " " + l.RedirectURI; err != nil || got != want || l.Issuer != h.server.Login.Issuer {
+			t.Errorf("login on %s: %s %v", host, got, err)
+		}
+	}
 }
 
 // The console host serves the console's files, but every /v0/ path stays
@@ -30,7 +47,7 @@ func TestConsole(t *testing.T) {
 		"assets/app-1a2b.js":    {Data: []byte("app()")},
 		"assets/app-1a2b.js.br": {Data: []byte("in brotli")},
 		"favicon.ico":           {Data: []byte("icon")},
-	}}
+	}, Start: &StartPage{Host: "start.x", Files: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>start")}}}}
 	get := func(host, path, token string) (*http.Response, string) {
 		t.Helper()
 		req, _ := http.NewRequest("GET", h.srv.URL+path, nil)
@@ -78,6 +95,13 @@ func TestConsole(t *testing.T) {
 	}
 	if resp, body := get("console.x", "/v0/nothing", "admin"); resp.StatusCode != 404 || !strings.Contains(body, "nothing at this address") {
 		t.Errorf("unknown API path on the console host: %d %q", resp.StatusCode, body)
+	}
+	// The start page on its own host (E-981), the same way.
+	if resp, body := get("start.x", "/", ""); body != "<!doctype html>start" || !strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' https://auth.x;") {
+		t.Errorf("start page: %q %v", body, resp.Header)
+	}
+	if _, body := get("start.x", "/v0/whoami", "admin"); !strings.Contains(body, `"username":"admin-user"`) {
+		t.Errorf("API on the start page's host: %q", body)
 	}
 	if resp, body := get("api.x", "/", ""); resp.StatusCode != 404 || strings.Contains(body, "console") {
 		t.Errorf("API host: %d %q", resp.StatusCode, body)

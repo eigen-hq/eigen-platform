@@ -181,7 +181,8 @@ The cell manages the company's laptops and phones the way it manages its apps, f
 | New builds of the program on computers are signed by our release, and a computer takes no other: whoever takes over a cell then cannot run their own program on the company's computers (E-830) | open | release signing |
 | Only computers of the company may sign in to company apps, for companies that want it (E-830): the sign-in asks the computer, not only the person | open; not asked for yet | |
 | When a person is locked or removed, their computers are handled in the same step: kept for the next person, or locked until they come back (E-830). Today an admin presses "It is lost" for it | open | |
-| A place of its own for people who are not in IT: their apps to open, their computer and whether it is fine, and help from the agent, in a few large steps and without anything technical (the user, 2026-12-22). Use case: an employee who never opens the console finds the app they need, sees that their laptop needs an update and gets it done, or says "I lost my laptop". The console stays the place for admins, auditors and a manager who looks after things. To settle first: whether it is part of the office UI or a page of the platform | not to be built yet | |
+| The sign-in page and the mails to people speak German as the start page does (E-981). Use case: Lena opens her invite and reads it in her language, up to the first app. The identity and its theme can hold several languages; the platform knows no language of a person or a cell yet | open | |
+| Publish an own app and share something with the company's knowledge from the start page (E-981). Today both open in the console | open; not asked for yet | |
 
 ### Native clients (E-172)
 

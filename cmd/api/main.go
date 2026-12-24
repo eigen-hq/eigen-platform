@@ -43,10 +43,12 @@ import (
 )
 
 // The identity's OAuth2 clients (and their slugs): cell-api for logins with
-// app passwords (CLI, agents), cell-console for the web console.
+// app passwords (CLI, agents), cell-console for the web console, cell-start for
+// the start page.
 const (
 	apiClient     = "cell-api"
-	consoleClient = "cell-console"
+	consoleClient = keycloak.ConsoleClient
+	startClient   = keycloak.StartClient
 	meshClient    = "cell-mesh"
 	meshGroup     = "cell-mesh"
 )
@@ -175,6 +177,17 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	consoleURL := "https://" + cellCfg.Host("console") + "/"
 	authURL := env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
 	identity := &keycloak.Client{BaseURL: authURL, ClientSecret: secret, HTTP: hc, ConsoleURL: consoleURL, Lock: db.Lock}
+	// The start page (E-981), where everyone without a role in the cell begins.
+	var start *cellapi.StartPage
+	if dir := os.Getenv("START_DIR"); dir != "" {
+		files := os.DirFS(dir)
+		if _, err := fs.Stat(files, "index.html"); err != nil {
+			return fmt.Errorf("start page: %w", err)
+		}
+		start = &cellapi.StartPage{Host: cellCfg.Host("start"), Files: files}
+		identity.StartURL = "https://" + start.Host + "/"
+		identity.AtStart = func(groups []string) bool { return cellapi.RoleOf(groups) == cellapi.RoleNone }
+	}
 
 	// The own mail server (E-120): the API sets it up and keeps it so; its
 	// certificate comes later and renews in place.
@@ -225,6 +238,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			RedirectURIs: []string{consoleURL}, Public: true, API: true}); err != nil {
 			return err
 		}
+		if start != nil {
+			if err := identity.EnsureOIDC(ctx, keycloak.OIDC{Slug: startClient, Title: "Start", LaunchURL: identity.StartURL,
+				RedirectURIs: []string{identity.StartURL}, Public: true, API: true}); err != nil {
+				return err
+			}
+		}
 		if err := identity.EnsureGroup(ctx, cellapi.GroupAdmins, "admin"); err != nil {
 			return err
 		}
@@ -241,6 +260,11 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		// The API stays the gate.
 		if err := identity.EnsureAccess(ctx, consoleClient, nil, "", ""); err != nil {
 			return err
+		}
+		if start != nil {
+			if err := identity.EnsureAccess(ctx, startClient, nil, "", ""); err != nil {
+				return err
+			}
 		}
 		// The mesh (E-56): members of cell-mesh and the admins join it with
 		// their cell login.
@@ -260,7 +284,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		return err
 	}
 	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(authURL) + "/protocol/openid-connect/token/introspect", Secret: secret,
-		ClientIDs: []string{apiClient, consoleClient}, HTTP: hc, TTL: 30 * time.Second}
+		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: hc, TTL: 30 * time.Second}
 	issuer := keycloak.Issuer(authOrigin)
 	login := &cellapi.Login{
 		Issuer:                issuer,
@@ -277,7 +301,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		if _, err := fs.Stat(files, "index.html"); err != nil {
 			return fmt.Errorf("console: %w", err)
 		}
-		console = &cellapi.Console{Host: cellCfg.Host("console"), MCPHost: cellCfg.Host("mcp"), Files: files, AuthOrigin: authOrigin}
+		console = &cellapi.Console{Host: cellCfg.Host("console"), MCPHost: cellCfg.Host("mcp"), Files: files, AuthOrigin: authOrigin, Start: start}
 	}
 
 	// More machines join on the server's address (E-44); a local cell has none.
@@ -316,12 +340,16 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {
 		platform.Registry = &oci.Registry{Password: pw}
 	}
-	// Support from outside signs in only to the console and the API
-	// (E-392). Apart from the rest: until the gate stands, no one from
+	// Support from outside signs in only to the platform's own pages and the
+	// API (E-392). Apart from the rest: until the gate stands, no one from
 	// support is let in, and everything else runs.
+	own := []string{apiClient, consoleClient}
+	if start != nil {
+		own = append(own, startClient)
+	}
 	go func() {
 		if retry(ctx, log, "support gate", func() error {
-			return identity.EnsureSupportGate(ctx, cellapi.GroupSupport, []string{apiClient, consoleClient})
+			return identity.EnsureSupportGate(ctx, cellapi.GroupSupport, own)
 		}) == nil {
 			platform.SupportGate.Store(true)
 		}
