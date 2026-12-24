@@ -142,6 +142,9 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		if q := taskOf(ctx).Asked; ok {
 			actionDetail(ctx, q.says())
+			for i := range p.Steps {
+				p.Steps[i].Says, _, _ = strings.Cut(p.Steps[i].Says, waitsForYou)
+			}
 			writeJSON(w, http.StatusOK, s.runSteps(s.asAsked(ctx), q.person(), p))
 			return nil
 		}

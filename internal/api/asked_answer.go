@@ -112,12 +112,11 @@ func (s *Server) budgetAsked(ctx context.Context, q request, body map[string]jso
 	if err != nil {
 		return false, err
 	}
-	var next Budget
-	if json.Unmarshal(raw, &next) != nil || next.Monthly <= 0 || !aboutMoney.MatchString(spoken(q.Words)) || !q.names(fmt.Sprint(next.Monthly)) {
+	next, err := was.with(raw)
+	if err != nil || next.Monthly <= 0 || !aboutMoney.MatchString(spoken(q.Words)) || !q.names(fmt.Sprint(next.Monthly)) {
 		return false, nil
 	}
-	// Prices left out come from the release's list again.
 	return next.Currency == was.Currency && next.OwnApps == was.OwnApps && next.Knowledge == was.Knowledge &&
 		maps.Equal(next.Agents, was.Agents) && maps.Equal(next.Keys, was.Keys) && maps.Equal(next.Apps, was.Apps) && maps.Equal(next.Departments, was.Departments) &&
-		(next.Prices == nil || maps.Equal(next.Prices, was.Prices)), nil
+		maps.Equal(next.Prices, was.Prices), nil
 }

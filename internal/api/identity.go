@@ -974,6 +974,45 @@ func (s *Server) resetSecondFactor(w http.ResponseWriter, r *http.Request, c *Ca
 	return nil
 }
 
+// replacePassword is for a password someone else may know (E-930): it opens
+// nothing any more, everyone signed in with it is out, and the person gets
+// the way to a new one.
+func (s *Server) replacePassword(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	name := r.PathValue("name")
+	if err := notYourself(name, c, "replace the password of"); err != nil {
+		return err
+	}
+	if err := s.endPassword(r, name); err != nil {
+		return err
+	}
+	// What is shut stays shut, whatever becomes of the way back in.
+	if err := s.inviteUser(w, r, c); err != nil {
+		return upstream(http.StatusBadGateway, err, "The old password of %s opens nothing any more, but no way to a new one went out yet; send it again with inviteUser", name)
+	}
+	return nil
+}
+
+func (s *Server) endPassword(r *http.Request, name string) error {
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := s.mayChange(r, name); err != nil {
+		return err
+	}
+	ctx, cancel := detached(r.Context())
+	defer cancel()
+	if err := s.holdMail(ctx, name); err != nil {
+		return err
+	}
+	if err := s.Identity.ReplacePassword(ctx, name); err != nil {
+		return identityError(err)
+	}
+	_, err = s.revokeMail(ctx, name, "the password of "+name+" is replaced")
+	return err
+}
+
 // dormantAfter is how long an account goes unused before the security
 // overview names it.
 const dormantAfter = 90 * 24 * time.Hour

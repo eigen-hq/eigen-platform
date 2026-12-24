@@ -40,8 +40,10 @@ type request struct {
 	Role  string
 	// Without is what they leave out of the account they ask for (E-899).
 	Without []detail
-	// app is the app the task is about, which its words need not name.
-	app string
+	// app is the app the task is about, which its words need not name;
+	// called are the apps they mean by what those are for (E-931).
+	app    string
+	called []string
 }
 
 // askedFor is the request an agent's call names. Words that nobody wrote
@@ -92,7 +94,11 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if rank[RoleOf(u.Groups)] < rank[role] {
 		return request{}, nil
 	}
-	return request{Words: asks, By: u, Role: role, Without: without, app: task.App}, nil
+	called, err := s.calledApps(ctx, asks)
+	if err != nil {
+		return request{}, err
+	}
+	return request{Words: asks, By: u, Role: role, Without: without, app: task.App, called: called}, nil
 }
 
 // byAdmin tells whether an admin asked: only their words are the yes to what
@@ -181,7 +187,7 @@ func (q request) names(ways ...string) bool {
 
 // about tells whether the request is about app, called title.
 func (q request) about(app, title string) bool {
-	return q.By != nil && (app == q.app || app == copyName(q.app) || q.names(app, title))
+	return q.By != nil && (app == q.app || app == copyName(q.app) || slices.Contains(q.called, app) || q.names(app, title))
 }
 
 // opens tells whether the request covers what a change opens: it names
@@ -320,7 +326,7 @@ func (s *Server) waysToSay(ctx context.Context, username string) ([]string, erro
 	ways := []string{username}
 	for _, u := range users {
 		if u.Username == username {
-			ways = append(ways, u.Name, u.Email)
+			ways = append(ways, sayPerson(users, u)...)
 		}
 	}
 	return ways, nil
