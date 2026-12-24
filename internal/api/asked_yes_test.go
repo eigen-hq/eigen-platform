@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +40,48 @@ func TestPlainYes(t *testing.T) {
 	}
 	if _, rest := plainYes("Ja. Und richte danach Wiki ein."); rest != "Und richte danach Wiki ein." {
 		t.Errorf("what comes after it: %q", rest)
+	}
+}
+
+// A yes that goes on counts when it says to do it, not when it asks for more
+// or only starts politely (E-934).
+func TestFullYes(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Ja, bitte öffnen": true, "Ja, öffne das Wiki für Marketing": true, "Yes, open it to marketing": true, "Ja, mach es so, wie du es empfiehlst.": true,
+		"Yes, do it as you recommend": true, "Ja, bitte anlegen": true, "Ja, das Wiki für Marketing öffnen": true, "Yes, restart it": true, "Ja, leg Anna an": true,
+		"Ok, tell me more about it": false, "Ok, show me the details": false, "Ja, zeig mir die Details": false, "Yes, I will think about it": false,
+		"Yes, I understand": false, "Ja, gute Frage": false, "Ok, give me the details": false, "Ok, how do I open it": false, "Ja, ich schaue es mir an": false,
+	} {
+		if yes, _ := fullYes(text); (yes != "") != want {
+			t.Errorf("%q: %q, want %v", text, yes, want)
+		}
+	}
+	if got := answered("Shall I open the wiki to marketing?", "Ok, tell me more about it"); got != "" {
+		t.Errorf("a question back is a request: %q", got)
+	}
+}
+
+// A polite question back runs no plan that waits.
+func TestAskingBackIsNoYes(t *testing.T) {
+	for text, want := range map[string]bool{"Ok, tell me more about it": false, "Yes, add ben": true} {
+		h := yesHarness(t)
+		var talk cellv1.Task
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+			t.Fatal(err)
+		}
+		talk.Status.Proposal = &cellv1.TaskProposal{Operation: "runPlan", Step: 1, At: metav1.NewTime(h.server.now()),
+			Values: `{"summary":"Make ben an admin","steps":[{"members":{"group":"cell-admins","add":["ben"]}}]}`}
+		talk.Status.Answer = &cellv1.TaskAnswer{Summary: "Shall I make ben an admin of the cell?"}
+		if err := h.kube.Status().Update(t.Context(), &talk); err != nil {
+			t.Fatal(err)
+		}
+		h.answered("talk", cellv1.RunSucceeded)
+		if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": text}); code != 200 {
+			t.Fatalf("%q: %d %v", text, code, body)
+		}
+		if got := slices.Contains(h.server.Identity.(*fakeIdentity).groups[GroupAdmins], "ben"); got != want {
+			t.Errorf("%q: ben is an admin: %v, want %v", text, got, want)
+		}
 	}
 }
 

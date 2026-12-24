@@ -75,14 +75,47 @@ const maxYes = 12
 // startsYes is the yes a message begins with.
 var startsYes = regexp.MustCompile(`^ (?:yes|yeah|yep|sure|ok|okay|ja|jo|jep|jawohl|klar|gerne|genau|passt|einverstanden) `)
 
+// acts is what a yes that goes on asks for. A word that is none leaves the
+// message to the agent, which can still approve with the person's words.
+var acts = anyOf(`open opens add give grant install update upgrade restart start stop create make set change move switch turn enable disable
+	raise lower increase reduce close lock unlock block remove revoke restore undo invite send connect book approve accept keep use apply run
+	öffne\p{L}* gib geb\p{L}* installier\p{L}* aktualisier\p{L}* starte\p{L}* stoppe\p{L}* leg\p{L}* anleg\p{L}* erstell\p{L}* richte\p{L}* einricht\p{L}* setz\p{L}* änder\p{L}*
+	stell\p{L}* schalt\p{L}* erhöh\p{L}* senk\p{L}* schließ\p{L}* schliess\p{L}* sperr\p{L}* entsperr\p{L}* entfern\p{L}* nimm nehm\p{L}* verschieb\p{L}* lad\p{L}* einlad\p{L}*
+	schick\p{L}* sende\p{L}* verbind\p{L}* buch\p{L}* genehmig\p{L}* freigeb\p{L}* freigib behalt\p{L}* nutz\p{L}* trag\p{L}* eintrag\p{L}* frag umsetz\p{L}* wiederherstell\p{L}*`)
+
+// asAdvised is a yes to what the agent advised.
+var asAdvised = regexp.MustCompile(` (?:as you (?:recommend\p{L}*|suggest\p{L}*|propose\p{L}*|say|said)|wie (?:du|sie) (?:es |das )?(?:empf\p{L}*|vorschl\p{L}*|sag\p{L}*)|wie (?:empfohlen|vorgeschlagen)) `)
+
+// aboutMe asks the agent to tell or show something, not to do what waits.
+var aboutMe = anyOf(`me mir uns us`)
+
+// doesIt tells whether p, which begins with a yes, goes on to ask for the
+// deed: its verb comes first after the yes, or last, as in "das Wiki öffnen".
+func doesIt(p string) bool {
+	if asAdvised.MatchString(p) {
+		return true
+	}
+	if aboutMe.MatchString(p) || asksBack.MatchString(p) {
+		return false
+	}
+	var left []string
+	for _, w := range strings.Fields(p) {
+		if !yesWords.MatchString(" "+w+" ") || acts.MatchString(" "+w+" ") {
+			left = append(left, w)
+		}
+	}
+	return len(left) > 0 && (acts.MatchString(" "+left[0]+" ") || acts.MatchString(" "+left[len(left)-1]+" "))
+}
+
 // fullYes is the first sentence of text when it says yes and goes on to say
 // to what ("Yes, open it to marketing", "Ja, mach es so, wie du es
-// empfiehlst"), and what they wrote after it; "" for anything else. Whether
+// empfiehlst"), and what they wrote after it; "" for anything else, such as
+// "Ok, tell me more about it". Whether
 // what it names is what waits, the caller checks (E-934).
 func fullYes(text string) (yes, rest string) {
 	all := sentences(strings.TrimSpace(text))
 	p := spoken(all[0])
-	if !startsYes.MatchString(p) || len(strings.Fields(p)) > maxYes || !isRequest(all[0]) || takesBack.MatchString(p) || strings.Contains(all[0], "?") || slices.ContainsFunc(all[1:], withdraws) {
+	if !startsYes.MatchString(p) || len(strings.Fields(p)) > maxYes || !isRequest(all[0]) || takesBack.MatchString(p) || strings.Contains(all[0], "?") || !doesIt(p) || slices.ContainsFunc(all[1:], withdraws) {
 		return "", ""
 	}
 	return p, strings.TrimSpace(strings.Join(all[1:], ""))
