@@ -126,14 +126,13 @@ spec:
         # only when its person writes again: the one that says it has its new
         # name would never come. SIGUSR1 is its own way to stop as soon as
         # nothing is under way, and it takes mail until then. The cell gives
-        # an app 30 seconds, so after 25 it stops in the middle, and the mail
-        # it was at waits for its next start.
+        # an app 30 seconds, so after 25 it stops in the middle.
         - path: /etc/cell/run.sh
           content: |
             /opt/hermes/.venv/bin/python3 -I /etc/cell/waiting-mail.py &
             /opt/hermes/bin/hermes gateway run &
             G=$!
-            trap 'kill -USR1 $G; (sleep 25; touch "$HOME/.cell-cut"; kill $G) &' TERM
+            trap 'kill -USR1 $G; (sleep 25; kill $G) &' TERM
             while kill -0 $G 2>/dev/null; do wait $G && C=0 || C=$?; done
             exit $C
         # Hermes takes all mail it finds at its start as read, also what its
@@ -146,7 +145,6 @@ spec:
           content: |
             import datetime, imaplib, os, ssl, time
 
-            cut = os.path.join(os.environ["HOME"], ".cell-cut")
             looks = {}
             for _ in range(30):
                 try:
@@ -154,14 +152,6 @@ spec:
                                            ssl_context=ssl.create_default_context(), timeout=30) as box:
                         box.login(os.environ["EMAIL_ADDRESS"], os.environ["EMAIL_PASSWORD"])
                         box.select("INBOX")
-                        # Stopped in the middle: the mail it was at is unread
-                        # again, unless its work had nothing to do with mail.
-                        if os.path.exists(cut):
-                            for uid in box.uid("search", None, "SEEN")[1][0].split()[-1:]:
-                                came = imaplib.Internaldate2tuple(box.uid("fetch", uid, "(INTERNALDATE)")[1][0])
-                                if time.time() - time.mktime(came) < 900:
-                                    box.uid("store", uid, "-FLAGS", "(\\Seen)")
-                            os.remove(cut)
                         # Older mail waited through a pause: its day is over.
                         since = datetime.date.today() - datetime.timedelta(days=1)
                         unread = box.uid("search", None, "UNSEEN", "SINCE", since.strftime("%d-%b-%Y"))[1][0].split()
@@ -207,10 +197,15 @@ spec:
               keyless_fallback: false
             updates:
               check: false
-            # Its person gets mail about their work, not about a restart.
+            # Its person gets mail about their work, not about a restart, nor
+            # a note with commands to type when they write while it is at
+            # their mail before: each gets its answer in turn.
             platforms:
               email:
                 gateway_restart_notification: false
+            display:
+              busy_input_mode: queue
+              busy_ack_enabled: false
             # Its old conversations stay. Said here, or it asks its person
             # by mail as soon as less than 2 GiB are free, which on a volume
             # of 2 GiB is from the first day.
