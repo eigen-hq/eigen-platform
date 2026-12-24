@@ -8,7 +8,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";

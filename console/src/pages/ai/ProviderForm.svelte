@@ -9,7 +9,7 @@
   import { cheaper, perMillion } from "../../lib/prices";
   import { modelLogo } from "../../lib/aimodels";
   import { mark } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import Seg from "../../ds/page/Seg.svelte";

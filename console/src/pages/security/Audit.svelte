@@ -13,7 +13,7 @@
   import { grouped, headOf, targetWord, top } from "../../lib/auditview";
   import { download } from "../../lib/csv";
   import { logoKeys, mark } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { ROLES } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { visit } from "../../lib/visit";

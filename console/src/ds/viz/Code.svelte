@@ -1,7 +1,7 @@
 <script lang="ts">
   // A QR code of an address, for a phone's camera. Always dark on light,
   // since some cameras read nothing else. Draws nothing for a text too long.
-  import { qr } from "../../lib/qr";
+  import { qr } from "@cell/ui/qr";
   let { text, size = 88 }: { text: string; size?: number } = $props();
   const code = $derived(qr(text));
   const path = $derived(code?.flatMap((row, y) => row.flatMap((on, x) => (on ? [`M${x} ${y}h1v1h-1z`] : []))).join("") ?? "");

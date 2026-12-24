@@ -5,7 +5,7 @@
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes } from "../../lib/change";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { quantity } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";

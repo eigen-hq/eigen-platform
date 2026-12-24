@@ -4,7 +4,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { api, applied, must } from "../../lib/api/client";
 import type { components, paths } from "../../lib/api/schema";
-import { newest, STALE } from "../../lib/newest";
+import { newest, STALE } from "@cell/ui/newest";
 import { nowhere, waiting, waitsForRoom, type RoomCheck } from "../../lib/fits";
 import { callOf, spoken, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
 import type { StepId } from "../../lib/setup";
