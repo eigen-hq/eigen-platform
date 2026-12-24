@@ -613,7 +613,8 @@ paths:
         newest completed one if none is named) at an address of its own:
         an install of app <name>-copy (E-318). An admin's starts at once; an
         agent's applies itself in a task about the app while the machines
-        have room for the copy and the app runs no chart (E-460). The copy
+        have room for the copy and the app runs no chart (E-460). The
+        change succeeds once the copy runs with its data (E-908). The copy
         has the data, the generated secrets and the entered credentials of
         the backup (E-501) and the original's sign-in; it reads the original's backups and writes none, reaches nothing
         outside its namespace, and leaves out the original's extra hosts,

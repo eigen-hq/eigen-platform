@@ -109,6 +109,10 @@ func (r *AppReconciler) takeCertificates(ctx context.Context, objs ...client.Obj
 	return nil
 }
 
+// beingIssued is a certificate nothing holds up: it takes a moment, some
+// minutes on a busy cell.
+const beingIssued = "being issued"
+
 // issued tells whether certificate c is there, and if not why in plain
 // words.
 func (r *AppReconciler) issued(ctx context.Context, c *unstructured.Unstructured) (bool, string, error) {
@@ -119,7 +123,7 @@ func (r *AppReconciler) issued(ctx context.Context, c *unstructured.Unstructured
 	msg, detail, err := notIssued(ctx, c, &challenges{r: r, ns: c.GetNamespace()})
 	switch msg {
 	case "":
-		msg = "being issued"
+		msg = beingIssued
 	case notIssuedYet:
 		msg += ": " + detail
 	}

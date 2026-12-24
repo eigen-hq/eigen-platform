@@ -37,6 +37,9 @@ func PlainCause(msg string) (why, raw string) {
 	}
 	switch part {
 	case "certificate":
+		if rest == "being issued" {
+			return CertNotYet, ""
+		}
 		return CertNotIssued, rest
 	case "workload":
 		if why, raw, ok := strings.Cut(rest, CauseDetails); ok {

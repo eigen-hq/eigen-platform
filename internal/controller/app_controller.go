@@ -360,7 +360,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		if err := r.updateStatus(ctx, &app, before); err != nil {
 			return ctrl.Result{}, err
 		}
-		return ctrl.Result{RequeueAfter: 10 * time.Second}, r.askAgent(ctx, &app, act)
+		return ctrl.Result{RequeueAfter: 10 * time.Second, Priority: act.priority()}, r.askAgent(ctx, &app, act)
 	}
 	app.Status.PausedBy = ""
 	if err := r.restoreCopy(ctx, &app); err != nil {
@@ -422,9 +422,9 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		return ctrl.Result{}, err
 	}
 	if healthy {
-		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
+		return ctrl.Result{RequeueAfter: 30 * time.Second, Priority: act.priority()}, nil
 	}
-	return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+	return ctrl.Result{RequeueAfter: 10 * time.Second, Priority: act.priority()}, nil
 }
 
 func (r *AppReconciler) updateStatus(ctx context.Context, app *cellv1.App, before *cellv1.AppStatus) error {

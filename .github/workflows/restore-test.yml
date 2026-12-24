@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '41 3 * * 0'
   pull_request:
-    paths: [internal/controller/platformdb.go, deploy/base/identity.yaml, deploy/base/backup-gateway.yaml, deploy/remove.sh, test/restore.sh, test/person.py, test/paste.py, internal/api/emergency.go, internal/api/movein_asked.go, .github/actions/cell-machine/action.yml, .github/workflows/restore-test.yml]
+    paths: [internal/controller/platformdb.go, deploy/base/identity.yaml, deploy/base/backup-gateway.yaml, deploy/remove.sh, test/restore.sh, test/person.py, test/paste.py, internal/api/emergency.go, internal/api/movein_asked.go, internal/controller/app_copy.go, .github/actions/cell-machine/action.yml, .github/workflows/restore-test.yml]
   workflow_dispatch:
 permissions:
   contents: read

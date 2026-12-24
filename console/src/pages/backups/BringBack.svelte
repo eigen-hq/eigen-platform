@@ -140,6 +140,8 @@
     });
   const base = (p: string) => p.split("/").pop() ?? p;
   const FAILED = ["Failed", "Rejected", "RolledBack"];
+  // What did not happen, by its name: a copy that failed says nothing about the app itself, which nobody touched.
+  const missed = (r: Run) => (r.what === "copy" ? `The copy of ${called(r.app)} did not come up.` : `${r.file ? base(r.file.shown) : called(r.app)} did not come back.`);
   const changeOf = (r?: Run) => changes.find((c) => c.name === r?.change);
   const runOf = (key: string) => runs.find((r) => r.key === key);
   // Said once when it comes to its end: the person may be somewhere else by then.
@@ -149,7 +151,7 @@
       const c = changeOf(r);
       if (!c || told.includes(r.change) || !(c.phase === "Succeeded" || FAILED.includes(c.phase))) continue;
       told.push(r.change);
-      moment.show(c.phase === "Succeeded" ? "happy" : "sorry", `${r.file ? base(r.file.shown) : called(r.app)} ${c.phase === "Succeeded" ? (r.what === "copy" ? "is there as a copy." : "is back.") : "did not come back."}`, `/changes/${encodeURIComponent(r.change)}`);
+      moment.show(c.phase === "Succeeded" ? "happy" : "sorry", c.phase === "Succeeded" ? `${r.file ? base(r.file.shown) : called(r.app)} ${r.what === "copy" ? "is there as a copy." : "is back."}` : missed(r), `/changes/${encodeURIComponent(r.change)}`);
     }
   });
 
@@ -187,26 +189,28 @@
   {@const c = changeOf(r)}
   {@const href = `/changes/${encodeURIComponent(r.change)}`}
   {@const got = r.file && broughtAs(r.file.path, c?.output)}
-  <div class="res" role="status">
-    {#if c && FAILED.includes(c.phase)}
-      <Failure error={c.phase === "Rejected" ? `${r.file ? "The file" : called(r.app)} did not come back. An admin said no to it.` : quoted(`${r.file ? "The file" : called(r.app)} did not come back.`, c.message)} doing={`bringing ${called(r.app)} back`} />
+  {#if c && FAILED.includes(c.phase)}
+    <div class="tf">
+      <Failure error={c.phase === "Rejected" ? `${missed(r)} An admin said no to it.` : quoted(`${missed(r)}${r.what === "copy" ? ` ${called(r.app)} itself is as it was.` : ""}`, c.message)} doing={r.what === "copy" ? `opening a copy of ${called(r.app)}` : `bringing ${called(r.app)} back`} />
       {#if c.phase !== "Rejected" && c.message}<p class="q">{sentenceOf(plainOf(c.message))}</p>{/if}
-      <a class="lk" {href}>Open the change ›</a>
-    {:else if c && waits(c)}
+      <p class="ways">{#if r.what === "copy" && c.phase !== "Rejected"}<a class="lk" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>See or remove the copy ›</a>{/if}<a class="lk" {href}>Open the change ›</a></p>
+    </div>
+  {:else}<div class="res" role="status">
+    {#if c && waits(c)}
       <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b><small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
     {:else if c?.phase === "Succeeded"}
       <Mascot mood="happy" size={32} />
       {#if r.file}
         <span><b>{base(r.file.shown)} is back.</b><small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.</small></span>
       {:else if r.what === "copy"}
-        <span><b>A copy of {called(r.app)} as it was {r.text} comes up beside it.</b><small>Take what you need, then remove the copy on its page.</small></span><a class="b p" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>Open the copy</a>
+        <span><b>A copy of {called(r.app)} as it was {r.text} runs beside it.</b><small>Take what you need, then remove the copy on its page.</small></span><a class="b p" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>Open the copy</a>
       {:else}
         <span><b>{called(r.app)} is back as it was {r.text}.</b><small>What it held before lies in a safety backup.</small></span><a class="b p" href={`/apps/${encodeURIComponent(r.app.name)}`}>Open {called(r.app)}</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => undo(r)}><Icon name="undo" />Undo</button>
       {/if}
     {:else}
       <Mascot mood="think" size={32} ring /><span><b class="agentv">{r.file ? `${base(r.file.shown)} is coming back …` : r.what === "copy" ? `The copy of ${called(r.app)} is coming up …` : `${called(r.app)} is coming back to ${r.text} …`}</b><small>You can leave this page; I tell you when it is done.</small></span><a class="lk" {href}>Follow it ›</a>
     {/if}
-  </div>
+  </div>{/if}
   {@render failure(`undo:${r.change}`)}
 {/snippet}
 
@@ -475,6 +479,12 @@
   }
   .tf {
     margin-top: 8px;
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px var(--s4);
+    margin: 0;
   }
   a.b {
     color: inherit;

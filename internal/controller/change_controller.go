@@ -660,7 +660,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			}
 			return r.verify(ctx, &cr, &app, cr.Status.AppliedGeneration, healthy, rollback, set, end)
 		}
-		from, err := r.healthFrom(ctx, &cr, &app)
+		from, err := r.healthFrom(ctx, &cr, &app, cr.Status.AppliedAt.Time)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -775,21 +775,35 @@ func sameJSON(a, b []byte) bool {
 // before the health window starts anyway: a Helm action waits up to five
 // minutes by default, and Flux may first finish other apps' actions.
 const (
-	fluxGrace  = 10 * time.Minute
+	fluxGrace = 10 * time.Minute
+	// certGrace is how long the certificate of a change's app may take
+	// before the health window starts anyway: it is asked for only once the
+	// program runs, and nothing the app does makes it come sooner (E-908).
+	certGrace  = 10 * time.Minute
 	rollingOut = "waiting for the change to roll out"
 )
 
 // healthFrom is when the health window of the applied spec started, nil
 // while the operator or Flux is not done with that spec yet: a slow Flux
-// does not count against the app. It waits at most fluxGrace.
-func (r *ChangeReconciler) healthFrom(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App) (*metav1.Time, error) {
+// does not count against the app. It waits at most fluxGrace. since is when
+// the app began to come up with the change; a certificate on its way starts
+// the window anew once it is there, up to certGrace after that.
+func (r *ChangeReconciler) healthFrom(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, since time.Time) (*metav1.Time, error) {
+	if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse && c.Message == certPrefix+beingIssued &&
+		c.ObservedGeneration >= cr.Status.AppliedGeneration && r.now().Sub(since) < certGrace {
+		if cr.Status.HealthFrom == nil {
+			return nil, nil
+		}
+		cr.Status.HealthFrom = nil
+		return nil, r.Status().Update(ctx, cr)
+	}
 	if cr.Status.HealthFrom != nil {
 		return cr.Status.HealthFrom, nil
 	}
 	gen := cr.Status.AppliedGeneration
 	w := apimeta.FindStatusCondition(app.Status.Conditions, condWorkload)
 	busy := app.Status.ObservedGeneration < gen || w != nil && w.Reason == reasonFluxPending && w.ObservedGeneration >= gen
-	if busy && r.now().Sub(cr.Status.AppliedAt.Time) < fluxGrace {
+	if busy && r.now().Sub(since) < fluxGrace {
 		return nil, nil
 	}
 	cr.Status.HealthFrom = ptr(metav1.NewTime(r.now()))
@@ -963,6 +977,39 @@ func (r *ChangeReconciler) installer(ctx context.Context, cr *cellv1.ChangeReque
 // installed ends an install with the app's first health check. An app that
 // does not become healthy stays installed for diagnosis.
 func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
+	since := cr.Status.AppliedAt.Time
+	// An app that starts with data from a backup is installed once it runs
+	// with it (E-908): the data takes as long as it takes, and the restore
+	// has its own limits.
+	if name := fillName(app); name != "" && cr.Status.CheckedFrom == nil && !app.Spec.Paused {
+		var rs cellv1.Restore
+		if err := r.Get(ctx, client.ObjectKey{Name: name}, &rs); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+		switch rs.Status.Phase {
+		case cellv1.RunCompleted:
+			if rs.Status.CompletedAt != nil {
+				since = rs.Status.CompletedAt.Time
+			}
+		case cellv1.RunFailed:
+			why, raw, _ := strings.Cut(rs.Status.Message, cell.CauseDetails)
+			return end(cellv1.RunFailed, cell.Failure{What: subject(cr, app) + " stopped", Why: "the data did not come back from the backup", State: stayed(app), Raw: cmp.Or(raw, why)}.String())
+		case cellv1.RunRunning:
+			return set(cellv1.RunRunning, "bringing the data back from the backup", 5*time.Second)
+		default:
+			// Not begun: the app is not set up for it yet.
+			timeout := fluxGrace + healthDeadline(app, cr.Status.AppliedGeneration)
+			if r.now().Sub(since) < timeout {
+				return set(cellv1.RunRunning, "setting the app up for its data", 5*time.Second)
+			}
+			f := unhealthy(cr, app, cr.Status.AppliedGeneration, timeout)
+			if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c == nil || c.Status == metav1.ConditionTrue {
+				f.Why, f.Raw = "bringing back its data did not begin", rs.Status.Message
+			}
+			f.State = stayed(app)
+			return end(cellv1.RunFailed, f.String())
+		}
+	}
 	if ready := appReadyAt(app, cr.Status.AppliedGeneration); cr.Status.CheckedFrom != nil || ready {
 		const healthy = "app installed and healthy"
 		// A failed check would undo nothing, so the checks hold up nobody:
@@ -977,7 +1024,7 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 			}
 		}
 		res, err := r.verify(ctx, cr, app, cr.Status.AppliedGeneration, healthy, func(f cell.Failure) (ctrl.Result, error) {
-			f.State = stayForDiagnosis
+			f.State = stayed(app)
 			return end(cellv1.RunFailed, f.String())
 		}, set, end)
 		// Nothing wakes this change when another one comes.
@@ -986,7 +1033,7 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 		}
 		return res, err
 	}
-	from, err := r.healthFrom(ctx, cr, app)
+	from, err := r.healthFrom(ctx, cr, app, since)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -998,7 +1045,7 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 		return set(cellv1.RunRunning, "checking that everything works", 5*time.Second)
 	}
 	f := unhealthy(cr, app, cr.Status.AppliedGeneration, timeout)
-	f.State = stayForDiagnosis
+	f.State = stayed(app)
 	return end(cellv1.RunFailed, f.String())
 }
 
@@ -1023,6 +1070,16 @@ func (r *ChangeReconciler) nextWaits(ctx context.Context, cr *cellv1.ChangeReque
 
 // stayForDiagnosis is the state a failed install leaves.
 const stayForDiagnosis = "The app stays installed, so an agent can find out why"
+
+// stayed is stayForDiagnosis of app; of a copy, people first want to know
+// that the app they copied is as it was.
+func stayed(app *cellv1.App) string {
+	if app.Spec.CopyOf == nil {
+		return stayForDiagnosis
+	}
+	of := strings.TrimSuffix(cmp.Or(app.Spec.Title, app.Spec.CopyOf.App), " (copy)")
+	return of + " itself was not touched. The copy stays, so an agent can find out why; remove it to try again"
+}
 
 // unhealthy says why the app missed its health check (E-519): a step of
 // the platform before the workload of an image app, so the change never

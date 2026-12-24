@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -98,5 +100,103 @@ func TestCopyForeignNamespace(t *testing.T) {
 	}
 	if err := r.Get(ctx, client.ObjectKeyFromObject(left), left); err != nil || left.Annotations[cellv1.AnnotationCopyOf] != "" {
 		t.Errorf("the namespace was taken over: %v %v", err, left.Annotations)
+	}
+}
+
+// The install of an app that starts with data from a backup ends once the
+// app runs with it, however long the data takes, and its own time starts
+// only then (E-908). A certificate on its way counts against no app.
+func TestInstallWithData(t *testing.T) {
+	ctx, start := context.Background(), time.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC)
+	at := func(d time.Duration) *metav1.Time { return ptr(metav1.NewTime(start.Add(d))) }
+	const uid = "ab85aeed-0000"
+	coming, dead, ok := certPrefix+beingIssued, "health check: connection refused", ""
+	restore := func(phase cellv1.RunPhase, msg string, done *metav1.Time) *cellv1.RestoreStatus {
+		return &cellv1.RestoreStatus{Phase: phase, Message: msg, CompletedAt: done}
+	}
+	for name, tc := range map[string]struct {
+		plain  bool // no copy: an app that starts empty
+		rs     *cellv1.RestoreStatus
+		ready  string // why the app is not ready, "" when it is
+		from   *metav1.Time
+		after  time.Duration
+		phase  cellv1.RunPhase
+		says   string
+		window *metav1.Time // where the health window starts then
+	}{
+		"empty and healthy":            {ready: ok, after: time.Minute, phase: cellv1.RunRunning, says: "setting the app up"},
+		"the data takes hours":         {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, after: 5 * time.Hour, phase: cellv1.RunRunning, says: "bringing the data back"},
+		"back and healthy":             {rs: restore(cellv1.RunCompleted, "", at(5*time.Hour)), ready: ok, after: 5*time.Hour + time.Minute, phase: cellv1.RunSucceeded, says: "healthy"},
+		"back, its certificate coming": {rs: restore(cellv1.RunCompleted, "", at(time.Hour)), ready: coming, from: at(time.Hour), after: time.Hour + 9*time.Minute, phase: cellv1.RunRunning},
+		"back, the certificate just came": {rs: restore(cellv1.RunCompleted, "", at(time.Hour)), ready: dead, after: time.Hour + 9*time.Minute, phase: cellv1.RunRunning,
+			window: at(time.Hour + 9*time.Minute)},
+		"back, no certificate for long": {rs: restore(cellv1.RunCompleted, "", at(time.Hour)), ready: coming, from: at(time.Hour + 10*time.Minute), after: time.Hour + 16*time.Minute, phase: cellv1.RunFailed,
+			says: "its certificate is not there yet. Shop itself was not touched.", window: at(time.Hour + 10*time.Minute)},
+		"the data did not come": {rs: restore(cellv1.RunFailed, "volumes: no space left", at(time.Hour)), ready: dead, after: time.Hour, phase: cellv1.RunFailed,
+			says: "The install of Shop (copy) stopped: the data did not come back from the backup. Shop itself was not touched. The copy stays, so an agent can find out why; remove it to try again. Details: volumes: no space left."},
+		"never set up":              {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), ready: "database: starting", after: 16 * time.Minute, phase: cellv1.RunFailed, says: "Shop itself was not touched"},
+		"an empty app, certificate": {plain: true, ready: coming, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
+		"an empty app, dead":        {plain: true, ready: dead, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunFailed, says: "stays installed", window: at(5 * time.Second)},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop-copy", UID: uid, Generation: 1}, Spec: cellv1.AppSpec{Title: "Shop (copy)", Source: cellv1.Source{Image: &cellv1.ImageSource{}},
+			Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data"}}}}}
+		if !tc.plain {
+			app.Spec.CopyOf = &cellv1.CopyOf{App: "shop", Backup: "shop-1"}
+		}
+		app.Status.ObservedGeneration, app.Status.WorkloadGeneration = 1, 1
+		cond := metav1.Condition{Type: condReady, Status: metav1.ConditionTrue, ObservedGeneration: 1}
+		if tc.ready != "" {
+			cond.Status, cond.Message = metav1.ConditionFalse, tc.ready
+		}
+		app.Status.Conditions = []metav1.Condition{cond}
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "in"}, Spec: cellv1.ChangeRequestSpec{App: app.Name, Action: actionInstall},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppUID: uid, AppliedAt: at(0), AppliedGeneration: 1, HealthFrom: tc.from}}
+		objs := []client.Object{cr}
+		if tc.rs != nil {
+			objs = append(objs, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: fillName(app)}, Status: *tc.rs})
+		}
+		r := &ChangeReconciler{Client: fakeClient(k8s.Scheme(), objs...), Now: func() time.Time { return start.Add(tc.after) }}
+		if err := r.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
+			t.Fatal(err)
+		}
+		var phase cellv1.RunPhase
+		var says string
+		_, err := r.installed(ctx, cr, app, func(p cellv1.RunPhase, msg string, _ time.Duration) (ctrl.Result, error) {
+			phase, says = p, msg
+			return ctrl.Result{}, nil
+		}, func(p cellv1.RunPhase, msg string) (ctrl.Result, error) {
+			phase, says = p, msg
+			return ctrl.Result{}, nil
+		})
+		if err != nil || phase != tc.phase || !strings.Contains(says, tc.says) || !cr.Status.HealthFrom.Equal(tc.window) {
+			t.Errorf("%s: %s %q, window from %v, %v", name, phase, says, cr.Status.HealthFrom, err)
+		}
+	}
+
+	// The data comes back while the app's own install still holds it, and
+	// under nothing else; a chart's once its volumes are there.
+	for name, tc := range map[string]struct {
+		holder, uid string
+		helm, up    bool
+		want        bool
+	}{
+		"its install":              {holder: "ChangeRequest/in", uid: uid, want: true},
+		"another app's install":    {holder: "ChangeRequest/in", uid: "other"},
+		"a backup":                 {holder: "Backup/b", uid: uid},
+		"a chart still installing": {holder: "ChangeRequest/in", uid: uid, helm: true},
+		"a chart that runs":        {holder: "ChangeRequest/in", uid: uid, helm: true, up: true, want: true},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop-copy", UID: uid}}
+		if tc.helm {
+			app.Spec.Source.Helm = &cellv1.HelmSource{}
+		}
+		if tc.up {
+			app.Status.Conditions = []metav1.Condition{{Type: condWorkload, Status: metav1.ConditionTrue}}
+		}
+		c := fakeClient(k8s.Scheme(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "in"}, Spec: cellv1.ChangeRequestSpec{Action: actionInstall},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppUID: tc.uid}})
+		if got, err := fillsUnder(ctx, c, app, tc.holder); err != nil || got != tc.want {
+			t.Errorf("%s: %v %v", name, got, err)
+		}
 	}
 }
