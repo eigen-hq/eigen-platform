@@ -61,7 +61,11 @@ data:
             regex: (node|container)_(cpu_usage_seconds_total|memory_working_set_bytes)|node_swap_usage_bytes|container_start_time_seconds
       # Each machine's filesystems, as the kubelet's cAdvisor sees them from
       # its root container (E-266): the disk's history and how fast it fills.
+      # no_stale_markers: these two answers are megabytes of which a few lines
+      # stay; without it the collector keeps each and compares all their lines
+      # with the next one's, for more than twice the memory (E-951).
       - job_name: kubelet-disk
+        no_stale_markers: true
         scrape_interval: 60s
         scheme: https
         metrics_path: /metrics/cadvisor
@@ -81,9 +85,10 @@ data:
             regex: container|image|name|namespace|pod
       # How full each volume is (E-942): only the kubelet of the machine that
       # has it mounted knows. k3s answers this path with the figures of all its
-      # parts, several MB, so it is asked rarely, read as it comes and only
-      # these stay.
+      # parts, 15 MB on the test cell, so it is asked rarely and only these
+      # stay.
       - job_name: kubelet-volumes
+        no_stale_markers: true
         scrape_interval: 5m
         scrape_timeout: 30s
         stream_parse: true
@@ -161,6 +166,9 @@ spec:
             - name: NODE_NAME
               valueFrom:
                 fieldRef: {fieldPath: spec.nodeName}
+            # It cleans up what it no longer needs before the limit stops it.
+            - name: GOMEMLIMIT
+              value: 128MiB
           volumeMounts:
             - name: config
               mountPath: /config
@@ -172,7 +180,8 @@ spec:
               readOnly: true
           resources:
             requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            # Measured up to an answer of 40 MB (E-951).
+            limits: {memory: 192Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

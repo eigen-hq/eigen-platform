@@ -46,6 +46,9 @@ const (
 	// oomHold keeps it: it clears an hour after the last kill.
 	oomRaise = 10 * time.Minute
 	oomHold  = time.Hour
+	// partSteady: a part of the platform killed after it ran this long
+	// starts again and goes on; one killed sooner keeps running out (E-951).
+	partSteady = 24 * time.Hour
 	// loopRestarts: a container in back-off that restarted this often
 	// raises the warning; it clears once its last crash is loopHold ago.
 	loopRestarts = 3
@@ -126,7 +129,8 @@ func (p *perNamespace) results() []Result {
 
 // checkContainers finds kills for lack of memory and restart loops in the
 // pods' container statuses. Only reasons, counts and times: a container's
-// own message is the app's output.
+// own message is the app's output. A part of the platform is nobody's to give
+// more memory, so a single kill it came back from is no warning (E-951).
 func checkContainers(pods []corev1.Pod, now time.Time) []Result {
 	oom := newPerNamespace("oom")
 	loop := newPerNamespace("restarts")
@@ -145,6 +149,9 @@ func checkContainers(pods []corev1.Pod, now time.Time) []Result {
 			who := p.Name + "/" + cs.Name
 			switch {
 			case last != nil && last.Reason == "OOMKilled":
+				if layer, _ := layerOf(p.Namespace); layer != App && last.FinishedAt.Sub(last.StartedAt.Time) >= partSteady {
+					continue
+				}
 				if ago := now.Sub(last.FinishedAt.Time); ago <= oomHold {
 					oom.add(p.Namespace, fmt.Sprintf("%s killed at %s%s", who, last.FinishedAt.UTC().Format(cell.Stamp), limits[cs.Name]), ago <= oomRaise)
 				}
@@ -171,8 +178,9 @@ const memoryWhole = `count_over_time(count_over_time(` + workingSet + `[30s])[5m
 
 const workingSet = `container_memory_working_set_bytes{container!=""}`
 
-// checkMemory finds containers that use most of their memory limit, leaving
-// out one that started within the 5 minutes or does not run: its window
+// checkMemory finds containers of apps that use most of their memory limit (a
+// part of the platform near its own is nothing anyone here can change, E-951),
+// leaving out one that started within the 5 minutes or does not run: its window
 // would hold an earlier instance. Such a container keeps an open warning
 // and opens none: a kill for lack of memory is no end of the incident
 // (E-260). While the store does not answer it keeps the memory warnings
@@ -183,6 +191,9 @@ func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.T
 	for _, p := range pods {
 		// A finished pod (a job's) never runs again.
 		if p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed {
+			continue
+		}
+		if layer, _ := layerOf(p.Namespace); layer != App {
 			continue
 		}
 		running := map[string]bool{}
