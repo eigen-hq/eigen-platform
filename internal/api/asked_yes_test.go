@@ -44,7 +44,7 @@ func TestPlainYes(t *testing.T) {
 
 // yesHarness is an admin's conversation about the whole cell that the agent
 // answered, with an own app of theirs and one of someone else.
-func yesHarness(t *testing.T) *harness {
+func yesHarness(t *testing.T, more ...client.Object) *harness {
 	t.Helper()
 	talk := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "talk", UID: "uid-talk", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Remove Notes with all its data.", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
@@ -53,7 +53,7 @@ func yesHarness(t *testing.T) *harness {
 	notes.Spec.Title, mine.Spec.Title, theirs.Spec.Title = "Notes", "Hermes Agent", "Diary"
 	mine.Spec.Owner, theirs.Spec.Owner = "admin-user", "ben"
 	mine.Spec.Assistant = &cellv1.AssistantSettings{}
-	h := newHarness(t, talk, notes, mine, theirs)
+	h := newHarness(t, append([]client.Object{talk, notes, mine, theirs}, more...)...)
 	h.server.Domain, h.agentTask = "cell.test", "talk"
 	h.server.Attachments = h.server.Transcripts.(*store.Memory)
 	h.server.Identity.(*fakeIdentity).users["ben"] = keycloak.User{UID: "uid-ben", Username: "ben", Name: "Ben", Active: true}
