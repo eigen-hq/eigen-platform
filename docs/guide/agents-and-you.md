@@ -43,10 +43,10 @@ For admins, **Where I reach you** also shows every channel, each by its logo. **
 
 ## What the agents promised you
 
-When an agent says it will come back ("I'll check at 16:00 whether it runs"), it keeps that as a promise with a time. Under **Promised**, Settings lists what is open and what was kept in the last week, by day.
+When an agent says it will come back ("I'll check at 16:00 whether it runs"), it keeps that as a promise with a time, by your company's clock (the time zone on Updates). Under **Promised**, Settings lists what is open and what was kept in the last week, by day.
 
 - To let the agent off, press **Not needed**; **Undo** holds it to the promise again.
-- At the time, the agent is woken in the same conversation, checks, and answers you there.
+- At the time, the agent is woken in the same conversation, checks, and answers you there. When it is settled by then and there is nothing new to tell, it keeps quiet.
 - If the conversation can no longer go on (it was stopped or is gone), the promise shows as missed, with the reason.
 
 ## When the agents are stuck

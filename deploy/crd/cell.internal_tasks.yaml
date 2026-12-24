@@ -471,6 +471,26 @@ spec:
                     - change
                     - outcome
                     type: object
+                  sources:
+                    description: |-
+                      Sources are the pages on the web the agent read for the answer, for
+                      whoever wants to read on (E-945). The platform fills them.
+                    items:
+                      description: TaskSource is a page on the web an answer rests
+                        on.
+                      properties:
+                        title:
+                          maxLength: 200
+                          type: string
+                        url:
+                          maxLength: 2000
+                          type: string
+                      required:
+                      - title
+                      - url
+                      type: object
+                    maxItems: 3
+                    type: array
                   summary:
                     description: Summary is the answer in a few sentences.
                     maxLength: 2000

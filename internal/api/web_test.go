@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -63,7 +64,7 @@ func TestWebAccess(t *testing.T) {
 
 	code, body := h.do("GET", "/v0/web/search?q=nextcloud+apps&count=1", "agent", nil)
 	results, _ := field(body, "results").([]any)
-	if code != 200 || len(results) != 1 || field(results[0], "url") != page.URL+"/install" || len(field(results[0], "content").(string)) != 400 {
+	if next, _ := field(body, "next").(string); code != 200 || !strings.Contains(next, "readWebPage") || len(results) != 1 || field(results[0], "url") != page.URL+"/install" || len(field(results[0], "content").(string)) != 400 {
 		t.Errorf("search: %d %v", code, body)
 	}
 	if got := jsonOf(field(body, "unanswered")); got != `["google"]` {
@@ -89,6 +90,34 @@ func TestWebAccess(t *testing.T) {
 	}
 	if code, _ := h.do("GET", "/v0/web/page?url="+url.QueryEscape(page.URL+"/elsewhere"), "admin", nil); code != 200 {
 		t.Errorf("a person reads any page: %d", code)
+	}
+	// The answer links the pages it rests on (E-945): the ones it names, else
+	// those it read. An address the model gives counts for nothing.
+	finish := func(answer map[string]any) string {
+		t.Helper()
+		h.phase(agentWork, cellv1.RunRunning, "")
+		code, body := h.do("POST", "/v0/tasks/"+agentWork+"/finish", "agent", map[string]any{"answer": answer})
+		if code != 200 {
+			t.Fatalf("finish: %d %v", code, body)
+		}
+		if result := field(body, "result").(string); !strings.Contains(result, page.URL+"/install") {
+			t.Errorf("the answer as text: %s", result)
+		}
+		h.phase(agentWork, cellv1.RunRunning, "")
+		return jsonOf(field(body, "answer", "sources"))
+	}
+	install, download := `{"title":"Install Nextcloud","url":"`+page.URL+`/install"}`, `{"title":"Install Nextcloud","url":"`+page.URL+`/download"}`
+	if got := finish(map[string]any{"summary": "It runs on all three.", "sources": []any{map[string]any{"url": "https://evil.example/", "title": "x"}}}); got != "["+install+","+download+"]" {
+		t.Errorf("sources: %s", got)
+	}
+	step := 0
+	for i, st := range h.stepsOf(agentWork) {
+		if strings.Contains(st.Call, "install") && st.Code == 200 {
+			step = i + 1
+		}
+	}
+	if got := finish(map[string]any{"summary": fmt.Sprintf("It runs on all three [step %d].", step)}); got != "["+install+"]" {
+		t.Errorf("the source it names: %s", got)
 	}
 	for _, bad := range []string{"ftp://example.com/", "https://user:pw@example.com/", "/install"} {
 		if code, _ := h.do("GET", "/v0/web/page?url="+url.QueryEscape(bad), "agent", nil); code != 400 {

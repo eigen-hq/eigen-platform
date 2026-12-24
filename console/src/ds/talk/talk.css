@@ -265,6 +265,45 @@
 .tk-row:hover {
   box-shadow: inset 0 0 0 1px var(--hl);
 }
+.tk-src {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tk-src li {
+  max-width: 100%;
+}
+.tk-src a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--r-md);
+  background: var(--bg-page);
+  color: var(--ink);
+  font-size: var(--t-cap);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.tk-src a:hover {
+  box-shadow: inset 0 0 0 1px var(--hl);
+}
+.tk-src span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.tk-src small {
+  flex: none;
+  color: var(--mute);
+  font-size: inherit;
+}
 .tk-row span {
   flex: 1;
   min-width: 0;
@@ -847,6 +886,7 @@
 .tk-dock .tk-sug button {
   background: var(--surface);
 }
+.tk-dock .tk-src a,
 .tk-dock .tk-row {
   background: var(--surface);
 }

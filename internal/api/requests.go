@@ -92,6 +92,10 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
+	named, err := s.namedHere(ctx)
+	if err != nil {
+		return err
+	}
 	mine := map[string]string{} // target to open request
 	for i := range now.reqs {
 		if q := &now.reqs[i]; q.Open() && q.Spec.Person.ID == c.ID {
@@ -115,7 +119,8 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 			}
 		}
 		jobs := does(a).seenBy(&Caller{Role: RoleNone}).Capabilities
-		if !asks(a, jobs) {
+		byName := named(a)
+		if !asks(a, jobs) && !byName {
 			continue
 		}
 		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), Capabilities: jobs, URL: a.Status.URL}
@@ -124,7 +129,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 			return err
 		}
 		if !ok {
-			if !nameable(a) && !calledSo(r, a) {
+			if !nameable(a) && !calledSo(r, a) && !byName {
 				continue
 			}
 			it.State, it.URL, it.Ask = softwareClosed, "", &createRequest{Kind: cellv1.RequestAccess, App: a.Name}
@@ -168,8 +173,26 @@ func nameable(a *cellv1.App) bool {
 // calledSo is whether the caller asks for a by its own name: they know of it
 // then, and "it is not here" would be wrong and bring it in twice (E-937).
 func calledSo(r *http.Request, a *cellv1.App) bool {
-	asked := r.URL.Query().Get("for")
-	return mapped(a) && a.Status.URL != "" && (capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title))
+	return namedIn(r.URL.Query().Get("for"), a)
+}
+
+func namedIn(text string, a *cellv1.App) bool {
+	return mapped(a) && a.Status.URL != "" && (capability.Names(text, a.Name) || capability.Names(text, a.Spec.Title))
+}
+
+// namedHere tells which apps the person named in the conversation whose agent
+// asks (E-945). An agent looks with words of its own ("survey poll" for "I
+// need Team Pulse"): what the person called by its name is found all the same.
+// None for a call no agent makes.
+func (s *Server) namedHere(ctx context.Context) (func(*cellv1.App) bool, error) {
+	name := agentsTask(ctx)
+	if name == "" {
+		return func(*cellv1.App) bool { return false }, nil
+	}
+	wrote, _, err := s.wrote(ctx, name)
+	return func(a *cellv1.App) bool {
+		return slices.ContainsFunc(wrote, func(text string) bool { return namedIn(text, a) })
+	}, err
 }
 
 // ofCompany is whether a group is the company's, not one of the cell's own

@@ -437,6 +437,10 @@ func (s *Server) mailNews(ctx context.Context, reach *outreach, t *cellv1.Task) 
 	if slices.ContainsFunc(append(pointers(t.Status.Queued), t.Status.Reply), func(r *cellv1.TaskReply) bool { return r != nil && r.ByID != "" && r.ByID == me.ID && r.At.After(at) }) {
 		return done()
 	}
+	// It ended with nothing to say (E-945): the answer that stands is older.
+	if r, end := t.Status.Reply, t.Status.FinishedAt; r != nil && end != nil && t.Status.Phase.Ended() && end.Before(&r.At) {
+		return done()
+	}
 	switch t.Status.Phase {
 	case cellv1.RunSucceeded, cellv1.RunWaitingForInput:
 	case cellv1.RunFailed:
@@ -466,10 +470,10 @@ func newsSubject(t *cellv1.Task) string {
 }
 
 func newsLetter(cfg cell.Config, t *cellv1.Task) string {
-	text, see := t.Status.Result, "Answer it here"
+	text, see, sources := t.Status.Result, "Answer it here", ""
 	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase == cellv1.RunSucceeded {
-		text, see = a.Summary, "Read all of it, or write back"
+		text, see, sources = a.Summary, "Read all of it, or write back", readOn(a.Sources)
 	}
 	text = strings.ReplaceAll(stepRef.ReplaceAllString(text, ""), "**", "")
-	return cell.Letter{Say: []string{text}, See: see, Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name), Domain: cfg.Domain}.Text()
+	return cell.Letter{Say: []string{text + sources}, See: see, Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name), Domain: cfg.Domain}.Text()
 }

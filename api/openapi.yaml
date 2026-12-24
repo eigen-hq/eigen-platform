@@ -5292,7 +5292,7 @@ paths:
       x-closed: "the running of an agent's own task"
       parameters:
         - {name: resume, in: query, schema: {type: integer}, description: "Take up again the run of a task that runs for this agent, at the attempt the agent read (E-184); 409 if another process took it up since. Without it, only a pending task is claimed."}
-      description: "An agent takes a pending task, with the notes the task reads (E-105) and how its person wants to be answered (E-554), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
+      description: "An agent takes a pending task, with the notes the task reads (E-105) how its person wants to be answered (E-554) and what the clock shows where the company is (E-945), or after a restart takes up again the run of a task that runs for it (E-184); 409 if it is not pending (any more), a reply waits for the agent that holds its conversation, or the run cannot be taken up again. 503 when the notes cannot be read: the task stays pending."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9592,6 +9592,7 @@ paths:
                         url: {type: string}
                         content: {type: string, description: "A short text of the result, at most 400 characters."}
                   unanswered: {type: array, items: {type: string}, description: "Search engines that gave nothing this time (blocked or too slow)."}
+                  next: {type: string, description: "What to do with the results."}
   /v0/web/page:
     get:
       operationId: readWebPage
@@ -10273,7 +10274,7 @@ components:
         name: {type: string}
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it; absent when it is closed to them.}
-        closed: {type: boolean, description: "It runs here but is not open to them: they can ask for access to it (createMyRequest, kind access). Only in an answer to `for`."}
+        closed: {type: boolean, description: "It runs here but is not open to them: they can ask for access to it (createMyRequest, kind access). Only in an answer to `for`, and for an app they named to the agent that asks (E-945)."}
         usedFor: {type: string, description: "What it is for in a word, such as Files (E-562)."}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
@@ -14897,6 +14898,17 @@ components:
           maxItems: 3
           description: "What the person may well want next, as they would say it to you, a few words each, such as Show me what fills the disk. The console offers each as one tap that sends it. Only what helps after this very answer; none when nothing does."
           items: {type: string, minLength: 1, maxLength: 80}
+        sources:
+          type: array
+          maxItems: 3
+          description: "The pages on the web the agent read for the answer, to read on there (E-945). The platform fills them."
+          items:
+            type: object
+            additionalProperties: false
+            required: [url, title]
+            properties:
+              url: {type: string, maxLength: 2000}
+              title: {type: string, maxLength: 200}
         options:
           type: array
           maxItems: 4

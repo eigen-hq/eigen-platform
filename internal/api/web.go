@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,6 +15,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -293,6 +295,7 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, c *Caller) er
 		Results []webResult `json:"results"`
 		// Engines that gave nothing this time (blocked, too slow).
 		Unanswered []string `json:"unanswered,omitempty"`
+		Next       string   `json:"next,omitempty"`
 	}{Results: []webResult{}}
 	for _, res := range got.Results {
 		if len(out.Results) == n {
@@ -303,6 +306,9 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, c *Caller) er
 		if err := s.saw(r.Context(), res.URL); err != nil {
 			return err
 		}
+	}
+	if len(out.Results) > 0 {
+		out.Next = "Read the page you answer from with readWebPage: these lines are short and may be old, and only a page you read is linked under your answer."
 	}
 	for _, e := range got.Unresponsive {
 		if len(e) > 0 {
@@ -407,6 +413,89 @@ func (s *Server) readWebPage(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	writeJSON(w, http.StatusOK, page)
 	return nil
+}
+
+// maxSources is how many pages an answer links to.
+const maxSources = 3
+
+// stepCited is a step an answer's text names.
+var stepCited = regexp.MustCompile(`\[step (\d+)\]`)
+
+// sourcesOf are the web pages answer a of t rests on (E-945), so its person
+// can read on there: those among the steps it names, else the last ones the
+// run read. The platform knows which pages were read, so no address comes
+// from the model.
+func (s *Server) sourcesOf(ctx context.Context, t *cellv1.Task, a *cellv1.TaskAnswer) ([]cellv1.TaskSource, error) {
+	all, err := s.steps(ctx, t, true)
+	if err != nil {
+		return nil, err
+	}
+	named := map[int]bool{}
+	text := a.Summary
+	for _, f := range a.Findings {
+		text += " " + f.Claim
+		for _, n := range f.Steps {
+			named[int(n)] = true
+		}
+	}
+	for _, m := range stepCited.FindAllStringSubmatch(text, -1) {
+		n, _ := strconv.Atoi(m[1])
+		named[n] = true
+	}
+	var read, cited []cellv1.TaskSource
+	for i, st := range all {
+		if st.Run != t.Status.Run() || st.Code != http.StatusOK || !strings.HasPrefix(st.Call, "GET /v0/web/page?") {
+			continue
+		}
+		page, ok := pageRead(st.Excerpt)
+		if !ok {
+			continue
+		}
+		again := func(x cellv1.TaskSource) bool { return x.URL == page.URL }
+		read = append(slices.DeleteFunc(read, again), page)
+		if named[i+1] {
+			cited = append(slices.DeleteFunc(cited, again), page)
+		}
+	}
+	if len(cited) > 0 {
+		read = cited
+	}
+	return read[max(len(read)-maxSources, 0):], nil
+}
+
+// pageRead is the page a step of readWebPage read, from the start of its
+// answer: the rest of it may be cut.
+func pageRead(excerpt string) (cellv1.TaskSource, bool) {
+	var page cellv1.TaskSource
+	d := json.NewDecoder(strings.NewReader(excerpt))
+	if _, err := d.Token(); err != nil {
+		return page, false
+	}
+	for range 2 {
+		key, err := d.Token()
+		if err != nil {
+			break
+		}
+		into := map[json.Token]*string{"url": &page.URL, "title": &page.Title}[key]
+		if into == nil || d.Decode(into) != nil {
+			break
+		}
+	}
+	u, err := url.Parse(page.URL)
+	if err != nil || u.Host == "" || len(page.URL) > 2000 {
+		return page, false
+	}
+	page.Title = cmp.Or(cut(strings.Join(strings.Fields(page.Title), " "), 200), strings.TrimPrefix(u.Hostname(), "www."))
+	return page, true
+}
+
+// readOn is sources as text, for a mail and an answer without the console.
+func readOn(sources []cellv1.TaskSource) string {
+	var b strings.Builder
+	for _, x := range sources {
+		fmt.Fprintf(&b, "\n\n%s\n%s", x.Title, x.URL)
+	}
+	return b.String()
 }
 
 // readable is a page's title and its main content as Markdown, without

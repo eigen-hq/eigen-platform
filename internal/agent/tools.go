@@ -56,6 +56,8 @@ var answerSchema = sync.OnceValues(func() (map[string]any, error) {
 	}
 	m, _ := s.(map[string]any)
 	delete(m, "description") // the tool's own
+	props, _ := m["properties"].(map[string]any)
+	delete(props, "sources") // the platform's to fill
 	return m, nil
 })
 

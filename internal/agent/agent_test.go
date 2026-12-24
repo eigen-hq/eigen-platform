@@ -1229,14 +1229,15 @@ func TestFollowUp(t *testing.T) {
 		case 1:
 			return agenttest.Turn{Text: "Version 1.0."}, nil
 		case 2:
-			if err := want(strings.Contains(conv.Task, "Which version runs?") && slices.Equal(conv.Notes, []string{"And its port?"}) && len(conv.Results) == 0,
+			// Each run hears what time it is for them (E-945).
+			if err := want(strings.Contains(conv.Task, "Which version runs?") && len(conv.Notes) == 2 && conv.Notes[0] == "And its port?" && strings.HasPrefix(conv.Notes[1], "Their clock shows ") && strings.Contains(conv.Notes[1], " (Europe/Berlin). ") && len(conv.Results) == 0,
 				"task %q, notes %q, results %q", conv.Task, conv.Notes, conv.Results); err != nil {
 				return agenttest.Turn{}, err
 			}
 			return agenttest.Turn{Text: "Port 80."}, nil
 		}
 		return agenttest.Turn{}, fmt.Errorf("turn %d", conv.Turn)
-	}, board.DeepCopy(), askTask("Which version runs?"))
+	}, board.DeepCopy(), askTask("Which version runs?"), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-updates"}, Data: map[string]string{"timeZone": "Europe/Berlin"}})
 	c.once(t)
 	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Version 1.0." {
 		t.Fatalf("task %+v", got.Status)
@@ -1247,13 +1248,13 @@ func TestFollowUp(t *testing.T) {
 	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Port 80." || !slices.Equal(calls, []string{"GET /v0/apps/board"}) {
 		t.Errorf("task %+v, steps %q", got.Status, calls)
 	}
-	if got, want := c.transcript(t, "board-ask-1"), []string{"message:user", "reasoning:sig-0", "function_call:getApp", "function_call_output:call_1_0",
-		"reasoning:sig-1", "message:assistant", "message:user", "reasoning:sig-2", "message:assistant"}; !slices.Equal(got, want) {
+	if got, want := c.transcript(t, "board-ask-1"), []string{"message:user", "message:user", "reasoning:sig-0", "function_call:getApp", "function_call_output:call_1_0",
+		"reasoning:sig-1", "message:assistant", "message:user", "message:user", "reasoning:sig-2", "message:assistant"}; !slices.Equal(got, want) {
 		t.Errorf("transcript %q, want %q", got, want)
 	}
 	items, _ := c.items.Items(context.Background(), "uid-board-ask-1")
-	if len(items) < 7 || !strings.Contains(string(items[6].Item), `"name":"alice"`) {
-		t.Errorf("reply item %s", items[min(6, len(items)-1)].Item)
+	if len(items) < 8 || !strings.Contains(string(items[7].Item), `"name":"alice"`) {
+		t.Errorf("reply item %s", items[min(7, len(items)-1)].Item)
 	}
 }
 

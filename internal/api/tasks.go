@@ -972,6 +972,14 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 			person.Assistant = &claimAssistant{App: a.Name, Name: titleOf(a)}
 		}
 	}
+	loc, err := cell.Zone(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
+	clock := ""
+	if loc.String() != "UTC" {
+		clock = fmt.Sprintf("%s (%s)", s.now().In(loc).Format("Monday, 2006-01-02 15:04"), loc)
+	}
 	if resume {
 		t.Status.Attempts++
 		t.Status.ResumedAt = &said
@@ -1005,7 +1013,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		return err
 	}
-	writeJSON(w, http.StatusOK, claimView{viewTask(t), notes, t.Status.From, person})
+	writeJSON(w, http.StatusOK, claimView{viewTask(t), notes, t.Status.From, person, clock})
 	return nil
 }
 
@@ -1063,6 +1071,9 @@ type claimView struct {
 	Notes  []store.Note `json:"notes"`
 	From   *int32       `json:"from,omitempty"`
 	Person *claimPerson `json:"person,omitempty"`
+	// Clock is what the clock shows where the company is (E-945); none while
+	// nobody told the cell where that is.
+	Clock string `json:"clock,omitempty"`
 }
 
 // claimPerson is the person a task works for, as their answer should fit
@@ -1137,6 +1148,9 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			if req.Check {
 				return nil
 			}
+			if req.Answer.Sources, err = s.sourcesOf(r.Context(), t, req.Answer); err != nil {
+				return err
+			}
 			result = cut(render(req.Answer), maxResult)
 			// checkAnswer let only a receipt for it answer the news.
 			if news := t.Status.Reply; news != nil && news.Change != "" {
@@ -1147,7 +1161,15 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 		}
 		now := metav1.NewTime(s.now())
-		t.Status.Phase, t.Status.Result, t.Status.Answer, t.Status.FinishedAt = cellv1.RunSucceeded, result, req.Answer, &now
+		said := req.Result
+		if req.Answer != nil {
+			said = req.Answer.Summary
+		}
+		if quiet := !req.Failed && !req.Waiting && endsQuiet(t, said); quiet {
+			t.Status.Unsay()
+		} else {
+			t.Status.Phase, t.Status.Result, t.Status.Answer, t.Status.FinishedAt = cellv1.RunSucceeded, result, req.Answer, &now
+		}
 		if req.Failed {
 			t.Status.Phase = cellv1.RunFailed
 			// The API refuses the calls of a task whose person is gone, so
@@ -1464,6 +1486,7 @@ func render(a *cellv1.TaskAnswer) string {
 	if rc := a.Receipt; rc != nil {
 		fmt.Fprintf(&b, "\n\nReceipt for change %s: %s", rc.Change, rc.Outcome)
 	}
+	b.WriteString(readOn(a.Sources))
 	// The scope comes last: a long one must not cut the options off the result.
 	healthy := make([]string, len(a.Healthy))
 	for i, h := range a.Healthy {

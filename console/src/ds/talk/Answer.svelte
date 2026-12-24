@@ -87,6 +87,8 @@
   }
   const scope = $derived((ans?.affected?.length ?? 0) + (ans?.healthy?.length ?? 0) + (ans?.unchecked?.length ?? 0));
 
+  const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
   const saw = $derived(looked(did, f.title));
   const how = $derived(!!ans?.findings?.length || scope > 0 || !!t.steps?.length || saw.length > 0);
   // What it took the task for stands with the answer where something follows
@@ -249,6 +251,15 @@
   <div class="tk-blocks">
     <Blocks task={t.name} blocks={ans.blocks} here={location.pathname} onstep={toStep} onabout={closed ? undefined : onabout} />
   </div>
+{/if}
+
+{#if ans?.sources?.length}
+  <!-- Where the web says so (E-945): pages the agent read, by the platform's record. -->
+  <ul class="tk-src" aria-label="Read on">
+    {#each ans.sources as x (x.url)}
+      <li><a href={x.url} target="_blank" rel="noopener noreferrer" title={x.url}><Icon name="globe" size={13} /><span>{x.title}</span>{#if siteOf(x.url) !== x.title}<small>{siteOf(x.url)}</small>{/if}</a></li>
+    {/each}
+  </ul>
 {/if}
 
 {#if t.kind === "round" && told.length}

@@ -429,6 +429,13 @@ func (s *TaskStatus) EndRun() {
 	}
 }
 
+// Unsay takes back the run that goes on now, which had nothing to say
+// (E-945): the task stands as the run before left it.
+func (s *TaskStatus) Unsay() {
+	last := s.Runs[len(s.Runs)-1]
+	s.Phase, s.FinishedAt, s.Runs = last.Phase, last.FinishedAt, s.Runs[:len(s.Runs)-1]
+}
+
 // MaxSteps is the most steps a run of a task holds (E-245): it keeps a
 // runaway agent from going on without end, and is far more than a run that
 // gets anywhere needs (E-890). The steps live in the platform database.
@@ -482,6 +489,19 @@ type TaskAnswer struct {
 	// +kubebuilder:validation:items:MinLength=1
 	// +kubebuilder:validation:items:MaxLength=80
 	FollowUps []string `json:"followUps,omitempty"`
+	// Sources are the pages on the web the agent read for the answer, for
+	// whoever wants to read on (E-945). The platform fills them.
+	// +optional
+	// +kubebuilder:validation:MaxItems=3
+	Sources []TaskSource `json:"sources,omitempty"`
+}
+
+// TaskSource is a page on the web an answer rests on.
+type TaskSource struct {
+	// +kubebuilder:validation:MaxLength=2000
+	URL string `json:"url"`
+	// +kubebuilder:validation:MaxLength=200
+	Title string `json:"title"`
 }
 
 // TaskChecked is one thing the agent checked and found healthy, with the
