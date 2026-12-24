@@ -29,6 +29,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
@@ -497,7 +498,39 @@ func (r *DeployReconciler) runJob(ctx context.Context, d *cellv1.Deploy, job *ba
 		return true, "", fmt.Errorf("job %s belongs to another deploy", job.Name)
 	}
 	d.Status.Job = job.Name
-	return jobResult(ctx, r, &have)
+	if done, message, err = jobResult(ctx, r, &have); done || err != nil {
+		return done, message, err
+	}
+	pods, err := jobPods(ctx, r, &have)
+	if err != nil {
+		return false, "", err
+	}
+	if why, _ := unplaced(pods); strings.Contains(why, noMemory) {
+		d.Status.NeedsMemory = podMemory(&pods[0])
+		// The time a Job may take runs while it waits, too: it starts anew
+		// before that is over, so what waits for room does not fail for it.
+		if most := have.Spec.ActiveDeadlineSeconds; most != nil && r.now().Sub(have.CreationTimestamp.Time) > time.Duration(*most)*time.Second/2 {
+			return false, "", r.stopJobs(ctx, d)
+		}
+	}
+	return false, "", nil
+}
+
+// noMemory is the scheduler's word for too little memory.
+const noMemory = "Insufficient memory"
+
+// waits says in d's summary that the step at work waits for memory (E-912),
+// and has the deploy looked at again while a Job of it runs: no event tells
+// that no machine took its pod.
+func (r *DeployReconciler) waits(d *cellv1.Deploy, res ctrl.Result) ctrl.Result {
+	need := d.Status.NeedsMemory
+	if need > 0 {
+		d.Status.Summary = "It waits for memory: this step needs " + health.Size(float64(need)) + " for a while on the first machine, which has less than that free. It goes on by itself as soon as there is room; pausing an app nobody needs right now makes some."
+	}
+	if s := d.Status.Stage; (need > 0 || s == cellv1.DeployReading || s == cellv1.DeployBuild) && res.RequeueAfter == 0 {
+		res.RequeueAfter = 20 * time.Second
+	}
+	return res
 }
 
 // fetch reads a repository or an upload: a Job brings it into the
@@ -711,7 +744,8 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	ended := err == nil && slices.ContainsFunc(job.Status.Conditions, func(c batchv1.JobCondition) bool {
 		return c.Status == corev1.ConditionTrue && (c.Type == batchv1.JobComplete || c.Type == batchv1.JobFailed)
 	})
-	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &corev1.Pod{}); apierrors.IsNotFound(err) {
+	var runs corev1.Pod
+	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs); apierrors.IsNotFound(err) {
 		if !ended {
 			if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
 				return ctrl.Result{}, err
@@ -722,6 +756,11 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		}
 	} else if err != nil {
 		return ctrl.Result{}, err
+	} else if why, _ := unplaced([]corev1.Pod{runs}); strings.Contains(why, noMemory) && !ended {
+		// Its Job would give up on a BuildKit that has no machine yet.
+		d.Status.NeedsMemory = podMemory(&runs)
+		r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".")
+		return ctrl.Result{}, nil
 	}
 	platforms, err := cell.MachinePlatforms(ctx, r.Reader)
 	if err != nil {

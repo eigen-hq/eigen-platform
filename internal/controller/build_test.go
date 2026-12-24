@@ -19,6 +19,7 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -249,6 +250,67 @@ func TestDeployBuildsFromGit(t *testing.T) {
 	if img.Repository != "apps.cell.internal/apps/web" || img.Tag != "deploy-g" || app.Version != "abababababab" ||
 		app.Digests["abababababab"] != testDigest || app.Access.Port != 3000 {
 		t.Fatalf("install %+v %+v", app, img)
+	}
+}
+
+// A step no machine has the memory for says so, with how much, and goes on
+// once there is room: its Job starts anew before its time is over, and a
+// build waits for its BuildKit instead of giving up on it (E-912).
+func TestDeployWaitsForMemory(t *testing.T) {
+	ctx := context.Background()
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-w"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/site.git"}}}
+	c := fakeClient(k8s.Scheme(), d)
+	now := time.Now()
+	r := &DeployReconciler{Client: c, Reader: c, Now: func() time.Time { return now }, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform"}}
+	pass := func() (ctrl.Result, *cellv1.Deploy) {
+		t.Helper()
+		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(d)})
+		var got cellv1.Deploy
+		if err := errors.Join(err, c.Get(ctx, client.ObjectKeyFromObject(d), &got)); err != nil {
+			t.Fatal(err)
+		}
+		return res, &got
+	}
+	if res, got := pass(); got.Status.Job != "deploy-w-fetch" || got.Status.NeedsMemory != 0 || res.RequeueAfter == 0 {
+		t.Fatalf("the fetch: %+v %+v", res, got.Status)
+	}
+	key := client.ObjectKey{Namespace: buildNamespace, Name: "deploy-w-fetch"}
+	var job batchv1.Job
+	if err := c.Get(ctx, key, &job); err != nil {
+		t.Fatal(err)
+	}
+	job.CreationTimestamp = metav1.NewTime(now)
+	if err := c.Update(ctx, &job); err != nil {
+		t.Fatal(err)
+	}
+	full := []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse, Reason: corev1.PodReasonUnschedulable, Message: "0/1 nodes are available: 1 Insufficient memory."}}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "p", Namespace: buildNamespace, Labels: map[string]string{"batch.kubernetes.io/controller-uid": string(job.UID)}},
+		Spec: job.Spec.Template.Spec, Status: corev1.PodStatus{Conditions: full}}
+	if err := c.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	if res, got := pass(); got.Status.NeedsMemory != helperAsks || !strings.HasPrefix(got.Status.Summary, "It waits for memory: this step needs 128 MB") || res.RequeueAfter == 0 {
+		t.Fatalf("no memory: %+v %+v", res, got.Status)
+	}
+	now = now.Add(8 * time.Minute)
+	pass()
+	if err := c.Get(ctx, key, &job); !apierrors.IsNotFound(err) {
+		t.Errorf("a Job that waited half its time stays: %v", err)
+	}
+	if _, got := pass(); got.Status.Stage == cellv1.DeployFailed || got.Status.NeedsMemory != 0 || c.Get(ctx, key, &job) != nil {
+		t.Errorf("it starts anew: %+v", got.Status)
+	}
+
+	// The build's BuildKit has no machine: no Job starts to give up on it.
+	b := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-b"}, Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "web"}},
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: &cellv1.DeploySource{Artifact: "x"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile"}}}
+	daemon := r.Builder.buildDaemon(b)
+	daemon.Status.Conditions = full
+	if err := c.Create(ctx, daemon); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != 512<<20 || c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: "deploy-b-build"}, &job) == nil {
+		t.Errorf("a build whose BuildKit waits: %v %+v", err, b.Status)
 	}
 }
 

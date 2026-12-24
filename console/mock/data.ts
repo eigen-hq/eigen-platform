@@ -2099,6 +2099,16 @@ export function cell(now: number, domain: string): Cell {
       start: { ...started("polls", 6 * MIN), follows: "polls-h2v7", appUID: "uid-polls" },
       updates: { follow: "releases", since: "v1.4.0" },
     }),
+    // Its build waits for memory on the first machine (E-912).
+    deploy("survey-n5c2", { kind: "git", url: "https://github.com/example/survey", ref: "main" }, "Build", 14 * MIN, [["Reading", 14 * MIN], ["Understood", 13 * MIN], ["Build", 13 * MIN - 10_000, "The platform builds the image of survey."]], {
+      summary: "It waits for memory: this step needs 512 MB for a while on the first machine, which has less than that free. It goes on by itself as soon as there is room; pausing an app nobody needs right now makes some.",
+      waitsFor: "no-room",
+      proposedName: "survey",
+      detected: { kind: "dockerfile", path: "Dockerfile", port: 3000 },
+      commit: "71fa03bd15",
+      source: "sources/survey-n5c2@sha256:71fa",
+      start: started("survey", 13 * MIN),
+    }),
     // eigen Office, the company's own office suite, at each point a person meets.
     deploy("office-b7m1", office, "Build", 5 * MIN, [["Reading", 5 * MIN], ["Understood", 5 * MIN - 20_000], ["Build", 4 * MIN, "The packer reads the Compose file."]], {
       ...officeRead("office-b7m1"),

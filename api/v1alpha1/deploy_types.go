@@ -514,6 +514,10 @@ type DeployStatus struct {
 	URL    string `json:"url,omitempty"`
 	// Job is the fetch or build Job that runs now.
 	Job string `json:"job,omitempty"`
+	// NeedsMemory is how much memory, in bytes, the step at work waits for
+	// on the first machine; 0 while it waits for none (E-912).
+	// +optional
+	NeedsMemory int64 `json:"needsMemory,omitempty"`
 	// Malware is what the check of its packages found (E-463).
 	// +optional
 	Malware *MalwareCheck `json:"malware,omitempty"`

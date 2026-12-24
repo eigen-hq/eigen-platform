@@ -26,6 +26,7 @@ export const named = (x: Pick<Fit, "name" | "title" | "kind">[]) => listed(x.map
 /** What has no room, as a headline. */
 export function roomless(waits: Pick<Fit, "name" | "title" | "kind" | "code">[]): string {
   const names = named(waits), one = waits.length === 1;
+  if (waits.every((w) => w.kind === "step")) return "The first machine is full right now.";
   if (waits.every(nowhere)) return `${names} ${one ? "has" : "have"} no machine to run on yet.`;
   return `${names} ${one ? "has" : "have"} no room yet.`;
 }

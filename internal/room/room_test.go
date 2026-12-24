@@ -151,6 +151,34 @@ func TestJudgeMailServer(t *testing.T) {
 	}
 }
 
+// A step of an install runs on the first machine alone: room elsewhere does
+// not help it, and no extra makes way for it (E-912).
+func TestJudgeStep(t *testing.T) {
+	const gi = int64(1) << 30
+	node := func(name string, first bool) corev1.Node {
+		n := corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{}}}
+		if first {
+			n.Labels["node-role.kubernetes.io/control-plane"] = "true"
+		}
+		n.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}
+		return n
+	}
+	m := Of([]corev1.Node{node("a", false), node("m1", true)}, nil, []cell.MachineRoom{
+		{Name: "a", Memory: 8 * gi}, {Name: "m1", Memory: 4 * gi, Requested: 4*gi - gi/4, Extras: map[string]int64{cell.VoiceInput: gi}, Apps: map[string]int64{"wiki": gi}}}, nil)
+	step := Wish{Name: "crm", Step: gi / 2}
+	if f := m.Clone().Judge(step)[0]; f.Fits != No || f.Code != FirstMachine || !strings.Contains(f.Why, "512 MB") || len(f.Stops) > 0 {
+		t.Errorf("a full first machine: %+v", f)
+	}
+	for _, name := range []string{"wiki", cell.VoiceInput} {
+		if f := m.Without(name).Judge(step)[0]; f.Fits != Yes {
+			t.Errorf("without %s: %+v", name, f)
+		}
+	}
+	if size, free := m.First(); size != 4*gi || free != gi/4 {
+		t.Errorf("the first machine: %d of %d", free, size)
+	}
+}
+
 func TestLeftIsNeverRoundedUp(t *testing.T) {
 	m := Of([]corev1.Node{node("a", "4Gi")}, nil, []cell.MachineRoom{{Name: "a", Memory: 3 * gib, Requested: 20 << 20}}, nil)
 	if f := m.Judge(Wish{Spec: app("3Gi")})[0]; f.Why != "It needs 3 GB of memory, and 2.9 GB is free." {
