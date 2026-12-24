@@ -83,7 +83,7 @@ func answered(said, answer string) string {
 		return ""
 	}
 	last := sentences(question)
-	yes := saysYes.MatchString(p)
+	yes := saidYesTo(answer)
 	switch q := spoken(last[len(last)-1]); {
 	case !yes && (!openQuestion.MatchString(q) || len(strings.Fields(p)) > maxNamed):
 		return ""
@@ -146,4 +146,14 @@ func (s *Server) budgetAsked(ctx context.Context, q request, body map[string]jso
 	return next.Currency == was.Currency && next.OwnApps == was.OwnApps && next.Knowledge == was.Knowledge &&
 		maps.Equal(next.Agents, was.Agents) && maps.Equal(next.Keys, was.Keys) && maps.Equal(next.Apps, was.Apps) && maps.Equal(next.Departments, was.Departments) &&
 		maps.Equal(next.Prices, was.Prices), nil
+}
+
+// saidYesTo tells whether answer is a yes to the offer it answers: one that
+// only starts like one ("Ok, tell me more") is none.
+func saidYesTo(answer string) bool {
+	if yes, _ := plainYes(answer); yes != "" {
+		return true
+	}
+	yes, _ := fullYes(answer)
+	return yes != ""
 }
