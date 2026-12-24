@@ -32,6 +32,20 @@ function offersOf(c: Cell, now: number): S["LearningOffer"][] {
   return offers;
 }
 
+// The phones that sign the person in (E-933).
+let phones: S["MySignIn"]["phones"] | undefined;
+let passwordSet = Date.now() - 160 * 24 * HOUR;
+
+/** What the identity does for a person who comes to change something, and where it sends them. */
+export function identity(q: URLSearchParams): string {
+  const does = q.get("kc_action");
+  if (!does) return "/setup";
+  if (does === "UPDATE_PASSWORD") passwordSet = Date.now();
+  else (phones ??= first()).push({ id: `phone-${Date.now()}`, name: "New phone", added: iso(Date.now()) });
+  return `/?code=mock&state=${encodeURIComponent(q.get("state") ?? "")}&kc_action_status=success`;
+}
+const first = () => [{ id: "phone-1", name: "iPhone", added: iso(Date.now() - 290 * 24 * HOUR) }];
+
 const mine = (c: Cell, me: Me) => c.notes.filter((n) => n.scope.kind === "person" && n.scope.name === `id-${me.username}`);
 
 // Where the person's mail goes (E-785). The code is always 123456.
@@ -58,7 +72,7 @@ function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unkno
   return { address: u?.email ?? "", mailbox, apps: u?.email || `${me.username}@${c.mailboxes.domain}`, ...(next?.code ? { waiting: { address: next.address, until: iso(next.until) } } : next ? { before: next.address } : {}), sendsMail: true, makesMailboxes: true };
 }
 
-/** Answers /v0/me/{preferences,mail-address,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
+/** Answers /v0/me/{preferences,mail-address,sign-in,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
 export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string, b: string | undefined, d: string | undefined, e: string | undefined, body: Record<string, unknown>): { answer: unknown } | undefined {
   const now = Date.now();
   if (a === "me" && b === "preferences") {
@@ -72,6 +86,16 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     return { answer: { ...prefs, timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
   }
   if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now) };
+  if (a === "me" && b === "sign-in") {
+    phones ??= first();
+    if (method === "DELETE") {
+      if (phones.length === 1) throw new Refused(409, "This is your only phone", { code: "only-phone", detail: "Without it nobody would ask for a code when you sign in, or you could not get in at all.", next: [{ text: "Connect the new phone first, then take this one out", operation: "getMySignIn" }] });
+      phones = phones.filter((p) => p.id !== e);
+    }
+    const u = c.users.find((x) => x.username === me.username);
+    const v: S["MySignIn"] = { username: me.username, email: u?.email, passwordSet: iso(passwordSet), passwordLength: 12, phones, phoneRequired: true, changePassword: "/me?change=password", addPhone: "/me?change=phone", forgotten: u?.email && !u.email.endsWith(`@${c.mailboxes.domain}`) ? "mail" : "admin" };
+    return { answer: v };
+  }
   if (a === "me" && b === "promises") {
     const list = promisesOf(me, now);
     if (method === "GET" && !d) return { answer: list };

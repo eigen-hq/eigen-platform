@@ -269,7 +269,7 @@ func TestGroupTitle(t *testing.T) {
 	for want, g := range map[string]planGroup{
 		"Call Büro Verwaltung from now on, as a plain group": {Name: "buero", Title: "Verwaltung"},
 		"Create Baustelle Süd as a plain group":              {Name: "baustelle-sued", Title: "Baustelle Süd"},
-		"Büro stays a plain group (it is so already)":       {Name: "buero"},
+		"Büro stays a plain group (it is so already)":        {Name: "buero"},
 	} {
 		if got := groupSays(&g, have); got != want {
 			t.Errorf("says %q, want %q", got, want)

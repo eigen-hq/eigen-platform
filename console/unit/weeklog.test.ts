@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { components } from "../src/lib/api/schema";
-import { areas, clusters, oops, sentence, undoable, week } from "../src/lib/weeklog.ts";
+import { areas, clusters, culprit, oops, sentence, undoable, week } from "../src/lib/weeklog.ts";
 import type { Change } from "../src/lib/change.ts";
 
 const at = (h: number) => new Date(Date.UTC(2026, 11, 14, h)).toISOString();
@@ -43,6 +43,15 @@ test("takes back finished updates and restores, never the mailboxes", () => {
   assert.equal(undoable(change("a", { action: "update" })), true);
   assert.equal(undoable(change("a", { action: "restore", app: "cell-mail" })), false);
   assert.equal(undoable(change("a", { action: "update", phase: "RolledBack" })), false);
+});
+
+test("names the last change as what took an app down, only when it can be taken back and came right before", () => {
+  const upd = change("upd", { action: "update", finishedAt: at(4) });
+  assert.equal(culprit([upd, change("r", { finishedAt: at(5) })], "memos", at(6))?.name, "upd");
+  assert.equal(culprit([upd], "memos", new Date(Date.parse(at(4)) + 30 * 36e5).toISOString()), undefined, "a day later it is something else");
+  assert.equal(culprit([upd], "memos"), undefined, "an app that runs");
+  assert.equal(culprit([upd, change("b", { action: "update", finishedAt: at(5), reason: "Undo of upd" })], "memos", at(6)), undefined, "taken back already");
+  assert.equal(culprit([upd], "wiki", at(6)), undefined);
 });
 
 test("lays seven days out oldest first and groups close marks", () => {

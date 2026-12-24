@@ -309,7 +309,7 @@
     {#if !only}<h3 class="cap2">Bring a cell here</h3>{/if}
     {#if move?.run}
       {@const run = move.run}
-      <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${run.by}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}${run.resumed ? ", went on by itself after a restart" : ""}`}>
+      <Row icon="out" title={moving ? `Bringing ${runName(run)} here` : run.phase === "Failed" || gapsIn ? `${upper(runName(run))} came in, with gaps` : `${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here`} note={`Started ${ago(run.started)} by ${personName(run.by)}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}${run.resumed ? ", went on by itself after a restart" : ""}`}>
         {#snippet trail()}{#if run.phase === "Failed" && !moving}<button class="b p" disabled={!!doing} onclick={() => bringAgain(run.folder)}>Start it again</button>{/if}{@render tag(moving ? "Running" : run.phase === "Failed" || gapsIn ? "Failed" : "Completed")}{/snippet}
       </Row>
       {@render failure("again:move", "starting the move again")}

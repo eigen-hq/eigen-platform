@@ -41,12 +41,18 @@ func (c *Client) GetMail(ctx context.Context) (*Mail, error) {
 	return &Mail{Host: s.Host, Port: port, Username: s.User, From: s.From, TLS: s.SSL == "true"}, nil
 }
 
-// SetMail replaces the mail settings.
+// SetMail replaces the mail settings. With mail the sign-in page offers a
+// link to whoever forgot their password, once the way for it stands
+// (EnsureForgotten).
 func (c *Client) SetMail(ctx context.Context, m Mail) error {
 	s := smtp{Host: m.Host, Port: strconv.Itoa(m.Port), From: m.From, SSL: strconv.FormatBool(m.TLS),
 		StartTLS: strconv.FormatBool(!m.TLS && !m.Own()), Auth: strconv.FormatBool(m.Username != "")}
 	if m.Username != "" {
 		s.User, s.Password = m.Username, m.Password
 	}
-	return c.do(ctx, http.MethodPut, "", map[string]any{"smtpServer": s}, nil)
+	var r resetRealm
+	if err := c.do(ctx, http.MethodGet, "", nil, &r); err != nil {
+		return err
+	}
+	return c.do(ctx, http.MethodPut, "", map[string]any{"smtpServer": s, "resetPasswordAllowed": m.Host != "" && r.Flow == resetFlow}, nil)
 }

@@ -635,3 +635,74 @@ func (f failOn) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	return http.DefaultTransport.RoundTrip(r)
 }
+
+// TestLiveForgotten: the way back in for who forgot their password is there
+// while the cell sends mail, setting it up twice changes nothing, and a
+// person's last phone stays (E-933). It runs as TestLive does.
+func TestLiveForgotten(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient, ConsoleURL: "https://console.example.test/"}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	realm := func() (r resetRealm) {
+		t.Helper()
+		must(c.do(ctx, http.MethodGet, "", nil, &r))
+		return r
+	}
+	steps := func() (out []string) {
+		t.Helper()
+		var es []struct {
+			Provider    string `json:"providerId"`
+			Requirement string `json:"requirement"`
+		}
+		must(c.do(ctx, http.MethodGet, "authentication/flows/"+resetFlow+"/executions", nil, &es))
+		for _, e := range es {
+			out = append(out, e.Provider+" "+e.Requirement)
+		}
+		return out
+	}
+	before := realm().SMTP
+	t.Cleanup(func() { _ = c.do(ctx, http.MethodPut, "", map[string]any{"smtpServer": before}, nil) })
+
+	must(c.do(ctx, http.MethodPut, "", map[string]any{"smtpServer": map[string]string{}}, nil))
+	must(c.EnsureForgotten(ctx))
+	if r := realm(); r.Allowed || r.Flow != resetFlow || !r.ByMail {
+		t.Errorf("without mail: %+v", r)
+	}
+	must(c.SetMail(ctx, Mail{Host: "mail.example.test", Port: 587, From: "cell@example.test"}))
+	if r := realm(); !r.Allowed || r.Valid != 3600 {
+		t.Errorf("with mail: %+v", r)
+	}
+	must(c.EnsureForgotten(ctx))
+	if got, want := steps(), []string{"reset-credentials-choose-user REQUIRED", "reset-credential-email REQUIRED", "reset-password REQUIRED"}; !slices.Equal(got, want) {
+		t.Errorf("the steps %v, want %v", got, want)
+	}
+
+	name := "f-" + strings.ToLower(rand.Text()[:6])
+	t.Cleanup(func() { _ = c.RemoveUser(ctx, name) })
+	totp := func(label string) map[string]any {
+		return map[string]any{"type": "otp", "userLabel": label, "createdDate": time.Now().UnixMilli(),
+			"credentialData": `{"subType":"totp","digits":6,"counter":0,"period":30,"algorithm":"HmacSHA1"}`, "secretData": `{"value":"not a secret"}`}
+	}
+	must(c.do(ctx, http.MethodPost, "users", map[string]any{"username": name, "enabled": true, "credentials": []any{map[string]any{"type": "password", "value": "a long enough password"}, totp("Old"), totp("New")}}, nil))
+	got, err := c.CredentialsOf(ctx, name)
+	must(err)
+	if len(got.Factors) != 2 || time.Since(got.PasswordSet) > time.Minute {
+		t.Fatalf("signs in with %+v", got)
+	}
+	must(c.RemoveFactor(ctx, name, got.Factors[0].ID))
+	if err := c.RemoveFactor(ctx, name, got.Factors[1].ID); !errors.Is(err, ErrLastFactor) {
+		t.Errorf("the last phone: %v", err)
+	}
+	if err := c.RemoveFactor(ctx, name, got.Factors[0].ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a phone that is gone: %v", err)
+	}
+}

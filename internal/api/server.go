@@ -147,6 +147,8 @@ type Identity interface {
 	EndSessions(ctx context.Context, username string) (int, error)
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
+	CredentialsOf(ctx context.Context, username string) (keycloak.Credentials, error)
+	RemoveFactor(ctx context.Context, username, id string) error
 	ReplacePassword(ctx context.Context, username string) error
 	SecondFactors(ctx context.Context) (map[string]bool, error)
 	LoginPolicy(ctx context.Context) (keycloak.LoginPolicy, error)
@@ -744,6 +746,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
 		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
 		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
+		// Their own password and phones, without an admin (E-933).
+		{"GET", "/v0/me/sign-in", RoleNone, s.getMySignIn},
+		{"DELETE", "/v0/me/sign-in/phones/{id}", RoleNone, s.removeMyPhone},
 		// What does not work for someone who is no admin (E-892).
 		{"POST", "/v0/problems", RoleAgent, s.reportProblem},
 		// What agents promised to come back to (E-555).
@@ -800,6 +805,7 @@ func (s *Server) routes() []route {
 		// Moving the whole cell, or leaving for good (E-616).
 		{"GET", "/v0/move-out", RoleAdmin, s.moveOutPlan},
 		{"POST", "/v0/move-out/name", RoleAdmin, s.moveOutName},
+		{"POST", "/v0/emergency-sheet", RoleAdmin, s.createEmergencySheet},
 		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
 		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
 		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},

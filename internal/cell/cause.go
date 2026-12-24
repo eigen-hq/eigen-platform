@@ -67,3 +67,33 @@ func PlainCause(msg string) (why, raw string) {
 	}
 	return "it did not get ready", msg
 }
+
+// storageCauses are why a place for backups refuses, by what rclone and the
+// S3 and SFTP servers answer, the most telling first (E-907).
+var storageCauses = []struct {
+	is  *regexp.Regexp
+	why string
+}{
+	{regexp.MustCompile(`(?i)AccountProblem|AllAccessDisabled|account.{0,20}(suspended|disabled|blocked)`), "The provider has closed the account there, often because of an unpaid bill. Sign in at the provider and see what it asks for."},
+	{regexp.MustCompile(`(?i)QuotaExceeded|quota.{0,20}exceeded|no space left|InsufficientStorage|insufficient storage|disk full|storage ?full`), "It is full. Book more room at the provider, or make some."},
+	{regexp.MustCompile(`(?i)may not list`), "The key may write there but not list what is there. Give it the right to read, write, list and delete."},
+	{regexp.MustCompile(`(?i)InvalidAccessKeyId|SignatureDoesNotMatch|unable to authenticate|401 Unauthorized|InvalidToken|ExpiredToken|logon failure|permission denied \(`), "It does not accept the access key or password. It may have been renewed or deleted there: make a new one at the provider and enter it here."},
+	{regexp.MustCompile(`(?i)knownhosts|host key`), "A different server answers there than the one you chose. If it was set up anew, enter it here again; if nobody did that, ask who looks after it."},
+	{regexp.MustCompile(`(?i)NoSuchBucket|bucket does not exist|directory not found|no such file or directory|share.{0,20}not found|BAD_NETWORK_NAME`), "The bucket or folder is not there. Check its name, or make it anew at the provider."},
+	{regexp.MustCompile(`(?i)AccessDenied|403 Forbidden|permission denied|access is denied`), "The key is known there, but may not write. Give it the right to read, write, list and delete."},
+	{regexp.MustCompile(`(?i)x509|certificate`), "The connection to it is not safe: its certificate is not valid. Whoever runs it has to renew that."},
+	{regexp.MustCompile(`(?i)no such host|connection refused|connection reset|no route to host|network is unreachable|time(d)? ?out|deadline exceeded|no answer`), "It does not answer. Check that its address is right, that it is switched on and that the cell can reach it."},
+}
+
+// StorageCause is why a place for backups did not pass, in words a person can
+// act on, then what the tool said as evidence.
+func StorageCause(said string) string {
+	why := "It answered with something I cannot place. What it said is in the details."
+	for _, c := range storageCauses {
+		if c.is.MatchString(said) {
+			why = c.why
+			break
+		}
+	}
+	return why + CauseDetails + said
+}

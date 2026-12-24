@@ -208,7 +208,7 @@ func TestBackupTargetCheck(t *testing.T) {
 	step()
 	finish(false, "2026/11/25 10:00:05 NOTICE: Config file not found\n2026/11/25 10:00:06 CRITICAL: Failed to rcat: InvalidAccessKeyId: AKID wrong is unknown\n")
 	s = step()
-	if s.Check.State != cell.CheckFailed || s.Check.Message != "Failed to rcat: InvalidAccessKeyId: *** *** is unknown" || !s.Configured {
+	if s.Check.State != cell.CheckFailed || !strings.HasPrefix(s.Check.Message, "It does not accept the access key") || !strings.HasSuffix(s.Check.Message, " Details: Failed to rcat: InvalidAccessKeyId: *** *** is unknown") || !s.Configured {
 		t.Fatalf("failed: %+v %+v", s, s.Check)
 	}
 	if err := c.Get(ctx, client.ObjectKeyFromObject(target), &got); err != nil || !strings.Contains(string(got.Data["rclone.conf"]), "s3cr3t") {
@@ -304,7 +304,7 @@ func TestBackupTargetRecheck(t *testing.T) {
 	}
 	finishJob(t, c, recheckJobName, false, "2026/12/05 10:00:05 CRITICAL: Failed to rcat: AccessDenied for AKID\n")
 	rc, after := step()
-	if rc == nil || rc.State != cell.CheckFailed || rc.Message != "Failed to rcat: AccessDenied for ***" || rc.Target != cell.DescribeBackupTarget(target.Data).Where ||
+	if rc == nil || rc.State != cell.CheckFailed || rc.Message != cell.StorageCause("Failed to rcat: AccessDenied for ***") || rc.Target != cell.DescribeBackupTarget(target.Data).Where ||
 		rc.By != "the cell" || after != recheckAgain || jobs() != 0 {
 		t.Fatalf("failed recheck: %+v %v %d jobs", rc, after, jobs())
 	}
@@ -362,7 +362,7 @@ func TestCheckJob(t *testing.T) {
 		t.Errorf("files: %v", files)
 	}
 	failed := &batchv1.Job{Status: batchv1.JobStatus{Conditions: []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue, Reason: batchv1.JobReasonDeadlineExceeded}}}}
-	if m := checkMessage(failed, ""); !strings.HasPrefix(m, "no answer within") {
+	if m := checkMessage(failed, ""); !strings.HasPrefix(m, "It does not answer.") {
 		t.Errorf("deadline: %q", m)
 	}
 }

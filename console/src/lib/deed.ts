@@ -25,6 +25,7 @@ const TOLD: Record<string, Told> = {
   createChange: ["propose", "proposed", "a change in {on}"],
   createDeploy: ["start", "started", "to set up {on}"],
   createEvidence: ["make", "made", "the proof for an audit"],
+  createEmergencySheet: ["take", "took", "the emergency sheet"],
   createTask: ["give", "gave", "the agents a task about {on}"],
   createUser: ["add", "added", "{on}"],
   endSupport: ["end", "ended", "the support access of {on}"],
