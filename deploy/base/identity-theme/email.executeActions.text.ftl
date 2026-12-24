@@ -2,10 +2,12 @@
 <#assign first = ((user.attributes["cell-first"])!"") == "true">
 <#assign inviter = (user.attributes["cell-inviter"])!"">
 <#assign company = (user.attributes["cell-inviter-company"])!"">
+<#assign opens = (user.attributes["cell-inviter-opens"])!"">
+<#assign until = (user.attributes["cell-inviter-until"])!"">
 <#if first>
 Your cell is ready. Your company's own place for its apps, people and data runs at ${realmName}. You are its first admin: open the link below to set your password, then sign in and look around.
 <#else>
-<#if inviter?has_content>${inviter} invited you.<#else>You have an account.</#if> It opens the apps <#if company?has_content>of ${company}<#else>at ${realmName}</#if>. Open the link below to choose your password, then sign in with it.
+<#if inviter?has_content>${inviter} invited you.<#else>You have an account.</#if> <#if opens?has_content>It opens ${opens}<#if company?has_content> at ${company}</#if><#if until?has_content>, until ${until}</#if>.<#else>It opens the apps <#if company?has_content>of ${company}<#else>at ${realmName}</#if>.</#if> Open the link below to choose your password, then sign in with it.
 </#if>
 
 ${link}
