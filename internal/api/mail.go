@@ -844,6 +844,9 @@ type inviteView struct {
 // inviteUser mails an invite link or returns a one-time password. Both are
 // credentials, so they are never logged.
 func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	if err := s.appInvites(r.Context(), c, r.PathValue("name")); err != nil {
+		return err
+	}
 	company, err := cell.ReadCompany(r.Context(), s.Kube)
 	if err != nil {
 		return err
