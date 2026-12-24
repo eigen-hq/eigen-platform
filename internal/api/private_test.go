@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -195,5 +197,44 @@ func TestPrivateTaint(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/tasks/parent-1/reply", "admin", map[string]any{"text": "Go on."}); code != 200 || field(body, "private") != true {
 		t.Errorf("the requester's reply: %d %v", code, body)
+	}
+}
+
+// What a conversation read privately leaves it only the way its person's
+// words ask for (E-880, E-950).
+func TestLetsOut(t *testing.T) {
+	r, _ := http.NewRequest("POST", "/", nil)
+	r.SetPathValue("name", "partner")
+	for _, c := range []struct {
+		op, words string
+		want      bool
+	}{
+		{"handOver", "Summarize my notes from today.", false},
+		{"handOver", "Pass this on to IT, please", true},
+		{"handOver", "Bring another admin in", true},
+		{"handOver", "Gib das bitte an die IT weiter", true},
+		{"webSearch", "Summarize my notes from today.", false},
+		{"webSearch", "Look that up for me", true},
+		{"webSearch", "Shall I search the web for it: Yes", true},
+		{"readWebPage", "Read https://example.com/a", true},
+		{"createNote", "Summarize my notes from today.", false},
+		{"createNote", "Please remember that", true},
+		{"createNote", "Merk dir das", true},
+		{"sendRemoteMessage", "Summarize my notes from today.", false},
+		{"sendRemoteMessage", "Ask partner about it", true},
+		{"callMCPTool", "", false},
+	} {
+		if got := (request{Words: c.words}).letsOut(c.op, r); got != c.want {
+			t.Errorf("%s for %q: %v, want %v", c.op, c.words, got, c.want)
+		}
+	}
+	h := yesHarness(t, &cellv1.MCPServer{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: cellv1.MCPServerSpec{Agents: []string{"*"}, Endpoint: "e1"}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mcpServersSecret}, Data: map[string][]byte{"crm": []byte(`{"url":"http://127.0.0.1:1","id":"e1"}`)}})
+	if err := h.server.taint(t.Context(), "talk"); err != nil {
+		t.Fatal(err)
+	}
+	h.asked = "Remove Notes with all its data."
+	if code, body := h.do("POST", "/v0/tasks/talk/handover", "agent", map[string]any{"to": "admins"}); code != 403 || field(body, "code") != "stays-here" {
+		t.Errorf("a handover nobody asked for: %d %v", code, body)
 	}
 }

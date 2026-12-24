@@ -1135,7 +1135,8 @@ func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request,
 	if err != nil {
 		return r, c, err
 	}
-	if task.Private && carriesOut[call] && task.Asked.Words == "" && !outWithYes[op.ID] {
+	task.Out = carriesOut[call] && task.Asked.letsOut(op.ID, r)
+	if task.Private && carriesOut[call] && !task.Out && !outWithYes[op.ID] {
 		return r, c, staysHere(task.Requester.Name)
 	}
 	return r.WithContext(context.WithValue(ctx, taskKey{}, task)), narrow, nil

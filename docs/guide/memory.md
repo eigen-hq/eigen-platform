@@ -59,5 +59,5 @@ Result: the old note stays 30 days under "forgotten, kept 30 days". **Bring back
 - Each task gets its notes in its prompt, one line each with writer and date. If the notes cannot be read, the task does not start; it waits.
 - A note about an app survives a reinstall, because it names the app, not an install.
 - A note has a kind: a fact, a word of your company's own ("the cloud" means Files) or a rule. A note can also be about one person: only that person's tasks read it, and the person reads and forgets it in their Settings (Guide: Tell the agents how you like it).
-- Agents change only notes agents wrote, in their task's scope. An agent does not write while its task is private (it read what only one person reads), so a private entry never reaches the notes everyone's tasks read.
+- Agents change only notes agents wrote, in their task's scope. While its task is private (it read what only one person reads), an agent writes a note only when that person asks it to remember something, so a private entry does not reach the notes everyone's tasks read by itself.
 - **Restore** retires whatever replaced the note. **Delete for good**, then **Yes, delete for good**, removes a retired note at once; otherwise it goes on the next write after 30 days.

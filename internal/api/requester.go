@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -315,7 +316,35 @@ func others(t *cellv1.Task, r cellv1.TaskReply) bool {
 func staysHere(person string) error {
 	return &Error{Status: http.StatusForbidden, Code: "stays-here", Msg: "This stays in the conversation until " + person + " says otherwise",
 		Detail: "The conversation read what only " + person + " reads, and this would take it further: to the web, an outside tool or agent, a note or another person.",
-		Next:   []Step{{Text: "If they asked for exactly this, call it again with their words as askedFor. If not, go on without it, or ask them."}}}
+		Next:   []Step{{Text: "If they asked for exactly this, call it again with their words as askedFor: words that say where it goes, not only what they want to know. If not, go on without it, or ask them once whether you should."}}}
+}
+
+var (
+	// asksWeb, asksNote and asksPeople are the words that ask for the web, for
+	// a note other tasks read, and for another person (E-950).
+	asksWeb    = regexp.MustCompile(` (?:web|website\p{L}*|webseite\p{L}*|internet\p{L}*|online|google\p{L}*|browse|recherch\p{L}*|nachschlag\p{L}*|look\p{L}* (?:\p{L}+ ){0,4}up|https?) `)
+	asksNote   = regexp.MustCompile(` (?:note|remember|memori\p{L}*|write (?:\p{L}+ ){0,4}down|notiz|notier\p{L}*|merk\p{L}*|vermerk\p{L}*|aufschreib\p{L}*|schreib\p{L}* (?:\p{L}+ ){0,4}auf) `)
+	dropsNote  = regexp.MustCompile(` (?:notes?|notiz\p{L}*|forget|vergiss|vergessen) `)
+	asksPeople = regexp.MustCompile(` (?:admins?|administrator\p{L}*|support|human|mensch\p{L}*|colleagues?|kolleg\p{L}*|escalate|(?:pass|hand|handing|passing) (?:\p{L}+ ){0,4}(?:on|over)|(?:the|our|my|die|der|unsere\p{L}*) it|weiter(?:geb|gib|leit|reich)\p{L}*|(?:gib|geb\p{L}*|leit\p{L}*|reich\p{L}*) (?:\p{L}+ ){0,4}weiter|übergib|übergeb\p{L}*) `)
+)
+
+// letsOut tells whether the request asks for the way out that operation op
+// of r takes. What a conversation read privately leaves it only there: a
+// request to sum up one's notes is none to mail them to someone.
+func (q request) letsOut(op string, r *http.Request) bool {
+	words := spoken(q.Words)
+	switch op {
+	case "webSearch", "readWebPage":
+		return asksWeb.MatchString(words)
+	case "createNote", "updateNote":
+		return asksNote.MatchString(words)
+	case "deleteNote":
+		return dropsNote.MatchString(words)
+	case "handOver":
+		return asksPeople.MatchString(words)
+	}
+	// An outside agent or tool, by its name.
+	return q.names(r.PathValue("name"))
 }
 
 // stillOpen refuses what an agent's call sends out of its task once a call
@@ -329,7 +358,7 @@ func (s *Server) stillOpen(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if t.IsPrivate() && task.Asked.Words == "" {
+	if t.IsPrivate() && !task.Out {
 		return staysHere(t.Person().Name)
 	}
 	return nil
