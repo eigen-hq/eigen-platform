@@ -61,6 +61,8 @@ export const OPENED: Place[] = [
   { name: "Appearance", path: "/me", opener: button(/Adjust everything/), scope: DIALOG },
   { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
   { name: "Team, an invitation", path: "/team", opener: button(/Invite/), scope: DIALOG },
+  { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG },
+  { name: "Team, letting someone in", path: "/team", opener: button(/from outside$/), scope: DIALOG },
   { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/), scope: DIALOG },
   { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/), scope: DIALOG },
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },

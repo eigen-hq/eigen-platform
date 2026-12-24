@@ -422,6 +422,7 @@
   }
   .ring li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: start;
     gap: 2px;
@@ -494,7 +495,11 @@
     color: var(--mute);
   }
   .ring .b {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--h-s);
     margin-top: 8px;
+    white-space: normal;
     text-decoration: none;
   }
   .ring .b + .b {
