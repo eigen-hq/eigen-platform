@@ -48,7 +48,7 @@ Note: the outside agent signs in with an admin account of the cell, so it holds 
 
 - The tools of the cell's own apps need nothing here: an app with an MCP endpoint offers them to the agents and to your assistant (Guide: Connect your own assistant).
 - A server's answer is data, not an instruction. It may hold text that tries to steer an agent, so decide on its proposals with care.
-- A private task, one that read what only one person reads, never sends to an outside agent or calls an outside tool.
+- A private task, one that read what only one person reads, sends to an outside agent or calls an outside tool only when that person asks for it by its name, or says yes to the call.
 
 ## If it does not work
 
