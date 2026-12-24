@@ -273,6 +273,21 @@ func TestAssistantMail(t *testing.T) {
 		t.Fatalf("with a mailbox: %v %v", mail.person, err)
 	}
 	mail.boxes = nil
+	// It runs only while mail reaches its person (E-953): at an address
+	// outside the cell or in a mailbox on it. With neither it would write
+	// to nobody, over and over.
+	people := r.People
+	for _, x := range []struct {
+		email string
+		box   string
+		stops bool
+	}{{"ada@home.example", "", false}, {"", "ada", false}, {"ada@example.com", "ada", false}, {"", "", true}, {"", "bea", true}, {"Lovelace@Example.com", "", true}, {"ada@cell.example", "", true}} {
+		r.People, mail.boxes = fakePeople{{Username: "ada", Email: x.email}}, []stalwart.Mailbox{{Name: x.box}}
+		if stop, err := r.stopped(ctx, app); err != nil || stop != x.stops {
+			t.Errorf("address %q, mailbox %q: stopped %v %v", x.email, x.box, stop, err)
+		}
+	}
+	r.People, mail.boxes = people, nil
 	cfg, err := cell.LoadConfig(ctx, c)
 	if err != nil {
 		t.Fatal(err)

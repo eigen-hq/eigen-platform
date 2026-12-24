@@ -7,15 +7,18 @@
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
   import { mark } from "../../lib/logos";
+  import type { MailAddress as Mail } from "../../lib/mailaddress";
   import { hh, hourIn } from "../../lib/soul";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import Sheet from "../../ds/Sheet.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Amount from "../ai/Amount.svelte";
   import Copy from "../guide/Copy.svelte";
   import Day from "./Day.svelte";
+  import MailAddress from "./MailAddress.svelte";
 
   type Mine = components["schemas"]["MyAssistant"];
   let { admin, mine = $bindable() }: { admin: boolean; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
@@ -103,6 +106,13 @@
       await load();
     });
 
+  // Where they read mail, for an assistant that has nowhere to write (E-953).
+  let mail = $state<Mail | null>(null);
+  const askMail = () =>
+    act("mail", "reading your mail address", async () => {
+      mail = must(await api.GET("/v0/me/mail-address"));
+    });
+
   // Its limit and quiet hours as the person moves them; null while they are
   // what is saved.
   let limit = $state<number | null>(null);
@@ -128,13 +138,14 @@
     running: "It works for you",
     paused: "Paused",
     stopped: "Stopped by an admin",
+    noAddress: "It cannot reach you",
     signedOut: "It is signed out",
     failed: "It does not start",
     removing: "It is being removed",
   };
   const fmt = (n: number) => money(n, mine?.currency || "USD");
   const sign = $derived(/^[A-Za-z]{3}$/.test(mine?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: mine!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
-  const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" ? "need" : "");
+  const mood = $derived(live ? "work" : mine?.state === "paused" || mine?.state === "stopped" ? "sleep" : mine?.state === "failed" || mine?.state === "signedOut" || mine?.state === "noAddress" ? "need" : "");
 
   // What people ask it most, as a mail to start from.
   const asks = [
@@ -144,6 +155,8 @@
   ] as const;
   const mailto = (subject: string, body: string) => `mailto:${mine?.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 </script>
+
+{#snippet tell()}<button class="b p" disabled={!!busy} onclick={askMail}><Icon name="mail" size={14} />{busy === "mail" ? "One moment …" : "Say where you read mail"}</button>{/snippet}
 
 <section class="dsec own" class:offer={mine?.state === "off"} id="own">
   {#if !mine}
@@ -161,8 +174,13 @@
           <span><Icon name="moon" size={14} />{mine.quietFrom} to {mine.quietTo}</span>
           <span><Icon name="server" size={14} />{mine.memory} of memory</span>
         </div>
-        {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
-        <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Switch on my assistant"}</button></div>
+        {#if mine.needsAddress}
+          <p class="small">{mine.unavailable}</p>
+          <div class="pact">{@render tell()}</div>
+        {:else}
+          {#if mine.unavailable}<p class="small bad"><Icon name="lock" size={14} />{mine.unavailable}{#if admin}{" "}<a class="lk" href="/guide/own-assistant#everyone-s-assistants">What an admin changes ›</a>{/if}</p>{/if}
+          <div class="pact"><button class="b p" disabled={!!mine.unavailable || !!busy} onclick={switchOn}><Icon name="spark" size={14} />{busy === "on" ? "Opening the sign-in …" : "Switch on my assistant"}</button></div>
+        {/if}
       {:else}
         {#if mine.state === "signedOut" || mine.state === "failed"}
           <div class="pact">
@@ -170,7 +188,8 @@
             <a class="b" href="/guide/own-assistant#if-it-does-not-work">What to do</a>
           </div>
         {/if}
-        {#if mine.address && mine.state !== "removing"}
+        {#if mine.state === "noAddress"}<div class="pact">{@render tell()}</div>{/if}
+        {#if mine.address && mine.state !== "removing" && mine.state !== "noAddress"}
           <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
           {#if mine.state === "running"}
             <div class="asks">{#each asks as [subject, body] (subject)}<a href={mailto(subject, body)}><Icon name="mail" size={14} />{subject}</a>{/each}</div>
@@ -235,6 +254,8 @@
     {/if}
   {/if}
 </section>
+
+{#if mail}<Sheet title="Where I write you" icon="mail" wide onclose={() => ((mail = null), load())}><MailAddress v={mail} {admin} warned={false} channels={0} onchange={(v) => (mail = v)} /></Sheet>{/if}
 
 <style>
   .own {

@@ -57,7 +57,24 @@ func TestOwnAssistant(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "unavailable") != nil || field(body, "maxLimit") != 5.0 || field(body, "quietTo") != "07:00" {
+	// It talks by mail: someone who reads none here is asked for their
+	// address first (E-953). An address of the cell's own that is no
+	// mailbox of theirs is nobody's.
+	ident := h.server.Identity.(*fakeIdentity)
+	reads := func(email string) {
+		ident.users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Email: email, Active: true}
+	}
+	for _, email := range []string{"", "none-user@example.test"} {
+		reads(email)
+		if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "needsAddress") != true || !strings.Contains(fmt.Sprint(field(body, "unavailable")), "where you read") {
+			t.Fatalf("with the address %q: %d %v", email, code, body)
+		}
+		if code, body := h.do("POST", "/v0/me/assistant", "none", nil); code != 409 || field(body, "code") != "nowhere-to-write" || field(body, "next").([]any)[0].(map[string]any)["operation"] != "setMyMailAddress" {
+			t.Fatalf("switch on with the address %q: %d %v", email, code, body)
+		}
+	}
+	reads("mia@home.test")
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "unavailable") != nil || field(body, "needsAddress") != nil || field(body, "maxLimit") != 5.0 || field(body, "quietTo") != "07:00" {
 		t.Fatalf("ready to switch on: %d %v", code, body)
 	}
 
@@ -166,6 +183,18 @@ func TestOwnAssistant(t *testing.T) {
 	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "running" || field(body, "address") != "assistant-none-user@example.test" {
 		t.Fatalf("running: %d %v", code, body)
 	}
+	// Their address is gone: it sleeps, and says what wakes it.
+	reads("")
+	if code, body := h.do("GET", "/v0/me/assistant", "none", nil); code != 200 || field(body, "state") != "noAddress" || field(body, "needsAddress") != true {
+		t.Fatalf("without an address: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/assistants", "admin", nil); code != 200 || field(body, "people").([]any)[0].(map[string]any)["state"] != "noAddress" {
+		t.Fatalf("everyone's without an address: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/me/mail-address", "none", nil); code != 200 || field(body, "assistant") != true {
+		t.Fatalf("what taking the address out costs: %d %v", code, body)
+	}
+	reads("mia@home.test")
 	if code, body := h.do("PATCH", "/v0/me/assistant", "none", map[string]any{"limit": 9}); code != 400 {
 		t.Fatalf("a limit above the admin's: %d %v", code, body)
 	}
