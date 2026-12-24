@@ -12,7 +12,6 @@ import (
 	networkingv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -38,18 +37,7 @@ const (
 var hostSNI = regexp.MustCompile("HostSNI\\(`([^`]+)`\\)")
 
 func (s *ServedHosts) Start(ctx context.Context) error {
-	tick := time.NewTicker(20 * time.Second)
-	defer tick.Stop()
-	for {
-		if err := s.Run(ctx); err != nil {
-			ctrl.Log.Error(err, "hosts the cell serves, for the cluster DNS")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-tick.C:
-		}
-	}
+	return again(ctx, 20*time.Second, "hosts the cell serves, for the cluster DNS", s.Run)
 }
 
 // Run writes the hosts file when the served hosts changed.

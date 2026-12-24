@@ -13,7 +13,6 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/util/retry"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -56,18 +55,7 @@ type Provisioner struct {
 }
 
 func (p *Provisioner) Start(ctx context.Context) error {
-	t := time.NewTicker(provisionEvery)
-	defer t.Stop()
-	for {
-		if err := p.Provision(ctx); err != nil {
-			ctrl.Log.Error(err, "provisioning people to apps")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, provisionEvery, "provisioning people to apps", p.Provision)
 }
 
 // provisioned: the app asks for people and is one that gets them.

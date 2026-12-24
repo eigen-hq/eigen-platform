@@ -1,12 +1,10 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"net"
 	"net/http"
@@ -304,13 +302,7 @@ func dnsZoneApproval(_ *Server, r *http.Request, values []byte) (*http.Request, 
 	if err := json.Unmarshal(values, &q); err != nil {
 		return nil, fmt.Errorf("proposed zone: %w", err)
 	}
-	r.SetPathValue("zone", q.Zone)
-	body, err := json.Marshal(q.dnsZoneRequest)
-	if err != nil {
-		return nil, err
-	}
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
-	return r, nil
+	return askedWith(r, "zone", q.Zone, q.dnsZoneRequest)
 }
 
 func proposeDNSRecords(body []byte) (any, []string, error) {

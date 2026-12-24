@@ -777,20 +777,14 @@ func (s *Server) getRefused(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	return stopped{Title: page.title, Text: []string{page.text}}.write(w)
 }
 
-// KeepProtection keeps the edge as the settings say, every minute: whom
-// the ingress never bans, the mail server's limits and holds, the end of
-// visitor checks, the flood rule and the mail guard.
-func (s *Server) KeepProtection(ctx context.Context, every time.Duration) {
-	g := &guard{}
-	for tick := 0; ; tick++ {
-		if err := s.keepProtection(ctx, g, tick%5 == 0); err != nil && ctx.Err() == nil {
-			s.log().Error("protection", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
+// protectionKeeper keeps the edge as the settings say: whom the ingress never
+// bans, the mail server's limits and holds, the end of visitor checks, the
+// flood rule and the mail guard. What asks more comes every fifth pass.
+func (s *Server) protectionKeeper() func(context.Context) error {
+	g, passes := &guard{}, 0
+	return func(ctx context.Context) error {
+		passes++
+		return s.keepProtection(ctx, g, passes%5 == 1)
 	}
 }
 

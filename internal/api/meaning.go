@@ -377,11 +377,11 @@ func (s *Server) searchWith(ctx context.Context, by string, runs bool) (string, 
 	return by, nil
 }
 
-// KeepMeaning has the vectors of the knowledge follow its entries (E-482)
+// keepMeaning has the vectors of the knowledge follow its entries (E-482)
 // and the cell run its own model only while the search uses it. It rests
 // as long as it worked, so a first pass over everything takes at most half
 // of what the model may use.
-func (s *Server) KeepMeaning(ctx context.Context) {
+func (s *Server) keepMeaning(ctx context.Context) {
 	for said := ""; ; {
 		more, err := s.readKnowledge(ctx)
 		wait := 10 * time.Second
@@ -405,8 +405,8 @@ func (s *Server) KeepMeaning(ctx context.Context) {
 	}
 }
 
-// searchShared is what the passes found for the search (KeepMeaning,
-// MeterKeys), which run in the leading pod: the other pods read it from
+// searchShared is what the passes found for the search (keepMeaning,
+// keyMeter), which run in the leading pod: the other pods read it from
 // the shared state (FollowSearch, E-620), so the search finds alike in
 // every pod and keeps to its budget there too.
 type searchShared struct {
@@ -448,20 +448,14 @@ func (s *Server) shareSearch(ctx context.Context) {
 }
 
 // FollowSearch reads what the leading pod found for the search, while this
-// pod does not lead, every interval until ctx ends.
-func (s *Server) FollowSearch(ctx context.Context, every time.Duration) {
-	for {
-		if !s.leading.Load() {
-			if err := s.followSearch(ctx); err != nil && ctx.Err() == nil {
-				s.log().Warn("what the search found is not read", "error", err)
-			}
+// pod does not lead, until ctx ends.
+func (s *Server) FollowSearch(ctx context.Context) {
+	s.repeat(ctx, repeated{what: "reading what the search found", every: 10 * time.Second, waits: true, run: func(ctx context.Context) error {
+		if s.leading.Load() {
+			return nil
 		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
+		return s.followSearch(ctx)
+	}})
 }
 
 func (s *Server) followSearch(ctx context.Context) error {

@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Upkeep is what the passes ask of the platform's database beside its stores.
@@ -14,70 +16,94 @@ type Upkeep interface {
 	PruneQuarantine(ctx context.Context) error
 }
 
+// repeated is one look over the cell, made again and again: it finds what is to
+// do now and does it.
+type repeated struct {
+	// what the pass does, for the log when it fails.
+	what  string
+	every time.Duration
+	// waits: it mostly fails because something is not up yet, which is no
+	// error.
+	waits bool
+	run   func(context.Context) error
+}
+
 // RunPasses starts the passes over the cell, which end with ctx. They run in
 // one API pod, the one that holds the Lease (E-537): two would record, mail
 // and meter everything twice.
 func (s *Server) RunPasses(ctx context.Context, db Upkeep) {
 	s.Leads(ctx)
-	for _, p := range []struct {
-		pass  func(ctx context.Context, every time.Duration)
-		every time.Duration
-	}{
-		{s.RecordRuns, 30 * time.Second},
-		{s.KeepTaskHeaders, 30 * time.Second},
-		{s.WarnSecurity, 30 * time.Second},
-		{s.MeterKeys, time.Minute},
-		// Apps that ask for them get what the agents did (E-774).
-		{s.SendTraces, time.Minute},
-		{s.MeterLookups, time.Minute},
-		{s.MeterTraffic, time.Minute},
-		// The edge as its settings say, the flood rule and the mail guard
-		// (E-541).
-		{s.KeepProtection, time.Minute},
-		{s.WatchCommits, 5 * time.Minute},
-		// What staff asked for moves on and is told of (E-494 to E-496).
-		{s.KeepRequests, 5 * time.Second},
-		// Who leaves today loses their access on time (E-627).
-		{s.RunLeaves, time.Minute},
-		// The cell's host hears which release runs (E-750).
-		{s.TellHost, time.Minute},
-		// What agents promised comes due (E-555).
-		{s.KeepPromises, 30 * time.Second},
-		// The calls rules let run by themselves go once their app is backed
-		// up (E-618).
-		{s.SendCalls, 3 * time.Second},
-		{s.KeepExports, 15 * time.Second},
-		// A move an API restart interrupted goes on (E-631).
-		{s.KeepMoving, 15 * time.Second},
-		// A company's move from Microsoft or Google (E-960).
-		{s.KeepSwitchover, 3 * time.Second},
-		{s.SweepAppEntries, time.Minute},
-		// Removed people go 20 days after their removal (E-271).
-		{s.DeleteRemoved, time.Hour},
-		{s.ExpireSupport, 30 * time.Second},
-		// The hosting profile's support account (E-473) and the first person's
-		// invite (E-474); without either it has nothing to do.
-		{s.KeepHosting, 15 * time.Second},
-		// The link the installation ended with goes once someone runs the cell (E-681).
-		{s.KeepFirstLink, time.Minute},
-		// The machines booked at the host come in by themselves (E-660).
-		{s.KeepBookings, 15 * time.Second},
-		// postmaster@ and abuse@ reach the admins (E-273).
-		{s.KeepAdminMail, time.Minute},
-		// Everyone who may open an app has an address there (E-540).
-		{s.KeepAddresses, time.Minute},
-	} {
-		go p.pass(ctx, p.every)
+	for _, p := range s.passes(db) {
+		go s.repeat(ctx, p)
 	}
-	go s.WatchPush(ctx)
-	go s.KeepMeaning(ctx)
+	// These two also wake when somebody does something.
+	go s.keepRequests(ctx)
+	go s.keepMeaning(ctx)
 	// What belongs together goes by the rules of this release (E-466).
 	go s.once(ctx, "the links in the context index", db.RelinkContext)
 	// The guide of this release with this cell's addresses (E-406); the
 	// domain changes only with a new install, which starts the API again.
 	go s.once(ctx, "the guide in the context index", func(ctx context.Context) error { return s.WriteGuide(ctx, s.Domain) })
-	// Files whose time is over go within the hour, sent or read or not (E-209).
-	go s.prune(ctx, db, time.Hour)
+}
+
+// passes are all of them, each with what it keeps from one time to the next.
+func (s *Server) passes(db Upkeep) []repeated {
+	var (
+		recorded = map[string]bool{}
+		metered  = map[string]time.Time{}
+		booked   bookingRounds
+		looked   time.Time
+		written  = map[string]string{}
+		adopted  bool
+	)
+	return []repeated{
+		s.pushes(),
+		{what: "sending the calls rules let run by themselves", every: 3 * time.Second, run: s.sendCalls},
+		{what: "the move from the old provider", every: 3 * time.Second, waits: true, run: s.driveSwitch},
+		{what: "exports", every: 15 * time.Second, waits: true, run: s.keepExports},
+		{what: "going on with the move that stopped", every: 15 * time.Second, waits: true, run: s.goOnMoving},
+		{what: "the hosting profile or the first invite", every: 15 * time.Second, run: s.keepHosting},
+		{what: "the machines booked at the host", every: 15 * time.Second, run: func(ctx context.Context) error { return s.keepBookings(ctx, &booked) }},
+		{what: "recording the operator's runs", every: 30 * time.Second, run: func(ctx context.Context) error { return s.recordRuns(ctx, recorded) }},
+		{what: "keeping the tasks in the platform database", every: 30 * time.Second, run: func(ctx context.Context) error { return s.keepHeaders(ctx, written, &adopted) }},
+		{what: "security warnings", every: 30 * time.Second, run: s.warnSecurity},
+		{what: "what the agents owe people", every: 30 * time.Second, run: s.keepWord},
+		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
+		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
+		{what: "sending traces", every: time.Minute, run: s.sendTraces},
+		{what: "metering DNS lookups", every: time.Minute, run: func(ctx context.Context) (err error) {
+			looked, err = s.meterLookups(ctx, looked)
+			return err
+		}},
+		{what: "metering traffic", every: time.Minute, run: func(ctx context.Context) error { return s.meterTraffic(ctx, metered) }},
+		{what: "protection", every: time.Minute, run: s.protectionKeeper()},
+		{what: "leaves on their date", every: time.Minute, run: s.runLeaves},
+		{what: "telling the cell's host which release runs", every: time.Minute, waits: true, run: s.hostNews()},
+		{what: "sweeping what apps wrote into the context index", every: time.Minute, run: s.sweepAppEntries},
+		{what: "closing the link for the first person", every: time.Minute, run: s.endFirstLink},
+		{what: "setting postmaster and abuse", every: time.Minute, waits: true, run: s.syncAdminMail},
+		{what: "addresses for people without one", every: time.Minute, waits: true, run: s.giveAddresses},
+		{what: "watching repositories for new commits", every: 5 * time.Minute, run: s.watchCommits},
+		{what: "deleting removed people", every: time.Hour, run: s.deleteRemoved},
+		// Files whose time is over go within the hour, sent or read or not (E-209).
+		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
+		{what: "pruning the quarantine", every: time.Hour, run: db.PruneQuarantine},
+		{what: "pruning what the API pods share", every: time.Hour, run: s.PruneShared},
+	}
+}
+
+// repeat makes a pass until ctx ends.
+func (s *Server) repeat(ctx context.Context, p repeated) {
+	cell.Every(ctx, func(ctx context.Context) time.Duration {
+		if err := p.run(ctx); err != nil && ctx.Err() == nil {
+			level := slog.LevelError
+			if p.waits {
+				level = slog.LevelWarn
+			}
+			s.log().Log(ctx, level, p.what, "error", err)
+		}
+		return p.every
+	})
 }
 
 // once does what a release does once after it starts, and tries again until it
@@ -90,25 +116,6 @@ func (s *Server) once(ctx context.Context, what string, f func(context.Context) 
 		}
 		return err
 	})
-}
-
-// prune takes away what is past its time.
-func (s *Server) prune(ctx context.Context, db Upkeep, every time.Duration) {
-	for tick := time.NewTicker(every); ; {
-		for _, p := range []struct {
-			what string
-			f    func(context.Context) error
-		}{{"files", db.PruneAttachments}, {"the quarantine", db.PruneQuarantine}, {"what the API pods share", s.PruneShared}} {
-			if err := p.f(ctx); err != nil && ctx.Err() == nil {
-				s.log().Error("pruning "+p.what, "error", err)
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-	}
 }
 
 // Retry runs f until it succeeds or the context ends (the identity may still

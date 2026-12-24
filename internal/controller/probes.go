@@ -17,7 +17,6 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -39,18 +38,7 @@ type ProbeTargets struct {
 }
 
 func (p *ProbeTargets) Start(ctx context.Context) error {
-	t := time.NewTicker(30 * time.Second)
-	defer t.Stop()
-	for {
-		if err := p.Sync(ctx); err != nil {
-			ctrl.Log.Error(err, "writing the probe targets")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, 30*time.Second, "writing the probe targets", p.Sync)
 }
 
 // fileTarget is one entry of a file_sd file.

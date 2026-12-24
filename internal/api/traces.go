@@ -45,23 +45,7 @@ const (
 	maxTraceText = 32 << 10
 )
 
-// SendTraces sends every app that asks for them the answers it has not got,
-// every tick.
-func (s *Server) SendTraces(ctx context.Context, every time.Duration) {
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if err := s.sendTraces(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("sending traces", "err", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-	}
-}
-
+// sendTraces sends every app that asks for them the answers it has not got.
 func (s *Server) sendTraces(ctx context.Context) error {
 	if s.Traces == nil || s.Transcripts == nil {
 		return nil

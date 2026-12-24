@@ -1,12 +1,10 @@
 package api
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/netip"
 	"reflect"
@@ -618,13 +616,7 @@ func placeApproval(_ *Server, r *http.Request, values []byte) (*http.Request, er
 	if err := json.Unmarshal(values, &q); err != nil {
 		return nil, fmt.Errorf("proposed place: %w", err)
 	}
-	r.SetPathValue("place", q.Name)
-	body, err := json.Marshal(q.placeRequest)
-	if err != nil {
-		return nil, err
-	}
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
-	return r, nil
+	return askedWith(r, "place", q.Name, q.placeRequest)
 }
 
 func placeDone(_ context.Context, _ *Server, answer []byte) (string, error) {

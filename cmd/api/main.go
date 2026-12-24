@@ -161,7 +161,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	}
 	s.detection(ctx)
 	s.gates(ctx)
-	go platform.FollowSearch(ctx, 10*time.Second)
+	go platform.FollowSearch(ctx)
 	lead(ctx, log, cfg, func(ctx context.Context) { platform.RunPasses(ctx, s.db) })
 	// The first page that opens finds the memory filled; the API before this
 	// one answers until then. It also runs without: slower, from the cluster.
@@ -428,7 +428,7 @@ func (s *setup) detection(ctx context.Context) {
 	sum := sha256.Sum256([]byte("crowdsec\x00" + s.secret))
 	s.platform.CrowdSec = &cellapi.CrowdSec{URL: env("CROWDSEC_URL", "http://cell-crowdsec.cell-system.svc.cluster.local:8080"),
 		Token: token, Password: hex.EncodeToString(sum[:]), HTTP: s.http}
-	// Counted while the API still starts; KeepProtection tries again.
+	// Counted while the API still starts; keepProtection tries again.
 	go func() {
 		if err := s.platform.CrowdSec.CountPast(ctx); err != nil && ctx.Err() == nil {
 			s.log.Warn("what the detection caught on the days before is not counted yet", "error", err)

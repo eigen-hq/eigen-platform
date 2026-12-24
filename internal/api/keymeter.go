@@ -2,47 +2,37 @@ package api
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// MeterKeys counts, every tick, the tokens of keys from outside, which
-// report nothing themselves, and stops the keys at their budget (E-232).
-// The gateway's sums count since it started: the meter keeps the last ones
-// and records what grew. The first read after the API starts only sets
-// them, so tokens used while the API was down are not counted.
+// keyMeter counts, each pass, the tokens of keys from outside, which report
+// nothing themselves, and stops the keys at their budget (E-232). The
+// gateway's sums count since it started: the meter keeps the last ones and
+// records what grew. The first read after the API starts only sets them, so
+// tokens used while the API was down are not counted.
 //
-// ponytail: a key may overshoot its budget by what it spends in one tick;
+// ponytail: a key may overshoot its budget by what it spends in one pass;
 // a tokens-per-hour limit bounds that.
-func (s *Server) MeterKeys(ctx context.Context, every time.Duration) {
+func (s *Server) keyMeter() func(context.Context) error {
 	var last map[series]sums
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if next, err := s.meterKeys(ctx, last); err != nil {
-			s.log().Error("key meter", "err", err)
-		} else {
+	return func(ctx context.Context) error {
+		next, err := s.meterKeys(ctx, last)
+		if err == nil {
 			last = next
 		}
 		// Also without new tokens: a new month lets stopped keys go on.
-		if err := s.stopKeysNow(ctx); err != nil {
-			s.log().Error("key stop", "err", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
+		return errors.Join(err, s.stopKeysNow(ctx))
 	}
 }
 
 // meterKeys records what the keys' sums grew since last and gives the sums
-// to keep; on an error last stays, and the next tick counts what this one
+// to keep; on an error last stays, and the next pass counts what this one
 // missed.
 func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[series]sums, error) {
 	ts, err := s.gatewayTokens(ctx)

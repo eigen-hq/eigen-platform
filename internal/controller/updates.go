@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"strconv"
@@ -11,7 +12,6 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -40,21 +40,9 @@ type Updater struct {
 }
 
 func (u *Updater) Start(ctx context.Context) error {
-	t := time.NewTicker(5 * time.Minute)
-	defer t.Stop()
-	for {
-		if err := u.look(ctx, time.Now()); err != nil {
-			ctrl.Log.Error(err, "looking for new releases of the catalog's apps")
-		}
-		if err := u.Update(ctx, time.Now()); err != nil {
-			ctrl.Log.Error(err, "updating apps from the catalog")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, 5*time.Minute, "updating apps from the catalog", func(ctx context.Context) error {
+		return errors.Join(u.look(ctx, time.Now()), u.Update(ctx, time.Now()))
+	})
 }
 
 // Update records the updates due at now.

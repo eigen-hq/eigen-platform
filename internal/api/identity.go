@@ -287,23 +287,9 @@ func (s *Server) finishUser(ctx context.Context, u *keycloak.User, apps []*cellv
 	return nil
 }
 
-// KeepAddresses gives everyone without an address one on the cell every
-// interval (E-540), firstname.lastname@<mail domain>: the address apps know
-// them by. The mail domain is the own mail server's, else the
-// cell's.
-func (s *Server) KeepAddresses(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.giveAddresses(ctx); err != nil && ctx.Err() == nil {
-			s.log().Info("people without an address got none", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// giveAddresses gives everyone without an address one on the cell (E-540),
+// firstname.lastname@<mail domain>: the address apps know them by. The mail
+// domain is the own mail server's, else the cell's.
 func (s *Server) giveAddresses(ctx context.Context) error {
 	o, err := s.ownMail(ctx)
 	if err != nil {
@@ -700,21 +686,8 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	return waits, nil
 }
 
-// DeleteRemoved deletes, each pass, the people removed 20 days ago or more
-// who are still locked, each with a record in the audit log (E-271).
-func (s *Server) DeleteRemoved(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.deleteRemoved(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("removed people not deleted", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// deleteRemoved deletes the people removed 20 days ago or more who are
+// still locked, each with a record in the audit log (E-271).
 func (s *Server) deleteRemoved(ctx context.Context) error {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
@@ -783,7 +756,7 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 
 // updateUser changes a person's name or mail address; a field left out
 // stays, an empty address takes it away: their mailbox on the cell takes its
-// place, else KeepAddresses gives them an address apps know them by.
+// place, else giveAddresses gives them an address apps know them by.
 func (s *Server) updateUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	var req struct {
 		Name  *string `json:"name"`

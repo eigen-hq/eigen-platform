@@ -363,27 +363,6 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	return nil
 }
 
-// RecordRuns records what the operator ran (approved changes, their
-// rollbacks, scheduled and manual backups, restore tests) once each has ended, and the
-// machines that joined or left the cell, every interval until ctx ends. A
-// run is recorded by its key, so a restart of the API records nothing
-// twice.
-// ponytail: lists every change and backup each round; a watch when there
-// are thousands.
-func (s *Server) RecordRuns(ctx context.Context, every time.Duration) {
-	seen := map[string]bool{}
-	for {
-		if err := s.recordRuns(ctx, seen); err != nil && ctx.Err() == nil {
-			s.log().Error("recording the operator's runs", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
 var runOutcome = map[cellv1.RunPhase]string{
 	cellv1.RunSucceeded: store.Succeeded, cellv1.RunCompleted: store.Succeeded,
 	cellv1.RunFailed: store.Failed, cellv1.RunRolledBack: store.RolledBack,
@@ -401,6 +380,12 @@ func runTimes(created metav1.Time, started, ended *metav1.Time) (time.Time, *tim
 	return start.UTC(), new(end.UTC())
 }
 
+// recordRuns records what the operator ran (approved changes, their
+// rollbacks, scheduled and manual backups, restore tests) once each has ended, and the
+// machines that joined or left the cell. A run is recorded by its key, so a
+// restart of the API records nothing twice; seen are the keys of this start.
+// ponytail: lists every change and backup each round; a watch when there
+// are thousands.
 func (s *Server) recordRuns(ctx context.Context, seen map[string]bool) error {
 	var changes cellv1.ChangeRequestList
 	var backups cellv1.BackupList

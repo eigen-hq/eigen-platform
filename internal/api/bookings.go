@@ -675,26 +675,12 @@ func (s *Server) bookItself(ctx context.Context, h *hostClient, before map[strin
 	return s.asOperator(ctx, "bookMachine", "cell", fmt.Sprintf("%.2f %s a month at %s, within the budget of %.2f. %s", got.Machine.Price, got.Machine.Currency, h.profile.PlanName, b.budget.Limit, why), func() error { return nil })
 }
 
-// KeepBookings looks at the host for machines somebody bought and brings
-// them in (E-660). On a cell without such a host it has nothing to do.
-func (s *Server) KeepBookings(ctx context.Context, every time.Duration) {
-	var last bookingRounds
-	for {
-		if err := s.keepBookings(ctx, &last); err != nil && ctx.Err() == nil {
-			s.log().Error("the machines booked at the host", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
 // bookingRounds are when the cell last looked at its host, at its room, and
 // told the host the ports of its apps.
 type bookingRounds struct{ looked, judged, ports time.Time }
 
+// keepBookings looks at the host for machines somebody bought and brings
+// them in (E-660). On a cell without such a host it has nothing to do.
 func (s *Server) keepBookings(ctx context.Context, last *bookingRounds) error {
 	h, err := s.host(ctx)
 	if err != nil || h == nil {

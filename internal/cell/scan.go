@@ -2,11 +2,8 @@ package cell
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -142,15 +139,5 @@ func (s ScanState) Old(now time.Time) bool {
 // ReadScanState reads the scanner's state; a zero one before the operator
 // wrote it.
 func ReadScanState(ctx context.Context, c client.Reader) (ScanState, error) {
-	var st ScanState
-	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: ScanStateMap}, &cm); err != nil {
-		return st, client.IgnoreNotFound(err)
-	}
-	if raw := cm.Data[ScanStateKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &st); err != nil {
-			return st, fmt.Errorf("ConfigMap %s: %w", ScanStateMap, err)
-		}
-	}
-	return st, nil
+	return readState(ctx, c, ScanStateMap, ScanStateKey, ScanState{})
 }

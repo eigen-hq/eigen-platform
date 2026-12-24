@@ -52,18 +52,7 @@ type RoomKeeper struct {
 }
 
 func (k *RoomKeeper) Start(ctx context.Context) error {
-	t := time.NewTicker(5 * time.Minute)
-	defer t.Stop()
-	for {
-		if err := k.Pass(ctx, time.Now()); err != nil {
-			ctrl.Log.Error(err, "making room before volumes run full")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, 5*time.Minute, "making room before volumes run full", func(ctx context.Context) error { return k.Pass(ctx, time.Now()) })
 }
 
 // Pass looks once.

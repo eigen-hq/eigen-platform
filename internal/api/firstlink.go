@@ -164,22 +164,8 @@ func runsAlready(users []keycloak.User) bool {
 	})
 }
 
-// KeepFirstLink removes the link once someone runs the cell in their own
-// name, looking every interval: from then on nothing makes an admin without
-// one.
-func (s *Server) KeepFirstLink(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.endFirstLink(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("the link for the first person was not closed", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// endFirstLink removes the link once someone runs the cell in their own
+// name: from then on nothing makes an admin without one.
 func (s *Server) endFirstLink(ctx context.Context) error {
 	var link corev1.Secret
 	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.FirstLink}, &link); err != nil {

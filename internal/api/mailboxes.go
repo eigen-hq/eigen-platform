@@ -260,8 +260,11 @@ func adminMailTo(users []keycloak.User, owners map[string]string, boxes []stalwa
 	return to
 }
 
-// syncAdminMail sets who gets postmaster@ and abuse@; a cell without its
-// own mail server has neither.
+// syncAdminMail keeps postmaster@ and abuse@ on the admins, and the shared
+// mailboxes on who may use them: a new admin, mailbox or address counts
+// within a minute. A cell without its own mail server has neither.
+// ponytail: a poll, not a hook in every handler that changes admins,
+// mailboxes or addresses.
 func (s *Server) syncAdminMail(ctx context.Context) error {
 	if s.Mailboxes == nil {
 		return nil
@@ -407,23 +410,6 @@ func (s *Server) noteRevoked(ctx context.Context, name string, change func(*mail
 		return err
 	}
 	return s.writeHeld(ctx, sec, names)
-}
-
-// KeepAdminMail keeps postmaster@ and abuse@ on the admins, and the
-// shared mailboxes on who may use them: a new admin, mailbox or address
-// counts within a minute. ponytail: a poll, not a hook in
-// every handler that changes admins, mailboxes or addresses.
-func (s *Server) KeepAdminMail(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.syncAdminMail(ctx); err != nil && ctx.Err() == nil {
-			s.log().Info("postmaster and abuse not set", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
 }
 
 func (s *Server) createMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {

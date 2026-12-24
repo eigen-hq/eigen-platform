@@ -1,11 +1,9 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"slices"
 
@@ -316,19 +314,12 @@ func cellModelApproval(_ *Server, r *http.Request, values []byte) (*http.Request
 	if err := json.Unmarshal(values, &q); err != nil {
 		return nil, fmt.Errorf("proposed model: %w", err)
 	}
-	r.SetPathValue("name", q.Name)
-	q.Name = ""
-	body, err := json.Marshal(struct {
+	return askedWith(r, "name", q.Name, struct {
 		File     string `json:"file"`
 		Replicas *int32 `json:"replicas,omitempty"`
 		Memory   string `json:"memory"`
 		Storage  string `json:"storage,omitempty"`
 	}{q.File, q.Replicas, q.Memory, q.Storage})
-	if err != nil {
-		return nil, err
-	}
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
-	return r, nil
 }
 
 // cellModelDone tells the agent the model is saved and how many of its

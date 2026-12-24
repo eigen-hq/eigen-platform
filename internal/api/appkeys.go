@@ -1,10 +1,8 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -180,13 +178,7 @@ func appKeyApproval(_ *Server, r *http.Request, values []byte) (*http.Request, e
 	if q.Key == "" {
 		return nil, errorf(http.StatusBadRequest, "The key is missing | The app gives it to you. | Enter it, then say yes.")
 	}
-	r.SetPathValue("name", q.App)
-	body, err := json.Marshal(map[string]string{"key": q.Key, "scheme": q.Scheme})
-	if err != nil {
-		return nil, err
-	}
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
-	return r, nil
+	return askedWith(r, "name", q.App, map[string]string{"key": q.Key, "scheme": q.Scheme})
 }
 
 func appKeyDone(_ context.Context, _ *Server, answer []byte) (string, error) {
