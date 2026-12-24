@@ -16,7 +16,7 @@ import (
 // admin may read and an admin wrote, about what the task is about (E-147).
 // Only the owner's account changes an entry.
 func TestContext(t *testing.T) {
-	h := newHarness(t)
+	h := newHarness(t, installed("notes", "oidc"))
 	// Accounts are keyed by id; later:<token> is a later account of the
 	// same name.
 	auth := h.server.Authenticate
@@ -68,6 +68,20 @@ func TestContext(t *testing.T) {
 	vpn := share("viewer", "VPN", "", "group:sales")
 	wiki := share("admin", "Wiki theme", "wiki", "*")
 	private := share("admin", "Private", "")
+	// An answer names the app as people do, not by its technical name.
+	notes := share("admin", "Notes are backed up", "notes", "*")
+	for _, path := range []string{"?q=backed", "/" + notes} {
+		_, body := h.do("GET", "/v0/context"+path, "none", nil)
+		if es, ok := body.([]any); ok && len(es) == 1 {
+			body = es[0]
+		}
+		if field(body, "app") != "notes" || field(body, "appTitle") != "Notes" {
+			t.Errorf("GET %s: about %v, called %v", path, field(body, "app"), field(body, "appTitle"))
+		}
+	}
+	if code, _ := h.do("DELETE", "/v0/context/"+notes, "admin", nil); code != 204 {
+		t.Errorf("delete the note on Notes: %d", code)
+	}
 
 	// A team's member reads what is shared with its department.
 	if got := titles("none", ""); got != "Wiki theme" {
