@@ -276,14 +276,20 @@ func TestOwnAssistantInWords(t *testing.T) {
 	if code, body := h.do("POST", "/v0/operations/updateMyAssistant", "agent", map[string]any{"body": map[string]any{"name": "Ada"}}); code != 200 {
 		t.Errorf("rename: %d %v", code, body)
 	}
+	// The assistant itself, told by mail, changes it the same way (E-946).
+	if code, body := h.do("POST", "/v0/operations/updateMyAssistant", "assistant", map[string]any{"body": map[string]any{"name": "Grace"}}); code != 200 {
+		t.Errorf("renames itself: %d %v", code, body)
+	}
 	var crs cellv1.ChangeRequestList
 	if err := h.kube.List(t.Context(), &crs); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(crs.Items, func(cr cellv1.ChangeRequest) bool {
-		return cr.Spec.App == "assistant-admin" && cr.Spec.Patch != nil && string(cr.Spec.Patch.Raw) == `{"title":"Ada"}` && cr.Spec.Approval.Decision == "Approved"
-	}) {
-		t.Errorf("the new name: %+v", crs.Items)
+	for _, name := range []string{"Ada", "Grace"} {
+		if !slices.ContainsFunc(crs.Items, func(cr cellv1.ChangeRequest) bool {
+			return cr.Spec.App == "assistant-admin" && cr.Spec.Patch != nil && string(cr.Spec.Patch.Raw) == `{"title":"`+name+`"}` && cr.Spec.Approval.Decision == "Approved"
+		}) {
+			t.Errorf("the new name %s: %+v", name, crs.Items)
+		}
 	}
 	for _, name := range []string{"", " ", "a\nb", strings.Repeat("x", 61)} {
 		if code, _ := h.do("PATCH", "/v0/me/assistant", "admin", map[string]any{"name": name}); code != 400 {

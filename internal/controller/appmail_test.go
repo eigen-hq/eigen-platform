@@ -293,7 +293,7 @@ func TestAssistantMail(t *testing.T) {
 	if err := yaml.UnmarshalStrict(raw, &hermes); err != nil {
 		t.Fatal(err)
 	}
-	img, err := cell.Render(*hermes.Spec.Source.Image, map[string]any{"assistant": a, "mail": m, "app": map[string]any{"version": hermes.Spec.Version},
+	img, err := cell.Render(*hermes.Spec.Source.Image, map[string]any{"assistant": a, "mail": m, "app": map[string]any{"version": hermes.Spec.Version}, "cell": map[string]any{"domain": cfg.Domain},
 		"models": map[string]any{"names": map[string]any{"assistant": "m1"}, "openaiUrl": "http://cell-models/v1", "secretName": "models"}, "secrets": map[string]any{"api": "api-secret"}})
 	if err != nil {
 		t.Fatal(err)
@@ -303,7 +303,7 @@ func TestAssistantMail(t *testing.T) {
 		env[e.Name] = e.Value
 	}
 	if env["EMAIL_ALLOWED_USERS"] != "ada@home.example,ada@example.com" || env["EMAIL_HOME_ADDRESS"] != "ada@home.example" || env["CELL_BRIEF_CRON"] != "30 6 * * 1-5" || env["EMAIL_IMAP_PORT"] != "993" ||
-		env["EMAIL_HOME_ADDRESS_NAME"] != "Ada Lovelace" {
+		env["EMAIL_HOME_ADDRESS_NAME"] != "Ada Lovelace" || env["CELL_ASSISTANT_NAME"] != a["name"] || env["CELL_ASSISTANT_PAGE"] != "https://console.cell.example/assistant" {
 		t.Errorf("env: %v", env)
 	}
 	// The start script takes the cell's values from its settings, so a
@@ -311,6 +311,14 @@ func TestAssistantMail(t *testing.T) {
 	for _, f := range img.Files {
 		if f.Path == "/etc/cell/start.sh" && (strings.Contains(f.Content, "Ada") || !strings.Contains(f.Content, "$EMAIL_HOME_ADDRESS_NAME")) {
 			t.Errorf("start script holds the cell's values:\n%s", f.Content)
+		}
+		// Its mails are Python: a name goes in as a setting there too.
+		if f.Path == "/etc/cell/cell-mail.py" && strings.Contains(f.Content, "Ada") {
+			t.Errorf("mail plugin holds the cell's values:\n%s", f.Content)
+		}
+		// A name said by mail is changed in the cell, not only promised (E-946).
+		if f.Path == "/etc/cell/SOUL.md" && !strings.Contains(f.Content, "callOperation, operation updateMyAssistant") {
+			t.Errorf("it does not know how it gets a new name:\n%s", f.Content)
 		}
 	}
 	// An address that would leave its string in the mail server's rules

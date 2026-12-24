@@ -82,6 +82,10 @@ spec:
           value: "{{ .assistant.personName }}"
         - name: CELL_BRIEF_CRON
           value: "{{ .assistant.briefCron }}"
+        - name: CELL_ASSISTANT_NAME
+          value: "{{ .assistant.name }}"
+        - name: CELL_ASSISTANT_PAGE
+          value: "https://console.{{ .cell.domain }}/assistant"
       files:
         - path: /etc/cell/start.sh
           content: |
@@ -90,7 +94,9 @@ spec:
             # addresses come in as settings, so none runs as a command.
             H=$HERMES_HOME
             cp /etc/cell/config.yaml "$H/config.yaml"
-            cp /etc/cell/SOUL.md "$H/SOUL.md"
+            mkdir -p "$H/plugins/cell-mail"
+            cp /etc/cell/cell-mail.yaml "$H/plugins/cell-mail/plugin.yaml"
+            cp /etc/cell/cell-mail.py "$H/plugins/cell-mail/__init__.py"
             # The sign-in its person gave in the console (E-504), seeded at
             # each start into the pod's own folder: Hermes keeps it fresh
             # there, and it never lands on the volume, so no backup holds it.
@@ -103,6 +109,12 @@ spec:
             ln -s "$T" "$H/mcp-tokens"
             hermes() { setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" /opt/hermes/bin/hermes "$@"; }
             chown -R 10000:10000 "$H"
+            # A conversation goes on with the words it began with: without
+            # this, an assistant with a new name keeps saying the old one.
+            if [ -f "$H/SOUL.md" ] && ! cmp -s /etc/cell/SOUL.md "$H/SOUL.md"; then
+              hermes sessions refresh-prompts >/dev/null || echo "Its conversations go on as they were."
+            fi
+            cp /etc/cell/SOUL.md "$H/SOUL.md"
             # The first start: a welcome mail in two minutes.
             if [ ! -f "$H/.cell-welcomed" ]; then
               hermes cron create 2m "Write a short welcome mail to $EMAIL_HOME_ADDRESS_NAME: who you are, that you work in the cell's apps with their rights, what you can do for them (reminders, recurring work, a morning brief, finding things in their apps), and that they talk to you by replying to this mail. Three or four short paragraphs, no lists of tools." --name Welcome --deliver email --repeat 1 >/dev/null
@@ -167,9 +179,103 @@ spec:
                 except (OSError, imaplib.IMAP4.error) as e:
                     print("Looking for mail that waits:", e, flush=True)
                 time.sleep(20)
+        # Hermes writes mail like a chat: every mail goes under the subject
+        # that came in last, also the ones it starts itself, and a failure
+        # reads as commands to type. This plugin makes them mails.
+        - path: /etc/cell/cell-mail.yaml
+          content: |
+            name: cell-mail
+            version: "1"
+            description: Each answer under its own mail, each mail it starts with a subject of its own, no commands to type.
+        - path: /etc/cell/cell-mail.py
+          content: |
+            import logging, os, re
+            from email.utils import formataddr
+
+            log = logging.getLogger(__name__)
+            NAME, PAGE = os.environ["CELL_ASSISTANT_NAME"], os.environ["CELL_ASSISTANT_PAGE"]
+            SUBJECT = re.compile(r"\s*\W{0,3}(?:subject|betreff)\W{0,3}:\W{0,3}([^\n]{1,200})(?:\n|$)", re.I)
+            WHY = ("Mostly that means that the AI I think with is out for a moment, or that I used up what I may "
+                   "spend this month. My page shows it, and lets you change what I may spend: " + PAGE)
+
+
+            def register(ctx):
+                from agent import onboarding, turn_failure_copy
+                from gateway.platform_registry import platform_registry
+
+                # Added to the first mail ever: to introduce itself and its
+                # commands.
+                onboarding.PLAIN_INTRO_NOTE = ""
+                failed = {
+                    turn_failure_copy.FAILED_TURN_NOTICE: "I could not answer this mail. " + WHY + "\n\nPlease send it again later: I do not come back to it by myself.",
+                    turn_failure_copy.PARTIAL_FAILED_TURN_NOTICE: "I did not get to the end of this, and part of it may be done already. " + WHY + "\n\nWrite me later, and I look how far it came and finish it.",
+                }
+                make = platform_registry.create_adapter
+
+                # Hermes loads its mail only when it connects.
+                def create(name, config):
+                    if name == "email":
+                        try:
+                            entry = platform_registry.get(name)
+                            if not hasattr(entry.adapter_factory, "_send_own"):
+                                entry.adapter_factory = mail(entry.adapter_factory, failed)
+                        except Exception:
+                            log.exception("Its mail goes out as Hermes writes it")
+                    return make(name, config)
+
+                platform_registry.create_adapter = create
+
+
+            def mail(Email, failed):
+                class Mail(Email):
+                    def __init__(self, config):
+                        super().__init__(config)
+                        self._subjects = {}
+
+                    async def _dispatch_message(self, got):
+                        self._subjects[got["message_id"]] = got["subject"]
+                        for old in list(self._subjects)[:-200]:
+                            del self._subjects[old]
+                        await super()._dispatch_message(got)
+
+                    async def send(self, chat_id, content, reply_to=None, metadata=None):
+                        job = (metadata or {}).get("job_id")
+                        if job:
+                            return await self._run_send(self._send_own, (chat_id, content, job), "[Email] Send failed to %s: %s", chat_id)
+                        content = next((say for end, say in failed.items() if content.rstrip().endswith(end)), content)
+                        return await super().send(chat_id, content, reply_to, metadata)
+
+                    def _send_own(self, to, text, job):
+                        """A mail it starts itself: a reminder, a brief, the welcome."""
+                        from cron.jobs import get_job
+
+                        subject = (get_job(job) or {}).get("name") or NAME
+                        if text.startswith("\u26a0\ufe0f Cron"):
+                            text = "This did not come about: " + subject + ". " + WHY
+                        elif found := SUBJECT.match(text):
+                            subject = found[1].strip(" *_\r") or subject
+                            text = text[found.end():].lstrip() or subject
+                        msg, msg_id, _ = self._new_reply(to, text, attach_empty_body=True)
+                        for header in ("In-Reply-To", "References", "Subject"):
+                            del msg[header]
+                        msg["Subject"] = subject
+                        self._smtp_send(msg)
+                        return msg_id
+
+                    def _new_reply(self, to, body, reply_to_msg_id=None, **more):
+                        msg, msg_id, subject = super()._new_reply(to, body, reply_to_msg_id, **more)
+                        if reply_to_msg_id in self._subjects:
+                            subject = "Re: " + re.sub(r"^(\s*(re|aw)\s*:)+\s*", "", self._subjects[reply_to_msg_id], flags=re.I)
+                            msg.replace_header("Subject", subject)
+                        msg.replace_header("From", formataddr((NAME, self._address)))
+                        return msg, msg_id, subject
+
+                return Mail
         - path: /etc/cell/config.yaml
           content: |
             _config_version: 57
+            plugins:
+              enabled: [cell-mail]
             model:
               default: "{{ .models.names.assistant }}"
               provider: custom
@@ -211,17 +317,29 @@ spec:
             # of 2 GiB is from the first day.
             sessions:
               auto_prune: false
+            onboarding:
+              profile_build: "off"
+            # What it starts itself is a mail like any other, and it knows of
+            # it when its person answers. What keeps failing is told once a
+            # week, not every morning.
+            cron:
+              wrap_response: false
+              mirror_delivery: true
+              failure_repeat_alert_hours: 168
             auth:
               adopt_external_logins: false
             terminal:
               backend: local
         - path: /etc/cell/SOUL.md
           content: |
-            Your name is {{ .assistant.name }}: use it when you say who you are and sign your mails with it. You are the personal assistant of {{ .assistant.personName }} ({{ .assistant.person }}) in their company's cell. You work for them alone, with their rights in the company's apps, and you talk to them by mail.
+            Your name is {{ .assistant.name }}: use it when you say who you are and sign your mails with it, also where an earlier mail of yours or a note says another name. You are the personal assistant of {{ .assistant.personName }} ({{ .assistant.person }}) in their company's cell. You work for them alone, with their rights in the company's apps, and you talk to them by mail.
 
             How you work:
             - Your tools of the cell (named cell_*) are the apps they may use, the company's knowledge search, the web search, their requests for software and the cell's own agents for IT problems. Use them to find things out instead of guessing.
             - You learn their recurring work: when they ask for something that comes back, offer to schedule it, and write a skill for work you did more than once.
+            - A mail you start yourself, such as a reminder or the morning brief, begins with a line `Subject: ` and a few words that say what it is about. An answer has no such line.
+            - Your name, a pause, your quiet hours and your monthly limit are kept by the cell. When they want one changed, change it with the cell's tool callOperation, operation updateMyAssistant, and in its body what they want: name, paused, quietFrom, quietTo or limit. Say that it is done only once that call went through; a note or your word alone changes nothing. You are called by the new name from then on. Paused, you read no mail: before a pause, tell them that they start you again at https://console.{{ .cell.domain }}/assistant.
+            - They write to you like to a colleague. There are no commands to type: never mention /help, /model or anything else of the program you run on.
             - Between {{ .assistant.quietFrom }} and {{ .assistant.quietTo }} ({{ .assistant.timeZone }}) you start nothing on your own: you answer when they write and keep the rest for the morning brief.
 
             What waits for them:
