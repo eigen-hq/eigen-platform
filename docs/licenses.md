@@ -89,6 +89,7 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 |---|---|---|---|
 | BookStack (LinuxServer image) | 26.09.3 | MIT; image scripts GPL-3.0 | Gravatar and the diagrams.net embed: **off** (E-548) |
 | Documenso | 2.23.1 | AGPL-3.0; the image also carries `packages/ee` under upstream's commercial license, which stays off without a key the cell never sets (docs.documenso.com, Enterprise Edition, read 2026-12-24) | telemetry: **off** (`DOCUMENSO_DISABLE_TELEMETRY`); its license check asks only with a key |
+| ERPNext with the Frappe framework | 16.63.0 | GPL-3.0 (license.txt in the image); Frappe MIT | update check: **off** (E-1004); usage reports need a key the image has not; a print preview's font from Google: stopped by a header; its assistant searches the web when somebody asks it to (function) |
 | Etherpad | 3.3.22 | Apache-2.0 | none: update check and plugin catalog already off |
 | Forgejo (chart 17.3.3, runner 13.3.0) | 15.0.12 | GPL-3.0-or-later; chart MIT; runner GPL-3.0 | weekly version check: **off** (E-548); offline mode already on |
 | HedgeDoc | 1.12.3 | AGPL-3.0 | Gravatar avatars: **off** (E-548) |
