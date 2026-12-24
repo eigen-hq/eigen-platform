@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // ModelRoom tells, every 30 seconds, what memory each machine has for new
@@ -23,7 +24,14 @@ type ModelRoom struct {
 	// Reader lists uncached: the operator may list pods across the cell,
 	// not watch them.
 	Reader client.Reader
+	// Metrics tells what each machine really uses; nil: nobody does.
+	Metrics health.Query
 }
+
+// machineNeeds is the memory all that runs on each machine needs: in use and
+// swapped out. The kubelet moves no pod to swap, but k3s and the rest of the
+// machine go there when it runs short, and in use alone then stops growing.
+const machineNeeds = `last_over_time(node_memory_working_set_bytes[2m]) + on(node) (last_over_time(node_swap_usage_bytes[2m]) or on(node) 0 * last_over_time(node_memory_working_set_bytes[2m]))`
 
 func (m *ModelRoom) Start(ctx context.Context) error {
 	t := time.NewTicker(30 * time.Second)
@@ -49,7 +57,21 @@ func (m *ModelRoom) Sync(ctx context.Context) error {
 			return err
 		}
 	}
-	b, err := json.Marshal(machineRoom(nodes.Items, pods.Items))
+	rooms := machineRoom(nodes.Items, pods.Items)
+	if m.Metrics != nil {
+		// A store that does not answer is no reason to tell nothing.
+		if used, err := m.Metrics(ctx, machineNeeds); err != nil {
+			ctrl.Log.Error(err, "reading what the machines use")
+		} else {
+			for _, s := range used {
+				i := slices.IndexFunc(rooms, func(r cell.MachineRoom) bool { return r.Name == s.Metric["node"] })
+				if _, v, ok := cell.Sample(s.Value); ok && i >= 0 {
+					rooms[i].Used = int64(v)
+				}
+			}
+		}
+	}
+	b, err := json.Marshal(rooms)
 	if err != nil {
 		return err
 	}

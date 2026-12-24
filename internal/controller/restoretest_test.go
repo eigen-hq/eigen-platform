@@ -88,6 +88,23 @@ func TestRestoreTester(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// While somebody's change runs, no test takes the room beside it (E-909).
+	busy := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "crm-copy-1"}, Spec: cellv1.ChangeRequestSpec{App: "crm-copy", Action: "install"}}
+	if err := c.Create(ctx, busy); err != nil {
+		t.Fatal(err)
+	}
+	busy.Status.Phase = cellv1.RunRunning
+	if err := c.Status().Update(ctx, busy); err != nil {
+		t.Fatal(err)
+	}
+	test()
+	if len(copies()) != 0 {
+		t.Fatal("a test beside a change that runs")
+	}
+	busy.Status.Phase = cellv1.RunSucceeded
+	if err := c.Status().Update(ctx, busy); err != nil {
+		t.Fatal(err)
+	}
 	test()
 	test()
 	cs := copies()

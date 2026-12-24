@@ -55,6 +55,7 @@ type roomRequest struct {
 		Catalog  string          `json:"catalog"`
 		Name     string          `json:"name"`
 		Manifest json.RawMessage `json:"manifest"`
+		CopyOf   string          `json:"copyOf"`
 	} `json:"apps"`
 	Services []string `json:"services"`
 }
@@ -79,9 +80,22 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	var wishes []room.Wish
 	for _, a := range req.Apps {
+		given := 0
+		for _, has := range []bool{a.Catalog != "", len(a.Manifest) > 0, a.CopyOf != ""} {
+			if has {
+				given++
+			}
+		}
 		switch {
-		case (a.Catalog == "") == (len(a.Manifest) == 0):
-			return errorf(http.StatusBadRequest, "It is not clear which app is meant | Each one is either from the catalog or brings its own description. | Give one of the two. | raw: apps: catalog or manifest")
+		case given != 1:
+			return errorf(http.StatusBadRequest, "It is not clear which app is meant | Each one is from the catalog, brings its own description or is a copy of an app here. | Give one of the three. | raw: apps: catalog, manifest or copyOf")
+		case a.CopyOf != "":
+			app, err := s.app(ctx, a.CopyOf)
+			if err != nil {
+				return err
+			}
+			spec := app.CopySpec("", "-copy", "copy")
+			wishes = append(wishes, room.Wish{Name: copyName(app.Name), Title: spec.Title, Spec: &spec})
 		case a.Catalog != "":
 			e, err := s.catalogEntry(a.Catalog)
 			if err != nil {
@@ -105,7 +119,11 @@ func (s *Server) judgeRoom(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	out := roomCheck{}
-	out.Size.Memory, out.Free.Memory = m.Size(), m.Free()
+	var of *cellv1.AppSpec // what is free for a copy is less
+	if len(wishes) == 1 {
+		of = wishes[0].Spec
+	}
+	out.Size.Memory, out.Free.Memory = m.Size(), m.Free(of)
 	if d, ok := m.Disk(); ok {
 		var size int64
 		disks, _ := s.disks(ctx)
@@ -224,12 +242,16 @@ func (s *Server) ways(ctx context.Context, m *room.Machines, wishes []room.Wish,
 	slices.SortFunc(apps.Items, func(a, b cellv1.App) int {
 		return cmp.Or(cmp.Compare(uses[a.Name], uses[b.Name]), cmp.Compare(a.Name, b.Name))
 	})
+	// Nobody opens a copy to stop the app it is of.
+	original := func(name string) bool {
+		return slices.ContainsFunc(wishes, func(w room.Wish) bool { return w.Spec != nil && w.Spec.CopyOf != nil && w.Spec.CopyOf.App == name })
+	}
 	found := 0
 	for _, a := range apps.Items {
 		if found == 2 {
 			break
 		}
-		if only != "" && a.Name != only || a.Spec.Owner != "" || a.Spec.CopyOf != nil || a.Spec.Source.Image == nil && a.Spec.Source.Helm == nil || uses[a.Name] == 0 || !helps(a.Name) {
+		if only != "" && a.Name != only || a.Spec.Owner != "" || a.Spec.CopyOf != nil || original(a.Name) || a.Spec.Source.Image == nil && a.Spec.Source.Helm == nil || uses[a.Name] == 0 || !helps(a.Name) {
 			continue
 		}
 		title := cmp.Or(a.Spec.Title, a.Name)
@@ -305,7 +327,11 @@ func (s *Server) roomForInstall(ctx context.Context, name string, spec *cellv1.A
 		return err
 	}
 	e := noRoom("There is no room for "+wish.Title+" yet", f.Why+" Nothing was installed.", ways)
-	e.Next = append(e.Next, Step{Text: "Or let it wait: it installs by itself once there is room.", Operation: "installApp"})
+	again := "installApp"
+	if spec.CopyOf != nil {
+		again = "copyApp"
+	}
+	e.Next = append(e.Next, Step{Text: "Or let it wait: it starts by itself once there is room.", Operation: again})
 	return e
 }
 

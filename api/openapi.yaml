@@ -614,7 +614,11 @@ paths:
         an install of app <name>-copy (E-318). An admin's starts at once; an
         agent's applies itself in a task about the app while the machines
         have room for the copy and the app runs no chart (E-460). The
-        change succeeds once the copy runs with its data (E-908). The copy
+        change succeeds once the copy runs with its data (E-908). 409
+        `no-room` when the machines have too little memory that really lies
+        idle, with `ways` to more; tell the person, and when they want it
+        anyway call again with `whenRoom`: it waits and starts by itself
+        (E-909). The copy
         has the data, the generated secrets and the entered credentials of
         the backup (E-501) and the original's sign-in; it reads the original's backups and writes none, reaches nothing
         outside its namespace, and leaves out the original's extra hosts,
@@ -623,7 +627,7 @@ paths:
         restart or removal of the copy applies itself, to try a change
         there before proposing it for the app (E-319).
       requestBody:
-        content: {application/json: {schema: {$ref: "#/components/schemas/RestoreRequest"}}}
+        content: {application/json: {schema: {$ref: "#/components/schemas/CopyRequest"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6675,8 +6679,8 @@ paths:
       x-agent: true
       description: |
         Whether apps and services fit on the machines before anyone installs
-        them (E-791), judged in their order, each with the room the ones
-        before it leave: apps of the catalog or by manifest, then services
+        them (E-791), judged in order, each with the room those before it
+        leave: apps of the catalog or by manifest, then services
         of GET /v0/extras, and the cell's own mail server as "mail". For "can we also run X" and before you recommend
         an app. What does not fit says why, and `ways` says what makes room.
         It changes nothing; installApp applies the same rule.
@@ -6690,15 +6694,16 @@ paths:
               properties:
                 apps:
                   type: array
-                  description: Each with catalog or manifest.
+                  description: Each with one of the three.
                   items:
                     type: object
                     additionalProperties: false
                     properties:
                       catalog: {type: string, description: An entry of GET /v0/catalog.}
+                      copyOf: {type: string, description: An app here to copy.}
                       name: {type: string}
                       manifest: {type: object, additionalProperties: true, description: "An app manifest (App spec) that is not in the catalog, read as strictly as installApp reads it. What it needs is in source.image.resources.requests.memory and needs.volumes; without them it counts as a small app."}
-                services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input, or mail for the cell's own mail server."}
+                services: {type: array, items: {type: string}, description: "Names of GET /v0/extras, such as voice-input, or mail."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -12022,6 +12027,13 @@ components:
         backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
         path: {type: string, maxLength: 1000, description: "restoreApp only: bring back this one file of backup, as getBackupChanges lists it (its volume, then its path there), next to the original; the app runs on and nothing is overwritten (E-570). Needs backup."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+    CopyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
+        reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        whenRoom: {type: boolean, description: "Where the machines have no room for it, the copy waits (`waitsFor` of the change) and starts by itself once there is some, instead of 409 `no-room`."}
     SetupRequest:
       type: object
       additionalProperties: false

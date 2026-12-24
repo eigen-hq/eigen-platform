@@ -19,6 +19,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 const (
@@ -45,8 +46,10 @@ var copyName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 // a week, checks that the copy comes up healthy and removes it again
 // (E-275), a rule and no agent (guardrail 1). One copy at a time across
 // the cell, as a copy takes as much memory and disk as its app; none
-// starts while the cell is degraded or under planned work (E-421), and an app is tested only while its
-// copy fits on a machine below Longhorn's 75 % line. The result
+// starts while the cell is degraded or under planned work (E-421) or a
+// change runs or waits for room, and an app is tested only while its copy
+// fits: on a machine below Longhorn's 75 % line, and in memory that really
+// lies idle (E-909). The result
 // is the app's status.restoreTest; a failed one warns through the health
 // check. A test that could not run is no result: status.restoreTestHeld
 // says what stood in the way (E-476). A copy reaches only its namespace,
@@ -108,7 +111,22 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 	if st.State != health.StateOK {
 		return nil
 	}
-	room, longhorn, err := health.Room(ctx, t.Reader)
+	// What somebody asked for goes first: a test beside it takes the room and
+	// the disks' speed from it (E-909).
+	var changes cellv1.ChangeRequestList
+	if err := t.Client.List(ctx, &changes); err != nil {
+		return err
+	}
+	for _, c := range changes.Items {
+		if c.Status.Phase == cellv1.RunRunning || c.Status.Phase == cellv1.RunPending && c.Status.Code == cellv1.CodeNoRoom {
+			return nil
+		}
+	}
+	disk, longhorn, err := health.Room(ctx, t.Reader)
+	if err != nil {
+		return err
+	}
+	machines, err := roomNow(ctx, t.Reader)
 	if err != nil {
 		return err
 	}
@@ -128,9 +146,16 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 			!copyName.MatchString(a.Name+restoreTestSuffix) || !restoreTestDue(a, now) {
 			continue
 		}
-		if size := copySize(a); longhorn && size > room {
+		if size := copySize(a); longhorn && size > disk {
 			if err := t.hold(ctx, a, fmt.Sprintf("a copy of it needs %s of disk on one machine, and the most any has free for it is %s",
-				health.Bytes(size), health.Bytes(max(room, 0)))); err != nil {
+				health.Bytes(size), health.Bytes(max(disk, 0)))); err != nil {
+				return err
+			}
+			continue
+		}
+		spec := a.CopySpec(last.Name, restoreTestSuffix, "restore test")
+		if f := machines.Clone().Judge(room.Wish{Name: a.Name + restoreTestSuffix, Spec: &spec})[0]; f.Fits == room.No && f.Code != room.Disk {
+			if err := t.hold(ctx, a, "there is no room for a copy of it right now. "+f.Why); err != nil {
 				return err
 			}
 			continue

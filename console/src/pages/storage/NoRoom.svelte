@@ -13,7 +13,7 @@
   import Bar from "../../ds/viz/Bar.svelte";
   import type { Grow } from "./grow.svelte";
 
-  let { room, grow, without, onfreed, onwait, ondrop, busy = false }: {
+  let { room, grow, without, onfreed, onwait, ondrop, busy = false, copy = false }: {
     room: RoomCheck;
     grow: Grow;
     /** What happens without any of the ways. */
@@ -26,6 +26,8 @@
     ondrop?: () => void;
     /** One of the two is under way. */
     busy?: boolean;
+    /** A copy of an app that runs here: it opens, nothing is installed. */
+    copy?: boolean;
   } = $props();
   const waits = $derived(waiting(room));
   // What the machine on its way has room for; the mail server never moves to it.
@@ -50,7 +52,7 @@
 </script>
 
 {#snippet later()}
-  {#if waitable}<button type="button" class="b" disabled={busy} onclick={onwait}>{grow.arriving ? "Install it then" : "Install it once there is room"}</button>{/if}
+  {#if waitable}<button type="button" class="b" disabled={busy} onclick={onwait}>{copy ? (grow.arriving ? "Open it then" : "Open it once there is room") : grow.arriving ? "Install it then" : "Install it once there is room"}</button>{/if}
   {#if ondrop}<button type="button" class="b" disabled={busy} onclick={ondrop}>Go without {one ? "it" : "them"}</button>{/if}
 {/snippet}
 

@@ -7,7 +7,7 @@ import { machines } from "./care.ts";
 import type { Cell } from "./data.ts";
 
 type S = components["schemas"];
-type Body = { apps?: { catalog?: string; name?: string }[]; services?: string[] };
+type Body = { apps?: { catalog?: string; copyOf?: string; name?: string }[]; services?: string[] };
 const MB = 1024 ** 2, GB = 1024 * MB;
 const memory: Record<string, number> = { bookstack: 128, etherpad: 128, forgejo: 320, nextcloud: 512, office: 1024, "uptime-kuma": 128, umami: 256, langfuse: 2304, memos: 64, vikunja: 64, hedgedoc: 192 };
 export const asks = (name: string) => (memory[name] ?? 128) * MB;
@@ -38,7 +38,8 @@ export function weigh(c: Cell, body: Body): S["RoomCheck"] {
   let left = free;
   const wishes = [
     ...(body.apps ?? []).map((a) => {
-      const name = a.catalog ?? a.name ?? "", e = c.catalog.find((x) => x.name === name);
+      const name = a.catalog ?? a.copyOf ?? a.name ?? "", e = c.catalog.find((x) => x.name === name);
+      if (a.copyOf) return { name: `${name}-copy`, title: `${c.apps.find((x) => x.name === name)?.title || name} (copy)`, kind: "app" as const, memory: asks(name) };
       return { name, title: e?.usedFor || e?.title || name, kind: "app" as const, memory: asks(name) };
     }),
     ...(body.services ?? []).map((name) => ({ name, kind: "service" as const, ...(name === "mail" ? { title: "Mail server", memory: c.mail.ownServer?.asleep ? mail : 0 } : serves[name as S["Extra"]["name"]]) })),
@@ -50,12 +51,15 @@ export function weigh(c: Cell, body: Body): S["RoomCheck"] {
     left -= w.memory;
     return { ...w, fits: "yes" };
   });
-  return { size: { memory: size }, free: { memory: free }, wishes, ways: wishes.some((w) => w.fits === "no") ? ways(c, wishes.some((w) => w.fits === "no" && w.code !== "first-machine")) : [] };
+  return { size: { memory: size }, free: { memory: free }, wishes, ways: wishes.some((w) => w.fits === "no") ? ways(c, wishes.some((w) => w.fits === "no" && w.code !== "first-machine"), body.apps?.[0]?.copyOf) : [] };
 }
 
+/** What a wait for room is about: an install of the catalog or a copy (E-909). */
+export const wishOf = (w: S["ChangeRequest"]) => (w.app.endsWith("-copy") ? { copyOf: w.app.replace(/-copy$/, "") } : { catalog: w.app });
+
 /** What makes room; no machine where only the first one counts. */
-export function ways(c: Cell, machine = true): S["RoomWay"][] {
-  const idle = c.apps.filter((a) => !a.owner && a.phase === "Ready" && a.name !== "nextcloud")[0];
+export function ways(c: Cell, machine = true, copyOf = ""): S["RoomWay"][] {
+  const idle = c.apps.filter((a) => !a.owner && a.phase === "Ready" && a.name !== "nextcloud" && a.name !== copyOf)[0];
   return [
     ...(!machine ? [] : [process.env.MOCK_HOSTED ? { kind: "book", text: "Book one more machine, from about 59.00 EUR a month", operation: "bookMachine", memory: 3 * GB, price: 59, currency: "EUR" } : { kind: "connect", text: "Connect a server of your own with at least 3 GB of memory", operation: "createJoin", memory: 3 * GB }] satisfies S["RoomWay"][]),
     ...(idle ? [{ kind: "pause" as const, text: `Pause ${idle.title || idle.name} while nobody needs it. Its data stays, and it frees ${big(asks(idle.name))}`, operation: "updateApp", target: idle.name, memory: asks(idle.name) }] : []),
