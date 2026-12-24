@@ -288,7 +288,14 @@ func (s *Server) deviceWants(ctx context.Context, d store.Device, set DeviceSett
 			w.Apps = append(w.Apps, a.ID)
 		}
 	}
-	w.Tell, _ = deviceNews(d, deviceIssues(d.Report, s.now()), s.devicesPage(), s.now())
+	if d.Care.Told != 0 {
+		if groups == nil {
+			if groups, err = s.groupsOf(ctx, d.PersonID); err != nil {
+				return w, err
+			}
+		}
+		w.Tell, _ = deviceNews(d, deviceIssues(d.Report, s.now()), s.devicePage(groups, d.ID), s.now())
+	}
 	return w, nil
 }
 
@@ -296,7 +303,13 @@ func (a DeviceApp) isFor(groups []string) bool {
 	return len(a.Groups) == 0 || slices.ContainsFunc(a.Groups, func(g string) bool { return slices.Contains(groups, g) })
 }
 
-func (s *Server) devicesPage() string {
+// devicePage is where a person in these groups finds their computer id, ""
+// for whichever is theirs: on the start page if they begin there (E-981),
+// else in the console.
+func (s *Server) devicePage(groups []string, id string) string {
+	if p := s.start(); p != nil && RoleOf(groups) == RoleNone {
+		return strings.TrimSuffix("https://"+p.Host+"/computer/"+id, "/")
+	}
 	return "https://console." + strings.TrimPrefix(s.APIHost, "api.") + "/devices"
 }
 
