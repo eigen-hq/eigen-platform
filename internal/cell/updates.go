@@ -1,8 +1,10 @@
 package cell
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -152,6 +154,10 @@ func at(s []int, i int) int {
 // LabelUpdateTo names the version an update of the operator brings (E-380).
 const LabelUpdateTo = "cell.internal/update-to"
 
+// LabelUpdateForm names the form of the catalog's entry an update of a
+// person's assistant brings (E-944).
+const LabelUpdateForm = "cell.internal/update-form"
+
 // LastDeploy is the newest deploy of app that none ran again.
 func LastDeploy(app *cellv1.App, deploys []cellv1.Deploy) *cellv1.Deploy {
 	followed := map[string]bool{}
@@ -232,6 +238,48 @@ func CatalogUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.Ap
 	}
 	e := CatalogOf(app, deploys, entries)
 	if e == nil || e.Spec.Digests[e.Spec.Version] == "" || !NewerVersion(e.Spec.Version, s.Version) {
+		return nil
+	}
+	return e
+}
+
+// AssistantForm is how the catalog's entry runs a person's assistant, as the
+// patch of app's spec that brings it there, and its name; nil when app is no
+// assistant or runs that way already (E-944). Nobody but the platform writes
+// an assistant's command, settings and files, so it takes them as they
+// become better, not only with a new version. What its person set and what
+// it needs (needs) stay as they are.
+func AssistantForm(app, entry *cellv1.App) (map[string]any, string) {
+	if !app.Spec.IsAssistant() || app.Spec.Source.Image == nil || entry == nil || entry.Spec.Source.Image == nil {
+		return nil, ""
+	}
+	form := func(i *cellv1.ImageSource) (map[string]any, []byte) {
+		m := map[string]any{"command": i.Command, "env": i.Env, "files": i.Files}
+		raw, _ := json.Marshal(m) // plain fields: it cannot fail
+		return m, raw
+	}
+	_, has := form(app.Spec.Source.Image)
+	want, raw := form(entry.Spec.Source.Image)
+	if bytes.Equal(has, raw) {
+		return nil, ""
+	}
+	return map[string]any{"image": want}, fmt.Sprintf("%x", sha256.Sum256(raw))[:16]
+}
+
+// FormUpdate is the catalog entry of app's own version when app is an
+// assistant that may take its form now, else nil: it runs Ready, nothing
+// else is under way for it, and that form never ran before. One that rolled
+// back or that a person undid does not come back.
+func FormUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App, changes []cellv1.ChangeRequest) *cellv1.App {
+	if !app.Spec.IsAssistant() || !app.Spec.AutoUpdate || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
+		return nil
+	}
+	e := CatalogOf(app, deploys, entries)
+	form, name := AssistantForm(app, e)
+	if form == nil || e.Spec.Version != app.Spec.Version || slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool {
+		return cr.Spec.App == app.Name && (!cr.Status.Phase.Ended() ||
+			cr.Labels[LabelUpdateForm] == name && cr.Status.Phase != cellv1.RunFailed)
+	}) {
 		return nil
 	}
 	return e

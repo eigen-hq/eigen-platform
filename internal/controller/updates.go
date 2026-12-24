@@ -27,7 +27,8 @@ import (
 // controller checks again before it runs (byPolicy). The change backs the
 // app up first and changes nothing when that fails; it rolls back with the
 // backup when the app is not healthy. One try per app a night; a version
-// that rolled back is left to a person.
+// that rolled back is left to a person. A person's assistant takes with it,
+// or without a newer version, how the catalog runs it by now (E-944).
 type Updater struct {
 	Client client.Client
 	// Reader reads the window uncached.
@@ -99,7 +100,12 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 			continue
 		}
 		entry := cell.CatalogUpdate(app, deploys.Items, entries)
-		if entry == nil || !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
+		if entry == nil {
+			entry = cell.FormUpdate(app, deploys.Items, entries, changes.Items)
+		} else if !cell.UpdateDue(app, entry.Spec.Version, changes.Items) {
+			entry = nil
+		}
+		if entry == nil {
 			continue
 		}
 		if err := u.record(ctx, app, entry, now, w.Night(now)); err != nil {
@@ -111,22 +117,33 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 
 func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.Time, night string) error {
 	v := entry.Spec.Version
-	patch, err := json.Marshal(map[string]any{"version": v, "digests": map[string]any{v: entry.Spec.Digests[v]}})
+	what := map[string]any{}
+	labels := map[string]string{}
+	reason := fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window (E-380). ", app.Name, app.Spec.Version, v)
+	if v == app.Spec.Version {
+		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window (E-944). What it knows and what its person set stay. ", app.Name)
+	} else {
+		what["version"], what["digests"] = v, map[string]any{v: entry.Spec.Digests[v]}
+		labels[cell.LabelUpdateTo] = v
+	}
+	if form, name := cell.AssistantForm(app, entry); form != nil {
+		what["source"], labels[cell.LabelUpdateForm] = form, name
+	}
+	patch, err := json.Marshal(what)
 	if err != nil {
 		return err
 	}
 	cr := &cellv1.ChangeRequest{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   "update-" + app.Name + "-" + night,
-			Labels: map[string]string{cell.LabelUpdateTo: v},
+			Labels: labels,
 			Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10),
 				cellv1.AnnotationAppUID: string(app.UID)},
 		},
 		Spec: cellv1.ChangeRequestSpec{
 			App: app.Name, Action: actionUpdate, Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
 			Requester: cellv1.Requester{Kind: "Operator", Name: operatorName},
-			Reason: fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window (E-380). "+
-				"It backs the app up first and rolls back with that backup if the app is not healthy.", app.Name, app.Spec.Version, v),
+			Reason:    reason + "It backs the app up first and rolls back with that backup if the app is not healthy.",
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyUpdates, At: ptr(metav1.NewTime(now)),
 				AppUID: string(app.UID)},
 		},
@@ -143,7 +160,8 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 const updatesFresh = time.Hour
 
 // updatePolicy says why the operator's update cr may not run on app, ""
-// when it may: app still asks for it, and cr changes its version alone.
+// when it may: app still asks for it, and cr changes its version alone, on
+// a person's assistant also how it runs (E-944).
 func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
 	by := cellv1.PolicyUpdates
 	var patch map[string]json.RawMessage
@@ -151,6 +169,10 @@ func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time
 		patch = nil
 	}
 	_, hasVersion := patch["version"]
+	_, hasForm := patch["source"]
+	for _, k := range []string{"version", "digests", "source"} {
+		delete(patch, k)
+	}
 	switch {
 	case cr.Spec.Requester.Kind != "Operator" || cr.Spec.Action != actionUpdate || gone:
 		return by + " only updates an installed app, for the operator"
@@ -158,7 +180,7 @@ func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time
 		return "app " + cr.Spec.App + " was installed again after " + by + " decided"
 	case !app.Spec.AutoUpdate || app.Spec.OwnTrial() || app.Spec.CopyOf != nil || app.Spec.Source.Image == nil:
 		return "app " + cr.Spec.App + " no longer updates itself: a person decides"
-	case !hasVersion || len(patch) > 2 || len(patch) == 2 && patch["digests"] == nil:
+	case !hasVersion && !hasForm || len(patch) > 0 || hasForm && !app.Spec.IsAssistant():
 		return by + " changes the version and its digest alone"
 	case cr.Spec.Approval.At == nil || now.Sub(cr.Spec.Approval.At.Time) > updatesFresh:
 		return by + " decided too long ago; the update runs another night"

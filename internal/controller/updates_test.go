@@ -1,13 +1,20 @@
 package controller
 
 import (
+	"context"
+	"encoding/json"
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -80,6 +87,92 @@ func TestCatalogUpdate(t *testing.T) {
 	} {
 		if updatePolicy(c.cr, false, c.app, c.at) == "" {
 			t.Errorf("update by policy ran though %s", why)
+		}
+	}
+}
+
+// A person's assistant takes how the catalog runs it by now, in the update
+// window and without a new version; what its person set stays, and a form
+// that rolled back or was undone does not come back (E-944).
+func TestAssistantForm(t *testing.T) {
+	ctx := context.Background()
+	entries, err := catalog.Entries(catalog.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Name == "hermes" })
+	now := time.Date(2026, 12, 24, 2, 0, 0, 0, time.UTC)
+	older := func(name string, edit func(*cellv1.App)) *cellv1.App {
+		a := entries[i].DeepCopy()
+		a.ObjectMeta = metav1.ObjectMeta{Name: name, UID: types.UID("u-" + name)}
+		a.Spec.Owner, a.Spec.Title, a.Spec.Assistant = name, "Ada", &cellv1.AssistantSettings{QuietFrom: "21:00"}
+		a.Spec.Needs.Volumes = nil // no backup needed here
+		a.Spec.Source.Image.Files[0].Content = "the start script of an older release"
+		a.Status = cellv1.AppStatus{Phase: cellv1.PhaseReady}
+		if edit != nil {
+			edit(a)
+		}
+		return a
+	}
+	first := older("anna", nil)
+	current := older("current", func(a *cellv1.App) { a.Spec.Source = *entries[i].Spec.Source.DeepCopy() })
+	paused := older("paused", func(a *cellv1.App) { a.Status.Phase = cellv1.PhaseInstalling })
+	behind := older("behind", func(a *cellv1.App) { a.Spec.Version = "1.0.1" })
+	c := fakeClient(k8s.Scheme(), first, current, paused, behind)
+	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
+	changes := func(at time.Time) map[string]*cellv1.ChangeRequest {
+		t.Helper()
+		if err := u.Update(ctx, at); err != nil {
+			t.Fatal(err)
+		}
+		var list cellv1.ChangeRequestList
+		if err := c.List(ctx, &list); err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]*cellv1.ChangeRequest{}
+		for i := range list.Items {
+			out[list.Items[i].Name] = &list.Items[i]
+		}
+		return out
+	}
+	crs := changes(now)
+	cr := crs["update-anna-20261224"]
+	if len(crs) != 2 || cr == nil || crs["update-behind-20261224"] == nil {
+		t.Fatalf("changes: %v", slices.Collect(maps.Keys(crs)))
+	}
+	if why := updatePolicy(cr, false, first, now); why != "" {
+		t.Errorf("refused: %s", why)
+	}
+	company := older("company", func(a *cellv1.App) { a.Spec.Owner, a.Spec.Assistant, a.UID = "", nil, first.UID })
+	if updatePolicy(cr, false, company, now) == "" {
+		t.Error("the way a company app runs changed by policy")
+	}
+	spec := func(a *cellv1.App, cr *cellv1.ChangeRequest) cellv1.AppSpec {
+		t.Helper()
+		raw, err := json.Marshal(a.Spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next, err := patched(raw, cr.Spec.Patch.Raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return next
+	}
+	next := spec(first, cr)
+	if !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) || next.Title != "Ada" || next.Assistant.QuietFrom != "21:00" || next.Version != first.Spec.Version {
+		t.Errorf("after it: %+v", next)
+	}
+	// With a new version it comes along in one go.
+	if next := spec(behind, crs["update-behind-20261224"]); next.Version != entries[i].Spec.Version || !equality.Semantic.DeepEqual(next.Source, entries[i].Spec.Source) {
+		t.Errorf("with a new version: %s", next.Version)
+	}
+
+	for phase, again := range map[cellv1.RunPhase]bool{cellv1.RunFailed: true, cellv1.RunRolledBack: false, cellv1.RunSucceeded: false, cellv1.RunRunning: false} {
+		past := cr.DeepCopy()
+		past.Status.Phase = phase
+		if got := cell.FormUpdate(first, nil, entries, []cellv1.ChangeRequest{*past}) != nil; got != again {
+			t.Errorf("after one that is %s: again %v", phase, got)
 		}
 	}
 }
