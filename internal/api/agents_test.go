@@ -175,8 +175,7 @@ func TestFirstProviderWithAgentModel(t *testing.T) {
 	}
 }
 
-// Admins change an agent's model, instructions and task limit (E-201); a
-// model needs a price while a budget bounds spend.
+// Admins change an agent's model, instructions and task limit (E-201).
 func TestUpdateAgent(t *testing.T) {
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus},
 		Data: map[string]string{cell.ModelsStatusKey: `{"configured":true,"model":"anthropic/m1","providers":[{"name":"anthropic","provider":"anthropic","model":"m1"}]}`}}

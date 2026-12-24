@@ -14396,7 +14396,7 @@ components:
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) and how each company app runs (containers, logs, events, usage, backups; E-780), but no app's files and not a person's own app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
-        model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work. Absent: the agent's own model, else the cell's. While a budget bounds the agents it needs a price (E-280)."}
+        model: {type: string, maxLength: 200, description: "The model the task asks for, by its name in the model gateway: <provider>/<model> of a provider set (GET /v0/models), or a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work. Absent: the agent's own model, else the cell's."}
         attachments: {$ref: "#/components/schemas/AttachmentIDs"}
         about: {$ref: "#/components/schemas/TaskAbout"}
     TaskAbout:

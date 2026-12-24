@@ -723,9 +723,7 @@ func perAccount(ts map[series]sums) []AccountUsage {
 	return out
 }
 
-// checkTaskModel checks the model a task asks for: one the cell reaches
-// and, while a budget bounds agents, with a price (E-169), whichever agent
-// takes the task.
+// checkTaskModel checks that the cell reaches the model a task asks for.
 func (s *Server) checkTaskModel(ctx context.Context, model string) error {
 	v, _, err := s.models(ctx)
 	if err != nil {
