@@ -87,6 +87,9 @@ type mailboxesView struct {
 	AdminMail adminMail `json:"adminMail"`
 	// Shared are the shared mailboxes and who uses them (E-573).
 	Shared []sharedView `json:"shared"`
+	// MailApps are the apps that can read a shared mailbox by themselves
+	// (E-985).
+	MailApps []mailboxApp `json:"mailApps"`
 }
 
 type adminMail struct {
@@ -227,6 +230,9 @@ func (s *Server) listMailboxes(w http.ResponseWriter, r *http.Request, _ *Caller
 		out.Mailboxes = append(out.Mailboxes, v)
 	}
 	if out.Shared, err = s.sharedViews(r.Context(), mb, users, owners, list); err != nil {
+		return err
+	}
+	if out.MailApps, err = s.mailApps(r.Context()); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -601,6 +607,21 @@ func (s *Server) mailboxApps(ctx context.Context, name string) []mailboxApp {
 		out = append(out, mailboxApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name)})
 	}
 	return out
+}
+
+// mailApps are the apps an admin can let into a shared mailbox (E-985).
+func (s *Server) mailApps(ctx context.Context) ([]mailboxApp, error) {
+	out := []mailboxApp{}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	for i := range apps.Items {
+		if a := &apps.Items[i]; readsShared(a) && a.DeletionTimestamp == nil {
+			out = append(out, mailboxApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name)})
+		}
+	}
+	return out, nil
 }
 
 func (s *Server) createMailPassword(w http.ResponseWriter, r *http.Request, _ *Caller) error {

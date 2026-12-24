@@ -3,10 +3,12 @@ package api
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
@@ -155,6 +157,87 @@ func TestSharedMailboxes(t *testing.T) {
 	records, _ = h.server.sharedRecords(context.Background())
 	if _, ok := records["contact"]; ok || len(records) != 1 {
 		t.Errorf("records after removal: %v", records)
+	}
+}
+
+// An admin lets the help desk answer contact@ by itself (E-985): only an
+// app made for it, with a login, never a copy; taking it away and removing
+// the app end it.
+func TestSharedMailboxForAnApp(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	cm := &corev1.ConfigMap{}
+	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
+	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
+	if err := h.kube.Create(ctx, cm); err != nil {
+		t.Fatal(err)
+	}
+	mail := &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}
+	h.server.Mailboxes = mail
+	app := func(name string, needs cellv1.Needs) *cellv1.App {
+		a := &cellv1.App{}
+		a.Name, a.Spec.Title, a.Spec.Version, a.Spec.Needs = name, strings.ToUpper(name), "1", needs
+		a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example.org/" + name}
+		a.Spec.Access = cellv1.Access{Subdomain: name, Port: 80, Auth: cellv1.Auth{Mode: "oidc"}}
+		if err := h.kube.Create(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	desk := app("desk", cellv1.Needs{Mail: true, SharedMailboxes: true})
+	app("wiki", cellv1.Needs{Mail: true})
+	if code, _ := h.do("POST", "/v0/shared-mailboxes", "admin", map[string]any{"name": "contact", "description": "Contact"}); code != 201 {
+		t.Fatal(code)
+	}
+	put := func(app string, sends bool) (int, any) {
+		return h.do("PUT", "/v0/shared-mailboxes/contact/apps/"+app, "admin", map[string]any{"sends": sends})
+	}
+	if code, body := put("wiki", true); code != 409 || field(body, "code") != "app-reads-no-mail" {
+		t.Errorf("an app that reads no mail: %d %v", code, body)
+	}
+	if code, _ := put("nobody", true); code != 404 {
+		t.Errorf("an app that is not there: %d", code)
+	}
+	// Let in before it has its login: it waits, then reads by itself.
+	code, body := put("desk", true)
+	if code != 200 || field(nth(field(body, "apps"), 0), "state") != "noLogin" || len(mail.access["contact"].Readers) != 0 {
+		t.Fatalf("before its login: %d %v %+v", code, body, mail.access)
+	}
+	desk.Status.Mail = &cellv1.MailStatus{Address: "desk@example.org", Sends: true}
+	if err := h.kube.Update(ctx, desk); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.syncShared(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if want := map[string]stalwart.SharedAccess{"contact": {Readers: []string{"desk"}, Senders: []string{"desk"}}}; !accessEqual(mail.access, want) {
+		t.Errorf("on the server: %+v", mail.access)
+	}
+	_, body = h.do("GET", "/v0/mailboxes", "admin", nil)
+	if apps, _ := field(body, "mailApps").([]any); len(apps) != 1 || field(apps[0], "title") != "DESK" {
+		t.Errorf("apps to let in: %v", field(body, "mailApps"))
+	}
+	if a := nth(field(nth(field(body, "shared"), 0), "apps"), 0); field(a, "state") != "reads" || field(a, "sends") != true {
+		t.Errorf("listed: %v", a)
+	}
+	if code, _ := put("desk", false); code != 200 || len(mail.access["contact"].Senders) != 0 || len(mail.access["contact"].Readers) != 1 {
+		t.Errorf("reads only: %d %+v", code, mail.access)
+	}
+	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact/apps/desk", "admin", nil); code != 200 || len(mail.access["contact"].Readers) != 0 {
+		t.Errorf("taken away: %d %+v", code, mail.access)
+	}
+	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact/apps/desk", "admin", nil); code != 404 {
+		t.Errorf("twice: %d", code)
+	}
+	put("desk", true)
+	if err := h.kube.Delete(ctx, desk); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.server.syncShared(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if records, _ := h.server.sharedRecords(ctx); len(records["contact"]) != 0 {
+		t.Errorf("after the app went: %v", records)
 	}
 }
 

@@ -105,6 +105,9 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if n.Mailboxes {
 		wide("mailboxes", "Reads and sends mail in people's mailboxes when they use it")
 	}
+	if n.SharedMailboxes {
+		wide("sharedmailboxes", "Reads the shared mailboxes you give it by itself, and answers there")
+	}
 	if n.Traces != nil {
 		wide("traces", "Reads what people and the cell's agents write to each other, and what the agents did")
 	}

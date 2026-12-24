@@ -1423,6 +1423,17 @@ spec:
                       with this app.
                     pattern: ^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$
                     type: string
+                  sharedMailboxes:
+                    description: |-
+                      SharedMailboxes says that the app reads and answers mail by itself, at
+                      night too, in the shared mailboxes an admin gives it (E-985), such as
+                      contact@ for a help desk or invoices@ for the books. It signs in with
+                      the login of Mail, which it needs: templates see {{ .mail.imapHost }}
+                      and {{ .mail.imapPort }} (993, implicit TLS); each mailbox given to it
+                      is at "Shared Folders/<address>/INBOX" (RFC 2342), and one it may
+                      answer from is a sender it uses at {{ .mail.host }}. It is given none
+                      by this alone. Company apps only.
+                    type: boolean
                   speech:
                     description: |-
                       Speech gives the app the cell's speech model and voice through the
@@ -1514,6 +1525,10 @@ spec:
                 - message: bucketPublic needs bucket
                   rule: '!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket)
                     && self.bucket)'
+                - message: 'sharedMailboxes needs mail: true, the login the app reads
+                    and answers them with'
+                  rule: '!has(self.sharedMailboxes) || !self.sharedMailboxes || (has(self.mail)
+                    && self.mail)'
                 - message: 'optional names a need the app declares: mail: true or
                     turn: true'
                   rule: '!has(self.optional) || self.optional.all(o, o == ''mail''
@@ -2906,7 +2921,7 @@ spec:
                 or reach them (E-492)'
               rule: '!has(self.owner) || !has(self.needs) || (!has(self.needs.sharedDatabase)
                 && !has(self.needs.speech) && !has(self.needs.context) && !has(self.needs.turn)
-                && !has(self.needs.mailboxes))'
+                && !has(self.needs.mailboxes) && !has(self.needs.sharedMailboxes))'
             - message: 'a personal app''s bucket stays inside the cell: opening it
                 to the internet needs an admin''s approval'
               rule: '!has(self.owner) || !has(self.needs) || !has(self.needs.bucketPublic)

@@ -52,6 +52,20 @@ Warning: **Remove the shared mailbox** deletes every mail in it for good, and ma
 - Lock or remove a person and they no longer read or send as any shared mailbox. Unlock them and they read it again. Resetting their second factor ends their mail passwords, so their mail apps are out of every mailbox until they get a new one.
 - The account whose mailbox became shared, such as `contact`, keeps no mailbox and gets a new address of its own: the shared address is nobody's own, so a person cannot be given it either. If nobody signs in as the account, lock or remove it.
 
+## Let an app answer a shared mailbox
+
+Some apps read and answer mail by themselves, also at night: a help desk that answers `contact@{{domain}}`, or the books that take in invoices.
+
+1. Under **Shared mailboxes**, open the address.
+2. Under **Answers by itself**, press **Let it answer** beside the app. Only apps made for it show there.
+3. The switch beside the app lets it answer as the shared address, or only read. **Take away** ends it at once.
+
+Result: within seconds the app reads what arrives there. The mail stays in the mailbox, and the people who read it go on doing so in their own mail app.
+
+Warning: everyone who may open the app sees this mail in it.
+
+Tip: tell the agents "let the help desk answer contact@". They do it with `setSharedMailboxApp`.
+
 ## When someone leaves
 
 - Lock the person: all their mail passwords end at once and no new one can be made; the mailbox and its mail stay; its bar turns grey and it says the person is locked. Unlock them and make new passwords.

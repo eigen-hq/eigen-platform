@@ -71,14 +71,17 @@ test("the account whose mailbox became shared is offered no mailbox of that name
   assert.deepEqual(got.map((x) => x.username), ["bob"]);
 });
 
-test("a shared mailbox counts only the people the server lets in (E-573)", () => {
+test("a shared mailbox counts only the people and apps the server lets in (E-573, E-985)", () => {
   assert.deepEqual(
-    sharedUse([
-      { sends: true, state: "reads" },
-      { sends: true, state: "locked" },
-      { sends: false, state: "noMailbox" },
-      { sends: false, state: "reads" },
-    ]),
-    { reads: 2, sends: 1 },
+    sharedUse({
+      people: [
+        { sends: true, state: "reads" },
+        { sends: true, state: "locked" },
+        { sends: false, state: "noMailbox" },
+        { sends: false, state: "reads" },
+      ],
+      apps: [{ sends: true, state: "reads" }],
+    }),
+    { reads: 3, sends: 2 },
   );
 });
