@@ -9,7 +9,7 @@ import type { Cell } from "./data.ts";
 type S = components["schemas"];
 type Body = { apps?: { catalog?: string; copyOf?: string; name?: string }[]; services?: string[] };
 const MB = 1024 ** 2, GB = 1024 * MB;
-const memory: Record<string, number> = { bookstack: 128, etherpad: 128, forgejo: 320, nextcloud: 512, office: 1024, "uptime-kuma": 128, umami: 256, langfuse: 2304, memos: 64, service: 48, vikunja: 64, documenso: 512, kaneo: 256, listmonk: 72, paperless: 768, penpot: 1472, vaultwarden: 64, erp: 48, hedgedoc: 192 };
+const memory: Record<string, number> = { hr: 48, bookstack: 128, etherpad: 128, forgejo: 320, nextcloud: 512, office: 1024, "uptime-kuma": 128, umami: 256, langfuse: 2304, memos: 64, service: 48, vikunja: 64, documenso: 512, kaneo: 256, listmonk: 72, paperless: 768, penpot: 1472, vaultwarden: 64, erp: 48, hedgedoc: 192 };
 export const asks = (name: string) => (memory[name] ?? 128) * MB;
 export const serves: Record<S["Extra"]["name"], { title: string; memory: number }> = {
   "malware-scan": { title: "Malware scan", memory: 1.5 * GB },

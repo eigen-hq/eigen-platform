@@ -38,6 +38,7 @@ const catalogJobs: Record<string, Id[]> = {
   nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], langfuse: ["ai-quality"], vikunja: ["projects"],
   documenso: ["e-signature"], kaneo: ["projects"], listmonk: ["newsletter"], paperless: ["document-archive"], penpot: ["design"], service: ["helpdesk"], vaultwarden: ["passwords"],
   erp: ["invoices", "expenses"],
+  hr: ["time-tracking", "staff", "absences", "recruiting"],
   office: ["mail", "video-calls", "file-storage", "office-editing"],
 };
 export const jobsOf = (entry: string) => jobs(...(catalogJobs[entry] ?? []));
