@@ -461,3 +461,55 @@ func TestMoveMeetsPeople(t *testing.T) {
 		t.Error("clara:", p)
 	}
 }
+
+// Before any move the platform says where the company is today, by the mail
+// servers of the admin's own address; a private mailbox is no company.
+func TestMoveKnowsWhereTheCompanyIs(t *testing.T) {
+	m := movingOver(t)
+	m.dns["mx:nordlicht.example"] = []string{"nordlicht-example.mail.protection.outlook.com"}
+	m.dns["mx:gmail.com"] = []string{"gmail-smtp-in.l.google.com"}
+	m.dns["mx:acme.example"] = []string{"smtp.google.com"}
+	m.dns["mx:elsewhere.example"] = []string{"mx00.ionos.de"}
+	for address, want := range map[string]any{"anna@nordlicht.example": "microsoft", "anna@acme.example": "google", "anna@gmail.com": nil, "anna@elsewhere.example": nil, "": nil} {
+		u := m.ident.users["admin-user"]
+		u.Email = address
+		m.ident.users["admin-user"] = u
+		if v := m.ok("GET", "/v0/switchover", nil); field(v, "found") != want {
+			t.Errorf("%s: %v, want %v", address, field(v, "found"), want)
+		}
+	}
+	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
+	if v := m.ok("GET", "/v0/switchover", nil); field(v, "found") != nil {
+		t.Error("it still looks for one while a move is under way:", v)
+	}
+}
+
+// Whoever had an account before the move has a password the platform does not
+// know, so their files wait for them: once they come by, whatever for, their
+// sign-in is kept and the files follow.
+func TestMoveWaitsForTheirSignIn(t *testing.T) {
+	m := movingOver(t)
+	m.ident.users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Name: "Ben Koch", Email: "ben.koch@nordlicht.example", Active: true}
+	m.ident.access[[2]string{"none-user", "files"}] = true
+	kept := func() bool {
+		var sec corev1.Secret
+		err := m.kube.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: SignIns}, &sec)
+		return err == nil && len(sec.Data["uid-none-user"]) > 0
+	}
+	m.do("GET", "/v0/whoami", "none", nil)
+	if kept() {
+		t.Fatal("a sign-in is kept though no move waits for it")
+	}
+	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
+	m.old.Approve()
+	m.later(5 * time.Second)
+	m.later(time.Second)
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	m.ask(switchover.Failed)
+	m.later(time.Minute)
+	m.do("GET", "/v0/whoami", "none", nil)
+	if !kept() {
+		t.Error("ben came by, and his files still wait")
+	}
+}

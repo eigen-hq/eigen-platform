@@ -175,6 +175,20 @@ var mailboxHosts = []string{"gmail", "googlemail", "outlook", "hotmail", "live",
 // companyOf guesses a company's name from an address in its domain:
 // anna@mueller-bau.de is Mueller Bau. A person confirms it.
 func companyOf(email string) string {
+	label := ownDomain(email)
+	if label == "" || strings.HasPrefix(label, "xn--") {
+		return ""
+	}
+	words := strings.FieldsFunc(label, func(r rune) bool { return r == '-' || r == '_' })
+	for j, w := range words {
+		words[j] = strings.ToUpper(w[:1]) + w[1:]
+	}
+	return strings.Join(words, " ")
+}
+
+// ownDomain is the name in a company's own mail domain, mueller-bau for
+// anna@mueller-bau.de; "" for an address anyone can get.
+func ownDomain(email string) string {
 	_, domain, ok := strings.Cut(strings.ToLower(email), "@")
 	labels := strings.Split(domain, ".")
 	if !ok || len(labels) < 2 {
@@ -185,14 +199,10 @@ func companyOf(email string) string {
 	if i > 0 && slices.Contains([]string{"co", "com", "org", "net", "gov", "ac"}, labels[i]) && len(labels[i+1]) == 2 {
 		i--
 	}
-	if slices.Contains(mailboxHosts, labels[i]) || strings.HasPrefix(labels[i], "xn--") {
+	if slices.Contains(mailboxHosts, labels[i]) {
 		return ""
 	}
-	words := strings.FieldsFunc(labels[i], func(r rune) bool { return r == '-' || r == '_' })
-	for j, w := range words {
-		words[j] = strings.ToUpper(w[:1]) + w[1:]
-	}
-	return strings.Join(words, " ")
+	return labels[i]
 }
 
 // putOff is how long a step waits when someone puts it off: the copies a

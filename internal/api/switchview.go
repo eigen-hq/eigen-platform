@@ -24,8 +24,9 @@ type switchView struct {
 	Mail bool `json:"mail"`
 	// Move is the one under way, or the last; nil before the first.
 	Move *moveOver `json:"move"`
-	// Found is the provider that keeps the caller's mail today, by the mail
-	// servers its domain names; only while no move is known.
+	// Found is the provider that keeps the caller's company mail today, by
+	// the mail servers its domain names; only while no move is known. A
+	// private mailbox there has nothing to move.
 	Found string `json:"found,omitempty"`
 }
 
@@ -182,7 +183,7 @@ func (s *Server) getSwitchover(w http.ResponseWriter, r *http.Request, c *Caller
 		if err != nil {
 			return identityError(err)
 		}
-		if email := addressOf(users, c); email != "" {
+		if email := addressOf(users, c); ownDomain(email) != "" {
 			out.Found = switchFrom(s.mailAtOf(ctx, email))
 		}
 	}
