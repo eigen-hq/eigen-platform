@@ -338,7 +338,8 @@ func stateOf(file string) string {
 	return out
 }
 
-// refresh copies the file again if the app wrote to it since.
+// refresh copies the file again if the app wrote to it since. Rows listed
+// before stay readable, and the next List reads the file anew.
 func (c *liteCopy) refresh(ctx context.Context, tmp string) error {
 	state := stateOf(c.from)
 	if state == c.state && c.database != nil {
@@ -364,9 +365,10 @@ func (c *liteCopy) refresh(ctx context.Context, tmp string) error {
 		return err
 	}
 	if old != nil {
-		db.tables, db.readings = old.tables, old.readings
+		// The rows listed from it are read from the new copy.
+		old.db, db = db.db, old
 	}
-	c.database, c.state = db, state
+	c.database, c.state, c.items = db, state, nil
 	return nil
 }
 

@@ -173,6 +173,50 @@ func TestLook(t *testing.T) {
 	}
 }
 
+// A look between two rounds, or within one, hides nothing the app wrote since.
+func TestLookBetweenRounds(t *testing.T) {
+	ctx := context.Background()
+	root := anApp(t)
+	r := New(Config{Volumes: root, Tmp: t.TempDir()})
+	t.Cleanup(r.Close)
+	versions := func() map[string]string {
+		t.Helper()
+		items, err := r.List(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]string{}
+		for _, it := range items {
+			out[it.ID] = it.Version
+		}
+		return out
+	}
+	const task = "data/app.db|task/1"
+	before := versions()
+	db, err := sql.Open("sqlite", filepath.Join(root, "data/app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`update task set note = 'Vier Angebote einholen' where id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+	if _, err := r.Look(ctx, connector.Look{Place: "data/app.db|task"}); err != nil {
+		t.Fatal(err)
+	}
+	d := connector.Document{ID: task}
+	if err := r.Read(ctx, &d); err != nil {
+		t.Errorf("a listed row after a look: %v", err)
+	}
+	if after := versions(); after[task] == before[task] {
+		t.Error("the next round misses what the app wrote before the look")
+	}
+	d = connector.Document{ID: task}
+	if err := r.Read(ctx, &d); err != nil || !strings.Contains(d.Body, "Vier Angebote") {
+		t.Errorf("the row in the next round: %q %v", d.Body, err)
+	}
+}
+
 func TestText(t *testing.T) {
 	var docx bytes.Buffer
 	z := zip.NewWriter(&docx)
