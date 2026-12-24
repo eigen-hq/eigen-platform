@@ -130,8 +130,8 @@
         <div class="apart">
           <Mascot mood="neutral" size={72} />
           <h2>This stays between {them} and me</h2>
-          <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for {them} alone.</p>
-          <p class="small">If {them} needs you, {them} passes it on to you from the conversation. Then you get a mail and read all of it here.</p>
+          <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for the two of us.</p>
+          <p class="small">If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.</p>
         </div>
       {:else}{#key name}<Talk task={name} at="page" bind:mood />{/key}{/if}
     </section>
