@@ -93,6 +93,8 @@ You send from your own mail address, so set up mail first (Guide: Set up the cel
 
 Customers can also ask at `https://service.{{domain}}/ask`, without an account. Link to it from your website. Answers no person looked at say that an AI wrote them.
 
+When an answer does not reach a customer, it says so. Where only their mailbox is full, it tries again by itself for three days. Where the address does not exist, the answer comes back to you with the address they probably meant.
+
 It needs a model in the cell (Guide: Choose the AI models).
 
 ## Passwords: Vaultwarden
