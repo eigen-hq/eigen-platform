@@ -10958,13 +10958,13 @@ components:
             relay: {type: string, description: "The admin's mail server the app's mail goes out through; absent while the cell's own server delivers it."}
         without:
           type: array
-          description: "The optional needs the app runs without now (E-444): mail or TURN the cell cannot give it yet, an optional key nobody entered. What people go without, not an error."
+          description: "The optional needs the app runs without now (E-444): mail, people's mailboxes or TURN the cell cannot give it yet, an optional key nobody entered. What people go without, not an error."
           items:
             type: object
             additionalProperties: false
             required: [need, message]
             properties:
-              need: {type: string, enum: [mail, turn, credential]}
+              need: {type: string, enum: [mail, turn, mailboxes, credential]}
               name: {type: string, description: "The credential's name."}
               message: {type: string, description: "In plain words: what people go without, and why."}
         credentials:

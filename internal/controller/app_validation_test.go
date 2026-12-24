@@ -34,6 +34,17 @@ func TestAppFieldValidation(t *testing.T) {
 		{"secret-ok", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"appkey", "jwt2"} }, true},
 		{"secret-name", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"My_Key"} }, false},
 		{"secret-hyphen", func(a *cellv1.App) { a.Spec.Needs.Secrets = []string{"app-key"} }, false},
+		// Only a need the app declares is optional (E-444, E-987).
+		{"optional-all", func(a *cellv1.App) {
+			a.Spec.Needs.Mail, a.Spec.Needs.Turn, a.Spec.Needs.Mailboxes = true, true, true
+			a.Spec.Needs.Optional = []string{"mail", "turn", "mailboxes"}
+		}, true},
+		{"optional-mailboxes", func(a *cellv1.App) {
+			a.Spec.Needs.Mailboxes, a.Spec.Needs.Optional = true, []string{"mailboxes"}
+		}, true},
+		{"optional-undeclared", func(a *cellv1.App) {
+			a.Spec.Needs.Mail, a.Spec.Needs.Optional = true, []string{"mailboxes"}
+		}, false},
 		{"mount-relative", func(a *cellv1.App) {
 			a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "data"}}
 		}, false},
