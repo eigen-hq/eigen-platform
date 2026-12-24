@@ -283,7 +283,6 @@
 {#if t.proposal}
   {@const p = t.proposal}
   {@const call = p.operation === "callMCPTool"}
-  {@const kept = call && t.private}
   {@const key = `proposal/${p.step}`}
   <div class="tk-card">
     <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalTitle[p.operation]}</b></div>
@@ -325,7 +324,7 @@
       <p class="cap">Where a copy fits now</p>
       <ModelRoom room={room.room} asked={typeof p.values.replicas === "number" ? p.values.replicas : 1} />
     {/if}
-    {#if p.credentials.length && !closed && !kept && !p.sent && !p.ended}
+    {#if p.credentials.length && !closed && !p.sent && !p.ended}
       <div class="tk-creds">
         {#each p.credentials as k (k)}
           <label>
@@ -353,9 +352,8 @@
     {#if closed}
       <p class="cap">Only {personName(t.requester.name)} decides this: the task read what only they read.</p>
     {:else if !p.sent && !p.ended}
-      {#if kept}<p class="cap">The task read what only {personName(t.requester.name)} reads, so this call does not go out. Say no to tell me.</p>{/if}
       <div class="btns">
-        {#if !kept}<button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, apply it"}</button>{/if}
+        <button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, apply it"}</button>
         <button type="button" class="b sm" disabled={!!busy || running(t)} onclick={() => decideProposal(p, false)}>No</button>
         {#if running(t)}<span class="cap">Decide once I have answered.</span>{/if}
       </div>

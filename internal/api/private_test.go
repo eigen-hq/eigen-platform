@@ -152,7 +152,7 @@ func TestPrivateTaint(t *testing.T) {
 	if code, out := h.do("DELETE", "/v0/notes/1", "agent", nil); code != 403 {
 		t.Errorf("note deleted after a private read: %d %v", code, out)
 	}
-	for path, body := range map[string]map[string]any{"/v0/notes": {"text": "Diary text."}, "/v0/mcp-servers/docs/tools/search": {}, "/v0/remote-agents/partner/messages": {"text": "Diary text."}} {
+	for path, body := range map[string]map[string]any{"/v0/notes": {"text": "Diary text."}, "/v0/remote-agents/partner/messages": {"text": "Diary text."}} {
 		if code, out := h.do("POST", path, "agent", body); code != 403 || !strings.Contains(field(out, "error").(string), "until admin-user says otherwise") {
 			t.Errorf("%s after a private read: %d %v", path, code, out)
 		}
@@ -236,5 +236,10 @@ func TestLetsOut(t *testing.T) {
 	h.asked = "Remove Notes with all its data."
 	if code, body := h.do("POST", "/v0/tasks/talk/handover", "agent", map[string]any{"to": "admins"}); code != 403 || field(body, "code") != "stays-here" {
 		t.Errorf("a handover nobody asked for: %d %v", code, body)
+	}
+	// A call that waits for their yes is kept: they see what would go out.
+	h.asked = ""
+	if code, body := h.do("POST", "/v0/mcp-servers/crm/tools/add", "agent", map[string]any{"arguments": map[string]any{}}); code != 202 {
+		t.Errorf("an outside tool that waits for a yes: %d %v", code, body)
 	}
 }

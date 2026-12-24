@@ -1150,7 +1150,7 @@ func (s *Server) agentRun(rt route) func(http.ResponseWriter, *http.Request, *Ca
 		handle = s.propose(sp)
 	}
 	handle = s.orAsked(rt, handle)
-	if !carriesOut[call] {
+	if !carriesOut[call] || call == "POST /v0/mcp-servers/{name}/tools/{tool}" { // checks itself what goes without a yes
 		return handle
 	}
 	// A call it made in parallel may have marked the task since (E-236):
