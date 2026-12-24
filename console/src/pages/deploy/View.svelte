@@ -35,6 +35,7 @@
   import Inside from "./Inside.svelte";
   import { Install } from "./install.svelte";
   import Journey from "./Journey.svelte";
+  import Room from "./Room.svelte";
   import Setup from "./Setup.svelte";
   import Station from "./Station.svelte";
   import Stopped from "./Stopped.svelte";
@@ -80,6 +81,7 @@
     if (!d) return "";
     const t = s.title;
     if (s.bad) return `I stopped ${t} in time.`;
+    if (d.waitsFor === "no-room") return `${t} waits for free memory.`;
     if (s.prepares) return `I am preparing ${t}.`;
     const n = missing(d).length;
     switch (d.stage) {
@@ -136,7 +138,7 @@
     {#if s.failed}<Failure error={s.failed} doing="reading the deploy again" onretry={() => s.load()} />{/if}
 
     <section class="dsec way" aria-label="The way of {s.title}">
-      <Journey title={s.title} logo={s.logo} {tile} phases={s.steps} {from} {parts} lasted={s.lasted} onopen={(k) => (opened = k)} />
+      <Journey title={s.title} logo={s.logo} {tile} phases={s.steps} {from} {parts} waits={d.waitsFor === "no-room"} lasted={s.lasted} onopen={(k) => (opened = k)} />
       {#if d.stage === "Ready"}
         <div class="yay">
           <Mascot mood="happy" size={52} ring />
@@ -159,6 +161,7 @@
     </section>
 
     <!-- The one thing that waits for the person. -->
+    {#if d.waitsFor === "no-room" && d.room}<Room {d} title={s.title} onfreed={() => s.load()} />{/if}
     {#if d.malware && !ended(d) && (d.malware.open || d.malware.replacement || d.malware.decision)}
       {@const m = d.malware}
       <Stopped {d} title={s.title} logo={s.logo} check={m} busy={s.busy} onreplace={s.replace} onaccept={s.accept} onfile={d.source && inside ? (p) => inside?.showFile(p) : undefined} onwork={() => onnavigate(itemPath("/agents", m.replacement!.task))} oncancel={s.cancel} />

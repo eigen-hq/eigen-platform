@@ -35,7 +35,7 @@ import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
 import { dutyView, endDuty, onDuty, withoutModel } from "./duty.ts";
-import { memoryOf, ways, weigh } from "./room.ts";
+import { memoryOf, stepWaits, ways, weigh } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
@@ -2322,8 +2322,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return impact(c, b!);
     case "GET deploys":
       return c.deploys;
-    case "GET deploys/:name":
-      return find(c.deploys, b!, "deploy");
+    case "GET deploys/:name": {
+      const x = find(c.deploys, b!, "deploy");
+      return x.waitsFor && x.stage === "Build" ? { ...x, room: stepWaits(c, x.start!.name) } : x;
+    }
     case "GET deploys/:name/files": {
       const deploy = find(c.deploys, b!, "deploy");
       const path = query.get("path") ?? "";

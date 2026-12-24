@@ -90,7 +90,11 @@ func (r *DeployReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 	before := d.Status.DeepCopy()
+	d.Status.NeedsMemory = 0
 	res, err := r.step(ctx, &d)
+	if err == nil {
+		res = r.waits(&d, res)
+	}
 	if err != nil || equality.Semantic.DeepEqual(before, &d.Status) {
 		return res, err
 	}
