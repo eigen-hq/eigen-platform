@@ -39,6 +39,13 @@ func TestContainerWarnings(t *testing.T) {
 		return &corev1.ContainerStateTerminated{Reason: reason, Message: "secret app output", FinishedAt: metav1.NewTime(now.Add(-ago))}
 	}
 	backoff := corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+	// ran is a container killed 2 minutes ago after so long, running again.
+	ran := func(long time.Duration) corev1.ContainerStatus {
+		end := ended("OOMKilled", 2*time.Minute)
+		end.StartedAt = metav1.NewTime(end.FinishedAt.Add(-long))
+		return corev1.ContainerStatus{Name: "collector", RestartCount: 1, State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}},
+			LastTerminationState: corev1.ContainerState{Terminated: end}}
+	}
 	rs := checkContainers([]corev1.Pod{
 		limited("app-a", "a-1", "app", "512Mi", corev1.ContainerStatus{Name: "app", RestartCount: 5, State: backoff,
 			LastTerminationState: corev1.ContainerState{Terminated: ended("OOMKilled", 2*time.Minute)}}),
@@ -53,7 +60,20 @@ func TestContainerWarnings(t *testing.T) {
 			LastTerminationState: corev1.ContainerState{Terminated: ended("Error", 5*time.Minute)}}),
 		limited("app-e", "e-1", "app", "", corev1.ContainerStatus{Name: "app", RestartCount: 2, State: backoff,
 			LastTerminationState: corev1.ContainerState{Terminated: ended("Error", time.Minute)}}),
+		limited("cell-system", "collector-1", "collector", "128Mi", ran(4*24*time.Hour)),
+		limited("longhorn-system", "manager-1", "manager", "128Mi", ran(10*time.Hour)),
+		limited("app-f", "f-1", "app", "128Mi", ran(4*24*time.Hour)),
 	}, now)
+	// A part of the platform that came back after days is no warning, one
+	// that keeps running out is; an app's is always (E-951).
+	if r := byID(rs, "oom/cell-system"); r.Severity != "missing" {
+		t.Errorf("a part of the platform killed once: %+v", r)
+	}
+	for _, id := range []string{"oom/longhorn-system", "oom/app-f"} {
+		if r := byID(rs, id); r.Hold || !r.Notify {
+			t.Errorf("%s: %+v", id, r)
+		}
+	}
 	a := byID(rs, "oom/app-a")
 	if a.Hold || !a.Notify || a.Layer != App || a.Component != "a" || !strings.Contains(a.Detail, "a-1/app killed at 2026-12-05 11:58 UTC (limit 512 MiB)") {
 		t.Errorf("a recent kill: %+v", a)
@@ -111,6 +131,9 @@ func TestMemoryWarning(t *testing.T) {
 	r := byID(checkMemory(context.Background(), pods, query, now), "memory/app-n")
 	if r.Hold || !strings.Contains(r.Detail, "n-1/app at 950 MiB of 1 GiB") || !strings.Contains(r.Detail, "n-2/app") || strings.Contains(r.Detail, "n-3") || strings.Contains(r.Detail, "x-1") {
 		t.Errorf("near the limit: %+v", r)
+	}
+	if r := checkMemory(context.Background(), []corev1.Pod{limited("cell-system", "api-1", "api", "1Gi", up(time.Minute))}, query, now); len(r) != 0 {
+		t.Errorf("a part of the platform: %+v", r)
 	}
 	held := byID(checkMemory(context.Background(), pods[1:], query, now), "memory/app-n")
 	if !held.Hold {
