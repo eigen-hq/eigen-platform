@@ -1,0 +1,179 @@
+# Documenso: contracts and offers signed in the browser (AGPL-3.0,
+# documenso/documenso). The image also carries upstream's packages/ee under
+# its commercial licence; that stays off without a key, which the cell never
+# sets (sign-in for the whole installation is part of the open edition). A
+# database, and a volume for the certificate that seals each document, made
+# once in the company's name. The cell's account is the only way in for staff;
+# whoever signs needs none, only the link in their mail. Telemetry is off.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: documenso
+  annotations:
+    cell.internal/description: Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.
+    cell.internal/source: https://github.com/documenso/documenso
+    cell.internal/category: Files and documents
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: e-signature
+spec:
+  title: Documenso
+  usedFor: Signatures
+  version: "2.23.1"
+  autoUpdate: true
+  digests:
+    "2.23.1": sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2
+  source:
+    image:
+      repository: docker.io/documenso/documenso
+      tag: "v{{ .app.version }}"
+      command: [sh, /cell/start.sh]
+      env:
+        - name: PORT
+          value: "3000"
+        - name: NEXT_PUBLIC_WEBAPP_URL
+          value: "{{ .access.url }}"
+        - name: NEXT_PRIVATE_INTERNAL_WEBAPP_URL
+          value: http://127.0.0.1:3000
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: NEXT_PRIVATE_DATABASE_URL
+          value: "postgresql://{{ .database.user }}:$(DB_PASSWORD)@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require&uselibpqcompat=true"
+        - name: NEXTAUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.session }}"
+              key: password
+        - name: NEXT_PRIVATE_ENCRYPTION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.encryption }}"
+              key: password
+        - name: NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.rotation }}"
+              key: password
+        # The cell's account is the only way in.
+        - name: NEXT_PRIVATE_OIDC_WELL_KNOWN
+          value: "{{ .auth.discoveryUrl }}"
+        - name: NEXT_PRIVATE_OIDC_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: NEXT_PRIVATE_OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: NEXT_PRIVATE_OIDC_PROVIDER_LABEL
+          value: Cell account
+        - name: NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNUP
+          value: "true"
+        - name: NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNIN
+          value: "true"
+        - name: NEXT_PRIVATE_SMTP_TRANSPORT
+          value: smtp-auth
+        - name: NEXT_PRIVATE_SMTP_HOST
+          value: "{{ .mail.host }}"
+        - name: NEXT_PRIVATE_SMTP_PORT
+          value: "{{ .mail.port }}"
+        - name: NEXT_PRIVATE_SMTP_USERNAME
+          value: "{{ .mail.username }}"
+        - name: NEXT_PRIVATE_SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .mail.secretName }}"
+              key: password
+        - name: NEXT_PRIVATE_SMTP_UNSAFE_IGNORE_TLS
+          value: "true"
+        - name: NEXT_PRIVATE_SMTP_FROM_NAME
+          value: "{{ .cell.company }}"
+        - name: NEXT_PRIVATE_SMTP_FROM_ADDRESS
+          value: "{{ .mail.from }}"
+        - name: DOCUMENSO_DISABLE_TELEMETRY
+          value: "true"
+        - name: NEXT_PRIVATE_SIGNING_TRANSPORT
+          value: local
+        - name: NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH
+          value: /cert/signing.p12
+        - name: NEXT_PRIVATE_SIGNING_PASSPHRASE
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.certificate }}"
+              key: password
+        - name: CELL_COMPANY
+          value: "{{ .cell.company }}"
+      files:
+        - path: /cell/start.sh
+          content: |
+            set -e
+            # The seal on every signed document: a certificate of the
+            # company's own, made once and kept.
+            if [ ! -s "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" ]; then
+              cd /cert
+              umask 077
+              name=$(printf %s "${CELL_COMPANY:-Documenso}" | tr -d '/\\\n' | cut -c1-60)
+              openssl req -x509 -newkey rsa:3072 -nodes -days 7300 -utf8 -subj "/CN=$name" -keyout key.pem -out cert.pem 2>/dev/null
+              openssl pkcs12 -export -inkey key.pem -in cert.pem -passout env:NEXT_PRIVATE_SIGNING_PASSPHRASE -out new.p12
+              mv new.p12 "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH"
+              rm key.pem cert.pem
+              cd - >/dev/null
+            fi
+            export NEXT_PRIVATE_DIRECT_DATABASE_URL="$NEXT_PRIVATE_DATABASE_URL"
+            npx prisma migrate deploy --schema ../../packages/prisma/schema.prisma
+            npx prisma db execute --schema ../../packages/prisma/schema.prisma --file /cell/admins.sql
+            [ -n "$NEXT_PRIVATE_SMTP_FROM_NAME" ] || export NEXT_PRIVATE_SMTP_FROM_NAME=Documenso
+            exec sh start.sh
+        - path: /cell/admins.sql
+          content: |
+            -- The first sign-in writes the token of the cell's account; its
+            -- group of admins says who is one here. Later it is a switch in
+            -- Documenso's own admin panel. A failure in here never keeps a
+            -- person out.
+            CREATE OR REPLACE FUNCTION cell_signed_in() RETURNS trigger LANGUAGE plpgsql AS $$
+            DECLARE
+              part text := translate(split_part(NEW.id_token, '.', 2), '-_', '+/');
+              wanted "Role"[] := '{USER}';
+            BEGIN
+              IF convert_from(decode(rpad(part, (length(part) + 3) / 4 * 4, '='), 'base64'), 'UTF8')::jsonb -> 'groups' ? 'cell-admins' THEN
+                wanted := '{USER,ADMIN}';
+              END IF;
+              UPDATE "User" SET roles = wanted WHERE id = NEW."userId" AND roles IS DISTINCT FROM wanted;
+              RETURN NULL;
+            EXCEPTION WHEN OTHERS THEN
+              RAISE WARNING 'cell: %', SQLERRM;
+              RETURN NULL;
+            END $$;
+            CREATE OR REPLACE TRIGGER cell_signed_in AFTER INSERT ON "Account"
+              FOR EACH ROW WHEN (NEW.id_token IS NOT NULL) EXECUTE FUNCTION cell_signed_in();
+      resources:
+        requests: {memory: 512Mi}
+        limits: {memory: 2Gi}
+  needs:
+    database:
+      engine: postgres
+      size: 10Gi
+    volumes:
+      - name: cert
+        size: 1Gi
+        mountPath: /cert
+    mail: true
+    secrets:
+      - session
+      - encryption
+      - rotation
+      - certificate
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: sign
+    port: 3000
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /api/auth/callback/oidc
+  health:
+    path: /api/health
+    timeoutSeconds: 600

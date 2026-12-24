@@ -1,0 +1,206 @@
+# Kaneo: projects on boards, in lists and on a timeline (MIT,
+# usekaneo/kaneo). One container (web and API), a database and a bucket of the
+# platform. The cell's account is its only way in: its own logins, sign-ups and
+# guest links are off. Everybody lands in one workspace of the company's
+# name: upstream lets each person found one of their own, and a team
+# would sit in as many empty ones as it has people. The cell's admins are
+# Kaneo's. It calls nobody outside the cell by itself.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: kaneo
+  annotations:
+    cell.internal/description: Plan projects on boards, in lists and on a timeline, and see at a glance who does what and what is late. Your AI can work in it too.
+    cell.internal/source: https://github.com/usekaneo/kaneo
+    cell.internal/category: Teamwork
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: projects
+spec:
+  title: Kaneo
+  usedFor: Projects
+  version: "2.53.0"
+  autoUpdate: true
+  digests:
+    "2.53.0": sha256:eb007eff4e3f699556adf9763782bda876f912844e3defa8e65a1dda1ce5622e
+  source:
+    image:
+      repository: ghcr.io/usekaneo/kaneo
+      command: [sh, /cell/start.sh]
+      env:
+        - name: KANEO_CLIENT_URL
+          value: "{{ .access.url }}"
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: DATABASE_URL
+          value: "postgresql://{{ .database.user }}:$(POSTGRES_PASSWORD)@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require&uselibpqcompat=true"
+        - name: AUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.session }}"
+              key: password
+        - name: CUSTOM_OAUTH_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: CUSTOM_OAUTH_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: CUSTOM_OAUTH_DISCOVERY_URL
+          value: "{{ .auth.discoveryUrl }}"
+        - name: CUSTOM_OAUTH_NAME
+          value: Cell account
+        - name: CUSTOM_OAUTH_SCOPES
+          value: openid,profile,email
+        - name: CUSTOM_AUTH_PKCE
+          value: "true"
+        - name: CUSTOM_OAUTH_AUTO_LOGIN
+          value: "true"
+        - name: DISABLE_LOGIN_FORM
+          value: "true"
+        - name: DISABLE_PASSWORD_REGISTRATION
+          value: "true"
+        - name: DISABLE_EMAIL_OTP_SIGN_IN
+          value: "true"
+        - name: DISABLE_GUEST_ACCESS
+          value: "true"
+        # Only admins found further workspaces.
+        - name: DISABLE_WORKSPACE_CREATION
+          value: "true"
+        - name: CELL_COMPANY
+          value: "{{ .cell.company }}"
+        # Pictures and files: the browser loads them up straight to the bucket.
+        - name: S3_ENDPOINT
+          value: "{{ .bucket.publicUrl }}"
+        - name: S3_FORCE_PATH_STYLE
+          value: "true"
+        - name: S3_REGION
+          value: "{{ .bucket.region }}"
+        - name: S3_BUCKET
+          value: "{{ .bucket.name }}"
+        - name: S3_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .bucket.secretName }}"
+              key: accessKeyId
+        - name: S3_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .bucket.secretName }}"
+              key: secretAccessKey
+        # Notices by mail, once the cell has a mail server.
+        - name: SMTP_HOST
+          value: "{{ .mail.host }}"
+        - name: SMTP_PORT
+          value: "{{ .mail.port }}"
+        - name: SMTP_SECURE
+          value: "false"
+        - name: SMTP_REQUIRE_TLS
+          value: "false"
+        - name: SMTP_USER
+          value: "{{ .mail.username }}"
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .mail.secretName }}"
+              key: password
+        - name: SMTP_FROM
+          value: "{{ .mail.from }}"
+      files:
+        - path: /cell/start.sh
+          content: |
+            node /cell/workspace.mjs &
+            exec /usr/local/bin/kaneo-entrypoint.sh
+        - path: /cell/workspace.mjs
+          content: |
+            // Runs beside Kaneo at every start, once its tables are there: founds
+            // the company's workspace on a new installation, and keeps the
+            // rule in the database that brings people into it.
+            import { createRequire } from "node:module";
+            import { pathToFileURL } from "node:url";
+            const require = createRequire("/app/apps/api/package.json");
+            const { Client } = require("pg");
+            const ID = "cellcompanyworkspace0000";
+
+            for (;;) {
+              const up = await fetch("http://127.0.0.1:1337/api/health").then((r) => r.ok, () => false);
+              if (up) break;
+              await new Promise((r) => setTimeout(r, 500));
+            }
+            const db = new Client({ connectionString: process.env.DATABASE_URL });
+            await db.connect();
+            await db.query("BEGIN");
+
+            const { rows } = await db.query("SELECT count(*)::int AS n FROM workspace");
+            if (rows[0].n === 0) {
+              const name = (process.env.CELL_COMPANY || "Our company").slice(0, 60);
+              await db.query("INSERT INTO workspace (id, name, slug, created_at) VALUES ($1, $2, 'company', now())", [ID, name]);
+              const url = pathToFileURL(require.resolve("/app/apps/api/node_modules/@kaneo/permissions/dist/index.js"));
+              const { DEFAULT_ROLE_NAMES, defaultRolePayloads } = await import(url);
+              for (const role of DEFAULT_ROLE_NAMES)
+                await db.query(
+                  "INSERT INTO workspace_role (id, workspace_id, role, permission) VALUES (gen_random_uuid()::text, $1, $2, $3) ON CONFLICT DO NOTHING",
+                  [ID, role, JSON.stringify(defaultRolePayloads[role])],
+                );
+              console.log("cell: founded the company's workspace");
+            }
+
+            // Every sign-in writes the token of the cell's account. On the first
+            // one the person joins the workspace; on each, the group of the
+            // cell's admins says who is an admin here. A failure in here never
+            // keeps a person out.
+            await db.query(`
+              CREATE OR REPLACE FUNCTION cell_signed_in() RETURNS trigger LANGUAGE plpgsql AS $$
+              DECLARE
+                part text := translate(split_part(NEW.id_token, '.', 2), '-_', '+/');
+                is_admin boolean;
+              BEGIN
+                is_admin := coalesce(convert_from(decode(rpad(part, (length(part) + 3) / 4 * 4, '='), 'base64'), 'UTF8')::jsonb -> 'groups' ? 'cell-admins', false);
+                UPDATE "user" SET role = CASE WHEN is_admin THEN 'admin' ELSE 'user' END
+                  WHERE id = NEW.user_id AND role IS DISTINCT FROM CASE WHEN is_admin THEN 'admin' ELSE 'user' END;
+                IF TG_OP = 'INSERT' THEN
+                  INSERT INTO workspace_member (id, workspace_id, user_id, joined_at, role)
+                  SELECT gen_random_uuid()::text, w.id, NEW.user_id, now(), CASE
+                      WHEN NOT is_admin THEN 'member'
+                      WHEN EXISTS (SELECT 1 FROM workspace_member m WHERE m.workspace_id = w.id AND m.role = 'owner') THEN 'admin'
+                      ELSE 'owner' END
+                    FROM workspace w WHERE w.id = '${ID}'
+                      AND NOT EXISTS (SELECT 1 FROM workspace_member m WHERE m.workspace_id = w.id AND m.user_id = NEW.user_id);
+                END IF;
+                RETURN NULL;
+              EXCEPTION WHEN OTHERS THEN
+                RAISE WARNING 'cell: %', SQLERRM;
+                RETURN NULL;
+              END $$`);
+            await db.query(`CREATE OR REPLACE TRIGGER cell_signed_in AFTER INSERT OR UPDATE OF id_token ON account
+              FOR EACH ROW WHEN (NEW.id_token IS NOT NULL) EXECUTE FUNCTION cell_signed_in()`);
+            await db.query("COMMIT");
+            await db.end();
+      resources:
+        requests: {memory: 256Mi}
+        limits: {memory: 1Gi}
+  needs:
+    database:
+      engine: postgres
+      size: 2Gi
+    bucket: true
+    bucketPublic: true
+    mail: true
+    optional: [mail]
+    secrets:
+      - session
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: projects
+    port: 5173
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /api/auth/oauth2/callback/custom
+  health:
+    path: /api/health
+    timeoutSeconds: 300
