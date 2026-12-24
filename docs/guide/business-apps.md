@@ -1,6 +1,6 @@
 ---
 title: "Get going with the business apps"
-summary: "The first steps with the catalog's apps for projects, letters and receipts, signatures, newsletters and passwords."
+summary: "The first steps with the catalog's apps for projects, letters and receipts, signatures, newsletters, passwords and design."
 area: Apps
 order: 21
 icon: apps
@@ -43,6 +43,14 @@ You send from your own mail address, so set up mail first (Guide: Set up the cel
 4. The Bitwarden app for your browser or phone fills the passwords in for you. Choose "self-hosted" when it asks where, and enter `https://passwords.{{domain}}`.
 
 Keep the master password somewhere safe on paper. Nobody can reset it, also not the cell's admins, because the cell never sees it.
+
+## Design: Penpot
+
+1. Open `https://design.{{domain}}` and confirm your name once.
+2. To work with others, create a team there and invite them. They see each other's changes as they happen.
+3. Draw a flyer, a logo or the screens of your website, and export them as PDF or picture, or share a link to look at.
+
+Your own AI assistant can work in your designs: in Penpot, open your account, then Integrations, switch on the MCP server and give your assistant the address shown there.
 
 ## If it does not work
 
