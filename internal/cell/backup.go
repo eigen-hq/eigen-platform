@@ -72,6 +72,9 @@ const (
 const (
 	SheetAtKey = "sheetAt"
 	SheetByKey = "sheetBy"
+	// SheetForKey is the cell's address the sheet names: a cell brought back
+	// has another, and needs a new sheet.
+	SheetForKey = "sheetFor"
 )
 
 // EmergencySheet tells whether the cell has the page that brings it back.

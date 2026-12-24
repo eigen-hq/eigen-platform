@@ -5,6 +5,9 @@
 # backup key must let the same person in, with the same password and second
 # factor, in the same role and under the same id, by which apps know them.
 # What someone set on the first cell must be set on the new one (E-872).
+# The new one knows only the emergency sheet (E-905): its code is pasted at the
+# installer's question, as a person does it, and the app they worked in comes
+# back by itself with its files, its database and its keys.
 #
 #   sudo test/restore.sh <image>    on a fresh Ubuntu machine it may keep
 #
@@ -28,6 +31,9 @@ fail() {
   kc -n cell-system get clusters.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
   kc get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
   kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
+  kc -n cell-system logs deploy/cell-api --tail=40 >&2 || true
+  kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true
+  kc -n cell-system get configmap cell-move-in cell-found-backups -o yaml >&2 || true
   kc -n cell-system logs deploy/keycloak -c database --tail=20 >&2 || true
   kc -n cell-system logs deploy/keycloak --tail=40 >&2 || true
   kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
@@ -64,8 +70,9 @@ answers || { cat "$work/s3.log" >&2; fail "the backup target does not run"; }
 
 cell_install() {
   CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
-  kc -n cert-manager get secret cell-ca -o jsonpath='{.data.ca\.crt}' | base64 -d >"$work/ca.crt"
+  authority
 }
+authority() { kc -n cert-manager get secret cell-ca -o jsonpath='{.data.ca\.crt}' | base64 -d >"$work/ca.crt"; }
 person() { python3 "$root/test/person.py" "$domain" "$work/ca.crt" "$work/person.json" "$@"; }
 
 log "the first cell"
@@ -85,6 +92,29 @@ kc patch agents.cell.internal ops --type merge -p '{"spec":{"askFirst":["restart
 settings() { kc -n cell-system get configmap cell-settings-backup -o jsonpath="{.data.$1}"; }
 copied() { [[ $(settings saved) > $since ]]; }
 within 8 "what was set does not reach the target" copied
+
+log "they work in an app that keeps files, a database and a key of its own"
+person ask POST /v0/apps '{"catalog":"memos","reason":"the notes of the bakery"}' >/dev/null || fail "the app could not be asked for"
+memos() { kc -n app-memos "$@"; }
+ready() { kc wait --for=condition=Ready app/memos --timeout=1s; }
+within 15 "the app does not run" ready
+app_sql() { memos exec "$(memos get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(memos get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc "$1"; }
+app_key() { memos get secret -o json | python3 -c 'import json,sys; print(sorted((s["metadata"]["name"], s["data"]["password"]) for s in json.load(sys.stdin)["items"] if s["metadata"]["name"].endswith("admin") and "password" in s.get("data", {})))'; }
+note=$(rand)
+memos exec deploy/memos -c app -- sh -c "echo $note >/var/opt/memos/note.txt" || fail "no file could be written"
+app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
+key=$(app_key)
+[[ $key == *admin* ]] || fail "the app has no key of its own: $key"
+batch=$(person ask POST /v0/backups '{"apps":["memos"]}') || fail "the backup could not be asked for"
+batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
+noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
+within 15 "the app's backup does not complete" noted
+
+log "someone keeps the emergency sheet"
+person ask POST /v0/emergency-sheet >"$work/sheet.html" || fail "there is no emergency sheet"
+sed -n 's/.*<code id="code">\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code"
+[ -s "$work/code" ] || fail "the sheet holds no code"
+echo "its code has $(wc -c <"$work/code") characters"
 
 log "the database of the sign-in reaches the backup target"
 completed() { kc -n cell-system get backups.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.spec.cluster.name}={.status.phase}{"\n"}{end}' | grep -qx "$1=completed"; }
@@ -130,8 +160,13 @@ log "the machine is lost"
 cell-remove --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the first cell is still here"
 
-log "a new cell with the same target and backup key"
-cell_install
+log "a new cell from the emergency sheet alone, its code pasted into the terminal"
+lost=$SECONDS
+unset "${!CELL_@}"
+OPERATOR_IMAGE=$image python3 "$root/test/paste.py" "$work/code" "$root/deploy/install.sh" || fail "the cell did not install from its sheet"
+echo "the cell is back after $(((SECONDS - lost) / 60)) minutes"
+[ ! -e /etc/cell/recovery.env ] || fail "the code is still on the machine"
+authority
 from=$(kc -n cell-system get cluster identity-db -o jsonpath='{.metadata.annotations.cell\.internal/restored-from}')
 [ -n "$from" ] || fail "the new cell began without the accounts of the lost one"
 [ "$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)" != "$pt" ] || fail "the new cell has the lost one's secret: this proves nothing"
@@ -145,4 +180,11 @@ within 10 "no base backup of the accounts from the new cell" completed identity-
 healthy() { ! kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'identity-db-backup'; }
 within 5 "the new cell warns about the backup of the accounts" healthy
 
-log "passed: the accounts came back from $from, what was set from $(settings from)"
+log "the app comes back by itself, with what it held"
+within 30 "the app does not come back by itself" ready
+back() { [ "$(memos exec deploy/memos -c app -- cat /var/opt/memos/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
+within 15 "the app came back without its files or its database" back
+[ "$(app_key)" = "$key" ] || fail "the app has other keys than before"
+echo "everything is back after $(((SECONDS - lost) / 60)) minutes"
+
+log "passed: the accounts came back from $from, what was set from $(settings from), the app with its data"
