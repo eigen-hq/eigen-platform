@@ -395,7 +395,7 @@ func (s *Server) becameOf(ctx context.Context, d *cellv1.Task, waits bool) (stri
 		}
 	}
 	text := about + ": the agent who looked into it answered."
-	if a := d.Status.Answer; a != nil && a.Summary != "" && d.Status.Phase == cellv1.RunSucceeded {
+	if a := d.Status.Answer; a != nil && a.Summary != "" && !d.IsPrivate() && d.Status.Phase == cellv1.RunSucceeded {
 		text = about + ": this is what the agent who looked into it says.\n\n" + asData(oneLine(stepRef.ReplaceAllString(a.Summary, ""), 600))
 	}
 	switch {
