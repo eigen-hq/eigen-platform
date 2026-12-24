@@ -21,6 +21,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -259,7 +260,7 @@ func TestDeployBuildsFromGit(t *testing.T) {
 func TestDeployWaitsForMemory(t *testing.T) {
 	ctx := context.Background()
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-w"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/site.git"}}}
-	c := fakeClient(k8s.Scheme(), d)
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(d).WithStatusSubresource(d).Build()
 	now := time.Now()
 	r := &DeployReconciler{Client: c, Reader: c, Now: func() time.Time { return now }, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform"}}
 	pass := func() (ctrl.Result, *cellv1.Deploy) {
@@ -289,7 +290,7 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	if err := c.Create(ctx, pod); err != nil {
 		t.Fatal(err)
 	}
-	if res, got := pass(); got.Status.NeedsMemory != helperAsks || !strings.HasPrefix(got.Status.Summary, "It waits for memory: this step needs 128 MB") || res.RequeueAfter == 0 {
+	if res, got := pass(); got.Status.NeedsMemory != 256<<20 || !strings.HasPrefix(got.Status.Summary, "It waits for memory: this step needs 256 MB") || res.RequeueAfter == 0 {
 		t.Fatalf("no memory: %+v %+v", res, got.Status)
 	}
 	now = now.Add(8 * time.Minute)
