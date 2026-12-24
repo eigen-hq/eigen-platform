@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,24 @@ type Promises interface {
 // promiseAhead is how far ahead an agent may promise: a time to come
 // back, not a calendar.
 const promiseAhead = 30 * 24 * time.Hour
+
+// itIsTime starts the reply that wakes a task for its promise.
+const itIsTime = "It is time: "
+
+// orQuiet tells the agent how a promise that came to nothing ends (E-945):
+// what it was about may be settled by then, by the person or by itself, and
+// nobody wants to read that there is nothing to say.
+const orQuiet = "\n\nSee how it stands. Is it settled, with nothing new for them and nothing you did about it, answer with the one word quiet: they see nothing of it then."
+
+// quietly is that word as an answer, also with a reason a model adds.
+var quietly = regexp.MustCompile(`(?i)^\W*quiet(\W*$|\W*[.:\n]\s)`)
+
+// endsQuiet tells whether answer ends the run a promise woke with nothing to
+// say.
+func endsQuiet(t *cellv1.Task, answer string) bool {
+	r := t.Status.Reply
+	return r != nil && r.Via == ViaPlatform && r.ByID == "" && strings.HasPrefix(r.Text, itIsTime) && len(t.Status.Runs) > 0 && quietly.MatchString(answer)
+}
 
 func (s *Server) promises() (Promises, error) {
 	if s.Promises == nil {
@@ -237,7 +256,7 @@ func (s *Server) keepPromise(ctx context.Context, p store.Promise) error {
 		// answer and the agent's work come first.
 		return nil
 	}
-	text := fmt.Sprintf("It is time: %s (promise %d, made %s for %s).", p.What, p.ID, p.At.UTC().Format(cell.Stamp), p.Due.UTC().Format(cell.Stamp))
+	text := fmt.Sprintf("%s%s (promise %d, made %s for %s).%s", itIsTime, p.What, p.ID, p.At.UTC().Format(cell.Stamp), p.Due.UTC().Format(cell.Stamp), orQuiet)
 	release, err := s.claim(ctx, p.Task)
 	if err != nil {
 		return nil // being answered right now: the next round

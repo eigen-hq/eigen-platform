@@ -1692,6 +1692,23 @@ export function cell(now: number, domain: string): Cell {
         { at: at(3 * HOUR - 20_000), call: "GET /v0/mail/domain?name=newco.example" },
       ],
     }),
+    // Looked up on the web: the pages it read are linked below (E-945).
+    task("ask-nextcloud-new-h6tz", "ask", "", "Succeeded", 55 * MIN, {
+      input: "What does the new Nextcloud change for us?",
+      result: "Mostly faster files and a calmer calendar; nothing you use goes away.",
+      answer: {
+        summary: "Folders with many files open faster, and the calendar shows shared rooms in one place. Nothing your people use goes away. The update comes tonight by itself, and I look at it afterwards.",
+        understood: "You want to know what the next version of Nextcloud changes for your people.",
+        sources: [
+          { url: "https://docs.nextcloud.com/server/latest/admin_manual/release_notes/index.html", title: "Release notes: Nextcloud administration manual" },
+          { url: "https://nextcloud.com/changelog/", title: "Nextcloud changelog" },
+        ],
+      },
+      steps: [
+        { at: at(55 * MIN - 10_000), call: "GET /v0/web/search?q=nextcloud+changelog" },
+        { at: at(55 * MIN - 20_000), call: "GET /v0/web/page?url=https%3A%2F%2Fnextcloud.com%2Fchangelog%2F" },
+      ],
+    }),
     // A how-to answered from the guide (E-412): the section as the answer's block.
     task("ask-claude-code-w4nt", "ask", "", "Succeeded", 50 * MIN, {
       input: "How do I connect Claude Code to the cell?",

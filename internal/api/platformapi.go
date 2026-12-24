@@ -158,7 +158,8 @@ type myApp struct {
 	Title string `json:"title"`
 	URL   string `json:"url,omitempty"`
 	// Closed says that it runs but is not open to them (E-937): only in an
-	// answer to `for`, so that nobody reads "not there" out of its absence.
+	// answer to `for` or for one they named to the agent that asks (E-945), so
+	// that nobody reads "not there" out of its absence.
 	Closed bool `json:"closed,omitempty"`
 	// UsedFor is the short word for what it is for, the same everyone who
 	// runs the cell reads (E-562).
@@ -192,6 +193,10 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return err
 	}
 	asks := wanted(r)
+	named, err := s.namedHere(r.Context())
+	if err != nil {
+		return err
+	}
 	var list cellv1.AppList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
@@ -206,7 +211,8 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			continue
 		}
 		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username}
-		if asks != nil && !asks(a, m.Capabilities) {
+		byName := named(a)
+		if asks != nil && !asks(a, m.Capabilities) && !byName {
 			continue
 		}
 		ok, err := s.mayUse(r.Context(), username, a)
@@ -216,7 +222,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		switch {
 		case ok:
 			out = append(out, m)
-		case asks != nil && (nameable(a) || calledSo(r, a)):
+		case byName || asks != nil && (nameable(a) || calledSo(r, a)):
 			m.URL, m.Closed = "", true
 			out = append(out, m)
 		}

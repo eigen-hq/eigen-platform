@@ -69,6 +69,10 @@ status.answer.options[].why string
 status.answer.receipt object
 status.answer.receipt.change string required
 status.answer.receipt.outcome string enum=didNotWork|unclear|worked required
+status.answer.sources array
+status.answer.sources[] object
+status.answer.sources[].title string required
+status.answer.sources[].url string required
 status.answer.summary string required
 status.answer.unchecked array
 status.answer.unchecked[] string

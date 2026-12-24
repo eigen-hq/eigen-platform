@@ -291,4 +291,24 @@ func TestAppByItsTitle(t *testing.T) {
 			t.Errorf("%s %s?for=%s: %d %v, want %s", tc.who, tc.path, tc.q, code, got, tc.want)
 		}
 	}
+	// An agent looks with words of its own: what the person called by its
+	// name is there all the same (E-945).
+	h.server.Identity.(*fakeIdentity).users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true}
+	talk := pendingTask("talk")
+	talk.UID = "u-talk"
+	talk.Spec = cellv1.TaskSpec{Kind: "ask", Input: "Ich brauche E2E Notes für eine Umfrage im Team", Requester: cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}}
+	talk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	if err := h.kube.Create(context.Background(), talk); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = "talk"
+	for _, q := range []string{"?for=survey+poll", ""} {
+		_, body := h.do("GET", "/v0/me/apps"+q, "agent", nil)
+		if got := jsonOf(body); !strings.Contains(got, `"name":"shop"`) || !strings.Contains(got, `"closed":true`) || strings.Contains(got, "My notes") {
+			t.Errorf("the app they named%s: %s", q, got)
+		}
+	}
+	if code, body := h.do("POST", "/v0/operations/findSoftware", "agent", map[string]any{"query": map[string]any{"for": "survey poll"}}); code != 200 || field(nth(field(body, "items"), 0), "name") != "shop" || field(nth(field(body, "items"), 0), "state") != "closed" {
+		t.Errorf("software they named: %d %v", code, body)
+	}
 }

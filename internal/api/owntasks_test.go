@@ -474,6 +474,21 @@ func TestReportProblem(t *testing.T) {
 	if len(mails) != 1 || h.taskNow("talk").Annotations[newsAnnotation] != "" {
 		t.Errorf("mailed what she read: %q", mails)
 	}
+	// Nor does a promise that came to nothing send the old answer (E-945).
+	finish("talk", "Notes works again.")
+	if err := h.server.markNews(ctx, "talk"); err != nil {
+		t.Fatal(err)
+	}
+	quiet := h.taskNow("talk")
+	quiet.Status.Reply = &cellv1.TaskReply{By: operator, Via: ViaPlatform, At: metav1.NewTime(now.Add(time.Minute)), Text: itIsTime + "look again"}
+	if err := h.kube.Status().Update(ctx, quiet); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(2 * awayAfter)
+	tell()
+	if len(mails) != 1 || h.taskNow("talk").Annotations[newsAnnotation] != "" {
+		t.Errorf("mailed about nothing: %q", mails)
+	}
 	// An admin's agent looks into it itself.
 	h.agentTask = "admins"
 	h.phase("admins", cellv1.RunRunning, "")

@@ -46,4 +46,7 @@ test("a transcript splits into turns at each person's message", () => {
   assert.deepEqual(got[1].outcome, { seq: 12, kind: "answer", text: "The page is locked." });
   assert.deepEqual(got[2].outcome, { seq: 15, kind: "text", text: "Glad to help." });
   assert.equal(got[2].steps.length, 0);
+  // A promise that came to nothing (E-945) leaves no trace; a person's own words stay.
+  const quiet = (by: string, summary: string) => turns([...items, { type: "message", role: "user", name: by, parts: text("It is time: look again (promise 1, …).") }, { type: "message", role: "assistant", parts: text(summary) }].map((item, seq) => ({ seq, at: at(seq), item: item as never }))).length;
+  assert.deepEqual([quiet("cell-operator", "Quiet."), quiet("cell-operator", "quiet. It was stopped."), quiet("cell-operator", "Quiet hours are on."), quiet("anna", "quiet")], [3, 3, 4, 4]);
 });

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -23,7 +24,8 @@ func TestPromises(t *testing.T) {
 	done := pendingTask("done")
 	done.UID = "u-done"
 	done.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
-	done.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Assignee: opsAccount}
+	before := metav1.NewTime(time.Now().Add(-time.Hour).Truncate(time.Second))
+	done.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Assignee: opsAccount, FinishedAt: &before, Result: "All is well.", Answer: &cellv1.TaskAnswer{Summary: "All is well."}}
 	stopped := pendingTask("stopped")
 	stopped.Status = cellv1.TaskStatus{Phase: cellv1.RunFailed, Assignee: opsAccount, Stopped: &cellv1.TaskStop{By: "admin-user"}}
 	h := newHarness(t, done, stopped)
@@ -122,6 +124,31 @@ func TestPromises(t *testing.T) {
 	}
 	if r := tk.Status.Reply; tk.Status.Phase != cellv1.RunPending || r == nil || r.By != operator || r.Via != ViaPlatform || !strings.HasPrefix(r.Text, "It is time: look at done (promise ") {
 		t.Errorf("woken: %s %+v", tk.Status.Phase, r)
+	}
+	// It was settled meanwhile (E-945): the conversation stands as before,
+	// and nobody gets a mail about nothing.
+	if tk.Annotations[newsAnnotation] == "" {
+		t.Error("a kept promise is news")
+	}
+	h.agentTask = ""
+	h.server.Now = func() time.Time { return now.Add(time.Minute) }
+	if code, body := h.do("POST", "/v0/tasks/done/claim", "agent", nil); code != 200 || field(body, "clock") != nil {
+		t.Fatalf("claim: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/tasks/done/finish", "agent", map[string]any{"answer": map[string]any{"summary": "Quiet."}}); code != 200 || field(body, "result") != "All is well." || field(body, "answer", "summary") != "All is well." {
+		t.Errorf("a quiet end: %d %v", code, body)
+	}
+	if got := h.taskNow("done"); got.Status.Phase != cellv1.RunSucceeded || !got.Status.FinishedAt.Time.Equal(before.Time) || got.Status.Run() != 1 {
+		t.Errorf("after a quiet end: %+v", got.Status)
+	}
+	h.server.Now = func() time.Time { return now }
+	for said, want := range map[string]bool{"quiet": true, "**quiet**": true, "Quiet. The move was stopped.": true, "Quiet hours are set.": false, "The quiet one runs.": false, "": false} {
+		if got := endsQuiet(&tk, said) || quietly.MatchString(said); got != want {
+			t.Errorf("%q is quiet: %v", said, got)
+		}
+	}
+	if endsQuiet(h.taskNow("stopped"), "quiet") {
+		t.Error("quiet ends only what a promise woke")
 	}
 	all, err := mem.Promises(ctx, store.PromiseFilter{})
 	if err != nil {

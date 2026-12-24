@@ -137,8 +137,12 @@ export function turns(entries: Entry[]): Turn[] {
       t.outcome = { kind: "text", text: last.text, seq: last.seq };
     }
   }
-  return out;
+  return out.filter((t) => !(t.from?.news && t.outcome && quiet.test(t.outcome.text)));
 }
+
+// A promise came due and there was nothing to say (E-945): the platform took
+// that turn back, so the conversation reads as before.
+const quiet = /^[^\p{L}\p{N}]*quiet([^\p{L}\p{N}]*$|[^\p{L}\p{N}]*[.:\n]\s)/iu;
 
 // Questions of one turn add up; their options count only for one question.
 function settle(e: { turn: Turn; seq: number; kind: "answer" | "ask"; text: string; options: string[] }) {

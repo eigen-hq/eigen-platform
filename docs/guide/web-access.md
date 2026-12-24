@@ -7,7 +7,7 @@ icon: globe
 page: /agents
 ---
 
-Agents work with what the cell knows. With web access on, they can also look things up on the public web: an app's current version and official image, its documentation, a known error, what a new version changed. Ask "what does the latest Nextcloud change?" and the answer names the pages it rests on.
+Agents work with what the cell knows. With web access on, they can also look things up on the public web: an app's current version and official image, its documentation, a known error, what a new version changed. Ask "what does the latest Nextcloud change?" and the pages it read for the answer are linked below it, so you can read on there.
 
 Before you start: you need an admin role. Web access is off until an admin turns it on, and it is one setting for the whole cell.
 

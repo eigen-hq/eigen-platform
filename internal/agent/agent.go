@@ -103,6 +103,9 @@ type task struct {
 	// Person is how the task's person wants to be answered (E-554); only
 	// the claim's answer of a person's task has it.
 	Person *person `json:"person"`
+	// Clock is what the clock shows where the company is (E-945); only the
+	// claim's answer has it.
+	Clock string `json:"clock"`
 	// From is where the run starts in the transcript (E-184); only the
 	// claim's answer has it. Attempt is the claim the agent's calls carry.
 	From    *int `json:"from"`
@@ -1266,8 +1269,17 @@ func (a *Agent) conversation(ctx context.Context, t task, tr *transcript, tools 
 	if len(said) == 0 && t.Kind == cellv1.TaskRound {
 		more[0].Text += a.noticed(ctx, t)
 	}
+	// In the transcript, not in the system prompt: that stays the same from
+	// run to run, for the provider's cache and the model's own thoughts.
+	if len(more) > 0 && t.Clock != "" {
+		more = append(more, message{Role: "user", Text: fmt.Sprintf(clockNote, t.Clock)})
+	}
 	return append(msgs, more...), made, tr.add(ctx, more...)
 }
+
+// clockNote tells a run what time it is for the people it talks with (E-945):
+// a person who reads "05:30 UTC" has to convert, and "at 4" is by their clock.
+const clockNote = "Their clock shows %s. Times in results and arguments of tools are UTC. Tell people theirs, by this clock and without naming a zone, and read the times they name by it too."
 
 // said reads the transcript at path.
 func (a *Agent) said(ctx context.Context, path string) ([]item, error) {
