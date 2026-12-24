@@ -116,7 +116,7 @@ func searchPod(image string) corev1.PodSpec {
 			},
 			Ports: []corev1.ContainerPort{{Name: "http", ContainerPort: 8080}},
 			ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{
-				Path: "/healthz", Port: intstr.FromString("http")}}, PeriodSeconds: 10},
+				Path: "/healthz", Port: intstr.FromString("http")}}, PeriodSeconds: 3},
 			VolumeMounts: []corev1.VolumeMount{
 				{Name: "settings", MountPath: "/etc/searxng/settings.yml", SubPath: "settings.yml", ReadOnly: true},
 				{Name: "cache", MountPath: "/var/cache/searxng"},

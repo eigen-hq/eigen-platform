@@ -173,6 +173,10 @@ func RoundInput(letter *cellv1.Task) string {
 		return "This is the first round in this cell."
 	}
 	at := letter.CreationTimestamp.UTC().Format(Stamp)
+	if letter.IsPrivate() {
+		// This round's letter goes to every admin (E-943).
+		return fmt.Sprintf("The last round with a letter was on %s. Somebody answered it, and what followed stays between them and the agent. listChanges and listTasks say what was done since.", at)
+	}
 	text := []rune(letter.Status.Result)
 	if len(text) > maxLetter {
 		text = append(text[:maxLetter], '…')

@@ -88,6 +88,9 @@ type deployView struct {
 	// is missing and what makes room, on the deploy alone (E-912).
 	WaitsFor string     `json:"waitsFor,omitempty"`
 	Room     *roomCheck `json:"room,omitempty"`
+	// GoesOn is for the agent of the conversation it was asked for in alone
+	// (E-943).
+	GoesOn string `json:"goesOn,omitempty"`
 }
 
 type deployInputView struct {
@@ -308,7 +311,11 @@ func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, me
 		affects(r.Context(), "app/"+start.Name)
 	}
 	actionDetail(r.Context(), in.Kind)
-	writeJSON(w, http.StatusCreated, viewDeploy(d))
+	v, err := s.viewHere(r.Context(), d)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, v)
 	return nil
 }
 
@@ -597,6 +604,9 @@ func (s *Server) getDeploy(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	v := viewDeployFor(c, d)
 	if v.Room, err = s.stepRoom(r.Context(), c, d); err != nil {
+		return err
+	}
+	if v.GoesOn, err = s.goesOn(r.Context(), d); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, v)
@@ -1129,7 +1139,11 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	affects(r.Context(), "app/"+req.Name)
 	actionDetail(r.Context(), req.Mode)
-	writeJSON(w, http.StatusAccepted, viewDeploy(d))
+	v, err := s.viewHere(r.Context(), d)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusAccepted, v)
 	return nil
 }
 

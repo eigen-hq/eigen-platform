@@ -1641,11 +1641,11 @@ paths:
         share with the company. Nothing runs yet: the platform reads it and
         says what it found (stage Understood); its page then prepares the
         app, and the person installs it with one look (E-355).
-        An agent's call proposes it in its task instead (E-355): only kind
-        image (url: the published image with its tag), git (url: the
-        repository's https link) or catalog (catalog: the entry's name). A
-        person approves it in the task; the deploy is theirs then. Propose
-        the app's official image when it publishes one.
+        An agent gives only kind image (url: the published image with its
+        tag), git (url: the repository's https link) or catalog (catalog:
+        the entry's name), and the app's official image when there is one.
+        A person who asked for it (askedFor) has said yes to all of it:
+        goesOn says how it goes on. Else it is a question under your answer.
         A person's own assistant (E-362) creates it as the person: wait in
         getDeploy until stage Understood, then call startDeploy.
       requestBody:
@@ -1750,12 +1750,12 @@ paths:
         (E-255): building blocks, sign-in, ports, addresses, storage,
         settings and secrets to enter. 409 once started, cancelled, failed,
         still being read, or when the name is taken.
-        Then wait in getDeploy: stage Ready gives the app's url. Through a
-        person's assistant (E-362) a personal app runs at once; a company
-        app waits in stage WaitingForApproval until an admin approves it in
-        the console, and the values of credentials it needs (stage
-        WaitingForYou) are entered by the person in the console, never
-        through an assistant.
+        Then wait in getDeploy: stage Ready gives the app's url. A personal
+        app runs at once. A company app is prepared as a change (stage
+        WaitingForApproval): the admin who asked for it has said yes, so
+        carry it out for them (approveChange); nobody has to open the
+        console. Only values of credentials (stage WaitingForYou) the
+        person enters there, never through an assistant.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/DeployStartRequest"}}}
@@ -12823,6 +12823,7 @@ components:
             kind: {type: string, enum: [Human, Agent, Operator]}
             name: {type: string}
         start: {$ref: "#/components/schemas/DeployStart"}
+        goesOn: {type: string, description: "For the agent of the conversation it was asked for in: how it goes on, and that asking for it was the yes (E-943)."}
         cancelled: {type: boolean}
         updates: {$ref: "#/components/schemas/DeployUpdates"}
         revision: {type: integer, format: int32, description: "Manifests given to the deploy (at most 5)."}
@@ -14279,6 +14280,7 @@ components:
         rights: {type: array, items: {$ref: "#/components/schemas/TaskRight"}, description: "The rights the agent asked an admin for in the task (E-462), oldest first, with the answers."}
         finding: {type: string, description: "The warning of the cell's health checks that opened the task (E-460), as the id of a finding in cellHealth, for example disk/m2; absent for any other task."}
         reportedBy: {type: string, description: "Who told an agent of the problem the task is about (E-892); absent for any other task."}
+        askedBy: {type: string, description: "Who asked for this round now (E-943); absent for one that came by itself and for any other task."}
         reaches: {type: array, items: {type: string}, description: "In a conversation with someone who is no admin, its agent's tools that reach something for them (E-892); only for that agent, on a single task."}
         private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it, and only they read it until they pass it on (handOver)."}
         desk:

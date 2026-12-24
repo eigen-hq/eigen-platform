@@ -224,6 +224,33 @@ func deployNews(d *cellv1.Deploy) (text string, awaited, ends bool) {
 	return "", false, false
 }
 
+// goesOn is what the agent of the conversation d was asked for in reads
+// beside where it stands (E-943): that it is woken, and what is the yes. From
+// a stage alone, such as WaitingForApproval, it would tell the person that an
+// admin has to approve what they asked for. "" for everyone else.
+func (s *Server) goesOn(ctx context.Context, d *cellv1.Deploy) (string, error) {
+	_, here, err := s.deployHere(ctx, d.Name, agentsTask(ctx))
+	if err != nil || !here || d.Spec.Cancelled || d.Status.Stage == cellv1.DeployCancelled {
+		return "", err
+	}
+	if text, _, _ := deployNews(d); text != "" {
+		return text, nil
+	}
+	once := "it runs or needs something"
+	if d.Spec.Start == nil {
+		once = "it is read, and start it then"
+	}
+	return "It is under way, and the platform wakes you here once " + once + ". Their asking for it was the yes to all of it: say what happens now, and name no approval, no start and no admin it waits for.", nil
+}
+
+// viewHere is d with how it goes on.
+func (s *Server) viewHere(ctx context.Context, d *cellv1.Deploy) (deployView, error) {
+	v := viewDeploy(d)
+	var err error
+	v.GoesOn, err = s.goesOn(ctx, d)
+	return v, err
+}
+
 // tellDeploys wakes the conversations deploys were asked for in with where
 // those stand, each once.
 func (s *Server) tellDeploys(ctx context.Context) error {

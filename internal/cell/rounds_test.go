@@ -55,6 +55,11 @@ func TestRoundInput(t *testing.T) {
 			t.Errorf("%q lacks %q", got, want)
 		}
 	}
+	last.Status.Private = true
+	if got := RoundInput(last); strings.Contains(got, "wiki") || strings.Contains(got, "need it") || !strings.Contains(got, "2026-12-21") {
+		t.Errorf("a letter that became private: %q", got)
+	}
+	last.Status.Private = false
 	last.Status.Result = strings.Repeat("ä", 3*maxLetter)
 	if n := len([]rune(RoundInput(last))); n > maxLetter+500 {
 		t.Errorf("a long letter: %d characters", n)

@@ -111,6 +111,55 @@ func (s *Server) mayRead(ctx context.Context, raw string) (bool, error) {
 // searchClient calls the cell's search engine.
 var searchClient = cell.InsideHTTP(20 * time.Second)
 
+// searchStartsFor is how long after the web was switched on an engine that
+// takes no connection is one that still starts: the first time, the machine
+// fetches it.
+const searchStartsFor = 10 * time.Minute
+
+// codeWebStarts: the same search works in a moment.
+const codeWebStarts = "web-starts"
+
+// askEngine sends a search to the cell's engine. One that takes no connection
+// yet is waited for (E-943): whoever just said yes to the web wants the
+// answer, not the news that it takes a minute.
+func (s *Server) askEngine(ctx context.Context, addr string) (*http.Response, error) {
+	wait := s.SearchWait
+	if wait == 0 {
+		wait = 30 * time.Second
+	}
+	for until := time.Now().Add(wait); ; {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := searchClient.Do(req)
+		var down *net.OpError
+		if err == nil || !errors.As(err, &down) || down.Op != "dial" || time.Now().After(until) {
+			return resp, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait / 20):
+		}
+	}
+}
+
+// noEngine says that the engine takes no connection: that it still starts,
+// or that it is down.
+func (s *Server) noEngine(ctx context.Context, err error) error {
+	var cm corev1.ConfigMap
+	if gone := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.WebAccess}, &cm); gone != nil {
+		return gone
+	}
+	if since, bad := time.Parse(time.RFC3339, cm.Data["since"]); bad == nil && s.now().Sub(since) < searchStartsFor {
+		return &Error{Status: http.StatusServiceUnavailable, Code: codeWebStarts, Msg: "The search on the web is still starting",
+			Detail: "It was switched on a moment ago, and its first start can take a few minutes.",
+			Next:   []Step{{Text: "Search again right away: the search waits until it runs.", Operation: "webSearch"}}, Raw: err.Error(), Retry: 5 * time.Second}
+	}
+	return upstream(http.StatusServiceUnavailable, err, "The search on the web does not answer")
+}
+
 // has says whether urls holds raw, with or without a closing slash.
 func has(urls map[string]bool, raw string) bool {
 	return urls[raw] || urls[strings.TrimSuffix(raw, "/")] || urls[raw+"/"]
@@ -150,7 +199,7 @@ func (s *Server) setWebAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if req.Enabled == nil {
 		return errorf(http.StatusBadRequest, "enabled is required")
 	}
-	if err := s.patchConfig(r.Context(), cell.WebAccess, map[string]string{"enabled": strconv.FormatBool(*req.Enabled)}); err != nil {
+	if err := s.patchConfig(r.Context(), cell.WebAccess, map[string]string{"enabled": strconv.FormatBool(*req.Enabled), "since": s.now().UTC().Format(time.RFC3339)}); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, webAccess{Enabled: *req.Enabled})
@@ -224,15 +273,9 @@ func (s *Server) webSearch(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if base == "" {
 		base = "http://" + cell.Search + "." + cell.SystemNamespace + ".svc"
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/search?"+url.Values{"q": {q}, "format": {"json"}}.Encode(), nil)
+	resp, err := s.askEngine(r.Context(), base+"/search?"+url.Values{"q": {q}, "format": {"json"}}.Encode())
 	if err != nil {
-		return err
-	}
-	resp, err := searchClient.Do(req)
-	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The cell's search engine does not answer (it starts within a minute of turning web access on)")
+		return s.noEngine(r.Context(), err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {

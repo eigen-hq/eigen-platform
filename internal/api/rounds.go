@@ -32,8 +32,8 @@ type letterView struct {
 
 // getRounds answers when an agent looks after the cell by itself, and the
 // last letter.
-func (s *Server) getRounds(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	v, err := s.rounds(r.Context())
+func (s *Server) getRounds(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	v, err := s.rounds(r.Context(), c)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func (s *Server) getRounds(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	return nil
 }
 
-func (s *Server) rounds(ctx context.Context) (roundsView, error) {
+func (s *Server) rounds(ctx context.Context, c *Caller) (roundsView, error) {
 	st, err := cell.ReadRoundState(ctx, s.Kube)
 	if err != nil {
 		return roundsView{}, err
@@ -60,6 +60,10 @@ func (s *Server) rounds(ctx context.Context) (roundsView, error) {
 	}
 	if t := st.Letter; t != nil {
 		v.Letter = &letterView{Task: t.Name, At: t.Status.FinishedAt.UTC(), Summary: unmark(t.Status.Answer.Summary), Recommends: len(t.Status.Answer.Options)}
+		// What followed an answer to it may hold what one person alone reads.
+		if t.IsPrivate() && (c.Role == RoleAgent || staysBetween(c, t)) {
+			v.Letter.Summary, v.Letter.Recommends = t.Person().Name+" answered this letter, and what followed stays between them and me.", 0
+		}
 	}
 	return v, nil
 }
@@ -70,7 +74,7 @@ func underWay(t *cellv1.Task) bool {
 
 // setRounds sets how often one comes; the operator goes by it within five
 // minutes.
-func (s *Server) setRounds(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) setRounds(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req struct {
 		Every string `json:"every"`
 	}
@@ -83,7 +87,7 @@ func (s *Server) setRounds(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := s.patchConfig(r.Context(), cell.Rounds, map[string]string{"every": req.Every}); err != nil {
 		return err
 	}
-	v, err := s.rounds(r.Context())
+	v, err := s.rounds(r.Context(), c)
 	if err != nil {
 		return err
 	}

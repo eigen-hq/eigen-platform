@@ -309,6 +309,9 @@ type Server struct {
 	// reaches public addresses only.
 	SearchURL string
 	Fetch     *http.Client
+	// SearchWait is how long a search waits for an engine that still starts
+	// (E-943); 0 means 30 seconds.
+	SearchWait time.Duration
 	// Domain is the cell's domain, filled into the guide (E-412).
 	Domain string
 	// ModelsHost is where clients outside the cell reach its model gateway

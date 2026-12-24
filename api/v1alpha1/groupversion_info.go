@@ -142,6 +142,10 @@ var (
 	// told an agent of the problem (E-892). As with a warning's, IT hears of
 	// it by mail once it needs a person, and nobody when an agent solves it.
 	AnnotationReported = GroupVersion.Group + "/reported"
+	// AnnotationAskedBy on a round names who asked for it now (E-943). It is
+	// the platform's own like any other; its letter is read where they asked,
+	// so nobody gets it by mail.
+	AnnotationAskedBy = GroupVersion.Group + "/asked-by"
 	// AnnotationCredentialsVersion on an app's pod template carries the
 	// version of its credentials, so its pods restart when people enter a
 	// credential anew; the API treats a pod with it as one that may print

@@ -2,12 +2,14 @@ package api
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -262,5 +264,48 @@ func TestWebRequestAddresses(t *testing.T) {
 		if code, _ := h.do("GET", "/v0/web/page?url="+url.QueryEscape(u), "agent", nil); code != want {
 			t.Errorf("%s: %d, want %d", u, code, want)
 		}
+	}
+}
+
+// Right after the yes to the web its engine still starts: a search waits for
+// it, says when to come back while it may still be starting, and stops
+// promising that once it should run (E-943).
+func TestSearchWaitsForItsEngine(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	_ = l.Close()
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
+	h.server.SearchURL, h.server.SearchWait = "http://"+addr, 100*time.Millisecond
+	if code, body := h.do("PUT", "/v0/web-access", "admin", map[string]any{"enabled": true}); code != 200 {
+		t.Fatalf("turn on: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/web/search?q=x", "agent", nil); code != 503 || field(body, "code") != codeWebStarts {
+		t.Errorf("while it starts: %d %v", code, body)
+	}
+
+	h.server.SearchWait = 10 * time.Second
+	engine := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"results":[{"title":"Two","url":"https://b.example/","content":"b"}]}`))
+	})}
+	t.Cleanup(func() { _ = engine.Close() })
+	time.AfterFunc(300*time.Millisecond, func() {
+		if l, err := net.Listen("tcp", addr); err == nil {
+			_ = engine.Serve(l)
+		}
+	})
+	if code, body := h.do("GET", "/v0/web/search?q=x", "agent", nil); code != 200 || len(field(body, "results").([]any)) != 1 {
+		t.Errorf("once it runs: %d %v", code, body)
+	}
+
+	_ = engine.Close()
+	h.server.SearchWait = 100 * time.Millisecond
+	if err := h.server.patchConfig(context.Background(), cell.WebAccess, map[string]string{"since": h.server.now().Add(-time.Hour).UTC().Format(time.RFC3339)}); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/web/search?q=x", "agent", nil); code != 503 || field(body, "code") == codeWebStarts {
+		t.Errorf("down for long: %d %v", code, body)
 	}
 }

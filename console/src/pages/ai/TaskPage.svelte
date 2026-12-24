@@ -68,7 +68,7 @@
   // The item it is about (E-628), one tap away; the app itself has its own card.
   const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
-  const asker = $derived(!t ? "" : t.kind === "round" && t.requester.kind === "Operator" ? "Nobody had to ask," : t.reportedBy ? `${tellers(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
+  const asker = $derived(!t ? "" : t.kind === "round" ? (t.askedBy ? `${personName(t.askedBy)} asked` : "Nobody had to ask,") : t.reportedBy ? `${tellers(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
   let mood = $state<Mood>("neutral");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };

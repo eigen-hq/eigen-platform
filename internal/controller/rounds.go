@@ -81,9 +81,10 @@ func (r *Rounds) start(ctx context.Context, st cell.RoundState, now time.Time) e
 }
 
 // post mails the letter of a round the platform started. One a person asked
-// for is read where they asked.
+// for is read where they asked, and one that somebody answered and that read
+// something of theirs since stays with them.
 func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error {
-	if t == nil || t.Spec.Requester.Kind != "Operator" || t.Annotations[LetterAnnotation] != "" || t.Status.FinishedAt == nil || now.Sub(t.Status.FinishedAt.Time) > letterFor {
+	if t == nil || t.Spec.Requester.Kind != "Operator" || t.Annotations[cellv1.AnnotationAskedBy] != "" || t.IsPrivate() || t.Annotations[LetterAnnotation] != "" || t.Status.FinishedAt == nil || now.Sub(t.Status.FinishedAt.Time) > letterFor {
 		return nil
 	}
 	m, err := cellMail(ctx, r.Reader)

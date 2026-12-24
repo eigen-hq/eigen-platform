@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // roundTask is a round the platform started, at work.
@@ -184,5 +187,77 @@ func TestRoundOptionsStandAlone(t *testing.T) {
 		if err := h.kube.Get(ctx, client.ObjectKey{Name: name}, &cr); err != nil || cr.Spec.Approval.Decision != want {
 			t.Errorf("%s: %q, want %q (%v)", name, cr.Spec.Approval.Decision, want, err)
 		}
+	}
+}
+
+// A round somebody asked for is the platform's own like Monday's (E-943):
+// it reads nothing with their hands, so it writes its notes, and its letter
+// holds nothing private.
+func TestLookNow(t *testing.T) {
+	ctx := context.Background()
+	at := metav1.Now()
+	secret := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "talk", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec: cellv1.TaskSpec{Kind: "ask", Input: "What does my doctor write?", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, StartedAt: &at, FinishedAt: &at, Assignee: opsAccount, For: RoleAdmin, Private: true, Result: "The appointment is on Friday.",
+			Answer: &cellv1.TaskAnswer{Summary: "The appointment is on Friday."}}}
+	h := newHarness(t, secret, installed("wiki", "oidc"))
+	var ops cellv1.Agent
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {
+		t.Fatal(err)
+	}
+	ops.Spec.Kinds = append(ops.Spec.Kinds, cellv1.TaskRound)
+	if err := h.kube.Update(ctx, &ops); err != nil {
+		t.Fatal(err)
+	}
+	code, body := h.do("POST", "/v0/tasks", "admin", map[string]any{"kind": "round"})
+	if code != 201 || field(body, "requester", "kind") != "Operator" || field(body, "askedBy") != "admin-user" || field(body, "effort") != "medium" {
+		t.Fatalf("look now: %d %v", code, body)
+	}
+	round := func() (r cellv1.Task) {
+		t.Helper()
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: field(body, "name").(string)}, &r); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	r := round()
+	r.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, StartedAt: &at, Assignee: opsAccount}
+	if err := h.kube.Status().Update(ctx, &r); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask, h.server.Notes = r.Name, &store.Memory{}
+	call := func(op string, path map[string]any) string {
+		t.Helper()
+		code, got := h.do("POST", "/v0/operations/"+op, "agent", map[string]any{"path": path})
+		return fmt.Sprint(code, got)
+	}
+	if got := call("listTasks", map[string]any{}); !strings.Contains(got, "withheld:true") {
+		t.Errorf("the conversations: %s", got)
+	}
+	for _, got := range []string{call("listTasks", map[string]any{}), call("getTask", map[string]any{"name": "talk"}), call("listTaskItems", map[string]any{"name": "talk"})} {
+		if strings.Contains(got, "doctor") || strings.Contains(got, "Friday") {
+			t.Errorf("reads a private conversation: %s", got)
+		}
+	}
+	if code, got := h.do("POST", "/v0/notes", "agent", map[string]any{"text": "The wiki needs more memory after each import."}); code != 201 {
+		t.Errorf("its note: %d %v", code, got)
+	}
+	if now := round(); now.IsPrivate() {
+		t.Error("the round is private")
+	}
+
+	// Who answers its letter goes on with their own hands, and what that
+	// reads stays out of what the other admins see.
+	r = round()
+	r.Status.Phase, r.Status.FinishedAt, r.Status.Answer = cellv1.RunSucceeded, &at, &cellv1.TaskAnswer{Summary: "Your doctor wrote."}
+	r.Status.SaidBy, r.Status.Private = &cellv1.Requester{Kind: "Human", Name: "boss", ID: "uid-boss"}, true
+	if err := h.kube.Status().Update(ctx, &r); err != nil {
+		t.Fatal(err)
+	}
+	if _, got := h.do("GET", "/v0/rounds", "admin", nil); strings.Contains(fmt.Sprint(got), "doctor") || !strings.Contains(fmt.Sprint(field(got, "letter", "summary")), "boss answered") {
+		t.Errorf("another admin reads the letter: %v", got)
+	}
+	if in := cell.RoundInput(&r); strings.Contains(in, "doctor") {
+		t.Errorf("the next round starts from %q", in)
 	}
 }

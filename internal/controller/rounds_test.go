@@ -96,6 +96,15 @@ func TestRounds(t *testing.T) {
 			t.Errorf("the letter lacks %q:\n%s", want, sent[0].body)
 		}
 	}
+	// One somebody asked for is read where they asked (E-943).
+	asked := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "round-now", CreationTimestamp: metav1.NewTime(at.Add(time.Hour)), Annotations: map[string]string{cellv1.AnnotationAskedBy: "anna"}},
+		Spec: task.Spec, Status: *task.Status.DeepCopy()}
+	if err := c.Create(ctx, asked); err != nil {
+		t.Fatal(err)
+	}
+	if look(at.Add(65 * time.Minute)); len(sent) != 1 {
+		t.Errorf("a letter somebody asked for went out by mail: %v", sent[1:])
+	}
 	if strings.Contains(sent[0].body, "broke in") || strings.Contains(sent[0].body, "[step") {
 		t.Errorf("the letter:\n%s", sent[0].body)
 	}
