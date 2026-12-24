@@ -1,0 +1,15 @@
+# golangci-lint's own set (errcheck, govet, ineffassign, staticcheck, unused) and one
+# limit of ours (E-990): how much a reader has to hold in mind for one function.
+version: "2"
+linters:
+  default: standard
+  enable:
+    - gocognit
+  settings:
+    gocognit:
+      # Today's largest function. Only ever lower it: split what goes over into named steps.
+      min-complexity: 96
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gocognit]
