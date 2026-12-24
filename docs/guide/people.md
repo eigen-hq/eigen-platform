@@ -7,7 +7,7 @@ icon: users
 page: /team
 ---
 
-Everyone who signs in to the cell has an account. When someone joins your company, invite them: they get a link, choose their own password and open the apps of their groups.
+Everyone who signs in to the cell has an account. When someone joins your company, invite them: they get a link, choose their own password and open the apps of their groups. Someone who does not work here and needs one or two apps, such as a tax adviser or a freelancer: Guide: Let someone in from outside.
 
 Before you start: you need an admin role. For an invite by mail, the cell must send mail (Guide: Set up the cell's mail) and you need the person's email.
 

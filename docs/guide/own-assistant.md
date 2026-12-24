@@ -7,7 +7,7 @@ icon: spark
 page: /assistant
 ---
 
-Everyone with an account can switch on an assistant of their own. It lives in the cell, works in your name with exactly your rights, and you talk to it by mail: ask it something, give it a task, or tell it to do something every month. It remembers what you told it and learns what you do often. It writes only to you, and it asks you first before anything that cannot be undone.
+Everyone who works here can switch on an assistant of their own. It lives in the cell, works in your name with exactly your rights, and you talk to it by mail: ask it something, give it a task, or tell it to do something every month. It remembers what you told it and learns what you do often. It writes only to you, and it asks you first before anything that cannot be undone.
 
 The assistant is Hermes Agent by Nous Research, from the cell's catalog. Nothing runs until you switch yours on, and each person's is their own.
 

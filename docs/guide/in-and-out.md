@@ -19,7 +19,7 @@ The sentence at the top says what wants a look first: an app open to anyone with
 
 Under **Your cell's edge** stands the picture:
 
-- On the left, **Comes in**: everyone with an account, each group, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
+- On the left, **Comes in**: everyone who works here, each group, people from outside you let in, the owners of their own apps, anyone with the link, devices and programs that use ports, people's assistants and support staff you let in.
 - In the middle the house, **Your cell**, with its apps.
 - On the right, **Goes out**: the places on the internet your apps looked up most, by their logo, then each AI provider, backups, mail, warning channels, outside agents and tools, web search and services that sign in with your accounts. A place an app never reached before stands first and says **New**.
 
@@ -36,7 +36,7 @@ When an app looked up a place it never reached before, it waits for an admin und
 ## Who can see an app
 
 1. Under **Who opens your apps**, press the app. Around it stands a light for each person who may open it, lit when they did in the last 30 days. Apps open to anyone and apps with ports come first; the rest open under the link to all apps.
-2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone with an account, and every person by name. A greyed name has not signed in within 30 days.
+2. The line at the top of its sheet shows who comes in, through a sign-in or not, and how far the app goes out. Read **Who can open it**: the groups, or everyone who works here, who was let in from outside, and every person by name. A greyed name has not signed in within 30 days.
 3. Read **How it is reached**: its sign-in, and whether it is reached from the internet or only from your company's network. Ports and extra names that skip the sign-in stand below it; press **Show** to list them.
 4. To narrow it, press **Change** beside **Who can open it**, tap the groups and press **Change it**. It takes effect in a moment; **Undo** takes it back.
 5. Below the people stand the other apps that read and write in it as the person signed in to them, and for whom. They are taken away on that app's page (Guide: Let one app use another app's data).

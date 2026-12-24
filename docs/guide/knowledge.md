@@ -9,7 +9,7 @@ page: /knowledge
 
 Knowledge is the cell's shared notebook: how-tos, policies, decisions, links to documents, and what your company writes in apps such as its wiki. The people you pick find what you share, and so do their own assistants (see Guide: Connect your own assistant) and, within limits, the agents. Then "how do we restore a deleted file?" gets the company's answer, not a guess.
 
-Everyone with an account can open Knowledge, `https://console.{{domain}}/knowledge`, also a person without a role.
+Everyone who works here can open Knowledge, `https://console.{{domain}}/knowledge`, also a person without a role.
 
 ## Look around
 

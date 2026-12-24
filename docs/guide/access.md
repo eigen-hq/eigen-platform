@@ -1,13 +1,13 @@
 ---
 title: "Choose who can open an app"
-summary: "Limit an app to some groups or departments, open it to everyone with an account again, or choose from where it opens: anyone, only people signed in, or only your company's network."
+summary: "Limit an app to some groups or departments, open it to everyone who works here again, or choose from where it opens: anyone, only people signed in, or only your company's network."
 area: Apps
 order: 5
 icon: lock
 page: /apps
 ---
 
-Every app has a list of who may open it. At first that is everyone with an account of the cell. Narrow it to groups when an app is for some people only.
+Every app has a list of who may open it. At first that is everyone who works here. Narrow it to groups when an app is for some people only. To give a single app to someone who does not work here, such as your tax adviser, see Guide: Let someone in from outside.
 
 Before you start: you need an admin role, and the groups you want (Guide: Sort people into groups).
 
@@ -15,7 +15,7 @@ Before you start: you need an admin role, and the groups you want (Guide: Sort p
 
 1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find the card **People**.
 2. Press **Change access**.
-3. Under **Who**, pick the groups, or **Everyone with an account**; the faces below show who may then go in. A group can be a plain group, a department or a team.
+3. Under **Who**, pick the groups, or **Everyone who works here**; the faces below show who may then go in. A group can be a plain group, a department or a team.
 4. Press **Save**.
 
 Result: people get the new access at their next sign-in. A person the rule turns away sees a page of the cell and never reaches the app.
@@ -44,8 +44,9 @@ The same choice is on In and out, under **How it is reached** (Guide: See who ge
 
 The card **People** on the app's page says the rule, and who of these people came in the last 30 days:
 
-- "Everyone with an account": no group is set. This includes people without any role in the cell, which is most of your staff.
+- "Everyone who works here": no group is set. This includes people without any role in the cell, which is most of your staff, and leaves out people from outside.
 - One or more group names: only members of those groups.
+- **From outside**: the people from outside who were let in to this app, whatever its groups.
 - "Only <name>": a personal app of that person (Guide: Run an app just for yourself).
 - "Anyone with the address": an open app. It cannot be limited to groups, so there are no groups to pick. To limit it, first let only people signed in to the cell open it.
 
@@ -57,7 +58,7 @@ The card **People** on the app's page says the rule, and who of these people cam
 
 ## If it does not work
 
-- A person gets the cell's page instead of the app: they are not in a picked group. Add them to the group on Access, or pick another group.
+- A person gets the cell's page instead of the app: they are not in a picked group. Add them to the group on Access, or pick another group. Someone from outside opens only the apps picked on their sheet.
 - The new rule does not apply, and everyone still opens the app: the change still runs or failed. Open it under Changes, `https://console.{{domain}}/changes`.
 - A person signed in to the cell cannot reach an app that signs in with cell accounts: ask them to sign out of the app and in again.
 - A person sees a bare "Forbidden" instead of an app open only from your company's network: their device is neither in the office network nor in the cell's network. Have them join the cell's network with the Tailscale app at `mesh.{{domain}}`, or open the app from the office.
