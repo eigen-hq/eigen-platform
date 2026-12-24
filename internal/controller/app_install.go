@@ -667,6 +667,9 @@ func (p *installPass) guard(ctx context.Context) (string, error) {
 	}
 	p.attack, p.attacked = cell.UnderAttackOf(attacks.Data, p.app.Name, p.now())
 	p.attacked = p.attacked && !p.app.Hidden()
+	if p.attacked {
+		p.calm.by(p.app.Name, p.now()) // it ends by the clock
+	}
 	// The rules' routes (E-545): nil keeps the app's own as they were.
 	var err error
 	p.routes, err = p.app.Spec.WebRoutes(p.env, rulePaths(p.app, p.attack, p.attacked))
@@ -807,6 +810,7 @@ func (p *installPass) answers(ctx context.Context) (string, error) {
 	if err := p.probe(ctx, url, p.host); err != nil {
 		return "health check: " + err.Error(), nil
 	}
+	p.calm.change(p.app.Name, func(a *calmApp) { a.url, a.host = url, p.host })
 	if p.callWait != "" {
 		return p.callWait, nil
 	}

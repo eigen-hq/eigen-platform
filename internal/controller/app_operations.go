@@ -386,15 +386,24 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 	if !healthy || target == nil || !app.Backed() || interval == 0 {
 		return nil
 	}
-	reason, wait := "scheduled", cellv1.BackupRetryAfter
-	if newest != nil && newest.Spec.Reason == cellv1.BackupRetry {
-		wait = cellv1.BackupRetryEvery
-	}
-	if newest != nil && newest.Status.Phase == cellv1.RunFailed &&
-		newest.Status.CompletedAt != nil && now.Sub(newest.Status.CompletedAt.Time) >= wait {
-		reason = cellv1.BackupRetry // until one works (E-265, E-633)
-	} else if newest != nil && now.Sub(newest.CreationTimestamp.Time) < interval {
-		return nil
+	reason := "scheduled"
+	if newest != nil {
+		due := newest.CreationTimestamp.Add(interval)
+		if newest.Status.Phase == cellv1.RunFailed && newest.Status.CompletedAt != nil {
+			wait := cellv1.BackupRetryAfter
+			if newest.Spec.Reason == cellv1.BackupRetry {
+				wait = cellv1.BackupRetryEvery
+			}
+			if again := newest.Status.CompletedAt.Add(wait); !again.After(now) {
+				reason, due = cellv1.BackupRetry, now // until one works (E-265, E-633)
+			} else if again.Before(due) {
+				due = again
+			}
+		}
+		if due.After(now) {
+			r.calm.by(app.Name, due)
+			return nil
+		}
 	}
 	return createOnce(ctx, r, &cellv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{

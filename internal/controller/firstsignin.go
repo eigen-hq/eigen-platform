@@ -159,6 +159,9 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 	}
 
 	st.Values, st.Problem = values, problem
+	if problem != "" {
+		r.calm.by(app.Name, r.now()) // it tries again
+	}
 	now, err := json.Marshal(st)
 	if err != nil || bytes.Equal(now, was) && have.Name != "" {
 		return err
@@ -258,6 +261,7 @@ func (r *AppReconciler) printed(ctx context.Context, app *cellv1.App) ([]cell.Si
 				continue
 			}
 			if run == nil || r.now().Sub(run.StartedAt.Time) < signInSettle {
+				r.calm.by(app.Name, r.now())
 				return nil, nil // not done printing yet: next time
 			}
 			starts = append(starts, fmt.Sprintf("%s/%s/%d", p.UID, c.Name, c.RestartCount))
@@ -293,7 +297,9 @@ func (r *AppReconciler) printed(ctx context.Context, app *cellv1.App) ([]cell.Si
 			}
 		}
 	}
-	if !failed {
+	if failed {
+		r.calm.by(app.Name, r.now())
+	} else {
 		r.signInScanned.Store(app.Name, key)
 	}
 	return out, nil

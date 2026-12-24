@@ -131,10 +131,14 @@ type AppReconciler struct {
 	Logs Logs
 	// signInScanned is when each app's logs were last read for it.
 	signInScanned sync.Map
+	// calm is which apps need only a glance; set with the watches that tell
+	// what happens to an app.
+	calm *calm
 }
 
 func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	byLabel := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, o client.Object) []reconcile.Request {
+	r.calm = &calm{}
+	byLabel := r.wakes(func(_ context.Context, o client.Object) []reconcile.Request {
 		if name := o.GetLabels()[cellv1.LabelApp]; name != "" {
 			return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: name}}}
 		}
@@ -145,7 +149,7 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		u.SetGroupVersionKind(gvk)
 		return u
 	}
-	byApp := handler.EnqueueRequestsFromMapFunc(func(_ context.Context, o client.Object) []reconcile.Request {
+	byApp := r.wakes(func(_ context.Context, o client.Object) []reconcile.Request {
 		var name string
 		switch t := o.(type) {
 		case *cellv1.Backup:
@@ -159,7 +163,7 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	})
 	// A new backup target, or a cell setting apps render from, reaches
 	// every app at once, not only at its next periodic reconcile.
-	allApps := handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, _ client.Object) []reconcile.Request {
+	allApps := r.wakes(func(ctx context.Context, _ client.Object) []reconcile.Request {
 		var apps cellv1.AppList
 		if err := mgr.GetClient().List(ctx, &apps); err != nil {
 			ctrl.LoggerFrom(ctx).Error(err, "list apps for a changed cell setting")
@@ -172,34 +176,39 @@ func (r *AppReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return out
 	})
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&cellv1.App{}).
-		Watches(&corev1.Secret{}, allApps, named(cell.BackupTargetSecret)).
-		// Cell settings every app renders from: an admin switches people's
+		For(&cellv1.App{}, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			r.calm.stir(o.GetName())
+			return true
+		}))).
+		Watches(&corev1.Secret{}, allApps, named(cell.BackupTargetSecret, cell.MailSettings)).
+		// Cell settings every app renders from: the cell's own config, the
+		// ports its machine listens on itself; an admin switches people's
 		// assistants off or on (E-506), a place the reach rules name changed
 		// (E-545), the cell's bandwidth for apps or the host's ceiling
 		// changed (E-541), the company's name changed and apps that show it
 		// render anew (#603), a new mail domain moves the apps' mail logins
 		// (E-340, E-341).
-		Watches(&corev1.ConfigMap{}, allApps, named(cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig,
-			cell.HostingProfile, cell.Company, cell.OwnMail)).
+		Watches(&corev1.ConfigMap{}, allApps, named(cell.ConfigName, cell.HostPortsConfigMap, cell.BackupSettings,
+			cell.Assistants, cell.PlacesConfig, cell.ProtectionConfig, cell.HostingProfile, cell.Company, cell.OwnMail)).
 		// An app comes under attack or the attack ends (E-541): the apps
 		// named before and after.
-		Watches(&corev1.ConfigMap{}, underAttackApps, named(cell.UnderAttackConfig)).
+		Watches(&corev1.ConfigMap{}, r.wakes(underAttackApps), named(cell.UnderAttackConfig)).
 		// An admin adds or removes a client outside the cell (E-370).
-		Watches(&corev1.ConfigMap{}, handler.EnqueueRequestsFromMapFunc(outsideApps), named(cell.DatabaseClients)).
-		// An app starts or stops sharing a database on its own (E-372).
-		Watches(&cellv1.App{}, handler.EnqueueRequestsFromMapFunc(sharedBlock)).
+		Watches(&corev1.ConfigMap{}, r.wakes(outsideApps), named(cell.DatabaseClients)).
+		// An app starts or stops sharing a database on its own (E-372), or
+		// that database changes.
+		Watches(&cellv1.App{}, r.wakes(sharing(mgr.GetClient()))).
 		Watches(&cellv1.Backup{}, byApp).
 		Watches(&cellv1.Restore{}, byApp).
 		Watches(&cellv1.ChangeRequest{}, byApp).
 		Watches(&appsv1.Deployment{}, byLabel).
-		Watches(&appsv1.Deployment{}, bucketApps(mgr.GetClient()), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+		Watches(&appsv1.Deployment{}, r.wakes(bucketApps(mgr.GetClient())), builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == bucketBlock
 		}))).
 		// A machine that joins is carved out of the ranges apps reach in the
 		// company's network (E-419), and its IPv6 network takes people to an
 		// app open only there (E-528).
-		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
+		Watches(&corev1.Node{}, r.wakes(officeApps(mgr.GetClient())), builder.WithPredicates(predicate.Funcs{
 			UpdateFunc: func(e event.UpdateEvent) bool {
 				return !cellv1.NetworkOf([]corev1.Node{*e.ObjectOld.(*corev1.Node)}).Equal(cellv1.NetworkOf([]corev1.Node{*e.ObjectNew.(*corev1.Node)}))
 			},
@@ -283,7 +292,8 @@ func (r *AppReconciler) publicName(ctx context.Context, o cellv1.Outbound, addrs
 	return o.PublicName(addrs, pub)
 }
 
-// officeApps are the apps that reach a device in the company's network.
+// officeApps are the apps that reach a device in the company's network or
+// take people by it.
 func officeApps(c client.Client) handler.MapFunc {
 	return func(ctx context.Context, _ client.Object) []reconcile.Request {
 		var apps cellv1.AppList
@@ -293,7 +303,7 @@ func officeApps(c client.Client) handler.MapFunc {
 		}
 		var out []reconcile.Request
 		for _, a := range apps.Items {
-			if a.Spec.Reach() == cellv1.AppReachNetwork || slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
+			if a.Spec.Reach() == cellv1.AppReachNetwork || len(a.Spec.Rules) > 0 || slices.ContainsFunc(a.Spec.Needs.Outbound, func(o cellv1.Outbound) bool { return o.Address != "" }) {
 				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
 			}
 		}
@@ -302,10 +312,20 @@ func officeApps(c client.Client) handler.MapFunc {
 }
 
 func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	news := r.calm.heard(req.Name)
 	var app cellv1.App
 	if err := r.Get(ctx, req.NamespacedName, &app); err != nil {
+		if apierrors.IsNotFound(err) {
+			r.calm.forget(req.Name)
+		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	if enough, err := r.glance(ctx, &app); err != nil {
+		return ctrl.Result{}, err
+	} else if enough {
+		return ctrl.Result{RequeueAfter: glanceEvery, Priority: ptr(0)}, nil
+	}
+	r.calm.begin(app.Name, r.now())
 	// Before anything else, also while the app is paused or being removed:
 	// the app's namespace gets its grants.
 	_, err := r.apply(ctx, grants(&app)...)
@@ -422,7 +442,10 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		return ctrl.Result{}, err
 	}
 	if healthy {
-		return ctrl.Result{RequeueAfter: 30 * time.Second, Priority: act.priority()}, nil
+		if act.phase == "" && act.failedChange == "" && act.restarted == "" && !expects(&app) {
+			r.calm.well(app.Name, news)
+		}
+		return ctrl.Result{RequeueAfter: glanceEvery, Priority: act.priority()}, nil
 	}
 	return ctrl.Result{RequeueAfter: 10 * time.Second, Priority: act.priority()}, nil
 }
