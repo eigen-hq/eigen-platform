@@ -20,6 +20,7 @@ createNote name
 createPromise name
 createTodo name
 deleteNote name
+describeAppData name
 editAppFile name
 findAppApi name
 findOperation name
@@ -94,6 +95,7 @@ listUsers name
 moveOutPlan name
 nodeUsage name
 prepareRequest name
+queryAppData name
 readAppFile name
 readAppHelp name
 readWebPage name

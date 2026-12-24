@@ -1225,3 +1225,91 @@ func TestAppToolsNotItself(t *testing.T) {
 		t.Errorf("API accepted a self-grant: %v", err)
 	}
 }
+
+// An app whose data a person brought into Knowledge (E-920) gets the
+// connector with its login and its volumes, to read only and where they are;
+// it alone reaches the API, and turned off it goes.
+func TestReader(t *testing.T) {
+	ctx := context.Background()
+	ConnectorImage = "platform:test"
+	app := func(name string, f func(*cellv1.AppSpec)) *cellv1.App {
+		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{
+			Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
+			Access:    cellv1.Access{Subdomain: name, Port: 8080, Auth: cellv1.Auth{Mode: "none"}},
+			Needs:     cellv1.Needs{Volumes: []cellv1.Volume{{Name: "files", MountPath: "/files", Size: resource.MustParse("1Gi")}}},
+			Knowledge: &cellv1.Knowledge{Read: true, LeaveOut: []string{"files:files/hr", "salaries"}},
+		}}
+		if f != nil {
+			f(&a.Spec)
+		}
+		return a
+	}
+	if err := k8s.Create(ctx, app("mine", func(s *cellv1.AppSpec) { s.Owner = "anna" }), client.DryRunAll); !apierrors.IsInvalid(err) {
+		t.Errorf("a personal app is read: %v", err)
+	}
+	shelf := app("shelf", nil)
+	if err := k8s.Create(ctx, shelf); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, shelf) })
+	key := client.ObjectKey{Namespace: "app-shelf", Name: cell.Connector}
+	own := kubelet(t, "app-shelf", "shelf")
+	var d appsv1.Deployment
+	// The app's pod runs there, with the volume, and the connector follows.
+	runs := func(on string) *corev1.Pod {
+		t.Helper()
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-shelf", Name: "shelf-" + on, Labels: own.Spec.Template.Labels},
+			Spec: corev1.PodSpec{NodeName: on, Containers: []corev1.Container{{Name: "app", Image: "x"}},
+				Volumes: []corev1.Volume{{Name: "files", VolumeSource: corev1.VolumeSource{PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "files"}}}}}}
+		if err := k8s.Create(ctx, pod); err != nil {
+			t.Fatal(err)
+		}
+		eventually(t, func() error {
+			if err := k8s.Get(ctx, key, &d); err != nil {
+				return err
+			}
+			if n := pinnedNode(&d.Spec.Template.Spec); n != on {
+				return fmt.Errorf("it runs on %q", n)
+			}
+			return nil
+		})
+		return pod
+	}
+	if err := k8s.Delete(ctx, runs("third"), client.GracePeriodSeconds(0)); err != nil {
+		t.Fatal(err)
+	}
+	runs("second")
+	c := d.Spec.Template.Spec.Containers[0]
+	env := map[string]string{}
+	for _, e := range c.Env {
+		if env[e.Name] = e.Value; e.ValueFrom != nil {
+			env[e.Name] = e.ValueFrom.SecretKeyRef.Name + "/" + e.ValueFrom.SecretKeyRef.Key
+		}
+	}
+	if want := map[string]string{"APP_URL": "https://shelf.cell.localhost", "DOCUMENTS_URL": "http://cell-api.cell-system.svc.cluster.local/v0/apps/shelf/documents",
+		"CONTEXT_KEY": "cell-context/key", "LEAVE_OUT": "files:files/hr\nsalaries", "VOLUMES": "/volumes"}; !maps.Equal(env, want) || !slices.Equal(c.Command, []string{"/connector", "data"}) {
+		t.Errorf("%v with %v", c.Command, env)
+	}
+	if i := slices.IndexFunc(c.VolumeMounts, func(m corev1.VolumeMount) bool { return m.MountPath == "/volumes/files" }); i < 0 || !c.VolumeMounts[i].ReadOnly {
+		t.Errorf("its volumes: %+v", c.VolumeMounts)
+	}
+	var np networkingv1.NetworkPolicy
+	if err := k8s.Get(ctx, key, &np); err != nil || np.Spec.PodSelector.MatchLabels[componentLabel] != cell.Connector || np.Spec.Egress[0].To[0].PodSelector.MatchLabels["app.kubernetes.io/name"] != "cell-api" {
+		t.Errorf("its way to the API: %v %+v", err, np.Spec)
+	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "shelf"}, shelf); err != nil {
+			return err
+		}
+		shelf.Spec.Knowledge = nil
+		return k8s.Update(ctx, shelf)
+	})
+	eventually(t, func() error {
+		for _, o := range []client.Object{&appsv1.Deployment{}, &corev1.Service{}, &networkingv1.NetworkPolicy{}} {
+			if err := k8s.Get(ctx, key, o); !apierrors.IsNotFound(err) {
+				return fmt.Errorf("%T is still there: %v", o, err)
+			}
+		}
+		return nil
+	})
+}

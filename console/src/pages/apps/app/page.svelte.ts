@@ -142,6 +142,8 @@ export class AppPage {
       ]);
       const [b, c, missed, cut] = await Promise.all([backupsP, changesP, readP, cutP]);
       missed.push(...cut);
+      // A link to its knowledge (/apps/<name>#knowledge) opens it once.
+      if (!this.app && a.knowledge && location.hash === "#knowledge") this.show("knowledge");
       this.app = a;
       this.backups = b.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       this.changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -305,13 +307,14 @@ export class AppPage {
     this.changes = withChange(this.changes, c);
     return c.name;
   };
-  // Its content in Knowledge (E-479).
+  // Its content in Knowledge (E-479), or all of its data (E-920).
   setKnowledge = (on: boolean) =>
     this.act(async () => {
       const reason = on ? "its content comes into Knowledge, from the console" : "its content stays out of Knowledge, from the console";
-      this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: { connector: { off: on ? null : true } }, reason } })));
+      this.outcome(must(await api.PATCH("/v0/apps/{name}", { ...this.#at(), body: { patch: this.app?.knowledge?.data ? { knowledge: { read: on } } : { connector: { off: on ? null : true } }, reason } })));
       return { text: on ? `${this.title}'s content comes into Knowledge in a few minutes.` : `${this.title}'s content leaves Knowledge in a few minutes.` };
     });
+  setLeftOut = (leaveOut: string[], what: string) => this.change({ knowledge: { leaveOut } }, `what goes to Knowledge changed in the console: ${what}`);
   // Its setup in a deploy's words (E-361), and where it runs (E-350).
   setup = (x: S["DeploySetup"], values?: Record<string, string>) =>
     this.act(async () => {

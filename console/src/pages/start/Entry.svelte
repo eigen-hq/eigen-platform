@@ -134,7 +134,7 @@
   const today = new Date().toISOString().slice(0, 10);
   const due = $derived(!!entry?.reviewBy && entry.reviewBy <= today);
   const who = (e: Entry) => (e.mine ? "You" : guide ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
-  const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : (names?.[r] ?? r.replace(/^(group|user):/, "")));
+  const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : r.startsWith("app:") ? `Whoever may open ${title(r.slice(4))}` : (names?.[r] ?? r.replace(/^(group|user):/, "")));
   const kinds: Record<string, string> = { document: "Document", ticket: "Ticket", person: "Person", company: "Company", guide: "Platform guide" };
   const from = $derived(!entry ? "" : guide ? "Platform guide" : entry.externalId ? `${kinds[entry.kind ?? "document"]} in ${title(entry.app ?? "")}` : entry.app ? `About ${title(entry.app)}` : "About the whole cell");
   // What an app wrote is often a long page: its start, and the rest on a

@@ -62,6 +62,7 @@ type App struct {
 // +kubebuilder:validation:XValidation:rule="!has(self.access.reach) || self.access.reach != 'signedIn' || self.access.auth.mode == 'proxy' || ((!has(self.access.clients) || size(self.access.clients) == 0) && (!has(self.access.hosts) || size(self.access.hosts) == 0))",message="reach signedIn puts the cell login in front of the app: its clients on devices and extra hosts could not pass it"
 // +kubebuilder:validation:XValidation:rule="!(has(self.owner) || has(self.copyOf)) || !has(self.needs) || !has(self.needs.traces)",message="only a company app gets the traces of the cell's agents (needs.traces): they hold what people ask them"
 // +kubebuilder:validation:XValidation:rule="!has(self.traceModels) || !self.traceModels || (!has(self.owner) && !has(self.copyOf))",message="only a company app shows what it asks AI models (traceModels): a personal app's words are its owner's"
+// +kubebuilder:validation:XValidation:rule="!has(self.knowledge) || !has(self.knowledge.read) || !self.knowledge.read || (!has(self.owner) && !has(self.copyOf) && (!has(self.needs) || !has(self.needs.context) || !self.needs.context))",message="the platform reads a company app into Knowledge (knowledge.read): not a personal app or a copy, and not one that brings its content itself (needs.context)"
 // +kubebuilder:validation:XValidation:rule="!has(self.provisioning) || (self.access.auth.mode == 'oidc' && has(self.needs) && has(self.needs.secrets) && self.provisioning.scim.secret in self.needs.secrets)",message="provisioning needs the app's own login (auth oidc) and names its token in one of needs.secrets"
 // +kubebuilder:validation:XValidation:rule="!has(self.paused) || !self.paused || (!has(self.owner) && !has(self.copyOf) && (has(self.source.helm) || has(self.source.image)))",message="only a company app that runs something pauses: a personal app, a copy or a database of the cell on its own does not (E-569)"
 type AppSpec struct {
@@ -135,6 +136,10 @@ type AppSpec struct {
 	// reads it. Only its calls through the cell's model gateway; off until an
 	// admin wants it.
 	TraceModels bool `json:"traceModels,omitempty"`
+	// Knowledge has the platform read what the app holds into the cell's
+	// knowledge, whatever app it is (E-920). Off until a person turns it on:
+	// whoever may open the app then finds everything in it.
+	Knowledge *Knowledge `json:"knowledge,omitempty"`
 	// Paused stops the app on purpose until an admin starts it again
 	// (E-569): nothing of it runs, its data and settings stay. A pause is
 	// a change, backed up first; nothing is backed up while it lasts.
@@ -409,9 +414,46 @@ type Connector struct {
 	Off bool `json:"off,omitempty"`
 }
 
+// Knowledge is how the platform reads the app's data for the cell's
+// knowledge (E-920): its own database, the SQLite files and documents on its
+// volumes and its bucket, read only.
+type Knowledge struct {
+	// Read turns it on; off, what was read goes.
+	Read bool `json:"read,omitempty"`
+	// LeaveOut are places of the app's data that stay out, as the platform
+	// names them: a table (salaries), the files of a volume (files:data) or
+	// a folder of them (files:data/hr).
+	// +kubebuilder:validation:MaxItems=200
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=300
+	// +listType=set
+	LeaveOut []string `json:"leaveOut,omitempty"`
+}
+
+// Reads tells whether the platform reads the app's data for the cell's
+// knowledge now: a person turned it on, and the app is a company app that
+// neither brings its content itself nor is cut off, paused or on its way out.
+func (a *App) Reads() bool {
+	k := a.Spec.Knowledge
+	return k != nil && k.Read && a.Readable() && !a.CutOff() && !a.Spec.Paused && a.DeletionTimestamp == nil
+}
+
+// Readable tells whether the platform could read the app's data for the
+// cell's knowledge (E-920): a company app that keeps some in the cell and
+// does not bring it by itself. A database on its own (E-372) is not: who
+// may open an app finds what is in it, and nobody opens a database.
+func (a *App) Readable() bool {
+	n := a.Spec.Needs
+	return a.Spec.Owner == "" && a.Spec.CopyOf == nil && !a.Block() && !n.Context &&
+		(n.Database != nil || len(n.Volumes) > 0 || n.Bucket || a.Spec.Source.Helm != nil)
+}
+
 // Connected tells whether a connector brings the app's content into the
 // context index: a copy's and a cut off app's stays out.
 func (a *App) Connected() bool {
+	if a.Reads() {
+		return true
+	}
 	c := a.Spec.Connector
 	return c != nil && !c.Off && a.Spec.CopyOf == nil && !a.CutOff()
 }
@@ -419,6 +461,10 @@ func (a *App) Connected() bool {
 // WritesContext tells whether the app, or its connector, may write to the
 // context index.
 func (a *App) WritesContext() bool {
+	if k := a.Spec.Knowledge; k != nil && k.Read && a.Readable() {
+		// A pause or a cut keeps what was read, as it does for any app.
+		return a.DeletionTimestamp == nil
+	}
 	return a.Spec.Needs.Context && a.DeletionTimestamp == nil && (a.Spec.Connector == nil || !a.Spec.Connector.Off)
 }
 

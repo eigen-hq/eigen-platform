@@ -111,6 +111,9 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	if s.TraceModels {
 		wide("tracemodels", "Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI")
 	}
+	if s.Knowledge != nil && s.Knowledge.Read {
+		wide("knowledge", "Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it")
+	}
 	for _, op := range platformOps(a.PlatformAPI) {
 		wide("api/"+op.Operation, "Asks the platform in the name of who uses it: %s", strings.TrimSuffix(cmp.Or(op.Says, op.Operation), "."))
 	}

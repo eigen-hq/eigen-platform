@@ -213,11 +213,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		data["speech"] = map[string]any{"url": cell.ModelsURL + "/v1", "secretName": cell.AppModelsSecret,
 			"transcriptionModel": cell.TranscriptionModel, "speechModel": cell.SpeechModel}
 	}
-	if app.Spec.Needs.Context {
+	if app.Spec.Needs.Context || app.Reads() {
 		// The API reads the key from here at each write (E-239).
 		if _, err := r.ensureSecret(ctx, ns, cell.AppContextSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppContextKey: token()}); err != nil {
 			return false, "", err
 		}
+	}
+	if app.Spec.Needs.Context {
 		data["context"] = map[string]any{"url": cell.AppDocumentsURL(app.Name), "secretName": cell.AppContextSecret}
 	}
 	if app.Spec.Needs.MalwareScan {
@@ -383,6 +385,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 	if err := r.copyWithout(ctx, app, data); err != nil {
 		return false, "", err
 	}
+	if err := r.clearVolumes(ctx, app); err != nil {
+		return false, "", err
+	}
 	ready, msg, err := r.ensureWorkload(ctx, app, cfg, data, relayDNS)
 	if err != nil || !ready {
 		reason := "Waiting"
@@ -412,6 +417,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return false, "workload: " + msg, err
 	}
 	r.condition(app, condWorkload, true, "Ready", "")
+	if err := r.ensureReader(ctx, app, data, "https://"+addr); err != nil {
+		return false, "", err
+	}
 	if !relayed(app) {
 		if err := r.dropRelay(ctx, app); err != nil {
 			return false, "", err

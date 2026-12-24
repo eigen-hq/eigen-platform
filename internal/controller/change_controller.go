@@ -384,6 +384,9 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 				if ok && cellv1.AddsModelTraces(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "This needs an admin's yes. Others could read what people write to the AI in "+app.Name+", and "+cr.Spec.Approval.By+" may not allow that. Ask for the change again, for an admin.")
 				}
+				if ok && cellv1.ReadsMore(&now.Spec, &spec) {
+					return end(cellv1.RunFailed, "This needs an admin's yes. Everyone who may open "+app.Name+" would find all that is in it, also what others keep private there, and "+cr.Spec.Approval.By+" may not allow that. Ask for the change again, for an admin.")
+				}
 				if ok && cellv1.AddsTraces(&now.Spec, &spec) {
 					return end(cellv1.RunFailed, "This needs an admin's yes. "+app.Name+" could read what people and agents write to each other, and "+cr.Spec.Approval.By+" may not allow that. Ask for the change again, for an admin.")
 				}

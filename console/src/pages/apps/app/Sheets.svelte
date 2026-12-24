@@ -102,7 +102,7 @@
       {:else if s.peek === "way"}<Way {s} />
       {:else if s.peek === "door"}<Reach {s} />
       {:else if s.peek === "purpose" && app.purpose}<Purpose app={s.name} title={t} purpose={app.purpose} onsaved={s.admin ? s.reload.run : undefined} />
-      {:else if s.peek === "knowledge"}<Knowledge {app} up={isUp(app)} changes={s.changes} task={s.note?.task} onswitch={s.setKnowledge} onrestart={s.restart} ondiagnose={s.diagnose} />
+      {:else if s.peek === "knowledge"}<Knowledge {app} up={isUp(app)} changes={s.changes} task={s.note?.task} onswitch={s.setKnowledge} onleave={s.setLeftOut} onaccess={() => s.show("access")} onrestart={s.restart} ondiagnose={s.diagnose} />
       {:else if s.peek === "placement"}<Place {app} nodes={s.nodes} admin={s.admin} asked={s.placementAsked} propose={s.setPlacement} />
       {:else if s.peek === "store"}<Store {s} />
       {:else if s.peek === "setup" && app.setup}<Setup found={app.setup} name={app.name} personal={!!app.owner} onsave={s.setup} />

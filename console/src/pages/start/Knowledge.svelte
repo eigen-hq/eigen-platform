@@ -7,6 +7,7 @@
   import { untrack } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { andList } from "../../lib/deploy";
   import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
@@ -208,6 +209,25 @@
     if (fresh) go(e.id);
   }
 
+  // The apps an admin can bring in (E-920): those that keep something in the
+  // cell and do not write here by themselves; the ones not in it first.
+  const FEW = 6;
+  let everyApp = $state(false);
+  type Spec = { knowledge?: { read?: boolean }; needs?: { context?: boolean; database?: object; volumes?: object[]; bucket?: boolean }; source?: { helm?: object; image?: object } };
+  const sources = $derived(
+    apps
+      .filter((a) => !a.owner && !a.copyOf)
+      .flatMap((a) => {
+        const s = a.spec as Spec;
+        const n = s.needs ?? {};
+        const itself = !!n.context;
+        const chart = !!s.source?.helm;
+        return itself || chart || (s.source?.image && (n.database || n.volumes?.length || n.bucket)) ? [{ a, on: itself || !!s.knowledge?.read }] : [];
+      })
+      .sort((x, y) => Number(x.on) - Number(y.on) || title(x.a.name).localeCompare(title(y.a.name))),
+  );
+  const off = $derived(sources.filter((x) => !x.on).length);
+
   const fromApps = $derived(groups.filter((g) => !g.key.startsWith("/")).length);
   const proposals = $derived.by((): (Offer | null | undefined | false)[] => [
     !!search?.decide && { key: "search-decide", say: "I only find the exact words so far.", why: "To find what means the same, something has to read the texts once. You say who: this cell, a provider, or nobody.", yes: "Choose", open: () => (choosing = true) },
@@ -345,6 +365,17 @@
         <button type="button" class="paper new" onclick={() => (form = {})}><Icon name="plus" size={18} /><b>Share something</b></button>
       </div>
     </Section>
+    {#if admin && sources.length}
+      <Section wide icon="apps" title="Your apps" statement={off === sources.length ? "Nobody finds what is in your apps yet" : off ? `${plural(off, "app")} still ${off === 1 ? "keeps" : "keep"} what ${off === 1 ? "it knows" : "they know"} to ${off === 1 ? "itself" : "themselves"}` : "Everything in your apps is found"} caption={off ? "Bring one in, and everyone who may open it finds what is in it, by asking. It is only read, and you can take it out again." : ""}>
+        {#each everyApp ? sources : sources.slice(0, FEW) as { a, on } (a.name)}
+          <Row title={title(a.name)} note={on ? "In it" : a.groups.length ? `Only ${andList([...new Set(a.groups)])} would find it` : "Everyone would find it"} href="/apps/{encodeURIComponent(a.name)}#knowledge">
+            {#snippet lead()}{@render mark(a.name, undefined, 32)}{/snippet}
+            {#snippet trail()}<span class="lk">{on ? "Open" : "Bring it in"} ›</span>{/snippet}
+          </Row>
+        {/each}
+        {#if sources.length > FEW && !everyApp}<div class="pact"><button type="button" class="lk" onclick={() => (everyApp = true)}>{plural(sources.length - FEW, "more app")} ›</button></div>{/if}
+      </Section>
+    {/if}
     <AskBand title="Questions about what is shared?" placeholder="What do you want to know?" about="/knowledge" suggest={["How does the search find things?", "Who can read what I share?"]} />
   </div>
 {/if}

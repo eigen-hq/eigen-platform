@@ -631,7 +631,8 @@ func dataClaims(ctx context.Context, c client.Client, app *cellv1.App) ([]string
 // when none runs. A pod that mounts such a claim too must run there: a
 // ReadWriteOnce volume is attached to one node at a time. Only a running pod
 // has its volumes attached; one waiting for them (a backup on the wrong
-// node) does not count.
+// node) does not count. The app's own come before its connector, which goes
+// where they are (E-920).
 // ponytail: one node for all claims; an app whose volumes are attached on
 // different nodes needs a Job per node.
 func claimNode(ctx context.Context, c client.Client, ns string, claims []string) (string, error) {
@@ -639,17 +640,20 @@ func claimNode(ctx context.Context, c client.Client, ns string, claims []string)
 	if err := c.List(ctx, &pods, client.InNamespace(ns)); err != nil {
 		return "", err
 	}
+	node := ""
 	for _, p := range pods.Items {
 		if p.Spec.NodeName == "" || p.Status.Phase != corev1.PodRunning {
 			continue
 		}
 		for _, v := range p.Spec.Volumes {
 			if v.PersistentVolumeClaim != nil && slices.Contains(claims, v.PersistentVolumeClaim.ClaimName) {
-				return p.Spec.NodeName, nil
+				if node = p.Spec.NodeName; p.Labels[componentLabel] != cell.Connector {
+					return node, nil
+				}
 			}
 		}
 	}
-	return "", nil
+	return node, nil
 }
 
 // onNode keeps a pod on the named node, if any.
