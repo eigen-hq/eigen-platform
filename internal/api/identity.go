@@ -1228,7 +1228,11 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	out := []groupView{}
 	for _, g := range groups {
-		out = append(out, viewGroup(g))
+		// Who is from outside stands with each person: this is no group to
+		// pick for an app or a budget.
+		if g.Name != GroupGuests {
+			out = append(out, viewGroup(g))
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	writeJSON(w, http.StatusOK, out)

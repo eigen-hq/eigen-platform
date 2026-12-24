@@ -17,6 +17,7 @@ test("a title becomes a name the API takes, whatever people type", () => {
 test("a group by its title, a role by its role, an unknown one by its name", () => {
   tellGroups((n) => (n === "buero" ? "Büro" : n));
   assert.deepEqual(groupNames(["buero", "cell-admins", "gone", "buero"]), ["Büro", "Admins", "gone"]);
+  assert.equal(groupName("cell-guests"), "Everyone from outside");
   tellGroups((n) => n);
   assert.equal(groupName("buero"), "buero");
 });

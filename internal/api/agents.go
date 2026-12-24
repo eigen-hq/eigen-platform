@@ -341,7 +341,17 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		AgentReady *bool `json:"agentReady,omitempty"`
 		// OnDuty is the admin whose assistant does their work instead (E-893).
 		OnDuty string `json:"onDuty,omitempty"`
+		// Outside is there for someone from outside alone (E-939).
+		Outside *outsideView `json:"outside,omitempty"`
 	}{Caller: c}
+	var err error
+	if out.Outside, err = s.outside(r.Context(), c); err != nil {
+		return err
+	}
+	if out.Outside != nil {
+		writeJSON(w, http.StatusOK, out)
+		return nil
+	}
 	if a := agentOf(r.Context()); a != nil {
 		out.Agent = &agentView{Name: a.Name, Kinds: a.Spec.Kinds, Apps: a.Spec.Apps, Tools: a.Spec.Tools, Instructions: a.Spec.Instructions, MaxTasks: a.Spec.MaxTasks, Model: a.Spec.Model, WithoutTools: a.Spec.WithoutTools, Rights: viewAgentRights(a)}
 		// Pages are read only while web access is on (E-359). The search

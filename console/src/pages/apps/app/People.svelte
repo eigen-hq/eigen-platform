@@ -1,9 +1,10 @@
 <script lang="ts">
   // Who uses an app and who may (E-578): the faces of those who may, under
-  // who that is; filled for who came lately, hollow for who stayed away. Under them how busy each day was, and where it failed.
+  // who that is; filled for who came lately, hollow for who stayed away, and beside them who was let in from outside (E-939). Under them how busy each day was, and where it failed.
   import { api, must } from "../../../lib/api/client";
   import { unused, useLine } from "../../../lib/apps";
   import { made } from "../../../lib/deploy";
+  import { itemPath } from "../../../lib/route";
   import { word, Word } from "../../../lib/soul";
   import { initials } from "../../../lib/team";
   import { plural } from "../../../lib/text";
@@ -17,6 +18,7 @@
   const app = $derived(s.app!);
   const b = $derived(s.bound);
   const may = $derived(app.owner ? [app.owner] : (b?.mayOpen ?? []));
+  const guests = $derived(b?.guests ?? []);
   const signed = $derived(new Set(b?.signedIn ?? []));
   const known = $derived(!!b?.signedIn && !app.owner);
   const came = $derived(known ? may.filter((u) => signed.has(u)) : may);
@@ -43,7 +45,7 @@
 
 <Section icon="team" title="People" {statement}>
   {#snippet link()}{#if s.admin && !app.owner}<button class="lk" onclick={() => s.show("access")}>Change access ›</button>{/if}{/snippet}
-  {#if may.length || statement !== s.who}
+  {#if may.length || guests.length || statement !== s.who}
     <div class="ring">
       <span class="by">{#each groups as g (g)}<a href="/team"><Icon name="team" size={13} />{groupName(g)}</a>{:else}<span><Icon name={app.owner ? "user" : app.open ? "globe" : "team"} size={13} />{app.owner ? (s.mine ? "Your own app" : "A personal app") : s.who}</span>{/each}</span>
       {#if may.length}
@@ -59,6 +61,12 @@
               {#if grows}{@render more()}{/if}</div>
           </div>
         {/if}
+      {/if}
+      {#if guests.length}
+        <div class="gr">
+          <span class="ax-cap">From outside</span>
+          <div class="fs">{#each guests.slice(0, 7) as g, i (g.username)}<a class="p" href={itemPath("/team", g.username)} title="{g.name || g.username}, from outside"><span class="fa" style:--j={may.length + i} data-i={initials(g.name || g.username)}></span><small>{(g.name || g.username).split(/\s+/)[0]}</small></a>{/each}{#if guests.length > 7}<a class="p" href="/team"><span class="fa plus">+{guests.length - 7}</span></a>{/if}</div>
+        </div>
       {/if}
     </div>
   {/if}

@@ -10527,6 +10527,14 @@ components:
         app: {type: string, description: "For via app: the app whose client exchanged the person's token."}
         agentReady: {type: boolean, description: "Whether the agents have a model to answer this person with. Absent for an agent's account."}
         onDuty: {type: string, description: "For an admin, while the agents have no model: the admin whose own AI assistant comes by and does their work (E-893)."}
+        outside:
+          type: object
+          description: "Only for someone from outside the company (E-939), who opens the apps they were let in to (listMyApps) and nothing else."
+          additionalProperties: false
+          properties:
+            company: {type: string, description: "The company that let them in."}
+            invitedBy: {type: string, description: "The name of who invited them, whom they turn to."}
+            until: {type: string, format: date-time, description: "When their access ends by itself."}
         agent:
           type: object
           description: |
@@ -12272,8 +12280,9 @@ components:
         kind: {type: string, enum: [noWeb, block], description: "noWeb: no web page; block: a database of its own, which the apps sharing it and the connections made for it reach."}
         rules: {type: integer, description: "How many reach rules it has beyond its reach and needs (E-545); getReachRules says them in words."}
         adminsOnly: {type: boolean, description: "Its setup is not done: only admins reach it (E-420)."}
-        groups: {type: array, items: {type: string}, description: "Empty: everyone with an account."}
-        mayOpen: {type: array, items: {type: string}, description: "Usernames of the people who may open it."}
+        groups: {type: array, items: {type: string}, description: "Empty: everyone who works here."}
+        mayOpen: {type: array, items: {type: string}, description: "Usernames of the people who work here and may open it."}
+        guests: {type: array, items: {type: object, additionalProperties: false, required: [username, name], properties: {username: {type: string}, name: {type: string}}}, description: "The people from outside who were let in to it by name (E-939); absent for none."}
         signedIn: {type: array, items: {type: string}, description: "Usernames of the people who signed in within 30 days; absent when not known, with unknown."}
         unknown: {type: string}
         ports: {type: array, items: {type: object, additionalProperties: false, required: [name, port, protocol], properties: {name: {type: string}, port: {type: integer}, protocol: {type: string}}}, description: "Open to everyone who reaches the cell's address, without the sign-in."}

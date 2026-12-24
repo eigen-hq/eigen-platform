@@ -5,11 +5,12 @@
   // opening the app to it, as under Access. Take back undoes what this card
   // did; it never takes a person out of a group they were in before, nor
   // closes an app to its last group, which would open it to everyone.
+  // Someone from outside gets in by name (E-939), whatever the groups say.
   // Never for a script's account or the viewer's own.
   import { api, must } from "../../../lib/api/client";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
-  import { appsOf, firstName, initials, isRoleGroup, nameOf, reach, teamsOf, type App, type Group, type User } from "../../../lib/team";
+  import { appsOf, firstName, initials, isRoleGroup, letsIn, nameOf, reach, teamsOf, type App, type Group, type User } from "../../../lib/team";
   import { groupName, groupNames } from "../../../lib/groupname";
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
@@ -36,8 +37,9 @@
   const ways = (g: Got) => g.app.groups.filter((x) => !isRoleGroup(x) && g.groups.some((y) => y.name === x));
   // The ways in for a person: join a group the app is open to, or open the
   // app to a group of their own. Each says what else it does.
-  type Way = { kind: "join" | "open"; group: string; label: string; says: string };
+  type Way = { kind: "join" | "open" | "name"; group: string; label: string; says: string };
   function waysFor(g: Got, u: User): Way[] {
+    if (u.guest) return letsIn([g.app]).length ? [{ kind: "name", group: "", label: "by name", says: `${firstName(u)} is from outside: this opens ${title(g.app)} alone.` }] : [];
     const join = ways(g).map((x) => ({ kind: "join" as const, group: x, label: `join ${x}`, says: `${firstName(u)} gets ${x}'s other apps too.` }));
     const own = teamsOf(g.groups.filter((x) => u.groups.includes(x.name) && !g.app.groups.includes(x.name)));
     const open = own.map((x) => ({ kind: "open" as const, group: x.name, label: `all of ${x.title}`, says: `Everyone in ${x.title} opens ${title(g.app)} then.` }));
@@ -47,7 +49,15 @@
   // What this card gave, to take back.
   let gave = $state<Way | null>(null);
 
+  const byName = (u: User, a: App, on: boolean, w?: Way) =>
+    act.run(on ? "give" : "take", async () => {
+      const rest = (u.apps ?? []).filter((x) => x !== a.name);
+      must(await api.PUT("/v0/users/{name}/apps", { params: { path: { name: u.username } }, body: { apps: on ? [...rest, a.name] : rest } }));
+      gave = w ?? null;
+      return on ? `${firstName(u)} opens ${title(a)} now.` : `${title(a)} is closed for ${firstName(u)}.`;
+    });
   function give(u: User, a: App, w: Way) {
+    if (w.kind === "name") return byName(u, a, true, w);
     if (w.kind === "open") return openFor(a, w.group, true, w);
     return act.run("give", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { add: [u.username] } }));
@@ -56,6 +66,7 @@
     });
   }
   function takeBack(u: User, a: App, w: Way) {
+    if (w.kind === "name") return byName(u, a, false);
     if (w.kind === "open") return openFor(a, w.group, false);
     return act.run("take", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { remove: [u.username] } }));
@@ -86,7 +97,7 @@
         {@const mine = ways(g).filter((x) => u.groups.includes(x))}
         {@const everyone = reach(a, undefined) === "everyone"}
         {@const may = admin && !u.machine && u.username !== me()}
-        <Row title={nameOf(u)} note={opens ? `opens ${title(a)}${everyone ? ", as everyone does" : mine.length ? ` through ${groupNames(mine).join(", ")}` : ""}` : `does not open ${title(a)} yet`}>
+        <Row title={nameOf(u)} note={opens ? `opens ${title(a)}${u.guest ? ", from outside" : everyone ? ", as everyone does" : mine.length ? ` through ${groupNames(mine).join(", ")}` : ""}` : `does not open ${title(a)} yet`}>
           {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
           {#snippet trail()}
             {#if may && opens && gave}
@@ -102,7 +113,7 @@
             {#if !may}
               <span class="note">{admin ? "This account gets in on its page under Team." : "An admin gives access."}</span>
             {:else if !w.length}
-              <span class="note">Only the cell's admins open it now. <a class="lk" href={itemPath("/apps", a.name)}>Who may open it</a></span>
+              <span class="note">{u.guest ? "Nobody from outside gets in to it now." : "Only the cell's admins open it now."} <a class="lk" href={itemPath("/apps", a.name)}>Who may open it</a></span>
             {:else}
               {@const chosen = w.find((x) => `${x.kind}/${x.group}` === pick) ?? w[0]!}
               {#if w.length > 1}

@@ -910,7 +910,7 @@ func (e *evidencePack) peopleCSV() [][]string {
 func (e *evidencePack) accessCSV() [][]string {
 	rows := [][]string{{"app", "title", "opens for", "reach"}}
 	for _, a := range e.AppAccess {
-		rows = append(rows, []string{a.App, a.Title, cmp.Or(strings.Join(a.OpensFor, " "), "everyone with an account"), a.Reach})
+		rows = append(rows, []string{a.App, a.Title, cmp.Or(strings.Join(a.OpensFor, " "), "everyone who works here"), a.Reach})
 	}
 	return rows
 }

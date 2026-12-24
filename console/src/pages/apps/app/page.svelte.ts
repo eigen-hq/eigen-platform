@@ -547,6 +547,6 @@ export class AppPage {
     if (a.owner) return this.mine ? "Only you" : `Only ${this.names[a.owner] ?? a.owner}`;
     if (a.open) return "Anyone with the address";
     if (a.firstSignIn.pending) return "Only the cell's admins, until its setup is done";
-    return a.groups.length ? andList(groupNames(a.groups)) : "Everyone with an account";
+    return a.groups.length ? andList(groupNames(a.groups)) : "Everyone who works here";
   });
 }

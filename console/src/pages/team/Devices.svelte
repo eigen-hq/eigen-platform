@@ -79,7 +79,7 @@
 
   const h = $derived(!d ? null : d.enabled ? head(d.devices, mine) : { title: "Is every computer safe?", dot: "" as const });
   $effect(() => dots.set("/devices", h?.dot || undefined));
-  const people = $derived(peopleOf(users).filter((u) => u.active && !u.machine));
+  const people = $derived(peopleOf(users).filter((u) => u.active && !u.machine && !u.guest));
   const person = (name: string) => users.find((u) => u.username === name);
   const whose = (x: Device) => (person(x.person) ? nameOf(person(x.person)!) : x.person);
   const without = $derived(people.filter((u) => !d?.devices.some((x) => x.person === u.username)));

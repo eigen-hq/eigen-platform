@@ -1,7 +1,7 @@
 // What people call a group (E-911). Access, budgets and rules know it by its
 // name, such as buero, which never changes; a person reads "Büro". Pure, so
 // the words of a page stay testable: names.svelte.ts tells it the titles.
-import { ROLES } from "./team.ts";
+import { GUESTS, ROLES } from "./team.ts";
 
 let look = (name: string) => name;
 export const tellGroups = (f: typeof look) => (look = f);
@@ -9,7 +9,7 @@ export const tellGroups = (f: typeof look) => (look = f);
 /** A group's title; a role's group by its role, one nobody told us of by its name. */
 export function groupName(name: string): string {
   const role = ROLES.find((r) => r.group === name);
-  return role ? `${role.label}s` : look(name);
+  return role ? `${role.label}s` : name === GUESTS ? "Everyone from outside" : look(name);
 }
 export const groupNames = (names: readonly string[]) => [...new Set(names)].map(groupName);
 

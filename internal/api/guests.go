@@ -129,6 +129,84 @@ func (s *Server) viewPerson(ctx context.Context, u keycloak.User) (userView, err
 	return v, nil
 }
 
+// letInWords are the apps someone from outside is let in to, and until when,
+// as their invite names them: they know the apps, not what a cell is.
+func (s *Server) letInWords(ctx context.Context, u keycloak.User) (apps, until string, err error) {
+	names, err := s.Identity.GuestApps(ctx, u.Username)
+	if err != nil {
+		return "", "", identityError(err)
+	}
+	var titles []string
+	for _, n := range names {
+		if a, err := s.app(ctx, n); err == nil {
+			titles = append(titles, titleOf(a))
+		}
+	}
+	if u.Leave != nil {
+		zone, err := cell.Zone(ctx, s.Kube)
+		if err != nil {
+			return "", "", err
+		}
+		until = u.Leave.At.In(zone).Format("2 January 2006")
+	}
+	return cell.AndList(titles), until, nil
+}
+
+// outsideView is what someone from outside is told of their stay: whose
+// apps they are let in to, who invited them, and when it ends by itself.
+type outsideView struct {
+	Company   string     `json:"company,omitempty"`
+	InvitedBy string     `json:"invitedBy,omitempty"`
+	Until     *time.Time `json:"until,omitempty"`
+}
+
+func (s *Server) outside(ctx context.Context, c *Caller) (*outsideView, error) {
+	if !isGuest(c.Groups) || c.Role != RoleNone {
+		return nil, nil
+	}
+	company, err := cell.ReadCompany(ctx, s.Kube)
+	if err != nil {
+		return nil, err
+	}
+	v := &outsideView{Company: company}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return nil, identityError(err)
+	}
+	u, ok := userNamed(users, c.Username)
+	if !ok {
+		return v, nil
+	}
+	if u.Leave != nil {
+		v.Until = new(u.Leave.At.UTC())
+	}
+	if u.Invite != nil {
+		if by, ok := userNamed(users, u.Invite.By); ok && canSignIn(by) {
+			v.InvitedBy = by.Name
+		}
+	}
+	return v, nil
+}
+
+// guestsByApp are those from outside who can sign in, by the app they were
+// let in to.
+func (s *Server) guestsByApp(ctx context.Context, users []keycloak.User) (map[string][]boundaryPerson, error) {
+	out := map[string][]boundaryPerson{}
+	for _, u := range users {
+		if !isGuest(u.Groups) || !canSignIn(u) {
+			continue
+		}
+		apps, err := s.Identity.GuestApps(ctx, u.Username)
+		if err != nil {
+			return nil, identityError(err)
+		}
+		for _, a := range apps {
+			out[a] = append(out[a], boundaryPerson{Username: u.Username, Name: u.Name})
+		}
+	}
+	return out, nil
+}
+
 // guestFits checks what an account for someone from outside asks for, before
 // it is made.
 func (s *Server) guestFits(ctx context.Context, req *userRequest) ([]*cellv1.App, error) {
@@ -237,8 +315,8 @@ func (s *Server) setGuestApps(w http.ResponseWriter, r *http.Request, _ *Caller)
 
 // guestGroup keeps the group of those from outside apart from the roles: who
 // joins it holds none, and who is in it gets none. Who leaves it works here:
-// the apps they were let in to by name go, and they open what everyone who
-// works here opens.
+// the apps they were let in to by name go, the day it was to end too, and
+// they open what everyone who works here opens.
 func (s *Server) guestGroup(ctx context.Context, group string, add, remove []string) error {
 	if group != GroupGuests {
 		if !roleGroup(group) || len(add) == 0 {
@@ -273,8 +351,15 @@ func (s *Server) guestGroup(ctx context.Context, group string, add, remove []str
 		return nil
 	}
 	for _, name := range remove {
-		if u, ok := userNamed(users, name); !ok || !isGuest(u.Groups) {
+		u, ok := userNamed(users, name)
+		if !ok || !isGuest(u.Groups) {
 			continue
+		}
+		// The day was the end of what they were let in to, not of their job.
+		if u.Leave != nil {
+			if _, err := s.Identity.SetLeave(ctx, name, nil); err != nil {
+				return identityError(err)
+			}
 		}
 		apps, err := s.Identity.GuestApps(ctx, name)
 		if err != nil {

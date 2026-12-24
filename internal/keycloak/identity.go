@@ -145,6 +145,9 @@ const (
 	// What its mail says of who sent it (email.executeActions.html.ftl).
 	inviterAttr        = "cell-inviter"
 	inviterCompanyAttr = "cell-inviter-company"
+	// What someone from outside is let in to, and until when (E-939).
+	inviterOpensAttr = "cell-inviter-opens"
+	inviterUntilAttr = "cell-inviter-until"
 )
 
 func (u kuser) invite() *InviteNote {

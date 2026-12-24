@@ -26,7 +26,7 @@
   const role = $derived(g ? ROLES.find((r) => r.group === g!.name) : undefined);
   const people = $derived(peopleOf(d.users).filter((u) => !u.deleteAt));
   const inside = $derived(g ? people.filter((u) => g!.members.includes(u.username)) : []);
-  const outside = $derived(g ? people.filter((u) => !g!.members.includes(u.username)) : []);
+  const outside = $derived(g ? people.filter((u) => !u.guest && !g!.members.includes(u.username)) : []);
   const departments = $derived(teamsOf(d.groups).filter((x) => x.kind === "department" && x.name !== g?.name));
   const teams = $derived(g ? d.groups.filter((x) => x.parent === g!.name) : []);
   const opens = $derived(g ? d.apps.filter((a) => !a.owner && ["direct", "parent"].includes(String(reach(a, g)))) : []);

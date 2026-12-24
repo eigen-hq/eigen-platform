@@ -8,7 +8,7 @@
   import { csv, download } from "../../lib/csv";
   import { prefs } from "../../lib/prefs.svelte";
   import { visit } from "../../lib/visit";
-  import { companyApps, firstName, initials, nameOf, ordered, reach, staffOf, ROLES } from "../../lib/team";
+  import { appsOf, companyApps, firstName, guestsOf, initials, nameOf, ordered, reach, staffOf, ROLES } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -73,11 +73,12 @@
   const all = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && !a.groups.length).length);
   const some = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && a.groups.length).length);
 
-  // Every group and agent with every app, for whoever needs it as a table.
+  // Every group, everyone from outside and every agent with every app, for whoever needs it as a table.
   function exportList() {
     const SAY = { everyone: "everyone", direct: "yes", parent: "through its department" } as const;
     const rows = [
       ...ordered(d!.groups).map((g) => [g.title, ...apps.map((a) => { const r = reach(a, g); return r ? SAY[r] : ""; })]),
+      ...guestsOf(d!.users).map((u) => { const may = new Set(appsOf(u, d!.apps, d!.groups).map((a) => a.name)); return [`${nameOf(u)} (from outside)`, ...apps.map((a) => (a.open ? "everyone" : may.has(a.name) ? "yes" : ""))]; }),
       ...(d!.agents ?? []).map((ag) => [`Agent ${ag.name}`, ...apps.map((a) => (ag.apps.includes("*") || ag.apps.includes(a.name) ? "yes" : ""))]),
     ];
     download("who-can-use-what.csv", csv([["", ...apps.map((a) => a.title || a.name)], ...rows]));

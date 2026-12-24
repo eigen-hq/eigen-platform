@@ -435,9 +435,15 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 	return inv, c.noteInvite(ctx, u.ID, inv)
 }
 
-type inviterKey struct{}
+type (
+	inviterKey struct{}
+	letInKey   struct{}
+)
 
-type inviter struct{ username, company string }
+type (
+	inviter struct{ username, company string }
+	letIn   struct{ opens, until string }
+)
 
 // WithInviter names who sends the invites made with the context, and the
 // company they send them for.
@@ -445,10 +451,17 @@ func WithInviter(ctx context.Context, username, company string) context.Context 
 	return context.WithValue(ctx, inviterKey{}, inviter{username, company})
 }
 
+// WithLetIn has the invite of someone from outside say which apps they are
+// let in to and until when, "" for no end (E-939).
+func WithLetIn(ctx context.Context, apps, until string) context.Context {
+	return context.WithValue(ctx, letInKey{}, letIn{apps, until})
+}
+
 // signInvite tells the mail of an invite whom it comes from: nobody opens
 // the link of a mail that only a domain signs.
 func (c *Client) signInvite(ctx context.Context, id string) error {
 	by, _ := ctx.Value(inviterKey{}).(inviter)
+	in, _ := ctx.Value(letInKey{}).(letIn)
 	name := ""
 	// The built-in account, an agent and a script are nobody to the reader.
 	if u, err := c.person(ctx, by.username); by.username != "" && err == nil {
@@ -460,7 +473,7 @@ func (c *Client) signInvite(ctx context.Context, id string) error {
 			attrs = map[string]any{}
 			rep["attributes"] = attrs
 		}
-		for k, v := range map[string]string{inviterAttr: name, inviterCompanyAttr: by.company} {
+		for k, v := range map[string]string{inviterAttr: name, inviterCompanyAttr: by.company, inviterOpensAttr: in.opens, inviterUntilAttr: in.until} {
 			delete(attrs, k)
 			if v != "" {
 				attrs[k] = []string{v}

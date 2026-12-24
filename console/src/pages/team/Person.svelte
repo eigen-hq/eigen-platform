@@ -2,11 +2,13 @@
   // One person, one click deeper (E-552, E-577): their ways in as keys on a
   // ring, each with its help right there (a link to a new password, a lost
   // second factor, signing them out), the apps they open, their groups to
-  // tap, and a guided goodbye. An auditor reads it all and changes nothing.
+  // tap, and a guided goodbye. Someone from outside (E-939) has the apps they
+  // were let in to, to tap, and the day it ends instead. An auditor reads it
+  // all and changes nothing.
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { AGENTS, appsOf, firstName, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, type User } from "../../lib/team";
+  import { AGENTS, appsOf, firstName, GUESTS, letsIn, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, untilWords, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
   import { ago, localTimes, whenAt } from "../../lib/time";
@@ -18,8 +20,10 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import type { TeamData } from "./data";
+  import AppPick from "./AppPick.svelte";
   import Goodbye from "./Goodbye.svelte";
   import Secret from "./Secret.svelte";
+  import Until from "./Until.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { groupName } from "../../lib/groupname";
 
@@ -28,8 +32,11 @@
   const first = $derived(firstName(u));
   const stands = $derived(marks(u, d.security, undefined, d.revoking));
   const role = $derived(roleOf(u));
-  const groups = $derived(teamsOf(d.groups));
+  // A group opens its apps to someone from outside, too: shown where they are in one, to take back.
+  const groups = $derived(teamsOf(d.groups).filter((g) => !u.guest || u.groups.includes(g.name)));
   const opens = $derived(appsOf(u, d.apps, d.groups));
+  const named = $derived(u.apps ?? []);
+  const may = $derived([...d.apps.filter((a) => named.includes(a.name)), ...letsIn(d.apps).filter((a) => !named.includes(a.name)).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name))]);
   const self = $derived(u.username === me);
   const noFactor = $derived(!!d.security?.noSecondFactor.includes(u.username));
   const box = $derived(d.boxes?.mailboxes.find((m) => m.name === u.username));
@@ -50,7 +57,7 @@
   let secret = $state<{ label: string; value: string; note: string } | null>(null);
   // Whose password was ended just now.
   let ended = $state("");
-  let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw" | "script" | "password">("");
+  let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw" | "script" | "password" | "end" | "here" | "outside">("");
   let leaving = $state(false);
   let edit = $state<{ name: string; email: string } | null>(null);
 
@@ -168,6 +175,32 @@
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: group } }, body: on ? { add: [u.username] } : { remove: [u.username] } }));
       return `${first} ${on ? "is in" : "left"} ${groupName(group)}${swayWords(swayed(u, group, d.apps, d.groups), on)}, from the next sign-in.`;
     });
+  // From outside (E-939): one tap opens or closes an app, the day it ends moves with another.
+  const letIn = (app: string, on: boolean) =>
+    act(`a/${app}`, async () => {
+      must(await api.PUT("/v0/users/{name}/apps", { ...p(), body: { apps: on ? [...named, app] : named.filter((x) => x !== app) } }));
+      return on ? `${first} opens ${appOf(app)?.title || app} now.` : `${appOf(app)?.title || app} is closed for ${first}.`;
+    });
+  const setUntil = (at: number) =>
+    act("until", async () => {
+      if (!at) {
+        must(await api.DELETE("/v0/users/{name}/leave", p()));
+        return `${first} gets in until you say otherwise.`;
+      }
+      const leave = { at: new Date(at).toISOString(), mailbox: "stays" as const };
+      must(await api.PUT("/v0/users/{name}/leave", { ...p(), body: leave }));
+      return `${first} gets in ${untilWords({ leave: { ...leave, by: me } })}. Then it closes by itself.`;
+    });
+  const endNow = () =>
+    act("end", async () => {
+      must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username } } }));
+      return `${first} gets in nowhere any more.`;
+    });
+  const worksHere = (yes: boolean) =>
+    act(yes ? "here" : "outside", async () => {
+      must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: GUESTS } }, body: yes ? { remove: [u.username] } : { add: [u.username] } }));
+      return yes ? `${first} works here now and opens what everyone here opens.` : `${first} counts as from outside now. Tap what ${first} may open.`;
+    });
   // One role at a time: the new one's group joins, the others leave.
   const setRole = (group: string) =>
     act("role", async () => {
@@ -214,6 +247,13 @@
   <div class="ask" class:bad role="alert" {@attach seen}><p>{text}</p><span><button class="b p" class:bad disabled={!!busy} onclick={run}>{busy ? "…" : yes}</button><button class="b" onclick={() => (confirm = "")}>Keep</button></span></div>
 {/snippet}
 
+{#snippet wall(apps: typeof opens)}
+  <div class="wall" role="group" aria-label="{first} opens {plural(apps.length, 'app')}">
+    {#each apps as a (a.name)}<a href={itemPath("/apps", a.name)}><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={40} /><span>{a.title || a.name}</span></a>{/each}
+    {#each u.ownApps ?? [] as a (a.name)}<span class="ow"><AppIcon title={a.title} mark={mark([a.image ? imageKey(a.image) : "", a.name].filter(Boolean))} size={40} /><span>{a.title}</span><small>own</small></span>{/each}
+  </div>
+{/snippet}
+
 {#if leaving}
   <Goodbye {u} {d} {box} {onchanged} {onnavigate} onback={() => (leaving = false)} />
 {:else}
@@ -225,7 +265,7 @@
   </div>{/key}{/if}
 
   {#if u.leave}
-    {#if !u.deleteAt}
+    {#if !u.deleteAt && !u.guest}
       <div class="date">
         <span class="ki"><Icon name="clock" size={20} /></span>
         <span><b>{first} leaves {whenAt(u.leave.at)}</b><small>{[u.leave.mailbox === "shared" ? `${called(u.leave.reader)} reads the mail on` : u.leave.mailbox === "goes" ? "The mailbox goes too" : "", `set by ${u.leave.by === me ? "you" : called(u.leave.by)}`].filter(Boolean).join(", ")}</small></span>
@@ -304,8 +344,17 @@
     {:else if confirm === "withdraw"}{@render sure(`The account goes with it. You can invite ${first} again any time.`, "Withdraw", withdraw)}{/if}
   {/if}
 
+  {#if u.guest && !u.deleteAt && u.active}
+    <span class="cap2">{first} is from outside and opens only</span>
+    {#if admin && may.length}<AppPick apps={may} picked={named} who={first} busy={busy.startsWith("a/") ? busy.slice(2) : busy} onpick={letIn} />
+    {:else if named.length}{@render wall(opens.filter((a) => named.includes(a.name)))}
+    {:else}<p class="quiet">{admin ? "There is no app yet to let someone in to." : "No app yet."}</p>{/if}
+    <span class="cap2">Until</span>
+    {#if admin}<Until at={u.leave ? Date.parse(u.leave.at) : 0} busy={!!busy} onpick={setUntil} />{:else}<p class="quiet">{untilWords(u)}</p>{/if}
+  {/if}
+
   {#if groups.length && !u.deleteAt}
-    <span class="cap2">Works in</span>
+    <span class="cap2">{u.guest ? "Opens more through" : "Works in"}</span>
     <div class="chips" role="group" aria-label="{first}'s groups">
       {#each groups as g (g.name)}
         {@const on = u.groups.includes(g.name)}
@@ -315,15 +364,12 @@
     </div>
   {/if}
 
-  {#if !u.deleteAt && u.active}
+  {#if !u.deleteAt && u.active && !u.guest}
     <span class="cap2">{opens.length || u.ownApps?.length ? "Opens" : "Opens no app yet"}</span>
-    <div class="wall" role="group" aria-label="{first} opens {plural(opens.length, 'app')}">
-      {#each opens as a (a.name)}<a href={itemPath("/apps", a.name)}><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={40} /><span>{a.title || a.name}</span></a>{/each}
-      {#each u.ownApps ?? [] as a (a.name)}<span class="ow"><AppIcon title={a.title} mark={mark([a.image ? imageKey(a.image) : "", a.name].filter(Boolean))} size={40} /><span>{a.title}</span><small>own</small></span>{/each}
-    </div>
+    {@render wall(opens)}
   {/if}
 
-  {#if roles.length && !u.machine && !u.deleteAt && (admin || role)}
+  {#if roles.length && !u.machine && !u.guest && !u.deleteAt && (admin || role)}
     <div class="roles" role="group" aria-label="{first}'s role in the console">
       <span class="cap2">{first} in this console</span>
       {#each [{ group: "", label: "No role", says: "opens their apps, and nothing here" }, ...roles] as r (r.group)}
@@ -341,14 +387,18 @@
   {/if}
   {#if admin && !self && !u.deleteAt && !u.machine}
     <div class="bye">
-      {#if !u.leave}<button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>{/if}
+      {#if u.guest}<button class="b" disabled={!!busy} onclick={() => (confirm = "end")}><Icon name="out" size={14} />End it now</button>
+      {:else if !u.leave}<button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>{/if}
       {#if u.active}<button class="b" disabled={!!busy} onclick={() => (confirm = "lock")}><Icon name="lock" size={14} />Lock</button>{/if}
     </div>
-    {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}{/if}
+    {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}
+    {:else if confirm === "end"}{@render sure(`${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.`, "End it now", endNow)}
+    {:else if confirm === "here"}{@render sure(`${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}`, `${first} works here`, () => worksHere(true))}
+    {:else if confirm === "outside"}{@render sure(`${first} then opens only the apps you pick, and those of ${first}'s groups. What everyone here opens closes for ${first}.`, `${first} is from outside`, () => worksHere(false))}{/if}
   {/if}
 
   {#if admin && !edit && !u.deleteAt && !u.machine}
-    <p class="more"><button class="lk" onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>Change name or mail address</button></p>
+    <p class="more"><button class="lk" onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>Change name or mail address</button>{#if u.guest}<button class="lk" onclick={() => (confirm = "here")}>{first} works here now</button>{:else if !self && !role && u.active}<button class="lk" onclick={() => (confirm = "outside")}>{first} is from outside</button>{/if}</p>
   {/if}
 
   <Tech cells={[["Username", u.username], ["Mail address", u.email || "none"], ["Known to apps as", u.address || "not yet"], ["Groups", u.groups.join(", ") || "none"], ...(u.invite ? [["Invited", `${day(u.invite.sentAt)}${u.invite.by ? ` by ${u.invite.by}` : ""}`] as [string, string]] : []), ...sessions.map((s, i): [string, string] => [`Signed in ${i + 1}`, `from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}: ${opened(s).join(", ") || "nothing yet"}`])]} />
@@ -651,8 +701,16 @@
     margin-top: 6px;
   }
   .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--s4);
     margin: var(--s4) 0 0;
     font-size: var(--t-sm);
+  }
+  .quiet {
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--mute);
   }
   .edit {
     display: grid;

@@ -51,6 +51,19 @@ export function closings(now = Date.now()): number[] {
   return [...new Set([ahead(evening(friday), evening(friday + 7)), ahead(evening(0, 1), evening(0, 2))])].sort((a, b) => a - b);
 }
 
+/** The last minute of a day, as "until January 31" means it. */
+export const endOfDay = (day: string) => new Date(`${day}T23:59:00`).getTime();
+/** A moment as the browser's date field writes its day. */
+export const dayField = (t: number) => fieldTime(t).slice(0, 10);
+/** The ends of the next two months that are more than a week away. */
+export function monthEnds(now = Date.now()): number[] {
+  const d = new Date(now);
+  return [1, 2, 3]
+    .map((m) => new Date(d.getFullYear(), d.getMonth() + m, 0, 23, 59).getTime())
+    .filter((t) => t - now > 7 * 864e5)
+    .slice(0, 2);
+}
+
 /** A moment as the browser's datetime-local field writes it, in the person's own time. */
 export const fieldTime = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 

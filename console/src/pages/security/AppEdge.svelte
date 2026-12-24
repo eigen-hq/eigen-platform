@@ -13,6 +13,7 @@
   import { itemPath } from "../../lib/route";
   import { failureAsk } from "../../lib/task";
   import { initials } from "../../lib/team";
+  import { andList } from "../../lib/deploy";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -146,7 +147,7 @@
       {/each}
     </div>
     <div class="pline">
-      <span class="hint">{picked.length ? `Only ${picked.join(", ")}` : "No group: everyone with an account"}.</span>
+      <span class="hint">{picked.length ? `Only ${picked.join(", ")}` : "No group: everyone who works here"}.</span>
       <span class="acts"><button class="b sm" onclick={() => (picked = null)}>Cancel</button><button class="b p sm" disabled={busy} onclick={() => narrow(picked ?? [], [...a.groups])}>Change it</button></span>
     </div>
   {/if}
@@ -155,6 +156,9 @@
       {#each shown as p (p)}<span class:dim={!signed.has(p)} title="{nameOf(b, p)}, {signed.has(p) ? 'signed in within 30 days' : 'not signed in within 30 days'}"><span class="fa" data-i={initials(nameOf(b, p))}></span>{nameOf(b, p)}</span>{/each}
       {#if people.length > shown.length}<button class="lk" onclick={() => (allPeople = true)}>All {people.length}</button>{/if}
     </div>
+  {/if}
+  {#if a.guests?.length}
+    <Row icon="login" title="From outside" note={andList(a.guests.map((g) => g.name || g.username))} href={a.guests.length === 1 ? itemPath("/team", a.guests[0]!.username) : "/team"} />
   {/if}
   {#each a.usedBy as u (u.app)}
     <Row icon="apps" title="Also through {u.title}" note="as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}" href={itemPath("/apps", u.app)} />

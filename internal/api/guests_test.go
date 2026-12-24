@@ -2,14 +2,17 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -119,20 +122,56 @@ func TestGuest(t *testing.T) {
 	if list, _ := want("GET", "/v0/me/apps?for=books", "guest:lena.steuer", nil, 200, "").([]any); len(list) != 0 {
 		t.Errorf("a search shows her an app she is not in: %v", list)
 	}
-	want("GET", "/v0/whoami", "guest:lena.steuer", nil, 200, "")
+	// Whose apps they are, who invited her and until when.
+	u := ident.users["lena.steuer"]
+	u.Invite = &keycloak.InviteNote{By: "anna"}
+	ident.users["lena.steuer"] = u
+	if me := want("GET", "/v0/whoami", "guest:lena.steuer", nil, 200, ""); field(field(me, "outside"), "invitedBy") != "Anna Berg" || field(field(me, "outside"), "until") != "2027-01-31T17:00:00Z" || field(me, "agentReady") != nil {
+		t.Errorf("who she is here: %v", me)
+	}
+	if me := want("GET", "/v0/whoami", "admin", nil, 200, ""); field(me, "outside") != nil {
+		t.Errorf("an admin is told of a stay: %v", me)
+	}
+	if groups := want("GET", "/v0/groups", "admin", nil, 200, ""); strings.Contains(fmt.Sprint(groups), GroupGuests) {
+		t.Errorf("being from outside is offered as a group: %v", groups)
+	}
 	for _, call := range []string{"GET /v0/context", "GET /v0/me/requests", "GET /v0/me/notes", "GET /v0/guide", "GET /v0/apps", "GET /v0/me/devices", "GET /v0/me/assistant"} {
 		method, path, _ := strings.Cut(call, " ")
 		want(method, path, "guest:lena.steuer", nil, 403, "only for people who work here")
+	}
+
+	// Her invite names what opens, in the words on her screen; the picture of
+	// what comes in shows her at that app and counts her among nobody's people.
+	want("PUT", "/v0/users/lena.steuer/apps", "admin", map[string]any{"apps": []string{"books", "wiki"}}, 200, "")
+	if apps, until, err := h.server.letInWords(context.Background(), ident.users["lena.steuer"]); err != nil || apps != "Notes and The Books" || until != "31 January 2027" {
+		t.Errorf("her invite says %q until %q, %v", apps, until, err)
+	}
+	if err := h.kube.Create(context.Background(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}}); err != nil {
+		t.Fatal(err)
+	}
+	seen := want("GET", "/v0/boundary", "admin", nil, 200, "")
+	for _, a := range field(seen, "apps").([]any) {
+		in := field(a, "name") == "books" || field(a, "name") == "wiki"
+		if got := field(nth(field(a, "guests"), 0), "name"); in != (got == "Lena Steuer") || strings.Contains(fmt.Sprint(field(a, "mayOpen")), "lena") {
+			t.Errorf("%v: guests %v, may open %v", field(a, "name"), field(a, "guests"), field(a, "mayOpen"))
+		}
+	}
+	if strings.Contains(fmt.Sprint(field(seen, "people")), "lena") {
+		t.Errorf("she is counted among the people: %v", field(seen, "people"))
 	}
 
 	// Roles and being from outside do not mix.
 	ident.groups[GroupViewers] = nil
 	want("PATCH", "/v0/groups/"+GroupViewers+"/members", "admin", map[string]any{"add": []string{"lena.steuer"}}, 409, "is from outside")
 	want("PATCH", "/v0/groups/"+GroupGuests+"/members", "admin", map[string]any{"add": []string{"admin-user"}}, 409, "part in running the platform")
-	// She works here from now on: what she was let in to by name goes.
+	// She works here from now on: what she was let in to by name goes, and
+	// the day it was to end, or a colleague would be locked out on it.
+	if ident.users["lena.steuer"].Leave == nil {
+		t.Fatal("her access has no end")
+	}
 	want("PATCH", "/v0/groups/"+GroupGuests+"/members", "admin", map[string]any{"remove": []string{"lena.steuer"}}, 200, "")
-	if len(ident.guests["lena.steuer"]) != 0 {
-		t.Errorf("apps by name of someone who works here: %v", ident.guests)
+	if len(ident.guests["lena.steuer"]) != 0 || ident.users["lena.steuer"].Leave != nil {
+		t.Errorf("someone who works here: apps by name %v, leaves %+v", ident.guests, ident.users["lena.steuer"].Leave)
 	}
 }
 

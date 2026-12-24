@@ -4,7 +4,7 @@
   // their files and mail; only an account with a role asks once more, so a
   // click an agent's answer put there never locks out an admin unawares.
   import { api, must } from "../../../lib/api/client";
-  import { firstName, initials, marks, nameOf, teamsOf, type User } from "../../../lib/team";
+  import { firstName, initials, marks, nameOf, teamsOf, untilWords, type User } from "../../../lib/team";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
   import { Act, isAdmin, maybe, me, Reading, weighty, type Props } from "./read.svelte";
@@ -41,7 +41,7 @@
     {:else}
       {@const m = marks(u, g.security)}
       {@const where = teamsOf(g.groups.filter((x) => u.groups.includes(x.name))).map((x) => x.title).join(", ")}
-      <Row title={nameOf(u)} note={[where, m[0]?.text ?? (u.machine ? "a script's account" : "all set")].filter(Boolean).join(" · ")} off={!u.active}>
+      <Row title={nameOf(u)} note={[u.guest ? `from outside, ${untilWords(u)}` : "", where, m[0]?.text ?? (u.machine ? "a script's account" : "all set")].filter(Boolean).join(" · ")} off={!u.active}>
         {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
         {#snippet trail()}
           {#if admin && !u.machine && u.username !== me()}

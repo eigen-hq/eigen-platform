@@ -86,7 +86,7 @@
   const ready = $derived(!!plan && !plan.reading && (!plan.access.length || picked.length > 0));
 
   // Whom each way in lets in, as faces; the word beside them says it short.
-  const staff = $derived(peopleOf(all).filter((u) => u.active && !u.machine));
+  const staff = $derived(peopleOf(all).filter((u) => u.active && !u.machine && !u.guest));
   function way(a: { id: string; says: string }): { name: string; icon: IconName; people: string[] } {
     const [k, g = ""] = a.id.split(/:(.*)/s);
     if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };

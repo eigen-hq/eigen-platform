@@ -59,6 +59,8 @@
   };
   // People without a role run nothing; they share knowledge (E-147).
   const runs = $derived(role in roles);
+  // Someone from outside (E-939) has their apps and their settings here, nothing else.
+  const guest = $derived(screen.kind === "ready" && !!screen.me.outside);
 
   // Where the cell stands, for the light behind the headline and the dots
   // in the sidebar: red when someone is needed, the agent's gradient while
@@ -115,7 +117,7 @@
     }
   }
   $effect(() => {
-    if (screen.kind !== "ready" || (!runs && !asks(role as Role))) return;
+    if (screen.kind !== "ready" || guest || (!runs && !asks(role as Role))) return;
     void path; // a move to another view counts again
     count();
     const t = setInterval(() => document.hidden || count(), 30000);
@@ -155,7 +157,7 @@
   // The link of a mail to a conversation (E-892): who has no page of the
   // agents goes on with it in the corner of their start.
   $effect(() => {
-    if (screen.kind !== "ready" || admin || section !== "/agents" || !asks(role as Role)) return;
+    if (screen.kind !== "ready" || admin || guest || section !== "/agents" || !asks(role as Role)) return;
     if (rest) ask.resume(rest);
     history.replaceState(null, "", "/");
     path = "/";
@@ -306,6 +308,7 @@
   const FINISH = new Code(() => import("./pages/finish/Finish.svelte"));
   const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
   const MINE = new Code(() => import("./pages/start/Mine.svelte"));
+  const OUTSIDE = new Code(() => import("./pages/me/Outside.svelte"));
   const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/welcome": WELCOME, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/finish": FINISH, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
@@ -341,12 +344,17 @@
   <Shell
     role={role as Role}
     username={me.username}
-    roleLine={roles[role]?.is ?? "Works with the apps here"}
+    roleLine={guest ? "Guest" : (roles[role]?.is ?? "Works with the apps here")}
+    {guest}
     {path}
     {mood}
     {dots}
   >
-    {#if section === "/" && runs}
+    {#if guest && section === "/me"}
+      <Page of={OUTSIDE}>{#snippet children(P)}<P {me} onsignout={() => leave(signOut)} />{/snippet}</Page>
+    {:else if guest}
+      <Page of={MINE}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>
+    {:else if section === "/" && runs}
       <Page of={START}>{#snippet children(P)}<P {admin} {cell} {role} onnavigate={navigate} />{/snippet}</Page>
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}
