@@ -57,6 +57,7 @@ ConfigMap/cell-system/cell-sensor name
 ConfigMap/cell-system/cell-sensor-falco name
 ConfigMap/cell-system/cell-setup name
 ConfigMap/cell-system/cell-shared-mailboxes name
+ConfigMap/cell-system/cell-switchover name
 ConfigMap/cell-system/cell-under-attack name
 ConfigMap/cell-system/cell-updates name
 ConfigMap/cell-system/cell-web name
@@ -81,6 +82,7 @@ Deployment/cell-system/cell-mesh name
 Deployment/cell-system/cell-mesh-router name
 Deployment/cell-system/cell-metrics name
 Deployment/cell-system/cell-models name
+Deployment/cell-system/cell-mover name
 Deployment/cell-system/cell-names name
 Deployment/cell-system/cell-operator name
 Deployment/cell-system/cell-probes name
@@ -119,6 +121,7 @@ NetworkPolicy/cell-system/cell-mcp name
 NetworkPolicy/cell-system/cell-metrics name
 NetworkPolicy/cell-system/cell-model name
 NetworkPolicy/cell-system/cell-models name
+NetworkPolicy/cell-system/cell-mover name
 NetworkPolicy/cell-system/cell-probes name
 NetworkPolicy/cell-system/cell-probes-inside name
 NetworkPolicy/cell-system/cell-s3 name
@@ -185,6 +188,7 @@ Secret/cell-build/cell-git-access name
 Secret/cell-system/cell-app-keys name
 Secret/cell-system/cell-reputation name
 Secret/cell-system/cell-signins name
+Secret/cell-system/cell-switchover name
 Secret/cell-system/mesh-router-state name
 Service/cell-build/cell-build-daemons name
 Service/cell-build/cell-registry name

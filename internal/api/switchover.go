@@ -314,7 +314,7 @@ func (s *Server) startSwitchover(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	if req.Provider != switchover.Microsoft && req.Provider != switchover.Google {
-		return errorf(http.StatusBadRequest, "provider is microsoft or google")
+		return errorf(http.StatusBadRequest, "Where the company is today is missing | The cell brings it over from Microsoft 365 or Google Workspace. | Name one of the two (startSwitchover) | raw: provider is microsoft or google")
 	}
 	ctx := r.Context()
 	last, err := s.lastSwitch(ctx)
@@ -459,7 +459,7 @@ func (s *Server) giveSwitchoverAccess(w http.ResponseWriter, r *http.Request, c 
 func (s *Server) takeGoogle(ctx context.Context, id, key, admin string) error {
 	a, err := switchover.GoogleAccess(key, strings.TrimSpace(admin))
 	if err != nil {
-		return errorf(http.StatusBadRequest, "This is not the key file | It is the file Google downloads when you make a key for the service account, in the JSON form. | Choose that file, and enter the address you manage Google with. | raw: %v", err)
+		return errorf(http.StatusBadRequest, "This is not the key file | It is the file Google downloads when you make a key for the service account; its name ends in .json. | Choose that file, and enter the address you manage Google with. | raw: %v", err)
 	}
 	allow, err := switchover.GoogleAllow(a)
 	if err != nil {
@@ -520,7 +520,7 @@ func (s *Server) takeSwitchoverKey(w http.ResponseWriter, r *http.Request, _ *Ca
 		Key   json.RawMessage `json:"key"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
-		return errorf(http.StatusBadRequest, "the body is admin and key: %v", err)
+		return errorf(http.StatusBadRequest, "The key did not arrive whole | It comes with the address of the administrator it belongs to. | Paste the command once more. | raw: the body is admin and key: %v", err)
 	}
 	key := string(req.Key)
 	var text string

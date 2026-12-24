@@ -25,7 +25,6 @@ type Provider struct {
 	writes   []string
 	missing  []string
 	approved bool
-	blocked  bool
 	apps     map[string]*app
 	delegate map[string]string // Google: client id to the scopes an admin allowed
 	keys     map[string]bool   // Google: the service account's keys that work

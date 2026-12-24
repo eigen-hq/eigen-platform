@@ -55,6 +55,7 @@ getRemoteTask name
 getSetup name
 getSignIns name
 getStorage name
+getSwitchover name
 getVulnerabilities name
 getWiring name
 grantSupport name

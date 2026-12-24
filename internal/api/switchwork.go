@@ -64,7 +64,7 @@ func (s *Server) fromMover(r *http.Request) (*switchRun, error) {
 	}
 	key, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !sameKey(string(data[switchKey]), key) {
-		return nil, errorf(http.StatusUnauthorized, "not the mover's key")
+		return nil, errorf(http.StatusUnauthorized, "This is for the cell itself | Only the part of the cell that copies a move asks here. | See where the move stands instead (getSwitchover) | raw: not the mover's key")
 	}
 	v, err := s.lastSwitch(r.Context())
 	if err != nil || !v.moves() {
@@ -85,7 +85,7 @@ func (s *Server) switchWork(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	var rep switchover.Report
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<20)).Decode(&rep); err != nil {
-		return errorf(http.StatusBadRequest, "the report does not read: %v", err)
+		return errorf(http.StatusBadRequest, "The report cannot be read | Nothing of it counts, and the copy goes on. | See where the move stands (getSwitchover) | raw: %v", err)
 	}
 	ctx := r.Context()
 	if v, err = s.alterSwitch(ctx, v.ID, func(v *switchRun) error {
@@ -313,11 +313,11 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	if v == nil || v.App == "" {
-		return errorf(http.StatusConflict, "nothing is copied into an app now")
+		return errorf(http.StatusConflict, "Nothing is copied into an app now | The move is past that, or no app takes files. | See where the move stands (getSwitchover)")
 	}
 	method, target := r.Header.Get(switchover.MethodHeader), r.Header.Get(switchover.PathHeader)
 	if !slices.Contains(moverMethods, method) || !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") {
-		return errorf(http.StatusBadRequest, "the mover does not do this in an app: %s %q", method, target)
+		return errorf(http.StatusBadRequest, "This is no part of copying | A move puts files and appointments into an app and does nothing else there. | See where the move stands (getSwitchover) | raw: %s %q", method, target)
 	}
 	ctx := r.Context()
 	app, err := s.appNow(ctx, v.App)
@@ -330,7 +330,7 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	to, err := url.Parse(base + target)
 	if err != nil {
-		return errorf(http.StatusBadRequest, "path %q: %v", target, err)
+		return errorf(http.StatusBadRequest, "This is no place in the app | The copy named a path that does not read. | See where the move stands (getSwitchover) | raw: path %q: %v", target, err)
 	}
 	p, err := v.whose(r.Header.Get(switchover.ErrandHeader))
 	if err != nil {
@@ -395,7 +395,7 @@ func (v *switchRun) whose(key string) (*switchWho, error) {
 	if i := slices.IndexFunc(v.Teams, func(t switchTeam) bool { return t.ID == key && t.Take && t.Keeper != "" }); i >= 0 {
 		return v.who(v.Teams[i].Keeper), nil
 	}
-	return nil, errorf(http.StatusNotFound, "no such errand")
+	return nil, errorf(http.StatusNotFound, "Nobody like this moves now | They were left out, or the move is over. | See who comes along (getSwitchover)")
 }
 
 func (v *switchRun) who(username string) *switchWho {
@@ -617,7 +617,7 @@ func (s *Server) inApp(ctx context.Context, app *cellv1.App, p *switchWho, metho
 	defer func() { _ = res.Body.Close() }()
 	said, _ := io.ReadAll(io.LimitReader(res.Body, 1000))
 	if res.StatusCode/100 != 2 {
-		return errorf(http.StatusBadGateway, "%s %s: HTTP %d: %s", method, path, res.StatusCode, said)
+		return errorf(http.StatusBadGateway, "The app did not share the folder | The files are there, and one person has them. | The platform tries again by itself. | raw: %s %s: HTTP %d: %s", method, path, res.StatusCode, said)
 	}
 	return nil
 }

@@ -22,6 +22,9 @@ spec:
         app.kubernetes.io/name: cell-mover
     spec:
       automountServiceAccountToken: false
+      # With the platform's other data, where the mail it fills lies too.
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
       # People go on working in the old place meanwhile: it can wait.
       priorityClassName: cell-background
       terminationGracePeriodSeconds: 60
