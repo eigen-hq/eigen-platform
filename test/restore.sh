@@ -110,6 +110,25 @@ batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$
 noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
 within 15 "the app's backup does not complete" noted
 
+log "they open a copy of the app from that backup"
+memos exec deploy/memos -c app -- sh -c 'echo later >/var/opt/memos/note.txt'
+copy=$(person ask POST /v0/apps/memos/copy '{"reason":"a look into the backup"}') || fail "no copy could be asked for"
+copy=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["name"])' "$copy")
+opened() {
+  case $(kc get changerequest "$copy" -o jsonpath='{.status.phase}') in
+  Succeeded) ;;
+  Failed) fail "the copy did not come up: $(kc get changerequest "$copy" -o jsonpath='{.status.message}')" ;;
+  *) return 1 ;;
+  esac
+}
+within 20 "the copy does not come up" opened
+# Done means with its data: nobody opens an empty copy (E-908).
+[ "$(kc -n app-memos-copy exec deploy/memos-copy -c app -- cat /var/opt/memos/note.txt)" = "$note" ] || fail "the copy is done without the backup's files"
+[ "$(kc -n app-memos-copy exec "$(kc -n app-memos-copy get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(memos get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc 'select note from cell_note')" = "$note" ] || fail "the copy is done without the backup's database"
+[ "$(memos exec deploy/memos -c app -- cat /var/opt/memos/note.txt)" = later ] || fail "the copy changed its original"
+memos exec deploy/memos -c app -- sh -c "echo $note >/var/opt/memos/note.txt"
+person ask DELETE '/v0/apps/memos-copy?deleteData=true' >/dev/null || fail "the copy could not be removed"
+
 log "someone keeps the emergency sheet"
 person ask POST /v0/emergency-sheet >"$work/sheet.html" || fail "there is no emergency sheet"
 sed -n 's/.*<code id="code">\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code"

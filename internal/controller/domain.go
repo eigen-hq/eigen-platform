@@ -392,7 +392,7 @@ func (r *AppReconciler) ensureAppCert(ctx context.Context, app *cellv1.App, cfg 
 		}
 	}
 	if len(sec.Data[corev1.TLSCertKey]) == 0 {
-		return nil, "certificate for its own TLS: " + cmp.Or(msg, "being issued"), nil
+		return nil, "certificate for its own TLS: " + cmp.Or(msg, beingIssued), nil
 	}
 	h := sha256.Sum256(sec.Data[corev1.TLSCertKey])
 	return map[string]any{"secretName": appCert(app), "version": hex.EncodeToString(h[:8]),

@@ -257,6 +257,9 @@ func (r *RestoreReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 			return wait, err
 		}
 		ok, current, err := acquireApp(ctx, r, &app, holder)
+		if err == nil && !ok && rs.Name == fillName(&app) {
+			ok, err = fillsUnder(ctx, r, &app, current)
+		}
 		if err != nil {
 			return ctrl.Result{}, err
 		}

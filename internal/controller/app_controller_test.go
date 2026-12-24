@@ -893,9 +893,7 @@ func TestConnector(t *testing.T) {
 	key := client.ObjectKey{Namespace: "app-pages", Name: cell.Connector}
 	var d appsv1.Deployment
 	eventually(t, func() error { return k8s.Get(ctx, key, &d) })
-	if err := k8s.Get(ctx, key, &corev1.Service{}); err != nil {
-		t.Error(err)
-	}
+	eventually(t, func() error { return k8s.Get(ctx, key, &corev1.Service{}) })
 	c := d.Spec.Template.Spec.Containers[0]
 	got := map[string]string{}
 	for _, e := range c.Env {
@@ -1060,6 +1058,18 @@ func TestFailedInstallHealed(t *testing.T) {
 	approvedChange(t, "install-late", cellv1.ChangeRequestSpec{App: "late", Action: actionInstall, Patch: rawJSON(t, plainSpec("late"))})
 	kubelet(t, "app-late", "late")
 	issued(t, "late", "late.cell.localhost")
+	// Its time starts once the certificate is there (E-908).
+	eventually(t, func() error {
+		var a cellv1.App
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "late"}, &a); err != nil {
+			return err
+		}
+		if c := apimeta.FindStatusCondition(a.Status.Conditions, condReady); c == nil || !strings.HasPrefix(c.Message, "health check: ") {
+			return fmt.Errorf("ready condition %+v", c)
+		}
+		return nil
+	})
+	healthStarted(t, "install-late")
 	skew.Store(int64(2 * time.Minute))
 	changePhase(t, "install-late", cellv1.RunFailed)
 	app := phase(t, "late", cellv1.PhaseNeedsAttention)

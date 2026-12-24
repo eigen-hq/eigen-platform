@@ -163,6 +163,16 @@ type activity struct {
 	failedTask *cellv1.ChangeRequest
 }
 
+// priority puts an app somebody waits for, as a change or restore of it
+// runs, before the routine looks at the others: on a busy cell its turn
+// came more than a minute late (E-908).
+func (a activity) priority() *int {
+	if a.phase != "" {
+		return ptr(10)
+	}
+	return ptr(0)
+}
+
 func finished(p cellv1.RunPhase) bool {
 	switch p {
 	case cellv1.RunCompleted, cellv1.RunFailed, cellv1.RunSucceeded, cellv1.RunRolledBack, cellv1.RunRejected:
