@@ -48,6 +48,7 @@ func TestCatalogRenders(t *testing.T) {
 				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},
 			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
 			"context":     map[string]any{"url": "http://context", "secretName": "context"},
+			"mailboxes":   map[string]any{"imapHost": "mail.cell.test", "imapPort": "993", "smtpHost": "mail.cell.test", "smtpPort": "465", "domain": "cell.test", "scope": "mail"},
 			"turn":        map[string]any{"host": "turn", "port": "3478", "tlsHost": "turn.cell.test", "iceServers": "[]", "secretName": "turn"},
 			"firstSignIn": signInData(&app, "cell.test"),
 			"adminKey":    map[string]any{"secretName": cell.AppAdminKeySecret},

@@ -1,6 +1,6 @@
 ---
 title: "Get going with the business apps"
-summary: "The first steps with the catalog's apps for projects, invoices, stock and books, staff, letters and receipts, signatures, newsletters, customer service, passwords and design."
+summary: "The first steps with the catalog's apps for projects, customers, invoices, stock and books, staff, letters and receipts, signatures, newsletters, customer service, passwords and design."
 area: Apps
 order: 21
 icon: apps
@@ -13,6 +13,22 @@ The catalog has an app for the jobs most companies share. Everyone signs in with
 
 1. Open `https://projects.{{domain}}`. You stand in one workspace with your company's name, and so does everyone who signs in after you.
 2. Create a project, add tasks and drag them across the board. The same tasks show as a list or on a timeline.
+
+## Customers and sales: Eigen CRM
+
+It reads the mail you write with customers and keeps everything about them by itself: companies, people, deals and what was promised. Each day it has the next step ready: an answer, a follow-up, a call with what to say.
+
+1. Open `https://crm.{{domain}}` and give it your website. It reads what you offer, and you correct what is not right.
+2. Connect your mailbox. With a mailbox of the cell that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out.
+3. Read the step on top, change a word if you like and press Send. Nothing goes out before that.
+4. Ask in the line at the bottom, such as "Who is waiting for us?", or tell it what happened on the phone.
+5. On its page for new customers, say in your words who fits you. It searches the web and shows why each one fits. Where the law wants consent before a first mail, it prepares a call or a letter instead.
+
+Everyone who can open it sees the mail with customers, not the rest of anybody's mailbox. Choose who that is (Guide: Choose who can open an app).
+
+With Eigen ERP or Eigen Service in the cell, it knows your quotes and invoices and what customers asked, as the person who uses it. To stop it, take the link away (Guide: Let one app use another app's data).
+
+It needs a model in the cell (Guide: Choose the AI models).
 
 ## Invoices and expenses: Eigen ERP
 

@@ -1,0 +1,117 @@
+# Eigen CRM (AGPL-3.0, eigen-hq/eigen-crm): companies, people, deals and promises, read from the mail
+# with customers, and the next step ready for a yes, with the cell's models. Taken from the
+# repository's cell.yaml, which stays its truth. Cells take its releases by themselves (E-640); a new
+# setting in it needs a change here.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: crm
+  annotations:
+    cell.internal/description: Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.
+    cell.internal/source: https://github.com/eigen-hq/eigen-crm
+    cell.internal/category: Customers
+    cell.internal/follows: releases
+    cell.internal/capabilities: crm
+spec:
+  title: Eigen CRM
+  usedFor: Customers and sales
+  version: '0.1.1'
+  # Digest of the multi-arch index of the image for this version (amd64 and arm64).
+  digests:
+    '0.1.1': sha256:61abcadba063d25d4428927896b9562f2a8ee5195908f7cf5849abf07f627cfe
+  autoUpdate: true
+  architectures: [amd64, arm64]
+  source:
+    image:
+      repository: ghcr.io/eigen-hq/eigen-crm
+      env:
+        - { name: APP_URL, value: '{{ .access.url }}' }
+        - { name: COMPANY_NAME, value: '{{ .cell.company }}' }
+        # What locks the passwords of outside mailboxes and people's sign-ins on the disk.
+        - name: SECRET_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .secrets.key }}', key: password } }
+        # Who signs in, and who is an admin (group cell-admins).
+        - { name: OIDC_ISSUER, value: '{{ .auth.issuer }}' }
+        - { name: OIDC_TOKEN_URL, value: '{{ .auth.tokenUrl }}' }
+        - { name: OIDC_CLIENT_ID, value: '{{ .auth.clientId }}' }
+        - name: OIDC_CLIENT_SECRET
+          valueFrom: { secretKeyRef: { name: '{{ .auth.secretName }}', key: clientSecret } }
+        - name: SCIM_TOKEN
+          valueFrom: { secretKeyRef: { name: '{{ .secrets.scim }}', key: password } }
+        # People's own assistants come through the cell's gateway, as the person.
+        - { name: MCP_GATEWAY_CLIENT, value: '{{ .auth.gatewayClientId }}' }
+        # The model: the usual one reads and writes, the fast one sorts.
+        - { name: MODEL_URL, value: '{{ .models.openaiUrl }}' }
+        - { name: MODEL_DEFAULT, value: '{{ .models.names.default }}' }
+        - { name: MODEL_FAST, value: '{{ .models.names.fast }}' }
+        - name: MODEL_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .models.secretName }}', key: apiKey } }
+        # The mailboxes of the people who sign in: it reads and sends as them, with their login.
+        # Empty on a cell without a mail server; then people connect a mailbox elsewhere.
+        - { name: MAILBOX_DOMAIN, value: '{{ .mailboxes.domain }}' }
+        - { name: MAILBOX_IMAP_HOST, value: '{{ .mailboxes.imapHost }}' }
+        - { name: MAILBOX_IMAP_PORT, value: '{{ .mailboxes.imapPort }}' }
+        - { name: MAILBOX_SMTP_HOST, value: '{{ .mailboxes.smtpHost }}' }
+        - { name: MAILBOX_SMTP_PORT, value: '{{ .mailboxes.smtpPort }}' }
+        # The platform for searching the web, and what the other apps know (quotes, requests).
+        - { name: PLATFORM_API_URL, value: '{{ .auth.platformApi.url }}' }
+        - { name: PLATFORM_API_AUDIENCE, value: '{{ .auth.platformApi.audience }}' }
+        - { name: PLATFORM_API_SCOPE, value: '{{ .auth.platformApi.scope }}' }
+        - { name: APP_TOOLS_URL, value: '{{ .auth.appTools.url }}' }
+        - { name: APP_TOOLS_SCOPE, value: '{{ .auth.appTools.scope }}' }
+        # Knowledge gets where things stand with each customer.
+        - { name: CONTEXT_URL, value: '{{ .context.url }}' }
+        - name: CONTEXT_KEY
+          valueFrom: { secretKeyRef: { name: '{{ .context.secretName }}', key: key } }
+      resources:
+        requests: { cpu: 20m, memory: 48Mi }
+        limits: { memory: 384Mi }
+      probes:
+        ready: { path: /healthz }
+        live: { path: /healthz, periodSeconds: 30, failureThreshold: 5 }
+  needs:
+    # The database (SQLite) and the files that came with mails.
+    volumes:
+      - { name: data, size: 5Gi, mountPath: /data }
+    secrets: [scim, key]
+    mailboxes: true
+    optional: [mailboxes]
+    context: true
+    models:
+      - { name: default, model: default }
+      - { name: fast, model: fast }
+    outbound:
+      - { port: 993, purpose: IMAP of a mailbox at another provider }
+      - { port: 465, purpose: SMTP of a mailbox at another provider }
+      - { port: 587, purpose: SMTP submission of a mailbox at another provider }
+  # The database is copied at rest right before the cell copies the volume.
+  backup:
+    hooks:
+      - { name: database, when: before, container: app, command: [/crm, backup] }
+  contextCheck:
+    path: /knowledge/check
+  firstSignIn:
+    way: cell
+  provisioning:
+    scim:
+      path: /scim/v2
+      secret: scim
+  access:
+    subdomain: crm
+    port: 8080
+    # Quotes and invoices, and what customers ask support, where these apps are installed too.
+    appTools:
+      - { app: erp }
+      - { app: service }
+    auth:
+      mode: oidc
+      redirectPaths: [/auth/callback]
+      backchannelLogout:
+        path: /auth/ended
+    # Finding companies that fit.
+    platformApi: [webSearch]
+  mcp:
+    path: /mcp
+  health:
+    path: /healthz
+    timeoutSeconds: 120
