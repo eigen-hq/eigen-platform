@@ -94,7 +94,7 @@ func TestRequests(t *testing.T) {
 	asker := admin.account(t, tool+"-ana", e2ePassword)
 	admin.account(t, tool+"-ben", e2ePassword)
 	wanted, other := "", ""
-	for _, name := range []string{"memos", "hedgedoc", "etherpad", "vikunja"} {
+	for _, name := range []string{"kaneo", "vaultwarden", "listmonk", "documenso"} {
 		items, _ := field(asker.do(t, http.MethodGet, "/v0/me/software?for="+name, nil, http.StatusOK), "items").([]any)
 		if !slices.ContainsFunc(items, func(x any) bool { return field(x, "name") == name && field(x, "state") == "available" }) {
 			continue

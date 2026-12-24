@@ -30,7 +30,7 @@ Ask in your own words and your own language. Search for a word or two, and first
 
 Your own assistant and the apps that search Knowledge find things the same way.
 
-What a colleague wrote in BookStack is found here too, with **Open in** as the way to the page. You need not know which app it is in, nor have opened that app before.
+What a colleague wrote in an app that is in Knowledge is found here too, with **Open in** as the way to it. You need not know which app it is in, nor have opened that app before.
 
 ## Say what belongs together
 
@@ -90,7 +90,7 @@ Or ask an agent, or your own assistant: "Bring Nextcloud into Knowledge."
 
 ## What apps bring
 
-The pages of BookStack arrive here by themselves; there is nothing to set up. The first ones take a few minutes after the install, thousands of them up to an hour. Each person finds only what BookStack shows them: close a page there, and it is gone from their search here at once.
+Some apps bring what people write in them by themselves, such as Eigen CRM and Eigen Service; there is nothing to set up. The first entries take a few minutes after the install, thousands of them up to an hour. Each person finds only what the app lets them read: close a page there, and it is gone from their search here at once.
 
 An admin sees how it goes on the app's page: under **My notes**, press **In Knowledge** for how many entries, since when, and when it last looked.
 
@@ -122,8 +122,8 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - **Nothing shared with you matches**: the entry is one you may not read, or the search needs fewer or other words.
 - The search says **Finds words only** and nobody chose that: no machine has plenty of memory free, or nobody has shared anything yet. Press it and choose who reads the texts. If it says that your providers have no model for this, add one that does (see Guide: Choose the AI models).
 - The search has a problem, or stays at "Getting ready": press the line; it says why, for example that no machine has the memory, that a provider refuses the model, or that the search spent its budget (see Guide: Set budgets for AI). Until it is solved, the search finds words.
-- A page of the wiki is missing: new and changed pages arrive within five minutes or so. If the person cannot open it in BookStack, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in BookStack.
-- Someone who just joined a group finds its wiki pages here after they signed in to BookStack again: only then does BookStack know. Someone who left one no longer finds them, at once.
+- A page of an app is missing: new and changed ones arrive within five minutes or so. If the person cannot open it in the app, they do not find it here either. A long page is here with its first 20,000 bytes; words after that are found only in the app.
+- Someone who just joined a group may find its pages here only after they signed in to the app again, since an app often learns of the group then. Someone who left one no longer finds them, at once.
 - "In Knowledge" on the app's page says **Stopped**: it says why and what to do. **Restart** the app when it no longer lets Knowledge in; otherwise **Let Ops find out**. While the app does not answer, nobody finds its entries, as only the app knows who may read them.
 - Something from an app you brought in is missing: the person may not open the app, its part is kept out, or it is not among the newest of a very big list. Your assistant and the agents look up the rest in the app itself. Scans and pictures without text are found by their name only.
 - A colleague cannot see your entry: they are not among its readers. **Change** it and add their group or username.
@@ -145,5 +145,5 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - An agent reads as its person only while that account is active, and a task handed on to another agent keeps the same view.
 - A private task writes no note, calls no outside tool, messages no outside agent, and neither searches nor reads the web (see Guide: Let agents look things up on the web), unless the person it works for asks for exactly that. Only the person it works for replies to it or decides what it proposes.
 - An assistant reads as its person, into the person's own client.
-- An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. For BookStack the cell does it: it reads books, chapters and pages with an account of its own that can change nothing, not comments, attachments and pictures. An app's entries go within a minute after it is removed or kept out. Of those, agents read only what an admin or the person themselves wrote.
+- An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. For BookStack, an app you can bring yourself, the cell has a connector that does it: it reads books, chapters and pages with an account of its own that can change nothing, not comments, attachments and pictures. An app's entries go within a minute after it is removed or kept out. Of those, agents read only what an admin or the person themselves wrote.
 - Of an app you bring in, the cell reads the database (PostgreSQL, MariaDB, MySQL or SQLite), the files (text, Office, OpenDocument, PDF, calendars, contacts, mails) and the storage bucket, whatever app it is. The newest 3,000 of each list and 5,000 files of each volume are found in the search; `queryAppData` reaches all of them. It takes about 20 MB of memory for each app. A person's own app, a copy, and a database shared by several apps stay out. Over the API: `updateApp` with `{"knowledge": {"read": true}}`, `describeAppData`, `queryAppData`.

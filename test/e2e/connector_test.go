@@ -87,7 +87,7 @@ func TestWikiInKnowledge(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	if code, _ := admin.call(t, http.MethodGet, "/v0/apps/bookstack", nil); code == http.StatusNotFound {
-		admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"catalog": "bookstack"}), 15*time.Minute, "Succeeded")
+		admin.waitChange(t, admin.propose(t, admin, http.MethodPost, "/v0/apps", refApp(t, "bookstack", map[string]any{})), 15*time.Minute, "Succeeded")
 	}
 	app := admin.do(t, http.MethodGet, "/v0/apps/bookstack", nil, http.StatusOK)
 	if field(app, "knowledge", "connector") != true || field(app, "knowledge", "off") == true {

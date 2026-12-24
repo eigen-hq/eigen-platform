@@ -34,8 +34,8 @@ export function asked(t: string): Id[] {
 }
 
 const catalogJobs: Record<string, Id[]> = {
-  bookstack: ["wiki"], etherpad: ["notes"], forgejo: ["code", "builds", "issues", "packages"], hedgedoc: ["notes"], memos: ["notes"],
-  nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], langfuse: ["ai-quality"], vikunja: ["projects"],
+  forgejo: ["code", "builds", "issues", "packages"],
+  nextcloud: ["calendar", "contacts", "file-storage"], "uptime-kuma": ["monitoring"], umami: ["analytics"], langfuse: ["ai-quality"],
   documenso: ["e-signature"], kaneo: ["projects"], listmonk: ["newsletter"], paperless: ["document-archive"], penpot: ["design"], service: ["helpdesk"], vaultwarden: ["passwords"],
   crm: ["crm"], erp: ["invoices", "expenses"], erpnext: ["accounting", "erp"],
   hr: ["time-tracking", "staff", "absences", "recruiting"],
@@ -47,7 +47,7 @@ const read = (basis: S["AppPurpose"]["basis"], capabilities: Job[], gaps: S["Cap
 const purposes = (): Record<string, S["AppPurpose"]> => ({
   forgejo: read("catalog", jobs(...catalogJobs.forgejo!)),
   nextcloud: read("catalog", jobs(...catalogJobs.nextcloud!)),
-  memos: read("catalog", jobs("notes")),
+  memos: read("docs", jobs("notes")),
   bookstack: read("docs", jobs("wiki")),
   outline: read("docs", jobs("wiki")),
   handbook: read("source", [job("wiki", "README.md")]),

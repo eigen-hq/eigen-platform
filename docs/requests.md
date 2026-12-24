@@ -104,8 +104,8 @@ GET /v0/me/software?for=something like Trello
   "items": [
     {"state": "closed", "name": "board", "title": "Board", "capabilities": [{"capability": "projects", "title": "Projects and tasks"}],
      "ask": {"kind": "access", "app": "board"}},
-    {"state": "available", "name": "vikunja", "title": "Vikunja", "description": "Plan work in lists, boards and timelines ...",
-     "capabilities": [{"capability": "projects", "title": "Projects and tasks"}], "ask": {"kind": "app", "catalog": "vikunja"}}
+    {"state": "available", "name": "kaneo", "title": "Kaneo", "description": "Plan projects on boards, in lists and on a timeline ...",
+     "capabilities": [{"capability": "projects", "title": "Projects and tasks"}], "ask": {"kind": "app", "catalog": "kaneo"}}
   ],
   "audiences": [
     {"for": "me", "title": "Just me"},

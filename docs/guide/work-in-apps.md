@@ -7,7 +7,7 @@ icon: agents
 page: /agents
 ---
 
-The agents do work inside the cell's apps for you: "create a task in Vikunja for the Mueller offer, due Friday", "close every ticket older than a year in project X", "share the folder Offers with Sales". They work as you, with your rights in that app: they see only what you may see there and do only what you may do. Your own assistant works the same way.
+The agents do work inside the cell's apps for you: "create a task in Kaneo for the Mueller offer, due Friday", "close every ticket older than a year in project X", "share the folder Offers with Sales". They work as you, with your rights in that app: they see only what you may see there and do only what you may do. Your own assistant works the same way.
 
 Before you start: everyone who works here can ask the agent (Guide: Get help from the agent) or their own assistant (Guide: Connect your own assistant). Without admin rights the agent reads and adds things in the apps for you; what changes or deletes you do in the app itself or through your own assistant. Apps need nothing set up for this.
 
@@ -39,7 +39,7 @@ To have every call wait for you again for a while without taking the rules back:
 
 ## When an app wants a key of yours
 
-Some apps take only keys they make themselves, not the cell's sign-in: Forgejo, Vikunja and BookStack among them. Ops then says so and asks for one, once per app:
+Some apps take only keys they make themselves, not the cell's sign-in: Forgejo among them. Ops then says so and asks for one, once per app:
 
 1. In the app, make a key in your own settings: an API token, access token or app password, with the rights the jobs need.
 2. Ops's card has a field for it: paste the key there and press **Yes, apply it**. The key goes to the app only; Ops never sees it.
