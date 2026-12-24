@@ -12,6 +12,7 @@
   import { askedPorts, portRows, portsChange, portsIn, proto, same, type Port, type PortRow, type Proto } from "../../../lib/ports";
   import { itemPath } from "../../../lib/route";
   import { plural } from "../../../lib/text";
+  import { localTimes } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
@@ -255,7 +256,7 @@
             </div>
             <p class="ax-note">DNS answers {st?.answers?.length ? st.answers.join(", ") : "nothing yet"}.{st?.message ? ` ${st.message}.` : ""}</p>
           {:else if k === "issuing" || k === "failing"}
-            <p class="ax-note" class:bad={!!st?.message}>{st?.message ? `${st.message}.` : `DNS points ${n.name} at the cell. Its certificate comes in about a minute.`}</p>
+            <p class="ax-note" class:bad={!!st?.message}>{st?.message ? `${localTimes(st.message)}.` : `DNS points ${n.name} at the cell. Its certificate comes in about a minute.`}</p>
             {#if st?.detail}<Tech cells={distinct([["The certificate authority says", st.detail]])} />{/if}
           {:else if k === "live"}
             <p class="ax-note">{n.main ? `Links, sign-ins and ${title}'s own settings use ${n.name}.` : n.host ? `Leads to ${hostAddr(n.host)} under its own name.` : `Forwards people to ${addr}, path and query kept.`} Keep the DNS {records.length > 1 ? "records" : "record"} set.</p>
@@ -349,7 +350,7 @@
         </Row>
       {/each}
     </div>
-    {#if app.certificate}<p class="ax-note">{app.certificate.ready ? `${title} encrypts its own connections with a certificate for ${andList(app.certificate.names)}, renewed by itself.` : `${title} waits for its certificate${app.certificate.message ? `: ${app.certificate.message}` : ""}.`}</p>{/if}
+    {#if app.certificate}<p class="ax-note">{app.certificate.ready ? `${title} encrypts its own connections with a certificate for ${andList(app.certificate.names)}, renewed by itself.` : `${title} waits for its certificate${app.certificate.message ? `: ${localTimes(app.certificate.message)}` : ""}.`}</p>{/if}
     {#if !hostOpens && rows.some((r) => r.state === "Open")}<p class="ax-note">A firewall your provider runs in front of the machine must let open ports through too.</p>{/if}
     {#if rows.some((r) => r.address)}<Tech cells={distinct(rows.filter((r) => r.address).map((r) => [r.description || r.name, `${r.address}:${r.port}/${r.protocol.toLowerCase()} (${r.name})`] as [string, string]))} />{/if}
   {:else}

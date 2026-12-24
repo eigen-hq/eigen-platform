@@ -324,7 +324,7 @@ func certWaitOf(app *cellv1.App) string {
 		return ""
 	}
 	c := apimeta.FindStatusCondition(app.Status.Conditions, condReady)
-	if c == nil || c.Status != metav1.ConditionFalse || c.Reason != reasonCertLimit && c.Reason != reasonCertPending {
+	if c == nil || c.Status != metav1.ConditionFalse || c.Reason != reasonCertWaits && c.Reason != reasonCertPending {
 		return ""
 	}
 	return strings.TrimPrefix(c.Message, certPrefix)

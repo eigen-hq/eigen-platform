@@ -130,6 +130,10 @@ rules:
   - apiGroups: [cert-manager.io]
     resources: [certificates]
     verbs: [get, list, watch]
+  # Asking for one again after a failure, as "cmctl renew" does (E-948).
+  - apiGroups: [cert-manager.io]
+    resources: [certificates/status]
+    verbs: [update]
   # A name that cert-manager's own check holds up says why only on its
   # challenge (E-442).
   - apiGroups: [acme.cert-manager.io]

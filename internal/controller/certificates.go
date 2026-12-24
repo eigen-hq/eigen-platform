@@ -120,7 +120,7 @@ func (r *AppReconciler) issued(ctx context.Context, c *unstructured.Unstructured
 	if err != nil || ok {
 		return ok, "", err
 	}
-	msg, detail, err := notIssued(ctx, c, &challenges{r: r, ns: c.GetNamespace()})
+	msg, detail, err := notIssued(ctx, c, &challenges{rd: apiReader(r.Reader, r), ns: c.GetNamespace(), now: r.now()})
 	switch msg {
 	case "":
 		msg = beingIssued
@@ -134,8 +134,10 @@ func (r *AppReconciler) issued(ctx context.Context, c *unstructured.Unstructured
 // cert-manager's own message; both are empty while nothing does.
 func notIssued(ctx context.Context, c *unstructured.Unstructured, ch *challenges) (msg, detail string, err error) {
 	names, _, _ := unstructured.NestedStringSlice(c.Object, "spec", "dnsNames")
-	conds, _, _ := unstructured.NestedSlice(c.Object, "status", "conditions")
-	if detail = failedIssuing(conds); detail != "" && len(names) > 0 {
+	if detail, err = ch.lastFailure(ctx, c); err != nil {
+		return "", "", err
+	}
+	if detail != "" && len(names) > 0 {
 		return issueProblem(names[0], detail, nextTry(c, detail)), detail, nil
 	}
 	// Let's Encrypt was not asked yet: the cell's own check holds a name up.
@@ -150,18 +152,22 @@ func notIssued(ctx context.Context, c *unstructured.Unstructured, ch *challenges
 // retryAfter is when Let's Encrypt says a used up limit has room again.
 var retryAfter = regexp.MustCompile(`retry after (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) UTC`)
 
-// nextTry is when cert-manager asks again for certificate c with a chance:
-// it waits an hour after the first failure and twice as long after each
-// next one, 32 hours at most, and fails again while the limit is used up.
-// Zero when that is not known.
+// nextTry is when the cell asks again for certificate c, whose last try
+// failed with detail (waitAfter). A used up limit makes every try before it
+// has room again fail too, so it is the first one after that. Zero when
+// that is not known.
 func nextTry(c *unstructured.Unstructured, detail string) time.Time {
-	m := retryAfter.FindStringSubmatch(detail)
-	if m == nil {
-		return time.Time{}
-	}
-	room, err := time.Parse(time.DateTime, m[1])
-	if err != nil {
-		return time.Time{}
+	cause := certCauseOf(detail)
+	var room time.Time
+	if cause == causeLimit {
+		m := retryAfter.FindStringSubmatch(detail)
+		if m == nil {
+			return time.Time{}
+		}
+		var err error
+		if room, err = time.Parse(time.DateTime, m[1]); err != nil {
+			return time.Time{}
+		}
 	}
 	failed, _, _ := unstructured.NestedString(c.Object, "status", "lastFailureTime")
 	at, err := time.Parse(time.RFC3339, failed)
@@ -169,10 +175,8 @@ func nextTry(c *unstructured.Unstructured, detail string) time.Time {
 		return room
 	}
 	tries, _, _ := unstructured.NestedInt64(c.Object, "status", "failedIssuanceAttempts")
-	const most = 32 * time.Hour
-	wait := min(time.Hour<<min(max(tries-1, 0), 5), most)
-	for at = at.Add(wait); at.Before(room); at = at.Add(wait) {
-		wait = min(2*wait, most)
+	for at = at.Add(waitAfter(cause, tries)); at.Before(room); at = at.Add(waitAfter(cause, tries)) {
+		tries = max(tries, 1) + 1
 	}
 	return at
 }

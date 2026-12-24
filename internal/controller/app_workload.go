@@ -235,7 +235,7 @@ func readyCondition(u *unstructured.Unstructured) (bool, string, error) {
 func failedIssuing(conds []any) string {
 	for _, raw := range conds {
 		if c, _ := raw.(map[string]any); c["type"] == "Issuing" && c["reason"] == "Failed" {
-			return fmt.Sprint(c["message"]) + "; cert-manager tries again on its own"
+			return strings.TrimSpace(fmt.Sprint(c["message"]))
 		}
 	}
 	return ""

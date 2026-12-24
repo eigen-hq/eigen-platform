@@ -337,6 +337,9 @@ func run() error {
 	if err := (&controller.SearchReconciler{Client: mgr.GetClient(), Image: os.Getenv("SEARCH_IMAGE")}).SetupWithManager(mgr); err != nil {
 		return err
 	}
+	if err := (&controller.CertificateReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {
+		return err
+	}
 	if err := (&controller.JoinKeyReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}).SetupWithManager(mgr); err != nil {
 		return err
 	}
