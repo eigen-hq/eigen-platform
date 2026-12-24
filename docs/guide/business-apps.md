@@ -1,6 +1,6 @@
 ---
 title: "Get going with the business apps"
-summary: "The first steps with the catalog's apps for projects, invoices, staff, letters and receipts, signatures, newsletters, passwords and design."
+summary: "The first steps with the catalog's apps for projects, invoices, staff, letters and receipts, signatures, newsletters, customer service, passwords and design."
 area: Apps
 order: 21
 icon: apps
@@ -56,6 +56,16 @@ Each document is sealed with a certificate the cell made in your company's name.
 2. Write a campaign, send yourself a test and then send it to the list. Every mail carries the link to unsubscribe.
 
 You send from your own mail address, so set up mail first (Guide: Set up the cell's mail). For several thousand readers, enter a sending service in listmonk's settings.
+
+## Customer service: Eigen Service
+
+1. Open `https://service.{{domain}}` as an admin of the cell. Type where customers write to, such as `contact`, and connect it. If you have a website, let it read that too, so it knows your prices and opening hours.
+2. When a customer writes, the answer is there a moment later. Every price, date and number in it shows where it stands. Read it and send it, or say what should be different.
+3. After eight answers on one topic went out unchanged, it asks whether it may answer that topic alone. Say yes only where you are sure; you can take it back at any time.
+
+Customers can also ask at `https://service.{{domain}}/ask`, without an account. Link to it from your website. Answers no person looked at say that an AI wrote them.
+
+It needs a model in the cell (Guide: Choose the AI models).
 
 ## Passwords: Vaultwarden
 
