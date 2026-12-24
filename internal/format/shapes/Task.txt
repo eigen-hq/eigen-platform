@@ -145,6 +145,7 @@ status.saidBy object
 status.saidBy.id string
 status.saidBy.kind string enum=Agent|Human|Operator required
 status.saidBy.name string required
+status.saidTo string
 status.said[] string
 status.stalls integer
 status.startedAt string

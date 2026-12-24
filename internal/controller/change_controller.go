@@ -499,8 +499,13 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 			paused, ok := cellv1.PausePatch(p.Raw)
 			start = ok && !paused
 		}
-		if app.Backed() && (!app.Spec.Paused || !start && action != actionRemove) {
-			cr.Status.Backup = cr.Name + "-pre"
+		// Neither does a change that never reaches the data (E-910).
+		if app.Backed() && (!app.Spec.Paused || !start && action != actionRemove) && !cr.Spec.AroundApp(app.Spec) {
+			// A target that cannot be read is the backup's to report.
+			target, err := loadTarget(ctx, apiReader(r.Reader, r))
+			if err != nil || target != nil || cr.Spec.NeedsCopy(&app) {
+				cr.Status.Backup = cr.Name + "-pre"
+			}
 		}
 		return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, &cr)
 	}

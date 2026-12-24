@@ -4,7 +4,7 @@
   // what comes in the next windows, and at the end what stands and waits for
   // a person. Each app picks the detail the page shows under the thread.
   import type { Mark } from "../../lib/logos";
-  import type { Item } from "../../lib/updates";
+  import { neverRan, type Item } from "../../lib/updates";
   import AppIcon from "../AppIcon.svelte";
   import Icon from "../Icon.svelte";
   import Strands from "./Strands.svelte";
@@ -61,8 +61,8 @@
 
 <div class="road" role="group" aria-label="Updates along the line of time" bind:this={host} bind:clientWidth={w} bind:clientHeight={h}>
   <div class="z past" style:--n={Math.max(1, past.length)}>
-    <span class="l"><b>Up to date</b></span>
-    <div class="r">{#each past as it, j (it.id)}{@render stop(it, it.kind === "failed" ? "went back" : when(it), j)}{:else}<span class="none">none</span>{/each}</div>
+    <span class="l"><b>{past.some((i) => i.kind === "failed") ? "So far" : "Up to date"}</b></span>
+    <div class="r">{#each past as it, j (it.id)}{@render stop(it, it.kind === "failed" ? (it.change && neverRan(it.change) ? "did not start" : "went back") : when(it), j)}{:else}<span class="none">none</span>{/each}</div>
   </div>
   <div class="z now" bind:this={today} style:--n={Math.max(0.6, running.length)}>
     <span class="l"><b>Now</b><small>{clock}</small></span>

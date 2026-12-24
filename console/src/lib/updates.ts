@@ -35,6 +35,9 @@ export function releases(e: S["App"]["catalog"], auto: boolean, now = Date.now()
   };
 }
 
+/** A failed update that never changed the app: its backup or its start did not work, so it is tried again (E-910). */
+export const neverRan = (c: Change) => c.phase === "Failed" && !c.checkedFrom;
+
 /** Apps the catalog has a newer version for, without an update asked or running. Only an app from the catalog has one (E-636); own apps and copies follow their own source. */
 export function behind(apps: S["App"][], changes: Change[]): Behind[] {
   return apps.flatMap((a) => {
@@ -42,7 +45,7 @@ export function behind(apps: S["App"][], changes: Change[]): Behind[] {
     const to = a.catalog.version;
     const mine = changes.filter((c) => c.app === a.name && isVersion(c));
     if (mine.some(open)) return [];
-    const tried = mine.some((c) => versionOf(c) === to && (c.phase === "RolledBack" || c.phase === "Failed"));
+    const tried = mine.some((c) => versionOf(c) === to && c.phase === "RolledBack");
     return [{ app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to, auto: obj(a.spec).autoUpdate === true, tried }];
   });
 }
@@ -114,18 +117,20 @@ export function timeline(changes: Change[], held: Behind[], window: string, now 
   const planOf = (b: Behind) => plans.find((p) => p.app === b.app);
   const behindItem = (b: Behind, kind: Item["kind"]): Item => ({ id: `behind/${b.app}`, app: b.app, kind, version: b.to, behind: b, plan: planOf(b) });
   const postponed = held.filter((b) => b.auto && !b.tried && planOf(b)?.state === "postponed");
+  // Without a place for its backup none can start: it waits for one (E-910).
+  const placeless = held.filter((b) => b.auto && !b.tried && planOf(b)?.state === "noBackup");
   const nights = [...new Set(postponed.map((b) => later(planOf(b)!.runsAt!)))];
   return [
     ...past,
     { key: "today", label: "Today", when: "now", items: [...endedOn(midnight.getTime(), Infinity), ...runs] },
     // A version that went back once is not tried again by itself: it waits.
-    { key: "next", label: window, when: "next", items: held.filter((b) => b.auto && !b.tried && !postponed.includes(b)).map((b) => behindItem(b, "plan")) },
+    { key: "next", label: window, when: "next", items: held.filter((b) => b.auto && !b.tried && !postponed.includes(b) && !placeless.includes(b)).map((b) => behindItem(b, "plan")) },
     ...nights.map((n): Slot => ({ key: `later/${n}`, label: n, when: "later", items: postponed.filter((b) => later(planOf(b)!.runsAt!) === n).map((b) => behindItem(b, "plan")) })),
     {
       key: "wait",
       label: "Waits for you",
       when: "wait",
-      items: [...versions.filter((c) => c.phase === "WaitingForApproval").map((c) => item(c, "wait")), ...held.filter((b) => !b.auto || b.tried).map((b) => behindItem(b, "wait"))],
+      items: [...versions.filter((c) => c.phase === "WaitingForApproval").map((c) => item(c, "wait")), ...held.filter((b) => !b.auto || b.tried || placeless.includes(b)).map((b) => behindItem(b, "wait"))],
     },
   ];
 }

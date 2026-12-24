@@ -164,3 +164,41 @@ func TestWidens(t *testing.T) {
 		t.Errorf("nothing changed: %v %v", named, kinds)
 	}
 }
+
+// What only the platform's side of an app changes needs no backup, and a
+// setting waits for none where there is no place for one; another build,
+// moved data and work on the data do (E-910).
+func TestNeedsCopy(t *testing.T) {
+	app := &App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: AppSpec{Title: "Wiki", Version: "1.0",
+		Source: Source{Image: &ImageSource{Repository: "example/wiki"}},
+		Needs:  Needs{Volumes: []Volume{{Name: "data", Size: resource.MustParse("1Gi"), MountPath: "/data"}}},
+		Access: Access{Subdomain: "wiki", Port: 80, Auth: Auth{Mode: "oidc"}}}}
+	for name, c := range map[string]struct {
+		action, patch string
+		around, copy  bool
+	}{
+		"who opens it":  {patch: `{"access":{"groups":["sales"]}}`, around: true},
+		"its name":      {patch: `{"title":"Handbook"}`, around: true},
+		"name and more": {patch: `{"title":"Handbook","version":"2.0"}`, copy: true},
+		"its port":      {patch: `{"access":{"port":81}}`},
+		"a setting":     {patch: `{"source":{"image":{"env":[{"name":"LOG","value":"debug"}]}}}`},
+		"a pause":       {patch: `{"paused":true}`},
+		"a new version": {patch: `{"version":"2.0"}`, copy: true},
+		"other data":    {patch: `{"needs":{"volumes":[]}}`, copy: true},
+		"nothing":       {patch: `{}`},
+		"a removal":     {action: "remove"},
+		"a restore":     {action: "restore", copy: true},
+		"a command":     {action: "command", copy: true},
+	} {
+		s := ChangeRequestSpec{App: "wiki", Action: c.action}
+		if c.patch != "" {
+			s.Action, s.Patch = "update", &apiextensionsv1.JSON{Raw: []byte(c.patch)}
+		}
+		if got := s.AroundApp(app.Spec); got != c.around {
+			t.Errorf("%s: around the app %v", name, got)
+		}
+		if got := s.NeedsCopy(app); got != c.copy {
+			t.Errorf("%s: needs a copy %v", name, got)
+		}
+	}
+}
