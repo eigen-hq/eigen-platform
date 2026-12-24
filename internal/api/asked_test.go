@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -512,6 +514,30 @@ func TestAnswerRuns(t *testing.T) {
 	}
 	if code, body := open("staff", "marketing"); code != 202 || field(body, "approval", "by") == nil {
 		t.Errorf("a yes to the question: %d %v", code, body)
+	}
+
+	// A group goes by what people call it, and a title a plan gives one group
+	// passes it off as no other (E-911).
+	h.server.Identity.(*fakeIdentity).groups["buero-sued"] = nil
+	h.server.Identity.(*fakeIdentity).groups["staff"] = nil
+	h.server.Identity.(*fakeIdentity).groups["lager"] = nil
+	h.server.Identity.(*fakeIdentity).structure["buero-sued"] = keycloak.Group{Name: "buero-sued", Title: "Büro Süd"}
+	access := func(steps ...any) (int, any) {
+		return h.do("POST", "/v0/plans", "agent", map[string]any{"steps": steps})
+	}
+	to := func(group string) any {
+		return map[string]any{"access": map[string]any{"app": "wiki", "groups": []string{"staff", group}}, "why": "asked"}
+	}
+	talk("Soll ich eine Abteilung Einkauf anlegen und ihr das Wiki geben?", "Ja")
+	if code, body := access(map[string]any{"group": map[string]any{"name": "ek", "title": "Einkauf", "kind": "department"}}, to("ek")); code != 200 {
+		t.Errorf("a new group by its title: %d %v", code, body)
+	}
+	talk("Soll ich das Wiki auch für Büro Süd öffnen?", "Ja")
+	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open wiki to Büro Süd, staff") {
+		t.Errorf("a group by its title: %d %v", code, body)
+	}
+	if code, body := access(map[string]any{"group": map[string]any{"name": "lager", "title": "Büro Süd"}}, to("lager")); code == 200 {
+		t.Errorf("another group under the title they named: %v", body)
 	}
 
 	talk("Wie hoch soll ich das Limit für die KI im Monat setzen?", "50 Dollar")

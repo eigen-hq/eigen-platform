@@ -25,6 +25,7 @@
   import EdgeLine from "./EdgeLine.svelte";
   import Hosts from "./Hosts.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { groupName, groupNames } from "../../lib/groupname";
 
   let { b, a, admin, mark, onchanged }: { b: Boundary; a: BApp; admin: boolean; mark?: Mark; onchanged: () => unknown } = $props();
 
@@ -141,7 +142,7 @@
     <div class="pline chips" role="group" aria-label="Who may open {a.title}">
       {#each groups as g (g.name)}
         {@const on = picked.includes(g.name)}
-        <button type="button" class:on aria-pressed={on} onclick={() => toggle(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{g.name}</button>
+        <button type="button" class:on aria-pressed={on} onclick={() => toggle(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}</button>
       {/each}
     </div>
     <div class="pline">
@@ -156,10 +157,10 @@
     </div>
   {/if}
   {#each a.usedBy as u (u.app)}
-    <Row icon="apps" title="Also through {u.title}" note="as the person signed in{u.groups.length ? `, for ${u.groups.join(', ')}` : ''}" href={itemPath("/apps", u.app)} />
+    <Row icon="apps" title="Also through {u.title}" note="as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}" href={itemPath("/apps", u.app)} />
   {/each}
   {#each a.appTools as u (u.app)}
-    <Row icon="apps" title="Uses {u.title}" note="as the person signed in{u.groups.length ? `, for ${u.groups.join(', ')}` : ''}{u.tools ? '' : '; no tools now'}" href={itemPath("/apps", u.app)} />
+    <Row icon="apps" title="Uses {u.title}" note="as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}{u.tools ? '' : '; no tools now'}" href={itemPath("/apps", u.app)} />
   {/each}
   <Row icon={doorIcon} title="How it is reached" note={wayIn(a, b.reach)}>
     {#snippet trail()}{#if reachable && !reachPick}<button class="b sm" onclick={() => (reachPick = a.reach as Reach)}>Change</button>{/if}{/snippet}

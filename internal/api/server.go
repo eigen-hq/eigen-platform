@@ -158,6 +158,7 @@ type Identity interface {
 	// GroupParents names each group's parent, without reading any members.
 	GroupParents(ctx context.Context) (map[string]string, error)
 	CreateGroup(ctx context.Context, g keycloak.Group) (keycloak.Group, error)
+	RenameGroup(ctx context.Context, name, title string) (keycloak.Group, error)
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
 	DeleteGroup(ctx context.Context, name string) error
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)
@@ -804,6 +805,7 @@ func (s *Server) routes() []route {
 		// Moving the whole cell, or leaving for good (E-616).
 		{"GET", "/v0/move-out", RoleAdmin, s.moveOutPlan},
 		{"POST", "/v0/move-out/name", RoleAdmin, s.moveOutName},
+		{"POST", "/v0/emergency-sheet", RoleAdmin, s.createEmergencySheet},
 		{"GET", "/v0/move-in", RoleAdmin, s.getMoveIn},
 		{"POST", "/v0/move-in", RoleAdmin, s.startMoveIn},
 		{"POST", "/v0/move-in/check", RoleAdmin, s.checkMoveIn},
@@ -890,6 +892,9 @@ func (s *Server) routes() []route {
 		// An own app writes with its key, not as a caller (E-239).
 		{"POST", "/v0/apps/{name}/documents", "", s.putAppDocuments},
 		{"GET", "/v0/apps/{name}/documents", "", s.listAppDocuments},
+		// What an app the platform reads holds right now (E-920).
+		{"GET", "/v0/apps/{name}/data", RoleNone, s.describeAppData},
+		{"POST", "/v0/apps/{name}/data", RoleNone, s.queryAppData},
 		// Anything the API does, for whoever works through words (E-710).
 		{"GET", "/v0/operations", RoleNone, s.findOperation},
 		{"POST", callPath, RoleNone, s.callOperation},

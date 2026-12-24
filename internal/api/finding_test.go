@@ -60,6 +60,8 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"setMyPreferences":    {"my language", "quiet hours"},
 		"liftBan":             {"unblock an address"},
 		"setRounds":           {"how often the agent makes its round"},
+
+		"createEmergencySheet": {"what if the server burns down", "prepare for losing the whole cell", "disaster recovery"},
 	} {
 		if ops[want] == nil {
 			t.Errorf("there is no operation %s", want)

@@ -89,7 +89,10 @@ func AppDocumentsURL(name string) string { return APIURL + "/v0/apps/" + name + 
 // as Connector in the app's namespace and answers what a person may read at
 // ConnectorCheckPath (E-479).
 const (
-	Connector          = "cell-connector"
+	Connector = "cell-connector"
+	// ConnectorLookPath answers what an app the platform reads itself holds
+	// right now (E-920).
+	ConnectorLookPath  = "/look"
 	ConnectorPort      = 8080
 	ConnectorCheckPath = "/check"
 )
@@ -172,6 +175,8 @@ type Config struct {
 	// platform's services and the apps (E-422, E-604), so none asks for
 	// one of its own.
 	Wildcard bool
+	// ACMEEmail hears from Let's Encrypt; empty without its certificates.
+	ACMEEmail string
 	// AppsDomain is the second domain people's own apps answer under
 	// (E-500): another registrable domain than Domain, so an own app's
 	// scripts never get or set the cell's cookies. Empty: they answer
@@ -218,7 +223,7 @@ func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: "cell-config"}, &cm); err != nil {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
-	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"],
+	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"], ACMEEmail: cm.Data["acmeEmail"],
 		NamesURL: strings.TrimSuffix(cm.Data["namesUrl"], "/"), PublicResolvers: strings.FieldsFunc(cm.Data["publicResolvers"], func(r rune) bool { return r == ',' || r == ' ' }),
 		Release: cm.Data["release"], Releases: strings.TrimSuffix(cm.Data["releases"], "/"), Early: cm.Data["updates"] == "early"}
 	if cfg.PublicAddress == "" {

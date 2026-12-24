@@ -6,7 +6,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { AGENTS, appsOf, firstName, marks, nameOf, ROLES, roleOf, teamsOf, type User } from "../../lib/team";
+  import { AGENTS, appsOf, firstName, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
   import { ago, localTimes, whenAt } from "../../lib/time";
@@ -21,6 +21,7 @@
   import Goodbye from "./Goodbye.svelte";
   import Secret from "./Secret.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { groupName } from "../../lib/groupname";
 
   let { u, d, admin, me, onchanged, onnavigate }: { u: User; d: TeamData; admin: boolean; me: string; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
 
@@ -155,7 +156,7 @@
   const member = (group: string, on: boolean) =>
     act(`g/${group}`, async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: group } }, body: on ? { add: [u.username] } : { remove: [u.username] } }));
-      return on ? `${first} is in ${group}, from the next sign-in.` : `${first} left ${group}.`;
+      return `${first} ${on ? "is in" : "left"} ${groupName(group)}${swayWords(swayed(u, group, d.apps, d.groups), on)}, from the next sign-in.`;
     });
   // One role at a time: the new one's group joins, the others leave.
   const setRole = (group: string) =>
@@ -284,16 +285,18 @@
   {/if}
 
   {#if groups.length && !u.deleteAt}
+    <span class="cap2">Works in</span>
     <div class="chips" role="group" aria-label="{first}'s groups">
       {#each groups as g (g.name)}
         {@const on = u.groups.includes(g.name)}
-        {#if admin}<button type="button" class:on aria-pressed={on} disabled={!!busy} onclick={() => member(g.name, !on)}><Icon name={on ? "check" : "plus"} size={12} />{g.name}</button>
-        {:else if on}<span class="on">{g.name}</span>{/if}
+        {#if admin}<button type="button" class:on aria-pressed={on} disabled={!!busy} onclick={() => member(g.name, !on)}><Icon name={on ? "check" : "plus"} size={12} />{g.title}</button>
+        {:else if on}<span class="on">{g.title}</span>{/if}
       {/each}
     </div>
   {/if}
 
   {#if !u.deleteAt && u.active}
+    <span class="cap2">{opens.length || u.ownApps?.length ? "Opens" : "Opens no app yet"}</span>
     <div class="wall" role="group" aria-label="{first} opens {plural(opens.length, 'app')}">
       {#each opens as a (a.name)}<a href={itemPath("/apps", a.name)}><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={40} /><span>{a.title || a.name}</span></a>{/each}
       {#each u.ownApps ?? [] as a (a.name)}<span class="ow"><AppIcon title={a.title} mark={mark([a.image ? imageKey(a.image) : "", a.name].filter(Boolean))} size={40} /><span>{a.title}</span><small>own</small></span>{/each}
@@ -302,11 +305,11 @@
 
   {#if roles.length && !u.machine && !u.deleteAt && (admin || role)}
     <div class="roles" role="group" aria-label="{first}'s role in the console">
-      <span>Console</span>
-      {#each [["", "None"] as const, ...roles.map((r) => [r.group, r.label] as const)] as [g, l], i (g)}
-        {@const on = (role?.group ?? "") === g}
-        {#if admin && !self}<button type="button" class:on aria-pressed={on} disabled={!!busy} style:--i={i} onclick={() => !on && setRole(g)}>{l}</button>
-        {:else if on}<span class="on" style:--i={i}>{l}</span>{/if}
+      <span class="cap2">{first} in this console</span>
+      {#each [{ group: "", label: "No role", says: "opens their apps, and nothing here" }, ...roles] as r (r.group)}
+        {@const on = (role?.group ?? "") === r.group}
+        {#if admin && !self}<button type="button" class:on aria-pressed={on} disabled={!!busy} onclick={() => !on && setRole(r.group)}><i><Icon name="check" size={12} /></i><b>{r.label}</b><small>{r.says}</small></button>
+        {:else if on}<span class="on"><i><Icon name="check" size={12} /></i><b>{r.label}</b><small>{r.says}</small></span>{/if}
       {/each}
     </div>
   {/if}
@@ -434,9 +437,7 @@
     margin-top: var(--s4);
   }
   .chips button,
-  .chips span,
-  .roles button,
-  .roles .on {
+  .chips span {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -454,8 +455,7 @@
   .chips span {
     cursor: default;
   }
-  .chips .on,
-  .roles .on {
+  .chips .on {
     background: var(--ink);
     color: var(--bg-page);
   }
@@ -496,7 +496,6 @@
     font-size: var(--t-micro);
     color: var(--mute);
   }
-  /* The stairs of Access, laid flat: more to the right is more to decide. */
   .open {
     display: flex;
     flex-wrap: wrap;
@@ -524,16 +523,60 @@
     color: var(--mute);
     white-space: nowrap;
   }
-  .roles {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    margin-top: var(--s4);
+  /* What each role may do stands beside it: the further down, the more to decide. */
+  .cap2 {
+    display: block;
+    margin: var(--s5) 0 8px;
   }
-  .roles > span:first-child {
-    margin-right: 8px;
+  .cap2 + .chips,
+  .cap2 + .wall {
+    margin-top: 0;
+  }
+  .roles {
+    display: grid;
+    gap: 2px;
+  }
+  .roles button,
+  .roles .on {
+    display: grid;
+    grid-template-columns: 20px 76px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--r-md);
+    background: none;
+    color: var(--ink);
+    font: inherit;
     font-size: var(--t-sm);
+    text-align: left;
+  }
+  .roles button:not(:disabled) {
+    cursor: pointer;
+  }
+  .roles button:hover:not(:disabled),
+  .roles .on {
+    background: var(--bg-page);
+  }
+  .roles i {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--line);
+    color: transparent;
+  }
+  .roles .on i {
+    background: var(--ink);
+    box-shadow: none;
+    color: var(--bg-page);
+  }
+  .roles b {
+    font-weight: 600;
+  }
+  .roles small {
+    font-size: var(--t-cap);
     color: var(--mute);
   }
   .bye {

@@ -9,12 +9,18 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** An agent by name, on its own: "Ops agent". */
 export const agentLabel = (name: string) => `${cap(agentOf(name) ?? name)} agent`;
 
+let look = (account: string) => account;
+/** names.svelte.ts tells it what people are called; without that, the username stays. */
+export const tellPeople = (f: typeof look) => (look = f);
+/** A person by the name colleagues know: "Anna Weber". */
+export const personName = (account: string) => look(account);
+
 type Kind = "person" | "agent" | "operator" | "machine" | "Human" | "Agent" | "Operator";
-/** In the middle of a sentence: "the Ops agent", "the platform", "anna". Without a kind the account tells it. */
+/** In the middle of a sentence: "the Ops agent", "the platform", "Anna Weber". Without a kind the account tells it. */
 export function byWhom(account: string, kind?: Kind): string {
   if (kind === "agent" || kind === "Agent" || (!kind && agentOf(account))) return `the ${agentLabel(account)}`;
   if (kind === "operator" || kind === "Operator" || (!kind && /^cell-(operator|api)$/.test(account))) return "the platform";
-  return account;
+  return personName(account);
 }
 /** At its start: "The Ops agent". A person's own name stays as it is. */
 export const Whom = (account: string, kind?: Kind) => byWhom(account, kind).replace(/^the /, "The ");

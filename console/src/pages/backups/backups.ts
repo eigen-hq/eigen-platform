@@ -34,6 +34,8 @@ export function sentenceOf(message?: string): string {
 /** A failure in our own words, with what an outside server or an app answered kept apart after "Details:".
  * Failure hands only that part to the agent as quoted data, so a server's answer never reads as the person's words. */
 export const quoted = (said: string, message?: string) => (message?.trim() ? `${said} Details: ${message.trim()}` : said);
+/** Why the place outside takes nothing: the cell's plain words where it has them (E-907). */
+export const causeOf = (t: Target | undefined, message?: string) => (message?.trim() ? sentenceOf(plainOf(message)) : `${t ? kindTitle(t) : "The target"} did not answer the last check.`);
 /** A place that did not pass its check, as Failure reads it. */
 export const checkFailed = (target: string, message?: string) => quoted(`${target} did not pass its check. Nothing was added: fix it and try again.`, message);
 /** "today at 5:00", "yesterday at 5:00", "Fri, 4 Dec at 5:00". */
@@ -174,7 +176,7 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const names = (xs: { app: string }[]) => (xs.length === 1 ? t(xs[0]!.app) : plural(xs.length, "app"));
   if (d.target && !d.target.configured) return { title: "Nothing is backed up yet.", sub: "Choose a place outside the cell, and I back up everything every night.", dot: "bad", acting: false };
   const re = d.target?.recheck;
-  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${d.target ? kindTitle(d.target) : "The target"} did not answer the last check. New backups wait until it answers.`, dot: "bad", acting: false };
+  if (re?.state === "failed" && re.target === d.target?.where) return { title: "The backups cannot reach their target.", sub: `${causeOf(d.target, re.message)} New backups wait until then.`, dot: "bad", acting: false };
   const restoring = (d.changes ?? []).filter((c) => c.action === "restore" && c.phase === "Running" && !c.path);
   if (restoring.length) return { title: `${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.`, sub: `I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}. `, dot: "warn", acting: true };
   const busy = d.backups.filter(running);
@@ -259,7 +261,7 @@ export function copiesLine(t?: Target): { statement: string; caption: string; ne
   if (!t?.configured) return { statement: "Only in the cell", caption: "", need: true };
   const places = t.places ?? [];
   const failing = t.recheck?.state === "failed" && t.recheck.target === t.where;
-  if (failing) return { statement: "The copy outside does not answer", caption: `${kindTitle(t)} did not answer the last check. ${places.length ? `The copies in ${and(places.map(placeTitle))} stay as they were.` : "New backups wait until it answers."}`, need: true };
+  if (failing) return { statement: "Nothing gets to the copy outside", caption: `${causeOf(t, t.recheck?.message)} ${places.length ? `The copies in ${and(places.map(placeTitle))} stay as they were.` : "New backups wait until then."}`, need: true };
   if (!places.length) return { statement: "A copy outside the cell", caption: "", need: false };
   const n = places.length + 1;
   const failed = places.filter((p) => p.copy?.state === "failed");

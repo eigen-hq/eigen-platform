@@ -160,6 +160,15 @@ func TestWidens(t *testing.T) {
 	if _, kinds := Widens("wiki", cur, shown); len(kinds) != 1 || !strings.Contains(kinds[0], "write to the app's AI") {
 		t.Errorf("model calls shown: %v", kinds)
 	}
+	// Reading more into Knowledge widens rights, a place kept out does not (E-920).
+	read, less := *cur.DeepCopy(), *cur.DeepCopy()
+	read.Knowledge, less.Knowledge = &Knowledge{Read: true}, &Knowledge{Read: true, LeaveOut: []string{"salaries"}}
+	if _, kinds := Widens("wiki", cur, read); len(kinds) != 1 || !strings.Contains(kinds[0], "findable") {
+		t.Errorf("read into Knowledge: %v", kinds)
+	}
+	if !ReadsMore(&less, &read) || ReadsMore(&read, &less) || ReadsMore(&read, &cur) {
+		t.Error("what reads more")
+	}
 	if named, kinds := Widens("wiki", cur, cur); named != nil || kinds != nil {
 		t.Errorf("nothing changed: %v %v", named, kinds)
 	}
@@ -178,6 +187,7 @@ func TestNeedsCopy(t *testing.T) {
 		around, copy  bool
 	}{
 		"who opens it":  {patch: `{"access":{"groups":["sales"]}}`, around: true},
+		"in Knowledge":  {patch: `{"knowledge":{"read":true}}`, around: true},
 		"its name":      {patch: `{"title":"Handbook"}`, around: true},
 		"name and more": {patch: `{"title":"Handbook","version":"2.0"}`, copy: true},
 		"its port":      {patch: `{"access":{"port":81}}`},

@@ -16,6 +16,7 @@ const all: Handoff[] = [
   left({ id: "invite", operation: "inviteUser", says: "Invites a person", about: { username: "mira" }, reads: true }),
   left({ id: "token", operation: "createUserToken", says: "Creates a new app password", about: { username: "ci-bot" }, reads: true, needsYes: "the password before stops working at once" }),
   left({ id: "evidence", operation: "createEvidence", says: "The audit evidence of a period as one zip", about: { from: "2026-07-01", until: "2026-09-30" }, reads: true }),
+  left({ id: "sheet", operation: "createEmergencySheet", says: "The emergency sheet", reads: true }),
   left({ id: "address", operation: "moveOutName", says: "The cell's name as a file", reads: true }),
 ];
 const answers: Record<string, unknown> = {

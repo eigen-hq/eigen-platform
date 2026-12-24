@@ -6,6 +6,7 @@
   import { grants } from "../../lib/change";
   import { mark, serviceKeys } from "../../lib/logos";
   import { serviceGroups } from "../../lib/deploy";
+  import { groupNames } from "../../lib/groupname";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -29,7 +30,7 @@
 
 <Todo {when} question={s.own ? (takes ? `Take ${takes} with your changes?` : "Take your changed copy?") : d.start?.switch === "Now" ? `Take ${s.title} from its repository?` : s.update ? `Update ${s.title}?` : `Install ${s.title}?`} sub={s.update ? (s.approving?.reason ?? "") : ""}>
   {#if !s.own && s.approving}
-    {#if !s.update}<Kit title={s.title} logo={s.logo} address="{m.subdomain || s.slug}.{cell}" people={who.map((u) => u.name || u.username)} who={m.groups.join(", ") || "Everyone"} open={m.open} things={m.things} copied={m.things.length > 0} />{/if}
+    {#if !s.update}<Kit title={s.title} logo={s.logo} address="{m.subdomain || s.slug}.{cell}" people={who.map((u) => u.name || u.username)} who={groupNames(m.groups).join(", ") || "Everyone"} open={m.open} things={m.things} copied={m.things.length > 0} />{/if}
     {#each gets.filter((g) => g.warn) as g (g.text)}<p class="wn"><Icon name="warn" size={16} />{g.text}</p>{/each}
     {#if out.length}
       <button type="button" class="out" onclick={onservices}>

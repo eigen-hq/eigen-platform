@@ -80,7 +80,7 @@ Log in to the server over SSH and run:
 curl -fsSL https://get.eigen-platform.com | bash
 ```
 
-The command downloads the latest release and asks for the domain and the email address. Before it sets anything up, it checks the DNS record and the ports and stops with an explanation if something is missing.
+The command downloads the latest release and asks first whether you bring a lost cell back: for a new cell, press Enter. Then it asks for the domain and the email address. Before it sets anything up, it checks the DNS record and the ports and stops with an explanation if something is missing.
 
 At the end, this appears:
 
@@ -95,9 +95,13 @@ At the end, this appears:
               Shown only now. Keep it outside the cell: a restore into a new cell needs it.
 ```
 
-Write down the backup key, for example in a password manager. It appears only this once.
+Write down the backup key, for example in a password manager. It appears only this once. Once backups are set up, the console offers an emergency sheet that holds the key and everything else a lost cell needs ([Guide: How backups keep your data safe](guide/how-backups.md)).
 
-> **Important:** Without the backup key, no backup can be restored into a new cell.
+> **Important:** Without the backup key or the emergency sheet, no backup can be restored into a new cell.
+
+### Bring a lost cell back
+
+Run the same command on a new server and paste the code from the emergency sheet when it asks. The domain, the place of the backups and the key come from the code; the installation stops if the lost cell still answers, waits up to an hour for the DNS record to point to the new server, and brings accounts, settings and apps back. Without a terminal, set `CELL_RECOVERY_CODE` to the code.
 
 ## 3. Sign in
 

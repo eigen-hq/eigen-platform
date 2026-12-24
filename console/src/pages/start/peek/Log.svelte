@@ -6,6 +6,7 @@
   import { looked } from "../../../lib/home";
   import { plain } from "../../../lib/prose";
   import { ago, clock24 } from "../../../lib/time";
+  import { personName } from "../../../lib/who";
   import Mascot from "../../../ds/Mascot.svelte";
   import { named, type Data } from "../../start";
 
@@ -20,7 +21,7 @@
   const note = (c: Change) => {
     const e = ended(c);
     if (c.phase === "WaitingForApproval") return "waits for an OK";
-    return [agent(c) ? "" : c.requester.name, e.tone === "ok" ? "" : e.label.toLowerCase()].filter(Boolean).join(" · ") || (c.reason.length < 60 ? plain(c.reason) : "done");
+    return [agent(c) ? "" : personName(c.requester.name), e.tone === "ok" ? "" : e.label.toLowerCase()].filter(Boolean).join(" · ") || (c.reason.length < 60 ? plain(c.reason) : "done");
   };
 </script>
 
@@ -28,7 +29,7 @@
   {#each latest as c (c.name)}
     {@const bad = c.phase === "Failed" || c.phase === "RolledBack"}
     <a href="/changes/{encodeURIComponent(c.name)}">
-      {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} ring /></span>{:else}<span class="who">{initials(c.requester.name)}</span>{/if}
+      {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} ring /></span>{:else}<span class="who">{initials(personName(c.requester.name))}</span>{/if}
       <span class="tx">{named(c, title(c.app))}<small>{note(c)}</small></span>
       <time datetime={c.createdAt}>{when(c.createdAt)}</time>
     </a>

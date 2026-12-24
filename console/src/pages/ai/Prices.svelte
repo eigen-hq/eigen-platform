@@ -73,8 +73,8 @@
           <legend class="vh">{pretty(m)}</legend>
           <AppIcon title={pretty(m)} mark={mark(modelLogo(bare(m)))} size={32} />
           <span class="n"><b>{pretty(m)}</b><small>{unknown.includes(m) ? "a guess, your provider's page has the price" : filled.includes(m) ? "from the price list" : m === first ? "answers first" : m}</small></span>
-          <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder={`≈ ${about.input}`} /></label>
-          <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder={`≈ ${about.output}`} /></label>
+          <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder={`≈ ${Number(about.input.toPrecision(2))}`} /></label>
+          <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder={`≈ ${Number(about.output.toPrecision(2))}`} /></label>
         </fieldset>
       {/each}
       <div class="two end">

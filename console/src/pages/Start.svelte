@@ -122,6 +122,7 @@
       // Each part only for who may read it (the API's routes in server.go).
       const parts: Part[] = [
         ["backups", true, () => from.GET("/v0/backups")],
+        ["target", admin, () => from.GET("/v0/backup-target")],
         ["gaps", true, () => from.GET("/v0/backup-gaps")],
         ["users", oversees, () => from.GET("/v0/users")],
         ["agents", admin, () => from.GET("/v0/agents")],

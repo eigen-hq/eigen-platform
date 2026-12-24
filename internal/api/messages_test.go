@@ -14,7 +14,7 @@ import (
 
 // oldTexts is how many texts of errorf still say everything in one
 // sentence. It only falls: a new text has its three parts (E-730).
-const oldTexts = 417
+const oldTexts = 416
 
 // machineWords never reach a person outside the technical text.
 var machineWords = regexp.MustCompile(`\bE-\d+|\bHTTP\b|\b[45]\d\d\b|/v0/|\b(namespace|manifest|phase|reconcil\w*|JSON|YAML|RFC \d+|backup target|identity gave|invalid|unexpected|failed to)\b|\b(task|deploy|request|change|backup|step) %`)

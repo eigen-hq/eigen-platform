@@ -2147,7 +2147,8 @@ func TestStartAtBudget(t *testing.T) {
 	window = len(prompt) + 3000
 	status := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models-status"},
 		Data: map[string]string{"models.json": `{"configured":true,"model":"main/scripted","providers":[{"name":"main","provider":"openai","baseUrl":"http://x/v1","model":"scripted"}],"longContext":{"model":"cell-big","tokens":1000000}}`}}
-	// No price for the paid model: a bounded agent may not call it.
+	// The agent used up its budget this month, on a model whose price nobody
+	// knows (E-935).
 	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-budget"},
 		Data: map[string]string{"budget.json": `{"currency":"USD","agents":{"ops":3}}`}}
 	free := &cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: "free"}, Status: cellv1.ModelStatus{Ready: 1}}
@@ -2181,6 +2182,9 @@ func TestStartAtBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := c.items.AddNote(context.Background(), store.Note{Scope: store.AppScope("board"), Text: strings.Repeat("n", 300), WriterKind: store.ByPerson, Writer: "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.items.RecordUsage(context.Background(), store.Usage{Task: "uid-before", Agent: "ops", Model: "scripted", Input: 10_000_000, At: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	// Long tasks wait for the model for long ones.

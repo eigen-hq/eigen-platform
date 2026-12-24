@@ -60,6 +60,10 @@ test("storage says how long it lasts, and turns red when it is nearly full", () 
   const full = store(cap(95e9, 1e9));
   assert.equal(full.caption, "full in about 5 days");
   assert.equal(full.state, "bad");
+  // The page's one answer says it too, to who can do something about it.
+  const waiting = (c: never, admin: boolean) => waits({ apps: [], changes: [], capacity: c }, admin).map((w) => w.question);
+  assert.deepEqual(waiting(cap(95e9, 1e9), true), ["The storage is full in about 5 days"]);
+  assert.deepEqual([...waiting(cap(95e9, 1e9), false), ...waiting(cap(60e9, 40e9 / 300), true)], []);
 });
 
 test("without a place for backups the tile says so, whatever failed for want of one", () => {

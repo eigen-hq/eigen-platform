@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -47,6 +48,8 @@ type request struct {
 	// called are the apps they mean by what those are for (E-931).
 	app    string
 	called []string
+	// titles are what people call each group, by its name (E-911).
+	titles map[string]string
 }
 
 // askedFor is the request an agent's call names. Words that nobody wrote
@@ -107,7 +110,15 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 			return request{}, err
 		}
 	}
-	return request{Words: asks, Seen: seen, By: u, Role: role, Without: without, app: task.App, called: called}, nil
+	groups, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return request{}, identityError(err)
+	}
+	titles := map[string]string{}
+	for _, g := range groups {
+		titles[g.Name] = cmp.Or(g.Title, g.Name)
+	}
+	return request{Words: asks, Seen: seen, By: u, Role: role, Without: without, app: task.App, called: called, titles: titles}, nil
 }
 
 // byAdmin tells whether an admin asked: only their words are the yes to what
@@ -189,9 +200,14 @@ func mentions(text, words string) bool {
 }
 
 // names tells whether the request names one of ways to say the same thing,
-// such as a person's user name and their name.
+// such as a person's user name and their name. A group counts by its title
+// too: who says Büro means buero (E-911).
 func (q request) names(ways ...string) bool {
-	return slices.ContainsFunc(ways, func(w string) bool { return w != "" && (mentions(q.Words, w) || mentions(q.Seen, w)) })
+	return q.namesIn(q.Words, ways...) || q.namesIn(q.Seen, ways...)
+}
+
+func (q request) namesIn(text string, ways ...string) bool {
+	return slices.ContainsFunc(ways, func(w string) bool { return mentions(text, w) || mentions(text, q.titles[w]) })
 }
 
 // about tells whether the request is about app, called title.
@@ -210,7 +226,7 @@ func (q request) opens(named, kinds []string) bool {
 		return false
 	}
 	return len(kinds) <= 1 && !slices.ContainsFunc(named, func(n string) bool {
-		return !slices.ContainsFunc(all, func(s string) bool { return mentions(s, n) && !closes.MatchString(spoken(s)) })
+		return !slices.ContainsFunc(all, func(s string) bool { return q.namesIn(s, n) && !closes.MatchString(spoken(s)) })
 	})
 }
 
@@ -363,9 +379,20 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 		return q.names(append(ways, name)...), err
 	}
 	added := map[string]string{}
+	// A group the plan makes goes by its title in the steps after; one that is
+	// here only by what it is called now, or a new title could pass one group
+	// off as another.
+	here := q.titles
+	q.titles = maps.Clone(here)
 	for _, st := range p.Steps {
 		if st.Person != nil {
 			added[st.Person.Username] = st.Person.Name
+		}
+		if g := st.Group; g != nil && here[g.Name] == "" && g.Title != "" {
+			if q.titles == nil {
+				q.titles = map[string]string{}
+			}
+			q.titles[g.Name] = g.Title
 		}
 	}
 	for _, st := range p.Steps {
@@ -373,7 +400,7 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 		var err error
 		switch {
 		case st.Group != nil:
-			ok = !st.Group.Remove && q.names(st.Group.Name)
+			ok = !st.Group.Remove && q.names(st.Group.Name) && (st.Group.Title == "" || q.names(st.Group.Title))
 		case st.Members != nil:
 			ok = q.names(st.Members.Group)
 			for _, u := range slices.Concat(st.Members.Add, st.Members.Remove) {

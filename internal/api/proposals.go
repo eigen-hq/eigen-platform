@@ -134,7 +134,11 @@ func backupDone(ctx context.Context, s *Server, _ []byte) (string, error) {
 	case err != nil:
 		return "", err
 	case t.Check.State == cell.CheckFailed:
-		return "", errorf(http.StatusBadRequest, "Backups cannot go there yet | The cell tried it and did not get through. | Check address, folder and keys. | raw: %s", t.Check.Message)
+		why, raw, ok := strings.Cut(t.Check.Message, cell.CauseDetails)
+		if !ok {
+			why, raw = "The cell tried it and did not get through. Check address, folder and keys.", t.Check.Message
+		}
+		return "", errorf(http.StatusBadRequest, "Backups cannot go there yet | Nothing was changed. | %s | raw: %s", why, raw)
 	}
 	if t.Check.State == cell.CheckRunning {
 		return "the backup target's check passed; " + strings.TrimPrefix(t.Check.Message, cell.CheckSwitching), nil

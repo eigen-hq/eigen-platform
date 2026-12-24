@@ -102,7 +102,7 @@
       <h3 class="sh">Who gets it?</h3>
       <div class="who" role="group" aria-label="Who gets {picked.name}">
         <button type="button" class:on={!some} aria-pressed={!some} onclick={() => ((some = false), (to = []))}>Everyone</button>
-        {#each teams as g (g.name)}{@const yes = some && to.includes(g.name)}<button type="button" class:on={yes} aria-pressed={yes} onclick={() => ((to = yes ? to.filter((x) => x !== g.name) : [...to, g.name]), (some = to.length > 0))}>{g.name}</button>{/each}
+        {#each teams as g (g.name)}{@const yes = some && to.includes(g.name)}<button type="button" class:on={yes} aria-pressed={yes} onclick={() => ((to = yes ? to.filter((x) => x !== g.name) : [...to, g.name]), (some = to.length > 0))}>{g.title}</button>{/each}
       </div>
       {#if failed}<Failure error={failed.error} doing="giving computers this app" onretry={failed.again} />{/if}
       <div class="acts">

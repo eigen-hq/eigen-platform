@@ -7,6 +7,7 @@
   import { word, Word } from "../../../lib/soul";
   import { initials } from "../../../lib/team";
   import { plural } from "../../../lib/text";
+  import { groupName } from "../../../lib/groupname";
   import Icon from "../../../ds/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Bars from "./Bars.svelte";
@@ -44,7 +45,7 @@
   {#snippet link()}{#if s.admin && !app.owner}<button class="lk" onclick={() => s.show("access")}>Change access ›</button>{/if}{/snippet}
   {#if may.length || statement !== s.who}
     <div class="ring">
-      <span class="by">{#each groups as g (g)}<a href="/team"><Icon name="team" size={13} />{g}</a>{:else}<span><Icon name={app.owner ? "user" : app.open ? "globe" : "team"} size={13} />{app.owner ? (s.mine ? "Your own app" : "A personal app") : s.who}</span>{/each}</span>
+      <span class="by">{#each groups as g (g)}<a href="/team"><Icon name="team" size={13} />{groupName(g)}</a>{:else}<span><Icon name={app.owner ? "user" : app.open ? "globe" : "team"} size={13} />{app.owner ? (s.mine ? "Your own app" : "A personal app") : s.who}</span>{/each}</span>
       {#if may.length}
         <div class="gr">
           {#if away.length && came.length}<span class="ax-cap">This month</span>{/if}

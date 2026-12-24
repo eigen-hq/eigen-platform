@@ -25,7 +25,7 @@ Without a mail address, apps know them by an address the cell gives them, `first
 
 Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent creates her account, the invite and her groups. When you named everything, it does so at once; when it had to add something, it shows you one plan to approve.
 
-Tip: to give someone a role in the cell, open them after the invite and tap the role next to **Console**. Most people need no role: they only use apps. See Guide: Who may do what.
+Tip: to give someone a role in the cell, open them after the invite and tap the role at the bottom of their sheet. Most people need no role: they only use apps. See Guide: Who may do what.
 
 ## Send the invite
 

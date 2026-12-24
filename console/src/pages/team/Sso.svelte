@@ -7,7 +7,7 @@
   import type { components } from "../../lib/api/schema";
   import { mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { initials, nameOf, ordered, type User } from "../../lib/team";
+  import { AGENTS, initials, nameOf, ordered, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
@@ -17,18 +17,20 @@
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import { moment } from "../../shell/moment.svelte";
+  import { plural } from "../../lib/text";
   import type { TeamData } from "./data";
   import Secret from "./Secret.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { groupNames } from "../../lib/groupname";
 
   type Client = components["schemas"]["SSOClient"];
   let { d, admin, people, onscript, onchanged }: { d: TeamData; admin: boolean; people: User[]; /** Makes a script's account; absent while nobody here works with scripts. */ onscript?: () => void; onchanged: () => Promise<void> } = $props();
 
   const list = $derived(d.sso ?? []);
   const groups = $derived(ordered(d.groups));
-  const scripts = $derived(d.users.filter((u) => u.machine));
+  const scripts = $derived(d.users.filter((u) => u.machine && !u.groups.includes(AGENTS)));
   const inOf = (c: { everyone: boolean; groups: string[] }) => people.filter((u) => c.everyone || u.groups.some((g) => c.groups.includes(g)));
-  const whom = (c: Client) => (c.everyone ? "Everyone" : c.groups.length ? c.groups.join(", ") : "Nobody: its groups are gone");
+  const whom = (c: Client) => (c.everyone ? "Everyone" : c.groups.length ? groupNames(c.groups).join(", ") : "Nobody: its groups are gone");
 
   // The sheet: one service to look at or change, a new one, or the one just made with its secret.
   let form = $state<{ editing: string; name?: string; title: string; uris: string; groups: string[]; everyone: boolean } | null>(null);
@@ -86,7 +88,7 @@
   <span class="fs">{#each us.slice(0, n) as u (u.username)}<i class="fa" title={nameOf(u)} data-i={initials(nameOf(u))}></i>{/each}{#if us.length > n}<em data-i="+{us.length - n}"></em>{/if}{#if !us.length}<i class="fa no"><Icon name="x" size={12} /></i>{/if}</span>
 {/snippet}
 
-<Section icon="globe" title="Other services" statement={list.length ? `${list.length} more open with your accounts` : "Nothing else uses your accounts"}>
+<Section icon="globe" title="Other services" statement={list.length ? `${list.length} more open with your accounts` : scripts.length ? `${plural(scripts.length, "script signs in by itself", "scripts sign in by themselves")}` : "Nothing else uses your accounts"}>
   {#snippet link()}{#if admin}<button class="lk" onclick={() => edit()}>Add one ›</button>{/if}{/snippet}
   {#if said}<Notice>{said}</Notice>{/if}
   {#if list.length || scripts.length || onscript}
@@ -129,7 +131,7 @@
           <button type="button" class:on={form.everyone} aria-pressed={form.everyone} onclick={() => (form!.everyone = !form!.everyone)}>Everyone</button>
           {#each groups as g (g.name)}
             {@const on = !form.everyone && form.groups.includes(g.name)}
-            <button type="button" class:on aria-pressed={on} onclick={() => ((form!.everyone = false), (form!.groups = on ? form!.groups.filter((x) => x !== g.name) : [...form!.groups, g.name]))}>{g.name}</button>
+            <button type="button" class:on aria-pressed={on} onclick={() => ((form!.everyone = false), (form!.groups = on ? form!.groups.filter((x) => x !== g.name) : [...form!.groups, g.name]))}>{g.title}</button>
           {/each}
         </div>
         {#if !form.editing}

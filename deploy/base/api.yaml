@@ -333,8 +333,7 @@ spec:
 ---
 # The backup target: the API reads what the operator tells about it and
 # asks for a new one with a request the operator checks (only that one
-# secret name, policy cell-api-backup-target below). The target's own
-# secret stays out of reach. It reads and sets the retention (E-174) and
+# secret name, policy cell-api-backup-target below). It reads and sets the retention (E-174) and
 # the room for files (E-642).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -347,10 +346,11 @@ rules:
     resourceNames: [backup-target-status, backup-settings, cell-files]
     verbs: [get]
   # Its key at the backup gateway to the exports folder (E-507), which the
-  # operator writes.
+  # operator writes; and the target itself, only for the emergency sheet an
+  # admin takes out of the cell (E-905).
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-exports-key]
+    resourceNames: [cell-exports-key, backup-target]
     verbs: [get]
   # The keys people gave the platform for apps that take only their own
   # (E-535): the API alone reads and writes them.

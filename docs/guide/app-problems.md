@@ -16,9 +16,18 @@ When an app is slow, stops answering or fails an update, its page says what is w
 3. If something is wrong, the way on stands at the top under **Waits for you**. What the platform saw, word for word, is under **Show for technicians** there.
 4. For more, press **Show for technicians** at the end of the page: each container with its memory and its **Log**, **Use over time** for its charts, and **Events** for failed pulls, failed mounts or killed containers.
 
+## An app is down
+
+The rows under **Waits for you** stand in the order that helps most often. None of them loses data.
+
+1. **It ran until the last change**: the app stopped after an update or another change. Press **Undo it** and it goes back to how it ran.
+2. **Start it again**: press **Restart**. It takes a minute or two.
+3. **Go back to a backup**, on a cell without an AI: press **Pick a moment** and choose one when it still worked. What the app holds now stays in a safety backup.
+4. With an AI, **Repair it** lets the ops agent find out why.
+
 ## Restart it
 
-1. Press **Show for technicians** at the end of the page, then **Restart** and "Yes, restart". Or write "restart it" in the ask box.
+1. When the app is down, press **Restart** under **Waits for you**. Otherwise press **Show for technicians** at the end of the page, then **Restart** and "Yes, restart". Or write "restart it" in the ask box.
 
 Result: new containers start; settings and data stay. The page says "Running now".
 
@@ -41,6 +50,7 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 
 ## If it does not work
 
+- The console does not open at all: open another website. If that fails too, it is your internet. If not, the machine the cell runs on may be off or stuck: restart it on its provider's page. The console keeps trying and opens once the cell answers. If the cell is gone for good, open your emergency sheet (Guide: Bring a lost cell back).
 - The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
 - A restart fails: the new containers did not become healthy in time. Read its **Log** and **Events** under **Show for technicians**, or let Ops diagnose it.

@@ -10,6 +10,7 @@
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
   import { appsOf, firstName, initials, isRoleGroup, nameOf, reach, teamsOf, type App, type Group, type User } from "../../../lib/team";
+  import { groupName, groupNames } from "../../../lib/groupname";
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
@@ -39,7 +40,7 @@
   function waysFor(g: Got, u: User): Way[] {
     const join = ways(g).map((x) => ({ kind: "join" as const, group: x, label: `join ${x}`, says: `${firstName(u)} gets ${x}'s other apps too.` }));
     const own = teamsOf(g.groups.filter((x) => u.groups.includes(x.name) && !g.app.groups.includes(x.name)));
-    const open = own.map((x) => ({ kind: "open" as const, group: x.name, label: `all of ${x.name}`, says: `Everyone in ${x.name} opens ${title(g.app)} then.` }));
+    const open = own.map((x) => ({ kind: "open" as const, group: x.name, label: `all of ${x.title}`, says: `Everyone in ${x.title} opens ${title(g.app)} then.` }));
     return [...join, ...open];
   }
   let pick = $state("");
@@ -51,7 +52,7 @@
     return act.run("give", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { add: [u.username] } }));
       gave = w;
-      return `${firstName(u)} is in ${w.group} now and opens ${title(a)} from the next sign-in.`;
+      return `${firstName(u)} is in ${groupName(w.group)} now and opens ${title(a)} from the next sign-in.`;
     });
   }
   function takeBack(u: User, a: App, w: Way) {
@@ -59,16 +60,16 @@
     return act.run("take", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { remove: [u.username] } }));
       gave = null;
-      return `Taken back: ${firstName(u)} left ${w.group} again.`;
+      return `Taken back: ${firstName(u)} left ${groupName(w.group)} again.`;
     });
   }
   function openFor(a: App, group: string, on: boolean, w?: Way) {
     return act.run(on ? "give" : "take", async () => {
       const groups = on ? [...a.groups, group] : a.groups.filter((x) => x !== group);
-      const c = must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: a.name } }, body: { groups, reason: `${on ? "opened to" : "closed for"} ${group}, from an agent's answer in the console` } }));
+      const c = must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: a.name } }, body: { groups, reason: `${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console` } }));
       gave = on ? (w ?? null) : null;
       if (waits(c)) return "Asked for. It waits for a yes under Changes.";
-      return on ? `${group} opens ${title(a)} now, from their next sign-in.` : `${title(a)} is closed for ${group} from their next sign-in.`;
+      return on ? `${groupName(group)} opens ${title(a)} now, from their next sign-in.` : `${title(a)} is closed for ${groupName(group)} from their next sign-in.`;
     });
   }
 </script>
@@ -85,7 +86,7 @@
         {@const mine = ways(g).filter((x) => u.groups.includes(x))}
         {@const everyone = reach(a, undefined) === "everyone"}
         {@const may = admin && !u.machine && u.username !== me()}
-        <Row title={nameOf(u)} note={opens ? `opens ${title(a)}${everyone ? ", as everyone does" : mine.length ? ` through ${mine.join(", ")}` : ""}` : `does not open ${title(a)} yet`}>
+        <Row title={nameOf(u)} note={opens ? `opens ${title(a)}${everyone ? ", as everyone does" : mine.length ? ` through ${groupNames(mine).join(", ")}` : ""}` : `does not open ${title(a)} yet`}>
           {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
           {#snippet trail()}
             {#if may && opens && gave}
@@ -123,7 +124,7 @@
         <p class="none">The group {b.group} is gone.</p>
       {:else}
         {@const how = reach(a, grp)}
-        <Row title={title(a)} note={how === "everyone" ? `${grp.name} opens it, as everyone does` : how === "parent" ? `${grp.name} opens it through ${grp.parent}` : how ? `${grp.name} opens it` : `${grp.name} has no access`}>
+        <Row title={title(a)} note={how === "everyone" ? `${grp.title} opens it, as everyone does` : how === "parent" ? `${grp.title} opens it through ${groupName(grp.parent ?? "")}` : how ? `${grp.title} opens it` : `${grp.title} has no access`}>
           {#snippet lead()}<AppIcon title={title(a)} mark={mark(logoKeys(a))} size={32} />{/snippet}
           {#snippet trail()}
             {#if admin && how === "direct" && a.groups.length > 1}

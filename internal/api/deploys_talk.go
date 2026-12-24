@@ -165,7 +165,7 @@ func (s *Server) installAsked(ctx context.Context, q request, cr *cellv1.ChangeR
 	if next.Owner == "" && cur.Internet() {
 		cur.Needs.Internet = next.Needs.Internet // a company app reaches it unless told otherwise
 	}
-	if cellv1.AddsMailboxes(&cur, &next) || cellv1.AddsTraces(&cur, &next) || cellv1.AddsModelTraces(&cur, &next) {
+	if cellv1.AddsMailboxes(&cur, &next) || cellv1.AddsTraces(&cur, &next) || cellv1.AddsModelTraces(&cur, &next) || cellv1.ReadsMore(&cur, &next) {
 		return false, nil
 	}
 	groups := next.Access.Groups

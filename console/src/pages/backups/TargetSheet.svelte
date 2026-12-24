@@ -95,7 +95,7 @@
   <CopyTo title="No place yet" state="none" note="a bucket, a server or a share in the office" />
 {:else if t.configured}
   <CopyTo title={kindTitle(t)} state={failing ? "failed" : "ok"} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"} />
-  {#if failing}<p class="lead">New backups wait until it answers again.</p>{/if}
+  {#if failing}<p class="lead">New backups wait until this is fixed.</p>{/if}
   {#if failing && recheck?.message}
     <div class="why"><Failure error={quoted("The last check failed.", recheck.message)} doing="checking the backup target" /><p class="hint">{sentenceOf(plainOf(recheck.message))}</p></div>
   {/if}

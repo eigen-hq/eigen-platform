@@ -245,6 +245,11 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 			return nil, err
 		}
 	}
+	if cellv1.ReadsMore(&app.Spec, spec) {
+		if err := canRead(app, spec); err != nil {
+			return nil, err
+		}
+	}
 	if spec.Placement != app.Spec.Placement {
 		if req.Reason, err = s.placementFits(ctx, app, spec, req.Reason); err != nil {
 			return nil, err

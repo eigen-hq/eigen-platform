@@ -846,6 +846,7 @@ type exportPerson struct {
 // exportGroup is a group in groups.json.
 type exportGroup struct {
 	Name    string   `json:"name"`
+	Title   string   `json:"title,omitempty"`
 	Members []string `json:"members"`
 	Kind    string   `json:"kind,omitempty"`
 	Parent  string   `json:"parent,omitempty"`
@@ -898,12 +899,12 @@ func (s *Server) exportGroups(w *partWriter) error {
 		return err
 	}
 	groups = slices.DeleteFunc(groups, func(g keycloak.Group) bool { return g.Name == GroupSupport })
-	rows := [][]string{{"group", "kind", "part of", "members"}}
+	rows := [][]string{{"group", "called", "kind", "part of", "members"}}
 	for i, g := range groups {
 		if groups[i].Members == nil {
 			groups[i].Members = []string{}
 		}
-		rows = append(rows, []string{g.Name, g.Kind, g.Parent, strings.Join(g.Members, "; ")})
+		rows = append(rows, []string{g.Name, g.Title, g.Kind, g.Parent, strings.Join(g.Members, "; ")})
 	}
 	w.part.Count = int64(len(groups))
 	if err := w.csv("people/groups.csv", rows); err != nil {

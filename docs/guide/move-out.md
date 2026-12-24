@@ -55,4 +55,4 @@ Exports nothing can bring in: under the exports, the page also lists those no ce
 
 On a move, a failed app marks the step it stopped at and says what failed, why and what to do, with its change one click deeper under **Details**; remove the app on its page and bring the export in again, and only what is missing comes. A cell setting in the export that the settings page would refuse, such as a retention out of range, stays as the new cell has it; the Cell settings step says which.
 
-When the old cell is lost and made no export, its apps still come back from their backups (Guide: Restore data from a backup).
+When the old cell is lost and made no export, its apps still come back from their backups (Guide: Bring a lost cell back).
