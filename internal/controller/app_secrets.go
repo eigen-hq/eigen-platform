@@ -28,7 +28,14 @@ func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) 
 	if err != nil {
 		return "", "", err
 	}
-	r.calm.change(app.Name, func(a *calmApp) { a.credentials = store.ResourceVersion })
+	if len(app.Spec.Needs.Credentials) > 0 {
+		of := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: app.Name}, Spec: cellv1.AppSpec{Owner: app.Spec.Owner}}
+		// The API writes them where no watch of the operator looks.
+		r.calm.tell(app.Name, "credentials", store.ResourceVersion, func(ctx context.Context) (string, error) {
+			s, err := r.credentialStore(ctx, of)
+			return s.ResourceVersion, err
+		})
+	}
 	data := map[string][]byte{}
 	var absent []string
 	for _, c := range app.Spec.Needs.Credentials {

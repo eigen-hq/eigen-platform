@@ -277,16 +277,20 @@ func (r *AppReconciler) hostPorts(ctx context.Context, cfg cell.Config) (holds f
 	reported = reported && cm.Data["address"] == strings.Join(cfg.Addresses(), " ")
 	host := strings.Fields(ports)
 	return func(p cellv1.Port) (cellv1.PortStatus, bool) {
-		proto := strings.ToLower(string(p.Protocol))
 		switch {
 		case !reported:
 			return cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "waiting for the cell's machine to report the ports it listens on itself at " + strings.Join(cfg.Addresses(), " and ")}, true
-		case slices.Contains(host, fmt.Sprintf("%s/%d", proto, p.Port)):
+		case slices.Contains(host, hostPort(p)):
 			return cellv1.PortStatus{Name: p.Name, State: cellv1.PortBlocked,
-				Message: fmt.Sprintf("the cell's machine listens on port %d/%s itself: opened, the app would take its traffic; pick another port", p.Port, proto)}, true
+				Message: fmt.Sprintf("the cell's machine listens on port %d/%s itself: opened, the app would take its traffic; pick another port", p.Port, strings.ToLower(string(p.Protocol)))}, true
 		}
 		return cellv1.PortStatus{}, false
 	}, nil
+}
+
+// hostPort is p as cmd/hostports reports it.
+func hostPort(p cellv1.Port) string {
+	return fmt.Sprintf("%s/%d", strings.ToLower(string(p.Protocol)), p.Port)
 }
 
 // closeChanged closes the ports the app no longer declares as they are, and

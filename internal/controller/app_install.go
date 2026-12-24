@@ -154,7 +154,7 @@ func (p *installPass) network(ctx context.Context) (string, error) {
 	if err := p.around(ctx); err != nil {
 		return "", err
 	}
-	p.app.Status.OfficeNames = p.officeNames(ctx, p.app, p.cellNet)
+	p.ensureOfficeNames(ctx, p.app, p.cellNet)
 	if _, err := p.apply(ctx, append(append(network(p.app, p.cellNet, p.env), caBundle(p.app, cellCA, p.SystemCAs)), appLimits(p.app)...)...); err != nil {
 		return "", err
 	}

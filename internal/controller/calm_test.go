@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
 // What a whole pass over an app that is well asks the cluster for. It may
@@ -177,15 +179,12 @@ func TestCalmKnowsWhatItMissed(t *testing.T) {
 	}
 
 	for name, app := range map[string]cellv1.App{
-		"an assistant":       {Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{}}},
 		"a copy":             {Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{}}},
 		"a name on its way":  {Status: cellv1.AppStatus{Domain: &cellv1.DomainStatus{State: cellv1.DomainIssuing}}},
-		"an alias":           {Status: cellv1.AppStatus{Aliases: []cellv1.DomainStatus{{State: cellv1.DomainLive}, {State: cellv1.DomainWaiting}}}},
-		"a host's name":      {Status: cellv1.AppStatus{Hosts: []cellv1.HostStatus{{Domain: &cellv1.DomainStatus{State: cellv1.DomainWaiting}}}}},
+		"an alias":           {Status: cellv1.AppStatus{Aliases: []cellv1.DomainStatus{{State: cellv1.DomainLive}, {State: cellv1.DomainIssuing}}}},
+		"a host's name":      {Status: cellv1.AppStatus{Hosts: []cellv1.HostStatus{{Domain: &cellv1.DomainStatus{State: cellv1.DomainIssuing}}}}},
 		"a port":             {Status: cellv1.AppStatus{Ports: []cellv1.PortStatus{{State: cellv1.PortWaiting}}}},
 		"accesses from away": {Status: cellv1.AppStatus{Outside: &cellv1.OutsideStatus{State: cellv1.PortWaiting}}},
-		"a missing need":     {Status: cellv1.AppStatus{Without: []cellv1.Without{{Need: "mail"}}}},
-		"a device's name":    {Status: cellv1.AppStatus{OfficeNames: []cellv1.OfficeName{{Name: "printer.lan"}}}},
 	} {
 		if !expects(&app) {
 			t.Errorf("%s changes without a word, but gets a glance", name)
@@ -193,5 +192,105 @@ func TestCalmKnowsWhatItMissed(t *testing.T) {
 	}
 	if expects(&cellv1.App{Status: cellv1.AppStatus{Domain: &cellv1.DomainStatus{State: cellv1.DomainLive}, Ports: []cellv1.PortStatus{{State: cellv1.PortOpen}}}}) {
 		t.Error("an app that waits for nothing gets no glance")
+	}
+}
+
+// fakeTeams are groups with their departments.
+type fakeTeams map[string]string
+
+func (f fakeTeams) GroupParents(context.Context) (map[string]string, error) {
+	if f == nil {
+		return nil, errors.New("the identity does not answer")
+	}
+	return f, nil
+}
+
+// What nothing tells the operator of, a glance asks again: the same answers
+// are enough, another one or none brings the whole pass at once (E-996).
+func TestGlanceAsksAgain(t *testing.T) {
+	ctx := context.Background()
+	teams, people, mail := fakeTeams{"sales-north": "sales"}, fakePeople{{Username: "ada", Name: "Ada"}}, &fakeAppMail{}
+	device, record := []netip.Addr{netip.MustParseAddr("10.1.0.5")}, []string(nil)
+	c := fakeClient(k8s.Scheme(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, Data: map[string]string{"domain": "cell.example.com"}})
+	r := &AppReconciler{Client: c, Mail: mail, calm: &calm{},
+		Lookup:     func(context.Context, string, string) ([]netip.Addr, error) { return device, nil },
+		LookupHost: func(context.Context, string) ([]string, error) { return record, nil }}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "a"}, Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{},
+		Needs: cellv1.Needs{Outbound: []cellv1.Outbound{{Port: 631, Address: "printer.lan"}}}}}
+	pass := func() {
+		t.Helper()
+		r.Teams, r.People = teams, people
+		news := r.calm.heard("a")
+		r.calm.begin("a", r.now())
+		if got, err := r.teamsOf(ctx, "a", []string{"sales"}); err != nil || !slices.Contains(got, "sales") {
+			t.Fatal(got, err)
+		}
+		if _, err := r.personOf(ctx, app, "example.com"); err != nil {
+			t.Fatal(err)
+		}
+		app.Status.OfficeNames = []cellv1.OfficeName{{Name: "printer.lan", Addresses: []string{device[0].String()}}}
+		r.ensureOfficeNames(ctx, app, cellv1.Network{})
+		cfg := cell.Config{Domain: "cell.example.com", PublicAddress: "203.0.113.10"}
+		if st, err := r.serveName(ctx, app, cfg, "shop.example.org", &challenges{}); err != nil || st.State != cellv1.DomainWaiting {
+			t.Fatalf("%+v %v", st, err)
+		}
+		r.calm.well("a", news)
+	}
+	enough := func() bool {
+		t.Helper()
+		r.Teams, r.People = teams, people
+		ok, err := r.glance(ctx, app)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	for _, x := range []struct {
+		what   string
+		change func()
+	}{
+		{"a new team of the department", func() { teams = fakeTeams{"sales-north": "sales", "sales-south": "sales"} }},
+		{"an identity that does not answer", func() { teams = nil }},
+		{"another address of the person", func() { people = fakePeople{{Username: "ada", Name: "Ada", Email: "ada@home.example"}} }},
+		{"another name of the person", func() { people = fakePeople{{Username: "ada", Name: "Ada Lovelace", Email: "ada@home.example"}} }},
+		{"a mailbox for the person", func() { mail.boxes = []stalwart.Mailbox{{Name: "ada"}} }},
+		{"a device that moved", func() { device = []netip.Addr{netip.MustParseAddr("10.1.0.6")} }},
+		{"a record at the provider", func() { record = []string{"198.51.100.7"} }},
+	} {
+		pass()
+		if !enough() {
+			t.Fatalf("before %s: the same answers are not enough", x.what)
+		}
+		was := teams
+		x.change()
+		if enough() {
+			t.Errorf("%s: no whole pass", x.what)
+		}
+		if teams == nil {
+			teams = was
+		}
+	}
+}
+
+// The machine opens ports of its own all the time: only the apps a report
+// is about hear of it, those with one of these ports or one not open yet.
+func TestPortApps(t *testing.T) {
+	app := func(name, state string, ports ...cellv1.Port) *cellv1.App {
+		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Access: cellv1.Access{Ports: ports}}}
+		for _, p := range ports {
+			a.Status.Ports = append(a.Status.Ports, cellv1.PortStatus{Name: p.Name, State: state})
+		}
+		return a
+	}
+	ssh := cellv1.Port{Name: "ssh", Port: 2222, Protocol: corev1.ProtocolTCP}
+	c := fakeClient(k8s.Scheme(), app("wiki", ""), app("forge", cellv1.PortOpen, ssh), app("game", cellv1.PortWaiting, cellv1.Port{Name: "game", Port: 7000, Protocol: corev1.ProtocolUDP}))
+	for ports, want := range map[string]string{"tcp/22 udp/40123 udp/2222": "game", "tcp/22 tcp/2222": "forge game"} {
+		var got []string
+		for _, q := range portApps(c)(context.Background(), &corev1.ConfigMap{Data: map[string]string{"ports": ports}}) {
+			got = append(got, q.Name)
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: wakes %v, want %s", ports, got, want)
+		}
 	}
 }

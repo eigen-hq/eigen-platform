@@ -219,6 +219,11 @@ func (r *AppReconciler) serveName(ctx context.Context, app *cellv1.App, cfg cell
 	}
 	if err != nil {
 		if st.Message, st.Answers = r.pointsHere(ctx, name, cfg); st.Message != "" {
+			// Its owner changes the record at their DNS provider.
+			r.calm.tell(app.Name, "name "+name, st.Message, func(ctx context.Context) (string, error) {
+				now, _ := r.pointsHere(ctx, name, cfg)
+				return now, nil
+			})
 			return st, nil
 		}
 	}

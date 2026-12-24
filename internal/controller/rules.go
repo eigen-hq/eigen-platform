@@ -58,11 +58,24 @@ func (r *AppReconciler) teamsOf(ctx context.Context, app string, groups []string
 	if r.Teams == nil || len(groups) == 0 {
 		return groups, nil
 	}
+	out, err := r.withTeams(ctx, groups)
+	if err != nil {
+		return nil, err
+	}
+	// A department's teams change in the identity.
+	r.calm.tell(app, "teams of "+strings.Join(groups, ","), strings.Join(out, ","), func(ctx context.Context) (string, error) {
+		now, err := r.withTeams(ctx, groups)
+		return strings.Join(now, ","), err
+	})
+	return out, nil
+}
+
+// withTeams asks the identity for the teams of groups.
+func (r *AppReconciler) withTeams(ctx context.Context, groups []string) ([]string, error) {
 	parents, err := r.Teams.GroupParents(ctx)
 	if err != nil {
 		return nil, err
 	}
-	r.calm.by(app, r.now()) // a department's teams change in the identity
 	out := slices.Clone(groups)
 	for g, p := range parents {
 		if p != "" && slices.Contains(groups, p) {
