@@ -9,7 +9,7 @@ page: /agents
 
 The agents do work inside the cell's apps for you: "create a task in Vikunja for the Mueller offer, due Friday", "close every ticket older than a year in project X", "share the folder Offers with Sales". They work as you, with your rights in that app: they see only what you may see there and do only what you may do. Your own assistant works the same way.
 
-Before you start: only admins ask Ops today (Guide: Ask the agents); everyone else asks their own assistant (Guide: Connect your own assistant). Apps need nothing set up for this.
+Before you start: everyone who works here can ask the agent (Guide: Get help from the agent) or their own assistant (Guide: Connect your own assistant). Without admin rights the agent reads and adds things in the apps for you; what changes or deletes you do in the app itself or through your own assistant. Apps need nothing set up for this.
 
 ## Ask
 
