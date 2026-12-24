@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -159,5 +160,20 @@ func TestCallTemplate(t *testing.T) {
 	}
 	if _, ok := enable.Differs(AppCall{Method: "PUT", Path: "/ocs/v2.php/cloud/users/mia/enable"}); ok {
 		t.Error("calls of another shape alike")
+	}
+}
+
+// What an open place takes is what this expression says, letter by letter
+// and at each length.
+func TestOpenValue(t *testing.T) {
+	said := regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} ._@:+=,-]{0,199}$`)
+	values := []string{"", "mia", "Mia Müller", "李雷", "Ⅷ", "½", "a/b", "a\nb", "a\n", "\xff", "a\xff", strings.Repeat("a", 200), strings.Repeat("ü", 200), strings.Repeat("a", 201), strings.Repeat("ü", 201)}
+	for r := rune(0); r < 0x3000; r++ {
+		values = append(values, string(r), "a"+string(r))
+	}
+	for _, v := range values {
+		if got, want := openValue(v), said.MatchString(v); got != want {
+			t.Errorf("%q: %v, want %v", v, got, want)
+		}
 	}
 }
