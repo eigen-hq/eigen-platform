@@ -25,7 +25,10 @@ Or tell an agent: "Paul forgot his password." When the cell sends mail, Paul has
 
 Someone typed it into a fake page, it stood on a note, or their account does things they did not do. Do not wait for a new one, and do not lock them out.
 
-Tell an agent what happened: "Lena entered her password on a fake page. Make it useless."
+1. On their sheet, press **Someone knows it** under **Password**.
+2. Press **End it now** to confirm.
+
+Or tell an agent what happened: "Lena entered her password on a fake page. Make it useless."
 
 Result: the old password opens nothing any more, at once. Everyone signed in with it is out, on every device, and app passwords, mail passwords and connected assistants end too. Lena gets a mail with a link to choose a new one; without mail, you get a one-time password to hand over. Her second factor stays.
 

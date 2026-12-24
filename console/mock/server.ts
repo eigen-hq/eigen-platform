@@ -189,6 +189,8 @@ const listExtras = (c: Cell): S["Extra"][] => {
 
 let state: Cell | undefined;
 // When an admin first asked what changed since a backup (E-570).
+// Whose sign-ins were ended here.
+const signedOut = new Set<string>();
 const lookedAt = new Map<string, number>();
 /** Made-up files that changed in an app since a night: a few documents in a shared folder, one deleted. */
 function changedFiles(app: string): S["BackupChanges"]["files"] {
@@ -1750,6 +1752,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (typeof body.email === "string") u.email = body.email || undefined;
       return u;
     }
+    case "POST users/:name/password":
+      if (b === me.username) throw new Refused(400, "not on yourself");
+      signedOut.add(b!);
+    // falls through: the way to a new one goes out as an invite does.
     case "POST users/:name/invite": {
       const u = c.users.find((x) => x.username === b);
       if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
@@ -1769,7 +1775,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET users/:name/sessions": {
       const u = c.users.find((x) => x.username === b);
       if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
-      if (!u.active || u.machine || !u.lastLogin) return [];
+      if (!u.active || u.machine || !u.lastLogin || signedOut.has(u.username)) return [];
       const t = Date.parse(u.lastLogin), apps = c.apps.filter((a) => a.phase === "Ready").map((a) => a.name);
       const at = (ms: number) => new Date(ms).toISOString();
       const laptop = { address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), console: true, apps: apps.slice(0, 2) };
@@ -1777,6 +1783,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE users/:name/sessions":
       if (b === me.username) throw new Refused(400, "not on yourself");
+      signedOut.add(b!);
       return { ended: 2 };
     case "DELETE users/:name/authenticators": {
       if (b === me.username) throw new Refused(400, "not on yourself");

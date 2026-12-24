@@ -48,12 +48,15 @@
   let failed = $state<{ error: unknown; again: () => void } | null>(null);
   let said = $state("");
   let secret = $state<{ label: string; value: string; note: string } | null>(null);
-  let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw" | "script">("");
+  // Whose password was ended just now.
+  let ended = $state("");
+  let confirm = $state<"" | "factor" | "lock" | "delete" | "withdraw" | "script" | "password">("");
   let leaving = $state(false);
   let edit = $state<{ name: string; email: string } | null>(null);
 
   // Where they are signed in right now: each open sign-in with what it opened.
-  type Session = import("../../lib/api/schema").components["schemas"]["Session"];
+  type S = import("../../lib/api/schema").components["schemas"];
+  type Session = S["Session"];
   let sessions = $state<Session[]>([]);
   let sessionsFailed = $state<unknown>(null);
   let reread = $state(0);
@@ -97,8 +100,8 @@
 
   // A link to set a new password: mailed where there is an address and a
   // mail server, else a one-time password to hand over, shown only now.
-  async function invite(before = ""): Promise<string> {
-    const inv = must(await api.POST("/v0/users/{name}/invite", p()));
+  const invite = async (before = "") => sent(must(await api.POST("/v0/users/{name}/invite", p())), before);
+  function sent(inv: S["Invite"], before: string): string {
     if (inv.mailed) return `${before}The link is on its way to ${u.email}.`;
     if (!inv.password) throw new Error("The invite came back without a one-time password.");
     secret = { label: `One-time password for ${first}`, value: inv.password, note: `Give it only to ${first}, with ${inv.link}. It works once.` };
@@ -107,6 +110,13 @@
   const later = (waits?: boolean) => (waits ? " Their mail passwords end once the mail server answers again." : "");
 
   const sendLink = () => act("invite", () => invite());
+  // Someone else may know it: the old one is dead before the new one is on its way (E-930).
+  const endPassword = () =>
+    act("password", async () => {
+      const inv = must(await api.POST("/v0/users/{name}/password", p()));
+      ended = u.username;
+      return sent(inv, "The old password is dead. ");
+    });
   const resetFactor = () =>
     act("factor", async () => {
       const r = must(await api.DELETE("/v0/users/{name}/authenticators", p()));
@@ -196,6 +206,10 @@
     <span class="ki"><Icon name={icon} size={20} /></span><b>{name}</b><small>{state}</small>{@render more?.()}
   </li>
 {/snippet}
+{#snippet known()}
+  <!-- Also while a link waits: until it is used, the old password opens everything. -->
+  {#if !self && u.lastLogin && ended !== u.username}<button class="b q sm" disabled={!!busy} onclick={() => (confirm = "password")}>Someone knows it</button>{/if}
+{/snippet}
 {#snippet sure(text: string, yes: string, run: () => void, bad = false)}
   <div class="ask" class:bad role="alert" {@attach seen}><p>{text}</p><span><button class="b p" class:bad disabled={!!busy} onclick={run}>{busy ? "…" : yes}</button><button class="b" onclick={() => (confirm = "")}>Keep</button></span></div>
 {/snippet}
@@ -203,9 +217,12 @@
 {#if leaving}
   <Goodbye {u} {d} {box} {onchanged} {onnavigate} onback={() => (leaving = false)} />
 {:else}
-  {#if said}<Notice>{said}</Notice>{/if}
-  {#if secret}<Secret {...secret} />{/if}
-  {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+  <!-- What came of a click further down is said up here: it comes into view. -->
+  {#if said || secret || failed}{#key said}<div {@attach seen}>
+    {#if said}<Notice>{said}</Notice>{/if}
+    {#if secret}<Secret {...secret} />{/if}
+    {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
+  </div>{/key}{/if}
 
   {#if u.leave}
     {#if !u.deleteAt}
@@ -240,11 +257,13 @@
         {#if waits}
           {#snippet inv()}
             {#if admin}<button class="b p sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send the link again"}</button>
+              {@render known()}
               {#if !u.lastLogin && !self}<button class="b q sm" disabled={!!busy} onclick={() => (confirm = "withdraw")}>Withdraw</button>{/if}{/if}
           {/snippet}
           {@render key("mail", u.invite!.state === "expired" ? "Invitation ran out" : "Invitation waits", u.invite!.expires ? `${u.invite!.state === "expired" ? "on" : "until"} ${day(u.invite!.expires)}` : `since ${day(u.invite!.sentAt)}`, u.invite!.state === "expired" ? "warn" : "off", inv)}
         {:else}
-          {#snippet pw()}{#if admin}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send a link"}</button>{/if}{/snippet}
+          {#snippet pw()}{#if admin}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send a link"}</button>
+            {@render known()}{/if}{/snippet}
           {@render key("lock", "Password", u.lastLogin ? "set" : "not yet", u.lastLogin ? "" : "off", pw)}
         {/if}
         {#snippet fa()}{#if admin && !self && !noFactor && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={() => (confirm = "factor")}>Lost it</button>{/if}{/snippet}
@@ -281,6 +300,7 @@
       </div>
     {:else if sessionsFailed}<Failure error={sessionsFailed} doing="reading where {first} is signed in" onretry={() => reread++} />{/if}
     {#if confirm === "factor"}{@render sure(`${first}'s password and sessions end too. A link then sets new ones.`, "Remove it", resetFactor)}
+    {:else if confirm === "password"}{@render sure(`${first}'s password stops working at once, and everyone signed in with it is out. App and mail passwords end too. ${first} then chooses a new one.`, "End it now", endPassword)}
     {:else if confirm === "withdraw"}{@render sure(`The account goes with it. You can invite ${first} again any time.`, "Withdraw", withdraw)}{/if}
   {/if}
 
