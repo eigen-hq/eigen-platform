@@ -214,6 +214,9 @@ func (c *Client) EndSessions(ctx context.Context, username string) (int, error) 
 type credential struct {
 	ID   string `json:"id"`
 	Type string `json:"type"`
+	// Label is the name the person gave it, Created when, in milliseconds.
+	Label   string `json:"userLabel"`
+	Created int64  `json:"createdDate"`
 }
 
 // factors are an account's second factors: every credential but the
@@ -262,6 +265,65 @@ func (c *Client) ResetSecondFactor(ctx context.Context, username string) (int, e
 		}
 	}
 	return len(fs), nil
+}
+
+// Credentials are what a person signs in with: when their password was set, zero for
+// none, and the second factors they connected, the oldest first.
+type Credentials struct {
+	PasswordSet time.Time
+	Factors     []Factor
+}
+
+type Factor struct {
+	ID    string
+	Name  string
+	Added time.Time
+}
+
+// CredentialsOf tells what username signs in with.
+func (c *Client) CredentialsOf(ctx context.Context, username string) (Credentials, error) {
+	u, err := c.user(ctx, username)
+	if err != nil {
+		return Credentials{}, err
+	}
+	var cs []credential
+	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/credentials", nil, &cs); err != nil {
+		return Credentials{}, err
+	}
+	var s Credentials
+	for _, k := range cs {
+		at := time.UnixMilli(k.Created).UTC()
+		if k.Type == "password" {
+			s.PasswordSet = at
+			continue
+		}
+		s.Factors = append(s.Factors, Factor{ID: k.ID, Name: k.Label, Added: at})
+	}
+	slices.SortStableFunc(s.Factors, func(a, b Factor) int { return a.Added.Compare(b.Added) })
+	return s, nil
+}
+
+// ErrLastFactor is a second factor that is the person's only one.
+var ErrLastFactor = errors.New("it is the only second factor")
+
+// RemoveFactor takes one second factor of username away. The last one
+// stays: without any the sign-in would skip it (ResetSecondFactor).
+func (c *Client) RemoveFactor(ctx context.Context, username, id string) error {
+	u, err := c.user(ctx, username)
+	if err != nil {
+		return err
+	}
+	fs, err := c.factors(ctx, u.ID)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(fs, func(f credential) bool { return f.ID == id }) {
+		return fmt.Errorf("second factor %q of %q: %w", id, username, ErrNotFound)
+	}
+	if len(fs) == 1 {
+		return ErrLastFactor
+	}
+	return c.deleteGone(ctx, "users/"+u.ID+"/credentials/"+id)
 }
 
 // ReplacePassword ends the password of a person someone else may know: it

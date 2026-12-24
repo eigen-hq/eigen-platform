@@ -24,7 +24,7 @@ import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, ori
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
-import { soul } from "./soul.ts";
+import { identity, soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
@@ -3273,8 +3273,11 @@ export function mock(): Plugin {
           res.writeHead(200, { "Content-Type": f.mediaType === "text/plain" ? "text/plain; charset=utf-8" : f.mediaType });
           return void res.end(f.data);
         }
-        // The link of a new cell (E-681): /welcome#<anything>, "over" for one that ended. There is no identity here, so its sign-in is the setup itself.
-        if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/setup`, tokenEndpoint: "", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });
+        // The link of a new cell (E-681): /welcome#<anything>, "over" for one that ended. There is no identity here, so its sign-in is the setup
+        // itself, and a new password or phone (E-933) is there at once.
+        if (path === "/v0/identity") return void res.writeHead(302, { Location: identity(new URL(req.url!, "http://x").searchParams) }).end();
+        if (path === "/v0/identity/token") return send(200, { access_token: "mock", id_token: "mock", expires_in: 1e9 });
+        if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/v0/identity`, tokenEndpoint: "/v0/identity/token", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });
         if (path === "/v0/first-account") {
           if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
           return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
