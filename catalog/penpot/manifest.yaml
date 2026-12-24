@@ -1,0 +1,204 @@
+# Penpot: design screens, flyers and logos in the browser, several people on
+# one canvas (MPL-2.0, penpot/penpot). Four containers in one pod: the web
+# server, the backend, the exporter that draws PDFs and pictures, and the
+# tools for a person's AI (MCP). A database, a cache and a volume for the
+# pictures. The cell's account is its only way in: its own logins and
+# sign-ups are off. Usage reports stay off, and the address they would go to
+# leads nowhere: upstream sends the mail addresses of people who tick its
+# newsletter even with the reports off. The templates from its website are
+# off too. Its web server fetches a Google font when a design uses one, so
+# no reader's browser talks to Google.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: penpot
+  annotations:
+    cell.internal/description: Design screens, flyers and logos together in the browser, click through them as if they were real, and hand them to whoever builds them. Your AI can read and draw along.
+    cell.internal/source: https://github.com/penpot/penpot
+    cell.internal/category: Marketing
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: design
+spec:
+  title: Penpot
+  usedFor: Design
+  version: "2.20.0"
+  autoUpdate: true
+  digests:
+    "2.20.0": sha256:5b4669098f62e3d4dffc1fb692322bb3a2e9ba2c9c8f314ae093e45841e2306e
+  source:
+    image:
+      repository: docker.io/penpotapp/frontend
+      env:
+        - name: PENPOT_FLAGS
+          value: >-
+            enable-login-with-oidc enable-oidc-registration disable-registration
+            disable-login-with-password disable-email-verification enable-smtp
+            enable-access-tokens enable-mcp disable-admin-console
+            disable-onboarding disable-dashboard-templates-section
+        - name: PENPOT_PUBLIC_URI
+          value: "{{ .access.url }}"
+        - name: PENPOT_OIDC_NAME
+          value: Cell account
+        - name: PENPOT_BACKEND_URI
+          value: http://127.0.0.1:6060
+        - name: PENPOT_EXPORTER_URI
+          value: http://127.0.0.1:6061
+        - name: PENPOT_MCP_URI
+          value: http://127.0.0.1:4401
+        - name: PENPOT_MCP_URI_WS
+          value: http://127.0.0.1:4402
+        - name: PENPOT_DISABLE_IPV6_LISTEN
+          value: "true"
+      containers:
+        - name: backend
+          repository: docker.io/penpotapp/backend
+          tag: "{{ .app.version }}@sha256:0a851b670861bc58386c352bfa3b951af3b55842510951cb44a2c8019f7e5291"
+          command: [bash, /cell/backend.sh]
+          env:
+            - name: PENPOT_FLAGS
+              value: >-
+                enable-login-with-oidc enable-oidc-registration disable-registration
+                disable-login-with-password disable-email-verification enable-smtp
+                enable-access-tokens enable-mcp disable-admin-console
+                disable-onboarding disable-dashboard-templates-section
+            - name: PENPOT_PUBLIC_URI
+              value: "{{ .access.url }}"
+            - name: PENPOT_HTTP_SERVER_HOST
+              value: 127.0.0.1
+            - name: PENPOT_TELEMETRY_URI
+              value: http://127.0.0.1:9/
+            - name: PENPOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .secrets.session }}"
+                  key: password
+            - name: PENPOT_DATABASE_URI
+              value: "postgresql://{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require"
+            - name: PENPOT_DATABASE_USERNAME
+              value: "{{ .database.user }}"
+            - name: PENPOT_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .database.secretName }}"
+                  key: password
+            - name: CACHE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .cache.secretName }}"
+                  key: password
+            - name: PENPOT_REDIS_URI
+              value: "redis://:$(CACHE_PASSWORD)@{{ .cache.host }}:{{ .cache.port }}/0"
+            - name: PENPOT_OBJECTS_STORAGE_BACKEND
+              value: fs
+            - name: PENPOT_OBJECTS_STORAGE_FS_DIRECTORY
+              value: /opt/data/assets
+            - name: PENPOT_OIDC_CLIENT_ID
+              value: "{{ .auth.clientId }}"
+            - name: PENPOT_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .auth.secretName }}"
+                  key: clientSecret
+            - name: PENPOT_OIDC_BASE_URI
+              value: "{{ .auth.issuer }}/"
+            # The cell's sign-in may stand at an inner address.
+            - name: PENPOT_SSRF_ALLOWED_HOSTS
+              value: "auth.{{ .cell.domain }}"
+            - name: PENPOT_SMTP_HOST
+              value: "{{ .mail.host }}"
+            - name: PENPOT_SMTP_PORT
+              value: "{{ .mail.port }}"
+            - name: PENPOT_SMTP_USERNAME
+              value: "{{ .mail.username }}"
+            - name: PENPOT_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .mail.secretName }}"
+                  key: password
+            - name: PENPOT_SMTP_TLS
+              value: "false"
+            - name: PENPOT_SMTP_DEFAULT_FROM
+              value: "Penpot <{{ .mail.from }}>"
+            - name: PENPOT_SMTP_DEFAULT_REPLY_TO
+              value: "Penpot <{{ .mail.from }}>"
+          resources:
+            requests: {memory: 1Gi}
+            limits: {memory: 3Gi}
+        - name: exporter
+          repository: docker.io/penpotapp/exporter
+          tag: "{{ .app.version }}@sha256:0f9594701fbdf085a1c143baf3660ff0c17db864201b4c2a7657651a29a5fe75"
+          env:
+            - name: PENPOT_PUBLIC_URI
+              value: "{{ .access.url }}"
+            - name: PENPOT_INTERNAL_URI
+              value: http://127.0.0.1:8080
+            - name: PENPOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .secrets.session }}"
+                  key: password
+            - name: CACHE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .cache.secretName }}"
+                  key: password
+            - name: PENPOT_REDIS_URI
+              value: "redis://:$(CACHE_PASSWORD)@{{ .cache.host }}:{{ .cache.port }}/0"
+          resources:
+            requests: {memory: 256Mi}
+            limits: {memory: 2Gi}
+        - name: mcp
+          repository: docker.io/penpotapp/mcp
+          tag: "{{ .app.version }}@sha256:b47fb79fb8db9c2a15a4be6325a758f9d0c0ea6683967c73229266ba37b75f55"
+          env:
+            - name: PENPOT_MCP_REMOTE_MODE
+              value: "true"
+            - name: PENPOT_MCP_BACKEND_URI
+              value: http://127.0.0.1:6060
+            - name: CACHE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .cache.secretName }}"
+                  key: password
+            - name: PENPOT_MCP_REDIS_URI
+              value: "redis://:$(CACHE_PASSWORD)@{{ .cache.host }}:{{ .cache.port }}/0"
+          resources:
+            requests: {memory: 128Mi}
+            limits: {memory: 512Mi}
+      files:
+        - path: /cell/backend.sh
+          content: |
+            # Java brings a list of authorities of its own; this hands it the
+            # cell's, which knows the cell's own one too.
+            openssl pkcs12 -export -nokeys -jdktrust anyExtendedKeyUsage -in "$SSL_CERT_FILE" -passout pass:changeit -out /tmp/authorities.p12
+            export JAVA_OPTS="-Djavax.net.ssl.trustStore=/tmp/authorities.p12 -Djavax.net.ssl.trustStorePassword=changeit $JAVA_OPTS"
+            exec bash run.sh
+      resources:
+        requests: {memory: 64Mi}
+        limits: {memory: 512Mi}
+  needs:
+    database:
+      engine: postgres
+      size: 5Gi
+    cache: {}
+    volumes:
+      - name: assets
+        size: 10Gi
+        mountPath: /opt/data/assets
+    mail: true
+    optional: [mail]
+    secrets:
+      - session
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: design
+    port: 8080
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /api/auth/oidc/callback
+  health:
+    path: /readyz
+    timeoutSeconds: 600

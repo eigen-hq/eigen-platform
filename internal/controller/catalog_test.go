@@ -38,7 +38,7 @@ func TestCatalogRenders(t *testing.T) {
 			"access":   map[string]any{"host": "x.cell.test", "url": "https://x.cell.test", "hosts": map[string]any{}},
 			"secrets":  secrets,
 			"database": map[string]any{"host": "db", "port": "5432", "name": "d", "user": "u", "secretName": "s", "scheme": "postgresql"},
-			"bucket":   map[string]any{"url": bucketURL, "host": bucketHost, "port": "3900", "name": "b", "region": "us-east-1", "secretName": bucketSecret},
+			"bucket":   map[string]any{"url": bucketURL, "host": bucketHost, "port": "3900", "name": "b", "region": "us-east-1", "secretName": bucketSecret, "publicUrl": "https://s3.cell.test"},
 			"auth": map[string]any{"issuer": "i", "discoveryUrl": "d", "authorizeUrl": "a", "tokenUrl": "t", "userinfoUrl": "u", "clientId": "c", "gatewayClientId": GatewayClient, "secretName": oidcSecret,
 				"platformApi": map[string]any{"url": "https://api.cell.test", "audience": "a", "scope": "s"}, "appTools": map[string]any{"url": "", "scope": ""}},
 			"cache":  map[string]any{"host": "cache", "port": "6379", "secretName": "cache"},
@@ -49,6 +49,7 @@ func TestCatalogRenders(t *testing.T) {
 			"malwareScan": map[string]any{"host": "scan", "icapPort": "1344"},
 			"context":     map[string]any{"url": "http://context", "secretName": "context"},
 			"turn":        map[string]any{"host": "turn", "port": "3478", "tlsHost": "turn.cell.test", "iceServers": "[]", "secretName": "turn"},
+			"firstSignIn": signInData(&app, "cell.test"),
 			"adminKey":    map[string]any{"secretName": cell.AppAdminKeySecret},
 			"traces":      map[string]any{"secretName": cell.AppTracesSecret},
 		}
