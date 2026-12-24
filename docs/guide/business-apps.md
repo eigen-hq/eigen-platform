@@ -60,7 +60,7 @@ It keeps the staff files, settles leave, notes who is ill, writes contracts, tak
 1. Open `https://hr.{{domain}}` as an admin and say who looks after your staff. Only they see files and pay from then on; being an admin of the cell is no reason to.
 2. Bring in the list your payroll office has, as Excel, PDF or a photo. Everyone's file is there at once, and you look it over.
 3. Everyone who works here opens the same address, says once a day whether the proposed hours are right, and asks for leave there. Leave that is in nobody's way is settled at once.
-4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself. This needs the cell's mail (Guide: Set up the cell's mail).
+4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself. If an answer to an applicant does not arrive, Eigen HR tells you and helps to correct the address. This needs the cell's mail (Guide: Set up the cell's mail).
 
 When someone starts, it makes their account and sends the invite; when they leave, the account closes with their last day. An admin of the cell presses the button for both. Groups stay with you (Guide: Add a person).
 
