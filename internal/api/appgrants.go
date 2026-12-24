@@ -19,11 +19,13 @@ import (
 // that person's own rights.
 
 // appToolsUse is one grant as people read it: the other app, its title,
-// the groups, and whether that app offers tools now.
+// the groups, whether that app is in the cell and whether it offers tools
+// now.
 type appToolsUse struct {
 	App    string   `json:"app"`
 	Title  string   `json:"title"`
 	Groups []string `json:"groups"`
+	Here   bool     `json:"here"`
 	Tools  bool     `json:"tools"`
 }
 
@@ -33,12 +35,18 @@ func offersTools(a *cellv1.App) bool {
 }
 
 // appToolsOf is what a uses of the apps and which of them use a.
-func appToolsOf(a *cellv1.App, apps []cellv1.App) (uses, usedBy []appToolsUse) {
+func (s *Server) appToolsOf(a *cellv1.App, apps []cellv1.App) (uses, usedBy []appToolsUse) {
 	uses, usedBy = []appToolsUse{}, []appToolsUse{}
 	for _, t := range a.Spec.Access.AppTools {
 		u := appToolsUse{App: t.App, Title: t.App, Groups: orEmpty(t.Groups)}
 		if i := slices.IndexFunc(apps, func(b cellv1.App) bool { return b.Name == t.App }); i >= 0 {
-			u.Title, u.Tools = cmp.Or(apps[i].Spec.Title, t.App), offersTools(&apps[i])
+			u.Title, u.Here, u.Tools = cmp.Or(apps[i].Spec.Title, t.App), true, offersTools(&apps[i])
+		} else if all, err := s.catalog(); err == nil {
+			// An app its maker named, not installed yet: people know it by the
+			// catalog's name.
+			if i := slices.IndexFunc(all, func(b cellv1.App) bool { return b.Name == t.App }); i >= 0 {
+				u.Title = cmp.Or(all[i].Spec.Title, t.App)
+			}
 		}
 		uses = append(uses, u)
 	}
@@ -48,7 +56,7 @@ func appToolsOf(a *cellv1.App, apps []cellv1.App) (uses, usedBy []appToolsUse) {
 		}
 		for _, t := range o.Spec.Access.AppTools {
 			if t.App == a.Name {
-				usedBy = append(usedBy, appToolsUse{App: o.Name, Title: cmp.Or(o.Spec.Title, o.Name), Groups: orEmpty(t.Groups), Tools: offersTools(a)})
+				usedBy = append(usedBy, appToolsUse{App: o.Name, Title: cmp.Or(o.Spec.Title, o.Name), Groups: orEmpty(t.Groups), Here: true, Tools: offersTools(a)})
 			}
 		}
 	}

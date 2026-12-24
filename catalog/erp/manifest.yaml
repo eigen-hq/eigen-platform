@@ -14,10 +14,10 @@ metadata:
 spec:
   title: Eigen ERP
   usedFor: Invoices, expenses and projects
-  version: '0.1.1'
+  version: '0.1.3'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.1.1': sha256:06ba3e296dfc4053d977b90a1138a4a82827290726300f4a8df5e5047bf18bb0
+    '0.1.3': sha256:64606ecdfeccdfad8b63ea695d16ea25f28d3552a9ed36a0c3c424dfe8c4fc35
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -103,6 +103,10 @@ spec:
     groups: [cell-admins]
     # For the admin who sets up invoices@ on the page for expenses.
     platformApi: [listMailboxes, createSharedMailbox, setSharedMailboxApp, removeSharedMailboxApp]
+    # As the person, once the cell has them: customers from the CRM, hours from the app for working time.
+    appTools:
+      - { app: crm }
+      - { app: hr }
   mcp:
     path: /mcp
   health:

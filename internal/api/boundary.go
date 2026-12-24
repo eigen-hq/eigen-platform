@@ -346,7 +346,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			MayOpen: []string{}, Ports: []boundaryPort{}, Names: []string{}, Domain: a.Spec.Access.Domain, Aliases: a.Spec.Access.Aliases,
 			Internet: a.Spec.Internet(), Outbound: []cellv1.Outbound{}, Hosts: orEmpty(hosts[sourceApp+a.Name]),
 			Models: orEmpty(a.Spec.Needs.Models), Jobs: []string{}, Expected: orEmpty(expected[a.Name]), Waiting: waiting[a.Name]}
-		v.AppTools, v.UsedBy = appToolsOf(a, apps)
+		v.AppTools, v.UsedBy = s.appToolsOf(a, apps)
 		if !v.AdminsOnly {
 			v.Guests = guests[a.Name]
 		}

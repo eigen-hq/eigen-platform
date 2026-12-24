@@ -10419,11 +10419,12 @@ components:
       type: object
       description: "One app using another app's tools for people (E-529): the other app, and the groups it does so for."
       additionalProperties: false
-      required: [app, title, groups, tools]
+      required: [app, title, groups, here, tools]
       properties:
         app: {type: string, description: The other app's name.}
         title: {type: string}
         groups: {type: array, items: {type: string}, description: "Empty: everyone who may open both apps."}
+        here: {type: boolean, description: "The other app is in the cell; false while what an app's maker named is not installed: it works from the day it is."}
         tools: {type: boolean, description: "The app whose tools are used offers them now; false while it is not there or has no MCP server."}
     MyAssistant:
       type: object

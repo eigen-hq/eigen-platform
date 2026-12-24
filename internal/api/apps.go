@@ -417,7 +417,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			v.Adapted = s.adaptedSummary(a, deploys.Items)
 		}
 		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
-		v.AppTools, v.UsedBy = appToolsOf(a, list.Items)
+		v.AppTools, v.UsedBy = s.appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		out = append(out, v)
 	}
@@ -453,7 +453,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	if err := s.Kube.List(r.Context(), &apps); err != nil {
 		return err
 	}
-	v.AppTools, v.UsedBy = appToolsOf(a, apps.Items)
+	v.AppTools, v.UsedBy = s.appToolsOf(a, apps.Items)
 	var deploys cellv1.DeployList
 	if err := s.Kube.List(r.Context(), &deploys); err != nil {
 		return err

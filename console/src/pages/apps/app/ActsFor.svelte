@@ -145,9 +145,9 @@
   {#if uses.length || usedBy.length}
     <div class="ax-card">
       {#each uses as u (u.app)}
-        <Row icon="apps" title="Uses {u.title}" note={u.tools ? `For ${forWhom(u.groups)}` : `${u.title} offers no tools now, so this does nothing yet`}>
+        <Row icon="apps" title="Uses {u.title}" note={u.tools ? `For ${forWhom(u.groups)}` : u.here ? `${u.title} offers no tools now, so this does nothing yet` : "Not in the cell. Once you install it, the two work together by themselves"}>
           {#snippet trail()}
-            <a class="lk" href={itemPath("/apps", u.app)}>Open ›</a>
+            {#if u.here}<a class="lk" href={itemPath("/apps", u.app)}>Open ›</a>{/if}
             {#if admin && !pendingTools}<button class="lk" disabled={!!busy} aria-label="Stop {title} from using {u.title}" onclick={() => dropTools(u)}>{busy === u.app ? "Asking" : "Take away"}</button>{/if}
           {/snippet}
         </Row>

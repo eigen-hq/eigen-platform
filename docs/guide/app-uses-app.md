@@ -20,6 +20,8 @@ Before you start: you need an admin role. The app that uses the other one needs 
 
 Result: once the change runs, the app reaches the other one for those people. The app's page lists it under **Other apps, as the person**. The other app's page lists who uses it.
 
+Some apps from the catalog name the apps they work with, such as Eigen ERP with a CRM. Their page then says **Not in the cell** until you install the other one, and from that day on the two work together without a step of yours.
+
 You can also ask Ops on the page of the app that should use the other one, in your own words, for example "let this app read the CRM's customers, for Sales only". Ops does it with `setAppTools`, since you asked for it; when it suggests one itself, you approve it.
 
 ## See who reaches an app's data

@@ -164,7 +164,7 @@
     <Row icon="apps" title="Also through {u.title}" note="as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}" href={itemPath("/apps", u.app)} />
   {/each}
   {#each a.appTools as u (u.app)}
-    <Row icon="apps" title="Uses {u.title}" note="as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}{u.tools ? '' : '; no tools now'}" href={itemPath("/apps", u.app)} />
+    <Row icon="apps" title="Uses {u.title}" note="as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}{u.tools ? '' : u.here ? '; no tools now' : '; not in the cell yet'}" href={u.here ? itemPath("/apps", u.app) : undefined} />
   {/each}
   <Row icon={doorIcon} title="How it is reached" note={wayIn(a, b.reach)}>
     {#snippet trail()}{#if reachable && !reachPick}<button class="b sm" onclick={() => (reachPick = a.reach as Reach)}>Change</button>{/if}{/snippet}
