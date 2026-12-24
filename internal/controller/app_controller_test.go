@@ -952,8 +952,18 @@ func TestProxyApp(t *testing.T) {
 		ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-board-login@kubernetescrd" {
 		t.Errorf("ingress without forward auth: %v %v", err, ing.Annotations)
 	}
-	if _, err := get(ctx, gvkMiddleware, "app-board", authMiddle); err != nil {
-		t.Error(err)
+	// Who was shut out at the identity is out here within a minute, and the
+	// browser keeps the renewed sign-in, or every request would renew it.
+	gate, err := get(ctx, gvkMiddleware, "app-board", authMiddle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cookies, _, _ := unstructured.NestedStringSlice(gate.Object, "spec", "forwardAuth", "addAuthCookiesToResponse"); !slices.Contains(cookies, "__Host-login") || !slices.Contains(cookies, "__Host-login_1") {
+		t.Errorf("the renewed sign-in goes nowhere: %v", cookies)
+	}
+	var proxy appsv1.Deployment
+	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-board", Name: loginProxy}, &proxy); err != nil || !slices.Contains(proxy.Spec.Template.Spec.Containers[0].Args, "--cookie-refresh=1m") {
+		t.Errorf("the login proxy asks the identity too seldom: %v %v", err, proxy.Spec.Template.Spec.Containers)
 	}
 	callback := &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: "app-board", Name: loginProxy}}
 	if err := k8s.Get(ctx, client.ObjectKeyFromObject(callback), callback); err != nil {
