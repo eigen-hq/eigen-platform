@@ -25,7 +25,10 @@ func TestAppToolsGrant(t *testing.T) {
 	billing.Spec.Access.AppTools = []cellv1.AppTools{{App: "crm", Groups: []string{"sales"}}}
 	wiki := installed("wiki", "proxy")
 	board := installed("board", "proxy")
-	h := newHarness(t, invoice, billing, crm, wiki, board,
+	// Its maker named an app of the catalog that is not installed yet.
+	desk := installed("desk", "oidc")
+	desk.Spec.Access.AppTools = []cellv1.AppTools{{App: "notes"}}
+	h := newHarness(t, invoice, billing, crm, wiki, board, desk,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}})
 	id := h.server.Identity.(*fakeIdentity)
 	id.groups["sales"] = []string{"manager-user"}
@@ -78,6 +81,9 @@ func TestAppToolsGrant(t *testing.T) {
 	// Both apps show it, on their pages and on In and out.
 	if _, body := h.do("GET", "/v0/apps/billing", "admin", nil); field(nth(field(body, "appTools"), 0), "title") != "CRM" || field(nth(field(body, "appTools"), 0), "tools") != true {
 		t.Errorf("billing uses: %v", field(body, "appTools"))
+	}
+	if _, body := h.do("GET", "/v0/apps/desk", "admin", nil); field(nth(field(body, "appTools"), 0), "here") != false || field(nth(field(body, "appTools"), 0), "title") != "Notes" {
+		t.Errorf("desk uses: %v", field(body, "appTools"))
 	}
 	if _, body := h.do("GET", "/v0/apps/crm", "admin", nil); field(nth(field(body, "usedBy"), 0), "app") != "billing" {
 		t.Errorf("crm used by: %v", field(body, "usedBy"))

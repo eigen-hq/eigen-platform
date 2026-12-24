@@ -315,7 +315,7 @@ export function cell(now: number, domain: string): Cell {
       // Its data stays out of Knowledge until an admin brings it in (E-920).
       knowledge: { connector: true, data: true, off: true, entries: 0 },
       // Paperless reads notes as the person, for finance (E-529).
-      usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], tools: true }],
+      usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], here: true, tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
@@ -323,7 +323,7 @@ export function cell(now: number, domain: string): Cell {
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
       knowledge: { connector: true, data: true, off: true, entries: 0 },
-      appTools: [{ app: "memos", title: "Memos", groups: ["finance"], tools: true }],
+      appTools: [{ app: "memos", title: "Memos", groups: ["finance"], here: true, tools: true }, { app: "crm", title: "Eigen CRM", groups: [], here: false, tools: false }],
       domain: {
         name: "docs.example.com",
         state: "Waiting",
@@ -507,7 +507,7 @@ export function cell(now: number, domain: string): Cell {
   const catalog: S["CatalogEntry"][] = [
     entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi", knowledge: true }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.1", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.3", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("etherpad", "Etherpad", "Writing and knowledge", "Write documents together in real time, everyone's text in their own color, with chat beside it.", "3.3.22", "pad", { auth: "proxy" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),

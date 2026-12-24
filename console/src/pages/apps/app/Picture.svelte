@@ -53,7 +53,7 @@
   // The apps it works with: through its tools, a database they share, or calls the cell counted.
   const friends = $derived.by(() => {
     const found = new Map<string, string>();
-    for (const u of [...app.appTools, ...app.usedBy]) found.set(u.app, u.title);
+    for (const u of [...app.appTools, ...app.usedBy]) if (u.here) found.set(u.app, u.title);
     const shared = s.needs.sharedDatabase;
     if (typeof shared === "string") found.set(shared, shared);
     for (const l of s.wiring?.links ?? []) for (const id of [l.from, l.to]) if (id.startsWith("app/") && id !== `app/${app.name}`) found.set(id.slice(4), s.wiring!.nodes.find((n) => n.id === id)?.title ?? id.slice(4));

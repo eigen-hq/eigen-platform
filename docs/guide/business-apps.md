@@ -23,6 +23,8 @@ It writes quotes and invoices, reads the bills you get, sees on the bank stateme
 3. On its page for expenses, set up an address such as invoices@ and give it to your suppliers. What arrives there is read by itself. This needs the cell's mail (Guide: Set up the cell's mail).
 4. Drop in the statement file from your bank now and then, so it knows what is paid.
 
+With Eigen HR in the cell, the hours people book on a project arrive by themselves and become an invoice. It takes customers' addresses the same way from a CRM installed under the name `crm`. Both happen as the person who uses it, and there is nothing to set. To stop it, take the link away (Guide: Let one app use another app's data).
+
 Whoever opens it sees the company's money, wages included. That is why only the cell's admins can open it at first. Open it to the people who keep the books (Guide: Choose who can open an app).
 
 ## Stock, orders and the books: ERPNext
