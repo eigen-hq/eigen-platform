@@ -1,6 +1,6 @@
 ---
 title: "Get going with the business apps"
-summary: "The first steps with the catalog's apps for projects, letters and receipts, signatures, newsletters, passwords and design."
+summary: "The first steps with the catalog's apps for projects, staff, letters and receipts, signatures, newsletters, passwords and design."
 area: Apps
 order: 21
 icon: apps
@@ -13,6 +13,17 @@ The catalog has an app for the jobs most companies share. Everyone signs in with
 
 1. Open `https://projects.{{domain}}`. You stand in one workspace with your company's name, and so does everyone who signs in after you.
 2. Create a project, add tasks and drag them across the board. The same tasks show as a list or on a timeline.
+
+## People and working time: Eigen HR
+
+It keeps the staff files, settles leave, notes who is ill, writes contracts, takes in applications and records working time by project. It is made for companies in Germany, and hands the month to whoever does your payroll; it does not work out pay itself.
+
+1. Open `https://hr.{{domain}}` as an admin and say who looks after your staff. Only they see files and pay from then on; being an admin of the cell is no reason to.
+2. Bring in the list your payroll office has, as Excel, PDF or a photo. Everyone's file is there at once, and you look it over.
+3. Everyone who works here opens the same address, says once a day whether the proposed hours are right, and asks for leave there. Leave that is in nobody's way is settled at once.
+4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself. This needs the cell's mail (Guide: Set up the cell's mail).
+
+When someone starts, it makes their account and sends the invite; when they leave, the account closes with their last day. An admin of the cell presses the button for both. Groups stay with you (Guide: Add a person).
 
 ## Letters and receipts: Paperless-ngx
 
