@@ -69,7 +69,6 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err := readJSON(r, &q); err != nil {
 		return err
 	}
-	q.Mailbox = cmp.Or(q.Mailbox, keycloak.MailboxStays)
 	if err := notYourself(name, c, "set the leave of"); err != nil {
 		return err
 	}
@@ -78,6 +77,10 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 		return err
 	}
 	defer unlock()
+	if err := s.appSaysGoodbye(ctx, c, name, &q); err != nil {
+		return err
+	}
+	q.Mailbox = cmp.Or(q.Mailbox, keycloak.MailboxStays)
 	u, reader, err := s.leaveFits(r, name, q)
 	if err != nil {
 		return err
