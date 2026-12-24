@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ago, byDay, closings, day, fieldTime, lastDays, whenAt } from "../src/lib/time.ts";
+import { ago, byDay, closings, day, dayField, endOfDay, fieldTime, lastDays, monthEnds, whenAt } from "../src/lib/time.ts";
 
 test("days group what happened and keep the empty ones", () => {
   const now = new Date(2026, 10, 24, 15, 0).getTime();
@@ -68,4 +68,12 @@ test("the browser's field reads back the same minute", () => {
   const t = new Date(2026, 6, 1, 18, 30).getTime();
   assert.equal(fieldTime(t), "2026-07-01T18:30");
   assert.equal(Date.parse(fieldTime(t)), t);
+});
+
+test("an end by the day is its last minute, and the ends of months offered are not around the corner", () => {
+  const words = (t: number) => fieldTime(t);
+  assert.equal(words(endOfDay("2027-01-31")), "2027-01-31T23:59");
+  assert.equal(dayField(endOfDay("2027-01-31")), "2027-01-31");
+  assert.deepEqual(monthEnds(new Date(2026, 11, 14, 9).getTime()).map(words), ["2026-12-31T23:59", "2027-01-31T23:59"]);
+  assert.deepEqual(monthEnds(new Date(2026, 11, 28, 9).getTime()).map(words), ["2027-01-31T23:59", "2027-02-28T23:59"]);
 });

@@ -155,9 +155,12 @@ func addressOf(users []keycloak.User, c *Caller) string {
 	return users[i].Email
 }
 
-// worksHere is a person who can use the cell. The built-in admin account is
+// worksHere is a person who can use the cell, not someone from outside.
+func worksHere(u keycloak.User) bool { return canSignIn(u) && !isGuest(u.Groups) }
+
+// canSignIn is a person who can sign in. The built-in admin account is
 // nobody: whoever signs in with it is asked for an account of their own.
-func worksHere(u keycloak.User) bool {
+func canSignIn(u keycloak.User) bool {
 	return u.Active && !u.Machine && u.Removed == nil && !slices.Contains(u.Groups, GroupSupport) && u.Username != "admin"
 }
 

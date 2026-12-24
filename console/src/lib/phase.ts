@@ -20,7 +20,7 @@ const app: Record<App["phase"], [string, Tone]> = {
 
 /** Who may open the app, as chips: its owner, its groups, or everyone. */
 export const audience = (a: App) =>
-  a.owner ? [`${a.owner} only`] : a.open ? ["anyone, no sign-in"] : a.groups.length ? groupNames(a.groups) : ["everyone with an account"];
+  a.owner ? [`${a.owner} only`] : a.open ? ["anyone, no sign-in"] : a.groups.length ? groupNames(a.groups) : ["everyone who works here"];
 
 /** From where an app opens (E-528), as an admin chooses it. */
 export const reaches = [

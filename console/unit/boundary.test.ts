@@ -16,6 +16,7 @@ const cell = (apps: BApp[], over: Partial<Boundary> = {}): Boundary => ({
 });
 
 const payroll = app({ name: "payroll", title: "Payroll", groups: ["finance"], mayOpen: ["ada"], signedIn: ["ada"] });
+const books = app({ name: "books", groups: ["finance"], mayOpen: ["ada"], guests: [{ username: "carla", name: "Carla Neumann" }] });
 const wiki = app({ name: "wiki", mayOpen: ["ada", "ben"], internet: true, hosts: [host({ host: "tracker.example.net", new: true })] });
 const forms = app({ name: "forms", wayIn: "none" });
 const db = app({ name: "db", kind: "block" });
@@ -33,11 +34,19 @@ test("each way in draws its own line into the cell, an open app's in warning", (
   assert.match(items.find((i) => i.id === "out:internet")?.sub ?? "", /1 place in 7 days, 1 new/);
 });
 
+test("who comes in from outside is a way in of their own, to their apps alone", () => {
+  const { items, lines } = picture(cell([books, wiki]));
+  assert.equal(items.find((i) => i.id === "in:guests")?.sub, "Carla Neumann");
+  assert.deepEqual(lines.filter((l) => l.from === "in:guests").map((l) => l.to), ["app:books"]);
+  assert.equal(picture(cell([wiki])).items.some((i) => i.id === "in:guests"), false);
+});
+
 test("an app's way in and audience read in plain words", () => {
   assert.equal(wayIn(payroll, "network"), "Behind the cell's sign-in, only from your company's network and its devices");
   assert.equal(wayIn(forms, "internet"), "Open to anyone with the link, no sign-in, from anywhere on the internet");
   assert.equal(audience(cell([]), payroll), "finance (1 person)");
-  assert.equal(audience(cell([]), wiki), "Everyone with an account (2)");
+  assert.equal(audience(cell([]), wiki), "Everyone who works here (2)");
+  assert.equal(audience(cell([]), books), "finance (1 person), and 1 from outside");
   assert.equal(audience(cell([]), app({ name: "mine", owner: "ada" })), "Ada only");
   assert.equal(signedInWords(payroll), "1 of 1 signed in within 30 days");
   assert.match(signedInWords(forms), /cannot count/);

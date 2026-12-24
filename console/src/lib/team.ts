@@ -41,8 +41,19 @@ export const firstName = (u: User) => nameOf(u).split(/\s+/)[0]!;
 /** People: every account but an agent's. */
 export const peopleOf = (users: User[]) => users.filter((u) => !u.groups.includes(AGENTS) && !isSpare(u, users));
 
-/** The people of the company, as every page counts them: no script's account and nobody who was removed. */
-export const staffOf = (users: User[]) => peopleOf(users).filter((u) => !u.machine && !u.deleteAt);
+/** The people of the company, as every page counts them: no script's account, nobody from outside and nobody who was removed. */
+export const staffOf = (users: User[]) => peopleOf(users).filter((u) => !u.machine && !u.deleteAt && !u.guest);
+
+/** The people from outside, who open only the apps they were let in to (E-939). */
+export const guestsOf = (users: User[]) => users.filter((u) => u.guest && !u.deleteAt);
+/** The group that keeps them to these. */
+export const GUESTS = "cell-guests";
+/** The apps someone from outside can be let in to: the company's own with the cell's sign-in, once they are set up. */
+export const letsIn = (apps: App[]) => companyApps(apps).filter((a) => !!a.url && !a.open && !a.copyOf && !a.firstSignIn.pending);
+// The year only where the day alone would mislead.
+const dayName = (iso: string, now = Date.now()) => new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric", ...(Math.abs(Date.parse(iso) - now) < 300 * 864e5 ? {} : { year: "numeric" }) });
+/** Until when someone from outside gets in, in words. */
+export const untilWords = (u: Pick<User, "leave">, now = Date.now()) => (u.leave ? `until ${dayName(u.leave.at, now)}` : "no end set");
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" });
 
@@ -66,6 +77,11 @@ export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string
   // A set date stands before what the person is, and a leave that did not go through before anything else.
   if (u.leave) {
     const { leave, ...rest } = u;
+    if (u.guest && !leave.failed) {
+      // The end that was agreed is no news before its last week.
+      const near = Date.parse(leave.at) - now < 7 * DAY;
+      return [...(near ? [{ kind: "leave", text: `gets in ${untilWords(u, now)}`, short: `ends ${dayName(leave.at, now)}`, tone: "idle" } as Mark] : []), ...marks(rest, sec, now)];
+    }
     const m: Mark = leave.failed ? { kind: "leave", text: localTimes(leave.failed), short: "leave not complete", tone: "warn" } : { kind: "leave", text: `leaves ${whenAt(leave.at, now)}`, short: `leaves ${whenAt(leave.at, now)}`, tone: "idle" };
     return [m, ...marks(rest, sec, now)];
   }
@@ -100,6 +116,8 @@ export const companyApps = (apps: App[]) => apps.filter((a) => !a.owner);
 export function appsOf(u: User, apps: App[], groups: Group[]): App[] {
   const mine = groups.filter((g) => u.groups.includes(g.name));
   const admin = u.groups.includes("cell-admins");
+  // From outside: what they were let in to by name, and what a group of theirs opens.
+  if (u.guest) return companyApps(apps).filter((a) => !a.firstSignIn.pending && !a.open && (u.apps?.includes(a.name) || mine.some((g) => ["direct", "parent"].includes(String(reach(a, g))))));
   return companyApps(apps).filter((a) => (a.firstSignIn.pending ? admin : reach(a, undefined) === "everyone" || mine.some((g) => reach(a, g))));
 }
 

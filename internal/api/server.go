@@ -161,6 +161,11 @@ type Identity interface {
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
+	// The apps someone from outside opens (E-939): clients are the ones
+	// people sign in to app with, groups those it is open to.
+	LetIn(ctx context.Context, app string, clients, groups []string, username string) error
+	ShutOut(ctx context.Context, app, username string) error
+	GuestApps(ctx context.Context, username string) ([]string, error)
 	// SignedIn are the ids of who signed in to each app since then (E-464).
 	SignedIn(ctx context.Context, apps []string, since time.Time) (map[string][]string, error)
 	// SignIns are the sign-ins to the clients and failed tries since then
@@ -233,6 +238,9 @@ type Server struct {
 	// SupportGate is set once the identity keeps support accounts to the
 	// console and the API (E-392); until then nobody from support is let in.
 	SupportGate atomic.Bool
+	// GuestGate is set once the identity keeps people from outside to the
+	// apps they were let in to; no one is from outside before (E-939).
+	GuestGate atomic.Bool
 	// Authenticate turns a bearer token into a caller.
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
 	// Locks hold a change's lock across every API process (E-537); nil
@@ -594,6 +602,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/users", RoleAdmin, s.listUsers},
 		{"POST", "/v0/users", RoleAdmin, s.createUser},
 		{"DELETE", "/v0/users/{name}", RoleAdmin, s.removeUser},
+		{"PUT", "/v0/users/{name}/apps", RoleAdmin, s.setGuestApps},
 		{"PUT", "/v0/users/{name}/leave", RoleAdmin, s.setLeave},
 		{"DELETE", "/v0/users/{name}/leave", RoleAdmin, s.cancelLeave},
 		{"PATCH", "/v0/users/{name}", RoleAdmin, s.updateUser},
@@ -1174,6 +1183,9 @@ func agentTool(call string) bool {
 // roleMay refuses a call c's role does not reach.
 func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	call := rt.method + " " + rt.path
+	if err := guestMay(c, call); err != nil {
+		return err
+	}
 	// A support account without a running grant calls nothing but whoami
 	// (E-405), not even what is open to everyone signed in.
 	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"

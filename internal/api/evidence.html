@@ -110,7 +110,7 @@
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>people.csv</code>.</p>{{end}}{{end}}
     {{with $.AppAccess}}<h3>Who opens each app</h3>
     <table><tr><th>App</th><th>Opens for</th><th>From where</th></tr>
-    {{range .}}<tr><td>{{.Title}}</td><td>{{if .OpensFor}}{{join .OpensFor ", "}}{{else}}everyone with an account{{end}}</td><td>{{.Reach}}</td></tr>{{end}}
+    {{range .}}<tr><td>{{.Title}}</td><td>{{if .OpensFor}}{{join .OpensFor ", "}}{{else}}everyone who works here{{end}}</td><td>{{.Reach}}</td></tr>{{end}}
     </table>{{end}}
     {{end}}
 

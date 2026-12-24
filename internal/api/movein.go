@@ -863,6 +863,17 @@ func (s *Server) movePeople(ctx context.Context, src *moveSource, p *movePreview
 				continue
 			}
 		}
+		// The apps come after the people: whoever is from outside is let in to
+		// them before their sign-in is there (E-939), and to none that ran
+		// here already, which only bears the name.
+		for _, a := range x.Apps {
+			if !slices.ContainsFunc(p.Apps, func(m moveApp) bool { return m.Name == a && m.What == "bring" }) {
+				continue
+			}
+			if err := s.Identity.LetIn(ctx, a, nil, nil, x.Username); err != nil {
+				failed = append(failed, x.Username+" in "+a+" ("+err.Error()+")")
+			}
+		}
 		if x.Locked {
 			if _, err := s.Identity.LockUser(ctx, x.Username); err != nil {
 				failed = append(failed, x.Username+" ("+err.Error()+")")

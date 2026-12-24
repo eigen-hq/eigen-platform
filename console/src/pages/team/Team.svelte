@@ -9,7 +9,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { project, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, initials, isRoleGroup, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, type App, type Mark, type User } from "../../lib/team";
+  import { AGENTS, appsOf, chart, firstName, guestsOf, initials, isRoleGroup, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, untilWords, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -80,7 +80,7 @@
 
   // What is open over the page: a person, an agent, the invite, a request.
   // A person and an agent by the address, the others here.
-  type Open = { person: string } | { agent: string } | { invite: true } | { request: Request };
+  type Open = { person: string } | { agent: string } | { invite: "here" | "outside" } | { request: Request };
   let over = $state<Open | null>(null);
   const sheet = $derived<Open | null>(over ?? (!open ? null : open.startsWith("agents/") ? { agent: open.slice(7) } : { person: open }));
   const shut = () => (over ? (over = null) : onnavigate("/team"));
@@ -95,6 +95,8 @@
   const people = $derived(d ? peopleOf(d.users).filter((u) => !u.machine) : []);
   const scripts = $derived((d?.users ?? []).filter((u) => u.machine && !u.groups.includes(AGENTS)));
   const here = $derived(staffOf(d?.users ?? []));
+  // From outside (E-939): beside the company, not in it.
+  const guests = $derived(guestsOf(d?.users ?? []));
   const agentUsers = $derived((d?.users ?? []).filter((u) => u.groups.includes(AGENTS)));
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
@@ -125,7 +127,7 @@
   const appMark = (a: App) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) });
   const member = (u: User): OrgMember => {
     const m = loudest(marks(u, d?.security, undefined, d?.revoking));
-    return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), admin: admins.has(u.username), note: m?.short, tone: m?.tone, off: !u.active, fresh: m?.kind === "new" };
+    return { key: u.username, name: nameOf(u), initials: initials(nameOf(u)), admin: admins.has(u.username), note: m?.short ?? (u.guest && u.leave ? untilWords(u) : undefined), tone: m?.tone, off: !u.active, fresh: m?.kind === "new" };
   };
   // The apps a group opens itself or through its department; what everyone opens shows under Access.
   const groupApps = (name: string) => {
@@ -134,16 +136,17 @@
   };
   const boxes = $derived.by((): OrgBox[] => {
     if (!d) return [];
-    const c = chart(people, d.groups);
+    const c = chart(people.filter((u) => !u.guest), d.groups);
     // The boxes that are no group have a key no group can have.
     return [
       ...c.columns.map((col) => ({ key: col.group.name, name: col.group.title, apps: groupApps(col.group.name), members: col.people.map(member), teams: col.teams.map((t) => ({ key: t.group.name, name: t.group.title, members: t.people.map(member) })) })),
       ...(c.nowhere.length ? [{ key: "/nowhere", name: "In no group yet", apps: [], members: c.nowhere.map(member) }] : []),
+      ...(guests.length ? [{ key: "/guests", name: "From outside", apps: d.apps.filter((a) => guests.some((u) => u.apps?.includes(a.name))).map(appMark), members: guests.map(member) }] : []),
       ...(scripts.length ? [{ key: "/scripts", name: "Scripts", apps: [], members: scripts.map(member) }] : []),
       ...(agents.length ? [{ key: "/agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
     ];
   });
-  const groupsLine = (u: User) => [groupNames(u.groups.filter((g) => !isRoleGroup(g))).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
+  const groupsLine = (u: User) => u.guest ? `From outside${u.leave ? `, ${untilWords(u)}` : ""}` : [groupNames(u.groups.filter((g) => !isRoleGroup(g))).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
   const pick = (key: string) => onnavigate(itemPath("/team", key));
 
   // The latest thing done to people or groups, from the record.
@@ -235,7 +238,7 @@
   {/if}
 
   <div class="dh">
-    <span class="ct"><Icon name="team" /><span>{plural(here.length, "person", "people")}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</span></span>
+    <span class="ct"><Icon name="team" /><span>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</span></span>
     <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
   </div>
 
@@ -243,7 +246,7 @@
     <div class="dwrap">
       <section class="dsec">
         <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
-        {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (over = { invite: true })}><Icon name="plus" size={14} />Invite someone</button></div>{/if}
+        {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (over = { invite: "here" })}><Icon name="plus" size={14} />Invite someone</button><button type="button" class="og-add" onclick={() => (over = { invite: "outside" })}><Icon name="login" size={14} />Let someone in from outside</button></div>{/if}
       </section>
     </div>
   {:else}
@@ -267,13 +270,13 @@
           <span class="pa-b"><span class="zs {a.paused ? 'sleep' : ''}"><i></i><span>{a.paused ? "paused" : "works when there is work"}</span></span></span>
         </button>
       {/each}
-      {#if admin}<Ghost title="Invite someone" sub="I set up everything" onclick={() => (over = { invite: true })} />{/if}
+      {#if admin}<Ghost title="Invite someone" sub="I set up everything" onclick={() => (over = { invite: "here" })} /><Ghost title="Let someone in from outside" sub="Only the apps they need" onclick={() => (over = { invite: "outside" })} />{/if}
     </div>
   {/if}
 
   <div class="dgrid">
     <Offers about="Team" {offers} />
-    <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas no longer works here" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Someone cannot sign in"]} />
+    <AskBand title="Is someone joining or leaving?" sub="" placeholder="Jonas no longer works here" about="Team" suggest={["Someone starts on Monday", "Someone is leaving us", "Our tax adviser needs one app", "Someone cannot sign in"]} />
 
     {#if out.length}
       <Section icon="sec" title="Stands out" statement={hands ? `${plural(hands, "person", "people")} may need a hand` : out.length === 1 ? `${firstName(out[0]!.u)} leaves soon` : `${out.length} people leave soon`} wide>
@@ -338,8 +341,8 @@
       <AgentCard {a} apps={d.apps} />
     </Sheet>
   {:else if "invite" in s}
-    <Sheet title="Invite someone" icon="plus" onclose={shut}>
-      <Invite {d} onchanged={() => load()} />
+    <Sheet title={s.invite === "outside" ? "Let someone in from outside" : "Invite someone"} icon={s.invite === "outside" ? "login" : "plus"} onclose={shut}>
+      <Invite {d} outside={s.invite === "outside"} onchanged={() => load()} />
     </Sheet>
   {:else}
     {@const r = s.request}

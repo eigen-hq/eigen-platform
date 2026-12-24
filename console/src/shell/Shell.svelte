@@ -26,6 +26,7 @@
     path,
     mood = "ok",
     dots = {},
+    guest = false,
     children,
   }: {
     role: Role;
@@ -35,6 +36,8 @@
     mood?: Mood;
     /** A state dot per sidebar place: warn while the agent works on it, bad when it needs someone. */
     dots?: Record<string, "warn" | "bad" | undefined>;
+    /** Someone from outside (E-939): their apps and their settings, nothing to search or to ask. */
+    guest?: boolean;
     children: Snippet;
   } = $props();
 
@@ -45,8 +48,8 @@
   const side = $derived(AREAS.filter((p) => typeof p === "string" || visible(p, role)));
   // A group label with nothing visible under it goes too.
   const shown = $derived(side.filter((p, i) => typeof p !== "string" || (typeof side[i + 1] === "object" && side[i + 1] !== undefined)));
-  const tabs = $derived(START_TABS.filter((t) => visible(t, role)));
-  const onStart = $derived(tabs.some((t) => at(t, path)));
+  const tabs = $derived(guest ? [] : START_TABS.filter((t) => visible(t, role)));
+  const onStart = $derived(guest ? path !== SETTINGS.href : tabs.some((t) => at(t, path)));
   // In an area: the way back to Start, its name and its tabs.
   const area = $derived(areaOf(path, role));
   const areaDot = (a: Area) => marks.worst(a.tabs.length ? a.tabs.map((t) => t.href) : [a.href]) ?? dots[a.href];
@@ -76,7 +79,7 @@
   });
 
   function keys(e: KeyboardEvent) {
-    if (e.isComposing) return;
+    if (e.isComposing || guest) return;
     const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
       e.preventDefault();
@@ -87,7 +90,7 @@
   }
   const tabOn = (t: Place) => at(t, path);
   $effect(() => {
-    ask.can = role === "admin" || (asks(role) && ask.brain);
+    ask.can = !guest && (role === "admin" || (asks(role) && ask.brain));
   });
   // Said with the sign-in, and asked again on each page while there is none: it may have been set up meanwhile.
   let looked = false;
@@ -107,7 +110,7 @@
   <nav class="side" aria-label="Main">
     <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
     <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen{" "}<span class="sep">Console</span></a>
-    <a href="/" class:on={onStart} aria-current={onStart ? "page" : undefined}><Icon name="home" size={18} />Start</a>
+    <a href="/" class:on={onStart} aria-current={onStart ? "page" : undefined}><Icon name={guest ? "apps" : "home"} size={18} />{guest ? "Your apps" : "Start"}</a>
     {#each shown as p (typeof p === "string" ? p : p.href)}
       {#if typeof p === "string"}
         <span class="group">{p}</span>
@@ -148,9 +151,9 @@
         </nav>
       {/if}
       <span class="sp"></span>
-      <button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
+      {#if !guest}<button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
         <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd" data-i={mac ? "⌘K" : "Ctrl K"}></kbd>
-      </button>
+      </button>{/if}
       <a class="av" href={SETTINGS.href} aria-label="Settings of {username}" title="{username}, {roleLine}">{initials}</a>
     </header>
     <main use:alive>{@render children()}</main>

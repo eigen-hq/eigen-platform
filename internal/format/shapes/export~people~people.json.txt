@@ -1,4 +1,6 @@
 admin boolean
+apps array
+apps[] string
 email string
 groups array
 groups[] string

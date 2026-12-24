@@ -126,8 +126,9 @@ export function audience(b: Boundary, a: BApp): string {
   if (a.wayIn === "none") return "Anyone with the link";
   if (a.owner) return `${nameOf(b, a.owner)} only`;
   if (a.adminsOnly) return "Admins only, for now";
-  if (!a.groups.length) return `Everyone with an account (${a.mayOpen.length})`;
-  return `${groupNames(a.groups).join(", ")} (${plural(a.mayOpen.length, "person", "people")})`;
+  const from = a.guests?.length ? `, and ${a.guests.length} from outside` : "";
+  if (!a.groups.length) return `Everyone who works here (${a.mayOpen.length})${from}`;
+  return `${groupNames(a.groups).join(", ")} (${plural(a.mayOpen.length, "person", "people")})${from}`;
 }
 
 /** Who signed in, in words. */
@@ -272,7 +273,7 @@ export function picture(b: Boundary): { items: Item[]; lines: Line[] } {
     items.push({
       id: "in:everyone",
       side: "in",
-      label: "Everyone with an account",
+      label: "Everyone who works here",
       sub: plural(b.people.length, "person", "people"),
       icon: "users",
     });
@@ -299,6 +300,17 @@ export function picture(b: Boundary): { items: Item[]; lines: Line[] } {
     reached.forEach((a) =>
       lines.push({ from: `in:group:${g}`, to: appId(a.name) }),
     );
+  }
+  const outside = web.filter((a) => a.guests?.length);
+  if (outside.length) {
+    items.push({
+      id: "in:guests",
+      side: "in",
+      label: "People from outside",
+      sub: [...new Set(outside.flatMap((a) => a.guests!.map((g) => g.name || g.username)))].join(", "),
+      icon: "user",
+    });
+    outside.forEach((a) => lines.push({ from: "in:guests", to: appId(a.name) }));
   }
   const owned = web.filter((a) => a.owner);
   if (owned.length) {

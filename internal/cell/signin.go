@@ -22,6 +22,10 @@ const (
 // client (cell-), so no app's name can take it.
 func SetupClient(app string) string { return "cell-setup-" + app }
 
+// NativeClient is the login client of one of the app's own programs on
+// people's devices (E-331).
+func NativeClient(app, name string) string { return app + "_" + name }
+
 // OpensTo are the groups whose people the app opens to right now, none for
 // everyone with an account: the cell's admins alone while it waits for its
 // setup (E-420), whomever its access already names. Whatever asks who may

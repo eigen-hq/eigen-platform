@@ -10,8 +10,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -70,6 +72,10 @@ type planPerson struct {
 	Name     string `json:"name"`
 	Email    string `json:"email,omitempty"`
 	Invite   bool   `json:"invite,omitempty"`
+	// Someone from outside, the apps they open and until when (E-939).
+	Guest bool       `json:"guest,omitempty"`
+	Apps  []string   `json:"apps,omitempty"`
+	Until *time.Time `json:"until,omitempty"`
 }
 
 type planAccess struct {
@@ -326,9 +332,18 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 				return "", err
 			}
 			p.Invite = false // only a new account is invited by a plan
-			return personSays(p, &users[i]), nil
+			return personSays(p, &users[i], nil), nil
 		}
-		return personSays(p, nil), nil
+		apps, err := s.guestFits(ctx, &userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps})
+		if err != nil {
+			return "", err
+		}
+		if p.Until != nil {
+			if err := s.leaveTime(*p.Until); err != nil {
+				return "", err
+			}
+		}
+		return personSays(p, nil, apps), nil
 	case st.Access != nil:
 		a := st.Access
 		app, err := s.planApp(ctx, c, a.App)
@@ -481,6 +496,15 @@ func calledAll(names []string, groups []keycloak.Group) []string {
 func membersSays(m *planMembers, groups []keycloak.Group) string {
 	called := calledAll([]string{m.Group}, groups)[0]
 	var parts []string
+	if m.Group == GroupGuests {
+		if len(m.Add) > 0 {
+			parts = append(parts, strings.Join(m.Add, ", ")+" counts as from outside: opens only the apps they are let in to")
+		}
+		if len(m.Remove) > 0 {
+			parts = append(parts, strings.Join(m.Remove, ", ")+" works here from now on")
+		}
+		return strings.Join(parts, "; ")
+	}
 	if role := roleSays[strings.ToLower(m.Group)]; role != "" {
 		if len(m.Add) > 0 {
 			parts = append(parts, "make "+strings.Join(m.Add, ", ")+" "+role+" of the cell")
@@ -501,7 +525,7 @@ func membersSays(m *planMembers, groups []keycloak.Group) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-func personSays(p *planPerson, now *keycloak.User) string {
+func personSays(p *planPerson, now *keycloak.User, apps []*cellv1.App) string {
 	if now == nil {
 		s := "Create an account for " + p.Name + " (" + p.Username
 		if p.Email != "" {
@@ -510,6 +534,11 @@ func personSays(p *planPerson, now *keycloak.User) string {
 		s += ")"
 		if p.Invite {
 			s += " and mail an invite"
+		}
+		if p.Guest {
+			s += guestSays(apps, p.Until)
+		} else if p.Until != nil {
+			s += "; their access ends on " + p.Until.UTC().Format(cell.Stamp)
 		}
 		return s
 	}
@@ -520,6 +549,12 @@ func personSays(p *planPerson, now *keycloak.User) string {
 // with another name or address: a plan only creates accounts, since the
 // address is where a reset password goes (E-531).
 func accountDiffers(p *planPerson, u *keycloak.User) error {
+	if len(p.Apps) > 0 || p.Until != nil || p.Guest != isGuest(u.Groups) {
+		return &Error{Status: http.StatusConflict, Code: "account-exists", Msg: fmt.Sprintf("%s already has an account", cmp.Or(u.Name, u.Username)),
+			Detail: "This step only makes new accounts. It would change nothing about the apps they open or when their access ends.",
+			Next: []Step{{Text: "Say which apps they open in a step of its own.", Operation: "setGuestApps"}, {Text: "Set when their access ends in a step of its own.", Operation: "setLeave"},
+				{Text: "Someone who works here becomes a person from outside, or the other way round, through the group " + GroupGuests + ".", Operation: "changeGroupMembers"}}}
+	}
 	if u.Name == p.Name && (p.Email == "" || strings.EqualFold(u.Email, p.Email)) {
 		return nil
 	}
@@ -748,7 +783,7 @@ func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *ste
 			return err
 		}
 	}
-	if err := s.as(ctx, c, s.createUser, nil, map[string]string{"username": p.Username, "name": p.Name, "email": p.Email}, nil); err != nil {
+	if err := s.as(ctx, c, s.createUser, nil, userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps, Until: p.Until}, nil); err != nil {
 		return err
 	}
 	if !p.Invite {

@@ -2,23 +2,28 @@
   // Someone new (E-552, E-577): one line, a name or a mail address, and
   // their badge fills in while one types; a tap on a group and the apps it
   // opens hang on it. One tap more and the link is on its way. A script's
-  // account is the same badge with a key instead of a link.
+  // account is the same badge with a key instead of a link. Someone from
+  // outside (E-939) gets single apps on it, and the day it ends.
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { appsOf, initials, newPerson, ordered, type User } from "../../lib/team";
+  import { appsOf, initials, letsIn, newPerson, ordered, untilWords, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
+  import Seg from "../../ds/page/Seg.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import { moment } from "../../shell/moment.svelte";
   import type { TeamData } from "./data";
+  import AppPick from "./AppPick.svelte";
   import Secret from "./Secret.svelte";
+  import Until from "./Until.svelte";
 
   let {
     d,
     script = false,
+    outside = false,
     setup,
     next,
     onchanged,
@@ -26,6 +31,8 @@
     d: TeamData;
     /** An account a script signs in with. */
     script?: boolean;
+    /** Starts with someone from outside. */
+    outside?: boolean;
     /** The first setup asks (E-652): for a colleague, who may run the cell too, or for an own account in place of the built-in one. */
     setup?: "colleague" | "you";
     /** What comes after it, instead of the next invite. */
@@ -38,6 +45,13 @@
   let own = $state<{ name?: string; email?: string; login?: string }>({});
   // svelte-ignore state_referenced_locally
   let picked = $state<string[]>(setup === "you" ? [ADMINS] : []);
+  // Whether they work here or come from outside, for single apps and maybe for a while.
+  // svelte-ignore state_referenced_locally
+  let from = $state<"here" | "outside">(outside ? "outside" : "here");
+  const guest = $derived(from === "outside");
+  let opens = $state<string[]>([]);
+  let until = $state(0);
+  const may = $derived(letsIn(d.apps).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name)));
   let busy = $state(false);
   let failed = $state<unknown>(null);
   let done = $state<{ username: string; mailed: boolean; until: string; secret?: { label: string; value: string; note: string } } | null>(null);
@@ -55,7 +69,10 @@
   // Until someone types their own, a taken sign-in name gives way to a free one.
   const login = $derived(taken && own.login === undefined ? free : username);
   const groups = $derived(ordered(d.groups));
-  const gets = $derived(appsOf({ username, name, groups: picked, active: true } as User, d.apps, d.groups));
+  const gets = $derived(guest ? may.filter((a) => opens.includes(a.name)) : appsOf({ username, name, groups: picked, active: true } as User, d.apps, d.groups));
+  const ends = $derived(until ? untilWords({ leave: { at: new Date(until).toISOString(), mailbox: "stays", by: "" } }) : "");
+  // What is still to say before the button works; the invite of someone from outside goes to their own address.
+  const lacks = $derived(!guest || !name ? "" : !email ? "Their mail address is still missing: the invite goes there." : !opens.length ? `Tap what ${name.split(/\s+/)[0]} needs.` : "");
   const first = $derived(name.split(/\s+/)[0] ?? "");
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" }) : "");
 
@@ -65,7 +82,7 @@
     busy = true;
     failed = null;
     try {
-      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, groups: picked, machine: script || undefined } }));
+      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, ...(guest ? { guest: true, apps: opens, until: until ? new Date(until).toISOString() : undefined } : { groups: picked, machine: script || undefined }) } }));
       const path = { params: { path: { name: u.username } } };
       if (script) {
         const t = must(await api.POST("/v0/users/{name}/tokens", path));
@@ -88,6 +105,8 @@
     line = "";
     own = {};
     picked = [];
+    opens = [];
+    until = 0;
   }
 </script>
 
@@ -95,7 +114,7 @@
   <span class="clip" aria-hidden="true"></span>
   <span class="fa">{#if script}<Icon name="tools" size={26} />{:else if name}{initials(name)}{:else}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
   <b>{name || (script ? "A script" : "Someone new")}</b>
-  <small>{done?.username ?? (name ? login : " ")}</small>
+  <small>{guest ? `From outside${ends ? `, ${ends}` : ""}` : (done?.username ?? (name ? login : " "))}</small>
   <span class="as">{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
 </div>
 
@@ -107,12 +126,18 @@
 {:else}
   <form onsubmit={send}>
     {#if failed}<Failure error={failed} />{/if}
+    {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={from} /></div>{/if}
     <!-- svelte-ignore a11y_autofocus -->
     <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : "Name or mail address"} autocomplete="off" autofocus />
     {#if setup === "colleague"}
       <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>
     {/if}
-    {#if groups.length && setup !== "you"}
+    {#if guest}
+      {#if may.length}
+        <div class="lb"><b>Opens only</b><AppPick apps={may} picked={opens} who={first || "someone from outside"} onpick={(a, on) => (opens = on ? [...opens, a] : opens.filter((x) => x !== a))} /><small>Inside an app they see what a new colleague would see there. The rest of your company stays closed.</small></div>
+        <div class="lb"><b>Until</b><Until at={until} onpick={(t) => (until = t)} /></div>
+      {:else}<p class="none">There is no app yet to let someone in to. <a class="lk" href="/catalog">Find the first one</a></p>{/if}
+    {:else if groups.length && setup !== "you"}
       <div class="chips" role="group" aria-label="Groups">
         {#each groups as g (g.name)}
           {@const on = picked.includes(g.name)}
@@ -121,8 +146,8 @@
       </div>
     {/if}
     {#if name}
-      <details open={(!!own.login && taken) || undefined}>
-        <summary>{script ? login : email || "No mail address: you hand over a password"}</summary>
+      <details open={(!!own.login && taken) || (guest && !read.email) || undefined}>
+        <summary>{script ? login : email || (guest ? "Their mail address" : "No mail address: you hand over a password")}</summary>
         <div class="more">
           <label>Name<input bind:value={() => name, (v) => (own.name = v)} required autocomplete="off" /></label>
           {#if !script}<label>Mail address<input type="email" bind:value={() => email, (v) => (own.email = v)} autocomplete="off" /></label>{/if}
@@ -130,7 +155,8 @@
         </div>
       </details>
     {/if}
-    <div class="acts"><button class="b p" disabled={busy || !name || login.length < 2 || (taken && own.login !== undefined)}>{busy ? "Inviting …" : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
+    <div class="acts"><button class="b p" disabled={busy || !name || login.length < 2 || (taken && own.login !== undefined) || (guest && (!email || !opens.length))}>{busy ? "Inviting …" : guest ? `Let ${first || "them"} in` : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
+    {#if lacks}<p class="lacks" role="status">{lacks}</p>{/if}
   </form>
 {/if}
 
@@ -276,6 +302,32 @@
   .chips .on {
     background: var(--ink);
     color: var(--bg-page);
+  }
+  .from {
+    display: flex;
+    justify-content: center;
+  }
+  .lb {
+    display: grid;
+    gap: 8px;
+  }
+  .lb b {
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .lb small,
+  .lacks,
+  .none {
+    margin: 0;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .lacks,
+  .none {
+    text-align: center;
+  }
+  .none {
+    font-size: var(--t-sm);
   }
   summary {
     font-size: var(--t-sm);

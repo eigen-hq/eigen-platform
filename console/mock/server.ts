@@ -48,10 +48,11 @@ type S = components["schemas"];
 // MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
 // MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
 // MOCK_FOUND=microsoft or google shows a company whose mail is there today (E-960, switchover.ts).
-// MOCK_ROLE=viewer, manager, auditor or none (a person without a console role) signs in as such.
-const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
-const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
-const me = { ...people[role], role, agentReady: !process.env.MOCK_NEW, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
+// MOCK_ROLE=viewer, manager, auditor, none (a person without a console role) or guest (someone from outside, E-939) signs in as such.
+const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
+const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? (process.env.MOCK_ROLE === "guest" ? "none" : "admin");
+const guest = process.env.MOCK_ROLE === "guest";
+const me = { ...people[guest ? "guest" : role], role, agentReady: !process.env.MOCK_NEW, ...(process.env.MOCK_NEW === "admin" ? { username: "admin" } : {}) };
 
 // Who decides a change (the API's mayDecide): an admin each, a manager those of apps open only to
 // their departments, nobody else. Who does not decide one reads no patch of
@@ -968,6 +969,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   }
   switch (key) {
     case "GET whoami":
+      if (guest) return { ...me, agentReady: undefined, outside: { company: c.company?.name || "Example GmbH", invitedBy: "Anna Weber", until: c.users.find((u) => u.username === me.username)?.leave?.at } };
       return role === "admin" ? { ...me, ...onDuty(me.username) } : me;
     case "GET me/models": {
       const { ownApps, currency, spent } = c.modelsBudget;
@@ -1016,6 +1018,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         const q = query.get("for")?.trim() ?? "";
         const want = asked(q);
         return c.apps
+          .filter((a) => !guest || c.users.find((u) => u.username === me.username)?.apps?.includes(a.name))
           .filter((a) => a.url && !a.copyOf && (!a.owner || a.owner === me.username))
           .map((a) => ({ name: a.name, title: a.title || a.name, url: a.url!, capabilities: c.purposes[a.name]?.capabilities ?? [] }))
           .filter((a) => !q || a.capabilities.some((j) => want.includes(j.capability)) || q.toLowerCase().split(/\W+/).includes(a.name));
@@ -1742,9 +1745,17 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const r = body as S["UserRequest"];
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.username ?? "")) throw new Refused(400, "username: small letters, digits and . _ -, 2 to 63 characters");
       if (c.users.some((u) => u.username === r.username)) throw new Refused(409, `${r.username} is taken`);
-      const u: S["User"] = { username: r.username, name: r.name, ...(r.email ? { email: r.email } : {}), groups: r.groups ?? [], active: true, ...(r.machine ? { machine: true } : {}) };
+      const u: S["User"] = { username: r.username, name: r.name, ...(r.email ? { email: r.email } : {}), groups: [...(r.groups ?? []), ...(r.guest ? ["cell-guests"] : [])], active: true, ...(r.machine ? { machine: true } : {}), ...(r.guest ? { guest: true, apps: r.apps ?? [] } : {}), ...(r.until ? { leave: { at: r.until, mailbox: "stays" as const, by: me.username } } : {}) };
+      if (r.guest && !u.email) throw new Refused(400, "Their mail address is missing | The invite goes there, and a new password when they forget theirs. | Type their address.");
       c.users.push(u);
       for (const g of c.groups) if (u.groups.includes(g.name)) g.members.push(u.username);
+      return u;
+    }
+    // What someone from outside opens, app by app (E-939).
+    case "PUT users/:name/apps": {
+      const u = c.users.find((x) => x.username === b);
+      if (!u) throw new Refused(404, `Nobody here has this name | "${b}" left, or was renamed. | See who is there (listUsers)`);
+      u.apps = (body as { apps: string[] }).apps;
       return u;
     }
     case "PATCH users/:name": {
@@ -1833,6 +1844,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return rm;
     }
     case "PATCH groups/:name/members": {
+      if (b === "cell-guests") {
+        const { add = [], remove = [] } = body as S["MemberChange"];
+        for (const u of c.users) {
+          if (add.includes(u.username)) Object.assign(u, { guest: true, apps: [], groups: [...u.groups, b] });
+          if (remove.includes(u.username)) { delete u.guest; delete u.apps; delete u.leave; u.groups = u.groups.filter((x) => x !== b); }
+        }
+        return { name: b, title: "", kind: "group", members: c.users.filter((u) => u.guest).map((u) => u.username) };
+      }
       const g = find(c.groups, b!, "group");
       const { add = [], remove = [] } = body as S["MemberChange"];
       for (const n of [...add, ...remove]) if (!c.users.some((u) => u.username === n)) throw new Refused(400, `Nobody here has this name | "${n}" left, or was renamed. | See who is there (listUsers)`);

@@ -2,15 +2,17 @@
   // Who may open what, as the company's floor (E-577): a hall where every
   // app stands that everyone opens, a room per group with its people at the
   // door and the apps only they open inside, and apart what is closed or
-  // has no sign-in. Tap an app and the rooms become doors to open or close;
+  // has no sign-in. Who comes from outside stands by the door (E-939): they
+  // open single apps, whatever the rooms say. Tap an app and the rooms become doors to open or close;
   // tap a face and what that person opens stays lit.
   import { scale } from "svelte/transition";
   import { api, must } from "../../lib/api/client";
   import { waits } from "../../lib/decide";
+  import { andList } from "../../lib/deploy";
   import { settle } from "../../lib/settle";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, staffOf, companyApps, type App, type Group, type User } from "../../lib/team";
+  import { appsOf, firstName, guestsOf, initials, isRoleGroup, nameOf, ordered, staffOf, companyApps, untilWords, type App, type Group, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
@@ -23,6 +25,7 @@
   let { d, admin, start, ongroup, onnew, onchanged }: { d: TeamData; admin: boolean; /** An app to start with in hand. */ start?: string; ongroup: (name: string) => void; onnew: () => void; onchanged: () => Promise<void> } = $props();
 
   const people = $derived(staffOf(d.users));
+  const guests = $derived(guestsOf(d.users).filter((u) => u.active));
   const groups = $derived(ordered(d.groups));
   const rooms = $derived(groups.filter((g) => g.kind !== "team" || !groups.some((p) => p.name === g.parent)));
   const teams = (g: Group) => groups.filter((t) => t.kind === "team" && t.parent === g.name);
@@ -39,7 +42,7 @@
     return a ? { app: name, picks: a.groups.filter(exists) } : null;
   }
   const held = $derived(hand && "app" in hand ? apps.find((a) => a.name === (hand as { app: string }).app) : undefined);
-  const seen = $derived(hand && "person" in hand ? people.find((u) => u.username === (hand as { person: string }).person) : undefined);
+  const seen = $derived(hand && "person" in hand ? [...people, ...guests].find((u) => u.username === (hand as { person: string }).person) : undefined);
   const opensOf = $derived(seen ? new Set(appsOf(seen, d.apps, d.groups).map((a) => a.name)) : null);
   const movable = $derived(!!held && admin && !held.open);
 
@@ -81,7 +84,8 @@
     const may = (a: App, u: User) => appsOf(u, [a], d.groups).length > 0;
     return { more: people.filter((u) => may(next, u) && !may(held!, u)), less: people.filter((u) => !may(next, u) && may(held!, u)) };
   });
-  const openNow = $derived(held ? people.filter((u) => appsOf(u, [held!], d.groups).length) : []);
+  const openNow = $derived(held ? [...people, ...guests].filter((u) => appsOf(u, [held!], d.groups).length) : []);
+  const heldOpens = (u: User) => !!held && openNow.some((x) => x.username === u.username);
 
   async function put(app: string, to: string[], name: string) {
     return must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } }));
@@ -123,7 +127,7 @@
 <svelte:window onkeydown={onkey} />
 
 {#snippet face(u: User, small = false)}
-  <button type="button" class="fa" class:small class:lit={seen?.username === u.username} class:dim={seen && seen.username !== u.username} class:fresh={!u.lastLogin} title={nameOf(u)} aria-label="{nameOf(u)}: show what they open" aria-pressed={seen?.username === u.username} onclick={() => pickPerson(u)} data-i={initials(nameOf(u))}></button>
+  <button type="button" class="fa" class:small class:lit={seen?.username === u.username || (u.guest && heldOpens(u))} class:dim={(seen && seen.username !== u.username) || (u.guest && held && !heldOpens(u))} class:fresh={!u.lastLogin} title="{nameOf(u)}{u.guest ? `, ${untilWords(u)}` : ''}" aria-label="{nameOf(u)}: show what they open" aria-pressed={seen?.username === u.username} onclick={() => pickPerson(u)} data-i={initials(nameOf(u))}></button>
 {/snippet}
 
 {#snippet tile(a: App, note = "")}
@@ -145,7 +149,7 @@
 {#snippet room(g: Group, sub = false)}
   {@const us = members(g)}
   {@const on = !!hand && "app" in hand && hand.picks.includes(g.name)}
-  <div class="room" class:sub class:go={movable} class:on={movable && on} class:dim={seen && !seen.groups.includes(g.name)}>
+  <div class="room" class:sub class:go={movable} class:on={movable && on} class:dim={seen && !seen.groups.includes(g.name) && !(seen.guest && inside(g).some((a) => opensOf!.has(a.name)))}>
     <div class="rh">
       <button type="button" class="rn" onclick={() => ongroup(g.name)} aria-label="{g.title}: people and kind">{g.title}</button>
       <span class="fs">{#each us.slice(0, 6) as u (u.username)}{@render face(u)}{/each}{#if us.length > 6}<em>+{us.length - 6}</em>{/if}{#if !us.length}<em>empty</em>{/if}</span>
@@ -172,8 +176,14 @@
     {#if admin}<button type="button" class="room new" onclick={onnew} disabled={movable}><Icon name="plus" size={20} /><span>New group</span></button>{/if}
   </div>
 
-  {#if closed.length || bare.length}
+  {#if closed.length || bare.length || guests.length}
     <div class="rooms low">
+      {#if guests.length}
+        <div class="room out">
+          <div class="rh"><b class="rn"><Icon name="login" size={14} />From outside</b><span class="fs">{#each guests.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if guests.length > 8}<em>+{guests.length - 8}</em>{/if}</span></div>
+          <p>{held && !held.open ? (guests.some(heldOpens) ? `${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.` : `Nobody from outside opens ${title(held)}.`) : "Each of them opens only single apps. Tap a face to see which."}</p>
+        </div>
+      {/if}
       {#if closed.length}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="lock" size={14} />Closed</b></div>
@@ -268,6 +278,11 @@
   }
   .out {
     background: color-mix(in oklch, var(--bg-page) 45%, transparent);
+  }
+  .out p {
+    margin: 0;
+    font-size: var(--t-cap);
+    color: var(--mute);
   }
   .new {
     place-content: center;

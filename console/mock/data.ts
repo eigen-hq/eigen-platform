@@ -2,7 +2,7 @@
 // work and a change that waits. Typed from the API description, so a change
 // to the API that the fixtures do not follow fails `npm run check`.
 import type { components } from "../src/lib/api/schema";
-import { closings } from "../src/lib/time.ts";
+import { closings, monthEnds } from "../src/lib/time.ts";
 import type { Known } from "./knowledge.ts";
 import { OFFICE_REPO, officeFound, officeScan, officeServices } from "./office.ts";
 import { vulnScans, type Scan } from "./vulns.ts";
@@ -1978,6 +1978,9 @@ export function cell(now: number, domain: string): Cell {
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
     { username: "nina", name: "Nina Koch", email: "nina@example.com", groups: ["finance"], active: true, invite: { state: "pending", sentAt: at(2 * DAY), expires: at(-5 * DAY), by: "anna" } },
     { username: "erik", name: "Erik Sommer", email: "erik@example.com", groups: ["engineering"], active: true, invite: { state: "expired", sentAt: at(9 * DAY), expires: at(2 * DAY), by: "jonas" } },
+    // From outside (E-939): the tax adviser until the books are done, and a designer who has not come yet.
+    { username: "carla.neumann", name: "Carla Neumann", email: "carla@neumann-tax.example", groups: ["cell-guests"], guest: true, apps: ["paperless", "nextcloud"], active: true, lastLogin: at(6 * HOUR), leave: { at: new Date(monthEnds().at(-1)!).toISOString(), mailbox: "stays", by: "anna" }, invite: { state: "accepted", sentAt: at(21 * DAY), by: "anna" } },
+    { username: "omar.haddad", name: "Omar Haddad", email: "omar@haddad.example", groups: ["cell-guests"], guest: true, apps: ["outline"], active: true, invite: { state: "pending", sentAt: at(DAY), expires: at(-6 * DAY), by: "jonas" } },
     { username: "nightly-export", name: "Nightly export", groups: ["cell-admins"], active: true, machine: true },
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({

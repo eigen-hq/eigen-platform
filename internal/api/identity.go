@@ -67,6 +67,10 @@ type userView struct {
 	// Machine: an account for a script or an agent; it signs in with an
 	// app password and no second factor.
 	Machine bool `json:"machine,omitempty"`
+	// Guest: from outside, opens only Apps, those they were let in to by
+	// name, and what their groups open (E-939).
+	Guest bool     `json:"guest,omitempty"`
+	Apps  []string `json:"apps,omitempty"`
 	// MailRevoking: a lock whose mail passwords wait for a mail server
 	// that is gone (E-215).
 	MailRevoking bool `json:"mailRevoking,omitempty"`
@@ -145,7 +149,7 @@ func viewUser(u keycloak.User) userView {
 		groups = []string{}
 	}
 	sort.Strings(groups)
-	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine, Invite: viewInvite(u.Invite, u.LastLogin, time.Now()), Leave: viewLeave(u.Leave)}
+	v := userView{Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: groups, Active: u.Active, LastLogin: u.LastLogin, Machine: u.Machine, Guest: isGuest(u.Groups), Invite: viewInvite(u.Invite, u.LastLogin, time.Now()), Leave: viewLeave(u.Leave)}
 	if u.Removed != nil {
 		at := u.Removed.Add(removeAfter)
 		v.DeleteAt, v.MailboxGoes = &at, u.DropMailbox
@@ -164,7 +168,10 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	out := []userView{}
 	for _, u := range users {
-		v := viewUser(u)
+		v, err := s.viewPerson(r.Context(), u)
+		if err != nil {
+			return err
+		}
 		for i := range apps.Items {
 			if a := &apps.Items[i]; a.Spec.Owner == u.Username {
 				v.OwnApps = append(v.OwnApps, owned(a))
@@ -187,9 +194,14 @@ type userRequest struct {
 	Password string   `json:"password"`
 	Groups   []string `json:"groups"`
 	Machine  bool     `json:"machine"`
+	// Someone from outside (E-939): the apps they open, and when their
+	// access ends by itself.
+	Guest bool       `json:"guest"`
+	Apps  []string   `json:"apps"`
+	Until *time.Time `json:"until"`
 }
 
-func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req userRequest
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -219,7 +231,19 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err := s.nameFree(r.Context(), req.Username, req.Email); err != nil {
 		return err
 	}
+	apps, err := s.guestFits(r.Context(), &req)
+	if err != nil {
+		return err
+	}
+	if req.Until != nil {
+		if err := s.leaveTime(*req.Until); err != nil {
+			return err
+		}
+	}
 	affects(r.Context(), "user/"+req.Username)
+	for _, a := range apps {
+		affects(r.Context(), "app/"+a.Name)
+	}
 	for _, g := range req.Groups {
 		affects(r.Context(), "group/"+g)
 	}
@@ -227,7 +251,39 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
-	writeJSON(w, http.StatusCreated, viewUser(u))
+	// All of it, or no account: half of it would keep someone out, or in for
+	// longer than was said.
+	if err := s.finishUser(r.Context(), &u, apps, req.Until, c); err != nil {
+		undo, cancel := detached(r.Context())
+		defer cancel()
+		if e := s.Identity.RemoveUser(undo, u.Username); e != nil {
+			s.log().Warn("an account made halfway stays", "user", u.Username, "error", e)
+		}
+		return err
+	}
+	v, err := s.viewPerson(r.Context(), u)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusCreated, v)
+	return nil
+}
+
+// finishUser gives a new account its single apps and its last day.
+func (s *Server) finishUser(ctx context.Context, u *keycloak.User, apps []*cellv1.App, until *time.Time, c *Caller) error {
+	for _, a := range apps {
+		if err := s.letGuestIn(ctx, a, u.Username); err != nil {
+			return err
+		}
+	}
+	if until == nil {
+		return nil
+	}
+	next, err := s.Identity.SetLeave(ctx, u.Username, endOf(*until, c))
+	if err != nil {
+		return identityError(err)
+	}
+	*u = next
 	return nil
 }
 
@@ -1172,7 +1228,11 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	out := []groupView{}
 	for _, g := range groups {
-		out = append(out, viewGroup(g))
+		// Who is from outside stands with each person: this is no group to
+		// pick for an app or a budget.
+		if g.Name != GroupGuests {
+			out = append(out, viewGroup(g))
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	writeJSON(w, http.StatusOK, out)
@@ -1287,6 +1347,9 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 	}
 	for _, u := range append(slices.Clone(req.Add), req.Remove...) {
 		affects(r.Context(), "user/"+u)
+	}
+	if err := s.guestGroup(r.Context(), r.PathValue("name"), req.Add, req.Remove); err != nil {
+		return err
 	}
 	g, err := s.Identity.ChangeGroupMembers(r.Context(), r.PathValue("name"), req.Add, req.Remove)
 	if err != nil {

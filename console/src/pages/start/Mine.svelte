@@ -1,6 +1,8 @@
 <script lang="ts">
   // The start of someone who runs nothing here (E-870): the apps they were
   // invited for, each one tap away, and under them what the company knows.
+  // Someone from outside (E-939) reads whose apps these are, until when they
+  // get in and whom to ask instead.
   import { api, must } from "../../lib/api/client";
   import { called } from "../../lib/api/auth";
   import type { components } from "../../lib/api/schema";
@@ -33,10 +35,17 @@
     return () => clearInterval(t);
   });
   const h = new Date().getHours();
+  const out = $derived(me.outside);
+  const last = $derived(out?.until ? new Date(out.until).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" }) : "");
+  const open = $derived.by(() => {
+    const n = apps?.length ?? 0;
+    if (out) return n ? `${out.company || "Your host"} opened ${n === 1 ? "one app" : `${n} apps`} for you${last ? `, until ${last}` : ""}.` : "";
+    return n ? `${n === 1 ? "One app is here for you. You are signed in to it" : `${n} apps are here for you. You are signed in to all of them`} already.` : "Your apps are on their way.";
+  });
   const hello = $derived(`${h < 5 || h > 17 ? "Good evening" : h < 11 ? "Good morning" : "Hello"}, ${called() || me.username}.`);
 </script>
 
-{#if apps}<Head title={hello} sub={apps.length ? apps.length === 1 ? "One app is here for you. You are signed in to it already." : `${apps.length} apps are here for you. You are signed in to all of them already.` : "Your apps are on their way."} />{:else if !failed}<Waiting title="Fetching your apps" />{/if}
+{#if apps}<Head title={hello} sub={open} />{:else if !failed}<Waiting title="Fetching your apps" />{/if}
 {#if failed}<Unread what="your apps" error={failed} stale={!!apps} onretry={load} />{/if}
 
 {#if apps?.length}
@@ -52,10 +61,14 @@
       </li>
     {/each}
   </ul>
+{:else if apps && out}
+  <div class="dwrap"><First title="No app is open to you right now" label="Someone lets you in, the app shows up here, you open it." why="{out.invitedBy || `Your contact at ${out.company || 'the company'}`} can let you in to one. It shows up here by itself." stops={[{ key: "in", title: `${out.invitedBy?.split(/\s+/)[0] || "Your contact"} lets you in`, icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "open", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
 {:else if apps}
   <div class="dwrap"><First title="Nothing to open yet" label="An admin adds an app, it shows up here, you open it." why="Your admins are still setting up the first apps. Each one shows up here by itself as soon as you can use it." stops={[{ key: "admin", title: "An admin adds an app", icon: "team" }, { key: "here", title: "It shows up here", icon: "apps", empty: true }, { key: "in", title: "You open it, signed in already", icon: "check", empty: true }]} /></div>
 {/if}
-{#if apps}
+{#if apps && out}
+  <div class="dwrap more"><Row icon="chat" title="Something is missing, or does not work?" note="Ask {out.invitedBy ? `${out.invitedBy}, who invited you` : `your contact at ${out.company || 'the company'}`}. They can open more for you{last ? ' or move the end' : ''}." /></div>
+{:else if apps}
   <div class="dwrap more">
     {#if ask.can}
       <Row icon="chat" title="Something does not work, or you need something?" note="Tell me in your own words. I look after it, and I bring in a person when it takes one.">

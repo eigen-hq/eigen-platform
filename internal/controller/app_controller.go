@@ -68,7 +68,7 @@ type Identity interface {
 	Delete(ctx context.Context, slug string) error
 	// EnsureAccess limits the app to members of groups, or to its owner
 	// alone (none of both: everyone).
-	EnsureAccess(ctx context.Context, slug string, groups []string, owner string) error
+	EnsureAccess(ctx context.Context, slug string, groups []string, owner, app string) error
 	// ScopeAccess lets every assistant's tokens carry the app's access role.
 	ScopeAccess(ctx context.Context, slug string) error
 }

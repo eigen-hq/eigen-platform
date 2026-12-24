@@ -34,7 +34,7 @@
   });
   const own = $derived((u.ownApps ?? []).filter((a) => !a.assistant));
   // People read a shared mailbox with the login of their own.
-  const readers = $derived(peopleOf(d.users).filter((x) => x.username !== u.username && x.active && d.boxes?.mailboxes.some((m) => m.name === x.username)));
+  const readers = $derived(peopleOf(d.users).filter((x) => x.username !== u.username && x.active && !x.guest && d.boxes?.mailboxes.some((m) => m.name === x.username)));
 
   // A leave that is set already opens as it stands.
   const set = untrack(() => u.leave);

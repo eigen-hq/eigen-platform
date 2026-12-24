@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, justInvited, loudest, marks, reach, swayed, swayWords, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, guestsOf, justInvited, letsIn, loudest, marks, reach, staffOf, swayed, swayWords, untilWords, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -85,4 +85,24 @@ test("a set date stands first, and one that did not go through asks for a hand",
   assert.match(ahead[0]!.short, /^leaves Thu 31 Dec /);
   const failed = marks(user("lea", [], { ...leave({ failed: "The mailbox of Lea is not handed over: no answer." }), active: false, deleteAt: "2027-01-20T17:00:00Z" }), sec, now);
   assert.deepEqual(failed.map((m) => [m.kind, m.tone]), [["leave", "warn"], ["removed", "sleep"]]);
+});
+
+test("someone from outside is nobody of the company, and opens only what they were let in to", () => {
+  const groups = [group("sales", "department")];
+  const apps = [app("crm", ["sales"]), app("wiki", []), app("books", ["finance"]), app("form", [], { open: true }), app("new", [], { firstSignIn: { way: "cell", pending: true } })];
+  const carla = (more = {}) => user("carla", ["cell-guests"], { guest: true, apps: ["books", "new"], ...more });
+  assert.deepEqual(staffOf([carla(), user("ana", [])]).map((u) => u.username), ["ana"]);
+  assert.deepEqual(guestsOf([carla(), user("ana", []), carla({ username: "gone", deleteAt: "2027-01-01T00:00:00Z" })]).map((u) => u.username), ["carla"]);
+  assert.deepEqual(appsOf(carla(), apps, groups).map((a) => a.name), ["books"]);
+  assert.deepEqual(appsOf(carla({ groups: ["cell-guests", "sales"] }), apps, groups).map((a) => a.name), ["crm", "books"]);
+  assert.deepEqual(letsIn([...apps, app("mine", [], { owner: "ana", url: "https://mine" })].map((a) => ({ url: "https://x", ...(a as object) }) as never)).map((a) => a.name), ["crm", "wiki", "books"]);
+});
+
+test("the end of someone from outside stands beside them, and is news only in its last week", () => {
+  const at = (iso: string) => user("carla", ["cell-guests"], { guest: true, leave: { at: iso, mailbox: "stays", by: "ana" } });
+  assert.equal(untilWords(at("2027-01-31T12:00:00Z"), now), "until January 31");
+  assert.equal(untilWords(at("2028-01-31T12:00:00Z"), now), "until January 31, 2028");
+  assert.equal(untilWords(user("carla", [])), "no end set");
+  assert.deepEqual(marks(at("2027-01-31T12:00:00Z"), undefined, now), []);
+  assert.deepEqual(marks(at("2026-12-18T12:00:00Z"), undefined, now).map((m) => [m.text, m.short]), [["gets in until December 18", "ends December 18"]]);
 });

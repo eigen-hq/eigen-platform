@@ -367,12 +367,10 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 	if q.By == nil {
 		return false, nil
 	}
-	if len(q.Without) > 0 {
-		if account, against := q.keeps(p); !account {
-			return false, notClear(task.Requester.Name)
-		} else if against != "" {
-			return false, leavesOut(q.By, against)
-		}
+	if account, against := q.keeps(p); !account && len(q.Without) > 0 {
+		return false, notClear(task.Requester.Name)
+	} else if against != "" {
+		return false, leavesOut(q.By, against)
 	}
 	person := func(username, name string) (bool, error) {
 		ways, err := s.waysToSay(ctx, username)
@@ -415,6 +413,13 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 			}
 		case st.Person != nil:
 			ok = q.names(st.Person.Username, st.Person.Name) && (st.Person.Email == "" || q.names(st.Person.Email))
+			for _, name := range st.Person.Apps {
+				app, e := s.app(ctx, name)
+				if e != nil {
+					return false, e
+				}
+				ok = ok && q.about(app.Name, app.Spec.Title)
+			}
 		default:
 			var name string
 			switch {

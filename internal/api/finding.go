@@ -23,6 +23,7 @@ import (
 // most for the first.
 var alike = [][]string{
 	{"user", "person", "people", "employee", "staff", "colleague", "coworker", "member", "worker", "hire", "starter", "human"},
+	{"guest", "outside", "outsider", "external", "adviser", "advisor", "accountant", "freelancer", "contractor", "agency", "consultant"},
 	{"account", "user", "login"},
 	{"machine account", "program", "tool", "script", "robot", "bot", "service account", "technical user", "automation", "integration", "daemon"},
 	{"invite", "onboard", "welcome", "join"},

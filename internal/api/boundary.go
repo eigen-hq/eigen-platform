@@ -65,6 +65,8 @@ type boundaryApp struct {
 	MayOpen  []string `json:"mayOpen"`
 	SignedIn []string `json:"signedIn,omitempty"`
 	Unknown  string   `json:"unknown,omitempty"`
+	// Guests were let in to it from outside, by name (E-939).
+	Guests []boundaryPerson `json:"guests,omitempty"`
 	// Ports and Names skip the sign-in; Domain and Aliases are the
 	// company's own names for it.
 	Ports    []boundaryPort     `json:"ports"`
@@ -254,6 +256,8 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	expected := map[string][]string{}
 	from := now.Truncate(24*time.Hour).AddDate(0, 0, 1-lookupDays)
 	out.Lookups.From = from
+	guests := map[string][]boundaryPerson{}
+	var guestsErr error
 	var usersErr, usesErr, jobsErr, changesErr, expectedErr, lookupsErr, modelsErr, assistantsErr error
 	var exitProblems []string
 	var wg sync.WaitGroup
@@ -264,6 +268,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		users = inside(slices.Clone(all))
 		wg.Go(func() { uses, usesErr = s.uses(ctx, apps, users) })
 		wg.Go(func() { assistants, assistantsErr = s.boundaryAssistants(ctx, users) })
+		wg.Go(func() { guests, guestsErr = s.guestsByApp(ctx, all) })
 	})
 	wg.Go(func() {
 		read, err := s.jobs(ctx)
@@ -291,6 +296,9 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	// Who gets in.
 	if usersErr != nil {
 		problem("Who may open each app", identityError(usersErr))
+	}
+	if guestsErr != nil {
+		problem("Who comes in from outside", guestsErr)
 	}
 	byID := map[string]string{}
 	var admins []string
@@ -335,6 +343,9 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			Internet: a.Spec.Internet(), Outbound: []cellv1.Outbound{}, Hosts: orEmpty(hosts[sourceApp+a.Name]),
 			Models: orEmpty(a.Spec.Needs.Models), Jobs: []string{}, Expected: orEmpty(expected[a.Name]), Waiting: waiting[a.Name]}
 		v.AppTools, v.UsedBy = appToolsOf(a, apps)
+		if !v.AdminsOnly {
+			v.Guests = guests[a.Name]
+		}
 		if a.Spec.CopyOf != nil {
 			v.Copy = a.Spec.CopyOf.App
 		}

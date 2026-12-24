@@ -11,6 +11,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"os"
 	"reflect"
@@ -159,12 +160,12 @@ func TestLive(t *testing.T) {
 		}
 	}
 	access(map[string]bool{p: true, q: true})
-	must(c.EnsureAccess(ctx, app, []string{dept}, ""))
-	must(c.EnsureAccess(ctx, app, []string{dept}, ""))
+	must(c.EnsureAccess(ctx, app, []string{dept}, "", app))
+	must(c.EnsureAccess(ctx, app, []string{dept}, "", app))
 	access(map[string]bool{p: true, q: false}) // p through the team in the department
-	must(c.EnsureAccess(ctx, app, nil, q))
+	must(c.EnsureAccess(ctx, app, nil, q, app))
 	access(map[string]bool{p: false, q: true})
-	must(c.EnsureAccess(ctx, app, nil, ""))
+	must(c.EnsureAccess(ctx, app, nil, "", app))
 	access(map[string]bool{p: true, q: true})
 	if id, err := c.flowID(ctx, appFlow+" "+app); err != nil || id != "" {
 		t.Fatalf("flow copy of an open app: %q, %v", id, err)
@@ -704,5 +705,154 @@ func TestLiveForgotten(t *testing.T) {
 	}
 	if err := c.RemoveFactor(ctx, name, got.Factors[0].ID); !errors.Is(err, ErrNotFound) {
 		t.Errorf("a phone that is gone: %v", err)
+	}
+}
+
+// Someone from outside opens the apps they were let in to and nothing else,
+// whoever else may (E-939): signed in through the pages people see. It runs as
+// TestLive does.
+func TestLiveGuests(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient, ConsoleURL: "https://console.example.test/"}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := strings.ToLower(rand.Text()[:6])
+	guests, team, console := "guests-"+s, "team-"+s, "console-"+s
+	open, closed, other := "open-"+s, "closed-"+s, "other-"+s
+	guest, second, staff := "g-"+s, "h-"+s, "w-"+s
+	t.Cleanup(func() {
+		for _, a := range []string{open, closed, other, console} {
+			_ = c.Delete(ctx, a)
+		}
+		for _, u := range []string{guest, second, staff} {
+			_ = c.RemoveUser(ctx, u)
+		}
+		if all, err := c.groups(ctx); err == nil {
+			for _, n := range []string{guests, team} {
+				if g, ok := byName(all, n); ok {
+					_ = c.deleteGone(ctx, "groups/"+g.ID)
+				}
+			}
+		}
+	})
+	policy, err := c.LoginPolicy(ctx)
+	must(err)
+	t.Cleanup(func() { _, _ = c.SetLoginPolicy(ctx, policy) })
+	_, err = c.SetLoginPolicy(ctx, LoginPolicy{})
+	must(err)
+	must(c.EnsureGroup(ctx, guests))
+	must(c.EnsureGroup(ctx, team))
+	for _, a := range []string{open, closed, other, console} {
+		must(c.EnsureOIDC(ctx, OIDC{Slug: a, Title: a, LaunchURL: "https://" + a + ".example.test", ClientSecret: "a secret of " + a, RedirectURIs: []string{"https://" + a + ".example.test/cb"}}))
+	}
+	const pw = "a long enough password"
+	for u, g := range map[string]string{guest: guests, second: guests, staff: team} {
+		_, err := c.CreateUser(ctx, User{Username: u, Name: "Someone Else", Email: u + "@example.test", Groups: []string{g}}, "")
+		must(err)
+		k, err := c.user(ctx, u)
+		must(err)
+		must(c.setPassword(ctx, k.ID, pw, false))
+	}
+	must(c.EnsureGroup(ctx, "cell-support"))
+	must(c.EnsureSupportGate(ctx, "cell-support", []string{console}))
+	for range 2 {
+		must(c.EnsureGuestGate(ctx, guests))
+		must(c.EnsureAccess(ctx, open, nil, "", open))
+		must(c.EnsureAccess(ctx, other, nil, "", other))
+		must(c.EnsureAccess(ctx, closed, []string{team}, "", closed))
+	}
+
+	form := regexp.MustCompile(`action="([^"]+)"`)
+	// opens signs a person in to an app as their browser does, in a session
+	// they may hold already.
+	type browser map[string]*http.Client
+	browsers := browser{}
+	opens := func(u, app string) bool {
+		t.Helper()
+		b := browsers[u]
+		if b == nil {
+			jar, _ := cookiejar.New(nil)
+			b = &http.Client{Jar: jar, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
+				if strings.HasSuffix(r.URL.Host, ".example.test") {
+					return http.ErrUseLastResponse
+				}
+				return nil
+			}}
+			browsers[u] = b
+		}
+		read := func(resp *http.Response, err error) (bool, string) {
+			t.Helper()
+			must(err)
+			defer func() { _ = resp.Body.Close() }()
+			raw, _ := io.ReadAll(resp.Body)
+			at := resp.Header.Get("Location")
+			return strings.HasPrefix(at, "https://"+app+".example.test/cb") && strings.Contains(at, "code="), string(raw)
+		}
+		in, page := read(b.Get(Issuer(base) + "/protocol/openid-connect/auth?" + url.Values{"client_id": {app}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {"https://" + app + ".example.test/cb"}}.Encode()))
+		if m := form.FindStringSubmatch(page); !in && m != nil && strings.Contains(page, `name="password"`) {
+			in, page = read(b.PostForm(html.UnescapeString(m[1]), url.Values{"username": {u}, "password": {pw}}))
+		}
+		if !in && !strings.Contains(page, `id="kc-error-message"`) {
+			t.Fatalf("%s at %s reads %.3000s", u, app, page)
+		}
+		if may, err := c.CheckAccess(ctx, app, u); err != nil || app != console && may != in {
+			t.Fatalf("%s at %s: signed in %v, the check says %v, %v", u, app, in, may, err)
+		}
+		return in
+	}
+	want := func(when string, w map[string][]string) {
+		t.Helper()
+		for u, apps := range w {
+			for _, a := range []string{console, open, closed, other} {
+				if got := opens(u, a); got != slices.Contains(apps, a) {
+					t.Errorf("%s: %s opens %s: %v", when, u, a, got)
+				}
+			}
+		}
+	}
+	all := []string{console, open, closed, other}
+	want("before", map[string][]string{guest: {console}, second: {console}, staff: all})
+
+	must(c.LetIn(ctx, open, []string{open, open + "_phone"}, nil, guest))
+	must(c.LetIn(ctx, open, []string{open}, nil, guest))
+	want("let in to an app open to everyone", map[string][]string{guest: {console, open}, second: {console}, staff: all})
+	must(c.LetIn(ctx, closed, []string{closed}, []string{team}, second))
+	want("let in to an app of a team", map[string][]string{guest: {console, open}, second: {console, closed}, staff: all})
+	if got, err := c.GuestApps(ctx, guest); err != nil || !slices.Equal(got, []string{open}) {
+		t.Errorf("the apps of %s: %v, %v", guest, got, err)
+	}
+
+	// The operator's next pass, and an app that opens or closes, change
+	// nothing for them.
+	must(c.EnsureAccess(ctx, open, nil, "", open))
+	must(c.EnsureAccess(ctx, closed, nil, "", closed))
+	want("the app of a team opens to everyone", map[string][]string{guest: {console, open}, second: {console, closed}, staff: all})
+	must(c.EnsureAccess(ctx, open, []string{team}, "", open))
+	must(c.EnsureAccess(ctx, closed, []string{team}, "", closed))
+	want("both close to the team", map[string][]string{guest: {console, open}, second: {console, closed}, staff: all})
+
+	must(c.ShutOut(ctx, open, guest))
+	must(c.ShutOut(ctx, open, guest))
+	want("shut out", map[string][]string{guest: {console}, second: {console, closed}})
+	// A group names them as well as a name does.
+	_, err = c.ChangeGroupMembers(ctx, team, []string{guest}, nil)
+	must(err)
+	want("in the team's group", map[string][]string{guest: {console, open, closed}})
+
+	// A later app of the same name is not theirs.
+	must(c.Delete(ctx, closed))
+	if got, err := c.GuestApps(ctx, second); err != nil || len(got) != 0 {
+		t.Errorf("after the app is gone: %v, %v", got, err)
+	}
+	if err := c.LetIn(ctx, closed, []string{closed}, nil, second); !errors.Is(err, ErrNotFound) {
+		t.Errorf("into an app without a sign-in: %v", err)
 	}
 }

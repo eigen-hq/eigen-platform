@@ -877,19 +877,22 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 		return keycloak.Invite{}, err
 	}
 	defer unlock()
-	mail := true
-	if o != nil {
-		users, err := s.Identity.ListUsers(ctx)
-		if err != nil {
-			return keycloak.Invite{}, identityError(err)
-		}
-		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == name })
-		if i < 0 {
-			return keycloak.Invite{}, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
-		}
-		mail = !o.holds(users[i].Email)
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return keycloak.Invite{}, identityError(err)
 	}
-	inv, err := s.Identity.InviteUser(ctx, name, valid, mail)
+	u, ok := userNamed(users, name)
+	if !ok {
+		return keycloak.Invite{}, errorf(http.StatusNotFound, "Nobody here has this name | %q left, or was renamed. | See who is there (listUsers)", name)
+	}
+	if isGuest(u.Groups) {
+		apps, until, err := s.letInWords(ctx, u)
+		if err != nil {
+			return keycloak.Invite{}, err
+		}
+		ctx = keycloak.WithLetIn(ctx, apps, until)
+	}
+	inv, err := s.Identity.InviteUser(ctx, name, valid, !o.holds(u.Email))
 	if err != nil {
 		return keycloak.Invite{}, identityError(err)
 	}

@@ -27,8 +27,11 @@
   const may = $derived(app.cutOff || app.firstSignIn.pending || s.block ? [] : app.owner ? [app.owner] : (s.bound?.mayOpen ?? []));
   const agents = $derived((s.wiring?.nodes ?? []).filter((n) => n.kind === "agent").map((n) => n.title));
   const signed = $derived(new Set(s.bound?.signedIn ?? []));
-  const faces = $derived([...may].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x))).slice(0, 6).map((u) => s.names[u] ?? u));
-  const people = $derived(app.cutOff ? "Nobody, while it is cut off" : app.owner || app.open || s.block || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
+  // Let in from outside, by name (E-939): they stand with the others, and the line under them says how many.
+  const guests = $derived(app.cutOff || app.firstSignIn.pending || s.block || app.owner ? [] : (s.bound?.guests ?? []).map((g) => g.name || g.username));
+  const all = $derived([...[...may].sort((x, y) => Number(signed.has(y)) - Number(signed.has(x))).map((u) => s.names[u] ?? u), ...guests]);
+  const faces = $derived([...all.slice(0, 6 - Math.min(guests.length, 2)), ...guests].filter((x, i, l) => l.indexOf(x) === i).slice(0, 6));
+  const people = $derived(app.cutOff ? "Nobody, while it is cut off" : app.owner || app.open || s.block || app.firstSignIn.pending ? s.who : s.bound ? `${!app.groups.length && may.length > 2 ? "All " : ""}${plural(may.length, "person", "people")}${guests.length ? `${agents.length ? "," : " and"} ${guests.length} from outside` : ""}${agents.length ? ` and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}` : ""}` : s.who);
   const which = $derived(app.cutOff || app.owner || app.open || s.block || app.firstSignIn.pending || !s.bound || !app.groups.length ? "" : s.who);
 
   // In the house. Order by what people know first.
@@ -95,7 +98,7 @@
   <span class="cap">Who goes in</span>
   {#if faces.length || agents.length}
     <span class="fr" aria-hidden="true">
-      <span class="fs">{#each faces as f, i (i)}<span class="fa" style:z-index={9 - i} style:--j={i} title={f} data-i={initials(f)}></span>{/each}{#if may.length > faces.length}<span class="fa plus">+{may.length - faces.length}</span>{/if}</span>
+      <span class="fs">{#each faces as f, i (i)}<span class="fa" style:z-index={9 - i} style:--j={i} title={f} data-i={initials(f)}></span>{/each}{#if all.length > faces.length}<span class="fa plus">+{all.length - faces.length}</span>{/if}</span>
       {#each agents.slice(0, 2) as a (a)}<span title="Agent {a}"><Mascot mood={s.working ? "think" : "neutral"} size={26} ring /></span>{/each}
     </span>
   {/if}

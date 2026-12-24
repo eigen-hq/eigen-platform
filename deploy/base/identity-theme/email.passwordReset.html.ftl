@@ -2,7 +2,7 @@
      invite (email.executeActions.html.ftl). -->
 <#assign console = "https://console." + realmName>
 <html lang="en">
-<body style="margin:0;padding:32px 16px;background:#f1f2f5;font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:#121317">
+<body style="margin:0;padding:32px 16px;background:#f1f2f5;font:15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;color:#121317">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:20px">
 <tr><td style="padding:28px">

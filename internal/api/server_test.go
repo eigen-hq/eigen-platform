@@ -91,6 +91,8 @@ type fakeIdentity struct {
 	// passwords: who got one the platform signs in with, though they had
 	// an account.
 	passwords []string
+	// guests are the apps each person from outside was let in to (E-939).
+	guests map[string][]string
 }
 
 func newFakeIdentity() *fakeIdentity {
@@ -526,6 +528,10 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 			if username, ok := strings.CutPrefix(token, "account:"); ok {
 				return &Caller{Username: username, Role: RoleAgent, Groups: []string{GroupAgents}}, nil
 			}
+			// guest:<username>: someone from outside (E-939).
+			if username, ok := strings.CutPrefix(token, "guest:"); ok {
+				return &Caller{Username: username, ID: "uid-" + username, Role: RoleNone, Groups: []string{GroupGuests}}, nil
+			}
 			return nil, errors.New("bad token")
 		},
 		Catalog: fstest.MapFS{"notes/manifest.yaml": {Data: []byte(manifest)}},
@@ -533,6 +539,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 		Resolve: fakeRegistry,
 		Now:     func() time.Time { return time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC) },
 	}
+	s.GuestGate.Store(true)
 	_, s.Metrics = newFakeStore(t, nil) // an empty store, not the cell's address
 	router, err := contract()
 	if err != nil {

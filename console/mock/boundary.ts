@@ -37,7 +37,7 @@ const parts: S["BoundaryPart"][] = [];
 export function boundary(c: Cell, now: number, expected: Record<string, string[]>): S["Boundary"] {
   const at = (ago: number) => new Date(now - ago).toISOString();
   const from = new Date(Math.floor(now / DAY) * DAY - 6 * DAY).toISOString();
-  const people = c.users.filter((u) => u.active && !u.machine);
+  const people = c.users.filter((u) => u.active && !u.machine && !u.guest);
   const hostsOf = (app: string): S["BoundaryHost"][] =>
     (looked[app] ?? []).map(([host, days, firstAgo, refused]) => {
       const n = days.reduce((a, b) => a + b, 0);
@@ -74,6 +74,7 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
       groups,
       mayOpen: owner ? [owner] : mode === "none" ? [] : mayOpen,
       signedIn: mode === "none" ? undefined : owner ? [owner] : signed,
+      guests: c.users.filter((u) => u.active && u.apps?.includes(a.name)).map((u) => ({ username: u.username, name: u.name })),
       ports: (spec.access?.ports ?? []).map((p) => ({ name: p.name, port: p.port, protocol: p.protocol ?? "TCP" })),
       names: (spec.access?.hosts ?? []).map((h) => `${h.subdomain}.example.com`),
       domain: spec.access?.domain,

@@ -106,6 +106,21 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 	return nil
 }
 
+// leaveTime checks when someone's access is to end.
+func (s *Server) leaveTime(at time.Time) error {
+	switch now := s.now(); {
+	case at.IsZero():
+		return errorf(http.StatusBadRequest, "The day is missing | The cell has to know when they leave. | Choose a day and a time. | raw: at, RFC 3339")
+	case !at.After(now):
+		return &Error{Status: http.StatusBadRequest, Code: "leave-past", Msg: "That time is over",
+			Detail: at.UTC().Format(cell.Stamp) + " lies in the past.",
+			Next:   []Step{{Text: "Choose a later time, or remove the person now.", Operation: "removeUser"}}}
+	case at.After(now.Add(leaveFar)):
+		return errorf(http.StatusBadRequest, "This is more than two years away | You chose %s. | Check the year.", at.UTC().Format(cell.Stamp))
+	}
+	return nil
+}
+
 // leaveFits checks a leave before it is set, so that what can be known
 // today does not fail on the evening it runs. It gives the person and who
 // reads their mailbox on, if anyone.
@@ -114,15 +129,8 @@ func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (u, rea
 	if err := s.mayChange(r, name); err != nil {
 		return u, reader, err
 	}
-	switch now := s.now(); {
-	case q.At.IsZero():
-		return u, reader, errorf(http.StatusBadRequest, "The day is missing | The cell has to know when they leave. | Choose a day and a time. | raw: at, RFC 3339")
-	case !q.At.After(now):
-		return u, reader, &Error{Status: http.StatusBadRequest, Code: "leave-past", Msg: "That time is over",
-			Detail: q.At.UTC().Format(cell.Stamp) + " lies in the past.",
-			Next:   []Step{{Text: "Choose a later time, or remove the person now.", Operation: "removeUser"}}}
-	case q.At.After(now.Add(leaveFar)):
-		return u, reader, errorf(http.StatusBadRequest, "This is more than two years away | You chose %s. | Check the year.", q.At.UTC().Format(cell.Stamp))
+	if err := s.leaveTime(q.At); err != nil {
+		return u, reader, err
 	}
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {

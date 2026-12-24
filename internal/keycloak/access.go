@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Login clients and who may use them. Every app, the console, the mesh,
@@ -380,8 +382,10 @@ type execution struct {
 // groups below them), or to its owner alone when owner is set (a personal
 // app, E-189). No groups and no owner opens it to every account. New
 // grants come before old ones go and before the binding of an opened app
-// goes, so a failure halfway leaves the app restricted, never open.
-func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string, owner string) error {
+// goes, so a failure halfway leaves the app restricted, never open. app is the
+// app whose guests may sign in there too (LetIn), "" for a client of the
+// platform.
+func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string, owner, app string) error {
 	id, err := c.clientID(ctx, slug)
 	if err != nil {
 		return err
@@ -398,6 +402,38 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 		overrides = map[string]any{}
 	}
 	flow := appFlow + " " + slug
+	guests, err := c.guestRoleOf(ctx, app)
+	if err != nil {
+		return err
+	}
+	bind := func(fid string) error {
+		if overrides["browser"] == fid {
+			return nil
+		}
+		overrides["browser"] = fid
+		rep["authenticationFlowBindingOverrides"] = overrides
+		return c.do(ctx, http.MethodPut, "clients/"+id, rep, nil)
+	}
+	if len(groups) == 0 && owner == "" && guests != nil {
+		// Open to everyone who works here, and to those let in by name.
+		fid, err := c.ensureAppFlow(ctx, flow)
+		if err != nil {
+			return err
+		}
+		if err := c.guestFlow(ctx, flow, app); err != nil {
+			return err
+		}
+		if err := c.gateFlow(ctx, flow); err != nil {
+			return err
+		}
+		if err := c.asksFor(ctx, flow, everyoneRole); err != nil {
+			return err
+		}
+		if err := bind(fid); err != nil {
+			return err
+		}
+		return c.deleteGone(ctx, "clients/"+id+"/roles/"+accessRole)
+	}
 	if len(groups) == 0 && owner == "" {
 		if b, _ := overrides["browser"].(string); b != "" {
 			// Keycloak keeps a binding left out of the update; an empty one removes it.
@@ -463,48 +499,36 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 		}
 	}
 
+	// Who was let in by name holds the role through theirs.
+	if guests != nil && owner == "" {
+		if err := c.do(ctx, http.MethodPost, "roles-by-id/"+guests.ID+"/composites", []role{r}, nil); err != nil {
+			return err
+		}
+	}
+
 	// The app's own sign-in: a copy of cell-app that asks for the role.
-	fid, err := c.flowID(ctx, flow)
+	fid, err := c.ensureAppFlow(ctx, flow)
 	if err != nil {
 		return err
 	}
-	if fid == "" {
-		if err := c.do(ctx, http.MethodPost, "authentication/flows/"+appFlow+"/copy", map[string]string{"newName": flow}, nil); err != nil {
-			return err
-		}
-		if fid, err = c.flowID(ctx, flow); err != nil {
-			return err
-		}
-		if fid == "" {
-			return fmt.Errorf("keycloak: the copy %q of %q is missing", flow, appFlow)
-		}
-	}
-	var execs []execution
-	if err := c.do(ctx, http.MethodGet, "authentication/flows/"+esc(flow)+"/executions", nil, &execs); err != nil {
+	if err := c.asksFor(ctx, flow, slug+"."+accessRole); err != nil {
 		return err
 	}
-	// The copy names its configs "<flow> <template's config>".
-	check := flow + " " + appFlow + " no access"
-	i := slices.IndexFunc(execs, func(e execution) bool { return e.Alias == check })
-	if i < 0 {
-		return fmt.Errorf("keycloak: flow %q lacks its access check %q", flow, check)
-	}
-	if err := c.do(ctx, http.MethodPut, "authentication/config/"+execs[i].Config, map[string]any{
-		"id": execs[i].Config, "alias": check, "config": map[string]string{"condUserRole": slug + "." + accessRole, "negate": "true"},
-	}, nil); err != nil {
+	// The role says it all: a guest may hold it through a group.
+	if g, err := c.flowStep(ctx, flow, flow+" guest gate"); err != nil {
 		return err
+	} else if g != nil {
+		if err := c.require(ctx, flow, g, "DISABLED"); err != nil {
+			return err
+		}
 	}
 	// Support from outside signs in to no app, also with a group that
 	// may (E-392).
 	if err := c.gateFlow(ctx, flow); err != nil {
 		return err
 	}
-	if overrides["browser"] != fid {
-		overrides["browser"] = fid
-		rep["authenticationFlowBindingOverrides"] = overrides
-		if err := c.do(ctx, http.MethodPut, "clients/"+id, rep, nil); err != nil {
-			return err
-		}
+	if err := bind(fid); err != nil {
+		return err
 	}
 
 	for k := range have {
@@ -515,6 +539,43 @@ func (c *Client) EnsureAccess(ctx context.Context, slug string, groups []string,
 		}
 	}
 	return nil
+}
+
+// everyoneRole is held by every account: an app's flow that asks for it turns
+// nobody away.
+const everyoneRole = "default-roles-cell"
+
+// ensureAppFlow makes an app's own sign-in, a copy of cell-app, and returns
+// its id.
+func (c *Client) ensureAppFlow(ctx context.Context, flow string) (string, error) {
+	fid, err := c.flowID(ctx, flow)
+	if err != nil || fid != "" {
+		return fid, err
+	}
+	if err := c.do(ctx, http.MethodPost, "authentication/flows/"+appFlow+"/copy", map[string]string{"newName": flow}, nil); err != nil {
+		return "", err
+	}
+	if fid, err = c.flowID(ctx, flow); err == nil && fid == "" {
+		err = fmt.Errorf("keycloak: the copy %q of %q is missing", flow, appFlow)
+	}
+	return fid, err
+}
+
+// asksFor has an app's own sign-in turn away who lacks the role name.
+func (c *Client) asksFor(ctx context.Context, flow, name string) error {
+	var execs []execution
+	if err := c.do(ctx, http.MethodGet, "authentication/flows/"+esc(flow)+"/executions", nil, &execs); err != nil {
+		return err
+	}
+	// The copy names its configs "<flow> <template's config>".
+	check := flow + " " + appFlow + " no access"
+	i := slices.IndexFunc(execs, func(e execution) bool { return e.Alias == check })
+	if i < 0 {
+		return fmt.Errorf("keycloak: flow %q lacks its access check %q", flow, check)
+	}
+	return c.do(ctx, http.MethodPut, "authentication/config/"+execs[i].Config, map[string]any{
+		"id": execs[i].Config, "alias": check, "config": map[string]string{"condUserRole": name, "negate": "true"},
+	}, nil)
 }
 
 // ScopeAccess lets every assistant's tokens carry the access role of the
@@ -572,6 +633,10 @@ func (c *Client) Delete(ctx context.Context, slug string) error {
 			return err
 		}
 	}
+	// A later app of the name is not theirs to open.
+	if err := c.deleteGone(ctx, "roles/"+esc(guestOf+slug)); err != nil {
+		return err
+	}
 	fid, err := c.flowID(ctx, appFlow+" "+slug)
 	if err != nil || fid == "" {
 		return err
@@ -601,7 +666,7 @@ func (c *Client) LastUse(ctx context.Context, slug, username string) (time.Time,
 // CheckAccess tells whether a person may sign in to the app slug, as its
 // sign-in checks it (E-144): the account is active, and the app is open to
 // everyone or the account holds its access role, directly or through a
-// group.
+// group. Everyone is who works here: a guest has to be let in (E-939).
 func (c *Client) CheckAccess(ctx context.Context, slug, username string) (bool, error) {
 	if hiddenUser(username) {
 		return false, nil
@@ -618,7 +683,12 @@ func (c *Client) CheckAccess(ctx context.Context, slug, username string) (bool, 
 		return false, fmt.Errorf("client %q: %w", slug, ErrNotFound)
 	}
 	if err := c.do(ctx, http.MethodGet, "clients/"+id+"/roles/"+accessRole, nil, &role{}); notFound(err) {
-		return true, nil
+		var rs []role
+		if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/role-mappings/realm/composite", nil, &rs); err != nil {
+			return false, err
+		}
+		holds := func(name string) bool { return slices.ContainsFunc(rs, func(r role) bool { return r.Name == name }) }
+		return !holds(guestRole) || holds(guestOf+strings.TrimPrefix(slug, cell.SetupClient(""))), nil
 	} else if err != nil {
 		return false, err
 	}

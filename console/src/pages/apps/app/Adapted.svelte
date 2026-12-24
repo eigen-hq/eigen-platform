@@ -103,7 +103,7 @@
   let keeper = $state("");
   async function pickKeeper() {
     try {
-      people = must(await api.GET("/v0/users")).filter((u) => u.active);
+      people = must(await api.GET("/v0/users")).filter((u) => u.active && !u.guest);
       keeper = a?.keeper ?? me;
     } catch (e) {
       failed = e;
