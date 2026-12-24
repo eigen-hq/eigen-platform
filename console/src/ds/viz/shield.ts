@@ -14,7 +14,7 @@ type Foe = { a: number; r: number; v: number; turn: number; spin: number; path: 
 const RINGS = 14;
 export const radius = (o: Frame, i: number, n: number) => o.out - (i * (o.out - o.in)) / Math.max(1, n - 1);
 /** Where an open shell has its tear, as a part of its half circle: left and right in turn, beside the labels. */
-export function tear(r: number, i: number) {
+function tear(r: number, i: number) {
   const deg = r > 190 ? ((Math.acos(180 / r) * 180) / Math.PI) * 0.8 : 24;
   return { at: (i % 2 ? deg : 180 - deg) / 180, half: 9 / r + 0.012 };
 }

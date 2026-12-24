@@ -76,7 +76,7 @@ export async function maybe<T>(p: Promise<T>): Promise<T | undefined> {
 export { waits } from "../../../lib/decide";
 
 /** What the person may do: buttons only for a role that can press them. */
-export const role = () => signedIn()?.role ?? "none";
+const role = () => signedIn()?.role ?? "none";
 export const isAdmin = () => role() === "admin";
 
 /** The role that makes a lock or a new password worth a second question: "an admin", "a manager", "an auditor"; "" for anyone else. */

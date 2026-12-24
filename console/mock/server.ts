@@ -461,7 +461,7 @@ function goHost(host: string) {
   const colon = host.indexOf(":");
   return (colon < 0 || /^:\d*$/.test(host.slice(colon))) && unescape(host, "host") !== null;
 }
-export function goRef(ref: string) {
+function goRef(ref: string) {
   const [raw, ...fragment] = ref.split("#");
   const scheme = /^([a-z][a-z0-9+\-.]*):/i.exec(raw);
   if (/[\x00-\x1f\x7f]/.test(raw) || unescape(fragment.join("#"), "other") === null || !scheme || !/^https?$/i.test(scheme[1])) return false;

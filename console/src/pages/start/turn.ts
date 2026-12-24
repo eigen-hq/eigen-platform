@@ -6,7 +6,7 @@ import { grants, groupsOf, obj, open, type Change } from "../../lib/change";
 import { groupNames } from "../../lib/groupname.ts";
 
 type App = components["schemas"]["App"];
-export type Side = { big: string; /** Nothing is there. */ none?: boolean };
+type Side = { big: string; /** Nothing is there. */ none?: boolean };
 export type Turn = { before: Side; after: Side; /** What else comes with it, in plain words. */ gets: string[] };
 
 const REACH: Record<string, string> = { anyone: "Open to anyone", signedIn: "For people signed in", network: "Only in the company's network", "": "As before" };
@@ -14,7 +14,7 @@ const KEYS: Record<string, string> = { access: "who reaches it", needs: "what it
 const list = (xs: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(xs);
 
 /** The version the app had before this change, when the log still says. */
-export function versionBefore(c: Change, changes: Change[], app?: App): string {
+function versionBefore(c: Change, changes: Change[], app?: App): string {
   const to = obj(c.patch).version;
   // Under way the app already names the new version; what runs is still the old one.
   const now = open(c) ? [app?.runningVersion, app?.version].find((v) => v && v !== to) : undefined;

@@ -18,7 +18,7 @@ export const protocols = [
   { id: "webdav", title: "WebDAV folder", plain: "Nextcloud folder", hint: "Nextcloud, ownCloud, a NAS", logo: "nextcloud" },
   { id: "smb", title: "SMB share", plain: "Network drive", hint: "A NAS or Windows share in the office", icon: "lan" },
 ] as const;
-export type Protocol = (typeof protocols)[number]["id"];
+type Protocol = (typeof protocols)[number]["id"];
 
 export const hetznerRegions = [
   { id: "fsn1", city: "Falkenstein" },

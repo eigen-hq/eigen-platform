@@ -10,7 +10,7 @@ import type { components } from "./api/schema";
 
 export type Kind = "chat" | "editor" | "cli" | "other";
 export type File = { path: string; text: string; how?: string };
-export type Step = {
+type Step = {
   title: string;
   text?: string;
   /** The one value the step is about, as a box with a copy button. */
