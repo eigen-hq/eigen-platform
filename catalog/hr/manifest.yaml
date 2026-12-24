@@ -14,10 +14,10 @@ metadata:
 spec:
   title: Eigen HR
   usedFor: People and working time
-  version: '0.1.0'
+  version: '0.1.1'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.1.0': sha256:d3a3aeefc77f4add6cab2dcbf34442ccdf6b63e6c32e997dbf8c0b897c362618
+    '0.1.1': sha256:6bf65b74e880e24c8aa04961e9985277c9d555f0724d8ca5b68c5968a6bbce2b
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
