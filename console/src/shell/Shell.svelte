@@ -5,7 +5,9 @@
   // headline and the agent in the corner. On a phone the sidebar folds into
   // a menu and the sheet takes the full width.
   import { untrack, type Snippet } from "svelte";
+  import { fullName } from "../lib/api/auth";
   import { api, signedIn } from "../lib/api/client";
+  import { initials } from "../lib/team";
   import Icon from "../ds/Icon.svelte";
   import Mark from "../ds/Mark.svelte";
   import { alive } from "../ds/alive";
@@ -53,7 +55,8 @@
   // In an area: the way back to Start, its name and its tabs.
   const area = $derived(areaOf(path, role));
   const areaDot = (a: Area) => marks.worst(a.tabs.length ? a.tabs.map((t) => t.href) : [a.href]) ?? dots[a.href];
-  const initials = $derived(username.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?");
+  // As everyone else sees them: by their name, not by what they sign in with.
+  const name = $derived(fullName() || username);
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
   $effect(() => {
@@ -154,7 +157,7 @@
       {#if !guest}<button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
         <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd" data-i={mac ? "⌘K" : "Ctrl K"}></kbd>
       </button>{/if}
-      <a class="av" href={SETTINGS.href} aria-label="Settings of {username}" title="{username}, {roleLine}">{initials}</a>
+      <a class="av" href={SETTINGS.href} aria-label="Settings of {name}" title="{name}, {roleLine}">{initials(name)}</a>
     </header>
     <main use:alive>{@render children()}</main>
   </div>

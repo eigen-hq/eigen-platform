@@ -1611,7 +1611,8 @@ func proxyClient(app *cellv1.App) string {
 // paths (/oauth2: callback, sign-out) bypass the check. It redeems the
 // sign-in at the identity inside the cell; the browser goes to the public
 // one. An app open to some accounts lets in only those with its access
-// role, checked again at each token refresh (5 minutes). It sends a sign-in
+// role. It asks the identity again once a minute, so whoever was signed out,
+// locked or shut out there is out here within that minute. It sends a sign-in
 // back to the host it started at: the subdomain or the app's live own
 // domain.
 func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.Object {
@@ -1628,8 +1629,8 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 		"--upstream=static://202", "--reverse-proxy", "--set-xauthrequest", "--skip-provider-button",
 		// A browser takes a __Host- cookie only from the host itself: people's
 		// own apps share a domain (E-500), and one could overwrite the others'.
-		"--cookie-name=__Host-login",
-		"--code-challenge-method=S256", "--cookie-refresh=5m", "--cookie-expire=24h",
+		"--cookie-name=" + loginCookie,
+		"--code-challenge-method=S256", "--cookie-refresh=1m", "--cookie-expire=24h",
 		// People need no mail address: the username stands in for it.
 		"--scope=openid profile", "--oidc-email-claim=preferred_username", "--insecure-oidc-allow-unverified-email", "--email-domain=*",
 		fmt.Sprintf("--http-address=0.0.0.0:%d", loginPort),
@@ -1706,9 +1707,24 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 			"address":             fmt.Sprintf("http://%s.%s.svc.cluster.local:%d/", loginProxy, Namespace(app.Name), loginPort),
 			"trustForwardHeader":  true,
 			"authResponseHeaders": toAnySlice(proxyHeaders),
+			// The cookie of a refreshed sign-in goes on to the browser, or the
+			// proxy asks the identity at every request once the first is old.
+			"addAuthCookiesToResponse": loginCookies(),
 		}}),
 		callbacks,
 	}
+}
+
+// loginCookie holds a sign-in at the login proxy; one that is too long for a
+// cookie goes into numbered ones.
+const loginCookie = "__Host-login"
+
+func loginCookies() []any {
+	out := []any{loginCookie}
+	for i := range 4 {
+		out = append(out, fmt.Sprintf("%s_%d", loginCookie, i))
+	}
+	return out
 }
 
 // proxyHeaders name the person the login proxy let in (auth mode proxy).

@@ -3,7 +3,7 @@
   // mail reaches them, how it looks, and the way out. What the agents know
   // or do for the people of the company has no place here.
   import { api, must } from "../../lib/api/client";
-  import { called } from "../../lib/api/auth";
+  import { fullName } from "../../lib/api/auth";
   import type { components } from "../../lib/api/schema";
   import type { MailAddress as Mail } from "../../lib/mailaddress";
   import { initials } from "../../lib/team";
@@ -30,7 +30,7 @@
     }
   }
   $effect(() => void load());
-  const name = $derived(called() || me.username);
+  const name = $derived(fullName() || me.username);
 </script>
 
 <Head title="Your account here." sub={me.outside?.company ? `It opens only what ${me.outside.company} let you in to.` : ""} />

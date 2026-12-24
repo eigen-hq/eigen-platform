@@ -5,6 +5,7 @@
   // of their own in the cell; what an assistant may do and did, each one
   // signed in with their account (each signs out on its own, E-430), and
   // for admins everyone's. For everyone, a person without a role too.
+  import { fullName } from "../../lib/api/auth";
   import { api, must, signedIn } from "../../lib/api/client";
   import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
@@ -12,6 +13,7 @@
   import { money } from "../../lib/deploy";
   import { mark } from "../../lib/logos";
   import { Word } from "../../lib/soul";
+  import { initials } from "../../lib/team";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -176,7 +178,7 @@
         {ghosts}
         {apps}
         own={ownOn ? { title: "Your own", mark: mark(["hermes"]), state: own!.state === "running" ? "" : own!.state === "paused" || own!.state === "stopped" ? "sleep" : own!.state === "failed" || own!.state === "signedOut" ? "need" : "work" } : undefined}
-        face={(me?.username ?? "?").split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2)}
+        face={initials(fullName() || (me?.username ?? "?"))}
         onfriend={() => go("signed-in")}
         onconnect={() => go("connect")}
         onown={() => go("own")}

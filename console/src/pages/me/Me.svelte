@@ -4,6 +4,7 @@
   // them, whom they bring in when stuck; then what is the person's own, how
   // the console looks and the cell they work in. For everyone signed in;
   // what only admins may do shows only to them.
+  import { fullName } from "../../lib/api/auth";
   import { api, ApiError, must } from "../../lib/api/client";
   import { visit } from "../../lib/visit";
   import { atMailbox, setMailAddress, type MailAddress as Mail } from "../../lib/mailaddress";
@@ -11,6 +12,7 @@
   import { prefs, type Preferences } from "../../lib/prefs.svelte";
   import { Word } from "../../lib/soul";
   import type { Task } from "../../lib/task";
+  import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
@@ -85,6 +87,7 @@
 
   const mine = $derived(prefs.mine);
   const self = $derived(d?.users?.find((u) => u.username === me.username));
+  const name = $derived(self?.name || fullName() || me.username);
   const host = $derived(plan ?? d?.hosting?.plan);
 
   // Saving: the newest choice wins; a failure says so and tries the same again.
@@ -220,8 +223,8 @@
     <Looks />
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
     <section class="dsec wide you">
-      <span class="face">{(self?.name || me.username).split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2)}</span>
-      <div><b>{self?.name || me.username}</b><span>{ROLE[role] ?? "Uses the company's apps"}</span></div>
+      <span class="face">{initials(name)}</span>
+      <div><b>{name}</b><span>{ROLE[role] ?? "Uses the company's apps"}</span></div>
       <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
     </section>
   </div>

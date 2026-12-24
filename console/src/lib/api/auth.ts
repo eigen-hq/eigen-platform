@@ -78,16 +78,19 @@ export function token(): string | undefined {
 
 // What renews the token. Only in this page's memory, never in the storage: it
 // outlives the token, and a page loaded again gets its own with its next login.
-/** What the person is called, as the sign-in says; nothing where it does not. */
-export function called(): string {
+/** The person's whole name, as the sign-in says; nothing where it does not. */
+export function fullName(): string {
   try {
     const claims = load<Tokens>(TOKENS)!.idToken.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
     const name = (JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(claims), (c) => c.charCodeAt(0)))) as { name?: string }).name ?? "";
-    return name.trim().split(/\s+/)[0]!;
+    return name.trim();
   } catch {
     return "";
   }
 }
+
+/** What the person is called: their first name. */
+export const called = () => fullName().split(/\s+/)[0]!;
 
 let renewal: string | undefined;
 /**

@@ -158,6 +158,11 @@ spec:
       mode: oidc
       redirectPaths:
         - /apps/user_oidc/code
+      # Who is signed out, locked or shut out at the identity is out of an
+      # open browser here, too (tried with user_oidc 8.9.0).
+      backchannelLogout:
+        path: /apps/user_oidc/backchannel-logout/cell
+        sessionRequired: true
   health:
     path: /status.php
     timeoutSeconds: 900
