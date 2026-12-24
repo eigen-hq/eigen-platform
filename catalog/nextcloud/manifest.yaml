@@ -102,6 +102,13 @@ spec:
             if [ -s /etc/cell/ca.crt ]; then
               occ security:certificates:import /etc/cell/ca.crt
             fi
+            # A new person starts with an empty folder: Nextcloud's own 64
+            # sample files (63 MB) took up to a minute and a half to copy and
+            # check at the first sign-in, and lie in every backup (E-949).
+            # A folder of the company's own, set there by hand, stays.
+            for dir in skeletondirectory templatedirectory; do
+              occ config:system:get "$dir" >/dev/null || occ config:system:set "$dir" --value=''
+            done
             occ app:list --output=json | grep -q '"user_oidc"' || occ app:install user_oidc
             occ app:enable user_oidc
             # Its API and WebDAV take the cell's token of a person, meant for
