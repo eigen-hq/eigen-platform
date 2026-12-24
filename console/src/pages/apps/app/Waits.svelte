@@ -1,9 +1,10 @@
 <script lang="ts">
   // What waits for the person about this app, right under the head: a way
   // to the internet it asked for, a change to decide on, something wrong.
-  import { safety } from "../../../lib/change";
+  import { headline, safety } from "../../../lib/change";
+  import { culprit } from "../../../lib/weeklog";
   import { ask } from "../../../shell/ask.svelte";
-  import { localTimes } from "../../../lib/time";
+  import { ago, localTimes } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "../../../ds/Icon.svelte";
   import Need from "../../../ds/page/Need.svelte";
@@ -17,6 +18,12 @@
   const wrong = $derived(s.admin && !s.working && !s.app?.trouble ? s.wrong : [])
   // What is wrong stands in the head; here is the one way on.
   const trouble = $derived(s.admin && !s.working && !s.app?.cutOff ? s.app?.trouble : undefined);
+  // It is down (E-906): what a person can do by hand, the likeliest first.
+  const down = $derived(!!trouble?.since);
+  const because = $derived(culprit(s.changes, s.name, trouble?.since));
+  const again = $derived(s.changes.find((c) => c.action === "restart" && Date.parse(c.createdAt) > Date.parse(trouble?.since ?? "")));
+  const open = $derived(s.changes.some((c) => c.phase === "Running"));
+  const keeps = $derived(!!s.app?.lastBackup && !s.app.owner && !s.app.copyOf);
 </script>
 
 {#if s.waiting.length || wrong.length || trouble || s.wishing}
@@ -46,12 +53,26 @@
       {#if said?.error}<Failure error={said.error} doing="deciding on a change of {s.title}" onretry={() => delete s.said[c.name]} />{/if}
     {/each}
     {#if trouble}
-      <Row icon="chat" title={ask.brain ? "I find out why and repair it" : "With an AI, I find out why and repair it"} note={ask.brain ? "I look at its logs and what changed before. What cannot be taken back, I ask you first." : "It takes a few minutes to connect one. Until then I only keep trying."}>
+      {#if because}
+        <Row icon="undo" title="It ran until the last change" note="{headline(because, s.title)}, {ago(because.finishedAt!)}. Take that back first: it often helps, and no data is lost.">
+          {#snippet trail()}<button class="b p" disabled={open} onclick={() => s.undo(because)}>Undo it</button><a class="lk" href="/changes/{encodeURIComponent(because.name)}">Details</a>{/snippet}
+        </Row>
+      {:else if down && !again}
+        <Row icon="up" title="Start it again" note="It often helps, takes a minute or two, and no data is lost.">
+          {#snippet trail()}<button class="b" class:p={!ask.brain} disabled={open || s.asking} onclick={s.restart}>Restart</button>{/snippet}
+        </Row>
+      {/if}
+      {#if down && keeps && !ask.brain}
+        <Row icon="backup" title={again || because ? "Go back to a backup" : "If that does not help, go back to a backup"} note="You pick a moment when it still worked. What it holds now stays in a safety backup.">
+          {#snippet trail()}<a class="b" class:p={!!again && !because} href="/backups/{encodeURIComponent(s.name)}">Pick a moment</a>{/snippet}
+        </Row>
+      {/if}
+      <Row icon="chat" title={ask.brain ? "I find out why and repair it" : "With an AI, I find out why and repair it"} note={ask.brain ? "I look at its logs and what changed before. What cannot be taken back, I ask you first." : down ? "It takes a few minutes to connect one, and helps the next time too." : "It takes a few minutes to connect one. Until then I only keep trying."}>
         {#snippet trail()}
           {#if ask.brain}
-            <button class="b p" onclick={s.diagnose}>Repair it</button>
+            <button class="b" class:p={!because} onclick={s.diagnose}>Repair it</button>
             {#if ask.can}<button class="b" onclick={() => ask.open(asks, `the app ${s.name}`, true)}>Ask</button>{/if}
-          {:else}<a class="b p" href="/ai">Connect an AI</a>{/if}
+          {:else}<a class="b" class:p={!down} href="/ai">Connect an AI</a>{/if}
           {#if trouble.change}<a class="lk" href="/changes/{encodeURIComponent(trouble.change)}">The change</a>{/if}
         {/snippet}
       </Row>

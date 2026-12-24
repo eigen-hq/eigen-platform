@@ -27,6 +27,7 @@ const auth: Middleware = {
     }
     return signIn();
   },
+  onError: ({ error }) => noAnswer(error),
 };
 
 /** Hears while a call waits for the mail server to start; the shell says so. */
@@ -73,6 +74,18 @@ export class ApiError extends Error {
     this.problem = problem;
   }
 }
+
+/** A request that never got an answer (the cell is off, the internet is) as a failure people can read; anything else as it is. */
+export const noAnswer = (e: unknown): Error =>
+  e instanceof TypeError && /fetch|network|load failed/i.test(e.message)
+    ? new ApiError({
+        error: "The cell does not answer",
+        code: "unavailable",
+        detail: "Either your internet is down, or the cell itself is. Nothing you did caused it.",
+        next: [{ text: "Open another website: if that does not work either, it is your internet." }, { text: "If it does, the machine the cell runs on may be off or stuck: restart it at its provider." }],
+        raw: e.message,
+      })
+    : e instanceof Error ? e : new Error(String(e));
 
 const sentences = (...parts: (string | undefined)[]) =>
   parts

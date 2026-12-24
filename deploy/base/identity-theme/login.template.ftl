@@ -5,6 +5,8 @@
      (login.light.js) that shows how it goes. -->
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <#assign wrong = (message?has_content && message.type = "error") || pageId = "error" || pageId = "login-page-expired">
+<#-- The link to a new password is out (E-933): the sign-in page says so and nothing else. -->
+<#assign sent = pageId = "login" && message?has_content && message.type = "success">
 <!DOCTYPE html>
 <html class="${properties.kcHtmlClass!}" lang="${lang}">
 <head>
@@ -45,14 +47,14 @@
     </#if>
 </head>
 <body class="${bodyClass}<#if pageId = "info" && !messageHeader?? && !requiredActions??> said</#if>" data-page-id="login-${pageId}">
-<canvas class="light" aria-hidden="true" data-mood="<#if wrong>sorry<#elseif pageId = "info">happy<#elseif pageId = "login" || pageId = "logout-confirm" || pageId = "login-update-password">awake<#else>ask</#if>"></canvas>
+<canvas class="light" aria-hidden="true" data-mood="<#if wrong>sorry<#elseif pageId = "info" || sent>happy<#elseif pageId = "login" || pageId = "logout-confirm" || pageId = "login-update-password">awake<#else>ask</#if>"></canvas>
 <div class="brand">
     <svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor" aria-hidden="true"><rect width="18" height="8" rx="1"/><path d="M0 11a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z"/><path d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/></svg>
     <span>${realm.displayName!realm.name}</span>
 </div>
 <main class="shell">
-    <h1 id="kc-page-title"><#if pageId = "login-otp">${msg("cellOneMore")}<#else><#nested "header"></#if></h1>
-    <#if pageId = "login">
+    <h1 id="kc-page-title"><#if pageId = "login-otp">${msg("cellOneMore")}<#elseif sent>${msg("cellLookAtMail")}<#else><#nested "header"></#if></h1>
+    <#if pageId = "login" && !sent>
     <script>
         (function (h) {
             document.getElementById("kc-page-title").textContent = h < 5 || h > 17 ? "${msg("cellEvening")}" : h < 12 ? "${msg("cellMorning")}" : "${msg("cellDay")}";
@@ -75,9 +77,14 @@
         </#if>
 
         <#if pageId = "login-update-password" && !wrong && (passwordPolicies.length)??><p class="rule">${msg("cellAtLeast", passwordPolicies.length)}</p></#if>
+        <#if sent>
+        <p class="info">${msg("cellNoMail")}</p>
+        <p class="info"><a href="${url.loginRestartFlowUrl}">${msg("backToLogin")}</a></p>
+        <#else>
         <#nested "form">
+        </#if>
 
-        <#if pageId = "login" && !wrong>
+        <#if pageId = "login" && !wrong && !sent>
         <script>
             // The person whom the link of a new cell made an account for
             // (E-681): the console brings its one-time password along after
@@ -118,7 +125,7 @@
             <div class="info"><#nested "info"></div>
         </#if>
     </section>
-    <#if pageId = "login" || pageId = "login-otp" || wrong><p class="foot">${msg("cellFoot")}</p></#if>
+    <#if pageId = "login" && !sent || pageId = "login-otp" || wrong><p class="foot">${msg("cellFoot")}</p></#if>
 </main>
 <script type="module" src="${url.resourcesPath}/js/light.js?v=${properties.cellVersion}"></script>
 </body>

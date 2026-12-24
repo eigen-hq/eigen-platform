@@ -167,7 +167,7 @@
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
-      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "If it will not come back, I also bring back what lived only there, from the newest backups.", yes: "Go on without it", open: () => show(away.name) },
+      away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "Often it is only switched off or stuck, and a restart brings it back. If it is gone for good, I go on without it.", yes: "See what to do", open: () => show(away.name) },
       full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...more },
       // Short with every machine running: within a budget the cell books by itself (E-661).

@@ -7,7 +7,10 @@ import type { components } from "./schema";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
-type Pending = { verifier: string; state: string; back: string };
+type Pending = { verifier: string; state: string; back: string; change?: Change };
+/** What a person changes about their own sign-in at the identity (E-933). */
+export type Change = "password" | "phone";
+const ACTION: Record<Change, string> = { password: "UPDATE_PASSWORD", phone: "CONFIGURE_TOTP" };
 
 const TOKENS = "cell.tokens";
 const PENDING = "cell.login";
@@ -156,15 +159,43 @@ export function justSignedIn(): boolean {
  * back to the setup.
  */
 export async function signIn(newcomer?: { username: string; password: string }): Promise<never> {
+  return toIdentity(newcomer);
+}
+
+/**
+ * Sends the browser to where the person chooses a new password or connects a
+ * phone. The identity asks who it is once more when the sign-in is not fresh,
+ * and sends them back to Settings.
+ */
+export async function change(what: Change): Promise<never> {
+  return toIdentity(undefined, what);
+}
+
+/** The change a link asks for (getMySignIn): /me?change=password. */
+export function asked(): Change | undefined {
+  const what = new URLSearchParams(location.search).get("change");
+  return location.pathname === "/me" && (what === "password" || what === "phone") ? what : undefined;
+}
+
+/** What the person just changed at the identity, for Settings to say once. */
+let changed: Change | undefined;
+export function justChanged(): Change | undefined {
+  const c = changed;
+  changed = undefined;
+  return c;
+}
+
+async function toIdentity(newcomer?: { username: string; password: string }, change?: Change): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : location.pathname + location.search + location.hash };
+    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : change ? "/me" : location.pathname + location.search + location.hash, change };
     const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pending.verifier))));
     const url = new URL(l.authorizationEndpoint);
     url.search = new URLSearchParams({
       response_type: "code", client_id: l.clientId, redirect_uri: l.redirectUri, scope: l.scope,
       state: pending.state, code_challenge: challenge, code_challenge_method: "S256",
       ...(newcomer ? { login_hint: newcomer.username } : {}),
+      ...(change ? { kc_action: ACTION[change] } : {}),
     }).toString();
     if (newcomer) url.hash = `first=${newcomer.password}`;
     return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)), named: !!newcomer };
@@ -197,6 +228,8 @@ export async function finishSignIn(): Promise<boolean> {
   const body = (await res.json().catch(() => ({}))) as Answer;
   if (!res.ok || !body.access_token) throw new LoginError(body.error_description || `The sign-in did not work. The last step of it failed. Try again. Details: HTTP ${res.status} without a token`);
   keep(body);
+  // The identity says whether they went through with it or turned back.
+  if (pending.change && params.get("kc_action_status") === "success") changed = pending.change;
   return true;
 }
 

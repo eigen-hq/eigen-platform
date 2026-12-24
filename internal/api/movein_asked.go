@@ -20,6 +20,11 @@ import (
 // The people come first, so the first person is invited to the account
 // their apps know; everyone else gets their invite once the apps are in.
 
+// lostAppsTries is how long a new cell looks for the lost one's apps by
+// itself: a first look into large backups takes half an hour, and the place
+// they are in may answer late. After that an admin brings them in.
+const lostAppsTries = 24 * time.Hour
+
 // byInstallation is who decided a move the installation asked for.
 const byInstallation = "the installation"
 
@@ -36,7 +41,11 @@ func (s *Server) askedMove(ctx context.Context) error {
 	}
 	was := m.Status()
 	if m.Asked != m.Started {
-		if at, err := time.Parse(time.RFC3339, m.Asked); err != nil || s.now().Sub(at) > inviteTries {
+		tries := inviteTries
+		if m.Export == cell.MovedInBackups {
+			tries = lostAppsTries
+		}
+		if at, err := time.Parse(time.RFC3339, m.Asked); err != nil || s.now().Sub(at) > tries {
 			return err
 		}
 		err = s.beginAskedMove(ctx, &m)
@@ -62,6 +71,20 @@ func (s *Server) askedMove(ctx context.Context) error {
 
 func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 	folder := m.Export
+	if folder == cell.MovedInBackups {
+		// A lost cell (E-905): its people came back with the install, so
+		// nobody has to wait for the apps.
+		m.People = m.Asked
+		if ready, err := s.lostAppsKnown(ctx); err != nil || !ready {
+			return err
+		}
+		if f, err := s.foundBackups(ctx); err != nil {
+			return err
+		} else if len(f.Apps) == 0 {
+			m.Folder, m.Started, m.Done = folder, m.Asked, true
+			return nil
+		}
+	}
 	if folder == cell.NewestExport {
 		var err error
 		if folder, err = s.newestExport(ctx); err != nil {
@@ -76,7 +99,11 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 	}
 	if last == nil || last.Run.Folder != folder || last.Run.Phase == string(cellv1.RunFailed) {
 		if err := s.asOperator(ctx, "startMoveIn", "export/"+folder, "asked for by the installation", func() error {
-			_, err := s.beginMove(ctx, moveInRequest{Folder: folder}, &Caller{Username: byInstallation})
+			req := moveInRequest{Folder: folder}
+			if folder == cell.MovedInBackups {
+				req = moveInRequest{Backups: true}
+			}
+			_, err := s.beginMove(ctx, req, &Caller{Username: byInstallation})
 			return err
 		}); err != nil {
 			return err
@@ -84,6 +111,20 @@ func (s *Server) beginAskedMove(ctx context.Context, m *cell.AskedMove) error {
 	}
 	m.Folder, m.Started, m.Done = folder, m.Asked, false
 	return nil
+}
+
+// lostAppsKnown tells whether the operator has looked into the backups of
+// the lost cell. A look that failed is asked for again: a new cell reaches
+// the place of the backups only once everything stands.
+func (s *Server) lostAppsKnown(ctx context.Context) (bool, error) {
+	f, err := s.foundBackups(ctx)
+	if err != nil || f.Checked.IsZero() || f.Looking {
+		return false, err
+	}
+	if f.Error == "" {
+		return true, nil
+	}
+	return false, s.patchConfig(ctx, cell.FoundBackupsMap, map[string]string{cell.FoundRequestedKey: s.now().UTC().Format(time.RFC3339Nano)})
 }
 
 // newestExport is the folder of this domain's newest complete export. An
@@ -212,6 +253,12 @@ func movedGaps(v *moveView) []string {
 }
 
 func movedSubject(v *moveView) string {
+	if v.Run.Folder == cell.MovedInBackups {
+		if len(movedGaps(v)) > 0 {
+			return "Your cell is back, but something is missing"
+		}
+		return "Your cell is back, with everything from its backups"
+	}
 	if len(movedGaps(v)) > 0 {
 		return "Your cell has moved, but something is missing"
 	}
@@ -238,6 +285,15 @@ func movedBody(v *moveView, invited int, byHand []string, cfg cell.Config) strin
 		l.Say = []string{fmt.Sprintf("Your old cell %s has moved here, but not all of it: %s. This is missing:", v.Run.From, came),
 			"- " + strings.Join(gaps, "\n- "),
 			"It is not lost: your export still holds it. Open Backups, then Move or bring a cell here. It shows what to do for each."}
+	}
+	if v.Run.Folder == cell.MovedInBackups {
+		l.Say = []string{fmt.Sprintf("Your cell %s runs again on its new server: %s, as of their last backup. Everyone signs in as before.", cfg.Domain, came)}
+		if gaps := movedGaps(v); len(gaps) > 0 {
+			l.Say = append(l.Say, "This did not come back by itself:", "- "+strings.Join(gaps, "\n- "),
+				"Its backups are still there. Open Backups: it shows what to do for each.")
+		}
+		l.Say = append(l.Say, "The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.")
+		return l.Text()
 	}
 	if invited > 0 {
 		l.Say = append(l.Say, fmt.Sprintf("%s got an invite by mail to set a new password.", plural(int32(invited), "person", "people")))

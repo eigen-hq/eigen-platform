@@ -6024,6 +6024,45 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/me/sign-in:
+    get:
+      operationId: getMySignIn
+      description: |
+        Change your own password or phone: the caller's links to change
+        their own password (changePassword) or to connect a new phone with
+        the authenticator app (addPhone) without an admin, and how they sign
+        in now, since when with this password (E-933). Give them the link:
+        they enter everything there, never in the conversation, and sign in
+        once more first. For a new phone: connect it while the old one is at
+        hand, then take the old one out (removeMyPhone). forgotten says what
+        helps who forgot their password.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How they sign in., content: {application/json: {schema: {$ref: "#/components/schemas/MySignIn"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/me/sign-in/phones/{id}:
+    parameters:
+      - {name: id, in: path, required: true, description: "The phone's id, as getMySignIn tells it.", schema: {type: string, maxLength: 64}}
+    delete:
+      operationId: removeMyPhone
+      x-needs-yes: "its codes sign them in no more"
+      description: |
+        Takes one of the caller's own phones out of their sign-in: its codes
+        open nothing any more (E-933). For an old phone after a new one is
+        connected, and for a lost one while another is still there. The only
+        one stays (409): they connect the new one first, or, when it is gone,
+        an admin removes it (resetSecondFactor).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How they sign in now., content: {application/json: {schema: {$ref: "#/components/schemas/MySignIn"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/me/mail-address:
     get:
       operationId: getMyMailAddress
@@ -7408,6 +7447,30 @@ paths:
                 required: [file]
                 properties:
                   file: {type: string, description: What names.env holds.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/emergency-sheet:
+    post:
+      operationId: createEmergencySheet
+      x-for-person: true
+      x-opens: true
+      description: |
+        The emergency sheet (E-905), for disaster recovery: what brings
+        everything back when the whole cell is lost, stolen, broken or
+        burns down. One HTML file to keep outside the cell, in plain words,
+        with a recovery code for the installer of the next one.
+        It holds the login to the backups and the backup key, so whoever
+        has it can read every backup: admins only, on record. Make a new one
+        after the backup target changed (its `sheet.current` turns false).
+        409: no backup target yet, or a host keeps the backups and brings
+        the cell back.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The sheet.
+          content: {text/html: {schema: {type: string, format: binary}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
@@ -10209,6 +10272,7 @@ components:
             detail: {type: string, description: "Why, and what still works or goes on by itself."}
             change: {type: string, description: "The change that did not go through, where one is the cause."}
             raw: {type: string, description: "The technical text behind it; only for admins, managers and agents."}
+            since: {type: string, format: date-time, description: "When it stopped working. An update that ended shortly before is the first thing to undo (undoChange); absent while the app still runs."}
         ports:
           type: array
           description: "How each port of access.ports stands (E-214); a port the operator has not handled yet is absent."
@@ -14134,6 +14198,31 @@ components:
         quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; no quiet hours by default (E-568)."}
         quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends. The same as quietFrom: no quiet hours."}
         emergency: {type: string, enum: [mail, channels], description: "How an emergency reaches the person (E-568): data at risk (a backup or its target fails, the platform's data is not archived, storage fails, a disk fills) or nobody able to work (the cell is degraded). mail also goes to the cell's warning channels; channels leaves the person's mail out while the cell has a channel (an incident service there can call or text; the cell speaks no phone standard itself). Emergencies pass quiet hours."}
+    MySignIn:
+      type: object
+      additionalProperties: false
+      description: "How a person signs in, and where they change it (E-933)."
+      required: [username, phones, phoneRequired, passwordLength, changePassword, addPhone, forgotten]
+      properties:
+        username: {type: string}
+        email: {type: string, description: "The mail address that signs them in as well as the username."}
+        passwordSet: {type: string, format: date-time, description: "Since when the password is what it is; left out for none."}
+        passwordLength: {type: integer, description: "How many characters a new password needs at least."}
+        phones:
+          type: array
+          description: "The phones, or other second factors, whose codes sign them in, the oldest first."
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, added]
+            properties:
+              id: {type: string}
+              name: {type: string, description: "What they called it; empty for no name."}
+              added: {type: string, format: date-time}
+        phoneRequired: {type: boolean, description: "The company asks for a code from the phone at each sign-in."}
+        changePassword: {type: string, description: "The link where they choose a new password."}
+        addPhone: {type: string, description: "The link where they connect a phone."}
+        forgotten: {type: string, enum: [mail, admin], description: "What helps when they forget the password: mail, the sign-in page mails them a link; admin, an admin lets them in again, since no mail reaches them before they are signed in."}
     MyMailAddress:
       type: object
       additionalProperties: false
@@ -15439,6 +15528,15 @@ components:
         placeCheck:
           allOf: [{$ref: "#/components/schemas/BackupCheck"}]
           description: "The last check of a place an admin added (E-565), with place set; check stays the target's."
+        sheet:
+          type: object
+          additionalProperties: false
+          required: [current]
+          description: "The emergency sheet that brings a lost cell back (createEmergencySheet). Absent while there is no target, while a host keeps the backups, and for viewers."
+          properties:
+            at: {type: string, format: date-time, description: When it was last made; absent while nobody did.}
+            by: {type: string}
+            current: {type: boolean, description: "Someone made it, and the backups still go where it says."}
     BackupPlace:
       type: object
       additionalProperties: false

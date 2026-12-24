@@ -196,6 +196,16 @@ func (p *people) ChangeGroupMembers(_ context.Context, group string, add, remove
 	return keycloak.Group{}, fmt.Errorf("group %q: %w", group, keycloak.ErrNotFound)
 }
 
+// CredentialsOf: everyone has a password since they joined, and one phone.
+func (p *people) CredentialsOf(_ context.Context, username string) (keycloak.Credentials, error) {
+	users, _ := p.ListUsers(context.Background())
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == username })
+	if i < 0 {
+		return keycloak.Credentials{}, keycloak.ErrNotFound
+	}
+	return keycloak.Credentials{PasswordSet: users[i].Joined, Factors: []keycloak.Factor{{ID: "phone-" + username, Name: "Phone", Added: users[i].Joined}}}, nil
+}
+
 // GetMail is set: invites go by mail, as on most cells.
 func (p *people) GetMail(context.Context) (*keycloak.Mail, error) {
 	return &keycloak.Mail{Host: "smtp.brightside.example", Port: 465, TLS: true, From: "cell@brightside.example", Username: "cell"}, nil

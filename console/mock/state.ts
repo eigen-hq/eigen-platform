@@ -74,7 +74,7 @@ export function shaped(c: Cell, s: MockState): Cell {
   // calm: every app also takes its new version by itself, so no update waits for an admin.
   const apps = c.apps.map((a): S["App"] =>
     a.name === fix
-      ? { ...a, cutOff: false, phase: "NeedsAttention", conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "health check: timeout" }], trouble: { error: `${a.title || a.name} is down`, detail: "Its program does not answer. Its data stays where it is, and the cell keeps trying by itself.", raw: "timeout" } }
+      ? { ...a, cutOff: false, phase: "NeedsAttention", conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "health check: timeout" }], trouble: { error: `${a.title || a.name} is down`, detail: "Its program does not answer. Its data stays where it is, and the cell keeps trying by itself.", raw: "timeout", since: new Date(Date.now() - 40 * 60_000).toISOString() } }
       : s === "calm" ? { ...ok(a), spec: { ...a.spec, autoUpdate: true } } : ok(a),
   );
   // Ended tasks stay, with no to-do open; in repair one agent works on the app.
@@ -106,7 +106,7 @@ export function shaped(c: Cell, s: MockState): Cell {
     sensor: { ...c.sensor, alerts: [] },
     backups: c.backups.filter((b) => b.phase !== "Failed"),
     backupGaps: [],
-    backupTarget: { ...c.backupTarget, placeCheck: undefined, recheck: c.backupTarget.recheck && { ...c.backupTarget.recheck, state: "passed", message: undefined }, places: c.backupTarget.places?.map(placeOk) },
+    backupTarget: { ...c.backupTarget, sheet: c.backupTarget.sheet?.at ? c.backupTarget.sheet : { at: new Date(Date.now() - 29 * 864e5).toISOString(), by: "anna", current: true }, placeCheck: undefined, recheck: c.backupTarget.recheck && { ...c.backupTarget.recheck, state: "passed", message: undefined }, places: c.backupTarget.places?.map(placeOk) },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   };
 }
