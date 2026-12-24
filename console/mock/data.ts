@@ -2701,6 +2701,8 @@ export function cell(now: number, domain: string): Cell {
       accessKey: "MOCKACCESSKEY",
       check: { state: "passed", target: "bucket cell-backups at fsn1.your-objectstorage.com", at: at(30 * DAY), by: "anna" },
       recheck: { state: "passed", target: "bucket cell-backups at fsn1.your-objectstorage.com", at: at(14 * MIN), by: "the cell" },
+      // Nobody took the emergency sheet yet (E-905).
+      sheet: { current: false },
       // Two places with a copy (E-565): a machine in the office and a second provider.
       places: [
         { name: "office-nas", title: "Office NAS", where: `http://192.168.1.20:3900/backups/${domain}`, endpoint: "http://192.168.1.20:3900", region: "garage", bucket: "backups", accessKey: "MOCKNASKEY", root: `backups/${domain}`, local: true, added: at(20 * DAY), by: "anna",

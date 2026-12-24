@@ -6,6 +6,8 @@
   import Icon from "../../ds/Icon.svelte";
   import type { IconName } from "../../ds/icons";
   import { api } from "../../lib/api/client";
+  import { KEEP, sheetGap } from "../../lib/backup";
+  import { takeSheet } from "../../lib/emergency";
   import { waits as waitsForRoom, type Extra } from "../../lib/extras";
   import { waiting } from "../../lib/fits";
   import { open as stillOpen } from "../../lib/onboard";
@@ -33,6 +35,14 @@
     const [apps, services] = [held, extras.filter(waitsForRoom).map((x) => x.name)];
     untrack(() => void on.weigh(apps, services));
   });
+  // The emergency sheet (E-905), once the backups have a place: the one thing only a person can keep.
+  let gap = $state<ReturnType<typeof sheetGap>>(null);
+  let saved = $state(false);
+  let unsaved = $state<unknown>(null);
+  $effect(() => {
+    if (has("backups")) void api.GET("/v0/backup-target").then((r) => (gap = sheetGap(r.data?.sheet)), () => {});
+  });
+  const save = () => takeSheet().then(() => ((saved = true), (unsaved = null)), (e: unknown) => (unsaved = e));
   const short = $derived(waiting(on.weighed).length > 0);
   let dropping = $state(false);
   let undropped = $state<unknown>(null);
@@ -78,15 +88,18 @@
 <h2>From now on</h2>
 <ul class="does">{#each does as [icon, t] (t)}<li><Icon name={icon} size={16} />{t}</li>{/each}</ul>
 
-{#if waits.length}
+{#if waits.length || gap}
   <h2>When you have a moment</h2>
   <ul class="waits">
+    {#if gap}<li><Icon name="backup" size={16} /><span><b>{saved ? "Your emergency sheet is saved" : "Your emergency sheet"}</b><small>{saved ? KEEP : gap.why}</small></span>{#if !saved}<button class="lk" onclick={save}>{gap.yes}</button>{/if}</li>{/if}
     {#each waits as s (s.id)}
       {@const mail = s.id !== "mail" ? "" : on.mailStarts ? "starts" : on.mailRefused ? "refused" : ""}
       <li><Icon name={s.words.icon} size={16} /><span><b>{s.words.title}</b><small>{mail === "starts" ? "Your mail server is starting. Invites and warnings go out through it once it is up." : mail ? `Your own mail server cannot send yet. ${s.words.without}` : s.state === "later" && s.until ? `${s.words.without.replace(/ I ask again tomorrow\.$/, "")} I ask again ${againOn(s.until)}.` : s.words.without}</small></span>{#if mail !== "starts"}<button class="lk" onclick={() => onstep(s.id)}>{mail ? "See why" : "Do it now"}</button>{/if}</li>
     {/each}
   </ul>
 {/if}
+
+{#if unsaved}<Failure error={unsaved} doing="making the emergency sheet" onretry={save} />{/if}
 
 <div class="act">
   <button class="b p big" disabled={busy} onclick={ondone}>Open my cell</button>

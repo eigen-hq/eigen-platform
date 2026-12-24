@@ -150,3 +150,14 @@ export function shown(polled: Target | null, asked: Target | null): Target | nul
 }
 
 export const checking = (t: Target | null) => t?.check?.state === "checking";
+
+/** What to say while no emergency sheet works (E-905); null while the cell needs none or has one. */
+export const sheetGap = (s: components["schemas"]["BackupTarget"]["sheet"]): { say: string; why: string; yes: string } | null =>
+  !s || s.current
+    ? null
+    : s.at
+      ? { say: "Your emergency sheet leads to the old backups.", why: "They go to another place now. Take a new sheet and throw the old one away.", yes: "Download the new sheet" }
+      : { say: "You have no emergency sheet yet.", why: "If the server is ever gone, this one page brings back everyone, every app and all data. It has to lie outside the cell, so only you can keep it.", yes: "Download it" };
+
+/** Where it belongs, said once it is saved. */
+export const KEEP = "The sheet is in your downloads. Put it into your password manager and on a USB stick in the safe: whoever has it can read all your backups.";

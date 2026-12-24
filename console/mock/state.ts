@@ -106,7 +106,7 @@ export function shaped(c: Cell, s: MockState): Cell {
     sensor: { ...c.sensor, alerts: [] },
     backups: c.backups.filter((b) => b.phase !== "Failed"),
     backupGaps: [],
-    backupTarget: { ...c.backupTarget, placeCheck: undefined, recheck: c.backupTarget.recheck && { ...c.backupTarget.recheck, state: "passed", message: undefined }, places: c.backupTarget.places?.map(placeOk) },
+    backupTarget: { ...c.backupTarget, sheet: c.backupTarget.sheet?.at ? c.backupTarget.sheet : { at: new Date(Date.now() - 29 * 864e5).toISOString(), by: "anna", current: true }, placeCheck: undefined, recheck: c.backupTarget.recheck && { ...c.backupTarget.recheck, state: "passed", message: undefined }, places: c.backupTarget.places?.map(placeOk) },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   };
 }

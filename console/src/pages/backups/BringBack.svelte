@@ -7,8 +7,9 @@
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { incomplete } from "../../lib/backup";
+  import { incomplete, KEEP } from "../../lib/backup";
   import { obj, type Change } from "../../lib/change";
+  import { takeSheet } from "../../lib/emergency";
   import { lastBackup } from "../../lib/home";
   import { logoKeys, mark } from "../../lib/logos";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -37,11 +38,12 @@
     changes = [],
     day,
     configured,
+    sheet,
     kind = $bindable(""),
     chosen = $bindable(""),
     onload,
     onmove,
-  }: { apps: App[]; backups: Backup[]; changes?: Change[]; /** A night picked in the picture: the line starts there. */ day?: number; configured: boolean; /** What is missing and from which app, when the page knows already. */ kind?: Kind | ""; chosen?: string; onload: () => Promise<void>; onmove: () => void } = $props();
+  }: { apps: App[]; backups: Backup[]; changes?: Change[]; /** A night picked in the picture: the line starts there. */ day?: number; configured: boolean; /** The emergency sheet, while the company needs one. */ sheet?: S["BackupTarget"]["sheet"]; /** What is missing and from which app, when the page knows already. */ kind?: Kind | ""; chosen?: string; onload: () => Promise<void>; onmove: () => void } = $props();
 
   const KINDS: { id: Kind; icon: IconName; title: string; note: string }[] = [
     { id: "file", icon: "files", title: "A file", note: "someone deleted or overwrote it" },
@@ -88,6 +90,9 @@
   let runs = $state<Run[]>([]);
   let asking = $state("");
   let doing = $state("");
+  // The emergency sheet (E-905), saved a moment ago.
+  let saved = $state(false);
+  const getSheet = () => act("sheet", async () => (await takeSheet(), void (saved = true)));
   let tried = $state<Record<string, { error: unknown; again: () => void }>>({});
   async function act(key: string, run: () => Promise<void>) {
     doing = key;
@@ -224,12 +229,18 @@
     </Step>
 
     {#if kind === "all"}
-      <Step n={2} state="now" title="A new cell" note="On any machine, with your backup key">
-        <div class="pact"><a class="b" href="/guide/restore"><Icon name="book" />The guide, step by step</a></div>
-      </Step>
-      <Step n={3} state="now" title="Everything comes back" note={`${configured ? `You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}` : "Once there are copies outside"}`}>
-        <div class="pact"><button class="b p" onclick={onmove}>Move or bring a cell here</button></div>
-      </Step>
+      {#if !configured}
+        <Step n={2} state="now" title="First a place for the backups" note="Without copies outside the cell nothing can come back" />
+      {:else if sheet}
+        <Step n={2} state={sheet.current ? "done" : "now"} title="Your emergency sheet" note={sheet.current ? `${sheet.by ? `${sheet.by} downloaded it` : "Downloaded"} ${when(sheet.at!)}. It has to lie outside the cell` : "One page with everything it takes. Keep it outside the cell"}>
+          <div class="pact"><button class="b" class:p={!sheet.current} disabled={doing === "sheet"} onclick={getSheet}>{sheet.current ? "Download it again" : "Download it"}</button></div>
+          {#if saved}<p class="q" role="status">{KEEP}</p>{/if}
+          {@render failure("sheet")}
+        </Step>
+        <Step n={3} state="later" title="If the cell is ever gone, open the sheet" note={`It says what to do, step by step, and brings back everyone, every app and all data. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}`} />
+      {:else}
+        <Step n={2} state="now" title="Your host brings it back" note="They keep the backups and what it takes. If the cell is ever gone, write to them" />
+      {/if}
     {:else}
       <Step n={2} state={app && b ? "done" : "later"} title={app && b ? `As it was ${then}` : "From which moment?"} note={app && b ? "Drag to before it went wrong" : ""}>
         {#if app && b}
@@ -297,6 +308,7 @@
       </Step>
     {/if}
   </ol>
+  {#if kind === "all"}<p class="q new">Is this the new cell, and another one was lost? <button class="lk" onclick={onmove}>Bring that one here ›</button></p>{/if}
 </section>
 
 <style>

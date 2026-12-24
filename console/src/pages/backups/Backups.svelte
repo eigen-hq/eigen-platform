@@ -6,8 +6,9 @@
   // exports are the admins'.
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { kindTitle } from "../../lib/backup";
+  import { KEEP, kindTitle, sheetGap } from "../../lib/backup";
   import { bytes as big, type Change } from "../../lib/change";
+  import { takeSheet } from "../../lib/emergency";
   import { lastBackup } from "../../lib/home";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
@@ -233,11 +234,12 @@
 
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin || !target) return [];
-    const p = late[0];
+    const p = late[0], gap = sheetGap(target.sheet);
     return [
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `${kindTitle(target)} does not answer.`, why: `${sentenceOf(plainOf(target.recheck?.message))} New backups wait until it does.`, yes: "Open the target", open: () => (sheet = "target") },
       !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
+      !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
       target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
   });
@@ -292,7 +294,7 @@
     {#if admin && !d.backups.length}
       <Section icon="undo" title="Bring something back" statement="From the first backup on" caption="A file, an app or everything: you say what is missing, I bring it back." wide />
     {:else if admin}
-      <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
+      <BringBack apps={d.apps} backups={d.backups} changes={d.changes} day={picked < 0 ? undefined : night?.at} configured={!!target?.configured} sheet={target?.sheet} bind:kind bind:chosen onload={() => load()} onmove={() => (sheet = "move")} />
     {:else}
       <Section icon="undo" title="Bring something back" statement="An admin does it for you" wide />
     {/if}
