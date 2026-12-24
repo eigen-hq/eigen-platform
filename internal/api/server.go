@@ -204,6 +204,12 @@ type Identity interface {
 	// A person's own mail address (E-785).
 	SetAddress(ctx context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error)
 	SetNewAddress(ctx context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error)
+	// The client the platform signs in with as the people it made accounts
+	// for while a company moves over (E-960).
+	EnsureSwitchClient(ctx context.Context) error
+	SwitchSecret(ctx context.Context) (string, error)
+	SwitchPassword(ctx context.Context, username, password string) error
+	RemoveSwitchClient(ctx context.Context) error
 }
 
 type Server struct {
@@ -341,6 +347,9 @@ type Server struct {
 	ExportsURL string
 	// moving is the move-in under way (E-508).
 	moving moving
+	// switching is what this pod keeps of a move from Microsoft or Google
+	// (E-960).
+	switching switching
 	// ListModels asks a model provider for its models, which checks its key
 	// before it is taken; nil means a real request to the provider.
 	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
@@ -795,6 +804,17 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/backup-settings", RoleViewer, s.getBackupSettings},
 		{"PUT", "/v0/backup-settings", RoleAdmin, s.setBackupSettings},
 		// Move out with all data (E-507), and into another cell (E-508).
+		{"GET", "/v0/switchover", RoleAdmin, s.getSwitchover},
+		{"POST", "/v0/switchover", RoleAdmin, s.startSwitchover},
+		{"DELETE", "/v0/switchover", RoleAdmin, s.stopSwitchover},
+		{"PUT", "/v0/switchover/access", RoleAdmin, s.giveSwitchoverAccess},
+		{"PUT", "/v0/switchover/google", "", s.takeSwitchoverKey},
+		{"PUT", "/v0/switchover/people", RoleAdmin, s.chooseSwitchover},
+		{"POST", "/v0/switchover/copy", RoleAdmin, s.copySwitchover},
+		{"POST", "/v0/switchover/switch", RoleAdmin, s.switchOver},
+		{"POST", "/v0/switchover/finish", RoleAdmin, s.finishSwitchover},
+		{"POST", "/v0/switchover/work", "", s.switchWork},
+		{"POST", "/v0/switchover/app", "", s.switchApp},
 		{"GET", "/v0/exports", RoleAdmin, s.listExports},
 		{"POST", "/v0/exports", RoleAdmin, s.createExport},
 		{"PUT", "/v0/exports/schedule", RoleAdmin, s.setExportSchedule},
@@ -963,6 +983,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					return
 				}
 				c.Token = token
+				s.keepForMove(r.Context(), c)
 				// A support account's role comes from its grant, call by call.
 				if c, err = s.asSupport(r.Context(), c); err != nil {
 					s.fail(w, r, err)

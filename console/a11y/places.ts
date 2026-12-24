@@ -34,6 +34,7 @@ export const PAGES: Place[] = [
   { name: "Jobs", path: "/jobs" },
   { name: "Installs", path: "/deploys" },
   { name: "Own apps", path: "/own" },
+  { name: "Move the company", path: "/move" },
   { name: "Assistant", path: "/assistant" },
   { name: "Guide", path: "/guide" },
   { name: "Guide, a page", path: "/guide/start" },

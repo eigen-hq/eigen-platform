@@ -45,6 +45,8 @@ export type Data = {
   quarantine?: S["Quarantine"];
   /** What a new cell still needs from a person, once (E-652). */
   setup?: S["Setup"];
+  /** The company's move from Microsoft 365 or Google Workspace (E-960); admins only. */
+  switchover?: S["Switchover"];
   /** The layers of protection, as the Security page counts them. */
   layers?: Layer[];
   /** What the cell's checks found: failures, and the warnings no agent took yet. */
@@ -404,6 +406,9 @@ export function waits(d: Data, admin: boolean): Wait[] {
   const full: Wait[] = admin && days < 14
     ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: "Then apps can save nothing new. I know what helps.", href: "/storage", go: "See what helps" }]
     : [];
+  // The move from the old provider (E-960), where it goes on only with a person: the API says it in their words.
+  const m = d.switchover?.move;
+  const move: Wait[] = admin && m?.next && m.stage !== "done" ? [{ key: `move/${m.stage}`, lead: { icon: "home" }, head: `Your move from ${m.title}`, question: m.says, sub: m.what, href: "/move", go: "Go on" }] : [];
   // The setup (E-652): only its next step, so what is left never fills the page.
   const next = admin && d.setup ? nextStep(d.setup.steps) : undefined;
   const set: Wait[] = next
@@ -412,7 +417,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   // The emergency sheet (E-905): only a person can keep it outside the cell. After the setup, so one thing is asked at a time.
   const gap = !next && sheetGap(d.target?.sheet);
   const sheet: Wait[] = admin && gap ? [{ key: `sheet/${d.target!.sheet!.at ?? ""}`, lead: { icon: "backup" }, head: "For an emergency", question: gap.say, sub: gap.why, href: "/backups", go: gap.yes }] : [];
-  return [...cut, ...full, ...scanner, ...misfit, ...set, ...sheet];
+  return [...cut, ...full, ...scanner, ...misfit, ...move, ...set, ...sheet];
 }
 
 /** What happened since the person was last here (E-552, the soul): the

@@ -16,6 +16,16 @@ metadata:
     cell.internal/follows: patch
     cell.internal/follows-after-days: "3"
     cell.internal/capabilities: calendar, contacts, file-storage
+    # Where a move from Microsoft or Google puts files, how a team's folder
+    # is shared, and what keeps old appointments from being mailed again.
+    cell.internal/dav: |
+      {"files": "/remote.php/dav/files/{username}",
+       "vendor": "nextcloud",
+       "volume": "data",
+       "quiet": "X-NC-Scheduling: false",
+       "share": {"path": "/ocs/v2.php/apps/files_sharing/api/v1/shares?format=json",
+                 "headers": {"OCS-APIRequest": "true", "Content-Type": "application/x-www-form-urlencoded"},
+                 "body": "path={path}&shareType=0&shareWith={username}&permissions=15"}}
 spec:
   title: Nextcloud
   usedFor: Files

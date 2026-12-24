@@ -118,7 +118,7 @@
     go(missing(on.steps).length ? "keys" : on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready");
   });
   const afterKeys = () => go(on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready", said);
-  const finish = () => run(async () => (await on.keep({ finished: true }), sessionStorage.removeItem("cell.setup.said"), onnavigate("/")));
+  const finish = (to = "/") => run(async () => (await on.keep({ finished: true }), sessionStorage.removeItem("cell.setup.said"), onnavigate(to)));
   function look() {
     setup.putAside(true);
     onnavigate("/");

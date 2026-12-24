@@ -54,6 +54,9 @@ type Mailboxes interface {
 	SetLater(l stalwart.Later)
 	PutsOff(ctx context.Context) (bool, error)
 	Setup(ctx context.Context) error
+	// AddAliases lets mail to more names of the mail domain reach a mailbox,
+	// a person's or a shared one (E-960).
+	AddAliases(ctx context.Context, name string, aliases []string) error
 	// Shared mailboxes (E-573).
 	ListShared(ctx context.Context) ([]stalwart.Shared, error)
 	CreateShared(ctx context.Context, name, description string) (stalwart.Shared, error)

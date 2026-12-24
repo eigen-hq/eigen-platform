@@ -54,6 +54,16 @@ type fakeMailboxes struct {
 	// shared are the shared mailboxes, access who uses them (SetShared).
 	shared map[string]*stalwart.Shared
 	access map[string]stalwart.SharedAccess
+	// aliases are the further names of each mailbox (AddAliases).
+	aliases map[string][]string
+}
+
+func (f *fakeMailboxes) AddAliases(_ context.Context, name string, aliases []string) error {
+	if f.aliases == nil {
+		f.aliases = map[string][]string{}
+	}
+	f.aliases[name] = append(f.aliases[name], aliases...)
+	return nil
 }
 
 func (f *fakeMailboxes) ListShared(context.Context) ([]stalwart.Shared, error) {

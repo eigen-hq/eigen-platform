@@ -13,13 +13,14 @@
   import { open as stillOpen } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { againOn, type StepId } from "../../lib/setup";
+  import { moveOffer } from "../../lib/switchover";
   import { city } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
   import type { Grow } from "../storage/grow.svelte";
   import NoRoom from "../storage/NoRoom.svelte";
   import type { Onboard } from "./onboard.svelte";
 
-  let { on, title = $bindable(), busy, grow, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; ondone: () => void; onstep: (id: StepId) => void } = $props();
+  let { on, title = $bindable(), busy, grow, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; ondone: (to?: string) => void; onstep: (id: StepId) => void } = $props();
   const company = $derived(on.called);
   const has = (id: StepId) => on.steps.find((s) => s.id === id)?.state === "done";
   const waits = $derived(stillOpen(on.steps));
@@ -37,6 +38,9 @@
   });
   // The emergency sheet (E-905), once the backups have a place: the one thing only a person can keep.
   let gap = $state<ReturnType<typeof sheetGap>>(null);
+  // Where the company is today: all of it can come over (E-960).
+  let from = $state<ReturnType<typeof moveOffer>>();
+  void api.GET("/v0/switchover").then((r) => (from = moveOffer(r.data)), () => {});
   let saved = $state(false);
   let unsaved = $state<unknown>(null);
   $effect(() => {
@@ -88,9 +92,10 @@
 <h2>From now on</h2>
 <ul class="does">{#each does as [icon, t] (t)}<li><Icon name={icon} size={16} />{t}</li>{/each}</ul>
 
-{#if waits.length || gap}
+{#if waits.length || gap || from}
   <h2>When you have a moment</h2>
   <ul class="waits">
+    {#if from}<li><Icon name="home" size={16} /><span><b>{from.say}</b><small>{from.why}</small></span><button class="lk" disabled={busy} onclick={() => ondone(from!.href)}>{from.yes}</button></li>{/if}
     {#if gap}<li><Icon name="backup" size={16} /><span><b>{saved ? "Your emergency sheet is saved" : "Your emergency sheet"}</b><small>{saved ? KEEP : gap.why}</small></span>{#if !saved}<button class="lk" onclick={save}>{gap.yes}</button>{/if}</li>{/if}
     {#each waits as s (s.id)}
       {@const mail = s.id !== "mail" ? "" : on.mailStarts ? "starts" : on.mailRefused ? "refused" : ""}
@@ -102,7 +107,7 @@
 {#if unsaved}<Failure error={unsaved} doing="making the emergency sheet" onretry={save} />{/if}
 
 <div class="act">
-  <button class="b p big" disabled={busy} onclick={ondone}>Open my cell</button>
+  <button class="b p big" disabled={busy} onclick={() => ondone()}>Open my cell</button>
   <a class="b big" href="/assistant">Connect my own assistant</a>
 </div>
 

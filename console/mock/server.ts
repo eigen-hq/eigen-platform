@@ -24,6 +24,7 @@ import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, ori
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
+import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
 import { ai } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
@@ -46,6 +47,7 @@ type S = components["schemas"];
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
 // MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
 // MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
+// MOCK_FOUND=microsoft or google shows a company whose mail is there today (E-960, switchover.ts).
 // MOCK_ROLE=viewer, manager, auditor or none (a person without a console role) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? "admin";
@@ -3355,6 +3357,12 @@ export function mock(): Plugin {
           // The cookie mock-slow=1 answers as slowly as the test cell does, 5 five times slower.
           const slow = Number(/(?:^|; )mock-slow=([\d.]+)/.exec(req.headers.cookie ?? "")?.[1] ?? 0);
           if (method === "GET" && slow) await new Promise((done) => setTimeout(done, slowness(path) * slow));
+          // A company's move from Microsoft or Google (E-960): the cookie mock-move opens it at one place.
+          const [part, step] = path.slice("/v0/".length).split("/");
+          if (part === "switchover" && role === "admin") {
+            const moved = switchover(state, method, step, method === "GET" ? {} : await json(req), me.username, req.headers.cookie);
+            return moved ? send(200, moved) : void res.writeHead(204).end();
+          }
           const read = answer(look ? shaped(state, look) : state, method, path, url.searchParams, method === "GET" || upload ? {} : await json(req));
           const out = look ? after(path, read) : read;
           if (out === undefined) {

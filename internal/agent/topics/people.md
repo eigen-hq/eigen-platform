@@ -1,5 +1,5 @@
 ---
-when: "Accounts and who may do what: people, departments, teams, roles, someone joins, moves or leaves, how everyone signs in, machine accounts for programs and scripts, who may open which app"
+when: "Accounts and who may do what: people, departments, teams, roles, someone joins, moves or leaves, signing in, machine accounts for programs and scripts, who may open which app"
 tools: [runPlan, listUsers, listGroups, getAccess, getGroupRemoval, setLeave, getSignIns, grantSupport]
 covers: [users, groups, "apps/*/access", login-policy, sign-ins, support, first-account]
 ---

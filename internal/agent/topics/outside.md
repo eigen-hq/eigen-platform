@@ -1,5 +1,5 @@
 ---
-when: "Other agents and outside tools: MCP servers, remote agents, handing part of the task to another agent"
+when: "Other agents and outside tools: MCP servers, remote agents, handing on part of a task"
 tools: [listMCPServers, listMCPTools, callMCPTool, listRemoteAgents, sendRemoteMessage, getRemoteTask, askAgent, getAgentTask]
 covers: [mcp-servers, remote-agents, web, sso-clients]
 ---

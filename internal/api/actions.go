@@ -46,6 +46,7 @@ var unrecorded = map[string]bool{
 	"POST " + RegistrationPath: true, "POST /v0/sensor/hits": true, "POST /v0/inbox/snooze": true,
 	"POST /v0/devices/join": true, "POST /v0/devices/report": true, "POST /v0/first-account": true,
 	"POST " + callPath: true, "POST /v0/me/handoffs/{id}": true,
+	"POST /v0/switchover/work": true, "POST /v0/switchover/app": true, "PUT /v0/switchover/google": true,
 }
 
 // operator is the actor of what the operator runs.

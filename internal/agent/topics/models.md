@@ -1,5 +1,5 @@
 ---
-when: "AI in the cell: providers, models it runs itself, keys, tokens, budget and cost, the agents and their rounds, web search"
+when: "AI in the cell: providers, own models, keys, tokens, budget and cost, the agents and their rounds, web search"
 tools: [getModels, setModels, setCellModel, listCellModels, getModelRoom, getModelsSpend, getModelsTokens, getAIReport]
 covers: [models, duty, knowledge-search, web-access, agents, ai, rounds]
 ---

@@ -364,6 +364,12 @@ rules:
     resources: [secrets]
     resourceNames: [cell-signins]
     verbs: [get, patch]
+  # A move over from Microsoft 365 or Google Workspace (E-960): the access
+  # there while it runs, and what tells the operator to run the mover.
+  - apiGroups: [""]
+    resources: [configmaps, secrets]
+    resourceNames: [cell-switchover]
+    verbs: [get, patch]
   # The reputation lists' key, which only a person enters (E-553).
   - apiGroups: [""]
     resources: [secrets]
@@ -588,6 +594,15 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-shared-mailboxes
+  namespace: cell-system
+---
+# The move over from Microsoft 365 or Google Workspace under way (E-960):
+# which one, and how much mail comes. The API writes it, the operator runs
+# the mover for it. Ships without data, so an update keeps what it holds.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-switchover
   namespace: cell-system
 ---
 # What admins say about the machines, their site and trust (E-350): the API
@@ -1017,6 +1032,16 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: cell-signins
+  namespace: cell-system
+type: Opaque
+---
+# The access at Microsoft or Google while a company moves over from there
+# (E-960), the mover's key and the first passwords of the accounts it made;
+# the API fills it and empties it when the move ends.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-switchover
   namespace: cell-system
 type: Opaque
 ---

@@ -1,5 +1,5 @@
 ---
-when: "Packaging an app from a Compose file, an image or a repository, and replacing malicious packages in a deploy"
+when: "Packaging an app from a Compose file, an image or a repository; replacing malicious packages"
 tools: [getDeploy, listDeployFiles, setDeployManifest, setDeployCapabilities, replaceDeployPackages, checkPackages]
 ---
 You get a source and the name the app should have. Make a manifest of it and propose installing it with installApp; in a deploy, give it with setDeployManifest. If it comes back with errors, fix the manifest and try again.

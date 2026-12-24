@@ -28,7 +28,8 @@ spec:
   accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: 10Gi
+      # Grown for a company that moves over (E-960); bootstrap.sh keeps it so.
+      storage: ${MAIL_STORE_SIZE}
 ---
 # The server's gate (E-215) reads which people wait for their mail
 # passwords to be revoked, and nothing else.
@@ -263,8 +264,9 @@ spec:
 # submission port, which sends without a login; every namespace the apps'
 # port, which sends only after an app's own login, and the public ports
 # at the Service (E-446); and only the platform
-# API and the operator the management API, which also takes people's mail
-# passwords, in recovery mode too (E-215, E-341).
+# API, the operator and, while a company moves over, the mover the
+# management API, which also takes people's mail passwords, in recovery
+# mode too (E-215, E-341, E-960).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -297,7 +299,8 @@ spec:
         - port: 2525
         - port: 465
         - port: 993
-    # The operator makes the apps' logins (E-341).
+    # The operator makes the apps' logins (E-341); the mover brings in the
+    # mail of a company that moves over (E-960).
     - from:
         - namespaceSelector:
             matchLabels:
@@ -311,5 +314,11 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: cell-operator
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cell-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-mover
       ports:
         - port: 8080

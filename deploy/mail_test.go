@@ -116,8 +116,8 @@ func TestMailRevokeGate(t *testing.T) {
 			if from.IPBlock != nil || ns == nil || pod == nil ||
 				len(ns.MatchExpressions) != 0 || len(ns.MatchLabels) != 1 || ns.MatchLabels["kubernetes.io/metadata.name"] != cell.SystemNamespace ||
 				len(pod.MatchExpressions) != 0 || len(pod.MatchLabels) != 1 ||
-				(pod.MatchLabels["app.kubernetes.io/name"] != "cell-api" && pod.MatchLabels["app.kubernetes.io/name"] != "cell-operator") {
-				t.Errorf("the management port is open beyond the platform API and the operator: %+v", from)
+				!slices.Contains([]string{"cell-api", "cell-operator", "cell-mover"}, pod.MatchLabels["app.kubernetes.io/name"]) {
+				t.Errorf("the management port is open beyond the platform API, the operator and the mover: %+v", from)
 			}
 		}
 		if len(rule.From) == 0 {

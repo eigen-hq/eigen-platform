@@ -431,8 +431,17 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 			return errorf(http.StatusConflict, "One record is missing at your domain | Without %s._domainkey.%s nobody can tell that %s is yours, and mail from it lands in spam. | Add that TXT record where you manage your domain, then try again.", o.selector, d, d)
 		}
 	}
+	if err := s.moveMailDomain(ctx, o, d); err != nil {
+		return err
+	}
+	return s.getMail(w, r, nil)
+}
+
+// moveMailDomain gives the own server d as its mail domain, which the
+// company has shown to be its own.
+func (s *Server) moveMailDomain(ctx context.Context, o *ownMail, d string) error {
 	// Invites check addresses against the mail domain under this lock.
-	unlock, err := s.lock(r.Context(), lockMail)
+	unlock, err := s.lock(ctx, lockMail)
 	if err != nil {
 		return err
 	}
@@ -476,7 +485,7 @@ func (s *Server) setMailDomain(w http.ResponseWriter, r *http.Request, _ *Caller
 	if err := s.Mailboxes.Setup(ctx); err != nil && (o.asleep == 0 || !errors.Is(err, stalwart.ErrAsleep) && !errors.Is(err, stalwart.ErrDown)) {
 		return upstream(http.StatusBadGateway, err, "The mail domain is %s now; the mail server takes it on its next pass within 10 minutes", d)
 	}
-	return s.getMail(w, r, nil)
+	return nil
 }
 
 // SyncMailDomain gives the mail server the mail domain ConfigMap

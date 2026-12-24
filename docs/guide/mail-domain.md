@@ -9,6 +9,8 @@ page: /mail
 
 Mail addresses on the cell end in its technical domain, such as `jane@{{domain}}`. Move them to your company's domain, such as `jane@example.com`. Apps that send mail move with it.
 
+If your company is at Microsoft 365 or Google Workspace today, do not start here: Guide: Bring your company over from Microsoft 365 or Google Workspace. It brings the mailboxes too and switches the domain at the right moment.
+
 Before you start: you need an admin role, the cell's own mail server (Guide: Set up the cell's mail) and access to your domain's DNS. Tell your people first: after the switch their mail apps need the new address as login.
 
 ## Move mail to your domain

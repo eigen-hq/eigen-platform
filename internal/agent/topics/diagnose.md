@@ -1,5 +1,5 @@
 ---
-when: "An app or the cell is unhealthy: causes this platform knows and what its health checks mean"
+when: "An app or the cell is unhealthy: known causes, what its health checks mean"
 tools: [copyApp, createBackup, getBackupTarget, getStorage, getVulnerabilities, listCertificates]
 covers: [health, trends, "apps/*/pods", "apps/*/logs", "apps/*/events", "apps/*/usage", "apps/*/restart", "apps/*/reconnect", changes, actions]
 ---

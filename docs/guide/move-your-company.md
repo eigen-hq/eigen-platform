@@ -1,0 +1,55 @@
+---
+title: "Bring your company over from Microsoft 365 or Google Workspace"
+summary: "Everyone, with their mail, calendars, contacts and files. The cell copies while people go on working, and you say when they switch."
+area: Get started
+order: 3
+icon: out
+page: /move
+---
+
+Your people come over with their accounts, and with them their mail, calendars, contacts and files, shared mailboxes, mailing lists and the files of teams. The cell only reads at the old place and changes nothing there. Nobody notices anything until you say so, and if you change your mind, everything is as it was.
+
+Before you start: be an administrator at the old place (a global administrator at Microsoft, a super administrator at Google), and be able to change the entries of your domain. Mail comes along when the cell has its own mail server (Guide: Set up the cell's mail), files when there is an app for them, such as Nextcloud.
+
+## Let the cell in
+
+1. Open `https://console.{{domain}}/move` and choose where you are today.
+2. At Microsoft, press **Copy it and open Microsoft**, paste the code and sign in. At Google, press **Copy the command and open Google**, paste it into the black window with Enter, and then press "Authorize" on the page the cell shows you.
+
+The cell then looks who works there and what they have. That takes a minute or two.
+
+## Copy
+
+1. Look through the list. The cell suggests everyone who still works there; switch off whoever should stay.
+2. Press **Start copying**. Everyone goes on working as before. How long it takes depends on how much there is: hours for a few people, days for a large company. What is new there keeps coming over.
+3. Meanwhile, add the one entry for your domain that the page shows. It changes nothing yet; it shows that the domain is yours.
+
+## Switch
+
+1. When everything is here, the page says so. Pick a quiet moment, such as an evening or a Friday, and press **Switch now**, then **Yes, switch now**.
+2. The cell brings over the last of it. Then everyone finds an invite in the mailbox they know: they choose a password and work here from then on.
+3. Change the entries of your domain that the page shows now. Until they count, the cell keeps fetching new mail from the old place, so none is lost.
+
+Result: your company works here. A week after new mail arrives here by itself, the cell takes its access at the old place away and the move is done. Then look at your old contract.
+
+## What does not come along
+
+Passwords, messages in Teams or Google Chat, forms and sites, bookable rooms, and links to single files that people shared with someone. The page names what of it concerns you before you start.
+
+## If it does not work
+
+- Microsoft does not take the code: open **Microsoft does not take the code?** and sign in with the link instead. If your company allows neither: Guide: Make the access for a move by hand.
+- "This account may not let the cell in": sign in with a global administrator.
+- Someone's line says that something does not come over yet: the cell tries again every few minutes. Open the line to see what it is. You can also leave this person out and switch without them.
+- Someone had an account here before: their files and appointments come once they sign in here, since only they can open their account.
+- All of it does not fit: press **Get more room**, or leave out who has the most.
+- You want out: **Stop the move**. Nothing has changed at the old place. Who and what is here already stays here.
+
+## Details
+
+- Files land in a new folder in each person's files, named OneDrive or Google Drive; a team's files are shared with its people in one folder. Google's own documents come as Word, Excel and PowerPoint files.
+- Whoever already has an account here keeps it, with their mailbox and password. Whoever shares a name with somebody else gets another one; their old address still reaches them.
+- Appointments come without a mail to the guests. What people change or delete here during the copy stays that way.
+- An assistant can do all of it with you: it reads the state with `getSwitchover`, begins with `startSwitchover`, picks who comes with `chooseSwitchover` and copies with `copySwitchover`. The switch itself (`switchOver`) always waits for your yes.
+- At Microsoft the cell makes a registration of its own that may only read, and deletes it at the end. At Google it is a key that may only read; the cell deletes the key at the end, the empty project stays and costs nothing.
+- The mail domain of the cell changes with the switch (Guide: Use your own mail domain).

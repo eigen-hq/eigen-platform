@@ -2,7 +2,7 @@
 title: "Connect your own assistant"
 summary: "The AI assistant you use, in a chat app, your code editor or a terminal, works with the cell in your name, with your rights."
 area: Get started
-order: 4
+order: 6
 icon: spark
 page: /assistant
 ---

@@ -217,6 +217,6 @@ Only what the platform provides for it is listed here.
 
 ## Deliberately out
 
-- Migration of existing IT landscapes
+- Migration of existing IT landscapes beyond a company's Microsoft 365 or Google Workspace, which moves over by itself (E-960): file servers, Active Directory, line-of-business software
 - Billing, central service across several cells. Accounts, plans and payment for hosted cells are on our website, outside the platform (E-450)
 - Making software: an editor, a coding agent, project or repository management, pipelines for developers (E-486). The catalog's Forgejo is an app like any other

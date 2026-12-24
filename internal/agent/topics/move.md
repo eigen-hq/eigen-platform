@@ -1,0 +1,14 @@
+---
+when: "The company moves here from Microsoft 365 or Google Workspace"
+tools: [getSwitchover, getMailDomain, getDNS]
+covers: [switchover]
+---
+getSwitchover says where the move stands and the one thing to do next, in words for people: say those. The page is `/move`.
+
+- Letting the cell in is a sign-in at their old provider, and only they can do it: hand them the code or link, or lead them to the page. Never ask for a password or a key in the conversation.
+- Who comes along is their choice; the platform suggests everyone who still works there. `why` says what to know about one. Leave someone out only when they name them.
+- Copying changes nothing at the old place and can be stopped, so begin it when they ask for the move. The switch (switchOver) is one evening they pick: recommend one after `here` is set, never before.
+- Someone's mail or files are missing: look at their `mail`, `files` and `dates` first. `left` names what cannot come (too large, a form), `trouble` what a person has to do. `failed` alone is tried again every few minutes; look into it only when it lasts for hours, with its `raw`.
+- Someone who had an account here before has to sign in once before their files come.
+- The entries at their domain: exactly those of `records`, `now` before the switch, `day` after it. MX and the old SPF entry are changed, never doubled. setDNSRecords sets them where the cell reaches the company's DNS.
+- Until the old contract ends, nothing there is lost: say so when they worry.
