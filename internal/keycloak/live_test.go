@@ -65,6 +65,20 @@ func TestLive(t *testing.T) {
 		t.Fatal("a second group of one name")
 	}
 
+	// What people call a group changes, its name does not (E-911).
+	called := "Büro " + s
+	g, err := c.RenameGroup(ctx, team, called)
+	must(err)
+	if g.Name != team || g.Title != called || g.Kind != KindTeam || g.Parent != dept {
+		t.Fatalf("renamed: %+v", g)
+	}
+	if _, err := c.RenameGroup(ctx, dept, strings.ToUpper(called)); !errors.Is(err, ErrExists) {
+		t.Fatalf("two groups of one title: %v", err)
+	}
+	if g, err = c.SetGroupStructure(ctx, team, KindTeam, dept); err != nil || g.Title != called {
+		t.Fatalf("the title after a move: %+v, %v", g, err)
+	}
+
 	// People.
 	if _, err := c.CreateUser(ctx, User{Username: p}, "short"); !errors.Is(err, ErrWeakPassword) {
 		t.Fatalf("short password: %v", err)

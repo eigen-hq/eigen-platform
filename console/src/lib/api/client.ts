@@ -10,6 +10,11 @@ import { untilStarted } from "./starts.ts";
 
 export type Caller = components["schemas"]["Caller"];
 
+/** Hears the people and the groups whenever a page read them: what each is called (E-911). */
+let names: (x: { users?: components["schemas"]["User"][]; groups?: components["schemas"]["Group"][] }) => void = () => {};
+export const onNames = (f: typeof names) => (names = f);
+const NAMED: Record<string, "users" | "groups"> = { "/v0/users": "users", "/v0/groups": "groups" };
+
 const auth: Middleware = {
   async onRequest({ request }) {
     const t = await fresh();
@@ -19,6 +24,8 @@ const auth: Middleware = {
   },
   async onResponse({ request, response }) {
     if (request.method !== "GET") forget();
+    const named = NAMED[new URL(request.url).pathname];
+    if (named && request.method === "GET" && response.ok) names({ [named]: await response.clone().json() });
     if (response.status !== 401) return undefined;
     // A token from a login a moment ago: another login would loop.
     if (justSignedIn()) {

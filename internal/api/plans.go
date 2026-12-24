@@ -49,7 +49,9 @@ type planStep struct {
 }
 
 type planGroup struct {
-	Name   string `json:"name"`
+	Name string `json:"name"`
+	// Title is what people call it, "" to leave it (E-911).
+	Title  string `json:"title,omitempty"`
 	Kind   string `json:"kind,omitempty"`
 	Parent string `json:"parent,omitempty"`
 	// Remove says the group should not exist (E-602): what it was given is
@@ -203,7 +205,7 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 		if st.Group != nil && st.Group.Remove {
 			groups = slices.DeleteFunc(groups, func(g keycloak.Group) bool { return g.Name == st.Group.Name })
 		} else if st.Group != nil && !knownGroup(st.Group.Name) {
-			groups = append(groups, keycloak.Group{Name: st.Group.Name, Kind: st.Group.Kind, Parent: st.Group.Parent})
+			groups = append(groups, keycloak.Group{Name: st.Group.Name, Title: st.Group.Title, Kind: st.Group.Kind, Parent: st.Group.Parent})
 		}
 		if st.Person != nil && !knownUser(st.Person.Username) {
 			users = append(users, keycloak.User{Username: st.Person.Username, Name: st.Person.Name, Email: st.Person.Email})
@@ -253,7 +255,7 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 			return "", err
 		}
 		if g.Remove {
-			if g.Kind != "" || g.Parent != "" {
+			if g.Title != "" || g.Kind != "" || g.Parent != "" {
 				return "", errorf(http.StatusBadRequest, "a step that removes a group names only the group")
 			}
 			if !knownGroup(g.Name) {
@@ -450,7 +452,9 @@ func groupSays(g *planGroup, groups []keycloak.Group) string {
 	i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == g.Name })
 	switch {
 	case i < 0:
-		return "Create " + g.Name + " as " + what
+		return "Create " + cmp.Or(g.Title, g.Name) + " as " + what
+	case g.Title != "" && g.Title != groups[i].Title:
+		return "Call " + cmp.Or(groups[i].Title, g.Name) + " " + g.Title + " from now on, as " + what
 	case groups[i].Kind == g.Kind && groups[i].Parent == g.Parent:
 		return g.Name + " stays " + what + " (it is so already)"
 	}
@@ -593,17 +597,21 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 			return s.as(ctx, c, s.deleteGroup, map[string]string{"name": g.Name}, nil, nil)
 		}
 		if i < 0 {
-			return s.as(ctx, c, s.createGroup, nil, map[string]string{"name": g.Name, "kind": g.Kind, "parent": g.Parent}, nil)
+			return s.as(ctx, c, s.createGroup, nil, map[string]string{"name": g.Name, "title": g.Title, "kind": g.Kind, "parent": g.Parent}, nil)
 		}
-		if groups[i].Kind == g.Kind && groups[i].Parent == g.Parent {
+		same, title := groups[i].Kind == g.Kind && groups[i].Parent == g.Parent, g.Title != "" && g.Title != groups[i].Title
+		if same && !title {
 			r.Outcome = stepUnchanged
 			return nil
 		}
-		kind := g.Kind
-		if kind == "" {
-			kind = "group"
+		body := map[string]string{}
+		if title {
+			body["title"] = g.Title
 		}
-		return s.as(ctx, c, s.setGroupStructure, map[string]string{"name": g.Name}, map[string]string{"kind": kind, "parent": g.Parent}, nil)
+		if !same {
+			body["kind"], body["parent"] = cmp.Or(g.Kind, "group"), g.Parent
+		}
+		return s.as(ctx, c, s.setGroupStructure, map[string]string{"name": g.Name}, body, nil)
 	case st.Members != nil:
 		m := st.Members
 		groups, err := s.Identity.ListGroups(ctx)

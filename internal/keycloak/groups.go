@@ -1,9 +1,11 @@
 package keycloak
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -11,7 +13,12 @@ import (
 )
 
 type Group struct {
-	Name    string
+	// Name is how the platform and the apps know the group. It never
+	// changes: access, budgets and rules name it.
+	Name string
+	// Title is what people call it, such as "Büro" (E-911); a group
+	// without one is called by its name.
+	Title   string
 	Members []string
 	// Kind is KindDepartment, KindTeam or empty for a plain group.
 	Kind string
@@ -29,6 +36,8 @@ const (
 	KindTeam       = "team"
 	// kindAttr is the group attribute that holds the kind; none is a plain group.
 	kindAttr = "cell-kind"
+	// titleAttr is the group attribute that holds what people call it.
+	titleAttr = "cell-title"
 )
 
 // ErrStructure is returned for a department or team that breaks the two
@@ -51,6 +60,25 @@ func (g kgroup) kind() string {
 		return k[0]
 	}
 	return ""
+}
+
+func (g kgroup) title() string {
+	if t := g.Attributes[titleAttr]; len(t) > 0 && t[0] != "" {
+		return t[0]
+	}
+	return g.Name
+}
+
+// titleFree reports whether no other group goes by the title: two of the
+// same name are one too many for a person who picks from a list.
+func titleFree(all []kgroup, name, title string) error {
+	if strings.ContainsFunc(title, unicode.IsControl) {
+		return fmt.Errorf("title %q: %w", title, ErrInvalidName)
+	}
+	if slices.ContainsFunc(all, func(g kgroup) bool { return g.Name != name && strings.EqualFold(g.title(), title) }) {
+		return fmt.Errorf("a group called %q exists: %w", title, ErrExists)
+	}
+	return nil
 }
 
 // groups reads every group of the realm, those below others included.
@@ -177,7 +205,7 @@ func (c *Client) ListGroups(ctx context.Context) ([]Group, error) {
 	}
 	groups := make([]Group, 0, len(all))
 	for i, g := range all {
-		out := Group{Name: g.Name, Kind: g.kind(), Parent: names[g.ParentID], Members: []string{}}
+		out := Group{Name: g.Name, Title: g.title(), Kind: g.kind(), Parent: names[g.ParentID], Members: []string{}}
 		for _, u := range members[i] {
 			out.Members = append(out.Members, u.Username)
 		}
@@ -258,24 +286,66 @@ func (c *Client) CreateGroup(ctx context.Context, g Group) (Group, error) {
 		return Group{}, err
 	}
 	if _, ok := byName(all, name); ok {
-		return Group{}, &Error{Method: http.MethodPost, Path: "groups", Status: http.StatusConflict, Body: fmt.Sprintf("a group named %q exists", name)}
+		return Group{}, fmt.Errorf("a group named %q exists: %w", name, ErrExists)
 	}
-	obj := map[string]any{"name": name}
+	title := cmp.Or(strings.TrimSpace(g.Title), name)
+	if err := titleFree(all, name, title); err != nil {
+		return Group{}, err
+	}
+	attrs := map[string][]string{}
+	obj := map[string]any{"name": name, "attributes": attrs}
 	path := "groups"
 	if g.Kind != "" || g.Parent != "" {
-		p, attrs, err := c.structure(ctx, all, name, nil, g.Kind, g.Parent)
+		p, kind, err := c.structure(ctx, all, name, nil, g.Kind, g.Parent)
 		if err != nil {
 			return Group{}, err
 		}
-		obj["attributes"] = attrs
+		maps.Copy(attrs, kind)
 		if p.ID != "" {
 			path = "groups/" + p.ID + "/children"
 		}
 	}
+	if title != name {
+		attrs[titleAttr] = []string{title}
+	}
 	if _, err := c.create(ctx, path, obj); err != nil {
 		return Group{}, err
 	}
-	return Group{Name: name, Kind: g.Kind, Parent: g.Parent, Members: []string{}}, nil
+	return Group{Name: name, Title: title, Kind: g.Kind, Parent: g.Parent, Members: []string{}}, nil
+}
+
+// RenameGroup changes what people call a group. Its name stays, so access,
+// members and rules stay with it.
+func (c *Client) RenameGroup(ctx context.Context, name, title string) (Group, error) {
+	if strings.HasPrefix(name, "cell-") {
+		return Group{}, fmt.Errorf("group %q: %w", name, ErrReserved)
+	}
+	unlock, err := c.lock(ctx, LockStructure)
+	if err != nil {
+		return Group{}, err
+	}
+	defer unlock()
+	g, err := c.memberGroup(ctx, name)
+	if err != nil {
+		return Group{}, err
+	}
+	all, err := c.groups(ctx)
+	if err != nil {
+		return Group{}, err
+	}
+	title = cmp.Or(strings.TrimSpace(title), name)
+	if err := titleFree(all, name, title); err != nil {
+		return Group{}, err
+	}
+	attrs := maps.Clone(g.Attributes)
+	if attrs == nil {
+		attrs = map[string][]string{}
+	}
+	attrs[titleAttr] = []string{title}
+	if err := c.do(ctx, http.MethodPut, "groups/"+g.ID, map[string]any{"name": g.Name, "attributes": attrs}, nil); err != nil {
+		return Group{}, err
+	}
+	return c.group(ctx, name)
 }
 
 // SetGroupStructure makes a group a department, a team of a department, or

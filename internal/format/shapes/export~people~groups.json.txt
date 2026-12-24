@@ -3,3 +3,4 @@ members array
 members[] string
 name string
 parent string
+title string

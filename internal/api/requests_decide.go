@@ -1126,11 +1126,16 @@ func (s *Server) addUsers(ctx context.Context, app string, open []string, g []*c
 	if err != nil {
 		return "", identityError(err)
 	}
-	group := app + "-users"
+	group, title := app+"-users", app
+	if a, err := s.app(ctx, app); err == nil {
+		title = titleOf(a)
+	}
+	title += " users"
+	called := title
 	for n := 2; ; n++ {
 		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == group })
 		if i < 0 {
-			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: group}); err != nil {
+			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: group, Title: called}); err != nil {
 				return "", identityError(err)
 			}
 			break
@@ -1140,7 +1145,7 @@ func (s *Server) addUsers(ctx context.Context, app string, open []string, g []*c
 		}) {
 			break
 		}
-		group = fmt.Sprintf("%s-users-%d", app, n)
+		group, called = fmt.Sprintf("%s-users-%d", app, n), fmt.Sprintf("%s %d", title, n)
 	}
 	affects(ctx, "group/"+group)
 	return group, s.join(ctx, group, g)

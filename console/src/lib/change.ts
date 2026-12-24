@@ -1,9 +1,10 @@
 // A change request in plain words: what it does, in which steps, and what
 // protects the app while it runs (docs/architecture.md: snapshot, change,
 // health check, rollback on failure).
-import { byWhom } from "./who.ts";
+import { byWhom, personName } from "./who.ts";
 import { reachRows, type Outbound } from "./reach.ts";
 import type { components } from "./api/schema";
+import { groupNames } from "./groupname.ts";
 
 export type Change = components["schemas"]["ChangeRequest"];
 type Check = Change["checks"][number];
@@ -339,7 +340,7 @@ export function people(c: Change): string {
   const d = c.approval.decision;
   if (d === "Approved" && c.approval.by === "policy:autonomy") return c.askedFor ? `done by ${by} because it was asked to` : `${asked}, approved automatically (undoable)`;
   // A plan's step, or a setting, that ran as the person who asked for it (E-690).
-  if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${c.requester.name} asked for it`;
+  if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${personName(c.requester.name)} asked for it`;
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
   // The nightly check found a malicious package in it, or that this was a
@@ -465,7 +466,7 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
         icon: "apps",
         text: `Uses ${uses.map((u) => u.app).join(", ")} as the person signed in to it, with that person's rights there`,
         warn: true,
-        detail: uses.map((u) => [String(u.app), Array.isArray(u.groups) && u.groups.length ? `For ${u.groups.join(", ")} and their teams` : "For everyone who may open both apps"] as [string, string]),
+        detail: uses.map((u) => [String(u.app), Array.isArray(u.groups) && u.groups.length ? `For ${groupNames(u.groups as string[]).join(", ")} and their teams` : "For everyone who may open both apps"] as [string, string]),
       });
     else if (!whole) out.push({ icon: "apps", text: "Stops using other apps for people" });
   }

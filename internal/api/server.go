@@ -155,6 +155,7 @@ type Identity interface {
 	// GroupParents names each group's parent, without reading any members.
 	GroupParents(ctx context.Context) (map[string]string, error)
 	CreateGroup(ctx context.Context, g keycloak.Group) (keycloak.Group, error)
+	RenameGroup(ctx context.Context, name, title string) (keycloak.Group, error)
 	SetGroupStructure(ctx context.Context, name, kind, parent string) (keycloak.Group, error)
 	DeleteGroup(ctx context.Context, name string) error
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)

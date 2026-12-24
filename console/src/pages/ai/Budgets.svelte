@@ -10,6 +10,7 @@
   import type { Who } from "../../lib/spend";
   import Failure from "../../lib/ui/Failure.svelte";
   import { zoneTime } from "../../lib/zone";
+  import { groupName } from "../../lib/groupname";
   import Sheet from "../../ds/Sheet.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
@@ -130,7 +131,7 @@
     const s = budget.spent;
     const all: Group[] = [
       { key: "agents", title: "Each agent", note: "Pauses at its limit", lines: Object.keys(form.agents).map(line("agent", (n) => `${cap(n)} agent`, s.agents, s.agentsReached, s.agentsNearly, "waits until next month")) },
-      { key: "departments", title: "The agents' work for a department", note: "Its tasks wait at the limit", lines: Object.keys(form.departments).map(line("own", cap, s.departments, s.departmentsReached, s.departmentsNearly, "its tasks wait")) },
+      { key: "departments", title: "The agents' work for a department", note: "Its tasks wait at the limit", lines: Object.keys(form.departments).map(line("own", groupName, s.departments, s.departmentsReached, s.departmentsNearly, "its tasks wait")) },
       { key: "apps", title: "Apps that ask by themselves", note: "No answers at the limit; the app keeps running", lines: Object.keys(form.apps).map(line("app", (n) => apps.find((a) => a.name === n)?.title || n, s.apps, s.appsReached, s.appsNearly, "stopped until next month")) },
       { key: "keys", title: "Keys from outside", note: "No answers at the limit", lines: Object.keys(form.keys).map(line("key", (n) => `${n} key`, s.keys, s.keysReached, s.keysNearly, "stopped until next month")) },
     ];

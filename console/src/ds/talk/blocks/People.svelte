@@ -5,6 +5,7 @@
   import { itemPath } from "../../../lib/route";
   import { firstName, initials, nameOf, peopleOf } from "../../../lib/team";
   import { plural } from "../../../lib/text";
+  import { groupName } from "../../../lib/groupname";
   import Frame from "./Frame.svelte";
   import { Reading, type Props } from "./read.svelte";
 
@@ -20,12 +21,12 @@
   }, () => onhide());
 </script>
 
-<Frame {r} doing="who is in {b.subject}" gone="The group {b.subject} is gone.">
+<Frame {r} doing="who is in {groupName(b.subject ?? "")}" gone="The group {groupName(b.subject ?? "")} is gone.">
   {#snippet children(g)}
     {#if !g.found}
       <p class="none">The group {b.subject} is gone.</p>
     {:else}
-      <p class="cap2">{b.subject} · {g.people.length ? plural(g.people.length, "person", "people") : "nobody yet"}</p>
+      <p class="cap2">{groupName(b.subject ?? "")} · {g.people.length ? plural(g.people.length, "person", "people") : "nobody yet"}</p>
       {#if g.people.length}
         <div class="pchips">
           {#each g.people as u (u.username)}<a href={itemPath("/team", u.username)} title={nameOf(u)}><span class="fa" data-i={initials(nameOf(u))}></span>{firstName(u)}</a>{/each}

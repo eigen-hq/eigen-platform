@@ -148,7 +148,7 @@ func (f *fakeIdentity) ListGroups(context.Context) ([]keycloak.Group, error) {
 	defer f.mu.Unlock()
 	var out []keycloak.Group
 	for name, members := range f.groups {
-		out = append(out, keycloak.Group{Name: name, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
+		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
 	}
 	return out, nil
 }
@@ -171,6 +171,19 @@ func (f *fakeIdentity) CreateGroup(_ context.Context, g keycloak.Group) (keycloa
 	return g, nil
 }
 
+func (f *fakeIdentity) RenameGroup(_ context.Context, name, title string) (keycloak.Group, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.groups[name]; !ok {
+		return keycloak.Group{}, fmt.Errorf("group %q: %w", name, keycloak.ErrNotFound)
+	}
+	g := f.structure[name]
+	g.Name, g.Title = name, title
+	f.structure[name] = g
+	g.Members = slices.Clone(f.groups[name])
+	return g, nil
+}
+
 // SetGroupStructure checks only that a parent is a department; the
 // adapter's tests cover the rest.
 func (f *fakeIdentity) SetGroupStructure(_ context.Context, name, kind, parent string) (keycloak.Group, error) {
@@ -182,8 +195,9 @@ func (f *fakeIdentity) SetGroupStructure(_ context.Context, name, kind, parent s
 	if parent != "" && f.structure[parent].Kind != keycloak.KindDepartment {
 		return keycloak.Group{}, fmt.Errorf("%q: %w", parent, keycloak.ErrStructure)
 	}
-	f.structure[name] = keycloak.Group{Name: name, Kind: kind, Parent: parent}
-	return keycloak.Group{Name: name, Members: slices.Clone(f.groups[name]), Kind: kind, Parent: parent}, nil
+	title := f.structure[name].Title
+	f.structure[name] = keycloak.Group{Name: name, Title: title, Kind: kind, Parent: parent}
+	return keycloak.Group{Name: name, Title: title, Members: slices.Clone(f.groups[name]), Kind: kind, Parent: parent}, nil
 }
 
 // DeleteGroup refuses the role groups and a department with teams, as the

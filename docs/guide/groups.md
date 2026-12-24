@@ -13,14 +13,14 @@ A group is a list of people. Groups decide who may open which app, and a few of 
 - **Department**: holds teams. Its own members and the members of all its teams get its apps.
 - **Team**: belongs to one department. Its members get the team's apps and the department's apps.
 
-Apps flow downwards only. Example: a department `sales` with the teams `sales-north` and `sales-south`. An app open to `sales` opens for everyone in either team. An app open only to `sales-north` opens for that team alone.
+Apps flow downwards only. Example: a department Sales with the teams Sales North and Sales South. An app open to Sales opens for everyone in either team. An app open only to Sales North opens for that team alone.
 
 Before you start: you need an admin role. Groups are on Access, `https://console.{{domain}}/access`: **Who can use what** draws each group as a room, with its people at the door and the apps only they open inside. What everyone opens stands in the hall above.
 
 ## Make a group
 
 1. Press **New group**.
-2. Enter the **Name**, such as `sales`. Capitals and spaces are changed for you: the form shows what it becomes.
+2. Enter the **Name** as you say it in the company, such as Sales or Büro Süd. It shows like this everywhere.
 3. Pick the kind: **Department**, **Team** or **Group**. For a team, also tap its department.
 4. Press **Make the group**.
 
@@ -31,7 +31,14 @@ Result: the group is a new room. A team stands inside the room of its department
 1. Press the group's name in its room.
 2. Tap who belongs. Who is in stands inside the room, who could join below it, and a tap moves one person at once.
 
-Result: it applies at once, without an approval. People get the group's apps the next time they sign in to the app. A person's own sheet on Team shows their groups too, and a tap there does the same.
+Result: it applies at once, without an approval, and the page says which app the person gains or loses. People get the group's apps the next time they sign in to the app. A person's own sheet on Team shows their groups too, and a tap there does the same.
+
+## Rename a group
+
+1. Open the group.
+2. Change the name under **What people call it**, and press **Rename**.
+
+Result: it is called so everywhere at once. Its people, its apps and every rule for it stay.
 
 ## Change a group's kind
 
@@ -61,7 +68,6 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 - Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and in `cell-managers`.
 - You can also tap groups when you invite a person (Guide: Add a person).
-- A group cannot be renamed today: make the new one, move the people, and remove the old one.
 
 ## If it does not work
 
@@ -70,12 +76,11 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 - "still has teams": a department waits for its teams. Remove them first.
 - Removing stops at an app, with its reason: the group is still there, and the apps before it are cleaned up. Fix the reason (an app that is paused is started first) and press **Remove** again.
 - A team or department move is refused: a team belongs to one department, a department to none, and a department with teams stays one. Move or change its teams first.
-- "the name is reserved for the platform": the name starts with `cell-`. Pick another.
-- "a group named ... exists": names are unique across all kinds. Pick another.
+- "There is a Sales already", or "This name is taken": no two groups are called the same, whatever their kind. Pick another name.
 
 ## Details
 
-- A name has 2 to 63 characters: lowercase letters, digits, dot, underscore or hyphen. Names starting with `cell-` are the cell's own role groups: they cannot be made departments or teams, or given a kind.
+- A group has a title, which people read, and a name underneath, which access, budgets, rules and the apps know: "Büro Süd" is `buero-sued`. The name is made from the first title and never changes, also when you rename the group. Through the API you give both (`createGroup`, `setGroupStructure` with `title`); a name has 2 to 63 characters: lowercase letters, digits, dot, underscore or hyphen. Names starting with `cell-` are the cell's own role groups: they cannot be made departments or teams, or given a kind.
 - Two levels at most: a team belongs to exactly one department, a department to none, and a team holds no teams. A department does not get its teams' apps, and a team does not get another team's apps.
 - A department's member list holds its direct members only; its teams keep their own. Apps a team gets through its department are marked with the department's name.
 - Each tap sends only that one person, so two admins editing one group do not undo each other.

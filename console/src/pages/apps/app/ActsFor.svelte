@@ -12,6 +12,7 @@
   import { itemPath } from "../../../lib/route";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
+  import { groupName, groupNames } from "../../../lib/groupname";
   import Icon from "../../../ds/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
@@ -45,7 +46,7 @@
   const usedBy = $derived(app.usedBy);
   const canGrant = $derived(admin && oidc && !spec.copyOf);
   const pendingTools = $derived(changes.find((c) => open(c) && c.action === "update" && "appTools" in obj(obj(c.patch).access)));
-  const forWhom = (groups: string[]) => (groups.length ? `${groups.join(", ")} and their teams` : "everyone who may open both apps");
+  const forWhom = (groups: string[]) => (groups.length ? `${groupNames(groups).join(", ")} and their teams` : "everyone who may open both apps");
 
   let busy = $state("");
   let failed = $state<unknown>(null);
@@ -166,7 +167,7 @@
           <span class="ax-chips">
             {#each picking.groups as g (g.name)}
               {@const on = pickGroups.includes(g.name)}
-              <button type="button" class:on aria-pressed={on} title="{g.kind}{g.parent ? ` of ${g.parent}` : ''}" onclick={() => (pickGroups = on ? pickGroups.filter((x) => x !== g.name) : [...pickGroups, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{g.name}</button>
+              <button type="button" class:on aria-pressed={on} title="{g.kind}{g.parent ? ` of ${groupName(g.parent)}` : ''}" onclick={() => (pickGroups = on ? pickGroups.filter((x) => x !== g.name) : [...pickGroups, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}</button>
             {/each}
           </span>
         </span>
