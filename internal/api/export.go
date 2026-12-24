@@ -838,6 +838,8 @@ type exportPerson struct {
 	Locked   bool     `json:"locked"`
 	// Machine is an account agents sign in with.
 	Machine bool `json:"machine,omitempty"`
+	// Apps are the ones someone from outside was let in to by name (E-939).
+	Apps []string `json:"apps,omitempty"`
 	// ID is the account's id on the cell it came from, which entries of
 	// the knowledge name.
 	ID string `json:"id"`
@@ -880,6 +882,11 @@ func (s *Server) exportPeople(w *partWriter) error {
 			Locked: !u.Active, Machine: u.Machine, ID: u.UID}
 		if p.Groups == nil {
 			p.Groups = []string{}
+		}
+		if isGuest(u.Groups) {
+			if p.Apps, err = s.Identity.GuestApps(w.ctx, u.Username); err != nil {
+				return err
+			}
 		}
 		people = append(people, p)
 		if !u.Machine {

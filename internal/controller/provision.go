@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -131,9 +132,17 @@ func (p *Provisioner) provisionApp(ctx context.Context, app *cellv1.App, users [
 		return 0, err
 	}
 	c := &scim.Client{Base: base, Token: string(sec.Data["password"]), HTTP: p.HTTP}
-	may := func(string) (bool, error) { return true, nil }
-	if len(cell.OpensTo(&app.Spec)) > 0 {
-		may = func(username string) (bool, error) { return p.People.CheckAccess(ctx, app.Name, username) }
+	// An app without groups is open to everyone who works here; someone from
+	// outside has to be let in (E-939).
+	guests := map[string]bool{}
+	for _, u := range users {
+		guests[u.Username] = slices.Contains(u.Groups, cell.GuestGroup)
+	}
+	may := func(username string) (bool, error) {
+		if len(cell.OpensTo(&app.Spec)) == 0 && !guests[username] {
+			return true, nil
+		}
+		return p.People.CheckAccess(ctx, app.Name, username)
 	}
 	return syncPeople(ctx, c, users, may)
 }

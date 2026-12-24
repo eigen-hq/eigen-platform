@@ -35,6 +35,9 @@ const (
 	AgentGroup = "cell-agents"
 	// AdminGroup gives its members the admin role in the platform API.
 	AdminGroup = "cell-admins"
+	// GuestGroup are the people from outside, who open only the apps they
+	// were let in to (E-939).
+	GuestGroup = "cell-guests"
 	// AgentPrefix and an Agent's name are the name of the agent's
 	// credentials (a Secret) and its Deployment in SystemNamespace (E-97).
 	AgentPrefix = "cell-agent-"

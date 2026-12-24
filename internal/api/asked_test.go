@@ -353,6 +353,12 @@ func TestAskingWithout(t *testing.T) {
 		// The department they name is none they leave out.
 		{anna, anna + " Keine Einladung, Abteilung Marketing.", nil, []detail{noInvite}, true},
 		{anna, anna + " Marketing-Abteilung, keine Einladung", nil, []detail{noInvite}, true},
+		// Someone from outside, for single apps and a while (E-939).
+		{"Lena Steuer", "Our tax adviser Lena Steuer needs The Books until the end of January, nothing else", nil, []detail{noOther, noOpenEnd}, true},
+		{"Lena Steuer", "Gib unserer Steuerberaterin Lena Steuer Zugang zu den Büchern bis Ende Januar, sonst nichts.", nil, []detail{noOther}, true},
+		{"Lena Steuer", "Let Lena Steuer into The Books. No other apps.", nil, []detail{noOther}, true},
+		{"Lena Steuer", "Let Lena Steuer in until I say so", nil, nil, false},
+		{"Lena Steuer", "Lass Lena Steuer rein, sonst nichts und niemand", nil, []detail{noOther}, false},
 		// Any other "no" beside it.
 		{anna, anna + " Keine Einladung. Nein, doch nicht.", nil, []detail{noInvite}, false},
 		{anna, anna + " Keine Einladung, lass es.", nil, []detail{noInvite}, false},

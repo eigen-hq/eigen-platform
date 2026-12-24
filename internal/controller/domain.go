@@ -420,7 +420,7 @@ func (r *AppReconciler) dropAppCert(ctx context.Context, app *cellv1.App) error 
 
 // nativeClient is the client ID of one of the app's own clients (E-331):
 // "_" is in no app's name, so no app's client ID is another's.
-func nativeClient(app *cellv1.App, name string) string { return app.Name + "_" + name }
+func nativeClient(app *cellv1.App, name string) string { return cell.NativeClient(app.Name, name) }
 
 // clientRedirects are where a client of the app receives the sign-in: a
 // path on each of the app's names, anything else as declared.

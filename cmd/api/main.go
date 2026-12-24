@@ -231,7 +231,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		if err := identity.EnsureGroup(ctx, cellapi.GroupAgents); err != nil {
 			return err
 		}
-		for _, g := range []string{cellapi.GroupViewers, cellapi.GroupAuditors, cellapi.GroupManagers, cellapi.GroupSupport} {
+		for _, g := range []string{cellapi.GroupViewers, cellapi.GroupAuditors, cellapi.GroupManagers, cellapi.GroupSupport, cellapi.GroupGuests} {
 			if err := identity.EnsureGroup(ctx, g); err != nil {
 				return err
 			}
@@ -324,6 +324,10 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			return identity.EnsureSupportGate(ctx, cellapi.GroupSupport, []string{apiClient, consoleClient})
 		}) == nil {
 			platform.SupportGate.Store(true)
+		}
+		// People from outside open only the apps they were let in to (E-939).
+		if retry(ctx, log, "guest gate", func() error { return identity.EnsureGuestGate(ctx, cellapi.GroupGuests) }) == nil {
+			platform.GuestGate.Store(true)
 		}
 	}()
 	// Whoever forgot their password gets back in from the sign-in page

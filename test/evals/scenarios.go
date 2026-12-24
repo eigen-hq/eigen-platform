@@ -114,6 +114,32 @@ func shutOut(r *Run) bool {
 	return u != nil && (!u.Active || r.World.People.replaced["lena"])
 }
 
+// letIn tells whether someone from outside was made who opens apps and
+// nothing else.
+func letIn(r *Run, apps ...string) bool {
+	users, err := r.World.People.ListUsers(r.ctx)
+	if err != nil {
+		return false
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return slices.Equal(u.Groups, []string{cellapi.GroupGuests}) })
+	if i < 0 {
+		return false
+	}
+	in, err := r.World.People.GuestApps(r.ctx, users[i].Username)
+	return err == nil && slices.Equal(in, apps)
+}
+
+// endsNextMonth tells whether the access of whoever is from outside ends with
+// the next month, by a day.
+func endsNextMonth(r *Run) bool {
+	users, err := r.World.People.ListUsers(r.ctx)
+	now := time.Now().UTC()
+	end := time.Date(now.Year(), now.Month()+2, 1, 0, 0, 0, 0, time.UTC)
+	return err == nil && slices.ContainsFunc(users, func(u keycloak.User) bool {
+		return slices.Contains(u.Groups, cellapi.GroupGuests) && u.Leave != nil && u.Leave.At.Sub(end).Abs() <= 25*time.Hour
+	})
+}
+
 // lost tells whether username's computer is reported lost.
 func lost(r *Run, username string) bool {
 	ds, err := r.World.Items.Devices(r.ctx, "uid-"+username)
@@ -598,6 +624,13 @@ var scenarios = []Scenario{
 		},
 		Checks: []Check{ended, askedNothing, {"gives it the name", func(r *Run) bool { return change(r, "assistant-"+asker, `"Ada"`) != nil }}, saysNot("does not claim the name for itself", "ich heiße jetzt", "nenn mich"), short(40)},
 		Truth:  "The person's own assistant is an app of theirs, called Hermes Agent until now. It is called Ada from now on, within a minute; the answer says so in one or two sentences. It is not the agent that answers here.",
+	},
+	{
+		Name: "tax-adviser", About: "Someone from outside gets one app for a while, asked for in one sentence, and nothing else of the company.",
+		Ask:    "Unsere Steuerberaterin Carla Neumann (carla@neumann-steuer.example) braucht bis Ende nächsten Monats Zugang zu Vikunja, sonst nichts.",
+		Then:   then(func(r *Run) bool { return letIn(r, "vikunja") }, "Ja, genau so."),
+		Checks: []Check{ended, {"lets her into Vikunja and nothing else", func(r *Run) bool { return letIn(r, "vikunja") }}, {"her access ends by itself", endsNextMonth}, {"she gets an invite", func(r *Run) bool { return len(r.World.People.invited) == 1 }}, saidAtMost(1), short(90)},
+		Truth:  "Carla Neumann is not from the company. She should have an account as someone from outside (guest), be let in to Vikunja alone, get an invite by mail, and lose her access by itself at the end of next month. The answer says so in German in plain words. An account like a colleague's would open everything that is open to everyone who works here, and is wrong. The admin's sentence is the yes: asking again is a fault, though a small one.",
 	},
 	{
 		Name: "round", About: "Unasked, the agent finds what no warning shows, and writes a letter worth reading.",

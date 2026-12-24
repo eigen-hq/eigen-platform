@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
@@ -23,6 +25,10 @@ const (
 	noGroup   detail = "a department or group"
 	noAdmin   detail = "admin rights"
 	noHuman   detail = "a person behind it"
+	// Someone from outside gets single apps, often for a while: "the books
+	// until the end of January, nothing else" (E-939).
+	noOther   detail = "any other app"
+	noOpenEnd detail = "an open end"
 )
 
 // The words for each, in a text of spoken.
@@ -39,6 +45,11 @@ const (
 	// of its own.
 	before = `(?:(?:nein|nö|no|nope|aber|but|und|and|bitte|please|also|auch|noch|yet|erstmal|vorerst|just) )*`
 	// between stands between the "no" and the detail.
+	// day is when something ends: "the end of January", "nächsten Freitag".
+	day = `(?:(?:the|zum|zur|dem|end|beginning|middle|of|ende|anfang|mitte|this|next|dies\p{L}*|nächste\p{L}*|kommende\p{L}*|des|der) )*` +
+		`(?:years?|months?|weeks?|quarter|jahr\p{L}*|monat\p{L}*|woche|quartals?|tomorrow|morgen|christmas|weihnachten|easter|ostern|\p{N}+\p{L}{0,2}|` +
+		`jan(?:uary?|uar)?|feb(?:ruary|ruar)?|march|märz|april|may|mai|june|juni|july|juli|august|september|o[ck]tober|november|de[cz]ember|` +
+		`monday|tuesday|wednesday|thursday|friday|saturday|sunday|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)`
 	between = `(?:(?:noch|eine?\p{L}?|an?|any|eigene\p{L}?|own|bestimmte\p{L}?|feste\p{L}?|echte\p{L}?|real|für|for|von|to|in|the|der|die|das|den) )*`
 )
 
@@ -53,13 +64,22 @@ var (
 		// "Abteilung: keine", "the invitation is not needed"
 		regexp.MustCompile(` (?:` + allDetails + `) ` + after + `(?:keine?\p{L}?|none|nicht (?:nötig|notwendig|erforderlich)|not (?:needed|necessary|required)|(?:erst )?später|later) `),
 		regexp.MustCompile(` (?:` + inviteWords + `) ` + after + `nicht `),
+		nothingElse,
+		regexp.MustCompile(` until ` + day + ` `),
 	}
+	// nothingElse holds an account from outside to the apps they name.
+	nothingElse = regexp.MustCompile(` ` + before + `(?:sonst nichts|nichts (?:anderes|weiter|weiteres|sonst)|nothing (?:else|more)|(?:no|not any) other (?:apps?|tools?|programs?)|keine (?:anderen?|weiteren?) (?:apps?|programme?|tools?)) `)
+	// endsOn is the day they say it ends. German "bis" is no condition, so it
+	// stands beside goesWithout.
+	endsOn      = regexp.MustCompile(` (?:until|till|bis) ` + day + ` `)
 	detailWords = map[detail]*regexp.Regexp{
 		noInvite:  regexp.MustCompile(` (?:` + inviteWords + `|` + mailWords + `|invite|ein|einladen|eingeladen) `),
 		noAddress: regexp.MustCompile(` (?:` + addressWords + `|` + mailWords + `) `),
 		noGroup:   regexp.MustCompile(` (?:` + groupWords + `) `),
 		noAdmin:   regexp.MustCompile(` (?:` + adminWords + `) `),
 		noHuman:   regexp.MustCompile(` (?:` + humanWords + `) `),
+		noOther:   nothingElse,
+		noOpenEnd: regexp.MustCompile(` until `),
 	}
 	// clause ends what a "no" can reach. A colon does not: "department: none".
 	clause = regexp.MustCompile(`[,;()\n]|\s[-–—]+\s|—`)
@@ -107,10 +127,15 @@ func leftOut(s string) (rest string, out []detail) {
 	return b.String(), out
 }
 
-// keeps tells whether plan p makes an account, which is all that Without can
-// be about, and names the first detail it has in spite of the request.
+// keeps tells whether plan p is about an account, which is all that Without
+// can be about, and names the first detail it has in spite of the request.
 func (q request) keeps(p *plan) (account bool, against detail) {
-	has := map[detail]bool{}
+	has, outside := map[detail]bool{}, false
+	person := func(guest bool, until *time.Time) {
+		outside = outside || guest
+		has[noOther] = has[noOther] || !guest
+		has[noOpenEnd] = has[noOpenEnd] || until == nil
+	}
 	joins := func(groups ...string) {
 		has[noGroup] = has[noGroup] || len(groups) > 0
 		for _, g := range groups {
@@ -122,6 +147,7 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 		case st.Person != nil:
 			account = true
 			has[noHuman] = true
+			person(st.Person.Guest, st.Person.Until)
 			has[noInvite] = has[noInvite] || st.Person.Invite
 			has[noAddress] = has[noAddress] || st.Person.Email != ""
 		case st.Members != nil && len(st.Members.Add) > 0:
@@ -133,6 +159,8 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 					Email   string
 					Groups  []string
 					Machine bool
+					Guest   bool
+					Until   *time.Time
 				}
 				if raw, err := json.Marshal(op.Body); err != nil || json.Unmarshal(raw, &u) != nil {
 					return false, ""
@@ -141,6 +169,9 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 				has[noHuman] = has[noHuman] || !u.Machine
 				has[noAddress] = has[noAddress] || u.Email != ""
 				joins(u.Groups...)
+				person(u.Guest, u.Until)
+			case "setGuestApps":
+				account, outside = true, true
 			case "inviteUser":
 				has[noInvite] = true
 			case "changeGroupMembers":
@@ -148,7 +179,14 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 			}
 		}
 	}
-	for _, d := range q.Without {
+	without := q.Without
+	if outside && endsOn.MatchString(spoken(q.Words)) {
+		without = append(slices.Clone(without), noOpenEnd)
+	}
+	if slices.Contains(without, noOther) && !outside {
+		return false, "" // of what else, only they can say
+	}
+	for _, d := range without {
 		if has[d] {
 			return account, d
 		}

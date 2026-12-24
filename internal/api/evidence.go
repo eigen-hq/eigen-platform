@@ -174,6 +174,10 @@ type evidencePerson struct {
 	Joined       time.Time  `json:"joined"`
 	LastSignIn   *time.Time `json:"lastSignIn,omitempty"`
 	Unused       bool       `json:"unused"`
+	// Guest is from outside, and Apps are those they were let in to by
+	// name (E-939).
+	Guest bool     `json:"guest,omitempty"`
+	Apps  []string `json:"apps,omitempty"`
 }
 
 type evidenceAccess struct {
@@ -404,6 +408,13 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		if u.LastLogin != nil {
 			p.LastSignIn = new(u.LastLogin.UTC())
 		}
+		if p.Guest = isGuest(u.Groups); p.Guest {
+			apps, err := s.Identity.GuestApps(ctx, u.Username)
+			if err != nil {
+				return nil, identityError(err)
+			}
+			p.Apps = apps
+		}
 		if has, person := factors[u.Username]; person {
 			p.SecondFactor = new(has)
 			last := u.Joined
@@ -593,10 +604,11 @@ func (e *evidencePack) sections() []evidenceSection {
 	if unused > 0 {
 		gaps = append(gaps, evidenceGap{count(unused, "account", "accounts") + " unused for 90 days, still open.", "/team"})
 	}
+	outside := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Guest })
 	out = append(out, section("access", "Access review", "now",
 		fmt.Sprintf("Who may do what as it stands now: %s, %s, the apps each group opens and the sign-in rules; %s to rights in the period.",
 			count(people, "person", "people"), count(admins, "admin", "admins"), count(len(e.RightsChanges), "change", "changes")),
-		[]evidenceFact{{"people", people}, {"admins", admins}, {"service accounts with admin rights", adminAccounts},
+		[]evidenceFact{{"people", people}, {"people from outside", outside}, {"admins", admins}, {"service accounts with admin rights", adminAccounts},
 			{"without a second factor", noFactor}, {"unused for 90 days", unused},
 			{"service accounts", tally(e.People, func(p evidencePerson) bool { return p.Active && p.Service })},
 			{"changes to rights", len(e.RightsChanges)}},
@@ -731,7 +743,7 @@ func (e *evidencePack) zip(folder string) ([]byte, string, error) {
 		{Name: "backups.csv", Holds: "Every backup the platform ran in the period."},
 		{Name: "restore-tests.csv", Holds: "Every restore test of the period."},
 		{Name: "backup-state.csv", Holds: "Each app's backups as they stand now, and its last proven restore."},
-		{Name: "people.csv", Holds: "Every account now: role, groups, admin, second factor, last sign-in."},
+		{Name: "people.csv", Holds: "Every account now: role, groups, admin, second factor, last sign-in; who is from outside and their apps."},
 		{Name: "app-access.csv", Holds: "Who may open each app now."},
 		{Name: "rights-changes.csv", Holds: "The actions of the period that changed who may do what."},
 		{Name: "updates-applied.csv", Holds: "The updates of the period."},
@@ -883,14 +895,14 @@ func (e *evidencePack) backupStateCSV() [][]string {
 }
 
 func (e *evidencePack) peopleCSV() [][]string {
-	rows := [][]string{{"username", "name", "role", "groups", "active", "service account", "admin", "second factor", "joined", "last sign-in", "unused 90 days"}}
+	rows := [][]string{{"username", "name", "role", "groups", "active", "service account", "admin", "second factor", "joined", "last sign-in", "unused 90 days", "from outside", "let in to"}}
 	for _, p := range e.People {
 		factor := ""
 		if p.SecondFactor != nil {
 			factor = yes(*p.SecondFactor)
 		}
 		rows = append(rows, []string{p.Username, p.Name, p.Role, strings.Join(p.Groups, " "), yes(p.Active), yes(p.Service), yes(p.Admin), factor,
-			stamp(&p.Joined), stamp(p.LastSignIn), yes(p.Unused)})
+			stamp(&p.Joined), stamp(p.LastSignIn), yes(p.Unused), yes(p.Guest), strings.Join(p.Apps, " ")})
 	}
 	return rows
 }

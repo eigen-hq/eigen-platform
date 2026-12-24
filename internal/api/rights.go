@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"sync"
 	"time"
@@ -24,6 +25,13 @@ type rights struct {
 type rightsEntry struct {
 	ok    bool
 	until time.Time
+}
+
+// forget drops what is known of a person's access, after it changed.
+func (r *rights) forget(username string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	maps.DeleteFunc(r.m, func(k [2]string, _ rightsEntry) bool { return k[0] == username })
 }
 
 // mayUse tells whether a person may use an app (E-144): the check of the

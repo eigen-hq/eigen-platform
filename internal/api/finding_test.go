@@ -15,7 +15,8 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		t.Fatal(err)
 	}
 	for want, jobs := range map[string][]string{
-		"createUser":          {"create an account for a program", "service account for a script", "technical user", "account for an export tool", "add an employee", "robot login", "new colleague starts"},
+		"createUser":          {"create an account for a program", "service account for a script", "technical user", "account for an export tool", "add an employee", "robot login", "new colleague starts", "account for an external accountant"},
+		"setGuestApps":        {"let the tax adviser into another app", "our tax adviser needs access to one app", "external person for a while", "the freelancer should no longer open the wiki"},
 		"createUserToken":     {"new password for a script"},
 		"inviteUser":          {"invite a colleague", "employee forgot password"},
 		"replacePassword":     {"clicked on a phishing link and entered the password", "someone knows my colleague's password", "stolen password"},
@@ -87,6 +88,7 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"bot user for our website":               "createUser",
 		"new hire next monday":                   "createUser",
 		"who has admin rights":                   "getSecurity",
+		"a freelancer should only see one board": "setGuestApps",
 		"notebook left in the train":             "loseDevice",
 		"give Anna admin rights":                 "changeGroupMembers",
 		"delete a department":                    "deleteGroup",

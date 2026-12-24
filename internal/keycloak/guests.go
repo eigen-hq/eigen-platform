@@ -62,8 +62,9 @@ func (c *Client) guestRoleOf(ctx context.Context, app string) (*role, error) {
 }
 
 // LetIn lets the guest username in to an app. clients are the clients people
-// sign in to it with, groups the ones it is open to. The way in comes last:
-// a failure before it leaves the person outside.
+// sign in to it with, none for an app that is still to come; groups are the
+// ones it is open to. The way in comes last: a failure before it leaves the
+// person outside.
 func (c *Client) LetIn(ctx context.Context, app string, clients, groups []string, username string) error {
 	u, err := c.person(ctx, username)
 	if err != nil {
@@ -85,7 +86,7 @@ func (c *Client) LetIn(ctx context.Context, app string, clients, groups []string
 		}
 		some = true
 	}
-	if !some {
+	if !some && len(clients) > 0 {
 		return fmt.Errorf("the sign-in of %q: %w", app, ErrNotFound)
 	}
 	return c.do(ctx, http.MethodPost, "users/"+u.ID+"/role-mappings/realm", []role{r}, nil)

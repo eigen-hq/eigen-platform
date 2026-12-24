@@ -133,12 +133,15 @@ func (s *Server) unusedAccounts(ctx context.Context) ([]noticed, error) {
 	var out []noticed
 	for _, u := range users {
 		last, long := s.dormant(u)
-		if !long || !worksHere(u) {
+		if !long || !canSignIn(u) {
 			continue
 		}
 		name, said := cmp.Or(u.Name, u.Username), "has not signed in since "+last.Format("2 January 2006")
 		if u.LastLogin == nil {
 			said = "never signed in since the account was made on " + last.Format("2 January 2006")
+		}
+		if isGuest(u.Groups) {
+			name += " from outside"
 		}
 		out = append(out, noticed{Kind: "account", Person: u.Username, Open: refp("listUsers"),
 			Says: fmt.Sprintf("%s %s, and the account is open. If they left, lock it.", name, said)})

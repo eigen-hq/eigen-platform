@@ -207,7 +207,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		// A copy is the admins' test of an app, not one to work in.
 		// A person's assistant is reached by mail, not on a page (E-502).
 		if a.Status.URL == "" || !a.DeletionTimestamp.IsZero() || a.Spec.CopyOf != nil || a.Block() || a.Spec.IsAssistant() ||
-			a.Spec.Open() && len(a.Spec.Access.Groups) > 0 && !a.Spec.Guarded() {
+			a.Spec.Open() && (len(a.Spec.Access.Groups) > 0 || isGuest(c.Groups)) && !a.Spec.Guarded() {
 			continue
 		}
 		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username}
@@ -222,7 +222,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		switch {
 		case ok:
 			out = append(out, m)
-		case byName || asks != nil && (nameable(a) || calledSo(r, a)):
+		case !isGuest(c.Groups) && (byName || asks != nil && (nameable(a) || calledSo(r, a))):
 			m.URL, m.Closed = "", true
 			out = append(out, m)
 		}

@@ -315,12 +315,12 @@ func (s *Server) getCapabilityMap(w http.ResponseWriter, r *http.Request, c *Cal
 }
 
 // inside are the people of the cell who may sign in: no agents, no support
-// let in, nobody locked or removed, and not the installation's own account
+// let in, no one from outside, nobody locked or removed, and not the installation's own account
 // once an admin has one of their own.
 func inside(users []keycloak.User) []keycloak.User {
 	spare := spareAdmin(users)
 	return slices.DeleteFunc(users, func(u keycloak.User) bool {
-		return !u.Active || u.Machine || u.Removed != nil || u.Support != nil || spare && u.Username == "admin"
+		return !u.Active || u.Machine || u.Removed != nil || u.Support != nil || isGuest(u.Groups) || spare && u.Username == "admin"
 	})
 }
 

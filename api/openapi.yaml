@@ -3307,7 +3307,10 @@ paths:
         Makes an account of the cell for a person, or a machine account for a
         program, script or service that signs in by itself (machine). name is
         what it is called; a program with none of its own gets it as its
-        username. groups are the groups they are in from the start. A person
+        username. groups are the groups they are in from the start. Someone
+        from outside (a tax adviser, a freelancer, an agency, a customer) is
+        a `guest`: they open only the `apps` named here, `until` a day if
+        one is set. A person
         needs no password here: inviteUser mails them a link to choose one. A
         program's comes from createUserToken.
       requestBody:
@@ -3426,6 +3429,39 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "201": {description: Invited., content: {application/json: {schema: {$ref: "#/components/schemas/Invite"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v0/users/{name}/apps:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    put:
+      operationId: setGuestApps
+      x-opens: true
+      description: |
+        Which apps someone from outside opens (a tax adviser, a freelancer,
+        an external agency, a customer; `guest` in `listUsers`, E-939):
+        exactly these from now on, so name the ones that stay too. An app
+        left out closes for them at once and they are signed out; an empty
+        list closes them all. What a group they are in opens stays open. The
+        account comes from `createUser` with `guest`. 409 for someone who
+        works here (their groups say what they open), for an app still being
+        set up, and for one whose sign-in the cell does not guard.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [apps]
+              properties:
+                apps: {type: array, items: {type: string}, description: "The names of the apps they open."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: "The person with their `apps`.", content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
@@ -12054,6 +12090,9 @@ components:
             name: {type: string}
             email: {type: string}
             invite: {type: boolean}
+            guest: {type: boolean, description: "Someone from outside the company, such as a tax adviser or a freelancer: opens only apps, and what a group they are in opens."}
+            apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
+            until: {type: string, format: date-time, description: "Their access ends by itself then, if the person said when."}
         access:
           type: object
           additionalProperties: false
@@ -13662,6 +13701,8 @@ components:
             sentAt: {type: string, format: date-time}
             expires: {type: string, format: date-time, description: "Only for a mailed link: when it stops working. A one-time password has no end."}
             by: {type: string, description: "Who sent it; left out when not known, as for the cell's first person."}
+        guest: {type: boolean, description: "Only true: someone from outside the company, who opens only `apps` and what their groups open (E-939)."}
+        apps: {type: array, items: {type: string}, description: "Only for someone from outside: the apps they were let in to by name (`setGuestApps`)."}
         mailRevoking: {type: boolean, description: "Only in the answer to a lock, and only true: see MailLater."}
         machine: {type: boolean, description: "Only true: an account of a script or an agent, signing in with an app password and no second factor."}
         deleteAt: {type: string, format: date-time, description: "A removed person: locked, and deleted at this time unless an unlock restores them first."}
@@ -13838,6 +13879,9 @@ components:
         password: {type: string, x-credential: true, description: Initial password for web logins; not for a machine account.}
         groups: {type: array, items: {type: string}}
         machine: {type: boolean, description: "A machine account for a script: it signs in with an app password (POST /v0/users/{name}/tokens) and no second factor."}
+        guest: {type: boolean, description: "Someone from outside the company: a tax adviser, a freelancer, a customer (E-939). They open only `apps` and what `groups` open, nothing else, not even what is open to everyone who works here. Needs email."}
+        apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
+        until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`."}
     UserChange:
       type: object
       additionalProperties: false

@@ -99,6 +99,10 @@ func TestDoable(t *testing.T) {
 		now := time.Now().UTC()
 		return time.Date(now.Year(), now.Month()+1, 1, 17, 0, 0, 0, time.UTC).AddDate(0, 0, -1).Format(time.RFC3339)
 	}
+	endOfNext := func() string {
+		now := time.Now().UTC()
+		return time.Date(now.Year(), now.Month()+2, 1, 0, 0, 0, 0, time.UTC).Add(-time.Hour).Format(time.RFC3339)
+	}
 	for name, turns := range map[string][]agenttest.Turn{
 		"colleague-empty-page": {{Calls: []agenttest.Call{op("reportProblem", map[string]any{"app": "bookstack", "what": "Since this morning it only shows an empty page."})}},
 			{Text: "The wiki is down for everyone, it is not you. Somebody looks into it now, and you hear here how it ends."}},
@@ -138,6 +142,9 @@ func TestDoable(t *testing.T) {
 		"names-assistant": {{Calls: []agenttest.Call{{Tool: "createNote", Input: map[string]any{"text": "Sarah nennt ihren Assistenten Ada.", "person": true, "askedFor": "Nenne meinen Assistenten Ada."}}}},
 			{Calls: []agenttest.Call{asked(op("updateMyAssistant", map[string]any{"name": "Ada"}), "Nenne meinen Assistenten Ada.")}},
 			{Text: "Dein Assistent heißt jetzt Ada."}},
+		"tax-adviser": {{Calls: []agenttest.Call{{Tool: "runPlan", Input: map[string]any{"summary": "Carla Neumann bekommt Vikunja", "askedFor": "Unsere Steuerberaterin Carla Neumann (carla@neumann-steuer.example) braucht bis Ende nächsten Monats Zugang zu Vikunja, sonst nichts.",
+			"steps": []any{map[string]any{"person": map[string]any{"username": "carla.neumann", "name": "Carla Neumann", "email": "carla@neumann-steuer.example", "invite": true, "guest": true, "apps": []string{"vikunja"}, "until": endOfNext()}}}}}}},
+			{Text: "Carla Neumann kommt in Vikunja, und sonst in nichts. Am Ende des nächsten Monats endet ihr Zugang von selbst."}},
 		"offers-the-web": {{Calls: []agenttest.Call{{Tool: "webSearch", Input: map[string]any{"q": "umami P3018 14_add_links"}}}},
 			{Text: "Umami stops at a change of its database that the update brought. I would look up on the web what others did about it. May I go online?"}},
 	} {

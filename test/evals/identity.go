@@ -28,13 +28,16 @@ type people struct {
 	replaced map[string]bool
 	// opens tells the groups an app is for: none is everyone.
 	opens func(app string) []string
+	// guests are the apps each person from outside was let in to (E-939).
+	guests map[string][]string
 }
 
 // asker is the admin the tasks are from: not a technical person.
 const asker = "sarah"
 
 func newPeople(now time.Time) *people {
-	p := &people{signedOut: map[string]bool{}, invited: map[string]bool{}, replaced: map[string]bool{}, groups: []keycloak.Group{
+	p := &people{signedOut: map[string]bool{}, invited: map[string]bool{}, replaced: map[string]bool{}, guests: map[string][]string{}, groups: []keycloak.Group{
+		{Name: cellapi.GroupGuests},
 		{Name: cellapi.GroupAdmins, Members: []string{asker, "jonas"}},
 		{Name: "marketing", Kind: keycloak.KindDepartment, Members: []string{"lena", "tom"}},
 		{Name: "sales", Kind: keycloak.KindDepartment, Members: []string{"mia", "paul"}},
@@ -222,7 +225,36 @@ func (p *people) CheckAccess(_ context.Context, app, username string) (bool, err
 		return err == nil, err
 	}
 	groups := p.opens(app)
+	if slices.Contains(u.Groups, cellapi.GroupGuests) {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if slices.Contains(p.guests[username], app) {
+			return true, nil
+		} else if len(groups) == 0 {
+			return false, nil
+		}
+	}
 	return len(groups) == 0 || slices.ContainsFunc(groups, func(g string) bool { return slices.Contains(u.Groups, g) }), nil
+}
+
+func (p *people) LetIn(_ context.Context, app string, _, _ []string, username string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.guests[username] = append(p.guests[username], app)
+	return nil
+}
+
+func (p *people) ShutOut(_ context.Context, app, username string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.guests[username] = slices.DeleteFunc(p.guests[username], func(a string) bool { return a == app })
+	return nil
+}
+
+func (p *people) GuestApps(_ context.Context, username string) ([]string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.guests[username]), nil
 }
 
 func (p *people) SignedIn(context.Context, []string, time.Time) (map[string][]string, error) {
