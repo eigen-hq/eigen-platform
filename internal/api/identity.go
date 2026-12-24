@@ -1065,11 +1065,7 @@ func (s *Server) security(w http.ResponseWriter, r *http.Request, _ *Caller) err
 		if !has {
 			out.NoSecondFactor = append(out.NoSecondFactor, u.Username)
 		}
-		last := u.Joined
-		if u.LastLogin != nil && u.LastLogin.After(last) {
-			last = *u.LastLogin
-		}
-		if s.now().Sub(last) > dormantAfter {
+		if _, long := s.dormant(u); long {
 			out.Dormant = append(out.Dormant, u.Username)
 		}
 	}

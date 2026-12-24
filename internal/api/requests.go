@@ -124,7 +124,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 			return err
 		}
 		if !ok {
-			if !nameable(a) {
+			if !nameable(a) && !calledSo(r, a) {
 				continue
 			}
 			it.State, it.URL, it.Ask = softwareClosed, "", &createRequest{Kind: cellv1.RequestAccess, App: a.Name}
@@ -163,6 +163,13 @@ func (s *Server) opens(ctx context.Context, username string, a *cellv1.App) (boo
 // company app that is more than a tool of those who run the cell.
 func nameable(a *cellv1.App) bool {
 	return mapped(a) && a.Status.URL != "" && (len(a.Spec.Access.Groups) == 0 || slices.ContainsFunc(a.Spec.Access.Groups, ofCompany))
+}
+
+// calledSo is whether the caller asks for a by its own name: they know of it
+// then, and "it is not here" would be wrong and bring it in twice (E-937).
+func calledSo(r *http.Request, a *cellv1.App) bool {
+	asked := r.URL.Query().Get("for")
+	return mapped(a) && a.Status.URL != "" && (capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title))
 }
 
 // ofCompany is whether a group is the company's, not one of the cell's own
@@ -368,7 +375,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 				if ok {
 					return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
 				}
-				if nameable(a) {
+				if mapped(a) {
 					return errorf(http.StatusConflict, "%s runs here already | You only cannot open it yet. | Ask for access to it instead of a new app. | raw: ask with kind access and app %s", titleOf(a), a.Name)
 				}
 			}
@@ -384,7 +391,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		if ok {
 			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
 		}
-		if !nameable(a) {
+		if !mapped(a) || a.Status.URL == "" {
 			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
 		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)

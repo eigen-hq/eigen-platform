@@ -156,7 +156,10 @@ var decisionRef = regexp.MustCompile(`\s*\(E-\d+[^)]*\)`)
 type myApp struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
-	URL   string `json:"url"`
+	URL   string `json:"url,omitempty"`
+	// Closed says that it runs but is not open to them (E-937): only in an
+	// answer to `for`, so that nobody reads "not there" out of its absence.
+	Closed bool `json:"closed,omitempty"`
 	// UsedFor is the short word for what it is for, the same everyone who
 	// runs the cell reads (E-562).
 	UsedFor string `json:"usedFor,omitempty"`
@@ -210,7 +213,11 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return err
 		}
-		if ok {
+		switch {
+		case ok:
+			out = append(out, m)
+		case asks != nil && (nameable(a) || calledSo(r, a)):
+			m.URL, m.Closed = "", true
 			out = append(out, m)
 		}
 	}

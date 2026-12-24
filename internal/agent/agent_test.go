@@ -1958,7 +1958,7 @@ func TestResumeAfterTwoCuts(t *testing.T) {
 // starts with its step, a refused answer goes back as an error to fix, the
 // turn's last checked answer wins, and the task keeps the answer in parts.
 func TestAnswer(t *testing.T) {
-	found := map[string]any{"summary": "Board runs 1.0.", "findings": []any{map[string]any{"claim": "getApp shows 1.0.", "status": "confirmed", "steps": []int{1}}}}
+	found := map[string]any{"summary": "Board runs 1.0.", "followUps": "Which is the newest?", "findings": []any{map[string]any{"claim": "getApp shows 1.0.", "status": "confirmed", "steps": []int{1}}}}
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
 		switch conv.Turn {
 		case 0:
@@ -1980,7 +1980,7 @@ func TestAnswer(t *testing.T) {
 	}, board.DeepCopy(), askTask("Which version runs?"))
 	c.once(t)
 	got, calls := c.task(t, "board-ask-1")
-	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Answer == nil || got.Status.Answer.Summary != "Board runs 1.0." ||
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Answer == nil || got.Status.Answer.Summary != "Board runs 1.0." || !slices.Equal(got.Status.Answer.FollowUps, []string{"Which is the newest?"}) ||
 		got.Status.Result != "Board runs 1.0.\n\nFound:\n- [confirmed] getApp shows 1.0. (step 1)" || !slices.Equal(calls, []string{"GET /v0/apps/board"}) {
 		t.Fatalf("task %+v, steps %q", got.Status, calls)
 	}

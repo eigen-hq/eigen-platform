@@ -198,13 +198,17 @@ func TestAppForThat(t *testing.T) {
 		}
 		var out []string
 		for _, a := range body.([]any) {
-			out = append(out, field(a, "name").(string))
+			n := field(a, "name").(string)
+			if field(a, "closed") == true { // it is there, but not for them (E-937)
+				n += "(closed)"
+			}
+			out = append(out, n)
 		}
 		return strings.Join(out, " ")
 	}
 	for _, tc := range []struct{ who, q, want string }{
 		{"admin", "", "handbook payroll"}, {"admin", "confluence", "handbook"}, {"admin", "human+resources", "payroll"}, {"admin", "invoices", ""},
-		{"admin", "where+is+the+Payroll", "payroll"}, {"viewer", "human+resources", ""}, {"viewer", "a+wiki", "handbook"},
+		{"admin", "where+is+the+Payroll", "payroll"}, {"viewer", "human+resources", "payroll(closed)"}, {"viewer", "a+wiki", "handbook"}, {"viewer", "", "handbook"},
 	} {
 		if got := names(tc.who, tc.q); got != tc.want {
 			t.Errorf("%s asks for %q: %q, want %q", tc.who, tc.q, got, tc.want)
@@ -225,7 +229,7 @@ func TestAppForThat(t *testing.T) {
 		}
 	}
 	h.agentTask = "viewer-ask"
-	if got := names("agent", "human+resources") + names("agent", "wiki"); got != "handbook" {
+	if got := names("agent", "human+resources") + " " + names("agent", "wiki"); got != "payroll(closed) handbook" {
 		t.Errorf("an agent in a viewer's task finds %q", got)
 	}
 	if code, _ := h.do("GET", "/v0/capabilities", "agent", nil); code != 403 {
@@ -258,8 +262,8 @@ func TestCatalogAppsCarryTheirJobs(t *testing.T) {
 	}
 }
 
-// An app is found by a word of its title, every one that has it, and only
-// among those the caller sees (E-845).
+// An app is found by a word of its title, every one that has it (E-845);
+// one closed to the caller is marked so and names no address (E-937).
 func TestAppByItsTitle(t *testing.T) {
 	titled := func(name, title, owner string) *cellv1.App {
 		a := installed(name, "oidc")
@@ -270,13 +274,17 @@ func TestAppByItsTitle(t *testing.T) {
 	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"viewer-user", "board"}: true, {"viewer-user", "crm"}: true}
 	for _, tc := range []struct{ who, path, q, want string }{
 		{"admin", "/v0/apps", "notes", "board mine shop"}, {"admin", "/v0/apps", "e2e+notes", "shop"}, {"admin", "/v0/apps", "the+sales+app", "board"},
-		{"admin", "/v0/apps", "invoicing+notes", ""}, {"viewer", "/v0/me/apps", "notes", "board"},
+		{"admin", "/v0/apps", "invoicing+notes", ""}, {"viewer", "/v0/me/apps", "notes", "board shop(closed)"},
 	} {
 		code, body := h.do("GET", tc.path+"?for="+tc.q, tc.who, nil)
 		var got []string
 		if code == 200 {
 			for _, a := range body.([]any) {
-				got = append(got, field(a, "name").(string))
+				n := field(a, "name").(string)
+				if field(a, "closed") == true && field(a, "url") == nil {
+					n += "(closed)"
+				}
+				got = append(got, n)
 			}
 		}
 		if slices.Sort(got); code != 200 || strings.Join(got, " ") != tc.want {

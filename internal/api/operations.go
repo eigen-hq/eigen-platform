@@ -922,7 +922,11 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			}
 		}
 	}
-	for _, v := range p.Query {
+	for k, v := range p.Query {
+		// The name of the file they gave: menu.zip is no address (E-937).
+		if op.file && k == "file" {
+			continue
+		}
 		walk(v)
 	}
 	for k, raw := range p.Body {

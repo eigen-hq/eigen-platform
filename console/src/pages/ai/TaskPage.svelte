@@ -3,14 +3,14 @@
   // it in five stops: understood, looked, plan, did, proof. A stop shows
   // only what the platform holds; one still to come waits open. Below, what
   // the agents did before about the same thing.
-  import { byWhom, Whom } from "../../lib/who";
+  import { byWhom, personName, Whom } from "../../lib/who";
   import { api, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
   import { pathOf } from "../../lib/item";
   import { logoKeys, mark } from "../../lib/logos";
   import { plain } from "../../lib/prose";
-  import { agentName, asksAgent, looseChanges, task as line, type Task } from "../../lib/task";
+  import { agentName, asksAgent, looseChanges, task as line, tellers, type Task } from "../../lib/task";
   import { markRead } from "../../lib/rounds";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -68,7 +68,7 @@
   // The item it is about (E-628), one tap away; the app itself has its own card.
   const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
-  const asker = $derived(!t ? "" : t.kind === "round" && t.requester.kind === "Operator" ? "Nobody had to ask," : t.reportedBy ? `${cap(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${cap(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
+  const asker = $derived(!t ? "" : t.kind === "round" && t.requester.kind === "Operator" ? "Nobody had to ask," : t.reportedBy ? `${tellers(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
   let mood = $state<Mood>("neutral");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };
@@ -126,12 +126,12 @@
   <div class="dwrap tp">
     <section class="dsec talk">
       {#if t.withheld}
-        {@const them = cap(t.requester.name)}
+        {@const them = personName(t.requester.name)}
         <div class="apart">
           <Mascot mood="neutral" size={72} />
           <h2>This stays between {them} and me</h2>
-          <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for {them} alone.</p>
-          <p class="small">If {them} needs you, {them} passes it on to you from the conversation. Then you get a mail and read all of it here.</p>
+          <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for the two of us.</p>
+          <p class="small">If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.</p>
         </div>
       {:else}{#key name}<Talk task={name} at="page" bind:mood />{/key}{/if}
     </section>

@@ -23,7 +23,7 @@ Result: it answers in a few sentences, right there. What is yours to decide, it 
 
 1. Tell it which app and what you see. You do not have to find out why.
 
-Result: it passes the problem on to an agent that may look behind the scenes and repair it. You can close the page. When it is solved, or when a person has to do something first, it writes to you in the same conversation, and by mail if you are not there. When two people tell of the same problem, it is worked on once and both hear of it.
+Result: it tells you first whether the app is down for everyone or only for you. Then it passes the problem on to an agent that may look behind the scenes and repair it. You can close the page. When it is solved, or when a person has to do something first, it writes to you in the same conversation, and by mail if you are not there. When two people tell of the same problem, it is worked on once and both hear of it.
 
 ## Talk to a person
 
@@ -36,7 +36,7 @@ Result: the people who look after your IT get a mail with your question, what th
 
 - "I am still on what you asked before": the agent works on three things for you already. Wait until one is done, or write to it there.
 - "I cannot reach anyone from here yet": the people who look after your IT have no mail address in the cell. Tell them in person; they find your conversation under Agents, unless it is yours alone.
-- It says that an app is not open to you: ask it for access. It sends the question to an admin, and you hear the answer (Guide: Decide what staff ask for).
+- It says that an app is there but not open to you: ask it for access. It sends the question to an admin, and you hear the answer (Guide: Decide what staff ask for).
 - The agent is not in the corner: no AI model is connected yet, or it does not answer. Tell an admin.
 
 ## Details

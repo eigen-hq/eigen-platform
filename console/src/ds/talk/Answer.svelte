@@ -17,6 +17,7 @@
   import { findingState, looseChanges, optionKey, receiptWord } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { stamp } from "../../lib/time";
+  import { personName } from "../../lib/who";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import ModelRoom from "../../lib/ui/ModelRoom.svelte";
@@ -350,9 +351,9 @@
       <p class="cap">The call goes once, with the cell's token for that server. It may change things outside the cell, which the cell cannot undo.</p>
     {/if}
     {#if closed}
-      <p class="cap">Only {t.requester.name} decides this: the task read what only they read.</p>
+      <p class="cap">Only {personName(t.requester.name)} decides this: the task read what only they read.</p>
     {:else if !p.sent && !p.ended}
-      {#if kept}<p class="cap">The task read what only {t.requester.name} reads, so this call does not go out. Say no to tell me.</p>{/if}
+      {#if kept}<p class="cap">The task read what only {personName(t.requester.name)} reads, so this call does not go out. Say no to tell me.</p>{/if}
       <div class="btns">
         {#if !kept}<button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, apply it"}</button>{/if}
         <button type="button" class="b sm" disabled={!!busy || running(t)} onclick={() => decideProposal(p, false)}>No</button>
