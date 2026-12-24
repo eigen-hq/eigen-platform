@@ -62,9 +62,11 @@ const decides = (c: Cell, x: S["Change"]): S["Change"] => {
   return role === "admin" || (role === "manager" && groups.length > 0 && groups.every((g) => me.groups.includes(g))) ? x : { ...x, mayDecide: false, ...(role === "auditor" ? {} : { patch: null }) };
 };
 
-// The token the console's login would have stored. It expires never and was
-// "obtained" long ago, so the client neither logs in nor treats it as new.
-const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "", expires: 8.64e15, obtained: 0 }));`;
+// The token the console's login would have stored, with the person's name. It
+// expires never and was "obtained" long ago, so the client neither logs in
+// nor treats it as new.
+const idToken = `mock.${Buffer.from(JSON.stringify({ name: cell(Date.now(), "").users.find((u) => u.username === me.username)?.name })).toString("base64url")}.mock`;
+const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access: "mock", idToken: "${idToken}", expires: 8.64e15, obtained: 0 }));`;
 
 // What the API refuses of a device in the company's network (E-419), in
 // its words, for the addresses people try most.

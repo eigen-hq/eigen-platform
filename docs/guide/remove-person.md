@@ -85,7 +85,7 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 ## If it does not work
 
 - The username stays taken after **Delete now**: one of their own apps is still being removed. The message names the app and its removal under Changes; add the person again once it ends.
-- The person is still signed in to an app: most apps keep their own session, which can run longer than the cell's, until it runs out. An app that hears sign-outs from the cell signs them out at once.
+- The person is still signed in to an app: behind the cell's sign-in it closes within a minute, and an app that hears sign-outs from the cell, such as Nextcloud, closes at once. Other apps with a sign-in of their own keep their session until it runs out, which can take longer than the cell's. What someone connected with a password of the app itself, such as a synced folder, you end inside the app.
 - The API refuses with "only people's accounts": a machine account cannot be locked or removed. Take the script out of its groups instead (Guide: Add a person).
 
 ## Details

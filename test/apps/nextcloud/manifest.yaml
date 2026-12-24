@@ -130,6 +130,9 @@ spec:
       mode: oidc
       redirectPaths:
         - /apps/user_oidc/code
+      backchannelLogout:
+        path: /apps/user_oidc/backchannel-logout/cell
+        sessionRequired: true
   health:
     path: /status.php
     timeoutSeconds: 900
