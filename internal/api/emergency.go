@@ -89,7 +89,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 	if err := emergencyPage.Execute(&page, sheet); err != nil {
 		return err
 	}
-	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username}); err != nil {
+	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: cfg.PublicAddress}); err != nil {
 		return err
 	}
 	affects(ctx, "backup-target")
@@ -173,7 +173,8 @@ func (s *Server) hostOf(ctx context.Context, t cell.BackupTarget) (string, error
 }
 
 // sheetOf tells whether the cell needs an emergency sheet and has one that
-// still works: made after the place of the backups last changed. Nil while
+// still works: made after the place of the backups last changed, for the
+// machine the cell runs on now (a cell brought back runs on another). Nil while
 // there are no backups, or while a host keeps them.
 func (s *Server) sheetOf(ctx context.Context, t cell.BackupTarget) (*cell.EmergencySheet, error) {
 	if !t.Configured {
@@ -190,7 +191,11 @@ func (s *Server) sheetOf(ctx context.Context, t cell.BackupTarget) (*cell.Emerge
 	if at, err := time.Parse(time.RFC3339, cm.Data[cell.SheetAtKey]); err == nil {
 		sheet.At, sheet.By = &at, cm.Data[cell.SheetByKey]
 		changed := t.Check != nil && t.Check.State == cell.CheckPassed && t.Check.At.After(at)
-		sheet.Current = !changed
+		cfg, err := cell.LoadConfig(ctx, s.Kube)
+		if err != nil {
+			return nil, err
+		}
+		sheet.Current = !changed && cm.Data[cell.SheetForKey] == cfg.PublicAddress
 	}
 	return sheet, nil
 }
