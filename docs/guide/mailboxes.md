@@ -73,6 +73,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 - "There is no room for the mail server yet": the first machine has too little memory left for it. The message says how much is missing and what makes room.
 - Mail to a mailbox does not arrive: the MX record is not set, inbound port 25 is closed, or the mailbox does not exist. The sender's bounce says which.
 - A mail app says "login failed": use the full address as login and a mail password from the mailbox, not the cell password. If the person was locked or the password removed, make a new one.
+- Nobody in one place can connect, though it works elsewhere: a device there kept trying an old mail password, so the mail server refuses that address for an hour. It opens again by itself. Find the device and give it a new password. If the place is your office, add its address once so this never happens again (Guide: How the cell protects itself).
 - A mail app cannot connect at all: port 465 (sending) or 993 (reading) is closed in a firewall, or `mail.{{domain}}` does not point to the server. Test from another computer (Details).
 - A mail app warns about the certificate: `mail.{{domain}}` does not point to the server yet (the cell gets its certificate once DNS answers), or the cell runs on self-signed certificates, which mail apps reject.
 - Others find the person's mail in spam: see Guide: Set up the cell's mail.

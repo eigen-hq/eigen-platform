@@ -537,6 +537,13 @@ func (s *Server) Reputation(ctx context.Context) ([]cell.ReputationList, string,
 	return p.Reputation, key, err
 }
 
+// OfficeNets are the company's own addresses, which the mail server always
+// lets in (E-952).
+func (s *Server) OfficeNets(ctx context.Context) ([]netip.Prefix, error) {
+	p, _, err := s.protection(ctx)
+	return p.Office, err
+}
+
 func (s *Server) writeProtection(ctx context.Context, p cell.Protection) error {
 	data := map[string]any{}
 	for k, v := range p.Data() {

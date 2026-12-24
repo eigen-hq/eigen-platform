@@ -1,14 +1,17 @@
 package stalwart
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"reflect"
 	"slices"
@@ -18,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -84,6 +88,7 @@ func settled(t *testing.T) map[string][]map[string]any {
 		"MtaOutboundStrategy": {{"route": strategy(false)}},
 		"SieveSystemScript":   {{"id": "s", "name": fromScript, "contents": fromSieve(nil), "isActive": true}, {"id": "r", "name": noReplyScript, "contents": noReplySieve(nil, nil), "isActive": true}, {"id": "l", "name": laterScript, "contents": laterSieve, "isActive": true}},
 		"Certificate":         {{"id": "c", "certificate": map[string]any{"filePath": tlsCert}}},
+		"AllowedIp":           allowedCell(),
 		"SystemSettings":      {{"defaultHostname": "mail.example.org", "defaultDomainId": "b", "defaultCertificateId": "c"}},
 	}
 	// A cell with no zone: the copy at 02:30 UTC.
@@ -98,6 +103,59 @@ func settled(t *testing.T) map[string][]map[string]any {
 		objects[r.typ][0][r.prop] = v
 	}
 	return objects
+}
+
+// allowedCell are the cell's own addresses as the server lists them.
+func allowedCell() (out []map[string]any) {
+	for i, n := range cellv1.CellRanges {
+		out = append(out, map[string]any{"id": fmt.Sprintf("n%d", i), "address": n.String(), "reason": allowedReason})
+	}
+	return out
+}
+
+// The cell's own addresses and the office's are never kept out, a ban on one
+// goes, and so does any without an end, which later ones have (E-952).
+func TestSetupNeverBansTheCell(t *testing.T) {
+	objects := settled(t)
+	objects["AllowedIp"] = []map[string]any{{"id": "admin", "address": "198.51.100.7", "reason": "by hand"}, {"id": "moved", "address": "192.0.2.1", "reason": allowedReason}}
+	objects["Security"][0]["scanBanPeriod"] = nil
+	objects["BlockedIp"] = []map[string]any{
+		{"id": "pod", "address": "10.42.1.14", "reason": "portScanning", "createdAt": "2026-12-21T10:00:00Z", "expiresAt": "2026-12-25T10:00:00Z"},
+		{"id": "pod6", "address": "fd42:0:0:1::/64", "reason": "portScanning", "expiresAt": nil},
+		{"id": "office", "address": "203.0.113.9", "reason": "authFailure", "expiresAt": "2026-12-25T10:00:00Z"},
+		{"id": "forever", "address": "198.51.100.200", "reason": "portScanning", "expiresAt": nil},
+		{"id": "scanner", "address": "198.51.100.201", "reason": "portScanning", "expiresAt": "2026-12-25T10:00:00Z"},
+	}
+	reloads := 0
+	srv := fakeServer(objects, func() bool { reloads++; return true })
+	defer srv.Close()
+	var said bytes.Buffer
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), settled: true, Log: slog.New(slog.NewTextHandler(&said, nil))}
+	c.SetOffice([]netip.Prefix{netip.MustParsePrefix("203.0.113.0/24")})
+	for range 2 {
+		if err := c.Setup(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if reloads != 1 {
+		t.Errorf("%d reloads, want one for the change", reloads)
+	}
+	if b := objects["BlockedIp"]; len(b) != 1 || b[0]["id"] != "scanner" {
+		t.Errorf("kept out: %v", b)
+	}
+	if got := said.String(); strings.Count(got, "let in again") != 3 || !strings.Contains(got, "address=10.42.1.14 reason=portScanning since=2026-12-21T10:00:00Z") {
+		t.Errorf("said %s", got)
+	}
+	var in []string
+	for _, a := range objects["AllowedIp"] {
+		in = append(in, a["address"].(string))
+	}
+	if !slices.Contains(in, "198.51.100.7") || slices.Contains(in, "192.0.2.1") || !slices.Contains(in, "10.42.0.0/16") || !slices.Contains(in, "203.0.113.0/24") {
+		t.Errorf("let in: %v", in)
+	}
+	if objects["Security"][0]["scanBanPeriod"] != 86400000.0 {
+		t.Errorf("a ban without an end: %v", objects["Security"][0])
+	}
 }
 
 // fakeServer answers get and update on objects (by id, or the first for a

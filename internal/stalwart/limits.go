@@ -321,11 +321,11 @@ func jsonPointer(s string) string {
 // text is as the server's own log file has it.
 var Events = []string{"queue.authenticated-message-queued", "queue.dsn-queued", "queue.message-queued", "message-ingest.ham", "message-ingest.spam"}
 
-// ensureTracer writes Events to the server's output at level info, which
-// the cell's log store keeps (logs.yaml).
+// ensureTracer writes Events and BanEvents to the server's output at level
+// info, which the cell's log store keeps (logs.yaml).
 func (c *Client) ensureTracer(ctx context.Context) error {
 	events := map[string]bool{}
-	for _, e := range Events {
+	for _, e := range slices.Concat(Events, BanEvents) {
 		events[e] = true
 	}
 	want := map[string]any{"@type": "Stdout", "enable": true, "level": "info", "ansi": false, "multiline": false, "buffered": false,
