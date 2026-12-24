@@ -37,6 +37,8 @@ Result: the target shows **in use**, and the picture under **Copies** shows it a
 
 Tip: you can also ask the agents in the ask box, for example "back up to my Hetzner bucket". The agent proposes the target, and you approve it and type the keys yourself: agents never see a key.
 
+Next: download your emergency sheet, the one page that brings everything back if the cell is ever gone (Guide: How backups keep your data safe).
+
 ## Move the backups somewhere else
 
 Under **Copies**, press the target in the picture, then **Move the backups**, and fill in the new target the same way. The cell waits until running backups and restores are done, then switches and backs up every app there at once; the accounts, the platform's own records and what you set follow within the hour. Copies made before stay where they were, and the cell restores only from the new target. To get an old copy back, move the target back.
@@ -53,11 +55,11 @@ Before you start: an S3 bucket in another place than the target, with an access 
 
 Result: the picture under **Copies** shows the place next to the target. Once the backups of a night are done, the cell copies them to every place, and each place shows a check with the time of its last complete copy. Press a place to see what it holds, or **Remove this place** to stop the copies; what it holds stays there.
 
-If the cell is lost, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell brings the apps back from them (Guide: Restore data from a backup). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
+If the cell is lost, your emergency sheet brings it back from the target. If the target is gone as well, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell brings the apps back from them (Guide: Bring a lost cell back). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
 
 
 - **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
-- **check failed** on the target in use, and the top of Backups says so, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. Fix it at the target; the cell checks again within 10 minutes.
+- **check failed** on the target in use, and the top of Backups says so, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. The line under it says which of these it is and what to do. Fix it at the target; the cell checks again within 10 minutes.
 - An SMB address is refused: SMB is not safe over the internet, so the cell takes only an address in your private network.
 
 ## Details

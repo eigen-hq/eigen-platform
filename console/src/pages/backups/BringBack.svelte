@@ -311,7 +311,7 @@
       </Step>
     {/if}
   </ol>
-  {#if kind === "all"}<p class="q new">Is this the new cell, and another one was lost? <button class="lk" onclick={onmove}>Bring that one here ›</button></p>{/if}
+  {#if kind === "all"}<p class="q new">Is another cell to come here, or was one lost? <button class="lk" onclick={onmove}>Move or bring a cell here</button></p>{/if}
 </section>
 
 <style>
