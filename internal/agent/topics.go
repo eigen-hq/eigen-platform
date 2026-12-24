@@ -120,7 +120,7 @@ func openTopic(more []topic, reachesAll bool) tool {
 		names[i] = t.Name
 	}
 	return tool{Name: openTopicName,
-		Description: "Opens topics from the list in your instructions: what is special about them on this platform, and their tools, which you have from your next turn on. Open what the task needs, several at once if you like.",
+		Description: "Opens topics from the list in your instructions: what is special about them here, and their tools, which you have from your next turn on. Open what the task needs, several at once if you like.",
 		Params: map[string]any{"type": "object", "additionalProperties": false, "required": []string{"topics"}, "properties": map[string]any{
 			"topics": map[string]any{"type": "array", "minItems": 1, "items": map[string]any{"type": "string", "enum": names}}}},
 		Run: func(_ context.Context, args json.RawMessage) (string, error) {

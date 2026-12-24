@@ -2,7 +2,7 @@
 title: "Switch on your assistant in the cell"
 summary: "An AI assistant of your own that lives in the cell: you write it a mail, it works in your apps with your rights, remembers, and does your recurring work."
 area: Get started
-order: 3
+order: 5
 icon: spark
 page: /assistant
 ---

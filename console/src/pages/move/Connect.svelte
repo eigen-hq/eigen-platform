@@ -70,7 +70,7 @@
       <form class="frm" onsubmit={(e) => (e.preventDefault(), ongive({ key: key!.text, admin: admin.trim() }))}>
         <label class="file" class:has={key}><Icon name={key ? "check" : "key"} size={18} /><span>{key?.name ?? "Choose the key file"}<small>ends in .json</small></span><input class="vh" type="file" accept=".json,application/json" onchange={took} /></label>
         <label>The address you manage Google with<input type="email" bind:value={admin} placeholder="you@example.com" autocomplete="email" /></label>
-        <div class="acts"><button class="b p" disabled={busy || !key || !admin.trim()}>{busy ? "One moment …" : "Go on"}</button><a class="b" href="/guide/move-your-company">How to make one</a></div>
+        <div class="acts"><button class="b p" disabled={busy || !key || !admin.trim()}>{busy ? "One moment …" : "Go on"}</button><a class="b" href="/guide/move-access-by-hand">How to make one</a></div>
       </form>
       <p class="other"><button type="button" class="lk" disabled={busy} onclick={() => onway("code")}>Back to the easy way</button></p>
     {:else if c.way === "code"}
@@ -105,7 +105,7 @@
         <label>Directory (tenant) ID<input bind:value={tenant} autocomplete="off" spellcheck="false" /></label>
         <label>Application (client) ID<input bind:value={client} autocomplete="off" spellcheck="false" /></label>
         <label>Client secret, its value<input type="password" bind:value={secret} autocomplete="new-password" /></label>
-        <div class="acts"><button class="b p" disabled={busy || !tenant.trim() || !client.trim() || !secret.trim()}>{busy ? "One moment …" : "Go on"}</button><a class="b" href="/guide/move-your-company">How to make one</a></div>
+        <div class="acts"><button class="b p" disabled={busy || !tenant.trim() || !client.trim() || !secret.trim()}>{busy ? "One moment …" : "Go on"}</button><a class="b" href="/guide/move-access-by-hand">How to make one</a></div>
       </form>
       <p class="other"><button type="button" class="lk" disabled={busy} onclick={() => onway("code")}>Back to the easy way</button></p>
     {/if}

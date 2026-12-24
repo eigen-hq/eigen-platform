@@ -11,7 +11,7 @@ The installation ends with a link. It asks who you are, makes an account in your
 
 Then the cell asks one question: "What does your company do?" Answer in a sentence, as you would tell a colleague, in English or German. The cell reads out of it which apps you need, shows them with the words that asked for them, and sets all of them up once you say yes. Below the apps it recommends what the cell itself can do beside them, such as checking files for malware or writing down what you say; switch each on or off. Sign-in, protection, updates and repairs come with every cell; you set up nothing for them.
 
-What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are.
+What it finds out by itself is on the same screen for you to correct: your company's name and where your mail is today, both from your mail address, and your time zone. Your mailboxes stay where they are until you want them here: Guide: Bring your company over from Microsoft 365 or Google Workspace.
 
 1. Guide: Name your company. Correct the name if it is not quite yours; your apps carry it.
 2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait. What your machine has no room for says so, with **Add a machine** beside it: **Set up what fits** starts the rest now, and what waits starts by itself once there is room.
@@ -48,6 +48,7 @@ On a cell from before that link, the first account is the built-in `admin`, whic
 
 ## Next
 
+- Guide: Bring your company over from Microsoft 365 or Google Workspace, if that is where you work today.
 - Guide: Connect your own assistant. Then you can run the cell from Claude or Claude Code, in your own words.
 - Guide: What your cell is, if you want the picture first.
 - Guide: Find your way around the console, for what each page is for.

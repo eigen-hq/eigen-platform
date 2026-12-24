@@ -1,5 +1,5 @@
 ---
-when: "The cell's mail: how it sends, mailboxes, a mail domain of the company's own, DNS records, spam and newsletters"
+when: "The cell's mail: how it sends, mailboxes, the company's own domain, DNS records, spam and newsletters"
 tools: [getMail, setMail, getMailDomain, setMailDomain, listMailSenders, holdMailSender, setSenderLimit, getDNS, setDNSRecords, checkOutsidePorts]
 covers: [mail, mailboxes, shared-mailboxes, "users/*/mailbox", dns, ports]
 ---
