@@ -65,11 +65,12 @@ func (s *Switchover) Sync(ctx context.Context) error {
 		return client.IgnoreNotFound(err) // the install has not brought it yet
 	}
 	run := cm.Data[cell.SwitchoverRuns]
-	if run == "" && s.idle {
+	up := d.Spec.Replicas == nil || *d.Spec.Replicas > 0
+	// One somebody started by hand goes down again.
+	if run == "" && !up && s.idle {
 		return nil
 	}
 	s.idle = false
-	up := d.Spec.Replicas == nil || *d.Spec.Replicas > 0
 	if run == "" {
 		if up {
 			if err := patchService(ctx, s.Client, cell.Mover, `{"spec":{"replicas":0}}`); err != nil {

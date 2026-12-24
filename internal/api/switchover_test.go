@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -199,6 +200,9 @@ func TestMoveFromMicrosoft(t *testing.T) {
 	if field(v, "move", "connect", "code") == "" || !strings.HasPrefix(field(v, "move", "connect", "url").(string), "https://") {
 		t.Fatal(v)
 	}
+	if s := fmt.Sprint(field(v, "move", "steps")); !strings.Contains(s, field(v, "move", "connect", "code").(string)) || !strings.Contains(s, field(v, "page").(string)) {
+		t.Error("the steps lack the code or the page:", s)
+	}
 	m.later(5 * time.Second)
 	m.stage("connect")
 	m.old.Approve()
@@ -365,6 +369,34 @@ func mxOf(t *testing.T, v map[string]any) string {
 		t.Fatal("no MX entry:", v["records"])
 	}
 	return field(v["records"].([]any)[i], "value").(string)
+}
+
+// "Bring us over from Google" in the console's chat: the agent starts it and
+// reads all the person does, with the page; the command with its one-time
+// code stays on the page (E-960).
+func TestAgentLeadsTheMove(t *testing.T) {
+	h := noFenceHarness(t, "")
+	var talk cellv1.Task
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+		t.Fatal(err)
+	}
+	talk.Spec.Input = "Bring us over from Google."
+	if err := h.kube.Update(t.Context(), &talk); err != nil {
+		t.Fatal(err)
+	}
+	h.asked = talk.Spec.Input
+	code, body := h.do("POST", "/v0/operations/startSwitchover", "agent", map[string]any{"body": map[string]any{"provider": "google"}})
+	said, _ := json.Marshal(body)
+	if page := "https://console." + h.server.Domain + "/move"; code != 200 || !strings.Contains(string(said), page) || !strings.Contains(string(said), "super administrator") {
+		t.Fatalf("start: %d %s", code, said)
+	}
+	code, body = h.do("GET", "/v0/switchover", "agent", nil)
+	if steps, _ := field(body, "move", "steps").([]any); code != 200 || len(steps) != 3 || field(body, "move", "connect", "script") != nil {
+		t.Errorf("the agent reads it: %d %v", code, body)
+	}
+	if code, body = h.do("GET", "/v0/switchover", "admin", nil); code != 200 || field(body, "move", "connect", "script") == nil {
+		t.Errorf("the page has the command: %d %v", code, body)
+	}
 }
 
 // At Google a script makes the key and hands it in, once; the admin presses

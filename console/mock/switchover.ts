@@ -14,6 +14,7 @@ type Person = Move["people"][number];
 const [SEC, MIN, HOUR, DAY, MB, GB] = [1000, 60_000, 3_600_000, 86_400_000, 1024 ** 2, 1024 ** 3];
 const at = (ago: number) => new Date(Date.now() - ago).toISOString();
 const D = "mueller-bau.de";
+const PAGE = "http://localhost:5210/move";
 
 const PEOPLE: [string, string, number, number, number][] = [
   ["anna", "Anna Weber", 18_420, 6.1, 14.2], ["jonas", "Jonas Keller", 9_214, 2.4, 3.1], ["mira", "Mira Schulz", 12_077, 3.9, 8.8], ["lea", "Lea Hoffmann", 4_180, 1.1, 0.6], ["nina", "Nina Koch", 7_902, 2.2, 1.9],
@@ -158,6 +159,7 @@ function view(r: Run): S["Switchover"] {
   } else [says, what] = r.stopped ? ["The move was stopped", `Who and what came over until then is here. At ${title} nothing has changed.`] : ["The move is done", `Everything that came along is yours and stays here. You can end the contract with ${title} when you are ready.`];
   return {
     mail: !r.noMail,
+    page: PAGE,
     move: {
       provider: r.provider, title, folder: google ? "Google Drive" : "OneDrive", stage: r.stage, says, what, next, by: r.by, started: at(26 * HOUR), connect, company: "Müller Bau GmbH", domain: D, percent, totals,
       room: r.stage === "choose" ? (r.full ? { needs: 212 * GB, free: 96 * GB, fits: false } : { needs: 212 * GB, free: 640 * GB, fits: true }) : undefined,
@@ -176,7 +178,7 @@ export function switchover(c: Cell, method: string, b: string | undefined, body:
   if (where && where !== "nomail") {
     if (shown?.held !== where) shown = held(where);
   } else shown = undefined;
-  const none = { mail: where !== "nomail" && !!c.mail.ownServer, move: null, ...(process.env.MOCK_FOUND && { found: process.env.MOCK_FOUND as "microsoft" }) };
+  const none = { page: PAGE, mail: where !== "nomail" && !!c.mail.ownServer, move: null, ...(process.env.MOCK_FOUND && { found: process.env.MOCK_FOUND as "microsoft" }) };
   const r = shown ?? run, answer = () => view(shown ?? run!);
   if (method === "GET") return r ? answer() : none;
   if (method === "POST" && !b) {

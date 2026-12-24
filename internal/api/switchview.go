@@ -22,6 +22,8 @@ import (
 type switchView struct {
 	// Mail: the cell runs its own mail server, so mailboxes can come along.
 	Mail bool `json:"mail"`
+	// Page is the console's page for it, for whoever is not looking at it.
+	Page string `json:"page"`
 	// Move is the one under way, or the last; nil before the first.
 	Move *moveOver `json:"move"`
 	// Found is the provider that keeps the caller's company mail today, by
@@ -41,6 +43,9 @@ type moveOver struct {
 	Says string `json:"says"`
 	What string `json:"what"`
 	Next *Step  `json:"next,omitempty"`
+	// Steps is all the administrator does to let the cell in, in order:
+	// what a conversation hands them.
+	Steps []string `json:"steps,omitempty"`
 	// Trouble is what stands in the way, as failures are answered.
 	Trouble *switchTrouble `json:"trouble,omitempty"`
 
@@ -172,7 +177,7 @@ func (s *Server) getSwitchover(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	out := switchView{Mail: o != nil && s.Mailboxes != nil}
+	out := switchView{Mail: o != nil && s.Mailboxes != nil, Page: s.movePage()}
 	if v != nil {
 		if out.Move, err = s.viewSwitch(ctx, v, out.Mail); err != nil {
 			return err
@@ -202,6 +207,8 @@ func switchFrom(at *mailAt) string {
 	return ""
 }
 
+func (s *Server) movePage() string { return "https://console." + s.Domain + "/move" }
+
 func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*moveOver, error) {
 	m := &moveOver{Provider: v.Provider, Title: v.title(), Folder: v.folder(), Stage: v.Stage, Trouble: v.Trouble, By: v.By, Started: v.Started,
 		Company: v.Company, Domain: v.Domain, People: []moverPerson{}, Teams: []moverTeam{}, Stays: v.stays(), Records: []switchRecord{},
@@ -213,7 +220,9 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 		}
 		if v.Provider == switchover.Google {
 			c.Shell = switchover.GoogleShell
-			if v.Pass != "" {
+			// The command carries the move's one-time code and is long: it is
+			// copied from the page, never written off in a conversation.
+			if v.Pass != "" && taskOf(ctx).Name == "" && ctx.Value(proposalTaskKey{}) == nil {
 				name, err := cell.ReadCompany(ctx, s.Kube)
 				if err != nil {
 					return nil, err
@@ -304,6 +313,7 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 // sayWhere puts the move's stage into words, with the one thing to do.
 func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 	step := func(text, operation string) { m.Next = &Step{Text: text, Operation: operation} }
+	page := s.movePage()
 	switch v.Stage {
 	case switchConnect:
 		m.Says = "Let the cell in at " + m.Title
@@ -313,16 +323,27 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 			m.Says = "One click at Google is left"
 			m.What = "The key is here. Google wants you to allow it once; the page it opens is filled in already."
 			step("Open the page and press Authorize. The platform sees it by itself.", "")
+			m.Steps = []string{"Open " + page + " and press \"Open the page at Google\".", "Press \"Authorize\" there. It takes Google up to a few minutes to apply it, and the platform goes on by itself."}
 		case v.Way == "script":
-			step("Paste the command into Google's own window. It takes about two minutes.", "")
+			step("Paste the command into Google's own window. It runs for about two minutes there.", "")
+			m.Steps = []string{"Open " + page + " and press \"Copy the command and open Google\". Sign in there as a super administrator of your company.",
+				"Paste the command into the black window at Google and press Enter. Google asks once whether its window may do this: press \"Authorize\". It runs for about two minutes and hands the cell a key that may only read.",
+				"Back on the page, press \"Open the page at Google\" and there \"Authorize\". The platform goes on by itself."}
 		case v.Way == "key" && v.Provider == switchover.Google:
 			step("Choose the key file and enter the address you manage Google with.", "giveSwitchoverAccess")
+			m.Steps = []string{"Open " + page + ", choose the key file and enter the address you manage Google with."}
 		case v.Way == "key":
 			step("Enter the tenant, the client id and the secret of the registration you made.", "giveSwitchoverAccess")
+			m.Steps = []string{"Open " + page + " and enter the tenant, the client id and the secret of the registration you made."}
 		case v.Link != "":
 			step("Sign in with the link, then paste the address your browser ends at.", "giveSwitchoverAccess")
+			m.Steps = []string{"Open " + page + ", press \"Open Microsoft\", sign in as a global administrator of your company and agree to what the cell may read.",
+				"Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press \"Go on\"."}
 		case v.Code != nil:
 			step("Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.", "")
+			m.Steps = []string{"Open " + v.Code.URL + " and enter the code " + v.Code.Code + "." + codeLasts(v.Code.Expires.Sub(s.now())),
+				"Sign in as a global administrator of your company and agree to what the cell may read. The platform goes on by itself.",
+				"If Microsoft does not take the code, " + page + " has another way."}
 		default:
 			step("Start again: you get a new code.", "startSwitchover")
 		}
@@ -398,6 +419,14 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		m.Trouble = &switchTrouble{Error: "The copying pauses", Code: "copy-pauses", Detail: "The part that copies has not reported for a while. It goes on where it was once it is back.",
 			Next: []Step{{Text: "If it stays like this, let the assistant look into it."}}}
 	}
+}
+
+// codeLasts says how much time is left for a code.
+func codeLasts(left time.Duration) string {
+	if left < time.Minute {
+		return " It has run out, so ask for a new one first."
+	}
+	return " It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
 }
 
 // signsIn tells whether what is missing waits for the person's own sign-in.

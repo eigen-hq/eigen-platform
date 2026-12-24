@@ -48,6 +48,15 @@ function scene(text: string, colleague = false): Scene {
         followUps: ["Let new senders through at once", "Who else was affected?"],
       },
     };
+  if (/(from|von|over|away).*(google|microsoft)/.test(t))
+    return {
+      calls: [["callOperation", { operation: "startSwitchover", body: { provider: "google" } }, "POST /v0/switchover", '{"stage":"connect"}'], ["getSwitchover", {}, "GET /v0/switchover", '{"says":"Let the cell in at Google Workspace"}']],
+      answer: {
+        summary: 'I started the move from Google Workspace. Now Google has to let me in once, and only you can do that, with an account that is a super administrator there:\n\n1. Open http://localhost:5210/move and press "Copy the command and open Google". Sign in there.\n2. Paste the command into the black window and press Enter. Google asks once: press "Authorize". It runs for about two minutes.\n3. Back on the page, press "Open the page at Google" and there "Authorize".\n\nI only read there, and nobody notices anything. In half an hour I look again, and then we go through who comes along.',
+        understood: "Your company should come over from Google, with its people, mail, calendars and files.",
+        followUps: ["What does not come along?", "How long does it take?"],
+      },
+    };
   if (/mail/.test(t))
     return { calls: [mail], ask: { question: "I am looking at the mail already, and the server itself runs. What do you notice?", options: ["Mail comes in late", "Nothing arrives at all", "My mail goes to spam", "I do not know"] } };
   if (/invoice|tool for/.test(t))
