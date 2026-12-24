@@ -6,7 +6,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { obj } from "../../lib/change";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import type { Who } from "../../lib/spend";
   import Failure from "../../lib/ui/Failure.svelte";
   import { zoneTime } from "../../lib/zone";

@@ -11,7 +11,7 @@
   import { groupNames } from "../../lib/groupname";
   import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { plural } from "../../lib/text";
   import { visit } from "../../lib/visit";
   import { ago } from "../../lib/time";

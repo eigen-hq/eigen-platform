@@ -4,74 +4,31 @@
 </script>
 
 <script lang="ts">
-  // An app as people know it from their phone: its logo on its brand color.
-  // A badge says the state; no badge means all is well.
+  // An app's tile with its state in the corner; no badge means all is well.
   import type { Mark } from "../lib/logos";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
   let { title, mark, state = "", size = 56 }: { title: string; mark?: Mark; state?: AppState; size?: number } = $props();
-  const initials = $derived(title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase());
-  const hex = $derived(mark && "hex" in mark ? `#${mark.hex}` : undefined);
 </script>
 
-<span data-icon class="tile st-{state || 'ok'}" class:img={mark && "url" in mark} style:--ts="{size}px" style:--c={hex ? `color-mix(in oklch, ${hex} calc(var(--appsat, 1) * 100%), var(--app-mono))` : "var(--app-mono)"} title="{title} · {STATE_LABEL[state]}">
-  {#if mark && "path" in mark}
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={mark.path} /></svg>
-  {:else if mark && "url" in mark}
-    <img src={mark.url} alt="" />
-  {:else}
-    <b aria-hidden="true" data-i={initials}></b>
-  {/if}
+<AppIcon {title} {mark} {size} tip="{title} · {STATE_LABEL[state]}" class="st-{state || 'ok'}">
   {#if state === "work"}<span class="pk"><Mascot mood="think" size={18} /></span>{/if}
   {#if state === "need"}<span class="bang" aria-hidden="true" data-i="!"></span>{/if}
   {#if state === "sleep"}<span class="zz" aria-hidden="true" data-i="zz"></span>{/if}
-</span>
+</AppIcon>
 
 <style>
-  .tile {
-    position: relative;
-    flex: none;
-    width: var(--ts);
-    height: var(--ts);
-    border-radius: calc(var(--ts) * 0.225);
-    background: var(--c);
-    display: grid;
-    place-items: center;
-    color: var(--white);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-    transition: transform var(--d2) var(--ease), filter var(--d2) var(--ease), box-shadow var(--d2) var(--ease);
-  }
-  :global(:root[data-lv]) .tile {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 12px 18px -12px color-mix(in oklch, var(--c) var(--icw, 70%), transparent);
-  }
-  .tile.img {
-    background: var(--white);
-  }
-  svg {
-    width: 50%;
-    height: 50%;
-    fill: var(--white);
-  }
-  img {
-    width: 62%;
-    height: 62%;
-    object-fit: contain;
-  }
-  b {
-    font-size: calc(var(--ts) * 0.34);
-    font-weight: 700;
-    letter-spacing: 0;
-  }
-  .st-work {
+  :global([data-icon].st-work) {
     filter: saturate(0.25);
     opacity: 0.7;
   }
-  .st-sleep {
+  :global([data-icon].st-sleep) {
     filter: grayscale(1);
     opacity: 0.45;
   }
   /* Not there yet: the logo waits behind a veil, and light runs across it. */
-  .st-new::before {
+  :global([data-icon].st-new)::before {
     content: "";
     position: absolute;
     z-index: 1;
@@ -90,7 +47,7 @@
       mask-position: 0 0;
     }
   }
-  .st-upd::after {
+  :global([data-icon].st-upd)::after {
     content: "";
     position: absolute;
     right: -5px;

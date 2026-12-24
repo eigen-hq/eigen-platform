@@ -5,7 +5,7 @@
 // while it grows, and a sentence written the same twice is done. The level
 // of the same microphone feeds the fog around the box.
 import { api, ApiError, must } from "./api/client.ts";
-import { Agreement, RATE, wav } from "./dictation.ts";
+import { Agreement, RATE, wav } from "@cell/ui/dictation";
 
 /** The browser can hear the microphone. */
 export const canSpeak = "mediaDevices" in navigator && "MediaRecorder" in globalThis;

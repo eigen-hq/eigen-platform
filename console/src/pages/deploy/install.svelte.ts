@@ -8,7 +8,7 @@ import type { Change } from "../../lib/change";
 import { addNote, again, ended, freeName, made, missing, ownUpdate, updating, phases, startable, takesCredentials, type AppService, type Deploy, type PhaseKey } from "../../lib/deploy";
 import type { Entry } from "../../lib/files";
 import { imageKey, logoKeys, mark } from "../../lib/logos";
-import { newest, STALE } from "../../lib/newest";
+import { newest, STALE } from "@cell/ui/newest";
 import { itemPath } from "../../lib/route";
 import { visit } from "../../lib/visit";
 import { failureAsk, type Task } from "../../lib/task";

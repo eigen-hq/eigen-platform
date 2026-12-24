@@ -8,7 +8,7 @@ import { api, must, signedIn } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
 import { follow, hear, quiet, settled, type RunEvent } from "../../lib/live";
-import { coalesce, newest, STALE } from "../../lib/newest";
+import { coalesce, newest, STALE } from "@cell/ui/newest";
 import { asksAgent, transcriptHolds, withTranscript, type Task } from "../../lib/task";
 
 type Entry = components["schemas"]["TranscriptEntry"];
