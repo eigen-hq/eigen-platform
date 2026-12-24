@@ -7396,7 +7396,7 @@ paths:
         with a recovery code for the installer of the next one.
         It holds the login to the backups and the backup key, so whoever
         has it can read every backup: admins only, on record. Make a new one
-        after the backup target changed (`sheet.current` in getBackupTarget).
+        after the backup target changed (its `sheet.current` turns false).
         409: no backup target yet, or a host keeps the backups and brings
         the cell back.
       responses:
