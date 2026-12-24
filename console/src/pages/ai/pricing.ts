@@ -10,7 +10,7 @@ export type Prices = Record<string, PriceField>;
  * no tokens (E-211, E-230), and a dated name has the price of its base, as
  * the API counts it.
  */
-export function covered(m: string, prices: Prices): boolean {
+function covered(m: string, prices: Prices): boolean {
   if (m.startsWith("cell-")) return true;
   const base = /^(.+)-(\d{4}-\d{2}-\d{2}|\d{8})$/.exec(m)?.[1];
   const p = base ? prices[base] : undefined;

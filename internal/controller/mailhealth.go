@@ -39,18 +39,7 @@ type MailHealth struct {
 const mailCheckEvery = 24 * time.Hour
 
 func (m *MailHealth) Start(ctx context.Context) error {
-	tick := time.NewTicker(time.Hour)
-	defer tick.Stop()
-	for {
-		if err := m.Run(ctx); err != nil {
-			ctrl.Log.Error(err, "mail check")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-tick.C:
-		}
-	}
+	return again(ctx, time.Hour, "mail check", m.Run)
 }
 
 // Run checks the own mail server once its last report is a day old or

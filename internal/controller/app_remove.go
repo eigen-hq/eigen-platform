@@ -263,7 +263,15 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	if own != nil {
 		return r.dropNamespace(ctx, own)
 	}
-	if _, err := r.apply(ctx, namespaceObj(app, true)); err != nil {
+	// Named by its UID, so it is marked and never made anew: a second look at
+	// the app, once the removal deleted the namespace, would bring it back.
+	var standing corev1.Namespace
+	if err := r.Get(ctx, client.ObjectKey{Name: ns}, &standing); err != nil {
+		return ctrl.Result{}, err
+	}
+	kept := namespaceObj(app, true)
+	kept.UID = standing.UID
+	if _, err := r.apply(ctx, kept); err != nil {
 		return ctrl.Result{}, err
 	}
 	for _, label := range []string{hostLabel, portOfLabel} {

@@ -6,7 +6,7 @@ import type { components } from "./api/schema";
 type Spend = components["schemas"]["ModelsSpend"];
 
 /** The running sum of a list. */
-export function running(xs: number[]): number[] {
+function running(xs: number[]): number[] {
   let s = 0;
   return xs.map((x) => (s += x));
 }

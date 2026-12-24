@@ -166,16 +166,7 @@ func (b *SettingsBackup) store(t *backupTarget) settingsStore {
 // Start looks every platformDBTick: a new cell takes a lost one's settings
 // back before anyone signs in.
 func (b *SettingsBackup) Start(ctx context.Context) error {
-	for {
-		if err := b.step(ctx); err != nil {
-			ctrl.Log.Error(err, "keeping a copy of the cell's settings")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-time.After(platformDBTick):
-		}
-	}
+	return again(ctx, platformDBTick, "keeping a copy of the cell's settings", b.step)
 }
 
 // NeedLeaderElection: one operator keeps it.

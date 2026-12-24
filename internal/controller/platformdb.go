@@ -109,16 +109,7 @@ func (p *PlatformDB) now() time.Time {
 
 // Start keeps the databases every platformDBTick.
 func (p *PlatformDB) Start(ctx context.Context) error {
-	for {
-		if err := p.step(ctx); err != nil {
-			ctrl.Log.Error(err, "keeping the platform's databases")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-time.After(platformDBTick):
-		}
-	}
+	return again(ctx, platformDBTick, "keeping the platform's databases", p.step)
 }
 
 // NeedLeaderElection: one operator keeps them.

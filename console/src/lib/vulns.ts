@@ -11,7 +11,7 @@ export type Counts = S["VulnCounts"];
 export type Vuln = S["Vulnerability"];
 export type ScanApp = S["Vulnerabilities"]["apps"][number];
 
-export const SEVERITIES = ["critical", "high", "medium", "low", "unknown"] as const;
+const SEVERITIES = ["critical", "high", "medium", "low", "unknown"] as const;
 export type Sev = (typeof SEVERITIES)[number];
 
 export const count = (c: Counts | undefined, s: Sev) => c?.[s] ?? 0;

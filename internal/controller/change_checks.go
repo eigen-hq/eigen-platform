@@ -438,9 +438,9 @@ func (r *ChangeReconciler) diagnoseCheck(ctx context.Context, cr *cellv1.ChangeR
 // change's message when the app passed its health check; fail ends the
 // change when a check fails or the app turns unhealthy again.
 func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, generation int64,
-	healthy string, fail func(cell.Failure) (ctrl.Result, error), set setFunc, end endFunc) (ctrl.Result, error) {
+	healthy string, fail func(context.Context, cell.Failure) (ctrl.Result, error), set setFunc, end endFunc) (ctrl.Result, error) {
 	if len(cr.Spec.Checks) == 0 {
-		return end(cellv1.RunSucceeded, healthy)
+		return end(ctx, cellv1.RunSucceeded, healthy)
 	}
 	now := r.now()
 	if cr.Status.CheckedFrom == nil {
@@ -449,7 +449,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		from := now.Add(checkSettle + time.Minute - time.Nanosecond).Truncate(time.Minute)
 		cr.Status.CheckedFrom = ptr(metav1.NewTime(from))
 		cr.Status.Checks = make([]cellv1.CheckResult, len(cr.Spec.Checks))
-		return set(cellv1.RunRunning, healthy+"; checks start at "+from.UTC().Format(time.RFC3339), from.Sub(now))
+		return set(ctx, cellv1.RunRunning, healthy+"; checks start at "+from.UTC().Format(time.RFC3339), from.Sub(now))
 	}
 	window := time.Duration(0)
 	for _, c := range cr.Spec.Checks {
@@ -468,11 +468,11 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 			later = &c.LastTransitionTime
 		case now.Sub(c.LastTransitionTime.Time) > healthDeadline(app, generation):
 			why, raw := cell.PlainCause(c.Message)
-			return fail(cell.Failure{What: subject(cr, app) + " failed while it was checked", Why: "the app turned unhealthy again, because " + why, Raw: raw})
+			return fail(ctx, cell.Failure{What: subject(cr, app) + " failed while it was checked", Why: "the app turned unhealthy again, because " + why, Raw: raw})
 		}
 	}
 	if now.Before(cr.Status.CheckedFrom.Time) {
-		return set(cellv1.RunRunning, cr.Status.Message, cr.Status.CheckedFrom.Sub(now))
+		return set(ctx, cellv1.RunRunning, cr.Status.Message, cr.Status.CheckedFrom.Sub(now))
 	}
 	ran, changed := r.pass(ctx, cr, cr.Status.CheckedFrom.Add(verifyWindow))
 	var open []string
@@ -480,7 +480,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		res := cr.Status.Checks[i]
 		switch {
 		case res.State == checkFailed:
-			return fail(cell.Failure{What: fmt.Sprintf("%s failed its check %s", subject(cr, app), describe(c)), Why: res.Message})
+			return fail(ctx, cell.Failure{What: fmt.Sprintf("%s failed its check %s", subject(cr, app), describe(c)), Why: res.Message})
 		case res.State == "" && checkSpan(c) <= verifyWindow:
 			open = append(open, describe(c))
 		}
@@ -513,14 +513,14 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 			if later != nil {
 				msg += "; unhealthy since " + later.UTC().Format(time.RFC3339) + ", after the checks"
 			}
-			return end(cellv1.RunSucceeded, msg)
+			return end(ctx, cellv1.RunSucceeded, msg)
 		}
 	}
 	if changed {
 		cr.Status.Message = msg
 		return ctrl.Result{RequeueAfter: checkGap}, r.Status().Update(ctx, cr)
 	}
-	return set(cellv1.RunRunning, msg, checkGap)
+	return set(ctx, cellv1.RunRunning, msg, checkGap)
 }
 
 // checksSummary says how the decided checks went: "checks 2 passed, 1

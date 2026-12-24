@@ -19,7 +19,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -242,27 +241,34 @@ func (s *Server) saveCred(ctx context.Context, secretName, name string, q outsid
 	return s.creds(ctx, secretName)
 }
 
-// removeRemoteAgent removes a remote agent, its credential first: one made
-// again with the name starts without it.
-func (s *Server) removeRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// removeOutside removes what the cell reaches outside, o named in the path,
+// its credential first: one made again with the name starts without it. gone
+// is what a person reads when it is not there.
+func (s *Server) removeOutside(w http.ResponseWriter, r *http.Request, creds string, o client.Object, gone error) error {
 	name := r.PathValue("name")
 	unlock, err := s.lock(r.Context(), lockRemote)
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if err := s.setCred(r.Context(), remoteAgentsSecret, name, nil); err != nil {
+	if err := s.setCred(r.Context(), creds, name, nil); err != nil {
 		return err
 	}
-	err = s.Kube.Delete(r.Context(), &cellv1.RemoteAgent{ObjectMeta: metav1.ObjectMeta{Name: name}})
+	o.SetName(name)
+	err = s.Kube.Delete(r.Context(), o)
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "This outside agent is not there any more | %q was removed or renamed. | See what is there under AI.", name)
+		return gone
 	}
 	if err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// removeRemoteAgent removes a remote agent.
+func (s *Server) removeRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	return s.removeOutside(w, r, remoteAgentsSecret, &cellv1.RemoteAgent{}, errorf(http.StatusNotFound, "This outside agent is not there any more | %q was removed or renamed. | See what is there under AI.", r.PathValue("name")))
 }
 
 // remote is the remote agent of the path if the caller may ask it, with

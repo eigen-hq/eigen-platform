@@ -279,22 +279,9 @@ func (s *Server) endSupport(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	return nil
 }
 
-// ExpireSupport locks, each pass, the support accounts whose time is up,
-// and any open without a grant (one an admin unlocked in the identity, or
-// added to the group while open).
-func (s *Server) ExpireSupport(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.expireSupport(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("support access not ended", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// expireSupport locks the support accounts whose time is up, and any open
+// without a grant (one an admin unlocked in the identity, or added to the
+// group while open).
 func (s *Server) expireSupport(ctx context.Context) error {
 	all, err := s.supportAccounts(ctx)
 	if err != nil {

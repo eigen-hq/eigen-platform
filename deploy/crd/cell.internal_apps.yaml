@@ -1311,8 +1311,8 @@ spec:
                     x-kubernetes-list-type: map
                   optional:
                     description: |-
-                      Optional names needs among mail and turn the app runs without
-                      (E-444): while the cell cannot give one (no mail server of its own,
+                      Optional names needs among mail, mailboxes and turn the app runs
+                      without (E-444, E-987): while the cell cannot give one (no mail server of its own,
                       no address of its own for TURN) the app installs and runs anyway,
                       its templates see empty strings (secretName still names a Secret,
                       with empty keys) and status.without says what it goes without. Once
@@ -1321,8 +1321,9 @@ spec:
                       enum:
                       - mail
                       - turn
+                      - mailboxes
                       type: string
-                    maxItems: 2
+                    maxItems: 3
                     type: array
                     x-kubernetes-list-type: set
                   outbound:
@@ -1529,10 +1530,11 @@ spec:
                     and answers them with'
                   rule: '!has(self.sharedMailboxes) || !self.sharedMailboxes || (has(self.mail)
                     && self.mail)'
-                - message: 'optional names a need the app declares: mail: true or
-                    turn: true'
+                - message: 'optional names a need the app declares: mail: true, mailboxes:
+                    true or turn: true'
                   rule: '!has(self.optional) || self.optional.all(o, o == ''mail''
-                    ? has(self.mail) && self.mail : has(self.turn) && self.turn)'
+                    ? has(self.mail) && self.mail : o == ''mailboxes'' ? has(self.mailboxes)
+                    && self.mailboxes : has(self.turn) && self.turn)'
               owner:
                 description: |-
                   Owner makes the app personal (E-189): the identity username of the one
@@ -3868,7 +3870,7 @@ spec:
                 items:
                   description: |-
                     Without is an optional need the app runs without (E-444): mail, turn,
-                    or a credential by its name.
+                    mailboxes, or a credential by its name.
                   properties:
                     message:
                       description: 'Message says it in plain words: what people go
@@ -3881,6 +3883,7 @@ spec:
                       enum:
                       - mail
                       - turn
+                      - mailboxes
                       - credential
                       type: string
                   required:

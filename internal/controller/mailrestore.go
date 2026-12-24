@@ -39,14 +39,14 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 	if cr.Status.Phase != cellv1.RunRunning {
 		switch {
 		case cr.Spec.Approval.Decision == "Rejected":
-			return end(cellv1.RunRejected, "rejected by "+cr.Spec.Approval.By)
+			return end(ctx, cellv1.RunRejected, "rejected by "+cr.Spec.Approval.By)
 		case cr.Spec.Approval.Required && cr.Spec.Approval.Decision != "Approved":
-			return set(cellv1.RunWaitingForApproval, "waiting for approval", 0)
+			return set(ctx, cellv1.RunWaitingForApproval, "waiting for approval", 0)
 		case cr.Spec.Action != actionRestore:
-			return end(cellv1.RunFailed, "This does not work with the mail server. Only bringing it back from a backup does.")
+			return end(ctx, cellv1.RunFailed, "This does not work with the mail server. Only bringing it back from a backup does.")
 		}
 		if _, ok := cell.MailCopyTime(copyName); !ok {
-			return end(cellv1.RunFailed, copyName+" is no copy of the mail server")
+			return end(ctx, cellv1.RunFailed, copyName+" is no copy of the mail server")
 		}
 		var changes cellv1.ChangeRequestList
 		if err := r.List(ctx, &changes); err != nil {
@@ -54,23 +54,23 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		}
 		for _, o := range changes.Items {
 			if o.Spec.App == cr.Spec.App && o.Name != cr.Name && o.Status.Phase == cellv1.RunRunning {
-				return set(cellv1.RunPending, "waiting for "+o.Name, 10*time.Second)
+				return set(ctx, cellv1.RunPending, "waiting for "+o.Name, 10*time.Second)
 			}
 		}
 		if why, err := acquireGateway(ctx, r, apiReader(r.Reader, r), "change/"+cr.Name); err != nil || why != "" {
 			if err != nil {
 				return ctrl.Result{}, err
 			}
-			return set(cellv1.RunPending, why, 5*time.Second)
+			return set(ctx, cellv1.RunPending, why, 5*time.Second)
 		}
 		cr.Status.StartedAt = ptr(metav1.NewTime(r.now()))
-		return set(cellv1.RunRunning, "stopping the mail server", time.Second)
+		return set(ctx, cellv1.RunRunning, "stopping the mail server", time.Second)
 	}
 
 	var server appsv1.Deployment
 	if err := r.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, &server); err != nil {
 		if apierrors.IsNotFound(err) {
-			return end(cellv1.RunFailed, "This cell sends its mail through another server. So there is none to bring back.")
+			return end(ctx, cellv1.RunFailed, "This cell sends its mail through another server. So there is none to bring back.")
 		}
 		return ctrl.Result{}, err
 	}
@@ -112,26 +112,26 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 			if err != nil {
 				return ctrl.Result{}, err
 			}
-			return set(cellv1.RunRunning, "stopping the mail server to roll back", 5*time.Second)
+			return set(ctx, cellv1.RunRunning, "stopping the mail server to roll back", 5*time.Second)
 		}
 		done, worked, msg, err := ran(mailStoreJob(&server, cr.Status.Restore, mailRollbackScript, "", ""), false)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
 		if !done {
-			return set(cellv1.RunRunning, "putting the store from before the restore back", 10*time.Second)
+			return set(ctx, cellv1.RunRunning, "putting the store from before the restore back", 10*time.Second)
 		}
 		if err := r.scaleMail(ctx, &server, 1); err != nil {
 			return ctrl.Result{}, err
 		}
 		switch {
 		case !worked:
-			return end(cellv1.RunFailed, "Going back did not work. The mail server starts with what it has now. "+msg)
+			return end(ctx, cellv1.RunFailed, "Going back did not work. The mail server starts with what it has now. "+msg)
 		case cr.Status.AppliedAt == nil:
 			_, _, why, _ := ran(restore, true)
-			return end(cellv1.RunFailed, "The mail did not come back from this copy. The mail server runs as before. "+why)
+			return end(ctx, cellv1.RunFailed, "The mail did not come back from this copy. The mail server runs as before. "+why)
 		}
-		return end(cellv1.RunRolledBack, "the mail server did not become ready on "+copyName+" within "+cell.Took(mailHealthWait)+"; it runs on its store from before the restore")
+		return end(ctx, cellv1.RunRolledBack, "the mail server did not become ready on "+copyName+" within "+cell.Took(mailHealthWait)+"; it runs on its store from before the restore")
 	}
 
 	if cr.Status.AppliedAt == nil {
@@ -139,7 +139,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 			if err != nil {
 				return ctrl.Result{}, err
 			}
-			return set(cellv1.RunRunning, "stopping the mail server", 5*time.Second)
+			return set(ctx, cellv1.RunRunning, "stopping the mail server", 5*time.Second)
 		}
 		// Before the server starts on the copy: it starts closed to mail
 		// apps until the API revoked what the copy brings back.
@@ -151,7 +151,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 			return ctrl.Result{}, err
 		}
 		if !done {
-			return set(cellv1.RunRunning, "restoring "+copyName, 10*time.Second)
+			return set(ctx, cellv1.RunRunning, "restoring "+copyName, 10*time.Second)
 		}
 		if !worked {
 			// The script put the store back unless it was stopped halfway.
@@ -174,10 +174,10 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		if err := r.Create(ctx, cleanup); client.IgnoreAlreadyExists(err) != nil {
 			return ctrl.Result{}, err
 		}
-		return end(cellv1.RunSucceeded, "the mail server runs on "+copyName+"; it opens to mail apps once the platform revoked again the mail passwords of people who are not active")
+		return end(ctx, cellv1.RunSucceeded, "the mail server runs on "+copyName+"; it opens to mail apps once the platform revoked again the mail passwords of people who are not active")
 	}
 	if r.now().Sub(cr.Status.AppliedAt.Time) < mailHealthWait {
-		return set(cellv1.RunRunning, "waiting for the mail server to become ready on "+copyName, 10*time.Second)
+		return set(ctx, cellv1.RunRunning, "waiting for the mail server to become ready on "+copyName, 10*time.Second)
 	}
 	cr.Status.Restore = cr.Name + "-rollback"
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)

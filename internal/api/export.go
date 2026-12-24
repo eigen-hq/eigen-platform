@@ -583,22 +583,9 @@ func removeFolder(ctx context.Context, st *s3.Client, folder string) error {
 	return st.Delete(ctx, folder, "")
 }
 
-// KeepExports writes the cell's parts of each running export and ends it
+// keepExports writes the cell's parts of each running export and ends it
 // once the operator wrote the apps', starts scheduled ones and lets the
 // oldest scheduled ones go.
-func (s *Server) KeepExports(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.keepExports(ctx); err != nil && ctx.Err() == nil {
-			s.log().Warn("exports", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
 func (s *Server) keepExports(ctx context.Context) error {
 	var list cellv1.ExportList
 	if err := s.Kube.List(ctx, &list); err != nil {

@@ -34,18 +34,7 @@ type ModelRoom struct {
 const machineNeeds = `last_over_time(node_memory_working_set_bytes[2m]) + on(node) (last_over_time(node_swap_usage_bytes[2m]) or on(node) 0 * last_over_time(node_memory_working_set_bytes[2m]))`
 
 func (m *ModelRoom) Start(ctx context.Context) error {
-	t := time.NewTicker(30 * time.Second)
-	defer t.Stop()
-	for {
-		if err := m.Sync(ctx); err != nil {
-			ctrl.Log.Error(err, "writing the machines' room for models")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, 30*time.Second, "writing the machines' room for models", m.Sync)
 }
 
 // Sync writes the room once.

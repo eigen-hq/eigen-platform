@@ -10,13 +10,13 @@ import { hostLogo, providerLogo, providerTitle } from "./boundary.ts";
 type S = components["schemas"];
 type App = S["App"];
 
-export type Svc = "db" | "files" | "mail" | "ai" | "know" | "tools";
-export type World = "net" | "lan" | "prov" | "mx" | "bk";
+type Svc = "db" | "files" | "mail" | "ai" | "know" | "tools";
+type World = "net" | "lan" | "prov" | "mx" | "bk";
 export type Used = { count: number; unit: NonNullable<S["WiringLink"]["used"]>["unit"] };
-export type MApp = { name: string; title: string; app: App; x: number; y: number; uses: Svc[]; signIn: boolean; out: World[]; /** It has a web page people open (not a database block or a service without one). */ web: boolean };
-export type MSvc = { key: Svc; title: string; sub: string; metric: string; users: string[]; x: number; cx: number };
-export type MWorld = { key: World; title: string; sub: string; x: number; y: number; apps: string[]; to: "gate" | Svc | "apps" | "frame"; /** Who it is, by name, with the names a logo may be filed under. */ who?: { title: string; logo: string[] }[] };
-export type MLink = { from: string; to: string; via: S["WiringLink"]["via"]; used?: Used };
+type MApp = { name: string; title: string; app: App; x: number; y: number; uses: Svc[]; signIn: boolean; out: World[]; /** It has a web page people open (not a database block or a service without one). */ web: boolean };
+type MSvc = { key: Svc; title: string; sub: string; metric: string; users: string[]; x: number; cx: number };
+type MWorld = { key: World; title: string; sub: string; x: number; y: number; apps: string[]; to: "gate" | Svc | "apps" | "frame"; /** Who it is, by name, with the names a logo may be filed under. */ who?: { title: string; logo: string[] }[] };
+type MLink = { from: string; to: string; via: S["WiringLink"]["via"]; used?: Used };
 export type CellMap = {
   apps: MApp[];
   services: MSvc[];

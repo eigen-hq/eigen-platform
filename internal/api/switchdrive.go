@@ -42,20 +42,7 @@ const (
 	lastTry = 12 * time.Minute
 )
 
-// KeepSwitchover drives a move while there is one.
-func (s *Server) KeepSwitchover(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.driveSwitch(ctx); err != nil && ctx.Err() == nil && !errors.Is(err, errSwitchGone) {
-			s.log().Warn("the move from the old provider waits", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// driveSwitch drives a move while there is one.
 func (s *Server) driveSwitch(ctx context.Context) error {
 	v, err := s.lastSwitch(ctx)
 	if err != nil {

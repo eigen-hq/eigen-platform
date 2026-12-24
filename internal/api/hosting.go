@@ -128,22 +128,12 @@ func (s *Server) upsertSecret(ctx context.Context, ns, name string, data map[str
 	return err
 }
 
-// KeepHosting makes the support account of the hosting profile, invites the
+// keepHosting makes the support account of the hosting profile, invites the
 // first person and brings in the cell an installation asked for. The
 // installer waits for these, so a pass comes every few seconds; it reads
-// three ConfigMaps and, with nothing to do,
-// nothing else.
-func (s *Server) KeepHosting(ctx context.Context, every time.Duration) {
-	for {
-		if err := errors.Join(s.profileSupport(ctx), s.inviteFirst(ctx), s.askedMove(ctx)); err != nil && ctx.Err() == nil {
-			s.log().Error("the hosting profile or the first invite", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
+// three ConfigMaps and, with nothing to do, nothing else.
+func (s *Server) keepHosting(ctx context.Context) error {
+	return errors.Join(s.profileSupport(ctx), s.inviteFirst(ctx), s.askedMove(ctx))
 }
 
 // profileSupport makes the support account the hosting profile names, once

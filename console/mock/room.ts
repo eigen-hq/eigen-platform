@@ -31,7 +31,7 @@ export function memoryOf(c: Cell): { size: number; free: number } {
   return { size: size + more, free: Math.max(0, free + more - took) };
 }
 
-export const big = (b: number) => (b >= GB ? `${+(b / GB).toFixed(1)} GB` : `${Math.round(b / MB)} MB`);
+const big = (b: number) => (b >= GB ? `${+(b / GB).toFixed(1)} GB` : `${Math.round(b / MB)} MB`);
 
 export function weigh(c: Cell, body: Body): S["RoomCheck"] {
   const { size, free } = memoryOf(c);

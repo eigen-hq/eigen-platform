@@ -77,20 +77,16 @@ func (c *VulnChecker) now() time.Time {
 }
 
 func (c *VulnChecker) Start(ctx context.Context) error {
-	for {
-		if err := c.Run(ctx); err != nil {
+	cell.Every(ctx, func(ctx context.Context) time.Duration {
+		if err := c.Run(ctx); err != nil && ctx.Err() == nil {
 			ctrl.Log.Error(err, "vulnerability scan")
 		}
-		wait := vulnEvery
 		if c.busy {
-			wait = malwareReading
+			return malwareReading
 		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-time.After(wait):
-		}
-	}
+		return vulnEvery
+	})
+	return nil
 }
 
 // Run is one pass: the database, the scan, the apps.

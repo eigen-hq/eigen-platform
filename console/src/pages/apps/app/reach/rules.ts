@@ -6,7 +6,7 @@ import { groupNames } from "../../../../lib/groupname.ts";
 
 type S = components["schemas"];
 export type Rule = S["ReachRule"];
-export type Match = S["RuleMatch"];
+type Match = S["RuleMatch"];
 export type Answer = S["ReachAnswer"];
 export type From = { address?: string; country?: string; person?: string; mesh?: boolean };
 
@@ -48,11 +48,11 @@ function outWords(when: Match[]): string {
     }),
   );
 }
-export const bodySize = (q: string) => q.replace(/^(\d+(?:\.\d+)?)([KMG])i?$/, (_, n: string, u: string) => `${n} ${u}B`);
+const bodySize = (q: string) => q.replace(/^(\d+(?:\.\d+)?)([KMG])i?$/, (_, n: string, u: string) => `${n} ${u}B`);
 export function limitWords(l: { perMinute?: number; perDay?: number; maxBody?: string } | undefined): string {
   return [l?.perMinute && `${l.perMinute.toLocaleString("en")} ${l.perMinute === 1 ? "request" : "requests"} a minute`, l?.perDay && `${l.perDay.toLocaleString("en")} a day`, l?.maxBody && `uploads up to ${bodySize(l.maxBody)}`].filter(Boolean).join(", ");
 }
-export const targetWords = (r: { path?: string; port?: string }) => (r.port ? `port ${r.port}` : r.path && r.path !== "/" ? r.path : "");
+const targetWords = (r: { path?: string; port?: string }) => (r.port ? `port ${r.port}` : r.path && r.path !== "/" ? r.path : "");
 
 /** One rule as a sentence. */
 export function ruleWords(r: Rule, names: Names = {}): string {

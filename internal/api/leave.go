@@ -1,13 +1,11 @@
 package api
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -214,13 +212,7 @@ func leaveApproval(_ *Server, r *http.Request, values []byte) (*http.Request, er
 	if err := json.Unmarshal(values, &q); err != nil {
 		return nil, fmt.Errorf("proposed leave: %w", err)
 	}
-	r.SetPathValue("name", q.Name)
-	body, err := json.Marshal(q.leaveRequest)
-	if err != nil {
-		return nil, err
-	}
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
-	return r, nil
+	return askedWith(r, "name", q.Name, q.leaveRequest)
 }
 
 func leaveDone(_ context.Context, _ *Server, answer []byte) (string, error) {
@@ -234,21 +226,8 @@ func leaveDone(_ context.Context, _ *Server, answer []byte) (string, error) {
 	return fmt.Sprintf("%s leaves on %s: the platform closes their access then", cmp.Or(u.Name, u.Username), u.Leave.At.Format(cell.Stamp)), nil
 }
 
-// RunLeaves closes, each pass, the access of everyone whose date has come.
-// A cell that was off catches up with its first pass.
-func (s *Server) RunLeaves(ctx context.Context, every time.Duration) {
-	for {
-		if err := s.runLeaves(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("leaves on their date", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
-}
-
+// runLeaves closes the access of everyone whose date has come. A cell that
+// was off catches up with its first pass.
 func (s *Server) runLeaves(ctx context.Context) error {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {

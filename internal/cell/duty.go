@@ -70,17 +70,7 @@ func OnDuty(ctx context.Context, c client.Reader) (*Duty, error) {
 // toldModels is what the operator tells about the providers, empty before
 // it told anything.
 func toldModels(ctx context.Context, c client.Reader) (ModelsView, error) {
-	var v ModelsView
-	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: ModelsStatus}, &cm); err != nil {
-		return v, client.IgnoreNotFound(err)
-	}
-	if raw := cm.Data[ModelsStatusKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &v); err != nil {
-			return v, fmt.Errorf("ConfigMap %s: %w", ModelsStatus, err)
-		}
-	}
-	return v, nil
+	return readState(ctx, c, ModelsStatus, ModelsStatusKey, ModelsView{})
 }
 
 // Rhythm is how often it comes, from its last two visits: at least an hour,

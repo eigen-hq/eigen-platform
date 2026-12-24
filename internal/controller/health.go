@@ -66,19 +66,8 @@ const (
 
 // Start runs the checks until ctx ends; the manager runs it on the leader.
 func (h *HealthChecker) Start(ctx context.Context) error {
-	t := time.NewTicker(time.Minute)
-	defer t.Stop()
-	for {
-		if err := h.Check(ctx, time.Now()); err != nil {
-			// A check that keeps failing shows as a stale status (health.Load).
-			ctrl.Log.Error(err, "checking the cell")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	// A check that keeps failing shows as a stale status (health.Load).
+	return again(ctx, time.Minute, "checking the cell", func(ctx context.Context) error { return h.Check(ctx, time.Now()) })
 }
 
 // Check runs the checks once and stores the status as of now.

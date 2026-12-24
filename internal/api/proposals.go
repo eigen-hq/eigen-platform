@@ -661,6 +661,18 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	return nil
 }
 
+// askedWith is the approval's request for an operation: the path names the
+// thing under key, the body is what the proposal asked for.
+func askedWith(r *http.Request, key, name string, asked any) (*http.Request, error) {
+	body, err := json.Marshal(asked)
+	if err != nil {
+		return nil, err
+	}
+	r.SetPathValue(key, name)
+	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
+	return r, nil
+}
+
 // approvedCheck refuses the reply to an approved proposal p when the task
 // moved meanwhile.
 func (s *Server) approvedCheck(stopped bool, applied string, p *cellv1.TaskProposal) func(*cellv1.Task) error {

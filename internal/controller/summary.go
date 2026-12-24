@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -38,18 +37,7 @@ type Summary struct {
 }
 
 func (s *Summary) Start(ctx context.Context) error {
-	t := time.NewTicker(time.Hour)
-	defer t.Stop()
-	for {
-		if err := s.Summarize(ctx, time.Now()); err != nil {
-			ctrl.Log.Error(err, "summarizing what applied itself")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-t.C:
-		}
-	}
+	return again(ctx, time.Hour, "summarizing what applied itself", func(ctx context.Context) error { return s.Summarize(ctx, time.Now()) })
 }
 
 // Summarize sends the summary if one is due at now.

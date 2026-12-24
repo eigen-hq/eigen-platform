@@ -411,24 +411,9 @@ func (s *Server) byRule(w http.ResponseWriter, ctx context.Context, c *Caller, a
 	return nil
 }
 
-// SendCalls sends the calls rules let run by themselves once the operator
-// backed their app up and let them go (E-618), until ctx ends. It runs in
-// the API pod that holds the Lease, so a call goes from one place.
-func (s *Server) SendCalls(ctx context.Context, every time.Duration) {
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		if err := s.sendCalls(ctx); err != nil && ctx.Err() == nil {
-			s.log().Error("sending the calls rules let run by themselves", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-	}
-}
-
+// sendCalls sends the calls rules let run by themselves once the operator
+// backed their app up and let them go (E-618). It runs in the API pod that
+// holds the Lease, so a call goes from one place.
 func (s *Server) sendCalls(ctx context.Context) error {
 	var list cellv1.ChangeRequestList
 	if err := s.Kube.List(ctx, &list); err != nil {

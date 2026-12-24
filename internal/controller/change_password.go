@@ -26,10 +26,10 @@ import (
 func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, end endFunc) (ctrl.Result, error) {
 	what := "The new admin password for " + app.Name
 	notRun := func(why, next string) (ctrl.Result, error) {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " was not made", Why: why, State: "The old one still counts", Next: next}.String())
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " was not made", Why: why, State: "The old one still counts", Next: next}.String())
 	}
 	done := func() (ctrl.Result, error) {
-		return end(cellv1.RunSucceeded, "the new password is on the app's page, under Sign-in")
+		return end(ctx, cellv1.RunSucceeded, "the new password is on the app's page, under Sign-in")
 	}
 	const again = "Make a new password again if the one under Sign-in no longer works"
 	f := app.Spec.FirstSignIn
@@ -37,7 +37,7 @@ func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeReq
 		return notRun("the app's manifest names no command for it", "Ask an agent to find the app's own way")
 	}
 	if why := pinned(cr, app); why != "" {
-		return end(cellv1.RunFailed, why)
+		return end(ctx, cellv1.RunFailed, why)
 	}
 	if cr.Status.AppliedAt != nil {
 		st, _, err := r.signIn(ctx, app)
@@ -47,7 +47,7 @@ func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeReq
 		if len(st.Values) == 1 && st.Values[0].Source == signInReset && st.Values[0].Where == cr.Name {
 			return done()
 		}
-		return end(cellv1.RunFailed, cell.Failure{What: what + " may not have been set", Why: "the operator restarted while it was set, so how it ended is not known", Next: again}.String())
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " may not have been set", Why: "the operator restarted while it was set, so how it ended is not known", Next: again}.String())
 	}
 	if r.CommandInput == nil {
 		return notRun("the operator cannot run commands in apps", "")
@@ -79,7 +79,7 @@ func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeReq
 	out, err := r.CommandInput(run, Namespace(app.Name), pod, container, f.Reset, password+"\n", commandOutput)
 	if err != nil {
 		said := strings.ReplaceAll(strings.ToValidUTF8(string(out), "?"), password, "[withheld]")
-		return end(cellv1.RunFailed, cell.Failure{What: what + " was not set", Why: "the app's command for it failed: " + exitWhy(err, run, argvTimeout),
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " was not set", Why: "the app's command for it failed: " + exitWhy(err, run, argvTimeout),
 			State: "The one under Sign-in stays", Next: again, Raw: lastLine(cell.WithholdText(said))}.String())
 	}
 	// The change ends only once the sheet serves the new password. The app's
@@ -103,7 +103,7 @@ func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeReq
 		return r.Update(ctx, have)
 	})
 	if err != nil {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " was set, but the platform could not keep it", Why: "the cell did not store it: " + err.Error(),
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " was set, but the platform could not keep it", Why: "the cell did not store it: " + err.Error(),
 			State: "The password under Sign-in is the old one and no longer works", Next: "Make a new password again"}.String())
 	}
 	return done()

@@ -227,7 +227,7 @@ export function tally(ks: Check[]): string {
 }
 
 /** Whether a check goes on after the change succeeded. */
-export const watched = (k: Check) => k.for > VERIFY;
+const watched = (k: Check) => k.for > VERIFY;
 
 /** What a failed check does to the change (E-108). */
 export function onFail(c: Change): string {

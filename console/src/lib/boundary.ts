@@ -111,7 +111,7 @@ export function wayIn(a: BApp, reach: Boundary["reach"]): string {
 }
 
 /** The mark of an app's way in. */
-export function wayInIcon(a: BApp): IconName {
+function wayInIcon(a: BApp): IconName {
   if (a.kind === "block") return "database";
   if (a.kind === "noWeb") return "server";
   if (a.wayIn === "none") return "globe";
@@ -140,20 +140,6 @@ export function signedInWords(a: BApp): string {
       ? `Not known who signed in: ${a.unknown}`
       : "Not known who signed in";
   return `${a.signedIn.length} of ${a.mayOpen.length} signed in within 30 days`;
-}
-
-/** What skips the sign-in, in words; empty when nothing does. */
-export function skips(a: BApp): string[] {
-  return [
-    ...a.ports.map(
-      (p) =>
-        `Port ${p.port} (${p.protocol}${p.name ? `, ${p.name}` : ""}): open to every device that reaches the cell`,
-    ),
-    ...a.names.map(
-      (n) =>
-        `${n}: an extra name for devices and programs, without the cell's sign-in`,
-    ),
-  ];
 }
 
 /** The places of all apps, for the internet's item. */

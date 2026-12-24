@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -76,12 +76,14 @@ check: ## Fast check of what changed: format, vet, lint, unit tests, build (seco
 test: console lint ## Full suite for a finished feature: lint, unit and envtest suites, console check (10-20 min)
 	deploy/lib_test.sh
 	go vet ./...
-# ponytail: the envtest suite runs about 10m serially; run tests in parallel if it grows
-	$(ENVTEST_ASSETS) go test -timeout 20m ./...
+	$(ENVTEST_ASSETS) go test -timeout 20m $$(go list ./... | grep -vE '/internal/(controller|api)$$')
+# These two share one cell per process and mostly wait: split over processes (4 cores: 5 min instead of 14).
+	$(ENVTEST_ASSETS) test/shards.sh ./internal/api 3
+	$(ENVTEST_ASSETS) test/shards.sh ./internal/controller 6
 
 test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [RUN=TestName]
 	@[ -n "$(PKG)" ] || { echo "usage: make test-pkg PKG=./internal/controller [RUN=TestName]" >&2; exit 1; }
-	$(ENVTEST_ASSETS) go test -count=1 -timeout 20m -run '$(RUN)' $(PKG)
+	$(ENVTEST_ASSETS) $(if $(RUN),go test -count=1 -timeout 20m -run '$(RUN)' $(PKG),test/shards.sh $(PKG) 6)
 
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
@@ -140,6 +142,9 @@ db-test: ## Platform database queries against a throwaway Postgres (Docker)
 	@trap 'docker rm -f cell-db-test >/dev/null' EXIT; \
 	until docker exec cell-db-test pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done; \
 	CELL_TEST_DATABASE='postgres://postgres:throwaway@127.0.0.1:55432/postgres?sslmode=disable' go test -count=1 -run TestDB ./internal/store/
+
+live-test: ## The clients of Keycloak, the mail server and the backup gateway against the real ones (Docker, 1 min; RUN=TestLiveShared)
+	test/live.sh $(if $(RUN),-run '$(RUN)')
 
 dr-test: ## Restore an app into a freshly recreated local cell (destroys the cell)
 	go test -tags 'e2e dr' -count=1 -timeout 60m -run TestRestoreIntoFreshCell -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status

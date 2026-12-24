@@ -130,20 +130,20 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 	what := "A file of backup " + cr.Spec.Backup
 	if cr.Status.AppliedAt != nil {
 		if appReadyAt(app, app.Generation) {
-			return end(cellv1.RunSucceeded, "brought back from backup "+cr.Spec.Backup+", next to the original")
+			return end(ctx, cellv1.RunSucceeded, "brought back from backup "+cr.Spec.Backup+", next to the original")
 		}
 		if timeout := healthDeadline(app, app.Generation); r.now().Sub(cr.Status.AppliedAt.Time) > timeout {
-			return end(cellv1.RunFailed, cell.Failure{What: what + " is back, but the app is not healthy after " + cell.Took(timeout),
+			return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " is back, but the app is not healthy after " + cell.Took(timeout),
 				Why: "the file lies next to the others and overwrote nothing, which stops no app", State: "Nothing else changed",
 				Next: "Ask an agent why the app does not start"}.String())
 		}
-		return set(cellv1.RunRunning, "the file is back, checking that everything works", 5*time.Second)
+		return set(ctx, cellv1.RunRunning, "the file is back, checking that everything works", 5*time.Second)
 	}
 	notRun := func(why string) (ctrl.Result, error) {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " did not come back", Why: why, State: "Nothing changed", Next: "Try again, or ask an agent"}.String())
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " did not come back", Why: why, State: "Nothing changed", Next: "Try again, or ask an agent"}.String())
 	}
 	if why := pinned(cr, app); why != "" {
-		return end(cellv1.RunFailed, why)
+		return end(ctx, cellv1.RunFailed, why)
 	}
 	var b cellv1.Backup
 	if err := r.Get(ctx, client.ObjectKey{Name: cr.Spec.Backup}, &b); apierrors.IsNotFound(err) {
@@ -176,7 +176,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		if err := r.Create(ctx, j); err != nil && !apierrors.IsAlreadyExists(err) {
 			return ctrl.Result{}, err
 		}
-		return set(cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, 3*time.Second)
+		return set(ctx, cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, 3*time.Second)
 	} else if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -184,10 +184,10 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 	if err != nil {
 		why, raw := cell.PlainCause(msg)
 		f := cell.Failure{What: what + " did not come back", Why: why, State: "Nothing was overwritten", Next: "Try again, or ask an agent", Raw: raw}
-		return end(cellv1.RunFailed, f.String())
+		return end(ctx, cellv1.RunFailed, f.String())
 	}
 	if !done {
-		return set(cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, 3*time.Second)
+		return set(ctx, cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, 3*time.Second)
 	}
 	cr.Status.Backup, cr.Status.AppliedAt = "none", ptr(metav1.NewTime(r.now()))
 	cr.Status.Output = path.Join(claim, strings.TrimSpace(msg))

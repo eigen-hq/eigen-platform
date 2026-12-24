@@ -58,8 +58,13 @@ func TestCommand(t *testing.T) {
 		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
 			t.Fatal(err)
 		}
-		set := func(cellv1.RunPhase, string, time.Duration) (ctrl.Result, error) { return ctrl.Result{}, nil }
-		end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+		set := func(context.Context, cellv1.RunPhase, string, time.Duration) (ctrl.Result, error) {
+			return ctrl.Result{}, nil
+		}
+		end := func(_ context.Context, p cellv1.RunPhase, m string) (ctrl.Result, error) {
+			phase, msg = p, m
+			return ctrl.Result{}, nil
+		}
 		if _, err := r.command(ctx, cr, app, set, end); err != nil {
 			t.Fatal(err)
 		}
@@ -199,11 +204,14 @@ func TestCallChange(t *testing.T) {
 		r := &ChangeReconciler{Client: cl, Now: func() time.Time { return now }}
 		var phase cellv1.RunPhase
 		var msg string
-		set := func(p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+		set := func(_ context.Context, p cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
 			phase, msg = p, m
 			return ctrl.Result{}, nil
 		}
-		end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+		end := func(_ context.Context, p cellv1.RunPhase, m string) (ctrl.Result, error) {
+			phase, msg = p, m
+			return ctrl.Result{}, nil
+		}
 		if _, err := r.call(ctx, cr, a, set, end); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}

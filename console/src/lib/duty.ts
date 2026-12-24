@@ -15,7 +15,7 @@ export function often(hours: number): string {
 }
 
 /** Whose it is: "Your assistant", "Anna's assistant". */
-export const whose = (d: Pick<Duty, "by" | "yours">) => (d.yours ? "Your assistant" : `${(d.by ?? "").charAt(0).toUpperCase()}${(d.by ?? "").slice(1)}'s assistant`);
+const whose = (d: Pick<Duty, "by" | "yours">) => (d.yours ? "Your assistant" : `${(d.by ?? "").charAt(0).toUpperCase()}${(d.by ?? "").slice(1)}'s assistant`);
 
 /** The state in one line, and what stands behind it. */
 export function dutySays(d: Duty, now = Date.now()): { statement: string; last: string; work: string } {

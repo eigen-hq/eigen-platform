@@ -717,8 +717,13 @@ func TestHealthWindowWaitsForFlux(t *testing.T) {
 	now := start
 	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}
 	ended := ""
-	set := func(cellv1.RunPhase, string, time.Duration) (ctrl.Result, error) { return ctrl.Result{}, nil }
-	end := func(_ cellv1.RunPhase, msg string) (ctrl.Result, error) { ended = msg; return ctrl.Result{}, nil }
+	set := func(context.Context, cellv1.RunPhase, string, time.Duration) (ctrl.Result, error) {
+		return ctrl.Result{}, nil
+	}
+	end := func(_ context.Context, _ cellv1.RunPhase, msg string) (ctrl.Result, error) {
+		ended = msg
+		return ctrl.Result{}, nil
+	}
 	at := func(d time.Duration, wantEnd bool) {
 		t.Helper()
 		now = start.Add(d)
@@ -763,10 +768,10 @@ func TestDeleteDataYieldsToReinstall(t *testing.T) {
 		}
 	}}}
 	cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "race", Action: "remove", DeleteData: true}}
-	set := func(phase cellv1.RunPhase, msg string, _ time.Duration) (ctrl.Result, error) {
+	set := func(_ context.Context, phase cellv1.RunPhase, msg string, _ time.Duration) (ctrl.Result, error) {
 		return ctrl.Result{}, nil
 	}
-	end := func(phase cellv1.RunPhase, msg string) (ctrl.Result, error) {
+	end := func(_ context.Context, phase cellv1.RunPhase, msg string) (ctrl.Result, error) {
 		t.Errorf("ended %s: %s", phase, msg)
 		return ctrl.Result{}, nil
 	}

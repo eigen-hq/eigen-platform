@@ -13,21 +13,9 @@ export type Health = components["schemas"]["CellHealth"];
 const defaults = ["oom", "restarts", "memory", "evicted", "pressure", "cert", "disk", "volume", "backup", "backup-target", "names-address", "restore-test", "capacity", "mail", "vulns", "vuln-db"];
 export const isDefaultWarning = (f: Finding) => f.severity === "warn" && defaults.includes(f.id.split("/", 1)[0] ?? "");
 
-/** What became of a warning, in words, or "": the ops agent has it, and
- * whether the admins were mailed. */
-export function told(f: Finding): string {
-  const w = f.warned ?? "";
-  if (!f.task) return w;
-  const mail = /^\d{4}-/.test(w) ? ", the admins were mailed" : w.startsWith("nobody: no admin") ? ", no admin has a mail address" : w.startsWith("with the cell's incident") ? ", part of the cell's incident" : w.startsWith("with the cell's planned work") ? ", held by planned work: no mail" : "";
-  return `the ops agent took it up${mail}`;
-}
-
 /** The findings about one machine. */
 export const onMachine = (h: Health | null, name: string) =>
   h?.findings.filter((f) => [`machine/${name}`, `runtime/${name}`, `disk/${name}`, `pressure/${name}`].includes(f.id)) ?? [];
-
-/** Since when, if the operator ever checked. */
-export const known = (f: Finding) => !f.since.startsWith("0001-");
 
 // healthOf reads the findings, or null when they cannot be read: the views
 // show their own data without them.

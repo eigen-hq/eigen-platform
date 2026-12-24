@@ -11,7 +11,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -42,18 +41,7 @@ type NamesBackup struct {
 }
 
 func (n *NamesBackup) Start(ctx context.Context) error {
-	tick := time.NewTicker(5 * time.Minute)
-	defer tick.Stop()
-	for {
-		if err := n.Run(ctx); err != nil {
-			ctrl.Log.Error(err, "names backup")
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-tick.C:
-		}
-	}
+	return again(ctx, 5*time.Minute, "names backup", n.Run)
 }
 
 // Run starts a copy when one is due: each day, an hour after one that

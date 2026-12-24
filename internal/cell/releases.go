@@ -3,7 +3,6 @@ package cell
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"maps"
 	"regexp"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -183,17 +181,7 @@ func (r FollowRule) Ready(entry *cellv1.App, f Followed, now time.Time) *Release
 
 // ReadReleases is what the operator found; empty before its first look.
 func ReadReleases(ctx context.Context, c client.Reader) (map[string]Followed, error) {
-	out := map[string]Followed{}
-	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: Releases}, &cm); err != nil {
-		return out, client.IgnoreNotFound(err)
-	}
-	if raw := cm.Data[ReleasesKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &out); err != nil {
-			return nil, fmt.Errorf("ConfigMap %s: %w", Releases, err)
-		}
-	}
-	return out, nil
+	return readState(ctx, c, Releases, ReleasesKey, map[string]Followed{})
 }
 
 // WithReleases are the catalog's entries, each at the newest version cells

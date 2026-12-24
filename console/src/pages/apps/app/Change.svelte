@@ -5,7 +5,8 @@
   // copy and replaces the image alone; the links are for technicians.
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
-  import { hostName, page, repo, type Adaptation, type GitAccess } from "../../../lib/adapted";
+  import { hostName, page, repo, type Adaptation } from "../../../lib/adapted";
+  import { RepoLink } from "../../../lib/gitaccess.svelte";
   import { logoKeys, mark, sourceMark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
   import Failure from "../../../lib/ui/Failure.svelte";
@@ -22,7 +23,6 @@
   const path = $derived({ params: { path: { name: app.name } } });
   let a = $state<Adaptation | null>(null);
   let loadFailed = $state<unknown>(null);
-  let failed = $state<unknown>(null);
   async function load() {
     loadFailed = null;
     try {
@@ -36,53 +36,29 @@
     load();
   });
 
-  let url = $state("");
   let project = $state("");
-  let seen = $state<GitAccess | null>(null);
-  let looking = $state(false);
   let busy = $state(false);
-  const typed = $derived(url.trim());
-  const at = $derived(repo(typed));
+  const link = new RepoLink();
+  const at = $derived(link.at);
+  const seen = $derived(link.seen);
   const from = $derived(a?.project || seen?.project || "");
   const theirs = $derived(repo(a?.project));
   const theirName = $derived(theirs.path.split("/").at(-1) || "");
-
-  // Once a link stands still, the cell says whether it can read it.
-  $effect(() => {
-    const u = typed;
-    seen = null;
-    if (!at.path || !at.host) return;
-    const t = setTimeout(async () => {
-      looking = true;
-      try {
-        const r = must(await api.GET("/v0/git-access", { params: { query: { url: u } } }));
-        if (u === typed) seen = r;
-        failed = null;
-      } catch (e) {
-        if (u === typed) failed = e;
-      } finally {
-        looking = false;
-      }
-    }, 500);
-    return () => clearTimeout(t);
-  });
 
   async function go(e: SubmitEvent) {
     e.preventDefault();
     if (busy || seen?.read !== "yes") return;
     busy = true;
-    failed = null;
+    link.failed = null;
     try {
-      // With access given over the other way, the link is that way's.
-      const same = /^https?:/i.test(typed) === /^https?:/i.test(seen.url);
-      const body = { url: same ? typed : seen.url, ...(from ? {} : { project: project.trim() }) };
+      const body = { url: link.readable, ...(from ? {} : { project: project.trim() }) };
       const d = must(await api.PUT("/v0/apps/{name}/adaptation", { ...path, body }));
       if ("name" in d) {
         onclose();
         onnavigate(itemPath("/deploys", d.name));
       }
     } catch (x) {
-      failed = x;
+      link.failed = x;
     } finally {
       busy = false;
     }
@@ -121,17 +97,17 @@
       </li>
       <li>
         <Row title="Say where it is" note="The link of your copy, as its host shows it">
-          {#snippet lead()}{#if at.host && sourceMark("git", typed)}<AppIcon title={hostName(at.host)} mark={sourceMark("git", typed)} size={32} />{:else}<span class="mt neu"><b>3</b></span>{/if}{/snippet}
+          {#snippet lead()}{#if at.host && sourceMark("git", link.typed)}<AppIcon title={hostName(at.host)} mark={sourceMark("git", link.typed)} size={32} />{:else}<span class="mt neu"><b>3</b></span>{/if}{/snippet}
         </Row>
         <div class="ax-open ax-form">
           <label class="ax-fl">Your copy
-            <input class="ax-mono" bind:value={url} autocomplete="off" spellcheck="false" placeholder="https://your-host/team/{theirName || app.name}" /></label>
+            <input class="ax-mono" bind:value={link.url} autocomplete="off" spellcheck="false" placeholder="https://your-host/team/{theirName || app.name}" /></label>
           <p class="seen" role="status">
-            {#if looking}Looking
+            {#if link.looking}Looking
             {:else if seen?.read === "yes"}<Icon name="check" size={13} />The cell can read it.{#if seen.project} A copy of {repo(seen.project).path.split("/").at(-1)}.{/if}
             {:else if seen?.read === "away"}{at.host} does not answer: {seen.why}{/if}
           </p>
-          {#if seen?.read === "private"}<Git url={typed} why={seen.why} onread={(r) => (seen = r)} />{/if}
+          {#if seen?.read === "private"}<Git url={link.typed} why={seen.why} onread={(r) => (link.seen = r)} />{/if}
           {#if seen?.read === "yes" && !from}
             <label class="ax-fl">Which project is it a copy of?
               <input class="ax-mono" bind:value={project} autocomplete="off" spellcheck="false" placeholder="https://host/project/app" />
@@ -148,7 +124,7 @@
   <p class="ax-note">Reading where its source is …</p>
 {/if}
 {#if loadFailed}<Failure error={loadFailed} doing="reading where the source of {title} is" onretry={load} />{/if}
-{#if failed}<Failure error={failed} doing="starting the changed copy of {title}" />{/if}
+{#if link.failed}<Failure error={link.failed} doing="starting the changed copy of {title}" />{/if}
 
 <style>
   .way {

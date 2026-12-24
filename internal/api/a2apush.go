@@ -264,21 +264,13 @@ func (s *Server) a2aPushDelete(ctx context.Context, c *Caller, agent string, raw
 	return map[string]any{}, nil
 }
 
-// WatchPush posts the push notifications until ctx ends. Which state went
-// to which config is kept in memory: after a restart, the callers of a run
-// that goes on hear its state once more.
-func (s *Server) WatchPush(ctx context.Context) {
+// pushes posts the push notifications. Which state went to which config is
+// kept in memory: after a restart, the callers of a run that goes on hear its
+// state once more.
+func (s *Server) pushes() repeated {
 	sent := pushSent{}
-	for {
-		if err := s.watchPush(ctx, sent); err != nil && ctx.Err() == nil {
-			s.log().Error("a2a push: watching tasks", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Second):
-		}
-	}
+	return repeated{what: "a2a push: watching tasks", every: time.Second,
+		run: func(ctx context.Context) error { return s.watchPush(ctx, sent) }}
 }
 
 // watchPush posts what changed while nobody watched, then each change,

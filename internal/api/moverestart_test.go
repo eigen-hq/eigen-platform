@@ -74,7 +74,7 @@ func halfMoved(t *testing.T, change func(*moveShared)) (*harness, *fakeS3, *move
 	return h, s3, v
 }
 
-// goOn is two passes of KeepMoving, a beat apart.
+// goOn is two passes of goOnMoving, a beat apart.
 func goOn(t *testing.T, s *Server) error {
 	t.Helper()
 	if err := s.goOnMoving(context.Background()); err != nil {

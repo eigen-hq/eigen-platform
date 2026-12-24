@@ -98,7 +98,9 @@ func TestMeterTraffic(t *testing.T) {
 	mem := &store.Memory{}
 	h.server.Traffic, h.server.Logs, h.server.DBMetrics, h.server.Now = mem, logs.URL, exporter.URL, func() time.Time { return now }
 	since := map[string]time.Time{}
-	h.server.meterTraffic(context.Background(), since)
+	if err := h.server.meterTraffic(context.Background(), since); err != nil {
+		t.Fatal(err)
+	}
 
 	got := map[string]store.Traffic{}
 	ts, _ := mem.TrafficSince(context.Background(), now.Add(-2*time.Hour))

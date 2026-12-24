@@ -11,7 +11,7 @@
   import { opens, plural, readable } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import GuideText from "../../lib/ui/GuideText.svelte";
+  import Guide from "../guide/Body.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Talk from "../../ds/talk/Talk.svelte";
@@ -172,7 +172,7 @@
     {#if entry.body && guide}
       <!-- A page of the guide is long: what it is about, and the rest on a press, so its links stay in reach. -->
       <p class="body">{entry.body.split("\n\n", 1)[0]}</p>
-      {#if whole}<GuideText body={entry.body.slice(entry.body.indexOf("\n\n") + 2)} compact />{/if}
+      {#if whole}<Guide body={entry.body.slice(entry.body.indexOf("\n\n") + 2)} compact />{/if}
     {:else if text}<div class="said"><Prose text={whole ? text : start} /></div>
     {:else if entry.body}<p class="body">{entry.body}</p>{/if}
     <div class="acts">
