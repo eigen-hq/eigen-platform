@@ -154,6 +154,16 @@ func (f *fakeIdentity) ResetSecondFactor(_ context.Context, username string) (in
 	return 2, err
 }
 
+func (f *fakeIdentity) ReplacePassword(_ context.Context, username string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, err := f.fakePerson(username); err != nil {
+		return err
+	}
+	f.replaced = append(f.replaced, username)
+	return nil
+}
+
 func (f *fakeIdentity) SecondFactors(context.Context) (map[string]bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

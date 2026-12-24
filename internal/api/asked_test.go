@@ -3,13 +3,17 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -474,7 +478,9 @@ func TestAnswerRuns(t *testing.T) {
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", UID: "uid-job", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Marketing kommt nicht ins Wiki", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
-	h := newHarness(t, job, wiki)
+	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget},
+		Data: map[string]string{cell.BudgetKey: `{"currency":"USD","knowledge":5,"prices":{"m":{"input":1,"output":10}}}`}}
+	h := newHarness(t, job, wiki, budget)
 	mem := &store.Memory{}
 	h.server.Transcripts, h.server.Actions, h.server.Usage = mem, mem, mem
 	if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"x"}]}`)}); err != nil {
@@ -503,14 +509,107 @@ func TestAnswerRuns(t *testing.T) {
 		t.Errorf("a yes to the question: %d %v", code, body)
 	}
 
+	// A group goes by what people call it, and a title a plan gives one group
+	// passes it off as no other (E-911).
+	h.server.Identity.(*fakeIdentity).groups["buero-sued"] = nil
+	h.server.Identity.(*fakeIdentity).groups["staff"] = nil
+	h.server.Identity.(*fakeIdentity).groups["lager"] = nil
+	h.server.Identity.(*fakeIdentity).structure["buero-sued"] = keycloak.Group{Name: "buero-sued", Title: "Büro Süd"}
+	access := func(steps ...any) (int, any) {
+		return h.do("POST", "/v0/plans", "agent", map[string]any{"steps": steps})
+	}
+	to := func(group string) any {
+		return map[string]any{"access": map[string]any{"app": "wiki", "groups": []string{"staff", group}}, "why": "asked"}
+	}
+	talk("Soll ich eine Abteilung Einkauf anlegen und ihr das Wiki geben?", "Ja")
+	if code, body := access(map[string]any{"group": map[string]any{"name": "ek", "title": "Einkauf", "kind": "department"}}, to("ek")); code != 200 {
+		t.Errorf("a new group by its title: %d %v", code, body)
+	}
+	talk("Soll ich das Wiki auch für Büro Süd öffnen?", "Ja")
+	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open wiki to Büro Süd, staff") {
+		t.Errorf("a group by its title: %d %v", code, body)
+	}
+	if code, body := access(map[string]any{"group": map[string]any{"name": "lager", "title": "Büro Süd"}}, to("lager")); code == 200 {
+		t.Errorf("another group under the title they named: %v", body)
+	}
+
 	talk("Wie hoch soll ich das Limit für die KI im Monat setzen?", "50 Dollar")
 	limit := func(monthly int) (int, any) {
-		return h.do("POST", "/v0/operations/setModelsBudget", "agent", map[string]any{"body": map[string]any{"currency": "USD", "monthly": monthly}})
+		return h.do("POST", "/v0/operations/setModelsBudget", "agent", map[string]any{"body": map[string]any{"monthly": monthly}})
 	}
 	if code, body := limit(500); code != 202 {
 		t.Errorf("a limit they did not name: %d %v", code, body)
 	}
-	if code, body := limit(50); code != 200 {
+	if code, body := limit(50); code != 200 || field(body.(map[string]any)["steps"].([]any)[0], "outcome") != "done" {
 		t.Errorf("the limit they named: %d %v", code, body)
+	}
+}
+
+// People say what an app is for, a first name and whose computer it is: what
+// only one thing here can mean is named with that (E-931).
+func TestCalledByWhatItIs(t *testing.T) {
+	people := []keycloak.User{{Username: "paul.winter", Name: "Paul Winter"}, {Username: "p.sommer", Name: "Paula Sommer"}, {Username: "tom1", Name: "Tom Brandt"}, {Username: "tom2", Name: "Tom Lorenz"}}
+	for _, c := range []struct {
+		who  int
+		text string
+		want bool
+	}{
+		{0, "Paul hat sein Passwort vergessen", true}, {0, "Sperr Pauls Konto", true}, {0, "Lock Paul's account", true}, {0, "Herr Winter kommt nicht rein", true},
+		{1, "Paul hat sein Passwort vergessen", false}, {2, "Sperr Tom", false}, {2, "Sperr Tom Brandt", true}, {2, "Sperr Brandt", true},
+	} {
+		if got := (request{Words: c.text}).names(sayPerson(people, people[c.who])...); got != c.want {
+			t.Errorf("%s for %s: %v", c.text, people[c.who].Name, got)
+		}
+	}
+
+	wiki, files, office := installed("bookstack", "oidc"), installed("nextcloud", "oidc"), installed("office", "oidc")
+	wiki.Spec.Title, wiki.Spec.UsedFor, files.Spec.Title, files.Spec.UsedFor, office.Spec.Title, office.Spec.UsedFor = "BookStack", "Wiki", "Nextcloud", "Files", "Eigen Office", "Files"
+	h := newHarness(t, wiki, files, office)
+	for text, want := range map[string][]string{
+		"Öffne das Wiki für Marketing":             {"bookstack"},
+		"Open the files to marketing":              nil, // two apps
+		"Open Nextcloud and its wiki for the team": nil, // named
+		"Open it to marketing":                     nil,
+	} {
+		got, err := h.server.calledApps(context.Background(), text)
+		if err != nil || !slices.Equal(got, want) {
+			t.Errorf("%s: %v %v", text, got, err)
+		}
+	}
+}
+
+// A new password goes by mail when they ask for it; a stolen one opens
+// nothing any more, and where no mail goes the answer is the admin's alone
+// (E-930).
+func TestPasswordByMail(t *testing.T) {
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", UID: "uid-job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Schick Bob einen Link für ein neues Passwort. Und mach Bobs altes Passwort ungültig.", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	h := newHarness(t, job)
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["bob"] = keycloak.User{UID: "uid-bob", Username: "bob", Name: "Bob", Email: "bob@example.com", Active: true}
+	h.agentTask = "job"
+	call := func(op, words string) (int, any) {
+		h.asked = words
+		return h.do("POST", "/v0/operations/"+op, "agent", map[string]any{"path": map[string]any{"name": "bob"}})
+	}
+	if code, body := call("inviteUser", "Schick Bob einen Link für ein neues Passwort."); code != 202 || len(ident.replaced) != 0 {
+		t.Errorf("without mail the admin gets a link of their own: %d %v", code, body)
+	}
+	ident.setMail(keycloak.Mail{Host: "smtp.example.com", From: "cell@example.com"})
+	done := func(code int, body any) bool {
+		steps, _ := field(body, "steps").([]any)
+		return code == 200 && len(steps) == 1 && field(steps[0], "outcome") == "done"
+	}
+	if code, body := call("inviteUser", "Schick Bob einen Link für ein neues Passwort."); !done(code, body) {
+		t.Errorf("an invite by mail: %d %v", code, body)
+	}
+	if code, body := call("replacePassword", "Und mach Bobs altes Passwort ungültig."); !done(code, body) || !slices.Equal(ident.replaced, []string{"bob"}) {
+		t.Errorf("a stolen password: %d %v %v", code, body, ident.replaced)
+	}
+	if code, body := h.do("POST", "/v0/users/bob/password", "admin", nil); code != 201 || field(body, "mailed") != true {
+		t.Errorf("by hand: %d %v", code, body)
 	}
 }

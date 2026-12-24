@@ -147,6 +147,7 @@ type Identity interface {
 	EndSessions(ctx context.Context, username string) (int, error)
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
+	ReplacePassword(ctx context.Context, username string) error
 	SecondFactors(ctx context.Context) (map[string]bool, error)
 	LoginPolicy(ctx context.Context) (keycloak.LoginPolicy, error)
 	SetLoginPolicy(ctx context.Context, p keycloak.LoginPolicy) (keycloak.LoginPolicy, error)
@@ -593,6 +594,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/users/{name}/sessions", RoleAdmin, s.listSessions},
 		{"DELETE", "/v0/users/{name}/sessions", RoleAdmin, s.endSessions},
 		{"DELETE", "/v0/users/{name}/authenticators", RoleAdmin, s.resetSecondFactor},
+		{"POST", "/v0/users/{name}/password", RoleAdmin, s.replacePassword},
 		{"GET", "/v0/mailboxes", RoleAdmin, s.listMailboxes},
 		{"POST", "/v0/users/{name}/mailbox", RoleAdmin, s.createMailbox},
 		{"DELETE", "/v0/users/{name}/mailbox", RoleAdmin, s.removeMailbox},

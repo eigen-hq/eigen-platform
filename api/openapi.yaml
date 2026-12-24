@@ -3519,6 +3519,30 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/users/{name}/password:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: replacePassword
+      x-for-person: true
+      description: |
+        A stolen password, or one someone else may know: its person typed it
+        into a fake page (phishing), wrote it on a note, used it elsewhere
+        where it leaked, or an account does things they did not do. The old
+        password opens nothing any more, at once; they are signed out
+        everywhere, assistants, app passwords and mail passwords included;
+        and they get the way to a new one as with `inviteUser`: a link by
+        mail, or a one-time password to hand over. Their second factor
+        stays. For a password only forgotten, `inviteUser` is enough. Not on
+        oneself. A locked account gets none (409).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: Replaced., content: {application/json: {schema: {$ref: "#/components/schemas/Invite"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/mailboxes:
     get:
       operationId: listMailboxes
@@ -4761,7 +4785,10 @@ paths:
       operationId: setModelsBudget
       x-needs-yes: "decides what AI may cost"
       description: |
-        Replaces the budget. An agent that reached its own budget or the one
+        Sets the budget. What you leave out stays as it is, so one amount
+        is enough to change it; a list you send (agents, keys, apps,
+        departments, prices) replaces that list. Another currency starts
+        anew. An agent that reached its own budget or the one
         of all agents makes no more model calls this month: its task fails,
         and new tasks wait. A budget needs a price for the model the cell
         uses; tokens of a model without a price stop the agents too, since
@@ -15079,10 +15106,9 @@ components:
     ModelsBudget:
       type: object
       additionalProperties: false
-      required: [currency]
       properties:
         currency: {type: string, pattern: "^[A-Z]{3}$", description: The currency of all amounts and prices.}
-        monthly: {type: number, minimum: 0, description: "What all agents together may spend per month; 0 or absent means no bound."}
+        monthly: {type: number, minimum: 0, description: "What all agents together may spend per month; 0 means no bound."}
         agents:
           type: object
           description: What each named agent may spend per month; together at most monthly when it is set.
@@ -15095,12 +15121,12 @@ components:
           type: object
           description: "What each named app that calls models (needs.models) may spend per month with its own key, apart from monthly (E-283); at it the gateway refuses the app's key until next month or a higher budget."
           additionalProperties: {type: number, minimum: 0, exclusiveMinimum: true}
-        ownApps: {type: number, minimum: 0, description: "What the own apps of each person may spend together per month, apart from monthly (E-492); 0 or absent closes the models to people's own apps. Every model that may answer needs a price."}
+        ownApps: {type: number, minimum: 0, description: "What the own apps of each person may spend together per month, apart from monthly (E-492); 0 closes the models to people's own apps. Every model that may answer needs a price."}
         departments:
           type: object
           description: "What agents may spend per month on the tasks of each named department's people, its teams' people too (E-284); a person in two departments counts toward both. At it, a running task of its people ends and new ones wait. That spend counts in monthly too. Any agent may work for a department, so every agent's model needs a price."
           additionalProperties: {type: number, minimum: 0, exclusiveMinimum: true}
-        knowledge: {type: number, minimum: 0, description: "What the search of the knowledge may spend per month at a provider (E-483), apart from monthly; 0 or absent means no bound. At it the search finds words alone until next month or a higher budget."}
+        knowledge: {type: number, minimum: 0, description: "What the search of the knowledge may spend per month at a provider (E-483), apart from monthly; 0 means no bound. At it the search finds words alone until next month or a higher budget."}
         prices: {$ref: "#/components/schemas/ModelPrices"}
     ModelPrices:
       type: object

@@ -41,6 +41,8 @@ Your request is the yes. Tell an agent "open the wiki to marketing" or "remove t
 
 The platform looks for your words in what you wrote yourself, and for the app, group, person or address in them. What an agent read in a log, a mail or on a page never counts as your request. It must be something you may do yourself, so only an admin's request counts.
 
+Say it the way you talk. "The wiki" is enough when the company has one, "Paul" when one Paul works there, and "Mia's laptop" when Mia has one computer. When two could be meant, the agent asks which one.
+
 When the agent asks you first, your answer is the request: "Shall I open the wiki to marketing?" and "Yes", or "For whom shall I open it?" and "Marketing". "Set the limit for AI to 50 dollars a month" is done right away, too.
 
 Mail works the same way. "Send sales@partner.example a short summary" goes out at once, from any app, with or without backups. An address the agent found somewhere waits for your yes.

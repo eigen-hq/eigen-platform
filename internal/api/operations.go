@@ -361,6 +361,9 @@ func onOff(p planOperation) (string, bool) {
 	return "", false
 }
 
+// waitsForYou begins what says adds for a call that needs them.
+const waitsForYou = ". It waits for you: "
+
 // says is the call for the person who decides on it: what the operation
 // does, with what, and why it needs them.
 func (op *callable) says(p planOperation) string {
@@ -368,7 +371,7 @@ func (op *callable) says(p planOperation) string {
 	if on, ok := onOff(p); ok {
 		out += ": " + on
 		if op.NeedsYes != "" {
-			out += ". It waits for you: " + op.NeedsYes
+			out += waitsForYou + op.NeedsYes
 		}
 		return out
 	}
@@ -399,7 +402,7 @@ func (op *callable) says(p planOperation) string {
 		out += " (" + strings.Join(with, "; ") + ")"
 	}
 	if op.NeedsYes != "" {
-		out += ". It waits for you: " + op.NeedsYes
+		out += waitsForYou + op.NeedsYes
 	}
 	return out
 }
@@ -520,7 +523,7 @@ func (s *Server) byHand(ctx context.Context, op *callable, p planOperation, ente
 	if len(enter) > 0 || !op.ForPerson {
 		return len(enter) > 0, nil
 	}
-	if op.ID != "inviteUser" {
+	if op.ID != "inviteUser" && op.ID != "replacePassword" {
 		return true, nil
 	}
 	// An invite that goes by mail answers no password.
@@ -671,12 +674,16 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	if err != nil {
 		return "", err
 	}
+	hand, err := s.byHand(ctx, op, *p, nil)
+	if err != nil {
+		return "", err
+	}
 	switch {
 	case op.Method == http.MethodGet:
 		return "", errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
 	case op.ID == "runPlan" || op.ID == "callOperation":
 		return "", errorf(http.StatusBadRequest, "%s is no step of a plan", op.ID)
-	case op.ForPerson:
+	case hand:
 		return "", errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
 	case c.Via != "" && op.Closed != "":
 		return "", errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
@@ -727,6 +734,11 @@ func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, 
 	op, err := callableOf(p.Operation)
 	if err != nil {
 		return err
+	}
+	// Since it was checked, its answer may have become the person's alone:
+	// an invite that no mail carries any more.
+	if hand, err := s.byHand(ctx, op, *p, nil); err != nil || hand {
+		return cmp.Or(err, error(errorf(http.StatusConflict, "The answer to this is for you alone | It holds a password to hand over, because no mail reaches them. | Do it from their sheet under Team, which shows it to you once. | raw: %s", op.ID)))
 	}
 	body, err := s.perform(ctx, c, op, *p)
 	if err != nil {
@@ -868,7 +880,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	named := 0
 	for _, v := range p.Path {
 		ways, _ := known.of(v)
-		if !q.names(append(ways, v)...) {
+		if !q.names(append(ways, v)...) && !slices.Contains(q.called, v) {
 			return false, nil
 		}
 		named++
@@ -887,7 +899,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			v = strings.TrimPrefix(strings.TrimPrefix(v, store.Group("")), person)
 			ways, ok := known.of(v)
 			if ok || address.MatchString(v) {
-				all = all && q.names(append(ways, v)...)
+				all = all && (q.names(append(ways, v)...) || slices.Contains(q.called, v))
 				named++
 			}
 		case []any:
@@ -910,7 +922,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 		walk(v)
 		// What it makes is no one's yet: the name they gave it says which.
-		if name, _ := v.(string); (k == "name" || k == "username") && strings.HasPrefix(op.ID, "create") && q.names(name) {
+		if name, _ := v.(string); (k == "name" || k == "username" || k == "title") && strings.HasPrefix(op.ID, "create") && q.names(name) {
 			named++
 		}
 	}
@@ -951,13 +963,21 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 		out[a.Name] = append(out[a.Name], a.Spec.Title)
 	}
 	for _, g := range groups {
-		out[g.Name] = append(out[g.Name], g.Name)
+		out[g.Name] = append(out[g.Name], g.Name, g.Title)
 	}
 	for _, u := range users {
-		out[u.Username] = append(out[u.Username], u.Name, u.Email)
+		ways := sayPerson(users, u)
+		out[u.Username] = append(out[u.Username], ways...)
 		if u.UID != "" {
-			out[u.UID] = []string{u.Username, u.Name, u.Email}
+			out[u.UID] = ways
 		}
+	}
+	computers, err := s.sayComputers(ctx, users)
+	if err != nil {
+		return nil, err
+	}
+	for id, ways := range computers {
+		out[id] = ways
 	}
 	return out, nil
 }

@@ -144,6 +144,9 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		if q := taskOf(ctx).Asked; ok {
 			actionDetail(ctx, q.says())
+			for i := range p.Steps {
+				p.Steps[i].Says, _, _ = strings.Cut(p.Steps[i].Says, waitsForYou)
+			}
 			writeJSON(w, http.StatusOK, s.runSteps(s.asAsked(ctx), q.person(), p))
 			return nil
 		}
@@ -297,7 +300,7 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 				return "", errorf(http.StatusBadRequest, "nobody is called %s, nor does a step before this one make them: a person step makes the account", u)
 			}
 		}
-		return membersSays(m), nil
+		return membersSays(m, groups), nil
 	case st.Person != nil:
 		p := st.Person
 		if !userName.MatchString(p.Username) {
@@ -339,7 +342,7 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, groups 
 			}
 		}
 		a.Groups = want
-		return accessSays(a, app.Spec.Access.Groups), nil
+		return accessSays(a, app.Spec.Access.Groups, groups), nil
 	case st.Tool != nil:
 		t := st.Tool
 		app, err := s.planApp(ctx, c, t.App)
@@ -447,7 +450,7 @@ func groupSays(g *planGroup, groups []keycloak.Group) string {
 	case keycloak.KindDepartment:
 		what = "a department"
 	case keycloak.KindTeam:
-		what = "a team of " + g.Parent
+		what = "a team of " + calledAll([]string{g.Parent}, groups)[0]
 	}
 	i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == g.Name })
 	switch {
@@ -456,15 +459,27 @@ func groupSays(g *planGroup, groups []keycloak.Group) string {
 	case g.Title != "" && g.Title != groups[i].Title:
 		return "Call " + cmp.Or(groups[i].Title, g.Name) + " " + g.Title + " from now on, as " + what
 	case groups[i].Kind == g.Kind && groups[i].Parent == g.Parent:
-		return g.Name + " stays " + what + " (it is so already)"
+		return cmp.Or(groups[i].Title, g.Name) + " stays " + what + " (it is so already)"
 	}
-	return "Make " + g.Name + " " + what
+	return "Make " + cmp.Or(groups[i].Title, g.Name) + " " + what
 }
 
 // roleSays is what a member of a role group is, in words.
 var roleSays = map[string]string{"cell-admins": "an admin", "cell-managers": "a manager", "cell-auditors": "an auditor", "cell-viewers": "a viewer"}
 
-func membersSays(m *planMembers) string {
+// calledAll are the names people know the groups by (E-911).
+func calledAll(names []string, groups []keycloak.Group) []string {
+	out := slices.Clone(names)
+	for i, n := range out {
+		if at := slices.IndexFunc(groups, func(g keycloak.Group) bool { return g.Name == n }); at >= 0 {
+			out[i] = cmp.Or(groups[at].Title, n)
+		}
+	}
+	return out
+}
+
+func membersSays(m *planMembers, groups []keycloak.Group) string {
+	called := calledAll([]string{m.Group}, groups)[0]
 	var parts []string
 	if role := roleSays[strings.ToLower(m.Group)]; role != "" {
 		if len(m.Add) > 0 {
@@ -477,10 +492,10 @@ func membersSays(m *planMembers) string {
 		return strings.ToUpper(s[:1]) + s[1:]
 	}
 	if len(m.Add) > 0 {
-		parts = append(parts, "add "+strings.Join(m.Add, ", ")+" to "+m.Group)
+		parts = append(parts, "add "+strings.Join(m.Add, ", ")+" to "+called)
 	}
 	if len(m.Remove) > 0 {
-		parts = append(parts, "take "+strings.Join(m.Remove, ", ")+" out of "+m.Group)
+		parts = append(parts, "take "+strings.Join(m.Remove, ", ")+" out of "+called)
 	}
 	s := strings.Join(parts, "; ")
 	return strings.ToUpper(s[:1]) + s[1:]
@@ -517,15 +532,15 @@ func accountDiffers(p *planPerson, u *keycloak.User) error {
 		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address in People."}}}
 }
 
-func accessSays(a *planAccess, now []string) string {
+func accessSays(a *planAccess, now []string, groups []keycloak.Group) string {
 	was := "now: everyone"
 	if len(now) > 0 {
-		was = "now: " + strings.Join(now, ", ")
+		was = "now: " + strings.Join(calledAll(now, groups), ", ")
 	}
 	if len(a.Groups) == 0 {
 		return "Open " + a.App + " to everyone who signs in to the cell (" + was + ")"
 	}
-	return "Open " + a.App + " to " + strings.Join(a.Groups, ", ") + " (" + was + ")"
+	return "Open " + a.App + " to " + strings.Join(calledAll(a.Groups, groups), ", ") + " (" + was + ")"
 }
 
 // runSteps runs the steps in order as the admin c and stops at the first
