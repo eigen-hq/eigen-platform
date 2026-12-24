@@ -8,6 +8,7 @@ Read who and what is there now, then do the whole job as one plan (runPlan), in 
 - A step says what should be true. `access` lists exactly the groups that may open an app, so keep the ones that stay. An app open to a group follows its members by itself.
 - A move is into the new group, out of the old one, and the app's own groups that follow.
 - An invitation needs a cell that sends mail and an address of the person.
+- Someone from outside, such as a tax adviser or a freelancer: every account opens all apps that are open to everyone here. Name those before you make it, and set the day it ends (setLeave) when they said one.
 - Someone leaves: setLeave for a day, removeUser for now. Their computers lock with them; one that is their own comes off the list first (removeDevice). Back at the company, findDevice opens it.
 - A password someone else may know (phishing, a note, a leak): replacePassword, not lockUser. The old one is dead at once, everyone signed in with it is out, app and mail passwords included: nothing is left to end or to check. The person works on with a new one.
 - Their own password or a new phone: getMySignIn has the link for whoever asks; no admin is needed while they can still sign in. Forgot it: the sign-in page mails a link ("Forgot your password?"), else inviteUser. The phone is gone: resetSecondFactor.
