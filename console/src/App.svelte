@@ -251,6 +251,9 @@
         if (!lasts()) await signIn();
         const [who] = await Promise.all([api.GET("/v0/whoami"), soon(path)]);
         const me = must(who);
+        // Who looks after nothing here begins at the start page (E-981); the
+        // pages of their own stay where links lead to them.
+        if (me.role === "none" && path === "/" && location.hostname.startsWith("console.")) return location.replace(`https://start.${cell}/`);
         setCaller(me);
         // A new cell opens with its setup (E-652); one in use does not wait for the answer.
         if (me.role === "admin") {

@@ -32,6 +32,9 @@ const PlatformClient = "cell-platform"
 // ConsoleClient is the console's login client; an invite link ends there.
 const ConsoleClient = "cell-console"
 
+// StartClient is the login client of the start page (E-981).
+const StartClient = "cell-start"
+
 type Client struct {
 	// BaseURL of Keycloak inside the cell, e.g.
 	// http://keycloak.cell-system.svc.cluster.local:8080.
@@ -41,6 +44,11 @@ type Client struct {
 	HTTP         *http.Client
 	// ConsoleURL is the console's address; invites send people there.
 	ConsoleURL string
+	// StartURL is the start page's address (E-981); "" while the cell serves
+	// none. Invites send people there who have nothing to do in the console:
+	// AtStart tells by their groups.
+	StartURL string
+	AtStart  func(groups []string) bool
 	// Lock holds a name across every API process (E-537), around changes
 	// that read before they write: the structure of departments and teams
 	// and the login policy. nil holds it in this process.

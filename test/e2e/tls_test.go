@@ -13,7 +13,7 @@ import (
 // with curvePreferences or an old Go build would quietly turn it off.
 func TestPostQuantumKeyExchange(t *testing.T) {
 	tc := newTestCell(t)
-	for _, sub := range []string{"api", "auth", "console", "mcp", "mesh", "models"} {
+	for _, sub := range []string{"api", "auth", "console", "mcp", "mesh", "models", "start"} {
 		resp, err := tc.hc.Get("https://" + tc.cfg.Host(sub) + "/")
 		if err != nil {
 			t.Errorf("%s: %v", sub, err)

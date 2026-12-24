@@ -482,7 +482,7 @@ EOF
 # A new cell's platform hosts until the operator writes the list.
 if [ -z "$(kubectl -n kube-system get configmap coredns-custom -o jsonpath='{.data.served\.hosts}')" ]; then
   ingress=$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.clusterIP}')
-  seed=$(for h in auth console api mcp mesh models turn names; do printf '%s %s.%s\\n' "$ingress" "$h" "$CELL_DOMAIN"; done)
+  seed=$(for h in auth console start api mcp mesh models turn names; do printf '%s %s.%s\\n' "$ingress" "$h" "$CELL_DOMAIN"; done)
   kubectl -n kube-system patch configmap coredns-custom --type merge -p "{\"data\":{\"$served_hosts\":\"$seed\"}}" >/dev/null
 fi
 # People's own apps that reach nothing outside ask here (E-491): no name

@@ -381,6 +381,7 @@ step_end
 
 ui '\n  %s%s✓ Cell ready%s %sin %s%s\n\n' "$ui_bold" "$ui_ok" "$ui_off" "$ui_dim" "$(duration $(($(date +%s) - start)))" "$ui_off"
 ui '  %-11s %s\n' Console "https://console.$CELL_DOMAIN"
+ui '  %-11s %s\n' "Start page" "https://start.$CELL_DOMAIN, for everyone who works here"
 [ -z "${CELL_INVITED:-}" ] || ui '  %-11s %s\n' Invite "sent to $CELL_ADMIN_EMAIL"
 if [ -f "$recovery" ]; then ui '  %-11s %s\n' Apps "come back by themselves with their data: watch them in the console under Backups"
 elif [ -n "${CELL_MOVED:-}" ]; then ui '  %-11s %s\n' Moving "the people are here; the apps come in with their data, see the console under Backups"; fi

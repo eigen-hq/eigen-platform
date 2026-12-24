@@ -233,7 +233,11 @@ func (s *Server) lose(w http.ResponseWriter, r *http.Request, c *Caller, personI
 		return s.answerDevice(w, r, d) // its person is signed out everywhere already
 	}
 	if err := s.signOutEverywhere(r.Context(), d.Person); err != nil {
-		return upstream(http.StatusBadGateway, err, "The computer is locked as soon as it is on, but %s may still be signed in on it", d.Person)
+		who := d.Person
+		if personID != "" {
+			who = "you"
+		}
+		return upstream(http.StatusBadGateway, err, "The computer is locked as soon as it is on, but %s may still be signed in on it", who)
 	}
 	if err := s.answerDevice(w, r, d); err != nil {
 		return err

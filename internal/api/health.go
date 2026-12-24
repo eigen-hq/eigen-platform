@@ -5,11 +5,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
-	"strings"
 	"time"
-
-	apimeta "k8s.io/apimachinery/pkg/api/meta"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/health"
@@ -66,13 +62,8 @@ func (s *Server) saysWhetherAllRuns(ctx context.Context, st health.Status, app s
 		if !listed(a, app) || a.Status.Phase == cellv1.PhasePaused || a.Status.Phase == cellv1.PhaseRemoving {
 			continue
 		}
-		x := health.AppState{Title: titleOf(a), Busy: a.Status.Phase != cellv1.PhaseReady && a.Status.Phase != cellv1.PhaseNeedsAttention}
-		// NeedsAttention alone can be a failed change on an app that runs,
-		// and a missing certificate comes by itself (E-477).
-		if ready := apimeta.FindStatusCondition(a.Status.Conditions, "Ready"); a.Status.Phase == cellv1.PhaseNeedsAttention {
-			x.Down = ready == nil || ready.Status != metav1.ConditionTrue && !strings.HasPrefix(ready.Reason, "Certificate")
-		}
-		apps = append(apps, x)
+		apps = append(apps, health.AppState{Title: titleOf(a), Down: isDown(a),
+			Busy: a.Status.Phase != cellv1.PhaseReady && a.Status.Phase != cellv1.PhaseNeedsAttention})
 	}
 	return st.Says(apps, func(name string) string { return cmp.Or(titles[name], name) }), nil
 }

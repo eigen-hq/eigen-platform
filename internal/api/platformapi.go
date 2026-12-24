@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"path"
 	"regexp"
 	"slices"
 	"sort"
@@ -169,6 +170,22 @@ type myApp struct {
 	// Personal says that it is the caller's own, which they can ask to
 	// share with the company (E-494).
 	Personal bool `json:"personal,omitempty"`
+	// Down says that it has a problem for everyone right now (E-981).
+	Down bool `json:"down,omitempty"`
+	// Logo is the product's name its logo is filed under (E-981).
+	Logo string `json:"logo,omitempty"`
+}
+
+// logoOf names the product an app runs, as its chart or image does.
+func logoOf(a *cellv1.App) string {
+	if h := a.Spec.Source.Helm; h != nil && h.Chart != "" {
+		return h.Chart
+	}
+	if i := a.Spec.Source.Image; i != nil {
+		name, _, _ := strings.Cut(path.Base(i.Repository), ":")
+		return name
+	}
+	return ""
 }
 
 // listMyApps answers which apps the caller may open (E-445): each the
@@ -210,7 +227,8 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			a.Spec.Open() && (len(a.Spec.Access.Groups) > 0 || isGuest(c.Groups)) && !a.Spec.Guarded() {
 			continue
 		}
-		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username}
+		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
+			Down: isDown(a), Logo: logoOf(a)}
 		byName := named(a)
 		if asks != nil && !asks(a, m.Capabilities) && !byName {
 			continue

@@ -44,7 +44,7 @@ To send an invite again, open the person and press **Send the link again**, or *
 
 ## Good to know
 
-- After signing in, someone without a role in the cell starts with the apps they may open, and the way to what your company knows. An app that is still being set up comes up there by itself.
+- After signing in, someone without a role in the cell is on the start page, with the apps they may open and one line for everything else (Guide: Show your people where they start). An app that is still being set up comes up there by itself.
 - Apps that take their people from the cell have a new person within a minute, before their first sign-in, so coworkers can already share with them.
 - Agents add people, put them in groups, give a role and lock someone out as soon as an admin asks for it and names everyone and every group it is about (Guide: Ask the agents). When something is not clear or they add something themselves, it waits for your yes. Removing a person always does. Passwords never pass through them: you get a link that only you can open.
 - Someone stuck at sign-in: Guide: Help someone who cannot sign in. Someone leaving: Guide: Remove a person, or bring them back.

@@ -396,6 +396,10 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 	if !u.Enabled {
 		return Invite{}, fmt.Errorf("invite for %q: %w", username, ErrLocked)
 	}
+	home, at, err := c.homeOf(ctx, u.ID)
+	if err != nil {
+		return Invite{}, err
+	}
 	m, err := c.GetMail(ctx)
 	if err != nil {
 		return Invite{}, err
@@ -417,10 +421,10 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 				}
 			}
 		}
-		if err := c.signInvite(ctx, u.ID); err != nil {
+		if err := c.signInvite(ctx, u.ID, at); err != nil {
 			return Invite{}, err
 		}
-		q := url.Values{"lifespan": {fmt.Sprint(int(valid.Seconds()))}, "client_id": {ConsoleClient}, "redirect_uri": {c.ConsoleURL}}
+		q := url.Values{"lifespan": {fmt.Sprint(int(valid.Seconds()))}, "client_id": {home}, "redirect_uri": {at}}
 		if err := c.do(ctx, http.MethodPut, "users/"+u.ID+"/execute-actions-email?"+q.Encode(), []string{"UPDATE_PASSWORD"}, nil); err != nil {
 			return Invite{}, err
 		}
@@ -431,8 +435,21 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 	if err := c.setPassword(ctx, u.ID, password, true); err != nil {
 		return Invite{}, err
 	}
-	inv := Invite{Link: c.ConsoleURL, Password: password}
+	inv := Invite{Link: at, Password: password}
 	return inv, c.noteInvite(ctx, u.ID, inv)
+}
+
+// homeOf is where a person begins: the start page (E-981), the console for
+// those who look after the cell there or while it serves no start page.
+func (c *Client) homeOf(ctx context.Context, id string) (client, address string, err error) {
+	if c.StartURL == "" {
+		return ConsoleClient, c.ConsoleURL, nil
+	}
+	in, err := c.groupsOf(ctx, id)
+	if err != nil || !c.AtStart(in) {
+		return ConsoleClient, c.ConsoleURL, err
+	}
+	return StartClient, c.StartURL, nil
 }
 
 type (
@@ -459,7 +476,7 @@ func WithLetIn(ctx context.Context, apps, until string) context.Context {
 
 // signInvite tells the mail of an invite whom it comes from: nobody opens
 // the link of a mail that only a domain signs.
-func (c *Client) signInvite(ctx context.Context, id string) error {
+func (c *Client) signInvite(ctx context.Context, id, home string) error {
 	by, _ := ctx.Value(inviterKey{}).(inviter)
 	in, _ := ctx.Value(letInKey{}).(letIn)
 	name := ""
@@ -473,7 +490,8 @@ func (c *Client) signInvite(ctx context.Context, id string) error {
 			attrs = map[string]any{}
 			rep["attributes"] = attrs
 		}
-		for k, v := range map[string]string{inviterAttr: name, inviterCompanyAttr: by.company, inviterOpensAttr: in.opens, inviterUntilAttr: in.until} {
+		for k, v := range map[string]string{inviterAttr: name, inviterCompanyAttr: by.company, inviterOpensAttr: in.opens, inviterUntilAttr: in.until,
+			homeAttr: strings.TrimSuffix(home, "/")} {
 			delete(attrs, k)
 			if v != "" {
 				attrs[k] = []string{v}

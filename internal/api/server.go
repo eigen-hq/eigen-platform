@@ -866,6 +866,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/me/app-keys/{name}", RoleNone, s.setMyAppKey},
 		{"DELETE", "/v0/me/app-keys/{name}", RoleNone, s.removeMyAppKey},
 		{"GET", "/v0/me/apps", RoleNone, s.listMyApps},
+		{"GET", "/v0/me/workplace", RoleNone, s.getMyWorkplace},
 		{"GET", "/v0/me/own-apps", RoleNone, s.getMyOwnApps},
 		// What staff ask for (E-494), and the admin's side of it (E-496).
 		{"GET", "/v0/me/software", RoleNone, s.findSoftware},
@@ -943,8 +944,8 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc(rt.method+" "+rt.path, s.wrap(rt))
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if s.onConsole(r) {
-			s.serveConsole(w, r)
+		if files := s.pageFiles(r); files != nil {
+			s.servePage(w, r, files)
 			return
 		}
 		if s.onMCPHost(r) {

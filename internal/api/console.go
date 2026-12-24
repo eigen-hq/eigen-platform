@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // Login tells a client where and how its users log in: an OpenID Connect
@@ -35,20 +37,59 @@ type Console struct {
 	// AuthOrigin is the identity's origin; the console exchanges its login
 	// code there.
 	AuthOrigin string
+	// Start is the page for everyone who works here (E-981), served the same
+	// way on a host of its own; nil without one.
+	Start *StartPage
 }
 
-func (s *Server) getLogin(w http.ResponseWriter, _ *http.Request, _ *Caller) error {
+// StartPage is where people open their apps, ask the agent and see their
+// computer. It is a client of this API like the console, with a login
+// client of its own (keycloak.StartClient).
+type StartPage struct {
+	Host  string
+	Files fs.FS // index.html and assets/, built in its own repo
+}
+
+// getLogin answers each page with its own client.
+func (s *Server) getLogin(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Login == nil {
 		return errorf(http.StatusNotFound, "This cell has no sign-in yet | It was set up without one. | Whoever runs it finds the steps in the installation guide.")
 	}
-	writeJSON(w, http.StatusOK, s.Login)
+	l := *s.Login
+	if p := s.start(); p != nil && onHost(r) == p.Host {
+		l.ClientID, l.RedirectURI = keycloak.StartClient, "https://"+p.Host+"/"
+	}
+	writeJSON(w, http.StatusOK, l)
 	return nil
 }
 
-// onConsole reports whether a request is for the console's files.
-func (s *Server) onConsole(r *http.Request) bool {
+// start is the start page, nil when the cell serves none.
+func (s *Server) start() *StartPage {
+	if s.Console == nil {
+		return nil
+	}
+	return s.Console.Start
+}
+
+// onHost is the host a request reached.
+func onHost(r *http.Request) string {
 	host, _, _ := strings.Cut(r.Host, ":")
-	return s.Console != nil && host == s.Console.Host && !strings.HasPrefix(r.URL.Path, "/v0/")
+	return host
+}
+
+// pageFiles are the files of the page whose host a request reached, the
+// console's or the start page's; nil on any other host and for the API.
+func (s *Server) pageFiles(r *http.Request) fs.FS {
+	host := onHost(r)
+	switch p := s.start(); {
+	case s.Console == nil || strings.HasPrefix(r.URL.Path, "/v0/"):
+		return nil
+	case host == s.Console.Host:
+		return s.Console.Files
+	case p != nil && host == p.Host:
+		return p.Files
+	}
+	return nil
 }
 
 // mcpHostFiles are the console's icons the MCP host serves as well.
@@ -57,8 +98,7 @@ var mcpHostFiles = map[string]bool{"/favicon.ico": true, "/favicon.svg": true, "
 // onMCPHost reports whether a request reached the API on the MCP host: the
 // ingress sends it only the icons and the bare address.
 func (s *Server) onMCPHost(r *http.Request) bool {
-	host, _, _ := strings.Cut(r.Host, ":")
-	return s.Console != nil && s.Console.MCPHost != "" && host == s.Console.MCPHost
+	return s.Console != nil && s.Console.MCPHost != "" && onHost(r) == s.Console.MCPHost
 }
 
 // serveMCPHost serves the cell's icons on the MCP host, and sends the bare
@@ -66,7 +106,7 @@ func (s *Server) onMCPHost(r *http.Request) bool {
 func (s *Server) serveMCPHost(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case mcpHostFiles[r.URL.Path]:
-		s.serveConsole(w, r)
+		s.servePage(w, r, s.Console.Files)
 	case r.URL.Path == "/" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		http.Redirect(w, r, "https://"+s.Console.Host+"/assistant", http.StatusFound)
 	default:
@@ -74,11 +114,11 @@ func (s *Server) serveMCPHost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// serveConsole serves a file of the console, or index.html for any other
-// path (the console routes in the browser).
-func (s *Server) serveConsole(w http.ResponseWriter, r *http.Request) {
+// servePage serves a file of the console or the start page, or index.html
+// for any other path (both route in the browser).
+func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		writeError(w, errorf(http.StatusMethodNotAllowed, "the console only serves files"))
+		writeError(w, errorf(http.StatusMethodNotAllowed, "this address only serves files"))
 		return
 	}
 	h := w.Header()
@@ -87,7 +127,7 @@ func (s *Server) serveConsole(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	if st, err := fs.Stat(s.Console.Files, name); name == "" || err != nil || st.IsDir() {
+	if st, err := fs.Stat(files, name); name == "" || err != nil || st.IsDir() {
 		if strings.HasPrefix(name, "assets/") {
 			// A tab from before a deploy asks for an old file: no page instead.
 			http.NotFound(w, r)
@@ -98,7 +138,7 @@ func (s *Server) serveConsole(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(name, "assets/") {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable") // file names carry a content hash
 		// The build left it in brotli beside it (console/vite.config.ts).
-		if _, err := fs.Stat(s.Console.Files, name+".br"); err == nil && accepts(r, "br") && r.Header.Get("Range") == "" {
+		if _, err := fs.Stat(files, name+".br"); err == nil && accepts(r, "br") && r.Header.Get("Range") == "" {
 			h.Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
 			h.Set("Content-Encoding", "br")
 			h.Add("Vary", "Accept-Encoding")
@@ -107,5 +147,5 @@ func (s *Server) serveConsole(w http.ResponseWriter, r *http.Request) {
 	} else {
 		h.Set("Cache-Control", "no-cache")
 	}
-	http.ServeFileFS(w, r, s.Console.Files, name)
+	http.ServeFileFS(w, r, files, name)
 }

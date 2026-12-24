@@ -83,7 +83,7 @@
     };
   });
   const appOf = (name: string) => d.apps.find((a) => a.name === name);
-  const opened = (s: Session) => [...(s.console ? ["Console"] : []), ...s.apps.map((a) => appOf(a)?.title || a)];
+  const opened = (s: Session) => [...(s.console ? ["Console"] : []), ...(s.start ? ["Start page"] : []), ...s.apps.map((a) => appOf(a)?.title || a)];
   const CONSOLE = { url: "/favicon.svg" };
 
   const p = () => ({ params: { path: { name: u.username } } });
@@ -331,7 +331,7 @@
         <span>Still signed in</span>
         {#each sessions as s, i (i)}
           <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}">
-            {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}
+            {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}{#if s.start}<AppIcon title="Start page" mark={CONSOLE} size={22} />{/if}
             {#each s.apps.slice(0, 4) as a (a)}{@const ap = appOf(a)}<AppIcon title={ap?.title || a} mark={mark(ap ? logoKeys(ap) : [a])} size={22} />{/each}
             {#if s.apps.length > 4}<small>+{s.apps.length - 4}</small>{/if}
             <small>{ago(s.lastSeen)}</small>

@@ -1810,8 +1810,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!u.active || u.machine || !u.lastLogin || signedOut.has(u.username)) return [];
       const t = Date.parse(u.lastLogin), apps = c.apps.filter((a) => a.phase === "Ready").map((a) => a.name);
       const at = (ms: number) => new Date(ms).toISOString();
-      const laptop = { address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), console: true, apps: apps.slice(0, 2) };
-      return u.username.length % 2 ? [laptop, { address: "198.51.100.7", started: at(t - 5 * 36e5), lastSeen: at(t - 2 * 36e5), console: false, apps: apps.slice(2, 3) }] : [laptop];
+      const laptop = { address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), console: true, start: false, apps: apps.slice(0, 2) };
+      return u.username.length % 2 ? [laptop, { address: "198.51.100.7", started: at(t - 5 * 36e5), lastSeen: at(t - 2 * 36e5), console: false, start: true, apps: apps.slice(2, 3) }] : [laptop];
     }
     case "DELETE users/:name/sessions":
       if (b === me.username) throw new Refused(400, "not on yourself");

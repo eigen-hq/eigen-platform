@@ -906,6 +906,9 @@ spec:
             # The web console, built into the image (console.<domain>).
             - name: CONSOLE_DIR
               value: /console
+            # The start page (start.<domain>, E-981), built in its own repo.
+            - name: START_DIR
+              value: /start
             # The program for people's computers, per system (E-830).
             - name: DEVICE_DIR
               value: /devices
@@ -1116,6 +1119,30 @@ spec:
       hosts: [console.${CELL_DOMAIN}]
   rules:
     - host: console.${CELL_DOMAIN}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cell-api
+                port: {name: http}
+---
+# The start page for everyone who works here (E-981), the same way.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cell-start
+  namespace: cell-system
+  annotations:
+    ${CELL_SERVICE_ISSUER}
+spec:
+  ingressClassName: traefik
+  tls:
+    - secretName: ${CELL_SERVICE_TLS:-start-tls}
+      hosts: [start.${CELL_DOMAIN}]
+  rules:
+    - host: start.${CELL_DOMAIN}
       http:
         paths:
           - path: /
