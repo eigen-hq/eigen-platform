@@ -110,7 +110,7 @@ func TestFinishAnswer(t *testing.T) {
 		t.Errorf("the task has %d steps after the check, want 3", n)
 	}
 	code, body = finish(map[string]any{"answer": answer})
-	want := "Version 1.1 does not exist.\n\nUnderstood: Why notes is down.\n\nFound:\n- [confirmed] The image tag 1.1 is missing. (steps 1, 3) " + fmt.Sprintf("%q", quote) + "\n\n" +
+	want := "Version 1.1 does not exist.\n\nFound:\n- [confirmed] The image tag 1.1 is missing. (steps 1, 3) " + fmt.Sprintf("%q", quote) + "\n\n" +
 		"Options:\n1. Go back to 1.0 (recommended): It ran. Change: " + change + " Risk: medium.\n2. Wait for 1.1"
 	if code != 200 || field(body, "phase") != "Succeeded" || field(body, "result") != want || field(body, "answer", "options").([]any)[0].(map[string]any)["change"] != change {
 		t.Errorf("finish with the answer: %d %v\nresult %q", code, body, field(body, "result"))

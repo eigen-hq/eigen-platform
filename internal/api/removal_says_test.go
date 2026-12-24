@@ -120,3 +120,30 @@ func TestWhoDecides(t *testing.T) {
 		t.Errorf("an owner's own app: %q %v", got, err)
 	}
 }
+
+// So it does for a setting or a plan it proposed (E-899).
+func TestWhoApproves(t *testing.T) {
+	h := newHarness(t)
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
+	human := func(name string) cellv1.Requester {
+		return cellv1.Requester{Kind: "Human", Name: name, ID: "uid-" + name}
+	}
+	limit, mail := &cellv1.TaskProposal{Operation: "setCellModel", Values: "{}"}, &cellv1.TaskProposal{Operation: "setMail", Values: "{}", Credentials: []string{"password"}}
+	for _, c := range []struct {
+		name string
+		task taskRef
+		p    *cellv1.TaskProposal
+		want string
+	}{
+		{"an admin", taskRef{Name: "ask-1", Requester: human("admin-user")}, limit, "a clear yes here is enough"},
+		{"an admin, with a password", taskRef{Name: "ask-1", Requester: human("admin-user")}, mail, "(password) and press the button"},
+		{"someone who may not", taskRef{Name: "ask-1", Requester: human("viewer-user")}, limit, "handOver"},
+		{"for a task above", taskRef{Name: "ask-2", Parent: "ask-1", Requester: human("admin-user")}, limit, "in their inbox"},
+		{"a round", taskRef{Name: "round-1", Kind: cellv1.TaskRound, Requester: cellv1.Requester{Kind: "Operator"}}, limit, "read your letter"},
+	} {
+		if got, err := h.server.whoApproves(context.Background(), c.task, c.p); err != nil || !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q %v", c.name, got, err)
+		}
+	}
+}

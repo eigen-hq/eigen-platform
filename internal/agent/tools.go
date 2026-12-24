@@ -122,7 +122,7 @@ var everything = sync.OnceValues(func() ([]offer, error) {
 // (x-asked-for in the contract, E-690); it goes in AskedForHeader.
 const (
 	askedFor     = "askedFor"
-	askedForSays = "The person's own words that ask for exactly this, copied from their message, names included: that is their yes. Leave out what they did not ask for."
+	askedForSays = "The person's own words that ask for exactly this, copied from their message, names included, or their answer to your question about it: their yes."
 )
 
 func parseOperation(doc map[string]any, method, path string, item, o map[string]any) (operation, error) {

@@ -107,6 +107,9 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 // decidesHere is whoDecides for one who says yes in the conversation itself.
 const decidesHere = "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), without a change number. " + theyDecide + " If they write something else first, propose it again before you ask again."
 
+// lettersReaders is whoDecides for what a round proposes.
+const lettersReaders = "The admins who read your letter, with the button under it."
+
 // theyDecide keeps the agent from sending the one who decides to an admin,
 // whom its tools speak of.
 const theyDecide = "They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for."
@@ -119,7 +122,7 @@ func (s *Server) whoDecides(ctx context.Context, task taskRef, cr *cellv1.Change
 	switch {
 	case task.Requester.Kind == "Human":
 	case task.Kind == cellv1.TaskRound:
-		return "The admins who read your letter, with the button under it.", nil
+		return lettersReaders, nil
 	default:
 		return "An admin, " + where + ".", nil
 	}

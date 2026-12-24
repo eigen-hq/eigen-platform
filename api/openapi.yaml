@@ -60,7 +60,9 @@ info:
     The whole sentences around them count. When an active admin wrote them
     in the task (400 `not-asked` when nobody did), they are a clear yes
     (400 `not-clear` when they say no, set a condition or ask a question,
-    or when the person took them back or limited them later, E-691) and
+    or when the person took them back or limited them later, E-691; what
+    they leave out of a new account, such as an invitation, is no "no",
+    and a call that has it all the same gets 400 `left-out`, E-899) and
     they name what the call opens or is about (the app, a
     group, a person, an address), their request is the yes and the call
     does not wait for another.
@@ -13897,6 +13899,7 @@ components:
         sent: {type: string, format: date-time, description: "When the approved call went out of the cell (E-203). It does not go again; the agent did not hear of it, and a person's reply tells it."}
         outcome: {type: string, description: "What the sent call answered, or how it failed, for the person who tells the agent."}
         ended: {type: string, description: "Why the platform withdrew it by itself, such as the app it is about was removed: it stays to read, and approving it is refused."}
+        whoDecides: {type: string, description: "Who may say yes to it and where, told an agent as it proposes."}
     TaskProposalApproval:
       type: object
       additionalProperties: false
@@ -14279,7 +14282,7 @@ components:
     TaskAnswer:
       type: object
       additionalProperties: false
-      description: "Your answer to the task, in the parts a consultant's has. The person reads the summary first and decides on the options; everything else backs them."
+      description: "Your answer to the task, in the parts a consultant's has. The person reads the summary first and decides on the options; everything else backs them. Write every part in the language they write in."
       required: [summary]
       properties:
         summary: {type: string, maxLength: 2000, description: "The answer, as short as the question: for a plain one what `says` or the figure tells, at most three sentences for a problem and what you recommend. What else you noticed is a followUp, not a sentence here. No diffs, no risk ratings."}

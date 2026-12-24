@@ -1405,13 +1405,12 @@ func (s *Server) taskChange(ctx context.Context, t *cellv1.Task, name string) (*
 	return &cr, nil
 }
 
-// render is an answer as plain text, the task's result.
+// render is an answer as plain text, the task's result. What the agent took
+// the task to be stays out: a person on another channel reads the summary in
+// their language, not a label in ours (E-899).
 func render(a *cellv1.TaskAnswer) string {
 	var b strings.Builder
 	b.WriteString(unmark(strings.TrimSpace(a.Summary)))
-	if a.Understood != "" {
-		b.WriteString("\n\nUnderstood: " + unmark(a.Understood))
-	}
 	if len(a.Findings) > 0 {
 		b.WriteString("\n\nFound:")
 	}

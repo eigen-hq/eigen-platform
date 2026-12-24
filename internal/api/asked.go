@@ -38,6 +38,8 @@ type request struct {
 	Words string
 	By    *keycloak.User
 	Role  string
+	// Without is what they leave out of the account they ask for (E-899).
+	Without []detail
 	// app is the app the task is about, which its words need not name.
 	app string
 }
@@ -58,21 +60,26 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if task.Requester.Kind != "Human" {
 		return request{}, nil
 	}
-	wrote, err := s.wrote(ctx, task.Name)
+	wrote, question, err := s.wrote(ctx, task.Name)
 	if err != nil {
 		return request{}, err
 	}
 	// The whole sentence counts, whatever part of it the agent quotes.
-	asks, clear := asking(wrote, words)
+	asks, without, clear := asking(wrote, words)
 	if asks == "" {
 		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-asked", Msg: "Nobody wrote these words in this task",
 			Detail: "askedFor holds words of " + task.Requester.Name + ", copied from one of their messages in this task. What you read or concluded is no request.",
 			Next:   []Step{{Text: "Copy the sentence that asks for it, or leave askedFor out: then the platform decides whether it waits for a person."}}}
 	}
-	if !clear || utf8.RuneCountInString(asks) > maxAskedFor {
-		return request{}, &Error{Status: http.StatusBadRequest, Code: "not-clear", Msg: "These words are no clear yes",
-			Detail: "A sentence that says no, sets a condition or asks a question is no request, and neither is one that " + task.Requester.Name + " took back or limited later. What counts is the whole sentence around the words.",
-			Next:   []Step{{Text: "Quote only the sentences that ask for it. If these are the ones, ask them once what they want, or leave askedFor out: then the platform decides whether it waits for a person."}}}
+	// Only a plan makes an account, and only planAsked holds it to what they
+	// leave out.
+	if !clear || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
+		return request{}, notClear(task.Requester.Name)
+	}
+	// Their answer to the agent's question asks for what the question named.
+	if both := answered(question, asks); both != "" && utf8.RuneCountInString(both) <= maxAskedFor && strings.Contains(wrote[len(wrote)-1], asks) {
+		_, more := leftOut(question)
+		asks, without = both, append(without, more...)
 	}
 	if via, err := s.viaApp(ctx, task.Name); err != nil || via {
 		return request{}, err
@@ -85,7 +92,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if rank[RoleOf(u.Groups)] < rank[role] {
 		return request{}, nil
 	}
-	return request{Words: asks, By: u, Role: role, app: task.App}, nil
+	return request{Words: asks, By: u, Role: role, Without: without, app: task.App}, nil
 }
 
 // byAdmin tells whether an admin asked: only their words are the yes to what
@@ -105,13 +112,13 @@ func agentsTask(ctx context.Context) string {
 
 // wrote are the messages the person of task name wrote in it and in the
 // tasks above it, oldest first: an agent wrote what a task below another
-// starts with, and what one it opened in their name does.
-func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
-	var texts []string
+// starts with, and what one it opened in their name does. question is what
+// the agent asked before the last of them (E-900).
+func (s *Server) wrote(ctx context.Context, name string) (texts []string, question string, err error) {
 	for name != "" {
 		var t cellv1.Task
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
-			return texts, client.IgnoreNotFound(err)
+			return texts, question, client.IgnoreNotFound(err)
 		}
 		here := t.Status.Said
 		// Once messages after it were dropped, nobody knows whether one of
@@ -119,10 +126,13 @@ func (s *Server) wrote(ctx context.Context, name string) ([]string, error) {
 		if t.Spec.Parent == "" && t.Spec.Kind == "ask" && t.Annotations[cellv1.AnnotationWrittenBy] == "" && len(here) < maxSaid {
 			here = append([]string{t.Spec.Input}, here...)
 		}
+		if len(texts) == 0 {
+			question = t.Status.SaidTo
+		}
 		texts = append(slices.Clone(here), texts...)
 		name = t.Spec.Parent
 	}
-	return texts, nil
+	return texts, question, nil
 }
 
 // maxSaid is how many of a person's messages a task keeps to find a
@@ -150,7 +160,7 @@ func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string) {
 	case c.ID != me.ID:
 		t.Status.Said, t.Status.SaidBy = nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	}
-	t.Status.Said = append(t.Status.Said, text)
+	t.Status.Said, t.Status.SaidTo = append(t.Status.Said, text), lastAsked(t)
 	if n := len(t.Status.Said); n > maxSaid {
 		t.Status.Said = t.Status.Said[n-maxSaid:]
 	}
@@ -325,6 +335,13 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 	q := task.Asked
 	if q.By == nil {
 		return false, nil
+	}
+	if len(q.Without) > 0 {
+		if account, against := q.keeps(p); !account {
+			return false, notClear(task.Requester.Name)
+		} else if against != "" {
+			return false, leavesOut(q.By, against)
+		}
 	}
 	person := func(username, name string) (bool, error) {
 		ways, err := s.waysToSay(ctx, username)

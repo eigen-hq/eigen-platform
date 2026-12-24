@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"testing"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -43,7 +44,7 @@ func TestAskedFor(t *testing.T) {
 		by, _ := field(body, "approval", "by").(string)
 		why, _ := field(body, "whyYou").(string)
 		// It keeps the whole sentence, whatever part the agent quoted.
-		if whole, _ := asking([]string{asks}, h.asked); by != "" && cr.Spec.AskedFor != whole {
+		if whole, _, _ := asking([]string{asks}, h.asked); by != "" && cr.Spec.AskedFor != whole {
 			t.Errorf("the change keeps %q", cr.Spec.AskedFor)
 		}
 		if err := h.kube.Delete(ctx, &cr); err != nil {
@@ -237,6 +238,9 @@ func TestAsking(t *testing.T) {
 		{en, "Open the wiki to marketing. Only if Robert agrees.", nil, false},
 		{en, "Open the wiki to marketing.", []string{"Stop, leave it."}, false},
 		{de, "Öffne das Wiki für Marketing.", []string{"Hm.", "Lass es lieber."}, false},
+		{de, "Öffne das Wiki für Marketing.", []string{"Ach, lass es."}, false},
+		{en, "Open the wiki to marketing. Leave it for now.", nil, false},
+		{de, "Öffne das Wiki für Marketing.", []string{"Lass mich wissen, sobald es fertig ist."}, true},
 		// A condition, a thought, a question.
 		{en, "If Robert agrees, open the wiki to marketing.", nil, false},
 		{de, "Frag Robert, bevor du etwas machst wie: öffne das Wiki für Marketing", nil, false},
@@ -284,18 +288,18 @@ func TestAsking(t *testing.T) {
 		{en, "Open the wiki to marketing, we don't use it any more.", nil, false},
 		{en, "Open the wiki to marketing. We don't need it any more.", nil, false},
 	} {
-		asks, clear := asking(append([]string{c.wrote}, c.later...), c.words)
+		asks, without, clear := asking(append([]string{c.wrote}, c.later...), c.words)
 		if asks == "" || !mentions(asks, c.words) {
 			t.Errorf("%q: found %q", c.wrote, asks)
 		}
-		if clear != c.want {
-			t.Errorf("%q %q: a yes %v", c.wrote, c.later, clear)
+		if clear != c.want || len(without) > 0 {
+			t.Errorf("%q %q: a yes %v, without %q", c.wrote, c.later, clear, without)
 		}
 	}
-	if asks, _ := asking([]string{"Hi. Please open the wiki to marketing now. Thanks."}, en); asks != "Please open the wiki to marketing now." {
+	if asks, _, _ := asking([]string{"Hi. Please open the wiki to marketing now. Thanks."}, en); asks != "Please open the wiki to marketing now." {
 		t.Errorf("the whole sentence: %q", asks)
 	}
-	if asks, clear := asking([]string{"Open the wiki."}, "open the crm"); asks != "" || clear {
+	if asks, _, clear := asking([]string{"Open the wiki."}, "open the crm"); asks != "" || clear {
 		t.Errorf("words nobody wrote: %q", asks)
 	}
 
@@ -314,5 +318,199 @@ func TestAsking(t *testing.T) {
 		if got := (request{Words: words}).opens([]string{"marketing"}, nil); got != want {
 			t.Errorf("%q opens it to marketing: %v", words, got)
 		}
+	}
+}
+
+// What a new account goes without is no "no" to the account; any other "no"
+// stays one (E-899).
+func TestAskingWithout(t *testing.T) {
+	const anna = "Anna Testmann, Benutzername e2e-anna."
+	const script = "Name Export, Benutzername e2e-export"
+	for _, c := range []struct {
+		words, wrote string
+		later        []string
+		without      []detail
+		want         bool
+	}{
+		// As written on the test cell.
+		{anna, anna + " Sie hat noch keine E-Mail-Adresse, bitte keine Einladung verschicken. Keine Abteilung.", nil, []detail{noGroup, noAddress, noInvite}, true},
+		{script, "Leg ein Konto für ein Skript an, keinen Menschen: " + script, nil, []detail{noHuman}, true},
+		// The same in other words.
+		{anna, anna, []string{"Nein, keine Einladung."}, []detail{noInvite}, true},
+		{anna, anna + " Aber bitte noch nicht einladen.", nil, []detail{noInvite}, true},
+		{anna, anna + " Abteilung: keine, E-Mail: keine", nil, []detail{noGroup, noAddress, noInvite}, true},
+		{anna, anna + " Die Einladung schicke ich später.", nil, []detail{noInvite}, true},
+		{anna, anna + " Sie braucht weder eine Einladung noch ein Team.", nil, []detail{noGroup, noInvite}, true},
+		{anna, anna + " Keine Adminrechte.", nil, []detail{noAdmin}, true},
+		{"Anna Testmann", "Kannst du bitte ein Konto für Anna Testmann anlegen, ohne Einladung?", nil, []detail{noInvite}, true},
+		{"create an account for Anna Testmann", "Please create an account for Anna Testmann without an invitation or a department.", nil, []detail{noGroup, noInvite}, true},
+		{"create an account for Anna Testmann", "Create an account for Anna Testmann. She has no email address yet, so don't send her an invite.", nil, []detail{noAddress, noInvite}, true},
+		{"create an account called export", "Create an account called export for a script, not a person.", nil, []detail{noHuman}, true},
+		// The department they name is none they leave out.
+		{anna, anna + " Keine Einladung, Abteilung Marketing.", nil, []detail{noInvite}, true},
+		{anna, anna + " Marketing-Abteilung, keine Einladung", nil, []detail{noInvite}, true},
+		// Any other "no" beside it.
+		{anna, anna + " Keine Einladung. Nein, doch nicht.", nil, []detail{noInvite}, false},
+		{anna, anna + " Keine Einladung, lass es.", nil, []detail{noInvite}, false},
+		{anna, anna + " Keine Einladung, gar nichts.", nil, []detail{noInvite}, false},
+		{anna, "Bitte nicht: " + anna + " Keine Einladung.", nil, []detail{noInvite}, false},
+		{anna, "Leg kein Konto an für " + anna + " Keine Abteilung.", nil, []detail{noGroup}, false},
+		{anna, anna, []string{"Nein, keine Einladung, und auch kein Konto."}, []detail{noInvite}, false},
+		{anna, anna + " Keine andere Abteilung als Marketing.", nil, nil, false},
+		{anna, anna + " Keine Abteilung außer Marketing.", nil, []detail{noGroup}, false},
+		{anna, "Soll sie ohne Einladung kommen, " + anna[:len(anna)-1] + "?", nil, []detail{noInvite}, false},
+	} {
+		asks, without, clear := asking(append([]string{c.wrote}, c.later...), c.words)
+		if asks == "" || clear != c.want || !slices.Equal(without, slices.Sorted(slices.Values(c.without))) {
+			t.Errorf("%q %q: %q, a yes %v, without %q", c.wrote, c.later, asks, clear, without)
+		}
+	}
+}
+
+// An account asked for without an invitation is made at once, and a call
+// that has what they left out is corrected instead of asked about (E-899).
+func TestPlanWithout(t *testing.T) {
+	ctx := context.Background()
+	const answer = "Anna Testmann, Benutzername e2e-anna. Sie hat noch keine E-Mail-Adresse, bitte keine Einladung verschicken. Keine Abteilung."
+	const script = "Leg ein Konto für ein Skript an, keinen Menschen: Name Export, Benutzername e2e-export"
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Leg bitte ein Konto für eine neue Kollegin an", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, Said: []string{answer}}}
+	h := newHarness(t, job, installed("notes", "oidc"))
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions = mem, mem
+	if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"x"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.groups["Sales"] = nil
+	h.agentTask, h.asked = "job", "Anna Testmann, Benutzername e2e-anna."
+	person := map[string]any{"person": map[string]any{"username": "e2e-anna", "name": "Anna Testmann"}}
+	plan := func(steps ...any) map[string]any { return map[string]any{"summary": "Anna", "steps": steps} }
+	join := map[string]any{"members": map[string]any{"group": "Sales", "add": []string{"e2e-anna"}}}
+	if code, body := h.do("POST", "/v0/plans", "agent", plan(person, join)); code != 400 || field(body, "code") != "left-out" {
+		t.Errorf("a department she goes without: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/plans", "agent", plan(person)); code != 200 || field(nth(field(body, "steps"), 0), "outcome") != "done" {
+		t.Errorf("the account asked for: %d %v", code, body)
+	}
+	// It holds for an account, for nothing else they might have meant.
+	for _, call := range []struct {
+		method, path string
+		body         any
+	}{
+		{"POST", "/v0/plans", plan(map[string]any{"group": map[string]any{"name": "Anna Testmann"}})},
+		{"PATCH", "/v0/apps/notes", map[string]any{"patch": map[string]any{"paused": true}}},
+	} {
+		if code, body := h.do(call.method, call.path, "agent", call.body); code != 400 || field(body, "code") != "not-clear" {
+			t.Errorf("%s %s: %d %v", call.method, call.path, code, body)
+		}
+	}
+
+	var task cellv1.Task
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Status.Said = append(task.Status.Said, script)
+	if err := h.kube.Status().Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	h.asked = script
+	account := func(machine bool) (int, any) {
+		return h.do("POST", "/v0/operations/createUser", "agent", map[string]any{"body": map[string]any{"username": "e2e-export", "name": "Export", "machine": machine}})
+	}
+	if code, body := account(false); code != 400 || field(body, "code") != "left-out" {
+		t.Errorf("a person's account for a script: %d %v", code, body)
+	}
+	if code, body := account(true); code != 200 || !ident.users["e2e-export"].Machine {
+		t.Errorf("the script's account: %d %v", code, body)
+	}
+}
+
+// A yes to what the agent asked, or a name it asked for, is a request with
+// what the question named; any other answer stays what it says (E-900).
+func TestAnswered(t *testing.T) {
+	const wiki = "Soll ich das Wiki für Marketing öffnen?"
+	for _, c := range []struct{ asked, answer, want string }{
+		{wiki, "Ja", "Soll ich das Wiki für Marketing öffnen: Ja"},
+		{"The wiki is closed to them today. Shall I open the wiki to marketing?", "Yes please.", "Shall I open the wiki to marketing: Yes please."},
+		{"Für wen soll ich das Wiki öffnen?", "Marketing", "Für wen soll ich das Wiki öffnen: Marketing"},
+		{"Ich lege Anna Roth in Marketing an, ohne Einladung. Passt das so?", "ja, passt", "Ich lege Anna Roth in Marketing an, ohne Einladung. Passt das so: ja, passt"},
+		{"I would open the wiki to marketing. Is that okay?", "Sure", "I would open the wiki to marketing. Is that okay: Sure"},
+		{"Ist es in Ordnung, wenn ich das Wiki für Marketing öffne?", "Ja klar", "Ist es in Ordnung, wenn ich das Wiki für Marketing öffne: Ja klar"},
+		// Which one, or what, a yes means is open.
+		{"Soll ich das Wiki für Marketing oder für alle öffnen?", "Ja", ""},
+		{"Soll ich das Wiki nicht lieber zu lassen?", "Ja", ""},
+		{"Soll ich das Wiki für Marketing öffnen, sobald das Backup durch ist?", "Ja", ""},
+		{"Welche Abteilung nutzt das Wiki am meisten?", "Marketing", ""},
+		{"Is the wiki slow for marketing too?", "Yes", ""},
+		{"Passt das so?", "Ja", ""},
+		{"Das Wiki ist jetzt für Marketing offen.", "Ja super", ""},
+		// Not what was offered.
+		{wiki, "Sales", ""},
+		{wiki, "Ja, aber nur zum Lesen", ""},
+		{wiki, "Ja?", ""},
+		{"Für wen soll ich das Wiki öffnen?", "Öffne bitte das CRM für Sales und dann sehen wir weiter", ""},
+		// What cannot be undone needs more than a passing word.
+		{"Soll ich HedgeDoc mit allen Daten löschen?", "ok", ""},
+		{"Soll ich HedgeDoc mit allen Daten löschen?", "Ja", "Soll ich HedgeDoc mit allen Daten löschen: Ja"},
+	} {
+		if got := answered(questionIn(c.asked), c.answer); got != c.want {
+			t.Errorf("%q %q: %q", c.asked, c.answer, got)
+		}
+	}
+	// What the question takes away, the answer does not open.
+	if q := (request{Words: answered(questionIn("Wem soll ich den Zugriff auf das Wiki entziehen?"), "Marketing")}); q.Words == "" || q.opens([]string{"marketing"}, nil) {
+		t.Errorf("%q opens it to marketing", q.Words)
+	}
+}
+
+// Someone says yes to the agent's question and it is done, without a second
+// yes; a limit for what AI may cost, too (E-900).
+func TestAnswerRuns(t *testing.T) {
+	ctx := context.Background()
+	wiki := installed("wiki", "oidc")
+	wiki.Spec.Title, wiki.Spec.Access.Groups = "Wiki", []string{"staff"}
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", UID: "uid-job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Marketing kommt nicht ins Wiki", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	h := newHarness(t, job, wiki)
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions, h.server.Usage = mem, mem, mem
+	if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"x"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = "job"
+	talk := func(question, answer string) {
+		t.Helper()
+		h.phase("job", cellv1.RunSucceeded, question)
+		if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": answer}); code >= 300 {
+			t.Fatalf("%s: %d %v", answer, code, body)
+		}
+		h.phase("job", cellv1.RunRunning, "")
+		h.asked = answer
+	}
+	open := func(groups ...string) (int, any) {
+		return h.do("PATCH", "/v0/apps/wiki", "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": groups}}})
+	}
+	talk("Das Wiki ist für Marketing zu. Soll ich das Wiki für Marketing öffnen?", "Ja")
+	if code, body := open("staff", "sales"); code != 202 || field(body, "approval", "by") != nil {
+		t.Errorf("more than the question named: %d %v", code, body)
+	} else if err := h.kube.Delete(ctx, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: field(body, "name").(string)}}); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := open("staff", "marketing"); code != 202 || field(body, "approval", "by") == nil {
+		t.Errorf("a yes to the question: %d %v", code, body)
+	}
+
+	talk("Wie hoch soll ich das Limit für die KI im Monat setzen?", "50 Dollar")
+	limit := func(monthly int) (int, any) {
+		return h.do("POST", "/v0/operations/setModelsBudget", "agent", map[string]any{"body": map[string]any{"currency": "USD", "monthly": monthly}})
+	}
+	if code, body := limit(500); code != 202 {
+		t.Errorf("a limit they did not name: %d %v", code, body)
+	}
+	if code, body := limit(50); code != 200 {
+		t.Errorf("the limit they named: %d %v", code, body)
 	}
 }
