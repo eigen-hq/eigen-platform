@@ -522,6 +522,8 @@ export class AppPage {
     const a = this.app;
     if (!a) return "";
     if (isDown(a) && this.working) return "I am repairing it right now. You need to do nothing.";
+    // "Find out what is wrong" beside "is running" would say both.
+    if (this.up && this.working?.kind === "diagnose" && !this.working.reportedBy) return "It works again. I am still finding out why it did not, so that it stays that way.";
     if (this.working) return task(this.working, this.title);
     if (a.cutOff) return "Nobody opens it, and it reaches nothing outside. Its data is untouched.";
     if (this.paused) return pausedLine(a.paused);

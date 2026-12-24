@@ -7817,6 +7817,23 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/rounds/noticed:
+    get:
+      operationId: listNoticed
+      description: |
+        What stands out in the cell although no warning tells it yet, found
+        by rule (E-936): apps whose memory climbs every day and the day it
+        meets its limit, people whose account is open though they have not
+        signed in for 90 days, and what has waited for an admin for more
+        than a week. Each says itself in a sentence with its numbers. A
+        round starts from this list. Empty when nothing stands out.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What stands out., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Noticed"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/duty:
     get:
       operationId: getDuty
@@ -8275,7 +8292,9 @@ paths:
       x-agent: true
       x-assistant: true
       description: >-
-        The apps the caller may open, each with its address and the jobs it does. Those
+        The apps the caller may open, each with its address and the jobs it does; with
+        `for` also those that run but are closed to them (closed: ask for access with
+        createMyRequest, kind access, never for a new one). Those
         whose sign-in lets them in, reachable and not being removed, by title (E-445):
         for a launcher in the office or an assistant that tells a person where their
         tools are. Ask it with `for` before you suggest, request, build or install an
@@ -9858,11 +9877,12 @@ components:
       type: object
       description: An app a person may open (E-445).
       additionalProperties: false
-      required: [name, title, url, capabilities]
+      required: [name, title, capabilities]
       properties:
         name: {type: string}
         title: {type: string, description: "The app's title; its name when it has none."}
-        url: {type: string, description: Where the person opens it.}
+        url: {type: string, description: Where the person opens it; absent when it is closed to them.}
+        closed: {type: boolean, description: "It runs here but is not open to them: they can ask for access to it (createMyRequest, kind access). Only in an answer to `for`."}
         usedFor: {type: string, description: "What it is for in a word, such as Files (E-562)."}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
@@ -15287,6 +15307,17 @@ components:
         properties:
           input: {type: number, minimum: 0}
           output: {type: number, minimum: 0}
+    Noticed:
+      type: object
+      additionalProperties: false
+      required: [kind, says]
+      properties:
+        kind: {type: string, enum: [memory, account, waiting, unread], description: "unread: something that could not be looked at."}
+        says: {type: string, description: "It in a sentence, with its numbers."}
+        app: {type: string}
+        person: {type: string, description: "The account's username."}
+        by: {type: string, format: date-time, description: "When it becomes a problem at this pace, where that can be told."}
+        open: {allOf: [{$ref: "#/components/schemas/InboxCall"}], description: "The call that shows more."}
     ModelPriceList:
       type: object
       additionalProperties: false

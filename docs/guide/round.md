@@ -9,6 +9,8 @@ page: /agents
 
 You do not have to know what to ask. Every Monday morning at six the agent walks through your whole cell, as a good head of IT would: what keeps coming back, what runs out and when, whether you could lose something, who could get in, what you pay for and nobody uses. What it can undo, it repairs right away. Then it writes you a short letter.
 
+Some things go wrong so slowly that no warning rings. The platform looks for those itself before each letter, and the agent takes them up: an app that needs a little more memory every day and would stop in a few weeks, an account nobody has used for three months, something that has waited for you for more than a week.
+
 A real problem never waits for this. A warning, a failed update or a request starts its own work the minute it happens.
 
 Before you start: the agents need a model (Guide: Choose the AI models). The first letter comes the morning after your first app.
@@ -42,4 +44,4 @@ You can also just tell the agent, or your own assistant: "look after everything 
 - It comes at 06:00 in the cell's time zone: weekly on Monday, monthly on the first.
 - On its round the agent reads all of the company's apps and changes only what an undo brings back. It never installs an app, opens something to others, invites someone or spends money on an idea of its own: that stands in the letter as a recommendation. People's private apps it leaves alone.
 - A round costs what its work costs, within the budget you set (Guide: Set budgets for AI). In most cells that is one task a week.
-- For scripts and assistants: `getRounds` and `setRounds`; a round now is `createTask` with the kind `round`.
+- For scripts and assistants: `getRounds` and `setRounds`; `listNoticed` has what the platform found for the next letter; a round now is `createTask` with the kind `round`.

@@ -42,6 +42,10 @@ func TestScenarios(t *testing.T) {
 			offered := map[string]bool{}
 			model := agenttest.Serve(func(c agenttest.Conversation) (agenttest.Turn, error) {
 				if c.Turn == 0 {
+					// A round starts from what the rules found (E-936).
+					if s.Name == "round" && (!strings.Contains(c.Task, "Uptime Kuma needs more memory every day") || !strings.Contains(c.Task, "Paul Winter has not signed in since") || strings.Count(c.Task, "\n- ") != 2) {
+						t.Errorf("the round starts with: %s", c.Task)
+					}
 					for _, name := range c.Tools {
 						offered[name] = true
 					}

@@ -343,13 +343,13 @@ func TestInstallAttachedArchive(t *testing.T) {
 		t.Fatalf("upload: %d %v", code, file)
 	}
 	h.answered("talk", cellv1.RunSucceeded)
-	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": "Installier das bitte. Nur für die Gruppe hr", "attachments": []any{file["id"]}}); code != 200 {
+	if code, body := h.do("POST", "/v0/tasks/talk/reply", "admin", map[string]any{"text": installThat, "attachments": []any{file["id"]}}); code != 200 {
 		t.Fatalf("reply: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/tasks/talk/claim", "agent", nil); code != 200 {
 		t.Fatalf("claim: %d %v", code, body)
 	}
-	message := map[string]any{"type": "message", "role": "user", "parts": []any{map[string]any{"mediaType": "text/plain", "text": "Installier das bitte"},
+	message := map[string]any{"type": "message", "role": "user", "parts": []any{map[string]any{"mediaType": "text/plain", "text": installThat},
 		map[string]any{"mediaType": file["mediaType"], "text": "", "attachment": file["id"], "name": "menu.zip"}}}
 	if code, body := h.do("POST", "/v0/tasks/talk/items", "agent", map[string]any{"from": 0, "items": []any{message}}); code/100 != 2 {
 		t.Errorf("the agent keeps the message: %d %v", code, body)
@@ -357,8 +357,8 @@ func TestInstallAttachedArchive(t *testing.T) {
 	srv := httptest.NewServer(&registryFake{manifests: map[string][]byte{}})
 	t.Cleanup(srv.Close)
 	h.server.Registry = &oci.Registry{URL: srv.URL, Password: "password-of-16-chars"}
-	h.asked = "Installier das bitte"
-	code, body := h.do("POST", "/v0/operations/uploadDeploy", "agent", map[string]any{"file": map[string]any{"attachment": file["id"]}})
+	h.asked = installThat
+	code, body := h.do("POST", "/v0/operations/uploadDeploy", "agent", map[string]any{"query": map[string]any{"file": "menu.zip"}, "file": map[string]any{"attachment": file["id"], "name": "menu.zip"}})
 	if step := nth(field(body, "steps"), 0); code != 200 || field(step, "outcome") != "done" {
 		t.Errorf("the agent installs it: %d %v", code, body)
 	}

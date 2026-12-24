@@ -141,6 +141,15 @@ func TestInstallGoesOnByItself(t *testing.T) {
 		}
 	}
 	install("plain", func(s *cellv1.AppSpec) { yes := true; s.Needs.Internet = &yes }) // as read
+	install("packed", func(s *cellv1.AppSpec) { s.Needs.Database = &cellv1.Database{Engine: "postgres"}; s.UsedFor = "Menu" })
+	var packed cellv1.ChangeRequest // the packer worked it out in a task of its own
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "packed"}, &packed); err != nil {
+		t.Fatal(err)
+	}
+	packed.Spec.Requester, packed.Spec.Task = cellv1.Requester{Kind: "Agent", Name: "packer"}, "deploy-x-package"
+	if err := h.kube.Update(ctx, &packed); err != nil {
+		t.Fatal(err)
+	}
 	install("ports", func(s *cellv1.AppSpec) { s.Access.Ports = []cellv1.Port{{Port: 2222}} })
 	install("everyone", func(s *cellv1.AppSpec) { s.Access.Groups = nil })
 	install("mail", func(s *cellv1.AppSpec) { s.Needs.Mailboxes = true })
@@ -149,7 +158,7 @@ func TestInstallGoesOnByItself(t *testing.T) {
 	})
 	hears("The install of e2e-zip (deploy deploy-x) is prepared as change plain.")
 	h.phase("talk", cellv1.RunRunning, "")
-	for change, want := range map[string]bool{"plain": true, "ports": false, "everyone": false, "mail": false} {
+	for change, want := range map[string]bool{"plain": true, "packed": true, "ports": false, "everyone": false, "mail": false} {
 		h.asked = installThat
 		code, body := h.do("POST", "/v0/operations/approveChange", "agent", map[string]any{"path": map[string]any{"name": change}})
 		h.asked = ""

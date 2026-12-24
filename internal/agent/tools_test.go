@@ -191,6 +191,26 @@ func TestRequest(t *testing.T) {
 	}
 }
 
+// A list some models write as text is the list they mean (E-937).
+func TestListed(t *testing.T) {
+	schema, err := answerSchema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for args, want := range map[string]string{
+		`{"summary":"x","unchecked":"the mail server"}`:        `{"summary":"x","unchecked":["the mail server"]}`,
+		`{"summary":"x","unchecked":"[\"a\",\"b\"]"}`:          `{"summary":"x","unchecked":["a","b"]}`,
+		`{"summary":"x","affected":"","findings":"[]"}`:        `{"affected":[],"findings":[],"summary":"x"}`,
+		`{"summary":"x","findings":"it is broken"}`:            `{"summary":"x","findings":"it is broken"}`,
+		`{"summary":"[1]","followUps":["Why?"],"other":"[2]"}`: `{"summary":"[1]","followUps":["Why?"],"other":"[2]"}`,
+		`not JSON`: `not JSON`,
+	} {
+		if got := string(listed(schema, json.RawMessage(args))); got != want {
+			t.Errorf("%s: %s, want %s", args, got, want)
+		}
+	}
+}
+
 // The agent is offered what an admin gave it (E-462), and requestRight
 // names what it still lacks.
 func TestToolsWithRights(t *testing.T) {

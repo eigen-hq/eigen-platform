@@ -372,9 +372,31 @@ func TestReportProblem(t *testing.T) {
 		!strings.Contains(d.Spec.Input, "\n> Notes shows a white page\n> since this morning.\n") || !strings.HasPrefix(d.Spec.Input, "Cause: none-user needs help with Notes: Notes shows a white page since this morning.\n") {
 		t.Errorf("the work: %+v %v", d.Spec, d.Annotations)
 	}
+	// Whether it is them is what they want to know first (E-937).
+	says, _ := field(body, "says").(string)
+	if !strings.HasPrefix(says, "Notes answers the platform's own check right now") {
+		t.Errorf("it runs: %s", says)
+	}
+	down, err := h.server.app(ctx, "notes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := down.Status.Phase
+	down.Status.Phase = cellv1.PhaseNeedsAttention
+	if err := h.kube.Update(ctx, down); err != nil {
+		t.Fatal(err)
+	}
 	// Told again, it is the same problem.
-	if code, body := report(map[string]any{"app": "notes", "what": "Ben has it too."}); code != 201 || field(body, "known") != true || len(followsOf(h.taskNow("talk"))) != 1 {
+	if code, body := report(map[string]any{"app": "notes", "what": "Ben has it too."}); code != 201 || field(body, "known") != true || len(followsOf(h.taskNow("talk"))) != 1 ||
+		!strings.Contains(textOf(body), "Notes does not work properly for anyone right now: it is not them") {
 		t.Errorf("again: %d %v", code, body)
+	}
+	if down, err = h.server.app(ctx, "notes"); err == nil {
+		down.Status.Phase = was
+		err = h.kube.Update(ctx, down)
+	}
+	if err != nil {
+		t.Fatal(err)
 	}
 	if q := h.taskNow(d.Name).Status.Queued; len(q) != 1 || q[0].Via != ViaPlatform || !strings.Contains(q[0].Text, "> Ben has it too.") {
 		t.Errorf("the agent on it hears of it: %+v", q)
