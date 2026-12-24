@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import Icon from "../../ds/Icon.svelte";
   import { callOf, listed } from "../../lib/onboard";
+  import { movable } from "../../lib/switchover";
   import { city } from "../../lib/zone";
   import type { Onboard } from "./onboard.svelte";
   import Say from "./Say.svelte";
@@ -76,7 +77,7 @@
       {/if}
     </dd>
   </div>
-  {#if mail}<div><dt><Icon name="mail" size={16} /></dt><dd><b>Your mail stays {at}</b><small>nothing to move</small></dd></div>{/if}
+  {#if mail}<div><dt><Icon name="mail" size={16} /></dt><dd><b>Your mail stays {at}</b><small>{movable(mail?.at) ? "until you want all of it here" : "nothing to move"}</small></dd></div>{/if}
   {#if on.zone}<div><dt><Icon name="clock" size={16} /></dt><dd><b>{city(on.zone)}</b><small>I work at night there</small></dd></div>{/if}
 </dl>
 

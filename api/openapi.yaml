@@ -10113,6 +10113,7 @@ components:
       required: [mail, move]
       properties:
         mail: {type: boolean, description: "The cell runs its own mail server, so mailboxes can come along."}
+        found: {type: string, enum: [microsoft, google], description: "Who keeps the caller's mail today, by the mail servers its domain names: a good place to start from. Absent once a move is known."}
         move:
           nullable: true
           type: object

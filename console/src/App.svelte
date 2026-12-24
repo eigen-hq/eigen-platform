@@ -286,6 +286,7 @@
     "/machines": { page: new Code(() => import("./pages/storage/Machines.svelte")) },
     "/addresses": { page: new Code(() => import("./pages/addresses/Addresses.svelte")), for: ["admin"] },
     "/mail": { page: new Code(() => import("./pages/addresses/Mail.svelte")), for: ["admin"] },
+    "/move": { page: new Code(() => import("./pages/move/Move.svelte")), for: ["admin"] },
     "/ai": { page: new Code(() => import("./pages/ai/AI.svelte")), for: ["admin"] },
     "/agents": { page: new Code(() => import("./pages/ai/Agents.svelte")), for: ["admin"] },
     "/changes": { page: new Code(() => import("./pages/start/Changes.svelte")) },

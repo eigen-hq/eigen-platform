@@ -34,6 +34,7 @@
   import OrgChart, { type OrgBox, type OrgMember } from "../../ds/viz/OrgChart.svelte";
   import { itemPath } from "../../lib/route";
   import { groupNames } from "../../lib/groupname";
+  import { moveOffer } from "../../lib/switchover";
   import type { PageProps } from "../page";
   import AgentCard from "./AgentCard.svelte";
   import Asks from "./Asks.svelte";
@@ -55,7 +56,7 @@
   // before it would run the effect again and stop the reloads for good.
   async function load(from = api) {
     try {
-      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking"], from);
+      const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking", "move"], from);
       loads++;
       d = r.d;
       lost = r.lost;
@@ -189,6 +190,7 @@
     const away = here.find((u) => u.active && d!.security?.dormant.includes(u.username) && u.lastLogin && u.username !== me.username);
     const bare = here.filter((u) => u.active && d!.security?.noSecondFactor.includes(u.username));
     return [
+      moveOffer(d.move),
       stale.length > 0 && {
         key: `stale-${stale.map((u) => u.username).join("-")}`,
         say: stale.length === 1 ? `${firstName(stale[0]!)}'s invitation ran out.` : `${stale.length} invitations ran out.`,

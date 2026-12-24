@@ -61,7 +61,7 @@ export function setupView(c: Cell, now = Date.now()): S["Setup"] {
     const known = c.users.some((u) => u.email?.endsWith("@mueller-bau.de"));
     if (known && id === "company") return { id, state: "open", suggestion: "Mueller Bau" };
     // Where their mail is, as their domain's MX records say (internal/api/mailat.go).
-    if (known && id === "mail") return { id, state: "open", found: { at: "IONOS", server: "smtp.ionos.de", port: 465 } };
+    if (known && id === "mail") return { id, state: "open", found: process.env.MOCK_FOUND ? { at: process.env.MOCK_FOUND === "google" ? "Google" : "Microsoft 365", server: "smtp.office365.com", port: 587 } : { at: "IONOS", server: "smtp.ionos.de", port: 465 } };
     return { id, state: "open" };
   });
   return { fresh: !kept.finishedAt && (!!kept.startedAt || (!company && steps.some((s) => s.state === "open"))), startedAt: kept.startedAt, finishedAt: kept.finishedAt, steps };

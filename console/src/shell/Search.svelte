@@ -10,7 +10,7 @@
   import { task } from "../lib/task";
   import { ago } from "../lib/time";
   import { ask } from "./ask.svelte";
-  import { AREAS, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
+  import { AREAS, MOVE, SETTINGS, START_TABS, visible, type Area, type Place, type Role } from "./nav";
 
   let { role, onclose }: { role: Role; onclose: () => void } = $props();
 
@@ -23,7 +23,7 @@
 
   const areas = AREAS.filter((a): a is Area => typeof a !== "string" && visible(a, role));
   const guide: Place = { href: "/guide", label: "Guide", icon: "book", words: "help how to" };
-  const places: Hit[] = [...START_TABS, ...areas.flatMap((a): Place[] => (a.tabs.length ? a.tabs.map((t) => ({ ...t, words: `${t.words ?? ""} ${a.label}` })) : [a])), SETTINGS, guide]
+  const places: Hit[] = [...START_TABS, ...areas.flatMap((a): Place[] => (a.tabs.length ? a.tabs.map((t) => ({ ...t, words: `${t.words ?? ""} ${a.label}` })) : [a])), MOVE, SETTINGS, guide]
     .filter((p, i, all) => visible(p, role) && all.findIndex((x) => x.href === p.href) === i)
     .map((p) => ({ label: p.label, note: "", words: p.words, icon: p.icon, href: p.href }));
 

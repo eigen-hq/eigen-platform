@@ -135,6 +135,7 @@
         ["graph", true, () => from.GET("/v0/context/graph")],
         ["tasks", admin, () => from.GET("/v0/tasks")],
         ["setup", admin, () => from.GET("/v0/setup")],
+        ["switchover", admin, () => from.GET("/v0/switchover")],
         ["todos", admin, () => from.GET("/v0/todos")],
         ["rounds", admin, () => from.GET("/v0/rounds")],
         ["nodes", true, () => from.GET("/v0/nodes")],

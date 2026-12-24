@@ -17,6 +17,7 @@ software, and stay under their projects' terms:
 | rspamd.svg | Rspamd | github.com/rspamd/rspamd, `interface/safari-pinned-tab.svg` (Apache-2.0, the mark Rspamd's), fetched 2026-12-07; its two parts filled with the orange and blue of Rspamd's logo |
 | openai.svg, grok.svg | OpenAI (ChatGPT, Codex), Grok (Grok Build) | github.com/homarr-labs/dashboard-icons, `svg/openai.svg` and `svg/grok.svg` (the drawings Apache-2.0, the marks OpenAI's and xAI's), fetched 2026-12-08 |
 | vscode.svg, microsoftcopilot.svg | Visual Studio Code, Microsoft 365 Copilot | github.com/homarr-labs/dashboard-icons, `svg/visual-studio-code.svg` and `svg/microsoft-copilot.svg` (the drawings Apache-2.0, the marks Microsoft's), fetched 2026-12-08 |
+| microsoft.svg | Microsoft (Microsoft 365) | github.com/homarr-labs/dashboard-icons, `svg/microsoft.svg` (the drawing Apache-2.0, the mark Microsoft's), fetched 2026-12-24; its four squares, without the grey card behind them |
 | devin.svg | Devin Desktop | devin.ai, `favicon.svg` (the mark Cognition's), fetched 2026-12-08 |
 | langdock.svg | Langdock | langdock.com/brand-kit, `images/brand-blue.svg` (the mark Langdock's), fetched 2026-12-08; only its symbol, in its blue, without the card and the word |
 | langfuse.svg | Langfuse | github.com/langfuse/langfuse, `web/public/icon.svg` at v4.103.0 (MIT, the mark Langfuse's), fetched 2026-12-22 |

@@ -14,6 +14,7 @@
   import { mark } from "../../lib/logos";
   import { delivery, initials, ownLimits, senderDays, sharedUse, withoutMailbox } from "../../lib/mailview";
   import { settingsOf } from "../../lib/protections";
+  import { moveOffer } from "../../lib/switchover";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
   import { visit } from "../../lib/visit";
@@ -70,6 +71,7 @@
   let quarantine = $state<Part<S["Quarantine"]>>({});
   let changes = $state<Part<S["ChangeRequest"][]>>({});
   let protection = $state<Part<S["Protection"]>>({});
+  let move = $state<Part<S["Switchover"]>>({});
 
   const admin = signedIn()?.role === "admin";
   let at = $state<S["Setup"]["steps"][number]["found"]>();
@@ -87,7 +89,7 @@
 
   async function load(from = api) {
     // What does not wait for the mail server's answer starts with it.
-    const early = [part(true, () => from.GET("/v0/users")), part(true, () => from.GET("/v0/quarantine")), part(true, () => from.GET("/v0/changes", { params: { query: { app: "cell-mail" } } }))] as const;
+    const early = [part(true, () => from.GET("/v0/users")), part(true, () => from.GET("/v0/quarantine")), part(true, () => from.GET("/v0/changes", { params: { query: { app: "cell-mail" } } })), part(admin, () => from.GET("/v0/switchover"))] as const;
     let m: S["Mail"];
     try {
       m = must(await from.GET("/v0/mail"));
@@ -98,7 +100,7 @@
     }
     const own = !!m.ownServer, runs = own && !m.ownServer?.asleep;
     const limits = part(own, () => from.GET("/v0/protection"));
-    [boxes, senders, backup, users, quarantine, changes] = await Promise.all([
+    [boxes, senders, backup, users, quarantine, changes, move] = await Promise.all([
       part(own, () => from.GET("/v0/mailboxes")),
       part(runs, () => from.GET("/v0/mail/senders")),
       part(own, () => from.GET("/v0/mail/backup")),
@@ -191,10 +193,11 @@
   const restore = (name: string) => doing.act("restore", async () => must(await api.POST("/v0/mail/restore", { body: { copy: name, reason: "bring the mailboxes back from the console" } })).name);
 
   const offers = $derived.by((): (Offer | false)[] => {
-    const s = senders.v;
-    if (!s || !server) return [];
+    const s = senders.v, over = moveOffer(move.v) ?? false;
+    if (!s || !server) return [over];
     const full = today.find((t) => s.day && !own.some((o) => o.address === t.address) && t.sent >= 0.8 * s.day);
     return [
+      over,
       !!protection.v && !settingsOf(protection.v).mailHold && {
         key: "hold",
         say: "Nobody stops a mailbox that sends spam.",

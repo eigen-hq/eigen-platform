@@ -112,6 +112,9 @@ export const START_TABS: Place[] = [
 /** Settings: the person's own page, for everyone. */
 export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", words: "you profile assistant own apps sign out appearance" };
 
+/** The way here from Microsoft 365 or Google Workspace (E-960): done once, so it takes no place in the side bar. */
+export const MOVE: Place = { href: "/move", label: "Bring your company here", icon: "login", for: admin, words: "move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from" };
+
 const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
 export const visible = (p: Place, role: Role) => (p.for ?? (personal.includes(p.href) ? [...runs, "none"] : runs)).includes(role);
 
@@ -137,7 +140,7 @@ export function areaOf(path: string, role: Role): Area | undefined {
 /** The place a path opens. */
 export function placeOf(path: string): Place | undefined {
   const areas = AREAS.filter((a): a is Area => typeof a !== "string");
-  const own: Place[] = [{ href: "/setup", label: "Set up your cell", icon: "todo" }, { href: "/guide", label: "Guide", icon: "book" }, { href: "/assistant", label: "Your assistant", icon: "ai" }, { href: "/own", label: "Your own apps", icon: "apps" }, SETTINGS];
+  const own: Place[] = [{ href: "/setup", label: "Set up your cell", icon: "todo" }, { href: "/guide", label: "Guide", icon: "book" }, { href: "/assistant", label: "Your assistant", icon: "ai" }, { href: "/own", label: "Your own apps", icon: "apps" }, MOVE, SETTINGS];
   return [...START_TABS, ...areas.flatMap((a) => a.tabs), ...areas, ...own].find((t) => at(t, path));
 }
 /** The sign of the page a path opens, for the light it opens with. */

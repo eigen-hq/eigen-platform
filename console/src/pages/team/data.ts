@@ -26,6 +26,8 @@ export type TeamData = {
   /** Whose mail passwords still wait to be ended (the mail server was away). */
   revoking?: string[];
   sso?: S["SSOClient"][];
+  /** Whether everyone can come over from the old provider (E-960). */
+  move?: S["Switchover"];
 };
 
 type Answer = { data?: unknown; error?: unknown; response: Response };
@@ -44,6 +46,7 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[], from: A
     ["boxes", admin, () => from.GET("/v0/mailboxes")],
     ["revoking", admin, () => from.GET("/v0/mail/revoking")],
     ["sso", true, () => from.GET("/v0/sso-clients")],
+    ["move", admin, () => from.GET("/v0/switchover")],
   ];
   const parts = all.filter(([k, on]) => on && also.includes(k));
   // A cell without its own mail server has no mailboxes: that is no failure.
@@ -61,7 +64,7 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[], from: A
   return { d: d as TeamData, lost };
 }
 
-const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services" };
+const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services", move: "where your company is today" };
 /** The parts that failed, in words. */
 export const lostWords = (lost: string[]) => lost.map((k) => WORDS[k as keyof TeamData] ?? k).join(", ");
 

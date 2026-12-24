@@ -24,6 +24,9 @@ type switchView struct {
 	Mail bool `json:"mail"`
 	// Move is the one under way, or the last; nil before the first.
 	Move *moveOver `json:"move"`
+	// Found is the provider that keeps the caller's mail today, by the mail
+	// servers its domain names; only while no move is known.
+	Found string `json:"found,omitempty"`
 }
 
 type moveOver struct {
@@ -159,7 +162,7 @@ type moverTeam struct {
 	Files     *switchover.Part `json:"files,omitempty"`
 }
 
-func (s *Server) getSwitchover(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) getSwitchover(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	o, err := s.ownMail(ctx)
 	if err != nil {
@@ -174,9 +177,29 @@ func (s *Server) getSwitchover(w http.ResponseWriter, r *http.Request, _ *Caller
 		if out.Move, err = s.viewSwitch(ctx, v, out.Mail); err != nil {
 			return err
 		}
+	} else {
+		users, err := s.Identity.ListUsers(ctx)
+		if err != nil {
+			return identityError(err)
+		}
+		if email := addressOf(users, c); email != "" {
+			out.Found = switchFrom(s.mailAtOf(ctx, email))
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// switchFrom is the provider a move can start from, "" for any other.
+func switchFrom(at *mailAt) string {
+	switch {
+	case at == nil:
+	case at.At == "Microsoft 365":
+		return switchover.Microsoft
+	case at.At == "Google":
+		return switchover.Google
+	}
+	return ""
 }
 
 func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*moveOver, error) {
@@ -575,6 +598,9 @@ func (v *switchRun) totals() (t switchTotals) {
 // before it is.
 func (v *switchRun) percent() int {
 	if v.Here != nil || v.Stage == switchDay || v.Stage == switchTrail || v.Stage == switchDone && !v.Stopped {
+		if v.Stage == switchCopy && len(v.missing()) > 0 {
+			return 99
+		}
 		return 100
 	}
 	var here, all float64
