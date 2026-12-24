@@ -3,7 +3,7 @@
   // the path picks.
   import { onMount } from "svelte";
   import { finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, must, onStarting, setCaller, type Caller } from "./lib/api/client";
+  import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { newest, STALE } from "./lib/newest";
   import { route } from "./lib/route";
@@ -33,7 +33,7 @@
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; message: string } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -182,8 +182,17 @@
 
   // Leaving for the identity can fail (no login description, no network):
   // then the console says so instead of staying as it was.
+  function broke(x: unknown) {
+    const e = noAnswer(x);
+    screen = { kind: "error", message: e.message.split(" Details: ")[0]!, away: e instanceof ApiError && e.problem.code === "unavailable" };
+  }
+  $effect(() => {
+    if (screen.kind !== "error" || !screen.away) return;
+    const t = setInterval(() => fetch("/v0/login").then((r) => r.ok && location.reload(), () => {}), 10_000); // not there yet: again in ten seconds
+    return () => clearInterval(t);
+  });
   function leave(go: () => Promise<unknown>) {
-    go().catch((e: unknown) => (screen = { kind: "error", message: e instanceof Error ? e.message : String(e) }));
+    go().catch(broke);
   }
 
   // Addresses of earlier consoles lead to where their content lives now.
@@ -245,7 +254,7 @@
         }
         screen = { kind: "ready", me };
       } catch (e) {
-        screen = { kind: "error", message: e instanceof Error ? e.message : String(e) };
+        broke(e);
       }
     })();
   });
@@ -314,7 +323,10 @@
     <Mascot mood="worry" size={48} />
     <h1>I could not open the console.</h1>
     <p>{screen.message}</p>
-    <button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>
+    {#if screen.away}
+      <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>
+      <button class="b p" onclick={() => location.reload()}>Try again</button>
+    {:else}<button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>{/if}
   </div>
 {:else if admin && (section === "/setup" || (section === "/" && setup.opens))}
   <!-- The first setup has the screen to itself (E-680). -->

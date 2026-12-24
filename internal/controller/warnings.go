@@ -218,6 +218,11 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		says = "What the agent found: " + oneLine(a.Summary, 400)
 	}
 	means := health.Matters(id)
+	if why, raw, ok := strings.Cut(detail, cell.CauseDetails); ok && health.DataAtRisk(id) {
+		// The cause in plain words is what the reader acts on (E-907).
+		_, plain, _ := strings.Cut(why, ": ")
+		means, detail = strings.TrimSpace(cmp.Or(plain, why)+" "+means), raw
+	}
 	if down {
 		means = ""
 	}
