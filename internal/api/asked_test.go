@@ -426,3 +426,91 @@ func TestPlanWithout(t *testing.T) {
 		t.Errorf("the script's account: %d %v", code, body)
 	}
 }
+
+// A yes to what the agent asked, or a name it asked for, is a request with
+// what the question named; any other answer stays what it says (E-900).
+func TestAnswered(t *testing.T) {
+	const wiki = "Soll ich das Wiki für Marketing öffnen?"
+	for _, c := range []struct{ asked, answer, want string }{
+		{wiki, "Ja", "Soll ich das Wiki für Marketing öffnen: Ja"},
+		{"The wiki is closed to them today. Shall I open the wiki to marketing?", "Yes please.", "Shall I open the wiki to marketing: Yes please."},
+		{"Für wen soll ich das Wiki öffnen?", "Marketing", "Für wen soll ich das Wiki öffnen: Marketing"},
+		{"Ich lege Anna Roth in Marketing an, ohne Einladung. Passt das so?", "ja, passt", "Ich lege Anna Roth in Marketing an, ohne Einladung. Passt das so: ja, passt"},
+		{"I would open the wiki to marketing. Is that okay?", "Sure", "I would open the wiki to marketing. Is that okay: Sure"},
+		{"Ist es in Ordnung, wenn ich das Wiki für Marketing öffne?", "Ja klar", "Ist es in Ordnung, wenn ich das Wiki für Marketing öffne: Ja klar"},
+		// Which one, or what, a yes means is open.
+		{"Soll ich das Wiki für Marketing oder für alle öffnen?", "Ja", ""},
+		{"Soll ich das Wiki nicht lieber zu lassen?", "Ja", ""},
+		{"Soll ich das Wiki für Marketing öffnen, sobald das Backup durch ist?", "Ja", ""},
+		{"Welche Abteilung nutzt das Wiki am meisten?", "Marketing", ""},
+		{"Is the wiki slow for marketing too?", "Yes", ""},
+		{"Passt das so?", "Ja", ""},
+		{"Das Wiki ist jetzt für Marketing offen.", "Ja super", ""},
+		// Not what was offered.
+		{wiki, "Sales", ""},
+		{wiki, "Ja, aber nur zum Lesen", ""},
+		{wiki, "Ja?", ""},
+		{"Für wen soll ich das Wiki öffnen?", "Öffne bitte das CRM für Sales und dann sehen wir weiter", ""},
+		// What cannot be undone needs more than a passing word.
+		{"Soll ich HedgeDoc mit allen Daten löschen?", "ok", ""},
+		{"Soll ich HedgeDoc mit allen Daten löschen?", "Ja", "Soll ich HedgeDoc mit allen Daten löschen: Ja"},
+	} {
+		if got := answered(questionIn(c.asked), c.answer); got != c.want {
+			t.Errorf("%q %q: %q", c.asked, c.answer, got)
+		}
+	}
+	// What the question takes away, the answer does not open.
+	if q := (request{Words: answered(questionIn("Wem soll ich den Zugriff auf das Wiki entziehen?"), "Marketing")}); q.Words == "" || q.opens([]string{"marketing"}, nil) {
+		t.Errorf("%q opens it to marketing", q.Words)
+	}
+}
+
+// Someone says yes to the agent's question and it is done, without a second
+// yes; a limit for what AI may cost, too (E-900).
+func TestAnswerRuns(t *testing.T) {
+	ctx := context.Background()
+	wiki := installed("wiki", "oidc")
+	wiki.Spec.Title, wiki.Spec.Access.Groups = "Wiki", []string{"staff"}
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", UID: "uid-job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: "Marketing kommt nicht ins Wiki", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	h := newHarness(t, job, wiki)
+	mem := &store.Memory{}
+	h.server.Transcripts, h.server.Actions, h.server.Usage = mem, mem, mem
+	if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"x"}]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = "job"
+	talk := func(question, answer string) {
+		t.Helper()
+		h.phase("job", cellv1.RunSucceeded, question)
+		if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": answer}); code >= 300 {
+			t.Fatalf("%s: %d %v", answer, code, body)
+		}
+		h.phase("job", cellv1.RunRunning, "")
+		h.asked = answer
+	}
+	open := func(groups ...string) (int, any) {
+		return h.do("PATCH", "/v0/apps/wiki", "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": groups}}})
+	}
+	talk("Das Wiki ist für Marketing zu. Soll ich das Wiki für Marketing öffnen?", "Ja")
+	if code, body := open("staff", "sales"); code != 202 || field(body, "approval", "by") != nil {
+		t.Errorf("more than the question named: %d %v", code, body)
+	} else if err := h.kube.Delete(ctx, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: field(body, "name").(string)}}); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := open("staff", "marketing"); code != 202 || field(body, "approval", "by") == nil {
+		t.Errorf("a yes to the question: %d %v", code, body)
+	}
+
+	talk("Wie hoch soll ich das Limit für die KI im Monat setzen?", "50 Dollar")
+	limit := func(monthly int) (int, any) {
+		return h.do("POST", "/v0/operations/setModelsBudget", "agent", map[string]any{"body": map[string]any{"currency": "USD", "monthly": monthly}})
+	}
+	if code, body := limit(500); code != 202 {
+		t.Errorf("a limit they did not name: %d %v", code, body)
+	}
+	if code, body := limit(50); code != 200 {
+		t.Errorf("the limit they named: %d %v", code, body)
+	}
+}

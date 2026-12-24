@@ -920,6 +920,11 @@ spec:
                 - kind
                 - name
                 type: object
+              saidTo:
+                description: |-
+                  SaidTo is what the agent had offered to do in the question the last of
+                  Said answers: a yes to it asks for that (E-900).
+                type: string
               stalls:
                 format: int32
                 type: integer
