@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -82,7 +83,8 @@ func Group(name string) string { return "group:" + name }
 // account User owns. Text, if set, must match title or body, words also as
 // prefixes; App, if set, picks one app's entries, Apps, if not nil, only
 // those of the apps it lists ("" is the cell), Owners, if not nil, only
-// those these accounts own. ID picks one entry, IDs, if not nil, only
+// those these accounts own, Closed leaves out what these apps wrote, whoever
+// may read it. ID picks one entry, IDs, if not nil, only
 // these. NoBody leaves the bodies out. Meaning, if set, also finds what is
 // near in meaning, after what matches Text (E-482).
 type ContextQuery struct {
@@ -92,6 +94,7 @@ type ContextQuery struct {
 	Owners     []string
 	Principals []string
 	User       string
+	Closed     []string
 	ID         int64
 	IDs        []int64
 	NoBody     bool
@@ -116,45 +119,63 @@ func scanEntry(row pgx.CollectableRow) (ContextEntry, error) {
 	return e, err
 }
 
-// ctxQuery is $1 as a web search (words, "phrases", or, -word) whose
+// ctxQuery is the text as a web search (words, "phrases", or, -word) whose
 // words also match as prefixes, so backup finds backups.
-const ctxQuery = `regexp_replace(websearch_to_tsquery('simple', $1)::text, '''(?:[^'']|'''')*''', '\&:*', 'g')::tsquery`
+const ctxQuery = `regexp_replace(websearch_to_tsquery('simple', @text)::text, '''(?:[^'']|'''')*''', '\&:*', 'g')::tsquery`
+
+// readable is what of the entries a query may tell anything of: who may
+// read one is decided here alone, also for what is near in meaning or
+// holds the words as parts of longer ones.
+const readable = `(readers && @principals::text[] or owner_id = @user)
+		and not (external_id <> '' and app = any(coalesce(@closed::text[], '{}')))
+		and (@apps::text[] is null or app = any(@apps))
+		and (@app = '' or app = @app)
+		and (@id::bigint = 0 or id = @id)
+		and (@owners::text[] is null or owner_id = any(@owners))
+		and (@ids::bigint[] is null or id = any(@ids))`
 
 // ContextEntries are the entries q picks, best match first, newest first
-// without Text. Who may read an entry is decided here alone, also for what
-// is near in meaning.
+// without Text.
 func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry, error) {
 	if err := d.migrate(ctx); err != nil {
 		return nil, err
 	}
-	args := []any{q.Text, q.Principals, q.User, q.Apps, q.App, q.ID, q.Limit, q.Owners, q.IDs, q.NoBody}
-	snippet := `case when $1 = '' then '' else ts_headline('simple', body, ` + ctxQuery + `, 'MaxFragments=1, MaxWords=30, MinWords=10, StartSel="", StopSel=""') end`
-	near, similar, far, match := "", "false", "0::float8", `($1 = '' or search @@ `+ctxQuery+`)`
-	order := `case when $1 = '' then 0 else ts_rank(search, ` + ctxQuery + `) end desc`
-	if m := q.Meaning; m != nil {
-		args = append(args, m.Vector, m.Model, m.Within, m.Beside, numbers(q.Text), m.Guide, isQuestion(q.Text))
-		near, far, match = nearby, "coalesce("+farMatch+", 2)", nearMatch
-		similar = "not " + wordsFirst + " and not " + numberMatch
-		snippet = `case when ` + similar + ` then coalesce(substr(body, near.at, near.len), '') else ` + snippet + ` end`
-		// What holds the words comes first, then what holds a number of the
-		// search, then the nearest: INV-2041 never loses to something like
-		// it. How often words stand in an entry that lacks some says
-		// nothing: Postgres ranks it by those it has, and a long text has
-		// every "to" and "do".
-		order = `case when ` + wordsFirst + ` then 0 when ` + numberMatch + ` then 1 else 2 end,
-			case when ` + wordsFirst + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, ` + farMatch
+	args := pgx.NamedArgs{"text": q.Text, "principals": q.Principals, "user": q.User, "closed": q.Closed, "apps": q.Apps, "app": q.App,
+		"id": q.ID, "owners": q.Owners, "ids": q.IDs, "nobody": q.NoBody, "limit": q.Limit}
+	typed, stems, in, must := []string{}, []string{}, []string{}, []bool{}
+	for _, p := range q.parts() {
+		typed, stems, in, must = append(typed, p.word), append(stems, p.stem), append(in, p.in), append(must, p.must)
 	}
-	rows, err := d.pool.Query(ctx, "select id, title, case when $10 then '' else body end, "+entryRest+", "+snippet+", "+similar+", "+far+`
-		from context_entries `+near+`
-		where (readers && $2::text[] or owner_id = $3)
-		and ($4::text[] is null or app = any($4))
-		and ($5 = '' or app = $5)
-		and ($6 = 0 or id = $6)
-		and ($8::text[] is null or owner_id = any($8))
-		and ($9::bigint[] is null or id = any($9))
+	args["words"], args["stems"], args["parts"], args["must"] = typed, stems, in, must
+	with, from, match, order, snippet, similar, far := "", "", "true", "", "''", "false", "0::float8"
+	if q.Text != "" {
+		with, from = heldParts, heldJoin
+		match = `id in (select id from context_entries where search @@ ` + ctxQuery + ` union all select entry from held) and (kind <> 'reference' or ` + wordsMatch + ` or held.whole)`
+		similar, far = "not "+wordsMatch+" and not "+wholeMatch, "coalesce(1 / (1 + held.says), 0)"
+		snippet = `case when ` + wordsMatch + ` then ` + headline(ctxQuery) + ` else ` + headline("coalesce("+partsQuery+", "+ctxQuery+")") + ` end`
+		order = `case when ` + wordsMatch + ` or held.whole and held.starts then 0 when held.whole then 1 else 2 end,
+			case when ` + wordsMatch + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, held.says desc nulls last, `
+	}
+	if m := q.Meaning; m != nil {
+		args["vector"], args["model"], args["within"], args["beside"] = m.Vector, m.Model, m.Within, m.Beside
+		args["numbers"], args["guide"], args["question"] = numbers(q.Text), m.Guide, isQuestion(q.Text)
+		with, from, far, match = heldParts, heldJoin+" "+nearby, "coalesce("+farMatch+", 2)", nearMatch
+		similar = "not " + wordsFirst + " and not " + wholeMatch + " and not " + numberMatch
+		snippet = `case when ` + similar + ` then coalesce(substr(body, near.at, near.len), '') else ` + snippet + ` end`
+		// What holds the words comes first, then what holds them as parts of
+		// longer ones, then what holds a number of the search, then the
+		// nearest: INV-2041 never loses to something like it. How often words
+		// stand in an entry that lacks some says nothing: Postgres ranks it by
+		// those it has, and a long text has every "to" and "do".
+		order = `case when ` + wordsFirst + ` or held.whole and held.starts then 0 when held.whole then 1 when ` + numberMatch + ` then 2 else 3 end,
+			case when ` + wordsFirst + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, case when held.whole and not ` + wordsFirst + ` then held.says end desc nulls last, ` + farMatch + `, `
+	}
+	rows, err := d.pool.Query(ctx, with+" select id, title, case when @nobody then '' else body end, "+entryRest+", "+snippet+", "+similar+", "+far+`
+		from context_entries `+from+`
+		where `+readable+`
 		and `+match+`
-		order by `+order+`, id desc
-		limit $7`, args...)
+		order by `+order+`id desc
+		limit @limit`, args)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +234,10 @@ func (d *DB) DropAppEntries(ctx context.Context, keep []string) (int64, error) {
 		return 0, err
 	}
 	tag, err := d.pool.Exec(ctx, "delete from context_entries where external_id <> '' and not app = any(coalesce($1::text[], '{}'))", keep)
-	return tag.RowsAffected(), err
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), d.forget(ctx)
 }
 
 // UpdateContextEntry replaces what entry e.ID says and who reads it, if
@@ -265,15 +289,16 @@ func words(s string) []string {
 }
 
 // ponytail: the double matches every query word as a prefix of a word in
-// title or body and knows no or, phrases or ranking; the contract test
-// asks no more of it.
+// title or body or as a part of one, counts the words of a question all
+// alike and knows no or, phrases or ranking; the contract test asks no more
+// of it.
 func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEntry, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := []ContextEntry{}
 	for _, e := range slices.Backward(m.entries) {
 		seen := e.OwnerID == q.User || slices.ContainsFunc(e.Readers, func(r string) bool { return slices.Contains(q.Principals, r) })
-		if !seen || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) {
+		if !seen || (e.ExternalID != "" && slices.Contains(q.Closed, e.App)) || (q.Apps != nil && !slices.Contains(q.Apps, e.App)) || (q.Owners != nil && !slices.Contains(q.Owners, e.OwnerID)) || (q.App != "" && e.App != q.App) || (q.ID != 0 && e.ID != q.ID) || (q.IDs != nil && !slices.Contains(q.IDs, e.ID)) {
 			continue
 		}
 		holds := func(text string) bool {
@@ -282,8 +307,20 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 				return slices.ContainsFunc(have, func(h string) bool { return strings.HasPrefix(h, w) })
 			})
 		}
-		e.Similar = !holds(e.Title+" "+e.Body) || q.Text == "" && q.Meaning != nil
+		parts, held, lacks := q.parts(), 0, e.Kind == "reference"
+		for _, p := range parts {
+			text := plain(e.Title + " " + e.Body)
+			if p.must && strings.Contains(text, p.stem) || slices.ContainsFunc(words(text), regexp.MustCompile(p.in).MatchString) {
+				held++
+			} else {
+				lacks = lacks || p.must
+			}
+		}
+		e.Similar = !holds(e.Title+" "+e.Body) && (held == 0 || held < len(parts)) || q.Text == "" && q.Meaning != nil
 		far, ok := m.near(e, q.Meaning)
+		if q.Meaning == nil && e.Similar && held > 0 && !lacks {
+			far, ok = 1/float64(1+held), true
+		}
 		if e.Similar && !ok {
 			continue
 		}
@@ -294,7 +331,7 @@ func (m *Memory) ContextEntries(_ context.Context, q ContextQuery) ([]ContextEnt
 			e.Body = ""
 		}
 		out = append(out, e)
-		if len(out) == q.Limit && q.Meaning == nil {
+		if len(out) == q.Limit && q.Meaning == nil && q.Text == "" {
 			break
 		}
 	}

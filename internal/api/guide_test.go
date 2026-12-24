@@ -61,7 +61,9 @@ func TestGuide(t *testing.T) {
 		t.Fatalf("%d entries for %d sections: %v", len(first), len(sections), first)
 	}
 	// The contract's reference, for more depth.
-	ref, _ := ix.ContextEntries(ctx, store.ContextQuery{User: guideOwner, Text: "reference backup-target getBackupTarget", Limit: 5})
+	q := store.ContextQuery{User: guideOwner, Text: "reference backup-target getBackupTarget", Limit: 5}
+	ref, _ := ix.ContextEntries(ctx, q)
+	ref = q.Nearest(ref)
 	if len(ref) != 1 || ref[0].Kind != referenceKind || ref[0].ExternalID != "api-backup-target" {
 		t.Errorf("the reference of the backup target: %+v", ref)
 	}

@@ -26,7 +26,7 @@ Below the space, **Where it comes from** and **Newest** say the same in words, f
 
 Type in the search box. A moment after your last key, the space flies to what matches and lights it up, and the matches are listed beside it under **Found**; Enter opens the first. You see your own entries, and those shared with everyone, with a group you are in or with you by name.
 
-Ask in your own words and your own language. Search for a word or two, and first come the entries that have them; under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". Ask a whole question, such as "what to do on sick leave", and the entries that answer it best come first. The list is short: what is only loosely about it is left out, and if nothing fits, you see nothing. An order number or a name finds exactly that.
+Ask in your own words and your own language. Search for a word or two, and first come the entries that have them; under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". A word is found inside a longer one and in another ending, too: "Pumpe" finds "Zahnradpumpen", "übergabe" finds "Schlüsselübergabe". Ask a whole question, such as "what to do on sick leave", and the entries that answer it best come first. The list is short: what is only loosely about it is left out, and if nothing fits, you see nothing. An order number or a name finds exactly that.
 
 Your own assistant and the apps that search Knowledge find things the same way.
 
@@ -52,7 +52,7 @@ To find by meaning, a small AI model has to read every entry once. The cell does
 2. Under **Who reads the texts**, choose:
    - **This cell**: a small model on your own machine. It takes about 290 MB of memory.
    - **A provider**: the text of every entry, and every search, goes to the provider named there. It takes no memory here. The platform finds a small, cheap model of that provider by itself and says what reading everything costs, usually less than a cent. **Name the model yourself** takes another one.
-   - **Nobody, find words only**: entries are found only by the words in them.
+   - **Nobody, find words only**: entries are found only by the words in them. A question still finds those that have its most telling words.
 3. Press the button below. It says what happens.
 
 Result: the search keeps working while everything is read once, and the line shows how far it is. A few hundred entries take some minutes.
@@ -77,7 +77,7 @@ Or ask an agent, or your own assistant: "Share with everyone: the printer on the
 Most of what a company knows sits in its apps: files, tasks, notes, contacts, tickets. An admin brings an app in with one press, and from then on people ask instead of searching: "what did we agree with Akkutec, and what is still open?"
 
 1. In Knowledge, go to **Your apps** and press **Bring it in** beside the app. Or open the app under Apps and press **Bring it into Knowledge** under **My notes**.
-2. Read who finds it then. Whoever may open the app finds everything in it, also what someone keeps private in there, such as own notes or a board for two. If that is too many people, press **Change who** first.
+2. Read who finds it then. Whoever may open the app finds everything in it, also what someone keeps private in there, such as own notes or a board for two. If that is too many people, press **Change who** first. While the app still waits for its setup, only admins find what is in it.
 3. Press **Bring it into Knowledge**.
 
 Result: the first entries are there after a few minutes, a big app takes longer. After that the cell looks every five minutes. It only reads: nothing in the app changes, and passwords and keys stay where they are.
@@ -132,7 +132,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 
 ## Details
 
-- Search covers titles and text. A title ranks above the text, words also match as prefixes (`backup` finds `backups`), and every language works the same. After those comes an entry that has a number you named, then what means something similar, the nearest first: three at most, and more only if they are about as near as the first. In a question of more than three words the nearest comes first even if another text has every word, unless a title has them all. Between two about as near, what your company wrote comes before this guide. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
+- Search covers titles and text. A title ranks above the text, and capitals and accents make no difference (`ubergabe` finds `Übergabe`). An entry with the word itself, or a word that starts with it, comes first, then one that has it inside a longer word: a word of four letters only at its end (`akte` finds `Personalakte`, not `Charakter`), a shorter one only where a word starts. Without a model that reads the texts, an entry that has only some of the words is listed as the closest if none has them all, and for a question; the rarer a word is in your entries, the more it counts, and words such as "the" or "für" do not. With a model, next comes an entry that has a number you named, then what means something similar, the nearest first: three at most, and more only if they are about as near as the first. In a question of more than three words the nearest comes first even if another text has every word, unless a title has them all. Between two about as near, what your company wrote comes before this guide. A search for a number alone, or with quotes or a minus (`backup -photos`), looks for nothing similar.
 - The cell's own model for this is `bekko-embedding-v1-a25m`, open (MIT), 137 MB to download once, more than 100 languages. It reads what is new or changed within about a minute. Over the API: `getKnowledgeSearch`, `setKnowledgeSearch`, and `getSimilarContext` for what may belong to an entry. Of a provider the platform takes the cheapest model that knows what German and English texts have in common; it tries them with sentences of its own, not with yours. OpenAI, Mistral, Google, Cohere and OpenRouter have such models, Anthropic has none.
 - Search "guide assistant" or "guide restore" for a section of the guide. An open entry shows its text, link, what belongs to it, readers, who shared it and when, and its review date.
 - A link shows only to who reads both entries. An entry you may not read shows neither as a link nor in a count.

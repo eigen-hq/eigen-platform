@@ -47,7 +47,7 @@ func anApp(t *testing.T) string {
 		create table user(id integer primary key, name text, password_hash text);
 		create table session(id text primary key, data text);
 		create table label(id integer primary key, name text);
-		insert into project values(1, 'Umzug', 'Alles zum Umzug ins neue Büro'), (2, 'Inbox', '');
+		insert into project values(1, 'Umzug', 'Alles zum Umzug ins neue Büro. Übergabe im März'), (2, 'Inbox', '');
 		insert into task values(1, 1, 'Umzugsfirma beauftragen', '<p>Drei Angebote <b>einholen</b> und vergleichen</p>', 'very-secret-1234', 0, 1800000000, 0, 0, '2026-12-01 10:00:00'),
 			(2, 1, 'Alt', 'Das kann nun wirklich weg', '', 0, null, 0, 1, '2026-12-01 10:00:00');
 		insert into event values(1, cast('BEGIN:VCALENDAR' || char(10) || 'BEGIN:VEVENT' || char(10) || 'SUMMARY:Baubesprechung Lager' || char(10) || 'DTSTART:20270112T090000Z' || char(10) || 'END:VEVENT' || char(10) || 'END:VCALENDAR' as blob));
@@ -139,6 +139,7 @@ func TestLook(t *testing.T) {
 		"open tasks":        {look: connector.Look{Place: task, Where: []connector.Where{{Column: "done", Is: "is", Value: "no"}}}, total: 1, has: "1 (Umzug)"},
 		"the bin too":       {look: connector.Look{Place: task, Where: []connector.Where{{Column: "is_deleted", Is: "is", Value: "yes"}}}, total: 1, has: "Alt"},
 		"words":             {look: connector.Look{Place: task, Search: "angebote vergleichen"}, total: 1, has: "Drei Angebote"},
+		"a capital umlaut":  {look: connector.Look{Place: "data/app.db|project", Search: "übergabe büro"}, total: 1, has: "Übergabe im März"},
 		"files":             {look: connector.Look{Place: "files:data", Search: "vertrag"}, total: 1, has: "app/uploads/Vertrag.txt"},
 		"a file":            {look: connector.Look{Place: "files:data", File: "files/Reisekosten.md"}, total: 1, has: "120 Euro"},
 		"a secret":          {look: connector.Look{Place: task, Columns: []string{"api_token"}}, bad: "no column"},

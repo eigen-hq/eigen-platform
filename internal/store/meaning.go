@@ -50,14 +50,15 @@ func Vector(v []float32) string {
 	return string(append(b, ']'))
 }
 
-// Nearest keeps of what m found by meaning the first three, and more only
+// Nearest keeps of what q found by meaning the first three, and more only
 // about as near as the nearest: the vaguely near fill a list and answer
 // nothing. It is for what the reader is allowed to read, after every check,
 // so what they may not read changes nothing of what they see. An entry at 2
 // has the words of a question by chance and no model ever reads it.
-func (m *Meaning) Nearest(es []ContextEntry) []ContextEntry {
+func (q ContextQuery) Nearest(es []ContextEntry) []ContextEntry {
+	m := q.Meaning
 	if m == nil {
-		return es
+		return q.closest(es)
 	}
 	nearest, similar := math.Inf(1), 0
 	for _, e := range es {
@@ -72,29 +73,28 @@ func (m *Meaning) Nearest(es []ContextEntry) []ContextEntry {
 }
 
 // The parts of ContextEntries' query with a Meaning: its nearest passage
-// per entry ($11 to $13), what it is compared beside ($14), the numbers in
-// the search ($15), how much farther the platform's pages count ($16) and
-// whether the search is a question ($17).
+// per entry, what it is compared beside, the numbers in the search, how much
+// farther the platform's pages count and whether the search is a question.
 // ponytail: every passage of what the caller reads is compared, which is
 // exact and tells nothing of other entries; an index (HNSW) when a cell
 // holds 100,000s of passages.
 const (
 	nearby = `left join lateral (
-			select v.at, v.len, v.embedding <=> $11::text::halfvec as far from context_vectors v
-			where v.entry_id = context_entries.id and context_entries.embedded = $12
+			select v.at, v.len, v.embedding <=> @vector::text::halfvec as far from context_vectors v
+			where v.entry_id = context_entries.id and context_entries.embedded = @model
 			order by far limit 1) near on true`
-	wordsMatch  = `($1 <> '' and search @@ ` + ctxQuery + `)`
-	farMatch    = `(near.far + case when app = '' and external_id <> '' then $16::float8 else 0 end)`
-	numberMatch = `search @@ any(array(select phraseto_tsquery('simple', n) from unnest($15::text[]) n))`
+	wordsMatch  = `(@text <> '' and search @@ ` + ctxQuery + `)`
+	farMatch    = `(near.far + case when app = '' and external_id <> '' then @guide::float8 else 0 end)`
+	numberMatch = `search @@ any(array(select phraseto_tsquery('simple', n) from unnest(@numbers::text[]) n))`
 	// wordsFirst is an entry that holds what was searched for. That it holds
 	// every word of a question is chance in a long text, so there the
 	// nearest comes first, once a model has read it, unless the title has
 	// them all: then the question is the title. The API's reference, which
 	// no model reads, has most words of most questions.
-	wordsFirst = `(` + wordsMatch + ` and (not $17 or near.far is null and ` + unread + ` or to_tsvector('simple', title) @@ ` + ctxQuery + `))`
-	nearMatch  = `(` + wordsMatch + ` or ` + numberMatch + ` or near.far <= $13)
-		and ($14 = 0 or id <> $14 and not (app = '' and external_id <> '')
-			and not exists (select 1 from context_links r where r.kind = 'removed' and r.from_id = least(id, $14) and r.to_id = greatest(id, $14)))`
+	wordsFirst = `(` + wordsMatch + ` and (not @question or near.far is null and ` + unread + ` or to_tsvector('simple', title) @@ ` + ctxQuery + `))`
+	nearMatch  = `(` + wordsMatch + ` or ` + wholeMatch + ` or ` + numberMatch + ` or near.far <= @within)
+		and (@beside::bigint = 0 or id <> @beside and not (app = '' and external_id <> '')
+			and not exists (select 1 from context_links r where r.kind = 'removed' and r.from_id = least(id, @beside) and r.to_id = greatest(id, @beside)))`
 )
 
 // isQuestion tells a search asked in words from one for words: a title, a

@@ -305,7 +305,7 @@ func (s *Server) searchContext(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	es = q.Meaning.Nearest(es)
+	es = q.Nearest(es)
 	for i := range es {
 		es[i].Mine = mine(es[i], c)
 	}
