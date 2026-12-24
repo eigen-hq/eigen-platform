@@ -3,7 +3,7 @@
   // into the cell and stays shut in there. Only the filled fields go, and
   // the fields empty after.
   import { moment } from "../../shell/moment.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Todo from "./Todo.svelte";
 
   type Key = { name: string; description?: string; set?: boolean; optional?: boolean };

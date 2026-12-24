@@ -3,7 +3,7 @@
   // what does not go together is not offered. It reads as a sentence while
   // one picks, so nobody has to guess what it will do.
   import { untrack } from "svelte";
-  import Icon from "../../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
   import { countries, countryName, lacks, ruleWords, toRule, type Form, type Rule } from "./rules";
   import { groupName } from "../../../../lib/groupname";

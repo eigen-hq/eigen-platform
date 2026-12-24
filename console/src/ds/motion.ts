@@ -2,7 +2,7 @@
 // light, the map's strings and the knowledge cloud. One loop that rests
 // while nobody can see it, the pointer as something with weight, a slow
 // current that carries every point a little, and the look's colors.
-import { theme } from "../lib/theme/theme.svelte";
+import { theme } from "@cell/ui/theme";
 import { moves } from "./alive";
 
 /** Runs frame while the element is in sight and the look lets things move; kick() draws once more, also when all stands still. */

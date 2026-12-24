@@ -4,7 +4,7 @@
   // pointer plucks them from anywhere on the tile. Decoration of a door, so
   // hidden from screen readers; the tile's words say where it leads.
   import type { Mark } from "../../lib/logos";
-  import { icons, type IconName } from "../icons";
+  import { icons, type IconName } from "@cell/ui/icons";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
 

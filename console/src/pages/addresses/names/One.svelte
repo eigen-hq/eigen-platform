@@ -6,8 +6,8 @@
   import { day } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../../ds/Sheet.svelte";
   import Ok from "../../../ds/page/Ok.svelte";
   import Row from "../../../ds/page/Row.svelte";

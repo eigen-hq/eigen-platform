@@ -5,7 +5,7 @@
   // stands (Start), it comes without its own.
   import { onMount } from "svelte";
   import { signOf } from "../../shell/nav";
-  import { icons, type IconName } from "../icons";
+  import { icons, type IconName } from "@cell/ui/icons";
   import { moves } from "../alive";
   import { gather } from "../viz/gather";
 

@@ -20,7 +20,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Num from "../../ds/Num.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";

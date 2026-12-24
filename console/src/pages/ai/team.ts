@@ -3,7 +3,7 @@
 // the API answers.
 import type { components } from "../../lib/api/schema";
 import { agentName, type Task } from "../../lib/task";
-import type { IconName } from "../../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 
 export type Agent = components["schemas"]["Agent"];
 

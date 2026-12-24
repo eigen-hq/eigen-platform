@@ -9,7 +9,7 @@
   import { groupNames } from "../../lib/groupname";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Kit from "../../ds/viz/Kit.svelte";
   import Gets from "./Gets.svelte";

@@ -4,7 +4,7 @@
 // app's icon travels from its card to its page. The person's liveliness
 // (theme.level) and the system's reduced motion turn it down to nothing.
 import { tick } from "svelte";
-import { theme } from "../lib/theme/theme.svelte";
+import { theme } from "@cell/ui/theme";
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 /** Whether things may move: the person's look and the system both allow it. */

@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Mark } from "../../lib/logos";
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   export type Stop = {
     key: string;
     title: string;
@@ -23,8 +23,8 @@
   // there.
   import type { Snippet } from "svelte";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Wires from "../viz/Wires.svelte";
 
   let {

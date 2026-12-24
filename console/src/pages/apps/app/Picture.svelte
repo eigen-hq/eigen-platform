@@ -13,9 +13,9 @@
   import { plural, quantity } from "../../../lib/text";
   import { ago } from "../../../lib/time";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
-  import Mascot from "../../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
   import { doneAt, type AppPage } from "./page.svelte";
 

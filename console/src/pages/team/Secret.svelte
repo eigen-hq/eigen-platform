@@ -1,7 +1,7 @@
 <script lang="ts">
   // A credential shown once (a one-time password, an app password, a
   // client secret): the value to copy, and what it is for.
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { label, value, note = "" }: { label: string; value: string; note?: string } = $props();
   let copied = $state<boolean>();

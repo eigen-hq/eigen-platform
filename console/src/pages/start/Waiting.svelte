@@ -14,7 +14,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { inbox, tomorrow } from "../../shell/inbox.svelte";
   import { moment } from "../../shell/moment.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Need from "../../ds/page/Need.svelte";
   import { named } from "../start";
 

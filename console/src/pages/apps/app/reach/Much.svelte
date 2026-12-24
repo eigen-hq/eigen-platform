@@ -7,7 +7,7 @@
   import { obj, open as isOpen } from "../../../../lib/change";
   import { waits } from "../../../../lib/decide";
   import Failure from "../../../../lib/ui/Failure.svelte";
-  import Icon from "../../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../../ds/page/Row.svelte";
   import type { AppPage } from "../page.svelte";
   import { limitWords } from "./rules";

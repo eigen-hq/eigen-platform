@@ -14,7 +14,7 @@
   // (E-140, E-502). Light runs through a thread while an assistant is
   // connected right now.
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires, { type Wire } from "../../ds/viz/Wires.svelte";
 
   let {

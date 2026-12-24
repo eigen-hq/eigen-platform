@@ -14,7 +14,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "../../lib/ui/Icon.svelte";
   import Mark from "../../lib/ui/Mark.svelte";
-  import DsIcon from "../../ds/Icon.svelte";
+  import DsIcon from "@cell/ui/Icon.svelte";
 
   type Files = components["schemas"]["DeployFiles"];
 

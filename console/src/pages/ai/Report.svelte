@@ -7,7 +7,7 @@
   import { task as line, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import { missedOf, purpose, signOf } from "./team";
   import { pretty } from "./words";

@@ -4,7 +4,7 @@
   import { api, must } from "../../lib/api/client";
   import { dutySays, type Duty } from "../../lib/duty";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Section from "../../ds/page/Section.svelte";
 
   let { duty, onsteps, onadd, onended }: { duty: Duty; /** Its plan and how to set it up. */ onsteps: () => void; /** An AI of the cell's own instead: given while it has none, when the page's head already says who comes by. */ onadd?: () => void; onended: () => void } = $props();

@@ -9,7 +9,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { groupNames } from "../../lib/groupname";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";

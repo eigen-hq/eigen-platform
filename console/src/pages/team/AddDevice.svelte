@@ -9,9 +9,9 @@
   import { clock24 } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";

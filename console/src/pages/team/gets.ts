@@ -3,7 +3,7 @@
 // requests_decide.go); what reaches past the app also keeps its sentence.
 import type { Request } from "../../lib/request";
 import { mark } from "../../lib/logos";
-import type { IconName } from "../../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import type { Thing } from "../../ds/viz/Kit.svelte";
 
 type Plan = NonNullable<Request["plan"]>;

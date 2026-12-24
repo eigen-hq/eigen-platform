@@ -12,9 +12,9 @@
   import { ago } from "../../lib/time";
   import type { components } from "../../lib/api/schema";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { ask } from "../../shell/ask.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { failed, shelves, when, type Shelf } from "./team";
   import { cap } from "./words";
 

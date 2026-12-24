@@ -7,7 +7,7 @@
   import { plain } from "../../../lib/prose";
   import { ago, clock24 } from "../../../lib/time";
   import { personName } from "../../../lib/who";
-  import Mascot from "../../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { named, type Data } from "../../start";
 
   let { d, title }: { d: Data; title: (app: string) => string } = $props();

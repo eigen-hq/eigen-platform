@@ -1,7 +1,7 @@
 <script lang="ts">
   // The mail of an app: the one address it sends from, and people's own mailboxes in it.
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Thread from "../../../ds/viz/Thread.svelte";

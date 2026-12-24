@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   /** One thing a computer tells, where it sits on the computer. */
   export type Part = {
     key: string;
@@ -23,7 +23,7 @@
   // stories it goes through them by itself until somebody points at one.
   import { onMount } from "svelte";
   import { moves } from "../alive";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Laptop from "./Laptop.svelte";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";

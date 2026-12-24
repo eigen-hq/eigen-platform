@@ -1,7 +1,7 @@
 <script lang="ts">
   // Says over any page that a click still works on: the mail server starts
   // with its first use, which takes minutes the first time (E-797).
-  import Icon from "../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { mail }: { /** How many calls wait for it. */ mail: number } = $props();
   // Read once, it makes way: on a phone it would stand over the page for minutes.

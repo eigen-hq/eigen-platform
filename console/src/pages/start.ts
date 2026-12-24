@@ -5,7 +5,7 @@ import { sheetGap } from "../lib/backup.ts";
 import { Whom, personName } from "../lib/who.ts";
 import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { ended, headline, type Change } from "../lib/change.ts";
 import { initials, staffOf } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";

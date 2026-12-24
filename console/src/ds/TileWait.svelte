@@ -1,8 +1,8 @@
 <script lang="ts">
   // A tile whose number is still on its way (E-584): its name stands, and a
   // light wanders in it, as the one under the pointer does.
-  import Icon from "./Icon.svelte";
-  import type { IconName } from "./icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   let { title, icon, kind = "", index = 0 }: { title: string; icon: IconName; kind?: "" | "apps" | "door"; index?: number } = $props();
 </script>
 

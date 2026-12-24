@@ -1,6 +1,6 @@
 // Small words and pictures the deploy pages share: the old icon names of
 // lib/deploy and lib/change in the design's set, and a time span.
-import type { IconName } from "../../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 
 const ICON: Record<string, IconName> = {
   database: "db",

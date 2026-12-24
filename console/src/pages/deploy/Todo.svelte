@@ -2,12 +2,12 @@
   // A question for the person: the agent's face (or what it is about), the
   // question in one bold line, the picture that answers it, the answers.
   import type { Snippet } from "svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { plain } from "../../lib/prose";
   import Prose from "../../lib/ui/Prose.svelte";
-  import type { Mood } from "../../ds/mascot";
+  import type { Mood } from "@cell/ui/mascot";
 
   let {
     label = "",

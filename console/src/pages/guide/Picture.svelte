@@ -3,10 +3,10 @@
   // tiles and threads of light (E-587): "cell", "change", "backup" and "roles". Each
   // page says the same in words for agents and assistants.
   import { api, must } from "../../lib/api/client";
-  import type { IconName } from "../../ds/icons";
-  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires from "../../ds/viz/Wires.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { name }: { name: string } = $props();
   const domain = location.hostname.replace(/^console\./, "");

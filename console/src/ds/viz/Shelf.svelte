@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Mark } from "../../lib/logos";
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   /** One thing that was stopped. Without the lid it still runs. */
   export type Held = { id: string; kind: string; label: string; sub: string; href: string; lid: boolean; tone: "" | "need" | "agent"; mark?: Mark; /** The app it was in, for its tile; a file or mail has its sign instead. */ app?: string; icon: IconName };
 </script>
@@ -9,8 +9,8 @@
   // What was stopped, as jars on a shelf (E-577): each opens its story. An
   // empty shelf is the good news, so the agent sits on it.
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Jar from "./Jar.svelte";
 
   let { items, lit = "", empty, glad = true }: { items: Held[]; /** The kind that is looked at; the others step back. */ lit?: string; empty: string; /** Nothing else is wrong either. */ glad?: boolean } = $props();

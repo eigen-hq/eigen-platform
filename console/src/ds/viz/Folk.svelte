@@ -9,7 +9,7 @@
   // leads to its page, or picks itself where the page gives onpick.
   import { initials } from "../../lib/mailview";
   import AppIcon from "../AppIcon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { who, picked, onpick }: { who: Who[]; picked?: string; onpick?: (key: string) => void } = $props();
 </script>

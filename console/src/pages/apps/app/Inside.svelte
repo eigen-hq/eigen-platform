@@ -8,8 +8,8 @@
   import { given } from "../../../lib/deploy";
   import { plural } from "../../../lib/text";
   import { ago, clock24 } from "../../../lib/time";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Row from "../../../ds/page/Row.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
   import { plain } from "./Events.svelte";

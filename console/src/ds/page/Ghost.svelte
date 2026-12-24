@@ -1,6 +1,6 @@
 <script lang="ts">
   // The card that adds something new (E-552): a plus, what it adds, how.
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { title, sub, href, onclick }: { title: string; sub: string; href?: string; onclick?: () => void } = $props();
 </script>

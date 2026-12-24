@@ -1,6 +1,6 @@
 /* The sign-in pages in the console's look (E-586): the light with the face
    beside the form, no box around it. The colors are the output of the
-   console's theme engine for its default look (console/src/lib/theme), so the
+   console's theme engine for its default look (@cell/ui, E-980), so the
    first page a person sees is the console's. Dark unless the person chose
    otherwise there. */
 @font-face {

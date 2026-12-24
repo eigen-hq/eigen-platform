@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   export type Wire = {
     /** The data-at of the two things it joins; light runs from the first to the second. */
     from: string;

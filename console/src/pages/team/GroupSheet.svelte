@@ -10,7 +10,7 @@
   import { firstName, initials, nameOf, peopleOf, reach, ROLES, swayed, swayWords, teamsOf, type Group } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import type { TeamData } from "./data";
   import RemoveGroup from "./RemoveGroup.svelte";
   import Notice from "../../lib/ui/Notice.svelte";

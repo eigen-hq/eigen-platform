@@ -2,8 +2,8 @@
   // An install on its way (E-577): three stations the platform reports,
   // asked, set up, answering; the one it is at is alive, and the last one
   // is the happy one.
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Wires from "../../../ds/viz/Wires.svelte";
 
   let { at }: { /** 0: asked, 1: being set up, 2: it answers. */ at: 0 | 1 | 2 } = $props();

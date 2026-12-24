@@ -1,8 +1,8 @@
 <script lang="ts">
   // One way on out of a decision: its picture, its name, what it means in a
   // few words, and the tap that takes it. The recommended one is dark.
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
 
   let { icon, title, note = "", risk, pick = false, go, disabled = false, href, onclick }: { icon: IconName; title: string; note?: string; /** How much can go wrong. */ risk?: string; pick?: boolean; /** The button's words. */ go: string; disabled?: boolean; href?: string; onclick?: () => void } = $props();
 </script>

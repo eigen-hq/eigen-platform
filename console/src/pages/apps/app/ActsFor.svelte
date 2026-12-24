@@ -13,7 +13,7 @@
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { groupName, groupNames } from "../../../lib/groupname";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Stations from "../../../ds/viz/Stations.svelte";

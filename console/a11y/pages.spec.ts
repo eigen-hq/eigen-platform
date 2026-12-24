@@ -29,7 +29,7 @@ for (const place of PLACES)
       await page.setViewportSize({ width: 320, height: 800 });
       await fits(page, found, place.scope, "cut-off-narrow");
       await page.setViewportSize(size);
-      // Every size of the console's type hangs on --k (ds/global.css).
+      // Every size of the console's type hangs on --k (@cell/ui/base.css).
       const was = await page.evaluate(() => {
         const k = document.documentElement.style.getPropertyValue("--k");
         document.documentElement.style.setProperty("--k", String(2 * Number(k)));

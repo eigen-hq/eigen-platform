@@ -2,8 +2,8 @@
   // A section of an area page (E-552): what it is about, one bold
   // statement, a caption, and the rows under it.
   import type { Snippet } from "svelte";
-  import type { IconName } from "../icons";
-  import Icon from "../Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import Gloss from "./Gloss.svelte";
 
   let {

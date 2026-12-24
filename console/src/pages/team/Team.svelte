@@ -16,10 +16,10 @@
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import { hue } from "../../ds/viz/Wires.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";

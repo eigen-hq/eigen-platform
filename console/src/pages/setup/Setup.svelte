@@ -5,8 +5,8 @@
   // they are set up, the cell asks for the few logins only a person has, and
   // for the people. What it can find out or decide by itself is never asked.
   import { onMount, untrack } from "svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { Mood } from "../../ds/mascot";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { Mood } from "@cell/ui/mascot";
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";

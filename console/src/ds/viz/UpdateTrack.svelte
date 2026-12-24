@@ -4,7 +4,7 @@
   // check fails. Light runs as far as it got; the app stands where it is now.
   import type { Mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";
   import { hue } from "./Wires.svelte";

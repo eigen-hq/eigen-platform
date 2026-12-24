@@ -5,7 +5,7 @@
   import { untrack } from "svelte";
   import { quantity } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Stepper from "../../../ds/page/Stepper.svelte";
   import Wires from "../../../ds/viz/Wires.svelte";

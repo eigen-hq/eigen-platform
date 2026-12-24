@@ -5,8 +5,8 @@
   import { modelLogo } from "../../lib/aimodels";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import { bare } from "./askers";
   import { pretty } from "./words";
 

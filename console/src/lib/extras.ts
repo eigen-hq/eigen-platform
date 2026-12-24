@@ -1,7 +1,7 @@
 // The extras (E-700): what the cell runs only where memory is left for it,
 // in words a person without IT knowledge acts on.
 import type { components } from "./api/schema";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { gib, left, MALWARE } from "./malware.ts";
 import { andList } from "./deploy.ts";
 

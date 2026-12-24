@@ -5,7 +5,7 @@
   import type { components } from "../../lib/api/schema";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
 
   let { app, title, version, onclose }: { /** Without one: the platform itself. */ app?: string; title: string; version: string; onclose: () => void } = $props();

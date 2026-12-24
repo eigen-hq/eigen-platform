@@ -2,8 +2,8 @@
   // The way one copy takes, up close (E-587): the cell, the line with the
   // lock on it (your key encrypts every copy), and the place with what it
   // holds. Light runs where copies arrive; the line is red when one failed.
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Wires from "../../ds/viz/Wires.svelte";
 
   let { title, note = "", icon = "cloud", state }: { title: string; note?: string; icon?: IconName; state: "ok" | "copying" | "failed" | "none" } = $props();

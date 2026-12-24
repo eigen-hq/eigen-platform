@@ -2,9 +2,9 @@
   // How the console looks, for the person: the looks as small live pictures
   // of the console, in the tone they picked. A tap puts one on; every knob
   // is in the Appearance panel.
-  import { derive } from "../../lib/theme/derive";
-  import { applyPreset, LEVELS, PRESETS } from "../../lib/theme/knobs";
-  import { theme, type Mode } from "../../lib/theme/theme.svelte";
+  import { derive } from "@cell/ui/derive";
+  import { applyPreset, LEVELS, PRESETS } from "@cell/ui/knobs";
+  import { theme, type Mode } from "@cell/ui/theme";
   import { look } from "../../shell/look.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";

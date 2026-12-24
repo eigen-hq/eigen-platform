@@ -6,7 +6,7 @@
   import { initials } from "../../lib/team";
   import type { components } from "../../lib/api/schema";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Notice from "../../lib/ui/Notice.svelte";

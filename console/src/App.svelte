@@ -10,8 +10,8 @@
   import { teach } from "./lib/api/memory";
   import { READS } from "./lib/api/reads";
   import { ready, warm } from "./lib/visit";
-  import Icon from "./ds/Icon.svelte";
-  import Mascot from "./ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { isDown } from "./lib/home";
   import { draw } from "./lib/logos";
   import { turn } from "./ds/alive";

@@ -5,7 +5,7 @@
   import { clientById, clients, kinds, unsupported } from "../../lib/clients";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { pick, on, onpick }: { pick: string; /** The ones signed in. */ on: Set<string | undefined>; onpick: (id: string) => void } = $props();
   // svelte-ignore state_referenced_locally

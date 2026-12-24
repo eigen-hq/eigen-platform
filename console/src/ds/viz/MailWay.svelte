@@ -3,8 +3,8 @@
   // what other mail servers check on it as stops (E-587): light runs through
   // it as far as all is well; from a stop with a problem on it is orange and
   // still. Pressing a stop opens what it is about.
-  import Icon from "../Icon.svelte";
-  import type { IconName } from "../icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Chain from "./Chain.svelte";
 
   export type Station = { key: string; label: string; icon: IconName; tone: "ok" | "warn" | "neutral" };

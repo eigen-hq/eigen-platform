@@ -4,7 +4,7 @@
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Arcs from "../../../ds/viz/Arcs.svelte";
   import type { Layer } from "../../../lib/layers";
   import type { TileModel } from "../../start";

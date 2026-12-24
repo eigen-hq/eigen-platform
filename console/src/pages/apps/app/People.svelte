@@ -9,7 +9,7 @@
   import { initials } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import { groupName } from "../../../lib/groupname";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Bars from "./Bars.svelte";
   import type { AppPage } from "./page.svelte";

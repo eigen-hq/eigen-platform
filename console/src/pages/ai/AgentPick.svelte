@@ -2,7 +2,7 @@
   // Which of the cell's agents may do something: one chip each with its
   // face, and one for all of them ("*" to the API).
   import { api, must } from "../../lib/api/client";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import { cap } from "./words";
 
   let { value = $bindable(), label }: { value: string[]; label: string } = $props();

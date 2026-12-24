@@ -10,7 +10,7 @@
   import { sizeOf as big } from "../../lib/room";
   import { machineName } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Tank from "../../ds/viz/Tank.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import { down, fates, ifFails, pct, siteOf, stands } from "./machines";

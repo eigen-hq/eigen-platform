@@ -3,7 +3,7 @@
 // written. A part the person may not read is no layer; a part that failed
 // to load is unknown and keeps the page from saying "protected".
 import type { components } from "./api/schema";
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import { needsYou, type Alert } from "./sensor.ts";
 import { staffOf } from "./team.ts";
 import { plural } from "./text.ts";

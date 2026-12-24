@@ -8,8 +8,8 @@
   import { fullName } from "../lib/api/auth";
   import { api, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
-  import Icon from "../ds/Icon.svelte";
-  import Mark from "../ds/Mark.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mark from "@cell/ui/Mark.svelte";
   import { alive } from "../ds/alive";
   import { strip } from "../ds/more";
   import { look } from "./look.svelte";

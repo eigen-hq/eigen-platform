@@ -3,7 +3,7 @@
   // it took, and what was recorded, entry by entry.
   import { UPDATES, type Phase } from "../../lib/deploy";
   import { itemPath } from "../../lib/route";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import type { Install } from "./install.svelte";

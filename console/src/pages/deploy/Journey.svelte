@@ -8,9 +8,9 @@
   import type { Mark as M } from "../../lib/logos";
   import Mark from "../../lib/ui/Mark.svelte";
   import AppIcon, { type AppState } from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
 
   let {

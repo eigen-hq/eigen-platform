@@ -6,7 +6,7 @@
   import { again, given } from "../../../lib/deploy";
   import { releases } from "../../../lib/updates";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import type { AppPage } from "./page.svelte";

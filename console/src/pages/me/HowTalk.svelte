@@ -4,7 +4,7 @@
   // each setting says it.
   import type { Preferences } from "../../lib/prefs.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Result from "./Result.svelte";
 
   let { draft, lost, result, save, onretry }: { draft: Preferences | null; lost: unknown; result: { saved?: boolean; failed?: unknown; again: () => void } | null; save: (change: Partial<Preferences>) => void; onretry: () => void } = $props();

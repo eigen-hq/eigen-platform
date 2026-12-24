@@ -3,8 +3,8 @@
   // search engine, and the switch at the wall. On, light runs through;
   // off, nothing moves and the way ends at the switch.
   import Switch from "../deploy/Switch.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
 
   let { on, busy, onflip }: { on: boolean; busy: boolean; onflip: () => void } = $props();

@@ -13,7 +13,7 @@
   import { utf8 } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import Mark from "../../lib/ui/Mark.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Access from "./Access.svelte";
   import Here from "./Here.svelte";

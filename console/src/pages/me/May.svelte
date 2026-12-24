@@ -2,8 +2,8 @@
   // What an assistant may do for the person and what stays with them
   // (E-141, E-142): the same for every assistant, its way
   // ends at a lock.
-  import type { IconName } from "../../ds/icons";
-  import Icon from "../../ds/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
 

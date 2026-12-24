@@ -10,7 +10,7 @@
   import { cheaper } from "../../lib/prices";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Ghost from "../../ds/page/Ghost.svelte";
   import Thread from "../../ds/viz/Thread.svelte";

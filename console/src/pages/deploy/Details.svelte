@@ -3,8 +3,8 @@
   // the ports and names it opens, the folders it keeps, the settings and
   // secrets it reads, and the variables its building blocks arrive in.
   import { BLOCKS, ENGINES, hide, parseEnv, secretName, type Draft } from "../../lib/deploy";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../ds/Sheet.svelte";
   import Seg from "../../ds/page/Seg.svelte";
 

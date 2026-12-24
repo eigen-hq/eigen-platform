@@ -3,10 +3,10 @@
   // button that opens the detail one click deeper. warn means the agent is
   // working on it (its gradient as the frame), bad that it needs someone.
   import type { Snippet } from "svelte";
-  import { theme } from "../lib/theme/theme.svelte";
-  import Icon from "./Icon.svelte";
+  import { theme } from "@cell/ui/theme";
+  import Icon from "@cell/ui/Icon.svelte";
   import Num from "./Num.svelte";
-  import type { IconName } from "./icons";
+  import type { IconName } from "@cell/ui/icons";
 
   let {
     title,

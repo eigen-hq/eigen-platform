@@ -19,11 +19,11 @@
   import { groupName } from "../../lib/groupname";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
-  import type { IconName } from "../../ds/icons";
-  import Mascot from "../../ds/Mascot.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Kit from "../../ds/viz/Kit.svelte";
   import { reaches, roomOf, thingsOf } from "./gets";

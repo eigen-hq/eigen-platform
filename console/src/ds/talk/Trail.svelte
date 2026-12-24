@@ -2,7 +2,7 @@
   // The agent at work, as one watches a colleague (E-790): what is behind
   // it, what it is at right now, and since when. Only the last steps stay in
   // sight; the rest is a count, and all of it is under "How I got there".
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import type { Trail } from "../../lib/looking";
 
   let { trail, since, stopping = false, onstop }: { trail: Trail; /** When this turn began. */ since: string; stopping?: boolean; onstop?: () => void } = $props();

@@ -4,7 +4,7 @@
   // it picked.
   import { sourceMark } from "../../../lib/logos";
   import Mark from "../../../lib/ui/Mark.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires from "../../../ds/viz/Wires.svelte";
 
   let { onpick }: { onpick: (what: "link" | "archive" | "file") => void } = $props();

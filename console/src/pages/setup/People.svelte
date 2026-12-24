@@ -7,7 +7,7 @@
   import { guests, listed, note, type Guest } from "../../lib/onboard";
   import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { setup } from "../../shell/setup.svelte";
   import type { TeamData } from "../team/data";
   import Invite from "../team/Invite.svelte";

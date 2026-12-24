@@ -4,8 +4,8 @@
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import type { IconName } from "../../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Section from "../../../ds/page/Section.svelte";
   import Code from "../../../ds/viz/Code.svelte";
   import Wires from "../../../ds/viz/Wires.svelte";

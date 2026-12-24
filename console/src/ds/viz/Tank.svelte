@@ -4,7 +4,7 @@
   // orb for one of several; a mark says how high it stood at most. Empty it
   // stands still, and what empties runs out.
   import { onMount, type Snippet } from "svelte";
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import { along, dice, fit, hand, lights, lit, loop, palette, spark, type RGB } from "../motion";
 
   let {

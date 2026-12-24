@@ -4,8 +4,8 @@
   // where the trouble is; it closes when you point at the way out, and light
   // runs along it while something is under way. Failure and NoRoom fill it.
   import type { Snippet } from "svelte";
-  import Mascot from "../../ds/Mascot.svelte";
-  import type { Mood } from "../../ds/mascot";
+  import Mascot from "@cell/ui/Mascot.svelte";
+  import type { Mood } from "@cell/ui/mascot";
 
   let {
     title,

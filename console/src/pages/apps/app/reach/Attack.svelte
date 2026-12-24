@@ -5,7 +5,7 @@
   import { api, must } from "../../../../lib/api/client";
   import { ago } from "../../../../lib/time";
   import Failure from "../../../../lib/ui/Failure.svelte";
-  import Icon from "../../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
   import Bar from "../../../../ds/viz/Bar.svelte";
   import { either } from "./rules";

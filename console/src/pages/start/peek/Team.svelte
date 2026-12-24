@@ -6,8 +6,8 @@
   import { initials, staffOf } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
-  import Mascot from "../../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import type { Data } from "../../start";
 
   let { d, say }: { d: Data; say?: (text: string) => void } = $props();

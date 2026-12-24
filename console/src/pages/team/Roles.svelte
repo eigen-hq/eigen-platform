@@ -4,7 +4,7 @@
   // else stands on the ground floor with their own apps. A step opens its
   // group.
   import { initials, nameOf, ROLES, type Group, type User } from "../../lib/team";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
 
   let { groups, people, onpick }: { groups: Group[]; people: User[]; onpick: (group: string) => void } = $props();

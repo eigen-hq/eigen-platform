@@ -8,7 +8,7 @@
   import { clock24, day } from "../../../lib/time";
   import { undoable } from "../../../lib/weeklog";
   import { personName } from "../../../lib/who";
-  import Mascot from "../../Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Row from "../../page/Row.svelte";
   import type { Act } from "./read.svelte";
 

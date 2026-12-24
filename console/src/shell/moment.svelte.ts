@@ -1,7 +1,7 @@
 // A moment the agent reacts to (E-577): something worked, something it was
 // asked for is done, something went wrong. The face in the corner shows it
 // for a few seconds and says it in a line; a tap opens what it is about.
-import type { Mood } from "../ds/mascot";
+import type { Mood } from "@cell/ui/mascot";
 
 export type Moment = { mood: Mood; say: string; href?: string; /** The conversation it is about: a tap opens it right there. */ task?: string; n: number };
 let now = $state<Moment | null>(null);

@@ -3,7 +3,7 @@
   // a copy next to the app. Every backup that is kept stands below.
   import { incomplete } from "../../../lib/backup";
   import { ago } from "../../../lib/time";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import BackupNights from "../../../ds/viz/BackupNights.svelte";
   import { nightsOf } from "../../backups/backups";

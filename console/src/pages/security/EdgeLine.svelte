@@ -6,7 +6,7 @@
   import type { Mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
 
   let { a, mark }: { a: BApp; mark?: Mark } = $props();

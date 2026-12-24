@@ -8,9 +8,9 @@
   // still, or reduced motion, it stands still and jumps instead of flying.
   import { untrack } from "svelte";
   import { around, BODY, drifting, project, type Cam, type KEdge, type KNode, type P3 } from "../../lib/kg3";
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import { moves } from "../alive";
-  import { icons } from "../icons";
+  import { icons } from "@cell/ui/icons";
   import { along, fit as size, hand, loop, palette, rgb, shown, type RGB } from "../motion";
   import { matter, type Matter } from "./cloud";
 

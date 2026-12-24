@@ -12,7 +12,7 @@
   import { plural } from "../../../lib/text";
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Pulse from "../../../ds/viz/Pulse.svelte";
   import { appBadge } from "../../start";
 

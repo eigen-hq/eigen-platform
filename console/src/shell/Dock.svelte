@@ -5,9 +5,9 @@
   // on on the next. What an agent noticed comes first, once (E-557).
   import { tick } from "svelte";
   import { dialog } from "../ds/dialog";
-  import Icon from "../ds/Icon.svelte";
-  import Mascot from "../ds/Mascot.svelte";
-  import type { Mood } from "../ds/mascot";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
+  import type { Mood } from "@cell/ui/mascot";
   import Earlier from "../ds/talk/Earlier.svelte";
   import { onlyOwn, running, type Followed } from "../ds/talk/follow.svelte";
   import Talk from "../ds/talk/Talk.svelte";

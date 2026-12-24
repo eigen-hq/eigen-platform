@@ -25,8 +25,8 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import { plain } from "../../../pages/apps/app/Events.svelte";
   import AppIcon from "../../AppIcon.svelte";
-  import Icon from "../../Icon.svelte";
-  import type { IconName } from "../../icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Ok from "../../page/Ok.svelte";
   import Row from "../../page/Row.svelte";
   import Tech from "../../page/Tech.svelte";

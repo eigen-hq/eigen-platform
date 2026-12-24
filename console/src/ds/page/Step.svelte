@@ -3,7 +3,7 @@
   // line: what is done carries a check, what is next stands dark, what
   // comes later waits in grey. Put several into an <ol class="steps">.
   import type { Snippet } from "svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { n, title, note = "", state, always = false, children }: { n: number; title: string; note?: string; state: "done" | "now" | "later"; /** Show what a later step holds too, such as a plan's commands. */ always?: boolean; children?: Snippet } = $props();
 </script>

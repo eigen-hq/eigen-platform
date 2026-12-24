@@ -3,8 +3,8 @@
   // itself from now on, and what is still open, each one a tap away.
   import { untrack } from "svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import { api } from "../../lib/api/client";
   import { KEEP, sheetGap } from "../../lib/backup";
   import { takeSheet } from "../../lib/emergency";

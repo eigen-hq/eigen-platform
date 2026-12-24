@@ -4,7 +4,7 @@
   // it what a button just did or why it did not.
   import type { Snippet } from "svelte";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import type { Act, Reading } from "./read.svelte";
   import Notice from "../../../lib/ui/Notice.svelte";
 

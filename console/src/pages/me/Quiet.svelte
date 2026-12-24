@@ -5,7 +5,7 @@
   import type { Mine, Preferences } from "../../lib/prefs.svelte";
   import { hh, hourIn, quiet } from "../../lib/soul";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Day from "./Day.svelte";

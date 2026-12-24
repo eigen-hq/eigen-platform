@@ -3,7 +3,7 @@
   // reach first, in the warning tone; an address and its ports one click
   // deeper (E-419).
   import type { grants } from "../../lib/change";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import { ic } from "./words";
 

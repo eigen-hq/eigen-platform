@@ -5,8 +5,8 @@
   import { logoKeys, mark } from "../../lib/logos";
   import type { Who } from "../../lib/spend";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { who, title, apps = [], size = 32 }: { who: Who; title: string; apps?: components["schemas"]["App"][]; size?: number } = $props();
   const app = $derived(who.kind === "app" ? apps.find((a) => a.name === who.name) : undefined);

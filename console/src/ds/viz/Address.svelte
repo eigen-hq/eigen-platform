@@ -1,6 +1,6 @@
 <script lang="ts">
   // The first address as a pill with a lock, and how many more there are.
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   let { first, more }: { first: string; more: number } = $props();
 </script>
 

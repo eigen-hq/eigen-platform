@@ -5,7 +5,7 @@
   import { held, MALWARE, scannerSaid, type Quarantine } from "../../../lib/malware";
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { app }: { app: string } = $props();
   let q = $state<Quarantine | null>(null);

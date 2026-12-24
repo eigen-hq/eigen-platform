@@ -2,7 +2,7 @@
   // One step of a path (E-577): a numbered stop on the line that joins the
   // steps, checked off once it is done. Its list is <ol class="steps">.
   import type { Snippet } from "svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { n, title, done = false, children }: { n: number; title: string; done?: boolean; children?: Snippet } = $props();
 </script>

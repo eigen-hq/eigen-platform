@@ -7,8 +7,8 @@
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import type { IconName } from "../../ds/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
 
   type Door = { key: string; title: string; icon?: IconName; mark?: Mark; note: string; open: boolean; /** Lets in without a sign-in. */ warn?: boolean; href?: string };
   let { admin, ported, onapp }: { admin: boolean; ported: { name: string; title: string; mark?: Mark; doors: number }[]; onapp: (name: string) => void } = $props();

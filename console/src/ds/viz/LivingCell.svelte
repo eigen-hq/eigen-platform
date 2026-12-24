@@ -12,8 +12,8 @@
   import { untrack } from "svelte";
   import { initials } from "../../lib/team";
   import AppIcon from "../AppIcon.svelte";
-  import Mascot from "../Mascot.svelte";
-  import type { Mood } from "../mascot";
+  import Mascot from "@cell/ui/Mascot.svelte";
+  import type { Mood } from "@cell/ui/mascot";
   import { living } from "./living";
 
   let { apps, people = [], mood = "neutral", awake = false, copy = false, line = "", label }: { apps: CellApp[]; people?: CellPerson[]; mood?: Mood; /** The agent has a model to think with. */ awake?: boolean; /** Its data is copied to another place. */ copy?: boolean; /** What goes on, in the middle under the agent. */ line?: string; label: string } = $props();

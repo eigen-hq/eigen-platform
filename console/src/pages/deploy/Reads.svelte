@@ -16,7 +16,7 @@
   // Every value the app reads, a point each by who fills it in, and the
   // list under them (E-410, E-587).
   import { plural } from "../../lib/text";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
 
   let { vars, onfile, onclose }: { vars: Var[]; onfile: (path: string) => void; onclose: () => void } = $props();

@@ -11,7 +11,7 @@
   import { appsOf, initials, letsIn, newPerson, ordered, untilWords, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
   import { moment } from "../../shell/moment.svelte";

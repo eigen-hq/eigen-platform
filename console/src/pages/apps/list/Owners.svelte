@@ -5,7 +5,7 @@
   import { logoKeys, mark } from "../../../lib/logos";
   import { initials } from "../../../lib/team";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   let { apps }: { apps: components["schemas"]["OwnApps"]["apps"] } = $props();
   const people = $derived([...new Set(apps.map((a) => a.owner))].map((o) => ({ o, apps: apps.filter((a) => a.owner === o) })).sort((x, y) => y.apps.length - x.apps.length));

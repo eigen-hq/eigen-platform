@@ -3,7 +3,7 @@
   // for each day that has backups, a faint ring for a day without, today
   // last. A lock is on a day whose backup stays for good.
   import { plural } from "../../lib/text";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Moon from "./Moon.svelte";
 
   let { days, label }: { days: { n: number; kept: boolean }[]; label: string } = $props();

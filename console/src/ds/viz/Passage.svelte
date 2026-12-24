@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   import type { Mark } from "../../lib/logos";
   /** What goes over: rest, nothing moves yet; runs, light runs along it; waits, it stays for now. */
   export type Load = { key: string; icon: IconName; title: string; note: string; state: "rest" | "runs" | "waits" };
@@ -11,7 +11,7 @@
   // whose ring fills with what is here. Light runs along what moves right
   // now. On a phone it is read downward.
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Wires from "./Wires.svelte";
 
   let { from, to, loads, percent, done = false, label }: { from: { title: string; note: string; marks: { title: string; mark?: Mark }[] }; to: { title: string; note: string }; loads: Load[]; /** How much of it is here; none before anything moves. */ percent?: number; done?: boolean; label: string } = $props();

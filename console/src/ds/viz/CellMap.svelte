@@ -9,7 +9,7 @@
   // upright: as many apps in a row as fit, and the lines run down between them.
   import { plural } from "../../lib/text";
   import type { AppState } from "../AppIcon.svelte";
-  import { icons, type IconName } from "../icons";
+  import { icons, type IconName } from "@cell/ui/icons";
   import { mark, type Mark } from "../../lib/logos";
   import { amount, gutter, related, SH, SW, tall, type CellMap, type Used } from "../../lib/cellmap";
   import Strands from "./Strands.svelte";

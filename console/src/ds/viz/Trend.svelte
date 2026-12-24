@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import { CALM } from "../motion";
 
   // A figure over a span of time (E-126, E-577): a line over a soft area,

@@ -7,7 +7,7 @@
   import { treeOf, type Node } from "../../lib/files";
   import { fileMark } from "../../lib/logos";
   import Mark from "../../lib/ui/Mark.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { commonFolder } from "../../pages/backups/backups";
 
   type File = { path: string; shown: string; change: "changed" | "deleted" };

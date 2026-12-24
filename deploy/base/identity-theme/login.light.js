@@ -1,7 +1,7 @@
 // The light on the sign-in pages (E-586): the product's mark, made of points
 // of light, that wakes up as a face. It looks where the person types, shuts
 // its eyes at a password and says with its face how it went. The poses are
-// the console's mascot's (console/src/ds/mascot.ts), so it is the same one.
+// the console's mascot's (@cell/ui, E-980), so it is the same one.
 const root = document.documentElement, cv = document.querySelector(".light"), ctx = cv.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 // The code step on a phone (E-586): the face stands still there, so nothing

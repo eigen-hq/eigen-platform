@@ -7,8 +7,8 @@
   // left, is dark behind its lock.
   import { mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { state: is, os = "", face = false, size = 148 }: { state: "good" | "attention" | "unknown" | "quiet" | "waiting" | "closed" | "lost" | "left" | "erased" | "off" | "none"; os?: string; /** The agent looks out of it. */ face?: boolean; size?: number } = $props();
   // What stands on the screen keeps its share of it, however small the computer is drawn.

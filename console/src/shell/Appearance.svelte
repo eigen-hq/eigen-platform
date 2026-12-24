@@ -4,12 +4,12 @@
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.
   import { dialog } from "../ds/dialog";
-  import Icon from "../ds/Icon.svelte";
-  import type { IconName } from "../ds/icons";
-  import { derive } from "../lib/theme/derive";
-  import { applyPreset, DEFAULT_PRESET, FONTS, GROUPS, LEVELS, PRESETS, type Knob } from "../lib/theme/knobs";
-  import { loadFont } from "../lib/theme/fonts";
-  import { theme, type Mode } from "../lib/theme/theme.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import { derive } from "@cell/ui/derive";
+  import { applyPreset, DEFAULT_PRESET, FONTS, GROUPS, LEVELS, PRESETS, type Knob } from "@cell/ui/knobs";
+  import { loadFont } from "@cell/ui/fonts";
+  import { theme, type Mode } from "@cell/ui/theme";
   import Notice from "../lib/ui/Notice.svelte";
 
   let { onclose }: { onclose: () => void } = $props();

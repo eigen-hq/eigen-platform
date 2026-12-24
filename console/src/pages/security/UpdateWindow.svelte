@@ -6,7 +6,7 @@
   import { plural } from "../../lib/text";
   import { browserZone, clockIn, describe, find, isUTC, span, zones, zoneTime } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";

@@ -19,7 +19,7 @@
   // the mail, the packages and the apps that run. Light runs around a lens
   // that watches; one that leaves a gap is open there, and one that watches
   // nothing is still.
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import AppIcon from "../AppIcon.svelte";
   import Strands from "./Strands.svelte";
   import type { Strand } from "./strings";

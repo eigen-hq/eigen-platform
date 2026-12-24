@@ -22,9 +22,9 @@
   // same on its card and on each of its pages.
   import { clients } from "../../lib/clients";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { area, done }: { area: string; /** The steps of the start path this cell has done. */ done?: boolean[] } = $props();
   const steps = $derived(done?.length ? done : [true, true, true, false, false]);

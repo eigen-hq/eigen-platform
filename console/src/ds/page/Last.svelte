@@ -3,7 +3,7 @@
   // this week by itself, the latest change, and the way to all of them.
   import { word } from "../../lib/soul";
   import { byAgent, thisWeek } from "../../lib/weeklog";
-  import Mascot from "../Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   let { text, href = "/changes", label, did = [] }: { text: string; href?: string; label: string; /** The changes of this place; the agent's own of the last week are counted. */ did?: { createdAt: string; requester: { kind: string } }[] } = $props();
   const n = $derived(thisWeek(did as Parameters<typeof thisWeek>[0]).filter(byAgent).length);

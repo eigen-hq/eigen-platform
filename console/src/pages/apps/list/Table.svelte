@@ -6,7 +6,7 @@
   import { appState } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
   import AppIcon from "../../../ds/AppIcon.svelte";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import Pulse from "../../../ds/viz/Pulse.svelte";
   import { appBadge } from "../../start";
 

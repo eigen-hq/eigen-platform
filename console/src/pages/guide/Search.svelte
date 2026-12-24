@@ -6,7 +6,7 @@
   import { search, startPath, type Guide, type Hit } from "../../lib/guide";
   import { ask } from "../../shell/ask.svelte";
   import { dialog } from "../../ds/dialog";
-  import Icon from "../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import { icon } from "./icons";
 
   let { guide, admin, onclose, onpick }: { guide: Guide; admin: boolean; onclose: () => void; onpick: (href: string) => void } = $props();

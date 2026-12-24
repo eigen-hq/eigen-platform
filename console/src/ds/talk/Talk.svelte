@@ -25,9 +25,9 @@
   import Files from "../../lib/ui/Files.svelte";
   import type { Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
-  import Icon from "../Icon.svelte";
-  import Mascot from "../Mascot.svelte";
-  import type { Mood } from "../mascot";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
+  import type { Mood } from "@cell/ui/mascot";
   import Ok from "../page/Ok.svelte";
   import Answer from "./Answer.svelte";
   import { proposed } from "./proposal";

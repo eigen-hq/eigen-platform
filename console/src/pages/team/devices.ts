@@ -1,7 +1,7 @@
 // People's computers in words (E-623): the one line over the page, and what
 // each computer says about itself as three signs. Pure, so it is tested.
 import type { components } from "../../lib/api/schema";
-import type { IconName } from "../../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import type { Part } from "../../ds/viz/Anatomy.svelte";
 import { Word } from "../../lib/layers.ts";
 import { sizeOf as big } from "../../lib/room.ts";

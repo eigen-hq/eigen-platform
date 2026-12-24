@@ -1,9 +1,9 @@
 <script lang="ts">
   // Who outside lends your agents a hand: the agents on the left, a thread to
   // each outside agent or system. One that does not answer is cut.
-  import type { IconName } from "../../ds/icons";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import type { IconName } from "@cell/ui/icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import Wires from "../../ds/viz/Wires.svelte";
 
   let { items, icon, label, eg }: { /** An example while there is none. */ eg: string; items: { title: string; note?: string; bad?: boolean }[]; icon: IconName; label: string } = $props();

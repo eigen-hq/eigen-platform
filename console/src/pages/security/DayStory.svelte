@@ -8,8 +8,8 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { byDay, clock24 } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
-  import Icon from "../../ds/Icon.svelte";
-  import Mascot from "../../ds/Mascot.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
 
   type Action = components["schemas"]["Action"];
   type App = components["schemas"]["App"];

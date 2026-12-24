@@ -2,8 +2,8 @@
   // Steps as connected stations (E-552, E-587): left to right, top to bottom
   // on a narrow screen, numbered, with light running from one to the next;
   // the key one stands out.
-  import Icon from "../Icon.svelte";
-  import type { IconName } from "../icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Wires from "./Wires.svelte";
 
   let { steps, label }: { steps: { icon: IconName; title: string; note: string; key?: boolean }[]; label: string } = $props();

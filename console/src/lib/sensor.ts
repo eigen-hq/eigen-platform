@@ -1,6 +1,6 @@
 // The sensor that watches the apps while they run (E-515 to E-518): what it
 // saw, what the platform and Ops did about it, and what waits for an admin.
-import type { IconName } from "../ds/icons";
+import type { IconName } from "@cell/ui/icons";
 import type { components } from "./api/schema";
 
 export type Sensor = components["schemas"]["Sensor"];

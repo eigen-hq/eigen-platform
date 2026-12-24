@@ -10,7 +10,7 @@
   // the departments (E-587) with their teams and people, then who sits nowhere yet and the
   // agents. A department's head shows the apps it opens; every face opens
   // that person.
-  import Mascot from "../Mascot.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Strands from "./Strands.svelte";
   import { hue } from "./Wires.svelte";

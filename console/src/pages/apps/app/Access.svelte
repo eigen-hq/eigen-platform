@@ -9,7 +9,7 @@
   import { reachLabel, reaches, type Reach } from "../../../lib/phase";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { groupName } from "../../../lib/groupname";
-  import Icon from "../../../ds/Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import type { AppPage } from "./page.svelte";
 

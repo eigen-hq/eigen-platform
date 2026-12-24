@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { Mark } from "../../lib/logos";
-  import type { IconName } from "../icons";
+  import type { IconName } from "@cell/ui/icons";
   /** Something to recognize by its logo or sign, with a name and a few words. */
   export type Tile = { id: string; label: string; /** Its full name, where the label is short. */ full?: string; sub?: string; /** Without a sign it is an app: its logo, else its first letter. */ icon?: IconName; mark?: Mark; warn?: boolean; badge?: string; /** So many of so many people use it: a light for each around it. */ people?: [on: number, of: number] };
 </script>
@@ -8,9 +8,9 @@
 <script lang="ts">
   // Things as their logos with a name under each (E-577), instead of rows:
   // outside places, ways out, devices. Amber rings what wants a look.
-  import { theme } from "../../lib/theme/theme.svelte";
+  import { theme } from "@cell/ui/theme";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
 
   // Up to so many find room around a sign; with more, a light stands for several.
   const ROOM = 24;

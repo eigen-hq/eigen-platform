@@ -3,8 +3,8 @@
   // comes from or goes to, by its logo or sign, with a word on what it means.
   import { mark } from "../../lib/logos";
   import AppIcon from "../AppIcon.svelte";
-  import Icon from "../Icon.svelte";
-  import type { IconName } from "../icons";
+  import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
 
   type Kind = { v: T; title: string; note?: string; logos?: string[]; icon?: IconName };
   let { value = $bindable(), options, label, onchange }: { value: T; options: Kind[]; label: string; onchange?: () => void } = $props();
