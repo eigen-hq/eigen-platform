@@ -36,7 +36,7 @@ func (s *Server) cellID(ctx context.Context) (string, error) {
 		return id, nil
 	}
 	var cm corev1.ConfigMap
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: "cell-config"}, &cm); err != nil {
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, &cm); err != nil {
 		return "", err
 	}
 	s.cellIDs.Store(string(cm.UID))
@@ -65,7 +65,7 @@ func (s *Server) keepHeaders(ctx context.Context, written map[string]string, ado
 		*adopted = true
 	}
 	var list cellv1.TaskList
-	if err := s.Kube.List(ctx, &list); err != nil {
+	if err := s.Kube.List(ctx, &list, client.UnsafeDisableDeepCopy); err != nil {
 		return err
 	}
 	var changed []store.Header

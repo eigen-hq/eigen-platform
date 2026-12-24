@@ -46,7 +46,7 @@ func (r *MeshReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("mesh").
 		Watches(&corev1.ConfigMap{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == "cell-config" || o.GetName() == meshPolicy)
+			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.ConfigName || o.GetName() == meshPolicy)
 		}))).
 		Watches(&corev1.Service{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetLabels()[portLabel] != "" || o.GetLabels()[outsideLabel] != ""

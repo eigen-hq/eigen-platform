@@ -54,7 +54,7 @@ func readPlaces(ctx context.Context, c client.Reader) ([]cell.Place, error) {
 
 // teamsOf are groups with their teams: the login's groups claim names a
 // person's own groups, not the departments above them.
-func (r *AppReconciler) teamsOf(ctx context.Context, groups []string) ([]string, error) {
+func (r *AppReconciler) teamsOf(ctx context.Context, app string, groups []string) ([]string, error) {
 	if r.Teams == nil || len(groups) == 0 {
 		return groups, nil
 	}
@@ -62,6 +62,7 @@ func (r *AppReconciler) teamsOf(ctx context.Context, groups []string) ([]string,
 	if err != nil {
 		return nil, err
 	}
+	r.calm.by(app, r.now()) // a department's teams change in the identity
 	out := slices.Clone(groups)
 	for g, p := range parents {
 		if p != "" && slices.Contains(groups, p) {
@@ -156,7 +157,7 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 			}
 			signIn = append(signIn, rt.Sources...)
 			if len(rt.Groups)+len(rt.People) > 0 {
-				groups, err := r.teamsOf(ctx, rt.Groups)
+				groups, err := r.teamsOf(ctx, app.Name, rt.Groups)
 				if err != nil {
 					return nil, err
 				}

@@ -53,11 +53,14 @@ func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) e
 		return err
 	}
 	var errs []error
+	// Where this pass ends: were it now each time, there would always be a
+	// moment more to read.
+	end := s.now().UTC().Add(-dnsLag)
 	for _, kind := range []string{store.TrafficCalls, store.TrafficTools} {
-		// A read covers an hour at most: after a pause, read on until now,
-		// at most the store's week.
+		// A read covers an hour at most: after a pause, read on until the
+		// end, at most the store's week.
 		for range 24 * 8 {
-			next, err := s.meterLog(ctx, kind, since[kind], sources)
+			next, err := s.meterLog(ctx, kind, since[kind], end, sources)
 			if err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", kind, err))
 				break
@@ -129,12 +132,11 @@ func (s *Server) meterSizes(ctx context.Context) error {
 	return s.Traffic.RecordDatabaseSizes(ctx, sizes)
 }
 
-// meterLog records kind's lines after since and gives where the next read
-// starts; on an error since stays, and the next tick reads again. A read
-// stays inside one UTC hour, the hour its lines count for, so a long gap
-// is caught up an hour a tick.
-func (s *Server) meterLog(ctx context.Context, kind string, since time.Time, sources map[string]string) (time.Time, error) {
-	end := s.now().UTC().Add(-dnsLag)
+// meterLog records kind's lines after since, at most until end, and gives
+// where the next read starts: since itself once there is no more to read, and
+// on an error, so the next pass reads again. A read stays inside one UTC
+// hour, the hour its lines count for.
+func (s *Server) meterLog(ctx context.Context, kind string, since, end time.Time, sources map[string]string) (time.Time, error) {
 	if since.IsZero() {
 		last, err := s.Traffic.TrafficReadTo(ctx, kind)
 		if err != nil {

@@ -24,11 +24,11 @@ import (
 // the copy's version; missing names those not entered yet.
 // ponytail: a corrected value reaches the app at its next reconcile.
 func (r *AppReconciler) ensureCredentials(ctx context.Context, app *cellv1.App) (version, missing string, err error) {
-	var store corev1.Secret
-	err = r.Get(ctx, client.ObjectKey{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore(app.Name, app.Spec.Owner)}, &store)
-	if client.IgnoreNotFound(err) != nil {
+	store, err := r.credentialStore(ctx, app)
+	if err != nil {
 		return "", "", err
 	}
+	r.calm.change(app.Name, func(a *calmApp) { a.credentials = store.ResourceVersion })
 	data := map[string][]byte{}
 	var absent []string
 	for _, c := range app.Spec.Needs.Credentials {

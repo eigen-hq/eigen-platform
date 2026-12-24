@@ -92,6 +92,11 @@
       else for (const f of [...(found ?? [])].slice(0, 12)) think(f, 0.9);
     });
   });
+  // A logo's drawing may come after the picture was drawn (lib/logos.ts).
+  $effect(() => {
+    for (const n of nodes) pathOf(n.group);
+    untrack(kick);
+  });
   /** What stays bright: the picked one with its neighbors, or what a search found. */
   const bright = () => (selected ? around(edges, selected) : lit);
 

@@ -248,7 +248,7 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	// The sources are read at once; each that fails is a problem, told
 	// below in the page's order.
 	var all, users []keycloak.User
-	var uses []appUse
+	var used appsSeen
 	var changes cellv1.ChangeRequestList
 	var lookups []store.Lookup
 	var exits, assistants []boundaryExit
@@ -266,10 +266,10 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			return
 		}
 		users = inside(slices.Clone(all))
-		wg.Go(func() { uses, usesErr = s.uses(ctx, apps, users) })
 		wg.Go(func() { assistants, assistantsErr = s.boundaryAssistants(ctx, users) })
 		wg.Go(func() { guests, guestsErr = s.guestsByApp(ctx, all) })
 	})
+	wg.Go(func() { used, usesErr = s.seen(ctx, apps) })
 	wg.Go(func() {
 		read, err := s.jobs(ctx)
 		if jobsErr = err; err == nil {
@@ -309,11 +309,15 @@ func (s *Server) getBoundary(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		out.People = append(out.People, boundaryPerson{Username: u.Username, Name: u.Name})
 		byID[u.UID] = u.Username
 	}
-	if usesErr != nil {
+	if usesErr != nil && usersErr == nil {
 		problem("Who signed in", usesErr)
 	}
 	if jobsErr != nil {
 		problem("What each app is for", jobsErr)
+	}
+	var uses []appUse
+	if usersErr == nil && usesErr == nil {
+		uses = usesOf(apps, users, used)
 	}
 	waiting := map[string]int{}
 	if changesErr != nil {

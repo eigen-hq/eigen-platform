@@ -20,7 +20,6 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -99,16 +98,20 @@ func (s *Server) getQuarantine(w http.ResponseWriter, r *http.Request, c *Caller
 	if err := agentApp(ctx, c, &only); err != nil {
 		return err
 	}
-	st, err := cell.ReadScanState(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
-	var setting corev1.ConfigMap
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Scan}, &setting); err != nil && !apierrors.IsNotFound(err) {
-		return err
-	}
-	var apps cellv1.AppList
-	if err := s.Kube.List(ctx, &apps); err != nil {
+	var (
+		st      cell.ScanState
+		setting corev1.ConfigMap
+		apps    cellv1.AppList
+		all     []store.Quarantined
+	)
+	if err := sideBySide(ctx,
+		func(ctx context.Context) (err error) { st, err = cell.ReadScanState(ctx, s.Kube); return },
+		func(ctx context.Context) error {
+			return client.IgnoreNotFound(s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Scan}, &setting))
+		},
+		func(ctx context.Context) error { return s.Kube.List(ctx, &apps) },
+		func(ctx context.Context) (err error) { all, err = fs.Quarantine(ctx); return },
+	); err != nil {
 		return err
 	}
 	title := map[string]string{}
@@ -127,10 +130,6 @@ func (s *Server) getQuarantine(w http.ResponseWriter, r *http.Request, c *Caller
 		if only == "" || a == only {
 			v.Apps = append(v.Apps, scannerApp{App: a, Title: cmp.Or(title[a], a)})
 		}
-	}
-	all, err := fs.Quarantine(ctx)
-	if err != nil {
-		return err
 	}
 	hides, err := s.hidesWords(ctx, c)
 	if err != nil {

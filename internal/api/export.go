@@ -1209,7 +1209,7 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 		left = append(left, cellv1.ExportLeft{What: "App passwords of mail programs", Why: "they are passwords",
 			Todo: "Each person makes new ones under their account on the new cell"})
 	}
-	if cm, err := s.systemConfig(ctx, "cell-config"); err != nil {
+	if cm, err := s.systemConfig(ctx, cell.ConfigName); err != nil {
 		return nil, err
 	} else if cm != nil && cm.Data["wildcard"] == "true" {
 		left = append(left, cellv1.ExportLeft{What: "The address " + cm.Data["domain"], Why: "it is a name from the naming service, which this cell's server holds",

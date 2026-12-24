@@ -15,10 +15,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/util/intstr"
-	"k8s.io/client-go/util/workqueue"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/event"
-	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -334,26 +331,16 @@ func readProtection(ctx context.Context, c client.Reader) (cell.Protection, cell
 	return p, h.Ceilings, err
 }
 
-// underAttackApps enqueues the apps cell.UnderAttackConfig names before
-// and after a change: one whose attack ended is no longer in it.
-var underAttackApps = handler.Funcs{
-	CreateFunc: func(_ context.Context, e event.CreateEvent, q workqueue.TypedRateLimitingInterface[reconcile.Request]) {
-		enqueueNamed(q, e.Object)
-	},
-	UpdateFunc: func(_ context.Context, e event.UpdateEvent, q workqueue.TypedRateLimitingInterface[reconcile.Request]) {
-		enqueueNamed(q, e.ObjectOld, e.ObjectNew)
-	},
-	DeleteFunc: func(_ context.Context, e event.DeleteEvent, q workqueue.TypedRateLimitingInterface[reconcile.Request]) {
-		enqueueNamed(q, e.Object)
-	},
-}
-
-func enqueueNamed(q workqueue.TypedRateLimitingInterface[reconcile.Request], objs ...client.Object) {
-	for _, o := range objs {
-		if cm, ok := o.(*corev1.ConfigMap); ok {
-			for app := range cm.Data {
-				q.Add(reconcile.Request{NamespacedName: client.ObjectKey{Name: app}})
-			}
-		}
+// underAttackApps wakes the apps cell.UnderAttackConfig names, before and
+// after a change: one whose attack ended is no longer in it.
+func underAttackApps(_ context.Context, o client.Object) []reconcile.Request {
+	cm, ok := o.(*corev1.ConfigMap)
+	if !ok {
+		return nil
 	}
+	var out []reconcile.Request
+	for app := range cm.Data {
+		out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: app}})
+	}
+	return out
 }

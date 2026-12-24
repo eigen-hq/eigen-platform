@@ -360,32 +360,32 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			return err
 		}
 	}
-	var list cellv1.AppList
-	if err := s.Kube.List(r.Context(), &list); err != nil {
-		return err
-	}
-	read, err := s.jobs(r.Context())
-	if err != nil {
-		return err
-	}
-	var deploys cellv1.DeployList
-	if err := s.Kube.List(r.Context(), &deploys); err != nil {
-		return err
-	}
-	entries, follows, err := s.updatesFrom(r.Context(), time.Now())
-	if err != nil {
-		return err
-	}
-	all := make([]*cellv1.App, len(list.Items))
-	for i := range list.Items {
-		all[i] = &list.Items[i]
-	}
-	changes, err := s.pauses(r.Context(), all...)
-	if err != nil {
-		return err
-	}
-	firewall, err := s.firewall(r.Context())
-	if err != nil {
+	var (
+		list     cellv1.AppList
+		deploys  cellv1.DeployList
+		read     func(*cellv1.App) readJobs
+		entries  []cellv1.App
+		follows  map[string]*catalogFollows
+		changes  []cellv1.ChangeRequest
+		firewall *hostFirewall
+	)
+	if err := sideBySide(r.Context(),
+		func(ctx context.Context) error { return s.Kube.List(ctx, &deploys) },
+		func(ctx context.Context) (err error) { read, err = s.jobs(ctx); return },
+		func(ctx context.Context) (err error) { entries, follows, err = s.updatesFrom(ctx, time.Now()); return },
+		func(ctx context.Context) (err error) { firewall, err = s.firewall(ctx); return },
+		func(ctx context.Context) (err error) {
+			if err = s.Kube.List(ctx, &list); err != nil {
+				return err
+			}
+			all := make([]*cellv1.App, len(list.Items))
+			for i := range list.Items {
+				all[i] = &list.Items[i]
+			}
+			changes, err = s.pauses(ctx, all...)
+			return err
+		},
+	); err != nil {
 		return err
 	}
 	out := []appView{}

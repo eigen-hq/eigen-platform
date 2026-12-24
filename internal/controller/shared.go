@@ -11,7 +11,9 @@ import (
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -157,12 +159,33 @@ func (r *AppReconciler) ensureShared(ctx context.Context, app *cellv1.App) (map[
 	}, "", nil
 }
 
-// sharedBlock wakes the database an app shares, which admits the app.
-func sharedBlock(_ context.Context, o client.Object) []reconcile.Request {
-	if app, ok := o.(*cellv1.App); ok && app.Spec.Needs.SharedDatabase != "" {
-		return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: app.Spec.Needs.SharedDatabase}}}
+// sharing wakes the database an app shares, which admits the app, and the
+// apps that share a database, which take its login.
+func sharing(c client.Client) handler.MapFunc {
+	return func(ctx context.Context, o client.Object) []reconcile.Request {
+		app, ok := o.(*cellv1.App)
+		if !ok {
+			return nil
+		}
+		if name := app.Spec.Needs.SharedDatabase; name != "" {
+			return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: name}}}
+		}
+		if !app.Block() {
+			return nil
+		}
+		var apps cellv1.AppList
+		if err := c.List(ctx, &apps); err != nil {
+			ctrl.LoggerFrom(ctx).Error(err, "list apps that share a database")
+			return nil
+		}
+		var out []reconcile.Request
+		for _, a := range apps.Items {
+			if a.Spec.Needs.SharedDatabase == app.Name {
+				out = append(out, reconcile.Request{NamespacedName: client.ObjectKey{Name: a.Name}})
+			}
+		}
+		return out
 	}
-	return nil
 }
 
 func placed(p cellv1.Placement) string {

@@ -1,106 +1,11 @@
 // Logos of open source projects, for apps and their containers. The apps
 // people open are in @cell/ui (E-980), what only IT meets is here: our own SVG
 // in logos/ first, then the project's mark from simple-icons (CC0) in its
-// brand color. Found by Helm chart, image or name; without one the caller
-// shows initials or an icon (Logo.svelte).
-import {
-  siAnthropic,
-  siCloudflare,
-  siDocker,
-  siGit,
-  siGithub,
-  siLivekit,
-  siMailgun,
-  siMeilisearch,
-  siOllama,
-  siPocketbase,
-  siQdrant,
-  siResend,
-  siSentry,
-  siStripe,
-  siSupabase,
-  siTemporal,
-  siClaudecode,
-  siGithubcopilot,
-  siJetbrains,
-  siOpencode,
-  siZedindustries,
-  siDeepseek,
-  siHuggingface,
-  siOpenrouter,
-  siOvh,
-  siScaleway,
-  siAdguard,
-  siApache,
-  siAuthentik,
-  siBookstack,
-  siCaddy,
-  siClickhouse,
-  siDiscord,
-  siElasticsearch,
-  siForgejo,
-  siGooglechat,
-  siHaproxy,
-  siHedgedoc,
-  siIfttt,
-  siInfluxdb,
-  siKeycloak,
-  siMariadb,
-  siMastodon,
-  siMinio,
-  siMongodb,
-  siMysql,
-  siNextcloud,
-  siNginx,
-  siNodedotjs,
-  siNtfy,
-  siOpensearch,
-  siOpsgenie,
-  siPagerduty,
-  siPhp,
-  siPihole,
-  siPostgresql,
-  siPrometheus,
-  siPushbullet,
-  siPython,
-  siRabbitmq,
-  siRedis,
-  siSignal,
-  siSyncthing,
-  siTelegram,
-  siTraefikproxy,
-  siUptimekuma,
-  siBackblaze,
-  siDigitalocean,
-  siDuckduckgo,
-  siGmail,
-  siGoogle,
-  siGooglecloud,
-  siHetzner,
-  siIonos,
-  siLetsencrypt,
-  siProtonmail,
-  siSearxng,
-  siSynology,
-  siWasabi,
-  siWikipedia,
-  siZoho,
-  siBrevo,
-  siMailbox,
-  siMailtrap,
-  siGmx,
-  siNetcup,
-  siContabo,
-  siInfomaniak,
-  siExoscale,
-  siTuta,
-  siVultr,
-  siListmonk,
-  siPaperlessngx,
-  siVaultwarden,
-} from "simple-icons";
+// brand color (logos-projects.ts, logos-tools.ts). Found by Helm chart, image
+// or name; without one the caller shows initials or an icon (Logo.svelte).
 import { brands as appBrands, files as appFiles } from "@cell/ui/logos";
 import { SvelteMap } from "svelte/reactivity";
+import { projects } from "./logos-projects";
 import { tools } from "./logos-tools";
 
 const files = import.meta.glob("./logos/*.svg", {
@@ -113,138 +18,42 @@ const urls = new Map([
   ...Object.entries(files).map(([path, url]) => [path.slice("./logos/".length, -".svg".length), url] as const),
 ]);
 
-const brands = new Map<string, { path: string; hex: string; title: string }>([
-  ...appBrands,
-  ...[
-    siAdguard,
-    siApache,
-    siAuthentik,
-    siBookstack,
-    siCaddy,
-    siClickhouse,
-    siElasticsearch,
-    siForgejo,
-    siHaproxy,
-    siHedgedoc,
-    siInfluxdb,
-    siKeycloak,
-    siMariadb,
-    siMastodon,
-    siMinio,
-    siMongodb,
-    siMysql,
-    siNextcloud,
-    siNginx,
-    siNodedotjs,
-    siOpensearch,
-    siPhp,
-    siPihole,
-    siPostgresql,
-    siPrometheus,
-    siPython,
-    siRabbitmq,
-    siRedis,
-    siSyncthing,
-    siTraefikproxy,
-    siUptimekuma,
-    // Services the cell's warnings go to (E-267).
-    siDiscord,
-    siGooglechat,
-    siIfttt,
-    siNtfy,
-    siOpsgenie,
-    siPagerduty,
-    siPushbullet,
-    siSignal,
-    siTelegram,
-    // Services apps build on and sources come from; what a source is written
-    // in and built with is in logos-tools.ts.
-    siAnthropic,
-    siCloudflare,
-    siDocker,
-    siGit,
-    siGithub,
-    siLivekit,
-    siMailgun,
-    siMeilisearch,
-    siOllama,
-    siPocketbase,
-    siQdrant,
-    siResend,
-    siSentry,
-    siStripe,
-    siSupabase,
-    siTemporal,
-    siListmonk,
-    siPaperlessngx,
-    siVaultwarden,
-    // The registries packages are from (E-463).
-    // People's own assistants (E-423): the rest are files in logos/.
-    siClaudecode,
-    siGithubcopilot,
-    siJetbrains,
-    siOpencode,
-    siZedindustries,
-    // Model providers (E-485).
-    siDeepseek,
-    siHuggingface,
-    siOpenrouter,
-    siOvh,
-    siScaleway,
-    // Where data leaves the cell for (E-511): backup targets, mail, search
-    // and certificates.
-    siBackblaze,
-    siDigitalocean,
-    siDuckduckgo,
-    siGmail,
-    siGoogle,
-    siGooglecloud,
-    siHetzner,
-    siIonos,
-    siLetsencrypt,
-    siProtonmail,
-    siSearxng,
-    siSynology,
-    siWasabi,
-    siWikipedia,
-    siZoho,
-    siBrevo,
-    siMailbox,
-    siMailtrap,
-    siGmx,
-    siNetcup,
-    siContabo,
-    siInfomaniak,
-    siExoscale,
-    siTuta,
-    siVultr,
-  ].map((i) => [i.slug, { path: i.path, hex: i.hex, title: i.title }] as const),
-]);
+const brands = new Map<string, { path: string; hex: string; title: string }>(appBrands);
 
-// The tools' drawings, once they are here: a tile has its color and name
-// before, and draws the logo the moment it comes.
-const drawings = new SvelteMap<string, string>();
-let coming: Promise<void> | undefined;
+type Drawn = { drawn: (readonly [slug: string, path: string])[] };
 
-/** Brings the drawings of languages and tools, once. */
-export const draw = () =>
-  (coming ??= import("./logos-drawn").then(
-    ({ drawn }) => drawn.forEach(([slug, path]) => drawings.set(slug, path)),
-    (e) => {
-      coming = undefined; // the next logo drawn tries again
-      console.error("the logos of languages and tools did not load", e);
-    },
-  ));
+/**
+ * Files marks whose drawings come with the first one that is drawn, once they
+ * are here: a tile has its color and name before, and draws the logo the
+ * moment it comes. Returns what brings them.
+ */
+function later(marks: Record<string, { hex: string; title: string }>, load: () => Promise<Drawn>) {
+  const drawings = new SvelteMap<string, string>();
+  let coming: Promise<void> | undefined;
+  const bring = () =>
+    (coming ??= load().then(
+      ({ drawn }) => drawn.forEach(([slug, path]) => drawings.set(slug, path)),
+      (e) => {
+        coming = undefined; // the next logo drawn tries again
+        console.error("the logos did not load", e);
+      },
+    ));
+  for (const [slug, t] of Object.entries(marks))
+    brands.set(slug, {
+      ...t,
+      get path() {
+        const d = drawings.get(slug);
+        if (!d) void bring();
+        return d ?? "";
+      },
+    });
+  return bring;
+}
+const bringProjects = later(projects, () => import("./logos-projects-drawn"));
+const bringTools = later(tools, () => import("./logos-drawn"));
 
-for (const [slug, t] of Object.entries(tools))
-  brands.set(slug, {
-    ...t,
-    get path() {
-      const d = drawings.get(slug);
-      if (!d) void draw();
-      return d ?? "";
-    },
-  });
+/** Brings all drawings, while nothing else happens. */
+export const draw = () => Promise.all([bringProjects(), bringTools()]);
 
 // Names images and charts use for a project whose mark is filed otherwise.
 const alias: Record<string, string> = {
