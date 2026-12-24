@@ -448,11 +448,14 @@ export function cell(now: number, domain: string): Cell {
     }),
     app("handbook", "Handbook", "3f7d2e1", { image: { repository: `registry.cell-system/apps/handbook` } }, ["people"], {
       firstSignIn: { way: "", reset: false, pending: true },
+      // Until its setup is done, only admins would find what is in it (E-971).
+      knowledge: { connector: true, data: true, off: true, entries: 0 },
       spec: {
         title: "Handbook",
         version: "3f7d2e1",
         source: { image: { repository: `registry.cell-system/apps/handbook` } },
         needs: {
+          volumes: [{ name: "data", size: "1Gi", mountPath: "/data" }],
           mail: true,
           turn: true,
           optional: ["mail", "turn"],

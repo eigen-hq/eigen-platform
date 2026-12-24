@@ -29,7 +29,9 @@
   const title = $derived(app.title || app.name);
   const k = $derived(app.knowledge!);
   const groups = $derived(groupNames(app.groups));
-  const who = $derived(app.open ? "Right now that is everyone with an account here" : groups.length ? `Right now that is ${andList(groups)}` : "Right now that is everyone in your company");
+  const them = $derived(app.open ? "everyone with an account here" : groups.length ? andList(groups) : "everyone in your company");
+  // While its setup is open only admins get in, and find it (E-971).
+  const who = $derived(app.firstSignIn.pending ? `Right now that is only admins. Once its setup is done, it is ${them}` : `Right now that is ${them}`);
   const n = (x: number) => x.toLocaleString("en");
 
   let busy = $state(false);

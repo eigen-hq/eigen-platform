@@ -102,7 +102,7 @@
       <span class="n" data-at="app"><AppIcon {title} mark={mark(logoKeys(app))} size={32} /><b>{title}</b><small>{k.total ? `${n(k.total)} to find` : "where people write"}</small></span>
       <span class="l"><small>{k.off ? "nothing goes" : k.connector ? "every 5 minutes" : `sent by ${title}`}</small></span>
       <span class="n hub" data-at="know"><span class="mt neu"><Icon name="know" /></span><b>Knowledge</b><small>{plural(k.entries, "entry", "entries")}</small></span>
-      <span class="l"><small>{k.off ? "nothing found" : k.data ? "who may open it" : "each by their rights"}</small></span>
+      <span class="l"><small>{k.off ? "nothing found" : k.data ? (app.firstSignIn.pending ? "admins, until it is set up" : "who may open it") : "each by their rights"}</small></span>
       <span class="n" data-at="team"><span class="mt neu"><Icon name="team" /></span><b>People</b><small>and their assistants</small></span>
     </div>
   </div>
