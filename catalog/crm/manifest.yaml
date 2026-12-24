@@ -15,10 +15,10 @@ metadata:
 spec:
   title: Eigen CRM
   usedFor: Customers and sales
-  version: '0.1.2'
+  version: '0.1.3'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.1.2': sha256:3ca36c775d2f65e70ed025cc0ac9c377790416d070bc4490bda8d82622ab0670
+    '0.1.3': sha256:bddc28e1014b9ca3e6b6ba8faa752250895f223eb674dc6fd5f12ab64327bfd0
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
