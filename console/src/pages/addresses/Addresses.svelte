@@ -203,17 +203,12 @@
   });
 
   const STATE: Record<S["DNSStep"]["state"], string> = { set: "set", add: "I add it", change: "waits for you", hand: "missing", spare: "not needed", unknown: "not answered" };
-  const recordLine = (r: { type: string; name: string; value: string }) => `${r.type} ${r.name} ${r.value}`;
   const domains = $derived(dns.v?.zones.map((z) => z.zone) ?? []);
 
 </script>
 
 {#snippet failure(key: string)}
   {#if doing.tried[key]}<div class="tfail"><Failure error={doing.tried[key].error} onretry={doing.tried[key].again} /></div>{/if}
-{/snippet}
-
-{#snippet copyBtn(v: string, what = "Copy")}
-  <button class="b" onclick={() => copy(v)}><Icon name="copy" size={14} />{copied === v ? "Copied" : what}</button>
 {/snippet}
 
 {#snippet lead(key: string)}
