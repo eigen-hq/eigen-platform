@@ -14,7 +14,8 @@ metadata:
   namespace: cell-system
 data:
   # Input: {"user": "<access key id>", ...}. The key id is the app's name,
-  # or "<app>.db" for its database archive; its secret is
+  # "<app>.volumes" where rclone takes the name for too short (E-1022), or
+  # "<app>.db" for its database archive; its secret is
   # sha256("<gateway key>:<key id>") (see internal/controller). The archive
   # is an rclone crypt remote at <root>/apps/<app>/crypt, keyed by the
   # backup password and the app alone: a fresh cell with the same backup
@@ -69,6 +70,8 @@ data:
           printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "$base:ro") :memory::ro")" "$secret"
         fi
         exit ;;
+      *.*.volumes) echo "bad access key id" >&2; exit 1 ;;
+      *.volumes) user=${user%.volumes} ;;
     esac
     id=${user%.read}
     app=${id%.db}
