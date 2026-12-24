@@ -97,7 +97,7 @@
       {:else if s.peek === "keys"}<Keys {app} may={s.admin && !app.copyOf && (!app.owner || s.mine)} onsaved={s.reload.run} />
       {:else if s.peek === "models"}<Models {app} admin={s.admin} me={s.me} changes={s.changes} act={s.act} outcome={s.outcome} bind:asking={s.asking} />{#if s.admin && !app.owner && !app.copyOf && s.talks}<Seen {s} />{/if}
       {:else if s.peek === "acts"}<ActsFor {app} admin={s.admin} changes={s.changes} ask={s.patch} onuse={s.setAppTools} />
-      {:else if s.peek === "wiring"}<Wiring app={s.name} title={t} />
+      {:else if s.peek === "wiring"}<Wiring app={s.name} title={t} others={s.others} />
       {:else if s.peek === "outside"}<Outside {app} admin={s.admin} nodes={s.nodes} changes={s.changes} act={s.act} outcome={s.outcome} bind:asking={s.asking} mine={s.mine} online={s.online} onlineAsked={s.onlineAsked} setOnline={s.setOnline} note={s.note} />
       {:else if s.peek === "way"}<Way {s} />
       {:else if s.peek === "door"}<Reach {s} />

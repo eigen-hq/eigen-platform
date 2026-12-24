@@ -19,7 +19,7 @@
   type Wiring = components["schemas"]["Wiring"];
   type Link = components["schemas"]["WiringLink"];
   type Kind = components["schemas"]["WiringNode"]["kind"];
-  let { app, title }: { app: string; title: string } = $props();
+  let { app, title, others }: { app: string; title: string; others: { name: string }[] } = $props();
 
   let view = $state<Wiring | null>(null);
   let failed = $state<unknown>(null);
@@ -49,6 +49,9 @@
   const used = $derived([...new Set(uses.map((l) => l.to))]);
   const icons: Record<Kind, IconName> = { app: "apps", database: "db", agent: "robot", model: "ai", person: "user", platform: "cloud", other: "net" };
   const isApp = (nid: string) => ["app", "database"].includes(node(nid)?.kind ?? "") && nid.startsWith("app/");
+
+  // An app measured last week may be gone since: it keeps its row, without a page to open.
+  const here = (nid: string) => !others.length || others.some((o) => `app/${o.name}` === nid);
 
   // In words from the other side: what it does with this app, or what this app does with it.
   const byWays: Record<Link["via"], string> = { ownDatabase: "Its own database", sharedDatabase: "Shares its database", model: "Asks it", platformApi: "Calls the platform for it", agent: "Works on it", calls: "Calls it", tools: "Uses its tools for people" };
@@ -81,7 +84,7 @@
 {#snippet wire(l: Link, other: string, ways: Record<Link["via"], string>)}
   {@const n = node(other)}
   {@const much = amount(l)}
-  <Row title={n?.title ?? other} note={much ? `${ways[l.via]}, ${much}` : ways[l.via]} href={isApp(other) ? `/apps/${encodeURIComponent(other.slice(4))}` : other.startsWith("database/") ? "/databases" : undefined}>
+  <Row title={n?.title ?? other} note="{much ? `${ways[l.via]}, ${much}` : ways[l.via]}{isApp(other) && !here(other) ? '; no longer in the cell' : ''}" href={isApp(other) ? !here(other) ? undefined : `/apps/${encodeURIComponent(other.slice(4))}` : other.startsWith("database/") ? "/databases" : undefined}>
     {#snippet lead()}{@render face(other, 32)}{/snippet}
     {#snippet trail()}{#if l.declared}<span class="okm">declared</span>{/if}{/snippet}
   </Row>
