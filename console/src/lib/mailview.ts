@@ -80,7 +80,7 @@ export const withoutMailbox = <U extends { username: string; active: boolean; ma
 // Who of a shared mailbox's people the server lets in now (E-573): a locked
 // person, or one without a mailbox of their own here, stays in its record
 // but reads and sends nothing.
-export function sharedUse(people: { sends: boolean; state: string }[]): { reads: number; sends: number } {
-  const live = people.filter((p) => p.state === "reads");
+export function sharedUse(m: { people: { sends: boolean; state: string }[]; apps: { sends: boolean; state: string }[] }): { reads: number; sends: number } {
+  const live = [...m.people, ...m.apps].filter((p) => p.state === "reads");
   return { reads: live.length, sends: live.filter((p) => p.sends).length };
 }

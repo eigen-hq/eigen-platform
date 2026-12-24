@@ -624,6 +624,8 @@ func (s *Server) routes() []route {
 		{"DELETE", "/v0/shared-mailboxes/{name}", RoleAdmin, s.removeSharedMailbox},
 		{"PUT", "/v0/shared-mailboxes/{name}/people/{username}", RoleAdmin, s.setSharedPerson},
 		{"DELETE", "/v0/shared-mailboxes/{name}/people/{username}", RoleAdmin, s.removeSharedPerson},
+		{"PUT", "/v0/shared-mailboxes/{name}/apps/{app}", RoleAdmin, s.setSharedApp},
+		{"DELETE", "/v0/shared-mailboxes/{name}/apps/{app}", RoleAdmin, s.removeSharedApp},
 		{"GET", "/v0/security", RoleAdmin, s.security},
 		{"GET", "/v0/actions", RoleAdmin, s.listActions},
 		// Audit evidence (E-607): agents read the summary in a task of an admin.

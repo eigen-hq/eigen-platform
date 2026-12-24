@@ -854,7 +854,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   const now = new Date().toISOString();
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
-  const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? ":username" : e, f && ":id"].filter(Boolean).join("/")}`;
+  const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
   if (method === "DELETE" && a === "me" && b === "assistants" && d) {
     if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
     assistants = assistants.filter((x) => x.id !== d);
@@ -2751,7 +2751,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST users/:name/mailbox/share": {
       const m = find(c.mailboxes.mailboxes, b!, "mailbox");
       c.mailboxes.mailboxes = c.mailboxes.mailboxes.filter((x) => x !== m);
-      const v = { name: m.name, address: m.address, description: String(body.description || m.description || m.name), created: now, used: m.used, people: [] };
+      const v = { name: m.name, address: m.address, description: String(body.description || m.description || m.name), created: now, used: m.used, people: [], apps: [] };
       c.mailboxes.shared = [...c.mailboxes.shared, v].sort((x, y) => x.name.localeCompare(y.name));
       return v;
     }
@@ -2762,7 +2762,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         throw new Refused(409, `${name}@${c.mailboxes.domain} belongs to ${name}`, { code: "person-has-address", detail: "Their own mailbox has, or would get, this address." });
       if (c.mailboxes.mailboxes.some((m) => m.name === name) || c.mailboxes.shared.some((m) => m.name === name)) throw new Refused(409, `${name}@${c.mailboxes.domain} is taken`);
       startMail(c);
-      const v = { name, address: `${name}@${c.mailboxes.domain}`, description: String(body.description ?? name), created: now, used: 0, people: [] };
+      const v = { name, address: `${name}@${c.mailboxes.domain}`, description: String(body.description ?? name), created: now, used: 0, people: [], apps: [] };
       c.mailboxes.shared = [...c.mailboxes.shared, v].sort((x, y) => x.name.localeCompare(y.name));
       return v;
     }
@@ -2784,6 +2784,17 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const m = find(c.mailboxes.shared, b!, "shared mailbox");
       if (!m.people.some((x) => x.username === e)) throw new Refused(404, `${e} does not use this mailbox | So there is nothing to take away. | Look at its people again.`);
       m.people = m.people.filter((x) => x.username !== e);
+      return m;
+    }
+    case "PUT shared-mailboxes/:name/apps/:app": {
+      const m = find(c.mailboxes.shared, b!, "shared mailbox");
+      const app = find(c.mailboxes.mailApps, e!, "app");
+      m.apps = [...m.apps.filter((x) => x.name !== e), { ...app, sends: !!body.sends, state: "reads" as const }];
+      return m;
+    }
+    case "DELETE shared-mailboxes/:name/apps/:app": {
+      const m = find(c.mailboxes.shared, b!, "shared mailbox");
+      m.apps = m.apps.filter((x) => x.name !== e);
       return m;
     }
     case "DELETE users/:name/mailbox":

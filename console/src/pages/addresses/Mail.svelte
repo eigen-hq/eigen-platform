@@ -349,7 +349,7 @@
       <Section icon="mail" title="Shared mailboxes" statement={sharedList.length ? `${plural(sharedList.length, "address", "addresses")} for several people` : "One address, several people"}>
         {#snippet link()}<button class="lk" onclick={() => (sheet = { of: "new" })}>New ›</button>{/snippet}
         {#each sharedList as m (m.name)}
-          {@const use = sharedUse(m.people)}
+          {@const use = sharedUse(m)}
           <Fan address={m.address} note={use.reads ? `${use.reads} read, ${use.sends || "nobody"} ${use.sends > 1 ? "answer" : "answers"}` : "nobody yet"} people={m.people.map((p) => ({ name: p.name || p.username, on: p.state === "reads", sends: p.sends }))} onopen={() => (sheet = { of: "shared", id: m.name })} />
         {:else}
           <div class="pline0 end"><button class="b" class:p={!elsewhere} onclick={() => (sheet = { of: "new" })}>Make one</button></div>

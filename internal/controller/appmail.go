@@ -173,7 +173,11 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		}
 		app.Status.Mail = nil
 		app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "mail", Message: "Sends no mail: " + why})
-		return map[string]any{"host": "", "port": "", "from": "", "username": "", "secretName": cell.AppMailSecret}, "", nil
+		out := map[string]any{"host": "", "port": "", "from": "", "username": "", "secretName": cell.AppMailSecret}
+		if app.Spec.Needs.SharedMailboxes {
+			out["imapHost"], out["imapPort"] = "", ""
+		}
+		return out, "", nil
 	}
 	if domain == "" {
 		return without("this cell has no mail server of its own")
@@ -250,6 +254,17 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 			return nil, "", err
 		}
 		out["host"], out["port"], out["imapPort"] = cfg.Host("mail"), fmt.Sprint(submissionsPort), fmt.Sprint(imapsPort)
+	}
+	if app.Spec.Needs.SharedMailboxes && !mailSends(app) {
+		out["imapHost"], out["imapPort"] = "", "" // a copy reads nobody's mail
+	} else if app.Spec.Needs.SharedMailboxes {
+		// It reads the shared mailboxes it is given (E-985) at the server's
+		// own name, which the cell's DNS answers inside app namespaces.
+		cfg, err := cell.LoadConfig(ctx, r)
+		if err != nil {
+			return nil, "", err
+		}
+		out["imapHost"], out["imapPort"] = cfg.Host("mail"), fmt.Sprint(imapsPort)
 	}
 	return out, "", nil
 }

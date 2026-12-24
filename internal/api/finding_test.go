@@ -35,6 +35,7 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"getAccess":           {"who may open an app"},
 		"createMailbox":       {"create a mailbox"},
 		"createSharedMailbox": {"shared inbox for info", "team mailbox"},
+		"setSharedMailboxApp": {"let the help desk answer the shared mailbox", "an app reads our invoices mailbox by itself"},
 		"setMailDomain":       {"mail with our own domain"},
 		"updateMyAssistant":   {"rename my assistant"},
 		"setModelsBudget":     {"set a spending limit for AI", "change the AI budget"},
