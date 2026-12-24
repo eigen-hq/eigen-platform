@@ -5,7 +5,7 @@
   // cell's exports in the same target, or a lost cell's apps from their
   // backups, brought in with one click. Each app comes as connected steps
   // and ends with a receipt or a failure that says why and what to do.
-  import { byWhom } from "../../lib/who";
+  import { byWhom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components, paths } from "../../lib/api/schema";
   import { bytes as big } from "../../lib/change";
