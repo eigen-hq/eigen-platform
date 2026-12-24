@@ -76,24 +76,24 @@ func runnableOf(cc *cellv1.ChangeCommand, app *cellv1.App) (runnable, string) {
 func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	cc := cr.Spec.Command
 	if cc == nil {
-		return end(cellv1.RunFailed, "This does not say what should run. Ask for the change again.")
+		return end(ctx, cellv1.RunFailed, "This does not say what should run. Ask for the change again.")
 	}
 	what := "The command " + cc.Says() + " in " + app.Name
 	if len(cc.Help) > 0 {
 		what = "Reading " + cc.Says() + " in " + app.Name
 	}
 	notRun := func(why string) (ctrl.Result, error) {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " did not run", Why: why, State: "Nothing changed"}.String())
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " did not run", Why: why, State: "Nothing changed"}.String())
 	}
 	x, why := runnableOf(cc, app)
 	if why != "" {
 		return notRun(why)
 	}
 	if why := pinned(cr, app); why != "" {
-		return end(cellv1.RunFailed, why)
+		return end(ctx, cellv1.RunFailed, why)
 	}
 	if cr.Status.AppliedAt != nil {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the operator restarted while it ran, so how it ended is not known",
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the operator restarted while it ran, so how it ended is not known",
 			State: "It does not run again", Next: "Read the app's state, or ask an agent to"}.String())
 	}
 	if r.Command == nil {
@@ -128,10 +128,10 @@ func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest
 		default:
 			f.State = "What it made before it failed stays"
 		}
-		return end(cellv1.RunFailed, f.String())
+		return end(ctx, cellv1.RunFailed, f.String())
 	}
 	if quietCommand(cr) {
-		return end(cellv1.RunSucceeded, "ran "+cc.Says())
+		return end(ctx, cellv1.RunSucceeded, "ran "+cc.Says())
 	}
 	// The spec stays: the health check and its rollback follow as for an
 	// update, with this spec as the one before.
@@ -182,7 +182,7 @@ const callWait = 2 * time.Minute
 func (r *ChangeReconciler) call(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	what := "The call " + callSays(cr.Spec.Call) + " in " + app.Name
 	notSent := func(why string) (ctrl.Result, error) {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " did not go", Why: why, State: "Nothing changed"}.String())
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " did not go", Why: why, State: "Nothing changed"}.String())
 	}
 	if cr.Spec.Call == nil {
 		return notSent("the change names no call")
@@ -195,7 +195,7 @@ func (r *ChangeReconciler) call(ctx context.Context, cr *cellv1.ChangeRequest, a
 			return notSent("the app no longer lets calls like it run by themselves: propose it again")
 		}
 		if why := pinned(cr, app); why != "" {
-			return end(cellv1.RunFailed, why)
+			return end(ctx, cellv1.RunFailed, why)
 		}
 		cr.Status.AppliedAt = ptr(metav1.NewTime(r.now()))
 		cr.Status.Message = "sending the call"
@@ -209,21 +209,21 @@ func (r *ChangeReconciler) call(ctx context.Context, cr *cellv1.ChangeRequest, a
 		case err != nil && r.now().Sub(cr.Status.AppliedAt.Time) > callWait:
 			return notSent("the platform API did not take it within " + cell.Took(callWait))
 		case err == nil && r.now().Sub(sent) > callWait:
-			return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the platform API did not say within " + cell.Took(callWait) + " how it went",
+			return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the platform API did not say within " + cell.Took(callWait) + " how it went",
 				State: "It does not go again", Next: "Look in " + app.Name + " before it goes again. " + backup}.String())
 		}
-		return set(cellv1.RunRunning, "sending the call", 5*time.Second)
+		return set(ctx, cellv1.RunRunning, "sending the call", 5*time.Second)
 	}
 	var o cellv1.CallOutcome
 	if err := json.Unmarshal([]byte(raw), &o); err != nil {
-		return end(cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the platform API wrote how it went in a form the operator does not read",
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " may have run", Why: "the platform API wrote how it went in a form the operator does not read",
 			State: "It does not go again", Next: backup}.String())
 	}
 	switch {
 	case o.NotSent:
 		return notSent(o.Failure)
 	case o.Failure != "":
-		return end(cellv1.RunFailed, cell.Failure{What: what + " failed", Why: o.Failure, State: "The app keeps what the call left",
+		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " failed", Why: o.Failure, State: "The app keeps what the call left",
 			Next: backup + ": restore it if the call left something half done"}.String())
 	}
 	// The spec stays: the health check and its rollback follow as for an

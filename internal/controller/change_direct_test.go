@@ -71,11 +71,14 @@ func TestDirect(t *testing.T) {
 		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
 			t.Fatal(err)
 		}
-		set := func(_ cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+		set := func(_ context.Context, _ cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
 			msg = m
 			return ctrl.Result{}, nil
 		}
-		end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+		end := func(_ context.Context, p cellv1.RunPhase, m string) (ctrl.Result, error) {
+			phase, msg = p, m
+			return ctrl.Result{}, nil
+		}
 		if _, err := r.direct(ctx, cr, app, set, end); err != nil {
 			t.Fatal(err)
 		}
@@ -193,11 +196,14 @@ func TestDirectMySQL(t *testing.T) {
 		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
 			t.Fatal(err)
 		}
-		set := func(_ cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
+		set := func(_ context.Context, _ cellv1.RunPhase, m string, _ time.Duration) (ctrl.Result, error) {
 			msg = m
 			return ctrl.Result{}, nil
 		}
-		end := func(p cellv1.RunPhase, m string) (ctrl.Result, error) { phase, msg = p, m; return ctrl.Result{}, nil }
+		end := func(_ context.Context, p cellv1.RunPhase, m string) (ctrl.Result, error) {
+			phase, msg = p, m
+			return ctrl.Result{}, nil
+		}
 		if _, err := r.direct(ctx, cr, a, set, end); err != nil {
 			t.Fatal(err)
 		}

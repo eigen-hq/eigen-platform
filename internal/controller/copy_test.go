@@ -162,10 +162,10 @@ func TestInstallWithData(t *testing.T) {
 		}
 		var phase cellv1.RunPhase
 		var says string
-		_, err := r.installed(ctx, cr, app, func(p cellv1.RunPhase, msg string, _ time.Duration) (ctrl.Result, error) {
+		_, err := r.installed(ctx, cr, app, func(_ context.Context, p cellv1.RunPhase, msg string, _ time.Duration) (ctrl.Result, error) {
 			phase, says = p, msg
 			return ctrl.Result{}, nil
-		}, func(p cellv1.RunPhase, msg string) (ctrl.Result, error) {
+		}, func(_ context.Context, p cellv1.RunPhase, msg string) (ctrl.Result, error) {
 			phase, says = p, msg
 			return ctrl.Result{}, nil
 		})

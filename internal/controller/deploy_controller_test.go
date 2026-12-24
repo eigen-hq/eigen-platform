@@ -1421,11 +1421,14 @@ func TestPersonalRemovalKeepsForeignData(t *testing.T) {
 	c := fakeClient(k8s.Scheme(), ns)
 	r := &ChangeReconciler{Client: c}
 	var phase cellv1.RunPhase
-	set := func(p cellv1.RunPhase, _ string, _ time.Duration) (ctrl.Result, error) {
+	set := func(_ context.Context, p cellv1.RunPhase, _ string, _ time.Duration) (ctrl.Result, error) {
 		phase = p
 		return ctrl.Result{}, nil
 	}
-	end := func(p cellv1.RunPhase, _ string) (ctrl.Result, error) { phase = p; return ctrl.Result{}, nil }
+	end := func(_ context.Context, p cellv1.RunPhase, _ string) (ctrl.Result, error) {
+		phase = p
+		return ctrl.Result{}, nil
+	}
 	if _, err := r.deleteData(ctx, cr, set, end); err != nil || phase != cellv1.RunSucceeded {
 		t.Errorf("personal removal: %v %s", err, phase)
 	}
@@ -1618,11 +1621,14 @@ func TestExpiryRecheckedBeforeRemoval(t *testing.T) {
 		cl := fakeClient(k8s.Scheme(), app)
 		r := &ChangeReconciler{Client: cl, Now: func() time.Time { return now }}
 		var phase cellv1.RunPhase
-		set := func(p cellv1.RunPhase, _ string, _ time.Duration) (ctrl.Result, error) {
+		set := func(_ context.Context, p cellv1.RunPhase, _ string, _ time.Duration) (ctrl.Result, error) {
 			phase = p
 			return ctrl.Result{}, nil
 		}
-		end := func(p cellv1.RunPhase, _ string) (ctrl.Result, error) { phase = p; return ctrl.Result{}, nil }
+		end := func(_ context.Context, p cellv1.RunPhase, _ string) (ctrl.Result, error) {
+			phase = p
+			return ctrl.Result{}, nil
+		}
 		if _, err := r.removeApp(ctx, cr, app, set, end); err != nil {
 			t.Fatal(err)
 		}
