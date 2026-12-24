@@ -272,9 +272,10 @@ func found(ops map[string]*callable, job string) (hits []*callable, sure bool) {
 		if score[x.op] > 0 {
 			// One that has every part of the job beats one that has a
 			// single part of it many times, and doing something is no
-			// reading.
+			// reading; one that says it begins the change is none either.
 			score[x.op] *= float64(named[x.op]) / float64(len(means))
-			if reads := x.op.Method == http.MethodGet; reads && says(job, doing) || !reads && says(job, looking) || x.op.Closed != "" {
+			begins := strings.Fields(wordsOf(x.op.Description))
+			if reads := x.op.Method == http.MethodGet && (len(begins) == 0 || !slices.Contains(doing, begins[0])); reads && says(job, doing) || !reads && says(job, looking) || x.op.Closed != "" {
 				score[x.op] *= 0.6
 			}
 			hits = append(hits, x.op)

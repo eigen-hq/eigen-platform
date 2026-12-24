@@ -6024,6 +6024,45 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/me/sign-in:
+    get:
+      operationId: getMySignIn
+      description: |
+        Change your own password or phone: the caller's links to change
+        their own password (changePassword) or to connect a new phone with
+        the authenticator app (addPhone) without an admin, and how they sign
+        in now, since when with this password (E-933). Give them the link:
+        they enter everything there, never in the conversation, and sign in
+        once more first. For a new phone: connect it while the old one is at
+        hand, then take the old one out (removeMyPhone). forgotten says what
+        helps who forgot their password.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How they sign in., content: {application/json: {schema: {$ref: "#/components/schemas/MySignIn"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/me/sign-in/phones/{id}:
+    parameters:
+      - {name: id, in: path, required: true, description: "The phone's id, as getMySignIn tells it.", schema: {type: string, maxLength: 64}}
+    delete:
+      operationId: removeMyPhone
+      x-needs-yes: "its codes sign them in no more"
+      description: |
+        Takes one of the caller's own phones out of their sign-in: its codes
+        open nothing any more (E-933). For an old phone after a new one is
+        connected, and for a lost one while another is still there. The only
+        one stays (409): they connect the new one first, or, when it is gone,
+        an admin removes it (resetSecondFactor).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: How they sign in now., content: {application/json: {schema: {$ref: "#/components/schemas/MySignIn"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/me/mail-address:
     get:
       operationId: getMyMailAddress
@@ -14159,6 +14198,31 @@ components:
         quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; no quiet hours by default (E-568)."}
         quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends. The same as quietFrom: no quiet hours."}
         emergency: {type: string, enum: [mail, channels], description: "How an emergency reaches the person (E-568): data at risk (a backup or its target fails, the platform's data is not archived, storage fails, a disk fills) or nobody able to work (the cell is degraded). mail also goes to the cell's warning channels; channels leaves the person's mail out while the cell has a channel (an incident service there can call or text; the cell speaks no phone standard itself). Emergencies pass quiet hours."}
+    MySignIn:
+      type: object
+      additionalProperties: false
+      description: "How a person signs in, and where they change it (E-933)."
+      required: [username, phones, phoneRequired, passwordLength, changePassword, addPhone, forgotten]
+      properties:
+        username: {type: string}
+        email: {type: string, description: "The mail address that signs them in as well as the username."}
+        passwordSet: {type: string, format: date-time, description: "Since when the password is what it is; left out for none."}
+        passwordLength: {type: integer, description: "How many characters a new password needs at least."}
+        phones:
+          type: array
+          description: "The phones, or other second factors, whose codes sign them in, the oldest first."
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, added]
+            properties:
+              id: {type: string}
+              name: {type: string, description: "What they called it; empty for no name."}
+              added: {type: string, format: date-time}
+        phoneRequired: {type: boolean, description: "The company asks for a code from the phone at each sign-in."}
+        changePassword: {type: string, description: "The link where they choose a new password."}
+        addPhone: {type: string, description: "The link where they connect a phone."}
+        forgotten: {type: string, enum: [mail, admin], description: "What helps when they forget the password: mail, the sign-in page mails them a link; admin, an admin lets them in again, since no mail reaches them before they are signed in."}
     MyMailAddress:
       type: object
       additionalProperties: false

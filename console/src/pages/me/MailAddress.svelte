@@ -141,7 +141,7 @@
 <ul class="facts" aria-label="What changes with it">
   <li><Icon name="lock" size={16} /><span><b>Your sign-in stays</b>Name and password as before</span></li>
   <li><Icon name="apps" size={16} /><span><b>Your apps come along</b>They know the new address at your next sign-in</span></li>
-  <li><Icon name="key" size={16} /><span><b>Password forgotten?</b>{here || !v.address ? "An admin hands you a new one" : "An admin sends a link here"}</span></li>
+  <li><Icon name="key" size={16} /><span><b>Password forgotten?</b>{here || !v.address ? "An admin hands you a new one" : "The sign-in page sends you a link here"}</span></li>
 </ul>
 
 <style>
