@@ -56,6 +56,14 @@ func attributes(rep map[string]any, set map[string]string) {
 	rep["attributes"] = attrs
 }
 
+// vouch sets an account's address and says that it is theirs (the claim
+// email_verified, E-1000): a code mailed there proved it, an admin entered it
+// or the cell gave it. Many apps let nobody in without that word. An address
+// changed anywhere else loses it.
+func vouch(rep map[string]any, address string) {
+	rep["email"], rep["emailVerified"] = address, address != ""
+}
+
 // SetAddress sets where the platform mails a person and what apps know them
 // by, in one write with next, what they may still take (nil for nothing).
 // mailbox says that address is their mailbox on the cell and follows it
@@ -66,7 +74,7 @@ func (c *Client) SetAddress(ctx context.Context, username, address string, mailb
 		mark = atMailbox
 	}
 	return c.address(ctx, username, next, func(rep map[string]any) {
-		rep["email"] = strings.TrimSpace(address)
+		vouch(rep, strings.TrimSpace(address))
 		attributes(rep, map[string]string{addressAttr: mark})
 	})
 }
