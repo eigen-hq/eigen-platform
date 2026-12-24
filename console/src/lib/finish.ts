@@ -16,6 +16,7 @@ const JOBS: Record<string, [title: string, button: string]> = {
   createUser: ["Create an account", "Create the account"],
   createUserToken: ["Make a new password for a script", "Make the password"],
   inviteUser: ["Invite someone to the cell", "Make the invite"],
+  replacePassword: ["Make a password someone else may know useless", "Give them a new one"],
   createMailPassword: ["Make a password for a mail program", "Make the password"],
   createDeviceCode: ["Add your computer", "Show me the command"],
   createEvidence: ["Put the audit evidence together", "Download it"],

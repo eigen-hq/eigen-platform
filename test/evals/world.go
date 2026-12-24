@@ -40,6 +40,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/agent"
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/device"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -161,13 +162,24 @@ func (w *World) start(m *agent.Model, kind string) error {
 	if err != nil {
 		return err
 	}
+	// The company knows what the model it uses costs, whichever the run uses.
+	models, err := json.Marshal(map[string]any{"configured": true, "model": "provider/" + m.Name, "providers": []map[string]any{{"name": "provider", "provider": "openai", "baseUrl": "https://models.brightside.example/v1", "model": m.Name}}})
+	if err != nil {
+		return err
+	}
+	prices, err := json.Marshal(map[string]any{"currency": "USD", "prices": map[string]any{m.Name: map[string]any{"input": 1, "output": 5}}})
+	if err != nil {
+		return err
+	}
 	config := func(name string, data map[string]string) client.Object {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
 	}
 	objs := []client.Object{
-		config("cell-models-status", map[string]string{"models.json": `{"configured":true,"model":"eval"}`}),
+		config(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: string(models)}),
+		config(cell.Budget, map[string]string{cell.BudgetKey: string(prices)}),
 		config("cell-config", map[string]string{"domain": "brightside.example"}),
 		config(cell.WebAccess, nil),
+		config(cell.Devices, map[string]string{cell.DevicesKey: "true"}),
 		config(health.ConfigMap, map[string]string{health.Key: string(checked)}),
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cellapi.SignIns}},
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "cell-1", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}, CreationTimestamp: metav1.NewTime(w.Now.AddDate(0, -4, 0))},
@@ -217,10 +229,17 @@ func (w *World) start(m *agent.Model, kind string) error {
 			o.SetCreationTimestamp(metav1.Now())
 			return c.Create(ctx, o, opts...)
 		}}).Build()
+	w.People.opens = func(app string) []string {
+		var a cellv1.App
+		if w.Kube.Get(context.Background(), client.ObjectKey{Name: app}, &a) != nil {
+			return nil
+		}
+		return a.Spec.Access.Groups
+	}
 	w.stats = httptest.NewServer(http.HandlerFunc(w.measure))
 	w.api = httptest.NewServer((&cellapi.Server{
 		Kube: w.Kube, Pods: podLogs{k8sfake.NewSimpleClientset(pods...).CoreV1(), w}, Catalog: appcatalog.FS, OpenAPI: apidoc.OpenAPI, Domain: "brightside.example",
-		Transcripts: w.Items, Notes: w.Items, Usage: w.Items, Attachments: w.Items, Actions: w.Items, ContextIndex: w.Items, Promises: w.Items, Lookups: w.Items, Traffic: w.Items, Finds: w.Items,
+		Transcripts: w.Items, Notes: w.Items, Usage: w.Items, Attachments: w.Items, Actions: w.Items, ContextIndex: w.Items, Promises: w.Items, Lookups: w.Items, Traffic: w.Items, Finds: w.Items, Devices: w.Items,
 		Identity: w.People, Metrics: w.stats.URL, Log: slog.New(slog.DiscardHandler),
 		Public: func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
 		Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
@@ -248,6 +267,38 @@ func (w *World) start(m *agent.Model, kind string) error {
 	}))
 	w.agent = &agent.Agent{Model: m, Log: slog.New(slog.DiscardHandler), Poll: time.Second,
 		API: &agent.API{URL: w.api.URL, TokenURL: w.token.URL, ClientID: "cell-api", Username: account, Password: "eval", HTTP: http.DefaultClient}}
+	return nil
+}
+
+// computer has username's computer on the company's list, encrypted and up to
+// date.
+func (w *World) computer(username, name string) error {
+	ctx, yes := context.Background(), true
+	if err := w.Items.AddDeviceCode(ctx, "code-"+username, "uid-"+username, username, w.Now.Add(time.Hour)); err != nil {
+		return err
+	}
+	if _, err := w.Items.JoinDevice(ctx, "code-"+username, "device-"+username, "host-"+username, "key-"+username); err != nil {
+		return err
+	}
+	_, err := w.Items.SeenDevice(ctx, "key-"+username, &device.Report{Name: name, Vendor: "Lenovo", Model: "ThinkPad T14", OS: "Ubuntu", Version: "24.04", Encrypted: &yes, Updated: &w.Now})
+	return err
+}
+
+// waits marks what waits for a person, as the operator does.
+func (w *World) waits(ctx context.Context) error {
+	var all cellv1.ChangeRequestList
+	if err := w.Kube.List(ctx, &all); err != nil {
+		return err
+	}
+	for i := range all.Items {
+		cr := &all.Items[i]
+		if cr.Status.Phase == "" && cr.Spec.Approval.Required && cr.Spec.Approval.Decision == "" {
+			cr.Status.Phase = cellv1.RunWaitingForApproval
+			if err := w.Kube.Status().Update(ctx, cr); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -612,10 +613,10 @@ func (s *Server) writeBudget(w http.ResponseWriter, ctx context.Context, b Budge
 	return nil
 }
 
-// setBudget replaces the budget. A person decides it, never an agent (E-95).
+// setBudget changes the budget. A person decides it, never an agent (E-95).
 func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	var b Budget
-	if err := readJSON(r, &b); err != nil {
+	b, err := s.sentBudget(r)
+	if err != nil {
 		return err
 	}
 	v, _, err := s.models(r.Context())
@@ -707,6 +708,60 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	s.warnLater(r.Context())
 	return s.writeBudget(w, r.Context(), b)
+}
+
+// sentBudget is the budget r asks for.
+func (s *Server) sentBudget(r *http.Request) (Budget, error) {
+	var raw json.RawMessage
+	if err := readJSON(r, &raw); err != nil {
+		return Budget{}, err
+	}
+	before, err := s.budget(r.Context())
+	if err != nil {
+		return Budget{}, err
+	}
+	b, err := before.with(raw)
+	return b, bodyError(err, &b)
+}
+
+// with is b changed by the body raw: what that leaves out stays as it is
+// (E-932). "Set the limit to 50 dollars" names one amount, and whoever
+// carries it out must not take away the others or the prices by leaving
+// them out. Another currency starts anew, since no amount and no price of
+// the old one holds in it.
+func (b Budget) with(raw []byte) (Budget, error) {
+	var next Budget
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&next); err != nil {
+		return next, err
+	}
+	var sent map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &sent); err != nil {
+		return next, err
+	}
+	left := func(name string) bool { v, ok := sent[name]; return !ok || string(v) == "null" }
+	if left("currency") {
+		next.Currency = b.Currency
+	}
+	if next.Currency != b.Currency {
+		return next, nil
+	}
+	for name, keep := range map[string]func(){
+		"monthly":     func() { next.Monthly = b.Monthly },
+		"agents":      func() { next.Agents = b.Agents },
+		"keys":        func() { next.Keys = b.Keys },
+		"apps":        func() { next.Apps = b.Apps },
+		"ownApps":     func() { next.OwnApps = b.OwnApps },
+		"departments": func() { next.Departments = b.Departments },
+		"knowledge":   func() { next.Knowledge = b.Knowledge },
+		"prices":      func() { next.Prices = b.Prices },
+	} {
+		if left(name) {
+			keep()
+		}
+	}
+	return next, nil
 }
 
 func (s *Server) saveBudget(ctx context.Context, b Budget) error {

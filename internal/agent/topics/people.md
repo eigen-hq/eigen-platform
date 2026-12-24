@@ -9,6 +9,7 @@ Read who and what is there now, then do the whole job as one plan (runPlan), in 
 - A move is into the new group, out of the old one, and the app's own groups that follow.
 - An invitation needs a cell that sends mail and an address of the person.
 - Someone leaves: setLeave for a day, removeUser for now. Their computers lock with them; one that is their own comes off the list first (removeDevice). Back at the company, findDevice opens it.
+- A password someone else may know (phishing, a note, a leak): replacePassword, not lockUser. The old one is dead at once and the person works on with a new one.
 - A department goes after its teams. Say who loses which app (getGroupRemoval).
 - One app opened to one more group needs no plan: patch `access.groups` with updateApp, for example `{"access": {"groups": ["marketing"]}}`. No groups means everyone in the cell; the cell's admins are `cell-admins`.
 - A role in the platform is a `members` step on its group: `cell-admins`, `cell-managers`, `cell-auditors`, `cell-viewers`. Those groups themselves stay. Passwords and removing a person are no steps of a plan: call them alone.

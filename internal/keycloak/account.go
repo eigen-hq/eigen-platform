@@ -264,6 +264,23 @@ func (c *Client) ResetSecondFactor(ctx context.Context, username string) (int, e
 	return len(fs), nil
 }
 
+// ReplacePassword ends the password of a person someone else may know: it
+// becomes a random one nobody knows, and every sign-in ends, assistants'
+// too. Their second factor stays. The way back in is an invite.
+func (c *Client) ReplacePassword(ctx context.Context, username string) error {
+	u, err := c.person(ctx, username)
+	if err != nil {
+		return err
+	}
+	if !u.Enabled {
+		return fmt.Errorf("a new password for %q: %w", username, ErrLocked)
+	}
+	if err := c.setPassword(ctx, u.ID, rand.Text()+rand.Text(), false); err != nil {
+		return err
+	}
+	return c.signOut(ctx, u.ID, true)
+}
+
 // SecondFactors tells of each person, by username, whether they have a second
 // factor. Service accounts and hidden accounts are left out: they sign in
 // without one. The list of accounts says who has an authenticator app; only

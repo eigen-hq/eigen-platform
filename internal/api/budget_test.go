@@ -174,7 +174,17 @@ func TestBudget(t *testing.T) {
 	}
 	// With only budgets of their own, only an agent's own unpriced tokens stop it.
 	m2 := map[string]any{"m2": map[string]any{"input": 1, "output": 1}}
-	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "agents": map[string]any{"ops": 5, "other": 5}, "prices": m2}); code != 200 {
+	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "monthly": 0, "agents": map[string]any{"ops": 5, "other": 5}, "prices": m2}); code != 200 {
+		t.Fatal(code)
+	}
+	// What a change leaves out stays (E-932); another currency starts anew.
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": 40}); code != 200 || field(body, "monthly") != 40.0 || field(body, "currency") != "EUR" || field(body, "agents", "other") != 5.0 || field(body, "prices", "m2", "input") != 1.0 {
+		t.Errorf("one amount alone: %d %v", code, body)
+	}
+	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "CHF", "monthly": 40}); code != 400 {
+		t.Errorf("a price in euros counted in francs: %d", code)
+	}
+	if code, _ := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": 0}); code != 200 {
 		t.Fatal(code)
 	}
 	if r := reached("agent-other"); r != "" {

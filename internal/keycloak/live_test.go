@@ -379,6 +379,17 @@ func TestLive(t *testing.T) {
 	if last, in := seen(); last == nil || time.Since(*last) > time.Minute || !in {
 		t.Fatalf("%s signed in, and it does not show: %v %t", p, last, in)
 	}
+	// A password someone else may know opens nothing any more (E-930).
+	must(c.ReplacePassword(ctx, p))
+	if code := grant(t, base, p, "a long enough password"); code == http.StatusOK {
+		t.Fatal("a replaced password still signs in")
+	}
+	replaced, err := c.user(ctx, p)
+	must(err)
+	must(c.setPassword(ctx, replaced.ID, "a long enough password", false))
+	if code := grant(t, base, p, "a long enough password"); code != http.StatusOK {
+		t.Fatalf("a new password after a replaced one: %d", code)
+	}
 	// Someone's own assistants: none, one they agreed to, none after they
 	// signed it out; an account that is gone has none.
 	must(c.EnsureAssistants(ctx, "gw-"+s, "not a secret"))
