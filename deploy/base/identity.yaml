@@ -607,6 +607,13 @@ spec:
             # One instance: no cluster cache to discover.
             - name: KC_CACHE
               value: local
+            # Its Java tidies up on one thread and gives memory back: under the
+            # same sign-ins it holds 610 instead of 740 MiB (E-992). It may
+            # still take what a large company needs, up to 512 MiB of objects.
+            - name: JAVA_OPTS_KC_HEAP
+              value: -Xms64m -Xmx512m
+            - name: JAVA_OPTS_APPEND
+              value: -XX:-UseG1GC -XX:+UseSerialGC -XX:MinHeapFreeRatio=20 -XX:MaxHeapFreeRatio=40
             # Part of the address of the theme's files (login.theme.properties).
             - name: cell_theme
               value: "${IDENTITY_THEME_SUM}"
@@ -632,9 +639,10 @@ spec:
             httpGet: {path: /health/live, port: management}
             timeoutSeconds: 10
           resources:
-            # It uses about 680 MiB (test cell, 2026-12-16): the kubelet stops a
-            # pod past its request first, whatever its priority (E-601).
-            requests: {cpu: 100m, memory: 768Mi}
+            # It uses about 610 MiB after 2,400 sign-ins of 300 people (E-992):
+            # the kubelet stops a pod past its request first, whatever its
+            # priority (E-601).
+            requests: {cpu: 100m, memory: 640Mi}
             limits: {memory: 1Gi}
           securityContext:
             allowPrivilegeEscalation: false

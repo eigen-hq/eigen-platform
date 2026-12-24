@@ -473,6 +473,18 @@ install_k3s() {
 }
 service=k3s
 [ "$role" = agent ] && service=k3s-agent
+reload=0
+# put <file> <content> writes the file when its content changed.
+put() { [ "$(cat "$1" 2>/dev/null)" = "$2" ] || { printf '%s\n' "$2" >"$1" && reload=1; }; }
+# k3s holds the state of the whole cluster in memory and is the largest
+# program of the cell. A Go program lets its memory grow to twice what it
+# needs before it tidies up; on the server k3s does so at one and a half
+# times (E-992), for a little more processor time.
+if [ "$role" = server ]; then
+  mkdir -p /etc/systemd/system/k3s.service.d
+  put /etc/systemd/system/k3s.service.d/50-cell-memory.conf "$(printf '[Service]\nEnvironment=GOGC=50')"
+  [ "$reload" = 0 ] || { systemctl daemon-reload && changed=1; }
+fi
 if [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" != "$K3S_VERSION" ] || ! systemctl is-enabled -q "$service" 2>/dev/null; then
   progress "downloading and starting k3s"
   [ "$role" = server ] || export K3S_URL="https://$CELL_JOIN_SERVER:6443" K3S_TOKEN="$CELL_JOIN_TOKEN"
@@ -706,8 +718,6 @@ step "Machine watchdog"
 watch_args=$service
 [ "$role" = server ] || watch_args="$service https://$CELL_JOIN_SERVER:6443"
 reload=0
-# put <file> <content> writes the file when its content changed.
-put() { [ "$(cat "$1" 2>/dev/null)" = "$2" ] || { printf '%s\n' "$2" >"$1" && reload=1; }; }
 put /usr/local/sbin/cell-watchdog "$(watchdog_script)"
 chmod 755 /usr/local/sbin/cell-watchdog
 put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
