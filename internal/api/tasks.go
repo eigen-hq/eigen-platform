@@ -108,6 +108,9 @@ type taskRef struct {
 	// Asked is what the task's person asked for in this call's words
 	// (E-690).
 	Asked request
+	// Out says that these words ask for the very way out of the
+	// conversation this call takes (E-880, E-950).
+	Out bool
 	// ByApp says that an app opened or answered the task for the person;
 	// Person is the user name of the person the task works for, today.
 	ByApp  bool

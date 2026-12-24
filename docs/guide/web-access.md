@@ -24,7 +24,7 @@ You need not think of it: when a look at the web would settle something, the age
 
 - The words an agent searches for, and the addresses of the pages it reads, leave the cell, like any visit to a website. Agents are told to put no passwords, keys or people's data in them.
 - An agent reads only addresses its task came across: its search results, links on pages it already read, and addresses in your request. An address the model made up is refused, since it could carry something from the cell to someone else's server.
-- A private task, one that read what only one person reads, neither searches nor reads a page: its search words would carry that out of the cell (see Guide: Share knowledge with people and agents).
+- A private task, one that read what only one person reads, searches or reads a page only when that person asks it to look on the web: its search words would carry that out of the cell (see Guide: Share knowledge with people and agents).
 
 ## Good to know
 
@@ -35,7 +35,7 @@ You need not think of it: when a look at the web would settle something, the age
 ## If it does not work
 
 - An agent says it cannot search: web access is off. Turn it on.
-- An agent does not search although web access is on: its task is private. Start a new task to do the rest without it.
+- An agent does not search although web access is on: its task is private. Ask it to look that up on the web, or start a new task to do the rest without it.
 - A page does not read: it may need scripts, be a PDF, or sit behind a login. The agent says what it could not read.
 
 ## Details

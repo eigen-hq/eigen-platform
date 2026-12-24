@@ -128,7 +128,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - Something from an app you brought in is missing: the person may not open the app, its part is kept out, or it is not among the newest of a very big list. Your assistant and the agents look up the rest in the app itself. Scans and pictures without text are found by their name only.
 - A colleague cannot see your entry: they are not among its readers. **Change** it and add their group or username.
 - An agent does not know something you shared: it is not about the whole cell or the app of its task, not for everyone or the admins, or a non-admin wrote it. Ask an admin to share it for everyone in their name, or put it into a note (see Guide: Read what the agents remember).
-- A task no longer writes notes or searches the web: it read an entry only its person reads, and became private. Start a new task to do the rest without it.
+- A task no longer writes notes or searches the web: it read an entry only its person reads, and became private. Ask for exactly that ("look it up on the web", "remember this"), or start a new task to do the rest without it.
 
 ## Details
 
@@ -143,7 +143,7 @@ An entry from an app, such as a ticket or a document, has no ask box: press **Op
 - The guide comes with each update, and nobody changes it. Agents read it like any entry shared with everyone.
 - An entry an ordinary person wrote and shared with everyone reaches agents only once an admin shares it in their own name. Another person's text never reaches an agent: an agent holds more rights than most people and would be steered past their rights.
 - An agent reads as its person only while that account is active, and a task handed on to another agent keeps the same view.
-- A private task writes no note, calls no outside tool, messages no outside agent, and neither searches nor reads the web (see Guide: Let agents look things up on the web). Only the person it works for replies to it or decides what it proposes.
+- A private task writes no note, calls no outside tool, messages no outside agent, and neither searches nor reads the web (see Guide: Let agents look things up on the web), unless the person it works for asks for exactly that. Only the person it works for replies to it or decides what it proposes.
 - An assistant reads as its person, into the person's own client.
 - An app whose manifest has `needs.context: true` pushes its own documents here (documents, tickets, people, companies), with the author and readers it knows. You read them like any entry but change them in the app. For BookStack the cell does it: it reads books, chapters and pages with an account of its own that can change nothing, not comments, attachments and pictures. An app's entries go within a minute after it is removed or kept out. Of those, agents read only what an admin or the person themselves wrote.
 - Of an app you bring in, the cell reads the database (PostgreSQL, MariaDB, MySQL or SQLite), the files (text, Office, OpenDocument, PDF, calendars, contacts, mails) and the storage bucket, whatever app it is. The newest 3,000 of each list and 5,000 files of each volume are found in the search; `queryAppData` reaches all of them. It takes about 20 MB of memory for each app. A person's own app, a copy, and a database shared by several apps stay out. Over the API: `updateApp` with `{"knowledge": {"read": true}}`, `describeAppData`, `queryAppData`.
