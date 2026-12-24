@@ -5,7 +5,7 @@
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
   import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
-  import { newest, STALE } from "./lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { route } from "./lib/route";
   import { teach } from "./lib/api/memory";
   import { READS } from "./lib/api/reads";

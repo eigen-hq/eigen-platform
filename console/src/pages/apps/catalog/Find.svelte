@@ -5,7 +5,7 @@
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { logoKeys, mark } from "../../../lib/logos";
-  import { newest, STALE } from "../../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";

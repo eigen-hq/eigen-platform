@@ -5,7 +5,7 @@
 // saves them and shows its own failures.
 import { api, must } from "./api/client";
 import type { components } from "./api/schema";
-import { newest, STALE } from "./newest";
+import { newest, STALE } from "@cell/ui/newest";
 
 export type Mine = components["schemas"]["MyPreferences"];
 export type Preferences = components["schemas"]["Preferences"];

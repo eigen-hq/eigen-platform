@@ -2,7 +2,7 @@
 // behind it; what it will need is asked as soon as a person points at it.
 import { api, recalled, type Api } from "./api/client";
 import { needs, opens, pages } from "./api/memory";
-import { coalesce } from "./newest";
+import { coalesce } from "@cell/ui/newest";
 
 /**
  * coalesce for a page's own load: the first run takes what is kept in

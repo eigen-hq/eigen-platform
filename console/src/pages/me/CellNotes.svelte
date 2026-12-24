@@ -6,7 +6,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { itemPath } from "../../lib/route";
   import type { Task } from "../../lib/task";
   import Failure from "../../lib/ui/Failure.svelte";

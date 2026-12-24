@@ -6,7 +6,7 @@
   import type { components } from "../../lib/api/schema";
   import { modelLogo } from "../../lib/aimodels";
   import { mark } from "../../lib/logos";
-  import { newest, STALE } from "../../lib/newest";
+  import { newest, STALE } from "@cell/ui/newest";
   import { cheaper } from "../../lib/prices";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
