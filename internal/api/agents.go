@@ -29,6 +29,9 @@ type operation struct {
 	Agent       bool   `json:"x-agent"`
 	// Assistant makes it a tool of its own for people's assistants (E-141).
 	Assistant bool `json:"x-assistant"`
+	// App lets apps call it for the person signed in to them, as they call
+	// the assistants' tools (E-445), without making it one of those.
+	App bool `json:"x-app"`
 	// Closed is why no AI calls it; every other operation is open to a
 	// person's assistant and to the agents, with callOperation (E-710).
 	Closed string `json:"x-closed"`

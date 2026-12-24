@@ -178,7 +178,7 @@ func TestSharedMailboxForAnApp(t *testing.T) {
 		a := &cellv1.App{}
 		a.Name, a.Spec.Title, a.Spec.Version, a.Spec.Needs = name, strings.ToUpper(name), "1", needs
 		a.Spec.Source.Image = &cellv1.ImageSource{Repository: "example.org/" + name}
-		a.Spec.Access = cellv1.Access{Subdomain: name, Port: 80, Auth: cellv1.Auth{Mode: "oidc"}}
+		a.Spec.Access = cellv1.Access{Subdomain: name, Port: 80, Auth: cellv1.Auth{Mode: "oidc"}, PlatformAPI: []string{"listMailboxes", "createSharedMailbox", "setSharedMailboxApp", "removeSharedMailboxApp"}}
 		if err := h.kube.Create(ctx, a); err != nil {
 			t.Fatal(err)
 		}
@@ -222,6 +222,18 @@ func TestSharedMailboxForAnApp(t *testing.T) {
 	}
 	if code, _ := put("desk", false); code != 200 || len(mail.access["contact"].Senders) != 0 || len(mail.access["contact"].Readers) != 1 {
 		t.Errorf("reads only: %d %+v", code, mail.access)
+	}
+	// From its own setup, for the admin who is signed in to it: itself, no other app.
+	if code, body := h.do("GET", "/v0/mailboxes", "app:desk", nil); code != 200 {
+		t.Errorf("what mailboxes there are, for the app: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/shared-mailboxes/contact/apps/desk", "app:desk", map[string]any{"sends": true}); code != 200 || len(mail.access["contact"].Senders) != 1 {
+		t.Errorf("lets itself in: %d %v", code, body)
+	}
+	for _, method := range []string{"PUT", "DELETE"} {
+		if code, body := h.do(method, "/v0/shared-mailboxes/contact/apps/desk", "app:wiki", map[string]any{}); code != 403 || field(body, "error") != "This app only decides about itself" {
+			t.Errorf("%s for another app: %d %v", method, code, body)
+		}
 	}
 	if code, _ := h.do("DELETE", "/v0/shared-mailboxes/contact/apps/desk", "admin", nil); code != 200 || len(mail.access["contact"].Readers) != 0 {
 		t.Errorf("taken away: %d %+v", code, mail.access)
