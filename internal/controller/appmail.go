@@ -341,6 +341,11 @@ func (r *AppReconciler) ensureMailboxes(ctx context.Context, app *cellv1.App, cf
 	}
 	if domain == "" {
 		app.Status.Mailboxes = nil
+		if app.Spec.Needs.IsOptional("mailboxes") {
+			app.Status.Without = append(app.Status.Without, cellv1.Without{Need: "mailboxes",
+				Message: "Reaches no mailbox of the cell: this cell has no mail server of its own. A mail account from elsewhere works, if the app takes one."})
+			return noMailboxes(), "", nil
+		}
 		return nil, fmt.Sprintf("This cell has no mail server of its own (a cell its installer set up without one, such as behind NAT), so %s reaches no one's mailbox on the cell. People add their mail account in %s by hand, with the server and password their mail provider gives them.",
 			cmp.Or(app.Spec.Title, app.Name), cmp.Or(app.Spec.Title, app.Name)), nil
 	}
@@ -348,6 +353,11 @@ func (r *AppReconciler) ensureMailboxes(ctx context.Context, app *cellv1.App, cf
 	app.Status.Mailboxes = &cellv1.MailboxesStatus{Host: host}
 	return map[string]any{"imapHost": host, "imapPort": fmt.Sprint(imapsPort), "smtpHost": host, "smtpPort": fmt.Sprint(submissionsPort),
 		"domain": domain, "scope": keycloak.MailScope}, "", nil
+}
+
+// noMailboxes is what templates see while the app reaches no mailbox.
+func noMailboxes() map[string]any {
+	return map[string]any{"imapHost": "", "imapPort": "", "smtpHost": "", "smtpPort": "", "domain": "", "scope": ""}
 }
 
 // The mail server's ports for people's mail apps: IMAP and SMTP

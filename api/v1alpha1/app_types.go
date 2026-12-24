@@ -304,13 +304,19 @@ type AssistantSettings struct {
 
 // UsesMail tells whether the app needs the cell's own mail server: to send,
 // to reach people's mailboxes, or as an assistant with an address (E-797).
-func (s *AppSpec) UsesMail() bool { return s.Needs.Mail || s.Needs.Mailboxes || s.IsAssistant() }
+// One that also runs without people's mailboxes needs none for them: the
+// server runs once somebody has a mailbox (E-987).
+func (s *AppSpec) UsesMail() bool { return s.Needs.Mail || s.mustReachMailboxes() || s.IsAssistant() }
+
+func (s *AppSpec) mustReachMailboxes() bool {
+	return s.Needs.Mailboxes && !s.Needs.IsOptional("mailboxes")
+}
 
 // MustHaveMail tells whether the app cannot do without the cell's own mail
 // server: one whose mail is optional runs without it, and sends once there
 // is one (E-444).
 func (s *AppSpec) MustHaveMail() bool {
-	return s.UsesMail() && (s.Needs.Mailboxes || s.IsAssistant() || !s.Needs.IsOptional("mail"))
+	return s.UsesMail() && (s.mustReachMailboxes() || s.IsAssistant() || !s.Needs.IsOptional("mail"))
 }
 
 // IsAssistant tells whether the app is a person's own assistant (E-503).
@@ -800,7 +806,7 @@ type File struct {
 // +kubebuilder:validation:XValidation:rule="!(has(oldSelf.database) && has(self.sharedDatabase)) && !(has(oldSelf.sharedDatabase) && has(self.database))",message="an app does not switch between a database of its own and a shared one; remove and reinstall"
 // +kubebuilder:validation:XValidation:rule="!has(self.bucketPublic) || !self.bucketPublic || (has(self.bucket) && self.bucket)",message="bucketPublic needs bucket"
 // +kubebuilder:validation:XValidation:rule="!has(self.sharedMailboxes) || !self.sharedMailboxes || (has(self.mail) && self.mail)",message="sharedMailboxes needs mail: true, the login the app reads and answers them with"
-// +kubebuilder:validation:XValidation:rule="!has(self.optional) || self.optional.all(o, o == 'mail' ? has(self.mail) && self.mail : has(self.turn) && self.turn)",message="optional names a need the app declares: mail: true or turn: true"
+// +kubebuilder:validation:XValidation:rule="!has(self.optional) || self.optional.all(o, o == 'mail' ? has(self.mail) && self.mail : o == 'mailboxes' ? has(self.mailboxes) && self.mailboxes : has(self.turn) && self.turn)",message="optional names a need the app declares: mail: true, mailboxes: true or turn: true"
 type Needs struct {
 	Database *Database `json:"database,omitempty"`
 	// SharedDatabase names a database of the cell on its own (E-372), an
@@ -922,15 +928,15 @@ type Needs struct {
 	// answer from is a sender it uses at {{ .mail.host }}. It is given none
 	// by this alone. Company apps only.
 	SharedMailboxes bool `json:"sharedMailboxes,omitempty"`
-	// Optional names needs among mail and turn the app runs without
-	// (E-444): while the cell cannot give one (no mail server of its own,
+	// Optional names needs among mail, mailboxes and turn the app runs
+	// without (E-444, E-987): while the cell cannot give one (no mail server of its own,
 	// no address of its own for TURN) the app installs and runs anyway,
 	// its templates see empty strings (secretName still names a Secret,
 	// with empty keys) and status.without says what it goes without. Once
 	// the cell gives it, the app gets it and restarts.
-	// +kubebuilder:validation:MaxItems=2
+	// +kubebuilder:validation:MaxItems=3
 	// +listType=set
-	// +kubebuilder:validation:items:Enum=mail;turn
+	// +kubebuilder:validation:items:Enum=mail;turn;mailboxes
 	Optional []string `json:"optional,omitempty"`
 	// Mailboxes lets the app read and send mail in the mailboxes of the
 	// people who sign in to it (E-446): it logs in to the cell's mail
@@ -1875,9 +1881,9 @@ const (
 )
 
 // Without is an optional need the app runs without (E-444): mail, turn,
-// or a credential by its name.
+// mailboxes, or a credential by its name.
 type Without struct {
-	// +kubebuilder:validation:Enum=mail;turn;credential
+	// +kubebuilder:validation:Enum=mail;turn;mailboxes;credential
 	Need string `json:"need"`
 	// Name is the credential's.
 	Name string `json:"name,omitempty"`
@@ -1885,7 +1891,8 @@ type Without struct {
 	Message string `json:"message"`
 }
 
-// IsOptional says whether the app runs without need (mail or turn) (E-444).
+// IsOptional says whether the app runs without need (mail, mailboxes or
+// turn) (E-444).
 func (n *Needs) IsOptional(need string) bool { return slices.Contains(n.Optional, need) }
 
 // MailStatus is how an app that declares mail sends it (E-341).

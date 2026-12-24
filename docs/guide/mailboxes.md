@@ -33,7 +33,7 @@ The platform's own mail, such as warnings, goes to the mailbox too when the pers
 An app of the cell with a mail app inside, such as an office suite, can open each person's mailbox by itself: the person signs in to the app with their cell account, and their mailbox is there. Nobody makes or pastes a mail password for it.
 
 - When you install such an app, the install lists **Reads and sends mail for the people who use it, in their own mailboxes on the cell**. It waits for an admin's approval, also when an agent installs it.
-- The app opens only the mailbox of the person signed in, and the shared mailboxes they read, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app.
+- The app opens only the mailbox of the person signed in, and the shared mailboxes they read, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app. Some of these apps also run on a cell without a mail server of its own; there people connect a mail account they have elsewhere, in the app.
 - Open a mailbox to see under **Apps that open it** which apps reach it. The app's own page shows the same: press **Mail** in its picture and look under **People's mail**.
 - Lock a person, remove them or remove their mailbox, and the app loses the mailbox within about 6 minutes, when the person's sign-in token runs out. An app that asks in those minutes can bring a removed mailbox back, empty; the platform takes it away again within a quarter of an hour.
 
