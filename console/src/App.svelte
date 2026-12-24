@@ -18,6 +18,7 @@
   import Shell from "./shell/Shell.svelte";
   import Page from "./shell/Page.svelte";
   import { Code } from "./shell/code.svelte";
+  import { ONE_APP } from "./pages/apps/one";
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
   import { setup } from "./shell/setup.svelte";
@@ -143,7 +144,7 @@
     if (admin) teach(READS); // recorded as an admin: others learn theirs as they go
     const idle = setTimeout(async () => {
       warm();
-      for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await bring(at);
+      for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await Promise.all([p.page.bring(), p.one?.bring()]);
       for (const at in OTHERS) if (at !== "/welcome") await bring(at);
       await draw();
     }, 5000);
@@ -274,8 +275,9 @@
   // The area pages (E-552), by their section, and who may open each. A
   // page the role may not see leads nowhere, as the sidebar shows.
   const oversees = ["admin", "auditor"];
-  const PAGES: Record<string, { page: Code<Component<PageProps>>; for?: string[] }> = {
-    "/apps": { page: new Code(() => import("./pages/apps/Apps.svelte")) },
+  // One item's page in it may have code of its own.
+  const PAGES: Record<string, { page: Code<Component<PageProps>>; one?: Code; for?: string[] }> = {
+    "/apps": { page: new Code(() => import("./pages/apps/Apps.svelte")), one: ONE_APP },
     "/catalog": { page: new Code(() => import("./pages/apps/Catalog.svelte")), for: ["admin"] },
     "/jobs": { page: new Code(() => import("./pages/apps/Jobs.svelte")), for: ["admin"] },
     "/team": { page: new Code(() => import("./pages/team/Team.svelte")), for: oversees },
@@ -315,8 +317,8 @@
   const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/welcome": WELCOME, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/finish": FINISH, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
-    const at = route(moved(to)).section;
-    return (OTHERS[at] ?? PAGES[at]?.page)?.bring();
+    const { section: at, rest } = route(moved(to));
+    return Promise.all([(OTHERS[at] ?? PAGES[at]?.page)?.bring(), rest && PAGES[at]?.one?.bring()]);
   };
   bring(location.pathname); // beside the sign-in, not after it
 
