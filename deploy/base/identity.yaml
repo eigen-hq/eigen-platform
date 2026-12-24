@@ -659,6 +659,7 @@ spec:
               - {key: login.totp.ftl, path: login/login-config-totp.ftl}
               - {key: login.otp.ftl, path: login/login-otp.ftl}
               - {key: login.info.ftl, path: login/info.ftl}
+              - {key: login.forgot.ftl, path: login/login-reset-password.ftl}
               - {key: login.password-commons.ftl, path: login/password-commons.ftl}
               - {key: login.code.js, path: login/resources/js/code.js}
               - {key: login.light.js, path: login/resources/js/light.js}
@@ -670,6 +671,8 @@ spec:
               - {key: email.messages_en.properties, path: email/messages/messages_en.properties}
               - {key: email.executeActions.html.ftl, path: email/html/executeActions.ftl}
               - {key: email.executeActions.text.ftl, path: email/text/executeActions.ftl}
+              - {key: email.passwordReset.html.ftl, path: email/html/password-reset.ftl}
+              - {key: email.passwordReset.text.ftl, path: email/text/password-reset.ftl}
 ---
 apiVersion: v1
 kind: Service

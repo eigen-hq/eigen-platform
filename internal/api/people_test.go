@@ -154,6 +154,33 @@ func (f *fakeIdentity) ResetSecondFactor(_ context.Context, username string) (in
 	return 2, err
 }
 
+func (f *fakeIdentity) CredentialsOf(_ context.Context, username string) (keycloak.Credentials, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, err := f.fakePerson(username); err != nil {
+		return keycloak.Credentials{}, err
+	}
+	in := keycloak.Credentials{PasswordSet: time.Date(2026, 3, 1, 8, 0, 0, 0, time.UTC)}
+	for i := range f.factors[username] {
+		in.Factors = append(in.Factors, keycloak.Factor{ID: fmt.Sprint("phone-", i), Name: fmt.Sprint("Phone ", i), Added: in.PasswordSet.AddDate(0, i, 0)})
+	}
+	return in, nil
+}
+
+func (f *fakeIdentity) RemoveFactor(_ context.Context, username, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	switch n := f.factors[username]; {
+	case !strings.HasPrefix(id, "phone-"):
+		return keycloak.ErrNotFound
+	case n == 1:
+		return keycloak.ErrLastFactor
+	default:
+		f.factors[username] = n - 1
+	}
+	return nil
+}
+
 func (f *fakeIdentity) ReplacePassword(_ context.Context, username string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

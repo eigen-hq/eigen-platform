@@ -11,9 +11,31 @@ Everyone signs in to the cell with one account: the console, the apps that use t
 
 ## The sign-in page
 
-When someone opens the console or an app and is not signed in, the cell's sign-in page appears. They type their username, not their email, and their password, and land where they were going.
+When someone opens the console or an app and is not signed in, the cell's sign-in page appears. They type their username or their mail address and their password, and land where they were going.
 
-There is no "forgot password" link, and nobody can register on their own. An admin adds people and sends them an invite (Guide: Add a person), and helps those who cannot get in (Guide: Help someone who cannot sign in).
+Nobody can register on their own: an admin adds people and sends them an invite (Guide: Add a person).
+
+## Forgot your password
+
+1. On the sign-in page, press "Forgot your password?".
+2. Type your username or mail address and press "Send me the link".
+3. Open the mail, press the link and choose a new password.
+
+Result: you sign in with the new password, and with the code from your phone as always. The link works once, for an hour.
+
+Note: the page says "Look at your mail" for every name, also for one nobody has, so it tells a stranger nothing. No mail came? Look in the spam folder, then ask an admin: the cell may know no mail address of yours, or your mail goes to a mailbox on the cell, which only opens once you are signed in. The link is missing while the cell sends no mail (Guide: Help someone who cannot sign in).
+
+## Change your password or connect a new phone
+
+1. Open Settings, `https://console.{{domain}}/me`, and find **How you sign in**.
+2. Press **Change it** beside **Password**, or **New phone** beside your phone. The sign-in page asks who you are once more.
+3. Choose the new password, or scan the code with the new phone and type the six digits.
+
+Result: you are back in Settings, and it says what changed. After a new phone, press **Take it out** beside the old one: its codes open nothing any more. The last phone stays while the cell asks everyone for one.
+
+Or ask an agent or your own assistant: "I want to change my password." It gives you the link. The password itself never goes through it.
+
+## Too many tries
 
 After ten wrong passwords in a row, the sign-in blocks the account for a while, so nobody can guess a password by trying. It lifts by itself.
 

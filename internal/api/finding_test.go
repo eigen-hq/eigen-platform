@@ -21,6 +21,8 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"replacePassword":     {"clicked on a phishing link and entered the password", "someone knows my colleague's password", "stolen password"},
 		"setLeave":            {"someone leaves the company", "last day of an employee"},
 		"lockUser":            {"lock a user", "block a person at once"},
+		"getMySignIn":         {"change my own password", "I have a new phone, connect it to my sign-in"},
+		"removeMyPhone":       {"take my old phone out of my sign-in"},
 		"resetSecondFactor":   {"reset second factor", "new phone, authenticator is gone", "reset 2fa"},
 		"loseDevice":          {"laptop was stolen", "lost computer", "lock a laptop"},
 		"findDevice":          {"Jonas brought his laptop back", "unlock a computer"},

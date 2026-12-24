@@ -200,30 +200,8 @@ func (c *Client) gateFlow(ctx context.Context, flow string) error {
 		{"conditional-client-scope", map[string]string{"client_scope": supportScope, "negate": "true"}},
 		{"deny-access-authenticator", map[string]string{"denyErrorMessage": "Support signs in only to the console."}},
 	} {
-		step, err := c.flowProvider(ctx, sub, s.provider)
-		if err != nil {
+		if err := c.ensureStep(ctx, sub, s.provider, s.config); err != nil {
 			return err
-		}
-		if step == nil {
-			if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(sub)+"/executions/execution", map[string]string{"provider": s.provider}, nil); err != nil {
-				return err
-			}
-			if step, err = c.flowProvider(ctx, sub, s.provider); err != nil {
-				return err
-			}
-			if step == nil {
-				return fmt.Errorf("keycloak: step %q of %q is missing after its creation", s.provider, sub)
-			}
-		}
-		if err := c.require(ctx, sub, step, "REQUIRED"); err != nil {
-			return err
-		}
-		if cfg, _ := step["authenticationConfig"].(string); cfg == "" {
-			id, _ := step["id"].(string)
-			if err := c.do(ctx, http.MethodPost, "authentication/executions/"+id+"/config",
-				map[string]any{"alias": sub + " " + s.provider, "config": s.config}, nil); err != nil {
-				return err
-			}
 		}
 	}
 	return nil

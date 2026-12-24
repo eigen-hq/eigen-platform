@@ -326,6 +326,11 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			platform.SupportGate.Store(true)
 		}
 	}()
+	// Whoever forgot their password gets back in from the sign-in page
+	// (E-933).
+	go func() {
+		_ = retry(ctx, log, "forgotten passwords", func() error { return identity.EnsureForgotten(ctx) })
+	}()
 	// The passes over the cell run in one API pod, the one that holds the
 	// Lease (E-537): two would record, mail and meter everything twice.
 	go platform.FollowSearch(ctx, 10*time.Second)
