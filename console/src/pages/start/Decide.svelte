@@ -5,7 +5,7 @@
   // the checks (E-313) or the change itself (E-527) before the yes, or let
   // a command run by itself from now on (E-531). Who decides is the API's
   // to say (mayDecide): anyone else reads who asked and why.
-  import { Whom } from "../../lib/who";
+  import { Whom, personName } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { argvText, grants, groupsOf, onFail, triedLine, type Change } from "../../lib/change";
@@ -122,7 +122,7 @@
   <div class="prow" class:warn={c.deleteData}><span class="mt neu"><Icon name={c.deleteData ? "warn" : "files"} /></span><span class="nm">What goes, and what stays<small>{c.removal.says}{#if c.removal.lastBackup}{" "}The last one is from {full(c.removal.lastBackup)}.{/if}</small></span></div>
 {/if}
 <div class="prow">
-  <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(c.requester.name)}></span>{/if}</span>
+  <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(personName(c.requester.name))}></span>{/if}</span>
   <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
   <span class="tr"><time datetime={c.createdAt}>{ago(c.createdAt)}</time></span>
 </div>

@@ -4818,7 +4818,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createGroup
-      description: Makes a group, as a department, a team of a department or a plain one.
+      description: Makes a group, as a department, a team of a department or a plain one. Give it the title people call it by.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/GroupRequest"}}}
@@ -4835,7 +4835,8 @@ paths:
     patch:
       operationId: setGroupStructure
       description: >-
-        Makes a group a department, a team of a department, or a plain group. Two levels only: a department has no
+        Renames a group: a new title, and its people, apps and rules stay with it (E-911). Also makes a group a
+        department, a team of a department, or a plain group. Two levels only: a department has no
         parent, a team has a department, and a department with teams stays a department. The role groups (cell-*)
         neither nest nor hold groups, and a group that grants superuser rights in the identity is not changed (403).
       requestBody:
@@ -11556,7 +11557,8 @@ components:
           required: [name]
           description: "The group exists, as a department, a team of a department or a plain group; with remove, it does not exist: what it was given is taken back and its people stay in the cell (E-602, look at getGroupRemoval first)."
           properties:
-            name: {type: string}
+            name: {type: string, description: "The title in small letters without spaces, such as buero; an existing group's name."}
+            title: {type: string, minLength: 1, maxLength: 60, description: "What people call it, as they write it, such as Büro; for a group that exists, its new title (E-911)."}
             kind: {$ref: "#/components/schemas/GroupKind"}
             parent: {type: string, description: "A team's department; nothing else has one."}
             remove: {type: boolean, description: "The group is removed; name only. A department with teams waits for them: remove its teams in steps before."}
@@ -13375,9 +13377,10 @@ components:
     Group:
       type: object
       additionalProperties: false
-      required: [name, members, kind]
+      required: [name, title, members, kind]
       properties:
-        name: {type: string}
+        name: {type: string, description: "How access, budgets and rules know the group. It never changes."}
+        title: {type: string, description: "What people call it, such as Büro (E-911). Say this one to a person."}
         members: {type: array, items: {type: string}, description: "Direct members only: a department's list leaves out the people in its teams."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}
@@ -13483,14 +13486,16 @@ components:
       additionalProperties: false
       required: [name]
       properties:
-        name: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{1,62}$"}
+        name: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{1,62}$", description: "How access, budgets and rules know the group: the title in small letters, such as buero. It never changes."}
+        title: {type: string, minLength: 1, maxLength: 60, description: "What people call it, as they write it, such as Büro (E-911). Without one, the name."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, minLength: 1, description: A team's department; only a team has one.}
     GroupStructure:
       type: object
       additionalProperties: false
-      required: [kind]
+      minProperties: 1
       properties:
+        title: {type: string, minLength: 1, maxLength: 60, description: "What people call it from now on (E-911). Its name, people, apps and rules stay."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, minLength: 1, description: A team's department; only a team has one.}
     MemberChange:

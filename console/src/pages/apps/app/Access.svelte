@@ -8,6 +8,7 @@
   import { initials } from "../../../lib/team";
   import { reachLabel, reaches, type Reach } from "../../../lib/phase";
   import Failure from "../../../lib/ui/Failure.svelte";
+  import { groupName } from "../../../lib/groupname";
   import Icon from "../../../ds/Icon.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import type { AppPage } from "./page.svelte";
@@ -49,8 +50,8 @@
 {#if !app.open}
   <h3 class="ax-h">Who</h3>
   {#if groups}
-    <div class="ax-pic"><span class="ax-chips"><button type="button" class:on={!picked.length} aria-pressed={!picked.length} onclick={() => (picked = [])}>{#if !picked.length}<Icon name="check" size={12} />{/if}Everyone with an account</button>{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{g.name}<small>{g.members.length}</small></button>{/each}</span>
-      <div class="who" role="img" aria-label="{picked.length ? `Only members of ${andList(picked)}` : 'Everyone with an account of the cell'}: {may.length}">{#each may.slice(0, 16) as m (m)}<span class="fa" title={s.names[m] ?? m} data-i={initials(s.names[m] ?? m)}></span>{/each}{#if may.length > 16}<small>+{may.length - 16}</small>{/if}{#if !may.length}<small>Nobody is in there yet</small>{/if}</div></div>
+    <div class="ax-pic"><span class="ax-chips"><button type="button" class:on={!picked.length} aria-pressed={!picked.length} onclick={() => (picked = [])}>{#if !picked.length}<Icon name="check" size={12} />{/if}Everyone with an account</button>{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}<small>{g.members.length}</small></button>{/each}</span>
+      <div class="who" role="img" aria-label="{picked.length ? `Only members of ${andList(picked.map(groupName))}` : 'Everyone with an account of the cell'}: {may.length}">{#each may.slice(0, 16) as m (m)}<span class="fa" title={s.names[m] ?? m} data-i={initials(s.names[m] ?? m)}></span>{/each}{#if may.length > 16}<small>+{may.length - 16}</small>{/if}{#if !may.length}<small>Nobody is in there yet</small>{/if}</div></div>
     {#if !same}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveGroups}>{s.verb}</button></div>{/if}
   {:else if !failed}<p class="ax-note">Reading the groups …</p>{/if}
 {:else}<p class="ax-says">It has no sign-in of the cell: everyone who reaches it may open it.</p>{/if}

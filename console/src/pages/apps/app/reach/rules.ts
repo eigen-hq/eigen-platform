@@ -2,6 +2,7 @@
 // person picks one with. A rule the form cannot hold whole (an exception, an
 // address of its own) is still said in words; changing it goes to the agent.
 import type { components } from "../../../../lib/api/schema";
+import { groupNames } from "../../../../lib/groupname.ts";
 
 type S = components["schemas"];
 export type Rule = S["ReachRule"];
@@ -28,7 +29,7 @@ function whereWords(m: Match): string {
     m.mesh && "on a device in the cell's network",
   ].filter(Boolean).join(" and ");
 }
-const whoWords = (m: Match, names: Names) => (m.people?.length ? either(m.people.map((p) => names[p] ?? p)) : m.groups?.length ? `people in ${either(m.groups)}` : m.signedIn ? "anyone signed in" : "");
+const whoWords = (m: Match, names: Names) => (m.people?.length ? either(m.people.map((p) => names[p] ?? p)) : m.groups?.length ? `people in ${either(groupNames(m.groups))}` : m.signedIn ? "anyone signed in" : "");
 
 /** Who and where of a rule on who gets in: "people in finance from Germany". */
 function inWords(when: Match[], names: Names): string {

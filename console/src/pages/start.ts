@@ -2,7 +2,7 @@
 // overview, each a title, one statement, one picture and the detail behind
 // it. Pure, so every number is the platform's and the logic is tested.
 import { sheetGap } from "../lib/backup.ts";
-import { Whom } from "../lib/who.ts";
+import { Whom, personName } from "../lib/who.ts";
 import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "../ds/icons";
@@ -399,6 +399,11 @@ export function waits(d: Data, admin: boolean): Wait[] {
         href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do",
       }]
     : [];
+  // The disks fill up: the Storage tile says so, and so does the page's one answer.
+  const disk = d.capacity?.disk, days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
+  const full: Wait[] = admin && days < 14
+    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: "Then apps can save nothing new. I know what helps.", href: "/storage", go: "See what helps" }]
+    : [];
   // The setup (E-652): only its next step, so what is left never fills the page.
   const next = admin && d.setup ? nextStep(d.setup.steps) : undefined;
   const set: Wait[] = next
@@ -407,7 +412,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   // The emergency sheet (E-905): only a person can keep it outside the cell. After the setup, so one thing is asked at a time.
   const gap = !next && sheetGap(d.target?.sheet);
   const sheet: Wait[] = admin && gap ? [{ key: `sheet/${d.target!.sheet!.at ?? ""}`, lead: { icon: "backup" }, head: "For an emergency", question: gap.say, sub: gap.why, href: "/backups", go: gap.yes }] : [];
-  return [...cut, ...scanner, ...misfit, ...set, ...sheet];
+  return [...cut, ...full, ...scanner, ...misfit, ...set, ...sheet];
 }
 
 /** What happened since the person was last here (E-552, the soul): the
@@ -421,7 +426,7 @@ export function since(changes: Change[], last: string, title: (app: string) => s
     .sort((x, y) => y.finishedAt!.localeCompare(x.finishedAt!));
   if (!Number.isFinite(t) || !done.length) return null;
   // An undo is a person's change named "Undo of <change>" (E-557).
-  const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => { const m = /^Undo of (\S+)$/.exec(c.reason); return m ? [[m[1]!, c.requester.name] as const] : []; }));
+  const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => { const m = /^Undo of (\S+)$/.exec(c.reason); return m ? [[m[1]!, personName(c.requester.name)] as const] : []; }));
   const oops = (c: Change) => byAgent(c) && (c.phase !== "Succeeded" || undoneBy.has(c.name));
   const mine = done.filter(byAgent).length, people = done.length - mine, wrong = done.filter(oops).length;
   const needed = done.filter((c) => c.approval.required && c.approval.by && !c.approval.by.startsWith("policy:")).length;
@@ -437,7 +442,7 @@ export function since(changes: Change[], last: string, title: (app: string) => s
     const e = ended(c), sorry = oops(c);
     return {
       section,
-      lead: byAgent(c) ? { agent: true, sorry } : { face: initials(c.requester.name) },
+      lead: byAgent(c) ? { agent: true, sorry } : { face: initials(personName(c.requester.name)) },
       name: named(c, title(c.app)),
       note: sorry ? (undoneBy.has(c.name) ? `My mistake: ${undoneBy.get(c.name)} undid it.` : `My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.`) : `${who(c)}, ${ago(c.finishedAt, now)}`,
       trail: e.label,

@@ -7,6 +7,7 @@
   import type { components } from "../../lib/api/schema";
   import { asStored, bytes, storedBody, trimSpace, utf8 } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { groupName } from "../../lib/groupname";
   import Sheet from "../../ds/Sheet.svelte";
 
   type Entry = components["schemas"]["ContextEntry"];
@@ -120,7 +121,7 @@
         <legend>Who reads it besides you</legend>
         <label class="tick"><input type="checkbox" checked={form.readers.includes("*")} onchange={(e) => pick("*", e.currentTarget.checked)} />Everyone in the cell</label>
         {#each groups as g (g)}
-          <label class="tick"><input type="checkbox" checked={form.readers.includes(`group:${g}`)} onchange={(e) => pick(`group:${g}`, e.currentTarget.checked)} />{g}<small>and its teams</small></label>
+          <label class="tick"><input type="checkbox" checked={form.readers.includes(`group:${g}`)} onchange={(e) => pick(`group:${g}`, e.currentTarget.checked)} />{groupName(g)}<small>and its teams</small></label>
         {/each}
         {#if !form.readers.includes("*")}
           <label>People<input bind:value={people} placeholder="Usernames, comma separated" autocomplete="off" /></label>

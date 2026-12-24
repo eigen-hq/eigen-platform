@@ -7,6 +7,7 @@
   import { mark } from "../../lib/logos";
   import type { Group } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { groupNames } from "../../lib/groupname";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -76,7 +77,7 @@
   <ul class="apps">
     {#each s.apps as a (a.id)}
       {@const h = how(a.id)}
-      <li><button type="button" onclick={() => (open = a.id)}><AppIcon title={a.name} mark={mark(appKeys(a))} size={48} /><b>{a.name}</b><small class:bad={h.bad}>{h.say}</small>{#if a.groups.length}<small>{a.groups.join(", ")}</small>{/if}</button></li>
+      <li><button type="button" onclick={() => (open = a.id)}><AppIcon title={a.name} mark={mark(appKeys(a))} size={48} /><b>{a.name}</b><small class:bad={h.bad}>{h.say}</small>{#if a.groups.length}<small>{groupNames(a.groups).join(", ")}</small>{/if}</button></li>
     {/each}
     {#if admin}<li><button type="button" onclick={() => (open = "")}><span class="plus"><Icon name="plus" size={20} /></span><b>Add an app</b></button></li>{/if}
   </ul>

@@ -1,5 +1,6 @@
 // What a phase of the platform means to a person: a word and a light.
 import type { components } from "./api/schema";
+import { groupNames } from "./groupname.ts";
 
 export type Tone = "ok" | "wait" | "bad" | "none";
 type App = components["schemas"]["App"];
@@ -19,7 +20,7 @@ const app: Record<App["phase"], [string, Tone]> = {
 
 /** Who may open the app, as chips: its owner, its groups, or everyone. */
 export const audience = (a: App) =>
-  a.owner ? [`${a.owner} only`] : a.open ? ["anyone, no sign-in"] : a.groups.length ? [...new Set(a.groups)] : ["everyone with an account"];
+  a.owner ? [`${a.owner} only`] : a.open ? ["anyone, no sign-in"] : a.groups.length ? groupNames(a.groups) : ["everyone with an account"];
 
 /** From where an app opens (E-528), as an admin chooses it. */
 export const reaches = [
