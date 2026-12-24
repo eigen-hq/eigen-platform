@@ -86,8 +86,15 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	target, err := loadTarget(ctx, u.Reader)
+	nowhere := err == nil && target == nil
 	for i := range apps.Items {
 		app := &apps.Items[i]
+		// Without a place for its backup the update cannot start: it waits
+		// for one instead of failing every night (E-910).
+		if nowhere && app.Backed() {
+			continue
+		}
 		if p, ok := postponed[app.Name]; ok && now.Before(p.Until) {
 			continue
 		}

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { head, layers, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
-import { behind, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
+import { behind, neverRan, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -69,6 +69,10 @@ test("an app is behind the catalog unless an update is asked, and own apps follo
   assert.deepEqual(behind(apps, [change("f1", "files", "WaitingForApproval", "2026-12-14T08:00:00Z")]).map((b) => b.app), ["wiki"]);
   // A catalog version that went back once is not tried again by itself.
   assert.deepEqual(behind(apps, [change("w1", "wiki", "RolledBack", "2026-12-13T03:00:00Z", { version: "3" })]).map((b) => [b.app, b.tried]), [["wiki", true], ["files", false]]);
+  // One whose backup did not work never started: the next window tries again (E-910).
+  const never = change("w1", "wiki", "Failed", "2026-12-13T03:00:00Z", { version: "3" });
+  assert.equal(behind(apps, [never])[0]!.tried, false);
+  assert.deepEqual([neverRan(never), neverRan({ ...never, checkedFrom: "2026-12-13T03:01:00Z" }), neverRan({ ...never, phase: "RolledBack" })], [true, false, false]);
 });
 
 test("a rolled-back update stays stuck until a later one works; a memory change is no version update", () => {
@@ -83,6 +87,9 @@ test("the timeline puts what runs today, what comes in the window and what waits
   const cs = [change("y", "wiki", "Succeeded", at(13, 3)), change("r", "files", "Running", at(14, 11)), change("w", "mail", "WaitingForApproval", at(14, 9)), change("old", "wiki", "Succeeded", at(1, 3))];
   const held = [{ app: "a", title: "A", from: "1", to: "2", auto: true, tried: false }, { app: "b", title: "B", from: "1", to: "2", auto: false, tried: false }, { app: "c", title: "C", from: "1", to: "2", auto: true, tried: true }];
   const slots = timeline(cs, held, "Tonight", now);
+  // Without a place for its backup an update waits for one instead of coming tonight.
+  const stands = timeline(cs, held, "Tonight", now, [{ app: "a", title: "A", from: "1", to: "2", state: "noBackup" }]);
+  assert.deepEqual(stands.slice(-2).map((s) => s.items.map((i) => i.id)), [[], ["w", "behind/a", "behind/b", "behind/c"]]);
   assert.deepEqual(slots.map((s) => [s.label, s.items.map((i) => `${i.id}:${i.kind}`)]), [
     [new Date(2026, 11, 10).toLocaleDateString("en", { weekday: "short" }), []],
     [new Date(2026, 11, 11).toLocaleDateString("en", { weekday: "short" }), []],

@@ -33,7 +33,7 @@
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
       { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : "runs now", at: "on" },
-      ...(next && next !== s.runs ? [{ v: next, note: running ? "coming now" : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "did not work" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
+      ...(next && next !== s.runs ? [{ v: next, note: running ? "coming now" : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "did not work" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
     ];
   });
 

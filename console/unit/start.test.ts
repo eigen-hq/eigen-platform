@@ -62,6 +62,13 @@ test("storage says how long it lasts, and turns red when it is nearly full", () 
   assert.equal(full.state, "bad");
 });
 
+test("without a place for backups the tile says so, whatever failed for want of one", () => {
+  const steps = (state: string) => ({ steps: [{ id: "backups", state }] }) as never;
+  const tile = (state: string, backups: never[]) => tiles({ apps: [app("wiki")], changes: [], backups, setup: steps(state) }, false, noMark).find((t) => t.key === "backup")!;
+  assert.deepEqual([tile("later", [backup(1, "Failed")]).hero, tile("later", [backup(1, "Failed")]).tone, tile("open", []).hero], ["No place yet", undefined, "No place yet"]);
+  assert.equal(tile("done", [backup(1, "Failed")]).caption, "the last backup failed");
+});
+
 test("what waits leads with what is most urgent, and an admin's alone stays an admin's", () => {
   const cut = app("wiki", "Ready", true, { cutOff: true });
   const misfit = app("crm", "Ready", true, { adapted: { state: "collides", line: "A new version came." } });
