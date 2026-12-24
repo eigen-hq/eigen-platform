@@ -19,6 +19,10 @@
 </AppIcon>
 
 <style>
+  /* Our own mark is black, and a black tile is lost on a dark page. */
+  :global(:root:not([data-tone="paper"]) [data-icon].own) {
+    --c: #29292c !important;
+  }
   :global([data-icon].st-work) {
     filter: saturate(0.25);
     opacity: 0.7;

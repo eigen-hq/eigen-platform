@@ -273,9 +273,20 @@ func TestDeviceKeepOut(t *testing.T) {
 		t.Errorf("the first word: %+v", w.Tell)
 	}
 	step(20, "attention", false, 1)
-	step(8, "attention", false, 2)
-	if w := step(2, "closed", true, 3); strings.Join(w.Shut, " ") != "mail.x notes.x" || w.Lock != "" {
+	d.server.Console = &Console{Host: "console.x", Start: &StartPage{Host: "start.x"}}
+	if w := step(8, "attention", false, 2); w.Tell == nil || !strings.Contains(w.Tell.Text, "https://console.x/devices") || !strings.Contains(d.last, "https://console.x/devices") {
+		t.Errorf("where an admin looks: %+v %s", w.Tell, d.last)
+	}
+	// The screen and the mail lead a person without a role to the start page.
+	ada := d.server.Identity.(*fakeIdentity).users["admin-user"]
+	ada.Groups = nil
+	d.server.Identity.(*fakeIdentity).users["admin-user"] = ada
+	w := step(2, "closed", true, 3)
+	if strings.Join(w.Shut, " ") != "mail.x notes.x" || w.Lock != "" {
 		t.Errorf("closed: %+v", w)
+	}
+	if w.Tell == nil || !strings.Contains(w.Tell.Text, "https://start.x/computer/") || !strings.Contains(d.last, "https://start.x/computer/") {
+		t.Errorf("where everyone else looks: %+v %s", w.Tell, d.last)
 	}
 
 	id := d.only("/v0/devices", "admin")["id"].(string)
@@ -312,6 +323,9 @@ func TestDeviceLost(t *testing.T) {
 	if len(d.mails) != 1 || !strings.HasPrefix(d.mails[0], "mia@x: ") || !strings.Contains(d.last, "You reported your computer mias laptop lost.") || !strings.Contains(d.last, "https://console.x/devices") {
 		t.Errorf("the mail: %q %s", d.mails, d.last)
 	}
+	if !strings.Contains(d.last, "An admin makes one for you") {
+		t.Errorf("who makes the mail password: %s", d.last)
+	}
 	if w := d.report(key, d.good()); !strings.Contains(w.Lock, "lost") || len(w.Shut) == 0 || w.Erase {
 		t.Errorf("a lost one: %+v", w)
 	}
@@ -323,7 +337,12 @@ func TestDeviceLost(t *testing.T) {
 		t.Errorf("found: %+v", w)
 	}
 
+	// Who has no role begins at the start page, and finds the computer there (E-981).
+	d.server.Console = &Console{Host: "console.x", Start: &StartPage{Host: "start.x"}}
 	d.ok("PUT", "/v0/devices/"+id+"/lost", "admin", nil)
+	if !strings.Contains(d.last, "https://start.x/computer/"+id) || !strings.Contains(d.last, "slide the lock back") || strings.Contains(d.last, "console.x") || strings.Contains(d.last, "open Devices") {
+		t.Errorf("the mail to who begins at the start page: %s", d.last)
+	}
 	if len(d.mails) != 2 || !strings.Contains(d.last, "Ada B reported your computer mias laptop lost.") {
 		t.Errorf("the mail when an admin reports it: %q %s", d.mails, d.last)
 	}

@@ -23,6 +23,7 @@ Do this first, everything else can wait. You can do it for your own computer fro
 Result: its person is signed out everywhere at once, on the phone too, because nobody can tell which sign-in is on that computer. They sign in again on their other devices, and mail programs need a new password. A mail tells them why and what to do. The computer locks itself as soon as it is on and online: whoever is signed in is thrown out, nobody gets in any more, and its screen says that it was reported lost.
 
 - If it turned up, click the computer and press **It turned up**. It unlocks within a minute of being on.
+- Someone without a role does both on the start page, `https://start.{{domain}}/computer`: a slide on their computer's back locks it, sliding back unlocks it. The mail leads them there. A new password for a mail program comes from an admin.
 - If it will not come back, an admin clicks it, presses **Erase it**, types its name and presses **Erase it for good**. Everything on it goes for good as soon as it is on and online, its person's own files too. Nothing brings them back. If the disk is encrypted, there is no hurry: nobody can read it without the password. If it is not, erase it at once and change the passwords that were saved on it, the office Wi-Fi's too.
 
 A computer that never goes online again cannot lock or erase itself. The sign-ins on it are worthless all the same.

@@ -449,7 +449,9 @@ func TestReportProblem(t *testing.T) {
 	if text, err := h.server.becameOf(ctx, mine, false); err != nil || strings.Contains(text, "private note") || !strings.Contains(text, "Notes") {
 		t.Errorf("a private answer passed on: %q %v", text, err)
 	}
-	// She is not there: the answer goes out by mail, once.
+	// She is not there: the answer goes out by mail, once, and leads to the
+	// conversation on the page she knows.
+	h.server.Console = &Console{Host: "console.cell.test", Start: &StartPage{Host: "start.cell.test"}}
 	finish("talk", "Notes **works** again. Load the page once more.")
 	tell()
 	if len(mails) != 0 {
@@ -458,7 +460,7 @@ func TestReportProblem(t *testing.T) {
 	now = now.Add(awayAfter)
 	tell()
 	tell()
-	if len(mails) != 1 || !strings.HasPrefix(mails[0], "mia@company.test | News on: Notes does not load since this morning. | Notes works again. Load the page once more.\n\n") || !strings.Contains(mails[0], "https://console.cell.test/agents/talk") {
+	if len(mails) != 1 || !strings.HasPrefix(mails[0], "mia@company.test | News on: Notes does not load since this morning. | Notes works again. Load the page once more.\n\n") || !strings.Contains(mails[0], "https://start.cell.test/ask/talk") {
 		t.Errorf("mails: %q", mails)
 	}
 	// Who writes in it has read it.

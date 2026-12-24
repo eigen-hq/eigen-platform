@@ -253,7 +253,7 @@ func (s *Server) lose(w http.ResponseWriter, r *http.Request, c *Caller, personI
 // mailLost tells a lost computer's person why they are signed out
 // everywhere: they may not be the one who reported it.
 func (s *Server) mailLost(ctx context.Context, d store.Device) error {
-	return s.mailOwner(ctx, d, func(users []keycloak.User) (string, string) {
+	return s.mailOwner(ctx, d, func(p keycloak.User, users []keycloak.User) (string, string) {
 		what := "your computer"
 		if d.Report != nil {
 			what += " " + d.Report.Name
@@ -264,12 +264,21 @@ func (s *Server) mailLost(ctx context.Context, d store.Device) error {
 		} else if i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == d.Care.LostBy }); i >= 0 {
 			by = cmp.Or(users[i].Name, d.Care.LostBy) + " reported " + what + " lost."
 		}
+		role := RoleOf(p.Groups)
+		mail := "Give your mail programs a new password."
+		if role != RoleAdmin {
+			mail = "If you read mail in a mail program, it needs a new password. An admin makes one for you."
+		}
+		back, see := "open Devices, click it and press It turned up", "Sign in and see your computers"
+		if role == RoleNone && s.start() != nil {
+			back, see = "open its page with the link below and slide the lock back", "Sign in and see your computer"
+		}
 		return "Your computer is reported lost, so you are signed out everywhere", cell.Letter{Say: []string{
 			by + " It locks itself as soon as it is on and online.",
 			"You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.",
-			"What to do now:\n- Sign in again on the devices you still have.\n- Give your mail programs a new password.",
-			"If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on."},
-			See: "Sign in and see your computers", Link: s.devicesPage(), Domain: strings.TrimPrefix(s.APIHost, "api.")}.Text()
+			"What to do now:\n- Sign in again on the devices you still have.\n- " + mail,
+			"If you have the computer, " + back + ". It unlocks within a minute of being on."},
+			See: see, Link: s.devicePage(p.Groups, d.ID), Domain: strings.TrimPrefix(s.APIHost, "api.")}.Text()
 	})
 }
 
@@ -521,7 +530,7 @@ func (s *Server) devicePackage(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	if err = s.Devices.CheckDeviceCode(r.Context(), hashOf(code)); !on || errors.Is(err, store.ErrNoDeviceCode) {
-		http.Redirect(w, r, s.devicesPage(), http.StatusSeeOther)
+		http.Redirect(w, r, s.devicePage(nil, ""), http.StatusSeeOther)
 		return nil
 	}
 	if err != nil {
@@ -669,16 +678,18 @@ func (s *Server) reportDevice(w http.ResponseWriter, r *http.Request, _ *Caller)
 
 // mailDevice tells a computer's person what its screen tells them too.
 func (s *Server) mailDevice(ctx context.Context, d store.Device, issues []DeviceIssue, now time.Time) error {
-	n, body := deviceNews(d, issues, s.devicesPage(), now)
-	if n == nil {
-		return nil
-	}
-	return s.mailOwner(ctx, d, func([]keycloak.User) (string, string) { return n.Title, body })
+	return s.mailOwner(ctx, d, func(p keycloak.User, _ []keycloak.User) (string, string) {
+		n, body := deviceNews(d, issues, s.devicePage(p.Groups, d.ID), now)
+		if n == nil {
+			return "", ""
+		}
+		return n.Title, body
+	})
 }
 
 // mailOwner writes to a computer's person, when the cell can send mail and
-// knows where to.
-func (s *Server) mailOwner(ctx context.Context, d store.Device, write func([]keycloak.User) (subject, body string)) error {
+// knows where to. A mail without a subject stays unsent.
+func (s *Server) mailOwner(ctx context.Context, d store.Device, write func(p keycloak.User, users []keycloak.User) (subject, body string)) error {
 	r, err := s.adminReach(ctx)
 	if err != nil || r.mail == nil {
 		return err
@@ -691,7 +702,10 @@ func (s *Server) mailOwner(ctx context.Context, d store.Device, write func([]key
 	if first, _, _ := strings.Cut(p.Name, " "); first != "" {
 		hi += " " + first
 	}
-	subject, body := write(r.users)
+	subject, body := write(*p, r.users)
+	if subject == "" {
+		return nil
+	}
 	return s.send(ctx, *r.mail, []string{p.Email}, subject, hi+",\n\n"+body)
 }
 

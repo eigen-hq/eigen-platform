@@ -278,6 +278,7 @@ const alias: Record<string, string> = {
   composer: "php", // its own drawing is ten times any other
   k8s: "kubernetes",
   minioadmin: "minio",
+  eigenoffice: "office",
   mongo: "mongodb",
   elastic: "elasticsearch",
   keycloakx: "keycloak",

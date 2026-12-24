@@ -50,6 +50,9 @@ func (s *Server) getMySignIn(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	here := "https://" + cfg.Host("console") + "/me?change="
+	if p := s.start(); p != nil && c.Role == RoleNone {
+		here = "https://" + p.Host + "/me?change="
+	}
 	v := mySignIn{Username: u.Username, Email: u.Email, PasswordLength: policy.PasswordMinLength, PhoneRequired: policy.SecondFactorRequired,
 		Phones: []myPhone{}, ChangePassword: here + "password", AddPhone: here + "phone", Forgotten: "mail"}
 	if !in.PasswordSet.IsZero() {

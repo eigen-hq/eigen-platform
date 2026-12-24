@@ -18,6 +18,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // What does not work for someone who is no admin (E-892): the agent they
@@ -458,7 +459,7 @@ func (s *Server) mailNews(ctx context.Context, reach *outreach, t *cellv1.Task) 
 	if reach.quiet(*p) {
 		return nil
 	}
-	if err := s.send(ctx, *reach.mail, []string{p.Email}, newsSubject(t), newsLetter(reach.cfg, t)); err != nil {
+	if err := s.send(ctx, *reach.mail, []string{p.Email}, newsSubject(t), newsLetter(reach.cfg, t, s.conversation(reach.cfg, *p, t))); err != nil {
 		return fmt.Errorf("mail with the news of task %s: %w", t.Name, err)
 	}
 	return done()
@@ -469,11 +470,20 @@ func newsSubject(t *cellv1.Task) string {
 	return "News on: " + oneLine(firstLine(t.Spec.Input), 80)
 }
 
-func newsLetter(cfg cell.Config, t *cellv1.Task) string {
+// conversation is where p reads their conversation t. The console opens
+// conversations to admins alone; everyone else has theirs on the start page.
+func (s *Server) conversation(cfg cell.Config, p keycloak.User, t *cellv1.Task) string {
+	if start := s.start(); start != nil && RoleOf(p.Groups) != RoleAdmin {
+		return "https://" + start.Host + "/ask/" + t.Name
+	}
+	return "https://" + cfg.Host("console") + "/agents/" + t.Name
+}
+
+func newsLetter(cfg cell.Config, t *cellv1.Task, link string) string {
 	text, see, sources := t.Status.Result, "Answer it here", ""
 	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase == cellv1.RunSucceeded {
 		text, see, sources = a.Summary, "Read all of it, or write back", readOn(a.Sources)
 	}
 	text = strings.ReplaceAll(stepRef.ReplaceAllString(text, ""), "**", "")
-	return cell.Letter{Say: []string{text + sources}, See: see, Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name), Domain: cfg.Domain}.Text()
+	return cell.Letter{Say: []string{text + sources}, See: see, Link: link, Domain: cfg.Domain}.Text()
 }
