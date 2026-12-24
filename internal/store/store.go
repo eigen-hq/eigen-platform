@@ -36,6 +36,8 @@ type DB struct {
 	// Console is the console's address, https://console.<domain>, as an
 	// entry that names another by its page holds it (E-466).
 	Console string
+	// forgot is when the words no entry holds any more last went.
+	forgot time.Time
 }
 
 // Open connects lazily: the API starts while the database is still coming
@@ -354,6 +356,9 @@ var migrations = []string{
 	`alter table devices add column care jsonb not null default '{}'`,
 	// What an app the platform reads itself is made of (E-920).
 	`alter table context_apps add column places jsonb`,
+	// The words of the entries, to find one inside another (E-970): word as
+	// the search has it, plain as learn makes it. The API's start fills it.
+	`create table context_words (word text primary key, plain text not null)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with

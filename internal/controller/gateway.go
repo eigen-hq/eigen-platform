@@ -198,7 +198,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		// An app open to some accounts: theirs carry its access role,
 		// through a group, a parent department or as the owner.
 		// While it waits for its setup, the cell's admins alone (E-440).
-		if len(accessGroups(&app)) > 0 || app.Spec.Owner != "" {
+		if len(cell.OpensTo(&app.Spec)) > 0 || app.Spec.Owner != "" {
 			q := strconv.Quote(app.Name)
 			rule += " && has(jwt.resource_access) && " + q + " in jwt.resource_access && \"access\" in jwt.resource_access[" + q + "].roles"
 		}

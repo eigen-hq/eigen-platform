@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/eigen-hq/eigen-platform/internal/connector"
 )
@@ -185,8 +186,31 @@ func (d *database) told(ctx context.Context, t *table, c string, raw any, names 
 
 // holds is the condition that a column's text has the words in it.
 func (d *database) holds(col *column, words string, arg func(any) string) string {
-	like := "%" + strings.NewReplacer(`!`, `!!`, `%`, `!%`, `_`, `!_`).Replace(strings.ToLower(words)) + "%"
-	return "lower(" + d.text(col.name, col.bytes) + ") like " + arg(like) + " escape '!'"
+	var any []string
+	for _, w := range lowered(words) {
+		like := "%" + strings.NewReplacer(`!`, `!!`, `%`, `!%`, `_`, `!_`).Replace(w) + "%"
+		any = append(any, "lower("+d.text(col.name, col.bytes)+") like "+arg(like)+" escape '!'")
+	}
+	return "(" + strings.Join(any, " or ") + ")"
+}
+
+// lowered are the ways words stand in what a database lowers: SQLite, and a
+// PostgreSQL made without a language as the cell's are, leave Ü a capital
+// (E-970), where a word starts with it or all of it is in capitals.
+func lowered(words string) []string {
+	low := strings.ToLower(words)
+	raise := func(all bool) string {
+		start := true
+		return strings.Map(func(r rune) rune {
+			first := start
+			start = !unicode.IsLetter(r) && !unicode.IsNumber(r)
+			if r > unicode.MaxASCII && (all || first) {
+				return unicode.ToUpper(r)
+			}
+			return r
+		}, low)
+	}
+	return slices.Compact([]string{low, raise(false), raise(true)})
 }
 
 // wrong tells a look that does not fit a column (a word where a number is)

@@ -16,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/scim"
 )
@@ -131,7 +132,7 @@ func (p *Provisioner) provisionApp(ctx context.Context, app *cellv1.App, users [
 	}
 	c := &scim.Client{Base: base, Token: string(sec.Data["password"]), HTTP: p.HTTP}
 	may := func(string) (bool, error) { return true, nil }
-	if len(accessGroups(app)) > 0 {
+	if len(cell.OpensTo(&app.Spec)) > 0 {
 		may = func(username string) (bool, error) { return p.People.CheckAccess(ctx, app.Name, username) }
 	}
 	return syncPeople(ctx, c, users, may)

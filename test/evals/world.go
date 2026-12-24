@@ -239,7 +239,7 @@ func (w *World) start(m *agent.Model, kind string) error {
 	w.stats = httptest.NewServer(http.HandlerFunc(w.measure))
 	w.api = httptest.NewServer((&cellapi.Server{
 		Kube: w.Kube, Pods: podLogs{k8sfake.NewSimpleClientset(pods...).CoreV1(), w}, Catalog: appcatalog.FS, OpenAPI: apidoc.OpenAPI, Domain: "brightside.example",
-		Transcripts: w.Items, Notes: w.Items, Usage: w.Items, Attachments: w.Items, Actions: w.Items, ContextIndex: w.Items, Promises: w.Items, Lookups: w.Items, Traffic: w.Items, Finds: w.Items, Devices: w.Items,
+		Transcripts: w.Items, Notes: w.Items, Usage: w.Items, Attachments: w.Items, Actions: w.Items, ContextIndex: w.Items, Promises: w.Items, Lookups: w.Items, Traffic: w.Items, Finds: w.Items, Devices: w.Items, Shared: w.Items,
 		Identity: w.People, Metrics: w.stats.URL, Log: slog.New(slog.DiscardHandler),
 		Public: func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
 		Resolve: func(_ context.Context, ref string) (*oci.Image, error) {

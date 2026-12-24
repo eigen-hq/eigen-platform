@@ -113,7 +113,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			}); err != nil {
 				return err
 			}
-			if err := r.Identity.EnsureAccess(ctx, id, app.Spec.Access.Groups, app.Spec.Owner); err != nil {
+			if err := r.Identity.EnsureAccess(ctx, id, cell.OpensTo(&app.Spec), app.Spec.Owner); err != nil {
 				return fmt.Errorf("access groups of client %s: %w", c.Name, err)
 			}
 		}
@@ -159,17 +159,17 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 		}); err != nil {
 			return err
 		}
-		if err := r.Identity.EnsureAccess(ctx, setupClient(app), accessGroups(app), ""); err != nil {
+		if err := r.Identity.EnsureAccess(ctx, setupClient(app), cell.OpensTo(&app.Spec), ""); err != nil {
 			return fmt.Errorf("access through the cell login: %w", err)
 		}
 	}
 	if mode != "none" {
-		if err := r.Identity.EnsureAccess(ctx, app.Name, accessGroups(app), app.Spec.Owner); err != nil {
+		if err := r.Identity.EnsureAccess(ctx, app.Name, cell.OpensTo(&app.Spec), app.Spec.Owner); err != nil {
 			return fmt.Errorf("access groups: %w", err)
 		}
 		// The gateway opens a restricted app's tools by the access role in
 		// the person's token.
-		if app.Spec.MCP != nil && (len(accessGroups(app)) > 0 || app.Spec.Owner != "") {
+		if app.Spec.MCP != nil && (len(cell.OpensTo(&app.Spec)) > 0 || app.Spec.Owner != "") {
 			if err := r.Identity.ScopeAccess(ctx, app.Name); err != nil {
 				return fmt.Errorf("gateway access: %w", err)
 			}

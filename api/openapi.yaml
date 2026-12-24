@@ -7316,10 +7316,11 @@ paths:
       description: |
         A company's move from Microsoft 365 or Google Workspace into the cell
         (E-960): where it stands in plain words (`says`, `what`) with the one
-        thing to do now (`next`), who and what comes along with how far each
-        mailbox, calendar and folder is, what stays behind, and the entries at
-        the company's domain. `move` is null before the first. Read it again to
-        follow it: it goes on by itself.
+        thing to do now (`next`), what the administrator does to let the cell
+        in (`steps`), its page in the console (`page`), who and what comes
+        along with how far each mailbox, calendar and folder is, what stays
+        behind, and the entries at the company's domain. `move` is null before
+        the first. Read it again to follow it: it goes on by itself.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7333,12 +7334,13 @@ paths:
         Starts a move from Microsoft 365 or Google Workspace: mail, calendars,
         contacts, files, accounts, shared mailboxes and mailing lists. First an
         administrator of the company there lets the cell in, to read only:
-        `connect` in the answer says how. At Microsoft that is a code to enter
-        (`way` code, the usual one), a link to sign in with (`way` link) or a
-        registration made by hand (`way` key); at Google a command to paste into
-        Google's own window (`way` code) or a key file (`way` key). Nothing is
-        copied and nobody notices until copySwitchover. Calling it again while
-        nobody was let in yet gives a new code.
+        `steps` in the answer is all they do, in order. At Microsoft that is a
+        code to enter (`way` code, the usual one), a link to sign in with
+        (`way` link) or a registration made by hand (`way` key); at Google a
+        command to paste into Google's own window (`way` code) or a key file
+        (`way` key). Nothing is copied and nobody notices until
+        copySwitchover. Calling it again while nobody was let in yet gives a
+        new code.
       requestBody:
         required: true
         content:
@@ -9810,18 +9812,18 @@ paths:
         (E-227). What the platform read from an app that a person brought
         into Knowledge (E-920) is found by whoever may open that app, and by
         an agent whose task is for one of them; queryAppData looks into such
-        an app right now. First come the entries that hold every word of q in their
-        title or body, also as the start of a longer word (backup finds
-        backups); "quotes" ask for a phrase, or for alternatives, -word
-        excludes. Where the cell's search understands meaning (E-482), the
-        ones that say the same in other words or in another language
-        follow, marked similar, the nearest first: ask in your own words,
-        and for a number or a name write it as it is. In a question of more
-        than three words the nearest come first also where a text holds
-        every word of it, and an API reference only counts by its title.
-        The first three that are near enough are listed, more only about
-        as near as the first, none where nothing is near (E-489). Without
-        q, the newest entries. The
+        an app right now. First come the entries that hold every word of q
+        in their title or body, then those that hold one inside a longer
+        word or in another ending (Pumpe finds Zahnradpumpen); "quotes" ask
+        for a phrase, or for alternatives, -word excludes. Where nothing
+        holds all, what holds some follows, marked similar. Where the
+        search understands meaning (E-482), what says the same in other
+        words or another language follows, marked similar, the nearest
+        first: ask in your own words, write a number or name as it is. In a
+        question of more than three words the nearest come first. The first
+        three that are near enough are listed, more only about as near as
+        the first, none where nothing is near (E-489). Without q, the
+        newest entries. The
         results carry a snippet, no body: read an entry with
         getContextEntry, whose links then lead on to what belongs to it.
         For all the cell knows about a customer, a person or a case, find
@@ -10111,9 +10113,10 @@ components:
       type: object
       description: A company's move from Microsoft 365 or Google Workspace (E-960).
       additionalProperties: false
-      required: [mail, move]
+      required: [mail, page, move]
       properties:
         mail: {type: boolean, description: "The cell runs its own mail server, so mailboxes can come along."}
+        page: {type: string, description: "The console's page for the move: hand it to whoever is not looking at it."}
         found: {type: string, enum: [microsoft, google], description: "Who keeps the caller's mail today, by the mail servers its domain names: a good place to start from. Absent once a move is known."}
         move:
           nullable: true
@@ -10128,6 +10131,7 @@ components:
             says: {type: string, description: Where it stands.}
             what: {type: string, description: What that means for the company.}
             next: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string}, operation: {type: string}}, description: The one thing to do now. Absent while the platform works alone.}
+            steps: {type: array, items: {type: string}, description: "All the administrator of the old place does to let the cell in, in order, with every link and code: hand them over whole. Only while nobody was let in."}
             trouble: {$ref: "#/components/schemas/Error"}
             by: {type: string}
             started: {type: string, format: date-time}

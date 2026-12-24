@@ -1605,15 +1605,6 @@ func proxyClient(app *cellv1.App) string {
 	return setupClient(app)
 }
 
-// accessGroups are the groups that reach the app through the cell login:
-// the cell's admins alone while it waits for its setup (E-420).
-func accessGroups(app *cellv1.App) []string {
-	if app.Spec.Guarded() {
-		return []string{cell.AdminGroup}
-	}
-	return app.Spec.Access.Groups
-}
-
 // loginProxyObjects put an oauth2-proxy in front of a proxy app (E-207):
 // Traefik asks it about every request (forward auth); it sends who is not
 // signed in to the identity and passes the person on as headers. Its own
@@ -1646,7 +1637,7 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 	if domain != "" {
 		args = append(args, "--whitelist-domain="+domain)
 	}
-	if len(accessGroups(app)) > 0 || app.Spec.Owner != "" {
+	if len(cell.OpensTo(&app.Spec)) > 0 || app.Spec.Owner != "" {
 		args = append(args, "--allowed-role="+proxyClient(app)+":access")
 	}
 	callback := func(host string) networkingv1.IngressRule {

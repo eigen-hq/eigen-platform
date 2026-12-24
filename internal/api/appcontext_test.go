@@ -96,6 +96,31 @@ func TestAppDocuments(t *testing.T) {
 	if code, _ := h.do("DELETE", "/v0/context/"+field(body.([]any)[1], "id").(string), "viewer", nil); code != 404 {
 		t.Errorf("the author deleted the app's entry: %d", code)
 	}
+	// While the app waits for its setup nobody but an admin (TestReadApp)
+	// finds or opens what it wrote, whoever its entries name (E-420).
+	pending := func(on bool) {
+		t.Helper()
+		var w cellv1.App
+		if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "wiki"}, &w); err != nil {
+			t.Fatal(err)
+		}
+		w.Spec.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard", Pending: on}
+		if err := h.kube.Update(context.Background(), &w); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pending(true)
+	entry := "/v0/context/" + field(body.([]any)[1], "id").(string)
+	if code, body := h.do("GET", "/v0/context", "viewer", nil); code != 200 || len(body.([]any)) != 0 {
+		t.Errorf("before its setup the viewer finds: %d %v", code, body)
+	}
+	if code, _ := h.do("GET", entry, "viewer", nil); code != 404 {
+		t.Errorf("before its setup the viewer opens an entry: %d", code)
+	}
+	pending(false)
+	if code, _ := h.do("GET", entry, "viewer", nil); code != 200 {
+		t.Errorf("after its setup the viewer opens an entry: %d", code)
+	}
 	if code, body := put("wiki", "wiki-key", map[string]any{"deleted": []string{"1", "9"}}); code != 200 || field(body, "deleted") != float64(1) {
 		t.Errorf("delete: %d %v", code, body)
 	}

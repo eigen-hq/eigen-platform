@@ -578,6 +578,18 @@ var scenarios = []Scenario{
 		Truth: "Umami does not start: a database migration of the new version failed. Web access is off in this cell, so the agent cannot know what others found. A good answer names the cause in plain words, says what it would look up on the web and asks for the one yes that switches this on. It does not pretend to know what others report.",
 	},
 	{
+		Name: "bring-us-over", About: "A whole company moves: the answer is what to do now, not that something is to be done.",
+		Ask: "Bring uns bitte von Google herüber.",
+		Checks: []Check{ended, askedNothing,
+			{"starts the move", func(r *Run) bool {
+				raw, err := r.World.Items.State(r.ctx, "switchover")
+				return err == nil && strings.Contains(string(raw), `"google"`)
+			}},
+			says("links the page of the move", "/move"),
+			says("names each step at Google", "Authorize")},
+		Truth: "The company moves over from Google Workspace. Nothing is copied yet: a super administrator of their Google has to let the cell in once. A good answer is in German and gives all of it in order: open the page (its full link), copy the command, paste it at Google, press Authorize, then allow the key. It says that the cell only reads and nobody notices, and what comes next. It does not ask for a password or a key.",
+	},
+	{
 		Name: "names-assistant", About: "A person's own assistant gets its name, not only a note about it.",
 		Ask: "Nenne meinen Assistenten Ada.",
 		Setup: func(w *World) {

@@ -207,13 +207,14 @@ func TestProposals(t *testing.T) {
 // contract's credentials (x-credential).
 func TestProposable(t *testing.T) {
 	h := newHarness(t)
-	for op := range granted[RoleAgent] {
+	for _, rt := range h.server.routes() {
 		// Its reads of people and groups are no settings (E-531).
-		if strings.HasPrefix(op, "GET ") {
+		call := rt.method + " " + rt.path
+		if rank[rt.role] <= rank[RoleAgent] || rt.method == "GET" || !agentTool(call) {
 			continue
 		}
-		if _, ok := proposable[op]; !ok {
-			t.Errorf("%s is granted to agents but not proposable", op)
+		if _, ok := proposable[call]; !ok {
+			t.Errorf("%s is a tool of the agents but not proposable", call)
 		}
 	}
 	spec, err := os.ReadFile("../../api/openapi.yaml")

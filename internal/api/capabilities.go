@@ -357,8 +357,9 @@ func (s *Server) uses(ctx context.Context, apps []cellv1.App, users []keycloak.U
 			u.Open, u.Unknown = true, "it has no sign-in with the cell's accounts"
 			continue
 		}
+		open := cell.OpensTo(&a.Spec)
 		for _, p := range users {
-			if len(a.Spec.Access.Groups) == 0 || slices.ContainsFunc(a.Spec.Access.Groups, func(g string) bool { return slices.Contains(p.Groups, g) }) {
+			if len(open) == 0 || slices.ContainsFunc(open, func(g string) bool { return slices.Contains(p.Groups, g) }) {
 				u.who[p.UID] = true
 			}
 		}

@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // The first sign-in of an app (E-420): whichever way the app hands its
@@ -19,6 +21,17 @@ const (
 // login of its own, or none, while it waits for its setup: a platform
 // client (cell-), so no app's name can take it.
 func SetupClient(app string) string { return "cell-setup-" + app }
+
+// OpensTo are the groups whose people the app opens to right now, none for
+// everyone with an account: the cell's admins alone while it waits for its
+// setup (E-420), whomever its access already names. Whatever asks who may
+// see something of an app asks this, never the access groups themselves.
+func OpensTo(app *cellv1.AppSpec) []string {
+	if app.Guarded() {
+		return []string{AdminGroup}
+	}
+	return app.Access.Groups
+}
 
 // SignIn is what the operator took over of an app's first sign-in.
 type SignIn struct {

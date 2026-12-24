@@ -1,7 +1,7 @@
 // An agent's prose, read as a small set of marks: paragraphs, "- " lists,
 // **bold** and `code`. Names the console knows (an app, a change) and
-// evidence as the agent sees it in its tool results, [step N], become links. Parsed to tokens and drawn as nodes, never as HTML: the
-// text may quote a log (E-254). Its patterns do not overlap: no backtracking on long text.
+// evidence as the agent sees it in its tool results, [step N], become links, and so does the address of a page of this console
+// (E-960); any other address stays text, since the text may quote a log. Parsed to tokens and drawn as nodes, never as HTML (E-254). Its patterns do not overlap: no backtracking on long text.
 
 /** A name in the text the console can open, matched as written (an app's title, a change's name). */
 export type Known = { text: string; kind: "app" | "change"; name: string };
@@ -11,11 +11,20 @@ export type Inline =
   | { t: "bold"; parts: Inline[] }
   | { t: "code"; v: string }
   | { t: "app" | "change"; v: string; name: string }
-  | { t: "step"; v: string; n: number };
+  | { t: "step"; v: string; n: number }
+  | { t: "page"; v: string; href: string };
 
 export type Block = { t: "p"; parts: Inline[] } | { t: "ul" | "ol"; items: Inline[][]; start?: number };
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The page of this console an address leads to; nothing for any other place. */
+function ownPage(address: string): string | undefined {
+  const here = globalThis.location?.origin;
+  if (!here || !URL.canParse(address)) return undefined;
+  const u = new URL(address);
+  return u.origin === here ? u.pathname + u.search + u.hash : undefined;
+}
 
 /** The inline marks of one line; each known name links at its first mention in linked. */
 export function inline(text: string, known: Known[], linked = new Set<string>()): Inline[] {
@@ -27,7 +36,7 @@ export function inline(text: string, known: Known[], linked = new Set<string>())
   const byText = new Map(names.map((k) => [k.text, k]));
   const words = names.length ? `|(?<![\\w-])(${names.map((k) => escape(k.text)).join("|")})(?![\\w-])` : "";
   // code, bold, a step reference, then a known name. A bold part the text ends in, cut short or still being written, is bold too; a code span cut short (it ends in an ellipsis) stays code, a lone backtick stays text.
-  const re = new RegExp(`\`([^\`]+)\`|\\*\\*((?:\`[^\`]*\`|[^\`*]|\\*(?!\\*))+?)\\*\\*|\\[(step (\\d+))\\]${words}|(?<![\\w*])\\*\\*(?<cut>[^\\s*/][^*]*)$|\`(?<cutcode>[^\`]+…)$`, "g");
+  const re = new RegExp(`\`([^\`]+)\`|\\*\\*((?:\`[^\`]*\`|[^\`*]|\\*(?!\\*))+?)\\*\\*|\\[(step (\\d+))\\]${words}|(?<address>https?://[^\\s<>"'\`)\\]*]*[^\\s<>"'\`)\\]*.,;:!?])|(?<![\\w*])\\*\\*(?<cut>[^\\s*/][^*]*)$|\`(?<cutcode>[^\`]+…)$`, "g");
   let at = 0;
   const text_ = (v: string) => v && out.push({ t: "text", v });
   for (const m of text.matchAll(re)) {
@@ -37,16 +46,23 @@ export function inline(text: string, known: Known[], linked = new Set<string>())
       // A code span that is exactly a known name or a step still links.
       const k = byText.get(m[1]);
       const step = /^\[(step (\d+))\]$/.exec(m[1]);
+      const href = ownPage(m[1]);
       if (k && !linked.has(`${k.kind}/${k.name}`)) {
         linked.add(`${k.kind}/${k.name}`);
         out.push({ t: k.kind, v: m[1], name: k.name });
-      } else if (step) out.push({ t: "step", v: step[1]!, n: Number(step[2]) });
+      } else if (href) out.push({ t: "page", v: m[1].replace(/^https?:\/\//, ""), href });
+      else if (step) out.push({ t: "step", v: step[1]!, n: Number(step[2]) });
       else out.push({ t: "code", v: m[1] });
     }
     else if (m[2] !== undefined) out.push({ t: "bold", parts: inline(m[2], known, linked) });
     else if (m.groups?.cut !== undefined) out.push({ t: "bold", parts: inline(m.groups.cut, known, linked) });
     else if (m.groups?.cutcode !== undefined) out.push({ t: "code", v: m.groups.cutcode });
     else if (m[3] !== undefined) out.push({ t: "step", v: m[3], n: Number(m[4]) });
+    else if (m.groups?.address !== undefined) {
+      const href = ownPage(m[0]);
+      if (href) out.push({ t: "page", v: m[0].replace(/^https?:\/\//, ""), href });
+      else text_(m[0]);
+    }
     else {
       const k = byText.get(m[5]!)!;
       const key = `${k.kind}/${k.name}`;

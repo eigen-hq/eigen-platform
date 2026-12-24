@@ -60,6 +60,12 @@ func TestSwitchover(t *testing.T) {
 	if runs, mover, mail := pass(`{}`); runs || mover != 0 || mail != 10 {
 		t.Error("nobody moves:", runs, mover, mail)
 	}
+	if err := c.Patch(ctx, &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Mover}}, client.RawPatch("application/merge-patch+json", []byte(`{"spec":{"replicas":1}}`))); err != nil {
+		t.Fatal(err)
+	}
+	if runs, mover, mail := pass(`{}`); runs || mover != 0 || mail != 10 {
+		t.Error("started by hand while nobody moves:", runs, mover, mail)
+	}
 	if runs, mover, mail := pass(`{"run":"a","mail":"42949672960"}`); !runs || mover != 45 || mail != 60 {
 		t.Error("40 GiB of mail:", runs, mover, mail)
 	}

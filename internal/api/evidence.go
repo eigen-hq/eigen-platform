@@ -364,7 +364,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 			continue
 		}
 		title := cmp.Or(a.Spec.Title, a.Name)
-		e.AppAccess = append(e.AppAccess, evidenceAccess{App: a.Name, Title: title, OpensFor: orNone(a.Spec.Access.Groups), Reach: a.Spec.Reach()})
+		e.AppAccess = append(e.AppAccess, evidenceAccess{App: a.Name, Title: title, OpensFor: orNone(cell.OpensTo(&a.Spec)), Reach: a.Spec.Reach()})
 		// The scan reads the images an app runs: a block runs none of its own.
 		if !a.Block() {
 			v := evidenceVulnApp{App: a.Name, Title: title}
