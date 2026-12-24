@@ -82,7 +82,7 @@ var List = []Capability{
 			"unterschrift", "unterschriften", "unterschreiben", "signieren"}},
 
 	{ID: "projects", Group: "work", Title: "Projects and tasks", Says: "Plan work, hand out tasks and see how far they are, as a list or a board.",
-		words: []string{"project", "project management", "task", "tasks", "to-do", "todo", "todos", "to do list", "board", "boards", "kanban", "gantt", "trello", "asana", "jira", "monday", "clickup", "basecamp", "todoist", "planner", "vikunja", "planka", "wekan", "openproject",
+		words: []string{"project", "project management", "task", "tasks", "to-do", "todo", "todos", "to do list", "board", "boards", "kanban", "gantt", "trello", "asana", "jira", "monday", "clickup", "basecamp", "todoist", "planner", "vikunja", "kaneo", "planka", "wekan", "openproject",
 			"projects", "who does what", "deadlines", "projekt", "projekte", "aufgabe", "aufgaben", "wer macht was", "baustelle", "baustellen", "construction site", "construction sites"}},
 	{ID: "time-tracking", Group: "work", Title: "Time tracking", Says: "Record hours worked, by person, project or customer.",
 		words: []string{"time sheet", "timesheet", "timesheets", "working hours", "track hours", "toggl", "clockify", "kimai",

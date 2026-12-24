@@ -208,8 +208,10 @@ type kuser struct {
 	FirstName string `json:"firstName"`
 	LastName  string `json:"lastName"`
 	Email     string `json:"email"`
-	Enabled   bool   `json:"enabled"`
-	Created   int64  `json:"createdTimestamp"`
+	// Verified: the platform vouches for the address (vouch).
+	Verified bool  `json:"emailVerified"`
+	Enabled  bool  `json:"enabled"`
+	Created  int64 `json:"createdTimestamp"`
 	// TOTP: the account has an authenticator app.
 	TOTP       bool                `json:"totp"`
 	Attributes map[string][]string `json:"attributes"`
@@ -485,7 +487,7 @@ func (c *Client) UpdateUser(ctx context.Context, username string, name, email *s
 			rep["firstName"], rep["lastName"] = n, ""
 		}
 		if email != nil {
-			rep["email"] = strings.TrimSpace(*email)
+			vouch(rep, strings.TrimSpace(*email))
 			attributes(rep, map[string]string{addressAttr: "", newAddressAttr: ""})
 		}
 	}); err != nil {
@@ -536,8 +538,9 @@ func (c *Client) CreateUser(ctx context.Context, u User, password string) (User,
 		paths = append(paths, g.Path)
 	}
 	rep := map[string]any{
-		"username": u.Username, "firstName": strings.TrimSpace(u.Name), "email": strings.TrimSpace(u.Email), "enabled": true, "groups": paths,
+		"username": u.Username, "firstName": strings.TrimSpace(u.Name), "enabled": true, "groups": paths,
 	}
+	vouch(rep, strings.TrimSpace(u.Email))
 	if u.Machine {
 		rep["attributes"] = map[string][]string{machineAttr: {"true"}}
 	} else if u.First {
@@ -618,10 +621,15 @@ func (c *Client) GiveAddresses(ctx context.Context, domain string, taken, mailbo
 			}
 		}
 		if strings.EqualFold(u.Email, want) && first(u.Attributes[addressAttr]) == mark {
-			continue
+			// One given before the platform vouched for it (E-1000) is
+			// vouched for now, when it is still the one the rule gives.
+			rest, ruled := strings.CutPrefix(local, LocalPart(u.FirstName+" "+u.LastName, u.Username))
+			if u.Verified || mark != atMailbox && (!ruled || strings.Trim(rest, "0123456789") != "") {
+				continue
+			}
 		}
 		if err := c.update(ctx, u.ID, func(rep map[string]any) {
-			rep["email"] = want
+			vouch(rep, want)
 			attributes(rep, map[string]string{addressAttr: mark})
 		}); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", want, err))

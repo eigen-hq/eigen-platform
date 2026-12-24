@@ -94,6 +94,7 @@ const alias: Record<string, string> = {
   k8s: "kubernetes",
   minioadmin: "minio",
   eigenoffice: "office",
+  paperless: "paperlessngx",
   mongo: "mongodb",
   elastic: "elasticsearch",
   keycloakx: "keycloak",

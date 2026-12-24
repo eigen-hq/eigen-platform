@@ -1,0 +1,202 @@
+# listmonk: newsletters and mailing lists (AGPL-3.0, knadh/listmonk). One
+# small program and a database of the platform. It keeps its settings in the
+# database, so a second container (psql, PostgreSQL License) writes the
+# cell's in at each start: sign-in with the cell's account, the address, the
+# mail server. The person who installs it is its admin, whoever else signs in
+# writes and sends. Sign-up pages and unsubscribing stay open to everyone.
+# Its update check is off.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: listmonk
+  annotations:
+    cell.internal/description: Write newsletters, send them to your lists and see who opened them. People sign up and leave by themselves, and the addresses stay with you.
+    cell.internal/source: https://github.com/knadh/listmonk
+    cell.internal/category: Marketing
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: newsletter
+spec:
+  title: listmonk
+  usedFor: Newsletters
+  version: "6.2.0"
+  autoUpdate: true
+  digests:
+    "6.2.0": sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
+  source:
+    image:
+      repository: docker.io/listmonk/listmonk
+      tag: "v{{ .app.version }}"
+      command: [sh, /cell/start.sh]
+      env:
+        - name: LISTMONK_app__address
+          value: 0.0.0.0:9000
+        - name: LISTMONK_db__host
+          value: "{{ .database.host }}"
+        - name: LISTMONK_db__port
+          value: "{{ .database.port }}"
+        - name: LISTMONK_db__database
+          value: "{{ .database.name }}"
+        - name: LISTMONK_db__user
+          value: "{{ .database.user }}"
+        - name: LISTMONK_db__password
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: LISTMONK_db__ssl_mode
+          value: require
+      files:
+        - path: /cell/start.sh
+          content: |
+            set -e
+            cd /listmonk
+            ./listmonk --install --idempotent --yes
+            ./listmonk --upgrade --yes
+            # listmonk keeps its settings in the database; the container beside
+            # this one writes the cell's in before it starts.
+            until echo | nc 127.0.0.1 9001 | grep -q "cell: ready"; do sleep 1; done
+            exec ./listmonk
+        - path: /cell/settings.sh
+          content: |
+            # Answers listmonk's call at each start.
+            psql -v ON_ERROR_STOP=1 -q -f /cell/settings.sql >&2 && echo "cell: ready"
+        - path: /cell/settings.sql
+          content: |
+            \set url `echo "$CELL_URL"`
+            \set issuer `echo "$CELL_ISSUER"`
+            \set client `echo "$CELL_CLIENT_ID"`
+            \set secret `echo "$CELL_CLIENT_SECRET"`
+            \set company `echo "$CELL_COMPANY"`
+            \set mailhost `echo "$CELL_MAIL_HOST"`
+            \set mailport `echo "$CELL_MAIL_PORT"`
+            \set mailfrom `echo "$CELL_MAIL_FROM"`
+            \set mailuser `echo "$CELL_MAIL_USER"`
+            \set mailpass `echo "$CELL_MAIL_PASSWORD"`
+            \set login `echo "$CELL_FIRST_LOGIN"`
+            \set email `echo "$CELL_FIRST_EMAIL"`
+            -- Its door has one button for the cell's account: this presses it.
+            -- Once in ten seconds, so a refusal stays to be read.
+            \set door `cat /cell/door.js`
+            BEGIN;
+            -- listmonk knows its admins by the role with id 1.
+            INSERT INTO roles (id, type, name, permissions)
+              VALUES (1, 'user', 'Super Admin', ARRAY['lists:get_all','lists:manage_all','subscribers:get','subscribers:get_all','subscribers:manage','subscribers:import','subscribers:sql_query','tx:send','campaigns:get','campaigns:get_all','campaigns:get_analytics','campaigns:manage','campaigns:manage_all','campaigns:send','bounces:get','bounces:manage','webhooks:post_bounce','media:get','media:manage','templates:get','templates:manage','users:get','users:manage','roles:get','roles:manage','settings:get','settings:manage','settings:maintain'])
+              ON CONFLICT DO NOTHING;
+            SELECT setval(pg_get_serial_sequence('roles', 'id'), (SELECT max(id) FROM roles)) \g /dev/null
+            -- Who joins with the cell's account writes and sends; the settings,
+            -- with the way in, stay with the admins.
+            INSERT INTO roles (type, name, permissions)
+              SELECT 'user', 'Newsletter team', ARRAY['lists:get_all','lists:manage_all','subscribers:get_all','subscribers:get','subscribers:manage','subscribers:import','campaigns:get_all','campaigns:get','campaigns:get_analytics','campaigns:manage_all','campaigns:manage','campaigns:send','bounces:get','media:get','media:manage','templates:get','templates:manage']
+              WHERE NOT EXISTS (SELECT 1 FROM roles WHERE type = 'user' AND name = 'Newsletter team');
+            -- The person who installed it is its first admin.
+            INSERT INTO users (username, password_login, email, name, type, user_role_id, status)
+              SELECT :'login', false, :'email', :'login', 'user', 1, 'enabled'
+              WHERE NOT EXISTS (SELECT 1 FROM users);
+            CREATE TEMP TABLE wanted (key text, value jsonb);
+            INSERT INTO wanted VALUES
+              ('app.root_url', to_jsonb(:'url'::text)),
+              ('app.check_updates', 'false'),
+              ('security.oidc', jsonb_build_object('enabled', true, 'provider_url', :'issuer'::text, 'provider_name', 'Cell account',
+                'client_id', :'client'::text, 'client_secret', :'secret'::text, 'auto_create_users', true,
+                'default_user_role_id', (SELECT id FROM roles WHERE type = 'user' AND name = 'Newsletter team'), 'default_list_role_id', NULL));
+            UPDATE settings s SET value = w.value, updated_at = now() FROM wanted w WHERE s.key = w.key AND s.value IS DISTINCT FROM w.value;
+            UPDATE settings SET value = to_jsonb(:'door'::text), updated_at = now()
+              WHERE key = 'appearance.public.custom_js' AND (value = '""' OR value::text LIKE '%cell-door%' AND value IS DISTINCT FROM to_jsonb(:'door'::text));
+            -- What a person set later, such as a sending service, stays.
+            UPDATE settings SET value = to_jsonb(:'company'::text), updated_at = now()
+              WHERE key = 'app.site_name' AND value = '"Mailing list"' AND :'company' <> '';
+            UPDATE settings SET value = to_jsonb(:'mailfrom'::text), updated_at = now()
+              WHERE key = 'app.from_email' AND value::text LIKE '%listmonk.yoursite.com%' AND :'mailhost' <> '';
+            UPDATE settings SET updated_at = now(), value = jsonb_build_array(jsonb_build_object('uuid', gen_random_uuid(), 'name', 'email-cell', 'enabled', true,
+                'host', :'mailhost'::text, 'port', NULLIF(:'mailport', '')::int, 'hello_hostname', '', 'auth_protocol', 'login', 'username', :'mailuser'::text, 'password', :'mailpass'::text,
+                'email_headers', '[]'::jsonb, 'max_conns', 5, 'max_msg_retries', 2, 'idle_timeout', '15s', 'wait_timeout', '5s', 'tls_type', 'none', 'tls_skip_verify', false))
+              WHERE key = 'smtp' AND :'mailhost' <> '' AND (value::text LIKE '%smtp.yoursite.com%' OR value::text LIKE '%"email-cell"%' AND jsonb_array_length(value) = 1);
+            COMMIT;
+        - path: /cell/door.js
+          content: |
+            (() => {
+              const door = location.pathname === "/admin/login" && document.querySelector('form[action="/auth/oidc"]');
+              if (!door || Date.now() - sessionStorage.getItem("cell-door") < 10000) return;
+              sessionStorage.setItem("cell-door", Date.now());
+              door.submit();
+            })();
+      containers:
+        - name: settings
+          repository: docker.io/library/postgres
+          tag: 18.4-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+          command: [nc, -lk, -s, 127.0.0.1, -p, "9001", -e, sh, /cell/settings.sh]
+          env:
+            - name: PGHOST
+              value: "{{ .database.host }}"
+            - name: PGPORT
+              value: "{{ .database.port }}"
+            - name: PGDATABASE
+              value: "{{ .database.name }}"
+            - name: PGUSER
+              value: "{{ .database.user }}"
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .database.secretName }}"
+                  key: password
+            - name: PGSSLMODE
+              value: require
+            - name: CELL_URL
+              value: "{{ .access.url }}"
+            - name: CELL_ISSUER
+              value: "{{ .auth.issuer }}"
+            - name: CELL_CLIENT_ID
+              value: "{{ .auth.clientId }}"
+            - name: CELL_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .auth.secretName }}"
+                  key: clientSecret
+            - name: CELL_COMPANY
+              value: "{{ .cell.company }}"
+            - name: CELL_MAIL_HOST
+              value: "{{ .mail.host }}"
+            - name: CELL_MAIL_PORT
+              value: "{{ .mail.port }}"
+            - name: CELL_MAIL_FROM
+              value: "{{ .mail.from }}"
+            - name: CELL_MAIL_USER
+              value: "{{ .mail.username }}"
+            - name: CELL_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .mail.secretName }}"
+                  key: password
+            - name: CELL_FIRST_LOGIN
+              value: "{{ .firstSignIn.login }}"
+            - name: CELL_FIRST_EMAIL
+              value: "{{ .firstSignIn.email }}"
+          resources:
+            requests: {memory: 8Mi}
+            limits: {memory: 128Mi}
+      resources:
+        requests: {memory: 64Mi}
+        limits: {memory: 1Gi}
+  needs:
+    database:
+      engine: postgres
+      size: 5Gi
+    volumes:
+      - name: uploads
+        size: 2Gi
+        mountPath: /listmonk/uploads
+    mail: true
+    optional: [mail]
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: newsletter
+    port: 9000
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /auth/oidc
+  health:
+    path: /health
+    timeoutSeconds: 300

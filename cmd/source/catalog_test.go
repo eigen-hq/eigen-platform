@@ -59,13 +59,23 @@ func TestCatalogBringsNoMalware(t *testing.T) {
 				t.Fatal(err)
 			}
 			digest := string(app.Spec.Digests[app.Spec.Version])
-			// What a chart's values name, and the app's own image.
-			refs := pinned.FindAllString(strings.NewReplacer("{{ .app.version }}", app.Spec.Version, "{{ .app.digest }}", digest).Replace(string(raw)), -1)
+			// What a chart's values name, or the app's own image and its further
+			// containers', each named by repository and digest.
+			var refs []string
 			if img := app.Spec.Source.Image; img != nil {
 				refs = append(refs, img.Repository+"@"+digest)
-				if len(img.Containers) > 0 && len(refs) <= len(img.Containers) {
-					t.Errorf("a further container runs an image that is not pinned: %v", refs)
+				for _, c := range img.Containers {
+					_, own, ok := strings.Cut(c.Tag, "@")
+					switch {
+					case c.Repository == "":
+					case ok:
+						refs = append(refs, c.Repository+"@"+own)
+					default:
+						t.Errorf("container %s runs an image that is not pinned", c.Name)
+					}
 				}
+			} else {
+				refs = pinned.FindAllString(strings.NewReplacer("{{ .app.version }}", app.Spec.Version, "{{ .app.digest }}", digest).Replace(string(raw)), -1)
 			}
 			slices.Sort(refs)
 			if refs = slices.Compact(refs); len(refs) == 0 {
