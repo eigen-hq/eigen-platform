@@ -6,6 +6,8 @@
 // prose: **a label in the client**, `a value` (copyable when it has a
 // space, slash, colon or dot).
 
+import type { components } from "./api/schema";
+
 export type Kind = "chat" | "editor" | "cli" | "other";
 export type File = { path: string; text: string; how?: string };
 export type Step = {
@@ -405,4 +407,24 @@ export const clientNamed = (name: string): Client | undefined => {
 export function names(list: string[]): string {
   if (list.length <= 2) return list.join(" and ");
   return list.length === 3 ? `${list[0]}, ${list[1]} and ${list[2]}` : `${list[0]}, ${list[1]} and ${list.length - 2} more`;
+}
+
+type Own = components["schemas"]["MyAssistant"]["state"];
+const OWN: Record<Own, string> = {
+  off: "Let your assistant work in your name.",
+  starting: "Your assistant is starting.",
+  running: "Your assistant works in your name.",
+  paused: "Your assistant is paused.",
+  stopped: "Your assistant is stopped.",
+  noAddress: "Your assistant cannot reach you.",
+  signedOut: "Your assistant is signed out.",
+  failed: "Your assistant does not start.",
+  removing: "Your assistant is being removed.",
+};
+/** Who works in the person's name: the assistants they connected, and their own in the cell only while it runs. */
+export function atWork(connected: string[], own: Own = "off"): string {
+  const all = [...new Set(connected)];
+  if (!all.length) return OWN[own];
+  if (own === "running") all.push("your own");
+  return `${names(all)} ${all.length === 1 ? "works" : "work"} in your name.`;
 }

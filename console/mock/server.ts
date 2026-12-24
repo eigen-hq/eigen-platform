@@ -1057,7 +1057,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
           connecting = undefined;
         }, 12_000);
       lastRead = Date.now();
-      return assistants;
+      return ownOn() ? [...assistants, { id: `cell-assistant-${ownView().app}`, name: "Your assistant in the cell", since: ownView().since!, lastUsed: new Date().toISOString() }] : assistants;
     case "GET guide":
       return guide(domain);
     case "DELETE me/:name": {
