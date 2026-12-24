@@ -93,6 +93,10 @@ info:
     say yes to exactly this call: it deletes for good or costs money.
     `x-opens` marks what gives rights or reach: an agent's call of it runs
     by a person's request only when their words name whom it is for.
+
+    An app calls for the person signed in to it what its manifest names in
+    `access.platformApi`: the assistants' tools and the operations marked
+    `x-app` (E-445, E-986).
 servers:
   - url: https://api.cell.localhost
 security:
@@ -3644,6 +3648,7 @@ paths:
   /v0/mailboxes:
     get:
       operationId: listMailboxes
+      x-app: true
       description: |
         The people's mailboxes on the cell's own mail server, by name, and
         the server mail clients use: IMAP and SMTP, both with TLS, the
@@ -3758,6 +3763,7 @@ paths:
   /v0/shared-mailboxes:
     post:
       operationId: createSharedMailbox
+      x-app: true
       description: |
         Makes a shared mailbox `<name>@<mail domain>` (E-573): an address
         such as contact@ that several people read and send from, each with
@@ -3842,6 +3848,7 @@ paths:
       - {name: app, in: path, required: true, schema: {type: string, maxLength: 40}}
     put:
       operationId: setSharedMailboxApp
+      x-app: true
       x-opens: true
       description: |
         Lets an app read the shared mailbox by itself, also while nobody is
@@ -3866,6 +3873,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeSharedMailboxApp
+      x-app: true
       description: Takes the shared mailbox away from an app, reading and answering, at once. The mail stays.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}

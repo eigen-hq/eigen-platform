@@ -41,7 +41,8 @@ func (s *Server) appMay(ctx context.Context, name string, rt route) error {
 			name, op.ID, rt.method, rt.path, opList(app.Spec.Access.PlatformAPI))
 	}
 	// The gateway's token for an app's tools can be exchanged too, so an
-	// app reaches no more than an assistant would.
+	// app reaches no more than an assistant would: its own tools, and what
+	// the contract opens to apps (x-app).
 	if !forApps(op) {
 		return errorf(http.StatusForbidden, "app %s may not call %s: apps call only operations open to a person's assistant", name, op.ID)
 	}
@@ -55,7 +56,7 @@ var notForApps = map[string]bool{
 	"stopTask": true, "decideRequest": true, "findOperation": true, "callOperation": true, "getMyHandoff": true,
 }
 
-func forApps(op operation) bool { return op.Assistant && !notForApps[op.ID] }
+func forApps(op operation) bool { return (op.Assistant || op.App) && !notForApps[op.ID] }
 
 func opList(ids []string) string {
 	if len(ids) == 0 {
@@ -74,7 +75,7 @@ func operationOf(rt route) (operation, error) {
 }
 
 // checkPlatformAPI refuses a manifest whose access.platformApi names an
-// operation the contract lacks or does not open to assistants.
+// operation the contract lacks or does not open to assistants or apps.
 func checkPlatformAPI(spec *cellv1.AppSpec) error {
 	if len(spec.Access.PlatformAPI) == 0 {
 		return nil

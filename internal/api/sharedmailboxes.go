@@ -521,7 +521,7 @@ func (s *Server) changeShared(w http.ResponseWriter, r *http.Request, change fun
 
 // setSharedApp lets an app read a shared mailbox by itself and, with
 // sends, answer as it (E-985).
-func (s *Server) setSharedApp(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) setSharedApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req struct {
 		Sends bool `json:"sends"`
 	}
@@ -529,6 +529,9 @@ func (s *Server) setSharedApp(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return err
 	}
 	name := r.PathValue("app")
+	if err := onlyItself(c, name); err != nil {
+		return err
+	}
 	return s.changeRecord(w, r, "app/"+name, func(_ Mailboxes, people map[string]string) error {
 		a, err := s.app(r.Context(), name)
 		if err != nil {
@@ -546,8 +549,20 @@ func (s *Server) setSharedApp(w http.ResponseWriter, r *http.Request, _ *Caller)
 	})
 }
 
-func (s *Server) removeSharedApp(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+// onlyItself keeps an app that acts for an admin (access.platformApi) from
+// letting another app into a mailbox, or taking one away from it.
+func onlyItself(c *Caller, app string) error {
+	if c.Via != ViaApp || c.App == app {
+		return nil
+	}
+	return errorf(http.StatusForbidden, "This app only decides about itself | It wants to change which mail %q reads. | Do it on the Mail page of the console (setSharedMailboxApp)", app)
+}
+
+func (s *Server) removeSharedApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name := r.PathValue("app")
+	if err := onlyItself(c, name); err != nil {
+		return err
+	}
 	return s.changeRecord(w, r, "app/"+name, func(_ Mailboxes, people map[string]string) error {
 		if _, ok := people[appReader+name]; !ok {
 			return errorf(http.StatusNotFound, "%s does not read this mailbox | So there is nothing to take away. | Look at who reads it again (listMailboxes)", name)
