@@ -46,7 +46,8 @@
   import Yours from "./list/Yours.svelte";
   import type { PageProps } from "../page";
   import AddOwn from "./AddOwn.svelte";
-  import AppDetail from "./AppDetail.svelte";
+  import Page from "../../shell/Page.svelte";
+  import { ONE_APP } from "./one";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -248,7 +249,7 @@
 </script>
 
 {#if props.open}
-  {#key props.open}<AppDetail {...props} name={props.open.split("/")[0]!} />{/key}
+  {#key props.open}<Page of={ONE_APP}>{#snippet children(P)}<P {...props} name={props.open!.split("/")[0]!} />{/snippet}</Page>{/key}
 {:else if failed && !apps}
   <Unread what="your apps" error={failed} onretry={() => load()} />
 {:else if !apps || !head}

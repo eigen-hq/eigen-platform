@@ -148,6 +148,10 @@ func TestGiveAddresses(t *testing.T) {
 		"6": {"id": "6", "username": "jw", "firstName": "Jürgen Weiß"},
 		"7": {"id": "7", "username": "jw2", "firstName": "Jürgen Weiß"},
 		"8": {"id": "8", "username": "root", "firstName": "Root"},
+		// One given before the platform vouched for addresses, and one the
+		// person changed at the identity itself: nobody proved that.
+		"11": {"id": "11", "username": "eva", "firstName": "Eva Lang", "email": "eva.lang@cell.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
+		"12": {"id": "12", "username": "eve", "firstName": "Eve", "email": "boss@cell.test", "attributes": map[string]any{addressAttr: []string{"true"}}},
 		// The address mo took away an hour ago is forgotten.
 		"9": {"id": "9", "username": "mo", "firstName": "Mo Ali", "attributes": map[string]any{newAddressAttr: []string{`{"address":"mo@home.test","until":"2020-01-01T00:00:00Z"}`}}},
 		// Their mailbox became the shared contact@ (E-573).
@@ -179,10 +183,15 @@ func TestGiveAddresses(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{"1": "admin@cell.test", "2": "anna@example.com", "3": "bob.lee@cell.test", "4": "", "5": "",
-		"6": "juergen.weiss@cell.test", "7": "juergen.weiss2@cell.test", "8": "root2@cell.test", "9": "mo@cell.test", "10": "contact2@cell.test"}
+		"6": "juergen.weiss@cell.test", "7": "juergen.weiss2@cell.test", "8": "root2@cell.test", "9": "mo@cell.test", "10": "contact2@cell.test",
+		"11": "eva.lang@cell.test", "12": "boss@cell.test"}
 	for id, w := range want {
 		if got, _ := users[id]["email"].(string); got != w {
 			t.Errorf("%s: %q, want %q", users[id]["username"], got, w)
+		}
+		// Apps take the cell's word for an address it gave (E-1000).
+		if vouched, _ := users[id]["emailVerified"].(bool); vouched != (w != "" && id != "2" && id != "12") {
+			t.Errorf("%s: vouched for %v", users[id]["username"], vouched)
 		}
 	}
 	n := len(put)

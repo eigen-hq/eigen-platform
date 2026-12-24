@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Calls inside an app that an admin lets run by themselves (E-608): the
@@ -50,9 +51,20 @@ type AppCall struct {
 	Arguments string `json:"arguments,omitempty"`
 }
 
-// openValue is what an open place of a call may take: a word, a name or an
-// id, never a path, a query, a link or markup.
-var openValue = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} ._@:+=,-]{0,199}$`)
+// openValue tells whether an open place of a call may take v: a word, a name
+// or an id of up to 200 characters, never a path, a query, a link or markup.
+// Written out, as the regular expression with every script's letters took 4 MB
+// in each program that knows apps (E-992).
+func openValue(v string) bool {
+	n := 0
+	for _, r := range v {
+		plain := unicode.IsLetter(r) || unicode.IsNumber(r)
+		if n++; n > 200 || !plain && (n == 1 || !strings.ContainsRune(" ._@:+=,-", r)) {
+			return false
+		}
+	}
+	return n > 0
+}
 
 // openNumber is what an open number may take: a whole number, an id.
 var openNumber = regexp.MustCompile(`^[0-9]{1,15}$`)
@@ -166,7 +178,7 @@ func fits(want, got any) bool {
 	switch want.(type) {
 	case string:
 		s, ok := got.(string)
-		return ok && openValue.MatchString(s)
+		return ok && openValue(s)
 	case json.Number:
 		n, ok := got.(json.Number)
 		return ok && openNumber.MatchString(string(n))

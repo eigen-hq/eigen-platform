@@ -506,15 +506,21 @@ export function cell(now: number, domain: string): Cell {
   });
   const catalog: S["CatalogEntry"][] = [
     entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi", knowledge: true }),
+    entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
     entry("etherpad", "Etherpad", "Writing and knowledge", "Write documents together in real time, everyone's text in their own color, with chat beside it.", "3.3.22", "pad", { auth: "proxy" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
     entry("hedgedoc", "HedgeDoc", "Writing and knowledge", "Write notes, agendas and slides together in Markdown and share them with a link.", "1.12.3", "md", { storage: "2Gi" }),
+    entry("kaneo", "Kaneo", "Teamwork", "Plan projects on boards, in lists and on a timeline, and see at a glance who does what and what is late. Your AI can work in it too.", "2.53.0", "projects", { bucket: true }),
     entry("langfuse", "Langfuse", "Development", "See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.", "4.103.0", "langfuse", { storage: "10Gi", bucket: true }),
+    entry("listmonk", "listmonk", "Marketing", "Write newsletters, send them to your lists and see who opened them. People sign up and leave by themselves, and the addresses stay with you.", "6.2.0", "newsletter", { storage: "2Gi" }),
     entry("memos", "Memos", "Writing and knowledge", "Jot down quick notes, links and to-dos, keep them private or share them with your team.", "26.11.3", "notes", { storage: "2Gi" }),
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
+    entry("paperless", "Paperless-ngx", "Files and documents", "Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.", "3.6.3", "archive", { storage: "12Gi" }),
+    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.1.0", "service", { database: undefined, storage: "5Gi" }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
+    entry("vaultwarden", "Vaultwarden", "Security", "Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.", "1.37.5", "passwords", { storage: "2Gi" }),
     entry("vikunja", "Vikunja", "Teamwork", "Plan work in lists, boards and timelines, and see who does what by when.", "2.8.0", "tasks", { bucket: true, downloads: [{ name: "Vikunja", platform: "android", url: "https://play.google.com/store/apps/details?id=io.vikunja.app" }] }),
   ];
 
@@ -529,7 +535,7 @@ export function cell(now: number, domain: string): Cell {
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
 
   // The short word for what each app is for (E-562).
-  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Scans" };
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", listmonk: "Newsletters", service: "Customer service" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {

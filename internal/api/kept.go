@@ -24,11 +24,11 @@ import (
 
 // kept is the cluster as the API reads it (E-585). The platform's own
 // objects that grow with the cell's age (its changes are megabytes) stay in
-// memory, kept current by watches. Only what answers a GET reads them there:
-// lists and the event stream. Single objects, rights checks, every other
-// request and the passes over the cell read the cluster itself. A list waits
-// for the writes this API made before it, so nobody sees the state from
-// before their own change.
+// memory, kept current by watches. Only what answers a GET reads them there,
+// lists and the event stream, and the passes over the cell that may (E-991).
+// Single objects, rights checks and every other request read the cluster
+// itself. A list waits for the writes this API made before it, so nobody sees
+// the state from before their own change.
 type kept struct {
 	client.WithWatch
 	// own writes these kinds and reads them from memory.
@@ -82,6 +82,16 @@ func keptKind(o runtime.Object) client.Object {
 
 // answersGet marks the context of a GET request whose caller may make it.
 type answersGet struct{}
+
+// looksOver marks the context of a pass over the cell that lists from memory
+// (E-991): one that only records what it finds, or takes it with a write that
+// fails when it changed since.
+type looksOver struct{}
+
+// fromMemory tells whether a list for o is one the memory may answer.
+func fromMemory(ctx context.Context, o runtime.Object) bool {
+	return (ctx.Value(answersGet{}) != nil || ctx.Value(looksOver{}) != nil) && keptKind(o) != nil
+}
 
 // Keep connects to the cluster and fills the memory behind it; until that
 // is done, and whenever it fails, every read asks the cluster.
@@ -154,7 +164,7 @@ func Filled(ctx context.Context, kube client.WithWatch) bool {
 
 // remembers tells whether o, or a list of it, is read from memory for ctx.
 func (k *kept) remembers(ctx context.Context, o runtime.Object) bool {
-	return ctx.Value(answersGet{}) != nil && k.synced.Load() && keptKind(o) != nil
+	return k.synced.Load() && fromMemory(ctx, o)
 }
 
 // List reads whole lists and those by label from memory, by name as the

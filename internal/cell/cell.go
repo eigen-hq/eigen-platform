@@ -25,6 +25,8 @@ import (
 
 const (
 	SystemNamespace = "cell-system"
+	// ConfigName is the ConfigMap with the cell's own config (LoadConfig).
+	ConfigName = "cell-config"
 	// HostPortsConfigMap holds, in "ports", what the cell's machine listens
 	// on itself at the cell's address ("tcp/22 udp/5353"), as cmd/hostports
 	// last saw it (E-214).
@@ -223,7 +225,7 @@ func (c Config) ServiceCert(service string) string {
 
 func LoadConfig(ctx context.Context, c client.Reader) (Config, error) {
 	var cm corev1.ConfigMap
-	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: "cell-config"}, &cm); err != nil {
+	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: ConfigName}, &cm); err != nil {
 		return Config{}, fmt.Errorf("read cell config: %w", err)
 	}
 	cfg := Config{Domain: cm.Data["domain"], TLS: cm.Data["tls"], Storage: cm.Data["storage"], Address: cm.Data["address"], PublicAddress: cm.Data["publicAddress"], Address6: cm.Data["address6"], Wildcard: cm.Data["wildcard"] == "true", AppsDomain: cm.Data["appsDomain"], ACMEEmail: cm.Data["acmeEmail"],

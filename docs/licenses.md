@@ -88,18 +88,23 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | App | Pinned | License (source) | Calls out by default |
 |---|---|---|---|
 | BookStack (LinuxServer image) | 26.09.3 | MIT; image scripts GPL-3.0 | Gravatar and the diagrams.net embed: **off** (E-548) |
+| Documenso | 2.23.1 | AGPL-3.0; the image also carries `packages/ee` under upstream's commercial license, which stays off without a key the cell never sets (docs.documenso.com, Enterprise Edition, read 2026-12-24) | telemetry: **off** (`DOCUMENSO_DISABLE_TELEMETRY`); its license check asks only with a key |
 | Etherpad | 3.3.22 | Apache-2.0 | none: update check and plugin catalog already off |
 | Forgejo (chart 17.3.3, runner 13.3.0) | 15.0.12 | GPL-3.0-or-later; chart MIT; runner GPL-3.0 | weekly version check: **off** (E-548); offline mode already on |
 | HedgeDoc | 1.12.3 | AGPL-3.0 | Gravatar avatars: **off** (E-548) |
 | Hermes | v1.0.2 | MIT | update check already off; may fetch models.dev for a model's context size (**open**, E-550) |
+| Kaneo | 2.53.0 | MIT (image label) | none found; GitHub only once somebody connects a repository (function) |
+| listmonk | 6.2.0 | AGPL-3.0 (image label); the container that writes its settings is `postgres:18.4-alpine`, PostgreSQL License | update check: **off** (E-1001) |
 | Memos | 26.11.3 | MIT | none found |
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
+| Paperless-ngx | 3.6.3 | GPL-3.0 (image label) | update check: **off** (E-1001); its AI asks the cell's models only |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
 | Eigen Service | 0.1.0 | AGPL-3.0-only (LICENSE, read at v0.1.0) | none: it reads a website, or looks up a mail provider's settings, only when a person asks for it |
 | Langfuse (web and worker) | 4.103.0 | MIT without the `ee/` folders (LICENSE, read at v4.103.0); those are in the image under its Enterprise licence and stay off without a key, which the cell never sets. Images on Red Hat UBI 9 (its terms allow passing them on) | usage reports: **off** (`TELEMETRY_ENABLED=false`); update check to langfuse.com: cannot get out, the app reaches nothing outside the cell (E-775); a star counter from img.shields.io in the browser, on a card one can close (**open**: no setting for it) |
 | ClickHouse (in Langfuse's pod) | 26.3.62.3 | Apache-2.0 (LICENSE, read at v26.3.62.3-lts) | crash reports to crash.clickhouse.com, on in the image: **off** (E-775) |
 | Umami | 3.5.1 | MIT (LICENSE, read at v3.5.1) | telemetry, update check and Prisma's version check at start: **off** (E-596); MaxMind GeoLite2 City and ASN come in upstream's image and are **never loaded**: countries from the cell's open country data (below), which its start fetches from the project's GitHub release when it changed (function) |
 | Uptime Kuma | 2.5.13 | MIT | version check to uptime.kuma.pet: **off** from its first start through its own setting, which its About page can switch on again (E-553) |
+| Vaultwarden | 1.37.5 | AGPL-3.0-only (image label); its web vault is Bitwarden's client, GPL-3.0 | fetching site icons: **off** (E-1001); the check for leaked passwords asks haveibeenpwned.com when a person starts it (function); push off by default |
 | Vikunja | 2.8.0 | AGPL-3.0-or-later | none: Sentry and Unsplash off by default |
 | test apps: whoami, requests | v1.12.0, python 3.15.3 | Apache-2.0; PSF and our code | none |
 

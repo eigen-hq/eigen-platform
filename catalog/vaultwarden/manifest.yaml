@@ -1,0 +1,127 @@
+# Vaultwarden: the company's passwords (AGPL-3.0, dani-garcia/vaultwarden;
+# the web vault in the image is Bitwarden's client, GPL-3.0, without its
+# proprietary parts). The vendor's apps for browsers and phones work with it.
+# The cell's account opens the door. The master password a person sets once on
+# top is no second login: it is the key their vault is encrypted with, which
+# the server never sees, so nobody can reset it, the cell's admins included.
+# Off: its own sign-ups, its admin page (no token is set; every setting is
+# here) and fetching site icons, which would tell each site who keeps a
+# password for it.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: vaultwarden
+  annotations:
+    cell.internal/description: Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.
+    cell.internal/source: https://github.com/dani-garcia/vaultwarden
+    cell.internal/category: Security
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: passwords
+spec:
+  title: Vaultwarden
+  usedFor: Passwords
+  version: "1.37.5"
+  autoUpdate: true
+  digests:
+    "1.37.5": sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+  source:
+    image:
+      repository: docker.io/vaultwarden/server
+      env:
+        - name: DOMAIN
+          value: "{{ .access.url }}"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: DATABASE_URL
+          value: "postgresql://{{ .database.user }}:$(DB_PASSWORD)@{{ .database.host }}:{{ .database.port }}/{{ .database.name }}?sslmode=require"
+        # The cell's account opens the door, the master password the vault.
+        - name: SSO_ENABLED
+          value: "true"
+        - name: SSO_ONLY
+          value: "true"
+        - name: SSO_AUTHORITY
+          value: "{{ .auth.issuer }}"
+        - name: SSO_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: SSO_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: SSO_SCOPES
+          value: email profile
+        - name: SSO_PKCE
+          value: "true"
+        # The apps on phones and in browsers stay signed in on their own.
+        - name: SSO_AUTH_ONLY_NOT_SESSION
+          value: "true"
+        - name: SIGNUPS_ALLOWED
+          value: "false"
+        - name: CELL_COMPANY
+          value: "{{ .cell.company }}"
+        # It would ask every site somebody has a password for.
+        - name: DISABLE_ICON_DOWNLOAD
+          value: "true"
+        - name: SMTP_HOST
+          value: "{{ .mail.host }}"
+        - name: SMTP_PORT
+          value: "{{ .mail.port }}"
+        - name: SMTP_SECURITY
+          value: "off"
+        - name: SMTP_FROM
+          value: "{{ .mail.from }}"
+        - name: SMTP_USERNAME
+          value: "{{ .mail.username }}"
+        - name: SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .mail.secretName }}"
+              key: password
+      files:
+        # The image reads it before it starts.
+        - path: /etc/vaultwarden.sh
+          content: |
+            [ -z "$CELL_COMPANY" ] || export INVITATION_ORG_NAME="$CELL_COMPANY"
+            # Without a mail server in the cell it sends none.
+            [ -n "$SMTP_HOST" ] || unset SMTP_HOST SMTP_PORT SMTP_SECURITY SMTP_FROM SMTP_USERNAME SMTP_PASSWORD
+      resources:
+        requests: {memory: 64Mi}
+        limits: {memory: 512Mi}
+  needs:
+    database:
+      engine: postgres
+      size: 1Gi
+    volumes:
+      - name: data
+        size: 2Gi
+        mountPath: /data
+    mail: true
+    optional: [mail]
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: passwords
+    port: 80
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /identity/connect/oidc-signin
+  health:
+    path: /alive
+    timeoutSeconds: 300
+  # Bitwarden's own apps (links checked 2026-12-24). They ask for the server's
+  # address ("self-hosted") and sign in through it in the browser.
+  downloads:
+    - name: Bitwarden for browsers and computers
+      platform: desktop
+      url: https://bitwarden.com/download/
+    - name: Bitwarden
+      platform: ios
+      url: https://apps.apple.com/app/bitwarden-password-manager/id1137397744
+    - name: Bitwarden
+      platform: android
+      url: https://play.google.com/store/apps/details?id=com.x8bit.bitwarden

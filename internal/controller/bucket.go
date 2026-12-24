@@ -134,8 +134,8 @@ func dropBuckets(ctx context.Context, w client.Client, c client.Reader, b Bucket
 
 // bucketApps wakes the apps with a bucket when the object storage changes:
 // they wait for it to run.
-func bucketApps(c client.Client) handler.EventHandler {
-	return handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, _ client.Object) []reconcile.Request {
+func bucketApps(c client.Client) handler.MapFunc {
+	return func(ctx context.Context, _ client.Object) []reconcile.Request {
 		var apps cellv1.AppList
 		if err := c.List(ctx, &apps); err != nil {
 			ctrl.LoggerFrom(ctx).Error(err, "list apps for the object storage")
@@ -148,7 +148,7 @@ func bucketApps(c client.Client) handler.EventHandler {
 			}
 		}
 		return out
-	})
+	}
 }
 
 // ensureBucket runs the cell's object storage and gives the app its bucket

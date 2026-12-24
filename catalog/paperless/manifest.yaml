@@ -1,0 +1,159 @@
+# Paperless-ngx: the company's letters, receipts and contracts, read and
+# found again (GPL-3.0, paperless-ngx/paperless-ngx). One container with its
+# own workers, a database, a cache and two volumes of the platform. The cell's
+# account is the only way in; whoever signs in joins the group Everyone, which
+# may do the daily work (upstream lets a new account do nothing), and the
+# cell's admins are its superusers. Its AI (suggesting titles and tags, asking
+# a document) uses the cell's models. Its update check is off.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: paperless
+  annotations:
+    cell.internal/description: Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.
+    cell.internal/source: https://github.com/paperless-ngx/paperless-ngx
+    cell.internal/category: Files and documents
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: document-archive
+spec:
+  title: Paperless-ngx
+  usedFor: Letters and receipts
+  version: "3.6.3"
+  autoUpdate: true
+  digests:
+    "3.6.3": sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+  source:
+    image:
+      repository: ghcr.io/paperless-ngx/paperless-ngx
+      env:
+        - name: PAPERLESS_URL
+          value: "{{ .access.url }}"
+        - name: PAPERLESS_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.session }}"
+              key: password
+        - name: PAPERLESS_DBENGINE
+          value: postgresql
+        - name: PAPERLESS_DBHOST
+          value: "{{ .database.host }}"
+        - name: PAPERLESS_DBPORT
+          value: "{{ .database.port }}"
+        - name: PAPERLESS_DBNAME
+          value: "{{ .database.name }}"
+        - name: PAPERLESS_DBUSER
+          value: "{{ .database.user }}"
+        - name: PAPERLESS_DBPASS
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: PAPERLESS_DBSSLMODE
+          value: require
+        - name: CACHE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .cache.secretName }}"
+              key: password
+        - name: PAPERLESS_REDIS
+          value: "redis://:$(CACHE_PASSWORD)@{{ .cache.host }}:{{ .cache.port }}"
+        # Not every machine has IPv6, and its default listens only there.
+        - name: PAPERLESS_BIND_ADDR
+          value: 0.0.0.0
+        # German and English letters are read from the start.
+        - name: PAPERLESS_OCR_LANGUAGE
+          value: deu+eng
+        # One at a time: reading a scan takes a core and up to 1 GB.
+        - name: PAPERLESS_TASK_WORKERS
+          value: "1"
+        - name: PAPERLESS_THREADS_PER_WORKER
+          value: "2"
+        - name: PAPERLESS_WEBSERVER_WORKERS
+          value: "1"
+        - name: PAPERLESS_ENABLE_UPDATE_CHECK
+          value: "false"
+        # The cell's account is the only way in; its admins are Paperless's.
+        - name: PAPERLESS_APPS
+          value: allauth.socialaccount.providers.openid_connect
+        - name: OIDC_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+          value: '{"openid_connect":{"OAUTH_PKCE_ENABLED":true,"SCOPE":["openid","profile","email"],"APPS":[{"provider_id":"cell","name":"Cell account","client_id":"{{ .auth.clientId }}","secret":"$(OIDC_SECRET)","settings":{"server_url":"{{ .auth.discoveryUrl }}"}}]}}'
+        - name: PAPERLESS_SOCIAL_AUTO_SIGNUP
+          value: "true"
+        - name: PAPERLESS_DISABLE_REGULAR_LOGIN
+          value: "true"
+        - name: PAPERLESS_REDIRECT_LOGIN_TO_SSO
+          value: "true"
+        - name: PAPERLESS_LOGOUT_REDIRECT_URL
+          value: "{{ .auth.issuer }}/protocol/openid-connect/logout?client_id={{ .auth.clientId }}"
+        - name: PAPERLESS_SOCIAL_ACCOUNT_DEFAULT_GROUPS
+          value: Everyone
+        - name: PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP
+          value: cell-admins
+        # Its AI asks the cell's model.
+        - name: PAPERLESS_AI_ENABLED
+          value: "true"
+        - name: PAPERLESS_AI_LLM_BACKEND
+          value: openai-like
+        - name: PAPERLESS_AI_LLM_ENDPOINT
+          value: "{{ .models.openaiUrl }}"
+        - name: PAPERLESS_AI_LLM_MODEL
+          value: "{{ .models.names.default }}"
+        - name: PAPERLESS_AI_LLM_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .models.secretName }}"
+              key: apiKey
+      files:
+        - path: /custom-cont-init.d/50-cell.sh
+          content: |
+            #!/bin/bash
+            # Runs after the migrations, at every start. People who sign in
+            # join the group Everyone; it may do the daily work, and what an
+            # admin changes on it later stays.
+            cd /usr/src/paperless/src
+            exec s6-setuidgid paperless python3 manage.py shell --verbosity 0 < /cell/groups.py
+        - path: /cell/groups.py
+          content: |
+            from django.contrib.auth.models import Group, Permission
+            group, new = Group.objects.get_or_create(name="Everyone")
+            if new:
+                daily = ["document", "tag", "correspondent", "documenttype", "storagepath", "savedview", "note", "customfield", "customfieldinstance", "uisettings", "sharelink", "sharelinkbundle", "paperlesstask"]
+                group.permissions.set(Permission.objects.filter(content_type__app_label__in=["documents", "paperless"], content_type__model__in=daily))
+                print("cell: the group Everyone may do the daily work")
+      resources:
+        requests: {memory: 768Mi}
+        limits: {memory: 3Gi}
+  needs:
+    database:
+      engine: postgres
+      size: 2Gi
+    cache: {}
+    volumes:
+      - name: data
+        size: 2Gi
+        mountPath: /usr/src/paperless/data
+      - name: media
+        size: 10Gi
+        mountPath: /usr/src/paperless/media
+    secrets:
+      - session
+    models:
+      - name: default
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: archive
+    port: 8000
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /accounts/oidc/cell/login/callback/
+  health:
+    path: /accounts/login/
+    timeoutSeconds: 900

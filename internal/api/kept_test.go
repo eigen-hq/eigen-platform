@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/watch"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -75,7 +76,21 @@ func TestKept(t *testing.T) {
 			t.Fatalf("%s: the list is from before its status was written", name)
 		}
 	}
-	// Outside a GET the cluster itself is read.
+	// A pass over the cell that may reads there too, and takes what it finds
+	// with a write that fails when it changed since (E-991).
+	var seen cellv1.ChangeRequestList
+	if err := k.List(repeated{memory: true}.in(ctx), &seen, client.UnsafeDisableDeepCopy); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen.Items) != 30 || seen.Items[0].Name != "c-00" || len(seen.Items[0].ManagedFields) > 0 {
+		t.Fatalf("a pass did not list from memory: %d", len(seen.Items))
+	}
+	stale := seen.Items[0].DeepCopy()
+	stale.ResourceVersion = "1"
+	if err := k.Update(ctx, stale); !apierrors.IsConflict(err) {
+		t.Fatalf("a change from before was written: %v", err)
+	}
+	// Outside a GET and those passes the cluster itself is read.
 	var live cellv1.ChangeRequestList
 	if err := k.List(ctx, &live); err != nil {
 		t.Fatal(err)
