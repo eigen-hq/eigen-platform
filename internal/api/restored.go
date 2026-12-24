@@ -65,7 +65,7 @@ func (s *Server) keepHeaders(ctx context.Context, written map[string]string, ado
 		*adopted = true
 	}
 	var list cellv1.TaskList
-	if err := s.Kube.List(ctx, &list); err != nil {
+	if err := s.Kube.List(ctx, &list, client.UnsafeDisableDeepCopy); err != nil {
 		return err
 	}
 	var changed []store.Header

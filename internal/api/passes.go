@@ -25,7 +25,17 @@ type repeated struct {
 	// waits: it mostly fails because something is not up yet, which is no
 	// error.
 	waits bool
-	run   func(context.Context) error
+	// memory: it lists what the API keeps in memory (E-991).
+	memory bool
+	run    func(context.Context) error
+}
+
+// in is the context the pass runs in.
+func (p repeated) in(ctx context.Context) context.Context {
+	if p.memory {
+		return context.WithValue(ctx, looksOver{}, true)
+	}
+	return ctx
 }
 
 // RunPasses starts the passes over the cell, which end with ctx. They run in
@@ -58,24 +68,24 @@ func (s *Server) passes(db Upkeep) []repeated {
 	)
 	return []repeated{
 		s.pushes(),
-		{what: "sending the calls rules let run by themselves", every: 3 * time.Second, run: s.sendCalls},
+		{what: "sending the calls rules let run by themselves", every: 3 * time.Second, memory: true, run: s.sendCalls},
 		{what: "the move from the old provider", every: 3 * time.Second, waits: true, run: s.driveSwitch},
 		{what: "exports", every: 15 * time.Second, waits: true, run: s.keepExports},
 		{what: "going on with the move that stopped", every: 15 * time.Second, waits: true, run: s.goOnMoving},
 		{what: "the hosting profile or the first invite", every: 15 * time.Second, run: s.keepHosting},
 		{what: "the machines booked at the host", every: 15 * time.Second, run: func(ctx context.Context) error { return s.keepBookings(ctx, &booked) }},
-		{what: "recording the operator's runs", every: 30 * time.Second, run: func(ctx context.Context) error { return s.recordRuns(ctx, recorded) }},
-		{what: "keeping the tasks in the platform database", every: 30 * time.Second, run: func(ctx context.Context) error { return s.keepHeaders(ctx, written, &adopted) }},
+		{what: "recording the operator's runs", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.recordRuns(ctx, recorded) }},
+		{what: "keeping the tasks in the platform database", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.keepHeaders(ctx, written, &adopted) }},
 		{what: "security warnings", every: 30 * time.Second, run: s.warnSecurity},
-		{what: "what the agents owe people", every: 30 * time.Second, run: s.keepWord},
+		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
 		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
-		{what: "sending traces", every: time.Minute, run: s.sendTraces},
-		{what: "metering DNS lookups", every: time.Minute, run: func(ctx context.Context) (err error) {
+		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
+		{what: "metering DNS lookups", every: time.Minute, memory: true, run: func(ctx context.Context) (err error) {
 			looked, err = s.meterLookups(ctx, looked)
 			return err
 		}},
-		{what: "metering traffic", every: time.Minute, run: func(ctx context.Context) error { return s.meterTraffic(ctx, metered) }},
+		{what: "metering traffic", every: time.Minute, memory: true, run: func(ctx context.Context) error { return s.meterTraffic(ctx, metered) }},
 		{what: "protection", every: time.Minute, run: s.protectionKeeper()},
 		{what: "leaves on their date", every: time.Minute, run: s.runLeaves},
 		{what: "telling the cell's host which release runs", every: time.Minute, waits: true, run: s.hostNews()},
@@ -83,7 +93,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "closing the link for the first person", every: time.Minute, run: s.endFirstLink},
 		{what: "setting postmaster and abuse", every: time.Minute, waits: true, run: s.syncAdminMail},
 		{what: "addresses for people without one", every: time.Minute, waits: true, run: s.giveAddresses},
-		{what: "watching repositories for new commits", every: 5 * time.Minute, run: s.watchCommits},
+		{what: "watching repositories for new commits", every: 5 * time.Minute, memory: true, run: s.watchCommits},
 		{what: "deleting removed people", every: time.Hour, run: s.deleteRemoved},
 		// Files whose time is over go within the hour, sent or read or not (E-209).
 		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
@@ -95,7 +105,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 // repeat makes a pass until ctx ends.
 func (s *Server) repeat(ctx context.Context, p repeated) {
 	cell.Every(ctx, func(ctx context.Context) time.Duration {
-		if err := p.run(ctx); err != nil && ctx.Err() == nil {
+		if err := p.run(p.in(ctx)); err != nil && ctx.Err() == nil {
 			level := slog.LevelError
 			if p.waits {
 				level = slog.LevelWarn

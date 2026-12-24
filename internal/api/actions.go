@@ -11,6 +11,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -391,7 +392,7 @@ func (s *Server) recordRuns(ctx context.Context, seen map[string]bool) error {
 	var backups cellv1.BackupList
 	var nodes corev1.NodeList
 	var apps cellv1.AppList
-	if err := errors.Join(s.Kube.List(ctx, &changes), s.Kube.List(ctx, &backups), s.Kube.List(ctx, &nodes), s.Kube.List(ctx, &apps)); err != nil {
+	if err := errors.Join(s.Kube.List(ctx, &changes, client.UnsafeDisableDeepCopy), s.Kube.List(ctx, &backups, client.UnsafeDisableDeepCopy), s.Kube.List(ctx, &nodes), s.Kube.List(ctx, &apps)); err != nil {
 		return err
 	}
 	runs := []store.Action{}

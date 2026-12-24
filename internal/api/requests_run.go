@@ -62,6 +62,7 @@ func (s *Server) keepRequests(ctx context.Context) {
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	var looked time.Time
+	ctx = context.WithValue(ctx, looksOver{}, true)
 	for all := true; ; {
 		if all = all || time.Since(looked) > time.Minute; all {
 			looked = time.Now()

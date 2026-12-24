@@ -416,7 +416,7 @@ func (s *Server) byRule(w http.ResponseWriter, ctx context.Context, c *Caller, a
 // holds the Lease, so a call goes from one place.
 func (s *Server) sendCalls(ctx context.Context) error {
 	var list cellv1.ChangeRequestList
-	if err := s.Kube.List(ctx, &list); err != nil {
+	if err := s.Kube.List(ctx, &list, client.UnsafeDisableDeepCopy); err != nil {
 		return err
 	}
 	for i := range list.Items {
@@ -425,6 +425,7 @@ func (s *Server) sendCalls(ctx context.Context) error {
 			cr.Annotations[cellv1.AnnotationCallSent] != "" || cr.Annotations[cellv1.AnnotationCallOutcome] != "" {
 			continue
 		}
+		cr = cr.DeepCopy() // the list may be the memory's own
 		// Taken before it goes: it goes once, also across a restart, and
 		// not after the operator ended it meanwhile (a conflict).
 		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationCallSent, s.now().UTC().Format(time.RFC3339))

@@ -12,6 +12,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
@@ -29,8 +30,8 @@ func (noUpkeep) PruneQuarantine(context.Context) error  { return nil }
 // How often a minute the passes may ask the cluster and the stores of logs and
 // metrics while nothing happens in the cell. Both only fall.
 const (
-	quietReads   = 470
-	quietQueries = 390
+	quietReads   = 47
+	quietQueries = 4
 )
 
 // Every pass goes over a cell in which nothing happens without an error, and
@@ -38,7 +39,10 @@ const (
 func TestPassesOverAQuietCell(t *testing.T) {
 	var reads, queries float64
 	kinds := map[string]int{}
-	count := func(o any) {
+	count := func(ctx context.Context, o runtime.Object) {
+		if _, list := o.(client.ObjectList); list && fromMemory(ctx, o) {
+			return // costs the cluster nothing
+		}
 		reads++
 		_, kind, _ := strings.Cut(fmt.Sprintf("%T", o), ".")
 		kinds[kind]++
@@ -46,11 +50,11 @@ func TestPassesOverAQuietCell(t *testing.T) {
 	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
 	h := newHarnessWith(t, interceptor.Funcs{
 		Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
-			count(o)
+			count(ctx, o)
 			return c.Get(ctx, key, o, opts...)
 		},
 		List: func(ctx context.Context, c client.WithWatch, l client.ObjectList, opts ...client.ListOption) error {
-			count(l)
+			count(ctx, l)
 			return c.List(ctx, l, opts...)
 		},
 	}, config, installed("notes", "oidc"), installed("wiki", "oidc"), installed("files", "oidc"))
@@ -74,7 +78,7 @@ func TestPassesOverAQuietCell(t *testing.T) {
 		for round := range 2 {
 			reads, queries = 0, 0
 			clear(kinds)
-			if err := p.run(t.Context()); err != nil {
+			if err := p.run(p.in(t.Context())); err != nil {
 				t.Errorf("%s, round %d: %v", p.what, round, err)
 			}
 		}
