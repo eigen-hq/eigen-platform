@@ -14,9 +14,9 @@ metadata:
 spec:
   title: Eigen Service
   usedFor: Customer service
-  version: '0.1.1'
+  version: '0.1.2'
   digests:
-    '0.1.1': sha256:c8a924ecd267e55fc50a53749f83aaadb1ca75eb373e172722d224ac5767a208
+    '0.1.2': sha256:32360c060314a0e90d3991730550eecd14c64aa1e0ed42ce60b3ca1cb31c414a
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
