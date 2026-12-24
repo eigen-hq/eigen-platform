@@ -113,6 +113,7 @@ They are written outside, with the tools people like; the platform runs them (E-
 | Feature | Status | Depends on |
 |---|---|---|
 | Person changes with approval | open | |
+| Someone from outside opens only the apps they are let in to: a tax adviser gets Paperless until the end of January, asked for in one sentence, and sees nothing else of the company; today every account opens all apps that are open to everyone (E-207). Needs an account of its own kind, a simple first page for them and a gate at the sign-in | proposed to the user (2026-12-24), not decided: sign-in, API and agent are written and tested but not merged, the console is missing | |
 
 ### Agents
 
