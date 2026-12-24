@@ -1345,7 +1345,7 @@ type Cache struct {
 	Memory resource.Quantity `json:"memory,omitempty"`
 }
 
-// +kubebuilder:validation:XValidation:rule="self.engine == 'postgres' ? quantity(string(self.size)).compareTo(quantity(string(oldSelf.size))) >= 0 : self.size == oldSelf.size",message="a Postgres database grows only (E-383); MariaDB and MySQL keep their size"
+// +kubebuilder:validation:XValidation:rule="quantity(string(self.size)).compareTo(quantity(string(oldSelf.size))) >= 0",message="a database grows only (E-383)"
 // +kubebuilder:validation:XValidation:rule="self.engine == oldSelf.engine",message="the engine of a database cannot change"
 type Database struct {
 	// Engine: postgres (CloudNativePG), mariadb or mysql (E-301).

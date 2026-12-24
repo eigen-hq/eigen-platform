@@ -168,7 +168,8 @@ func triedOn(cr *cellv1.ChangeRequest, changes []cellv1.ChangeRequest) *triedVie
 type rollbackView struct {
 	// Kind: restore (the previous spec, then the data of the backup taken
 	// right before the change), spec (the previous spec on the data as the
-	// change left it) or none (nothing goes back by itself).
+	// change left it), stays (it only gives more room, which a volume keeps)
+	// or none (nothing goes back by itself).
 	Kind string `json:"kind"`
 	// Loses names the stores whose writes since that backup a restore
 	// loses: database, volume:<name>, bucket, chart (a chart's volumes).
@@ -187,8 +188,18 @@ func rollbackOf(cr *cellv1.ChangeRequest, app *cellv1.App) *rollbackView {
 		return &rollbackView{Kind: "none"}
 	}
 	var keeps []string
-	if next, ok, err := cr.Spec.Next(app); ok && err == nil {
-		keeps = cellv1.Grown(app.Spec, next)
+	before := app.Spec
+	if p := cr.Status.PreviousSpec; p != nil {
+		before = cellv1.AppSpec{}
+		if err := json.Unmarshal(p.Raw, &before); err != nil {
+			before = app.Spec
+		}
+	}
+	if next, ok, err := cr.Spec.Next(&cellv1.App{Spec: before}); ok && err == nil {
+		keeps = cellv1.Grown(before, next)
+	}
+	if cr.Spec.OnlyGrows(before) {
+		return &rollbackView{Kind: "stays", Keeps: keeps}
 	}
 	if !app.Backed() || cr.Spec.KeepsData(app.Spec) {
 		return &rollbackView{Kind: "spec", Keeps: keeps}

@@ -35,6 +35,23 @@ func TestGrowVolume(t *testing.T) {
 		t.Errorf("shrink: %v", err)
 	}
 
+	// MariaDB and MySQL grow as PostgreSQL does (E-942).
+	shop := app.DeepCopy()
+	shop.ObjectMeta = metav1.ObjectMeta{Name: "grow-maria"}
+	shop.Spec.Access.Subdomain, shop.Spec.Needs.Database = "grow-maria", &cellv1.Database{Engine: "mariadb", Size: gi("1Gi")}
+	if err := k8s.Create(ctx, shop); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, shop) })
+	shop.Spec.Needs.Database.Size = gi("2Gi")
+	if err := k8s.Update(ctx, shop); err != nil {
+		t.Fatalf("grow MariaDB: %v", err)
+	}
+	shop.Spec.Needs.Database.Size = gi("1Gi")
+	if err := k8s.Update(ctx, shop); err == nil || !strings.Contains(err.Error(), "grows only") {
+		t.Errorf("shrink MariaDB: %v", err)
+	}
+
 	prev := cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: gi("1Gi")}, {Name: "new", Size: gi("1Gi")}},
 		Database: &cellv1.Database{Engine: "postgres", Size: gi("1Gi")}}}
 	cur := cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: gi("2Gi")}}, Database: &cellv1.Database{Engine: "postgres", Size: gi("3Gi")}}}

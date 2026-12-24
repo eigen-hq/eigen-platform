@@ -388,6 +388,16 @@ out=$(: >"$CELL_STEP_FILE"; : >"$CELL_STEP_FILE.cmd"; RETRY_ATTEMPTS=1 retry fal
 check "retry names the failed command" "1:false --flag" "$rc:$(cat "$CELL_STEP_FILE.cmd")"
 : >"$CELL_STEP_FILE.cmd"
 
+# A volume that is there keeps the size it grew to; a new one is made (E-942).
+mkdir "$tmp/claims"
+printf '#!/bin/sh\ncase $* in *"pvc grown"*) echo persistentvolumeclaim/grown ;; *"pvc broken"*) exit 1 ;; esac\n' >"$tmp/claims/kubectl"
+chmod +x "$tmp/claims/kubectl"
+claim() { printf -- '---\nkind: PersistentVolumeClaim\nmetadata:\n  name: %s\n  namespace: ns\n' "$1"; }
+out=$({ printf 'kind: ConfigMap\nmetadata:\n  name: grown\n'; claim grown; claim fresh; printf -- '---\nkind: Deployment\n'; } | PATH=$tmp/claims:$PATH new_claims)
+check "new_claims leaves out the volume that is there and nothing else" "ConfigMap PersistentVolumeClaim Deployment fresh" \
+  "$(grep -o 'ConfigMap\|PersistentVolumeClaim\|Deployment' <<<"$out" | tr '\n' ' ')$(grep -o fresh <<<"$out")"
+claim broken | PATH=$tmp/claims:$PATH new_claims >/dev/null 2>&1 && rc=0 || rc=$?
+check "new_claims stops when it cannot tell" "yes" "$([ "$rc" != 0 ] && echo yes || echo no)"
 # A failed Secret apply keeps the Secret's values out of the log.
 kubectl() { cat >/dev/null; printf 'Error from server (Invalid): error when applying patch:\n{"data":{"password":"aHVudGVyMg=="}}\naHVudGVyMg==\n' >&2; return 1; }
 out=$(data_manifest ns s password=hunter2 | apply_secret 2>&1) && rc=0 || rc=$?

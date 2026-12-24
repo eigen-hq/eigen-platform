@@ -16,7 +16,7 @@
   const app = $derived(s.app!);
   const was = (k: string) => gib(k === "db" ? s.db.size : s.vols.find((v) => `v:${v.name}` === k)?.size);
   let room = $state<Record<string, number>>(
-    untrack(() => Object.fromEntries([...s.vols.filter((v) => gib(v.size)).map((v) => [`v:${v.name}`, Math.ceil(gib(v.size))]), ...(s.db.engine === "postgres" && gib(s.db.size) ? [["db", Math.ceil(gib(s.db.size))]] : [])])),
+    untrack(() => Object.fromEntries([...s.vols.filter((v) => gib(v.size)).map((v) => [`v:${v.name}`, Math.ceil(gib(v.size))]), ...(s.needs.database && gib(s.db.size) ? [["db", Math.ceil(gib(s.db.size))]] : [])])),
   );
   const grows = $derived(Object.entries(room).filter(([k, n]) => n > was(k)));
   const may = $derived(s.admin && s.growable && !s.growAsked);
@@ -57,6 +57,7 @@
 {#if s.growable && s.admin}
   <h3 class="ax-h">Give it more room</h3>
   {#if s.growAsked}<p class="ax-note">More room is on its way.</p>{:else}
+    {#if !app.owner && !app.copyOf}<p class="ax-note">It gets more by itself before it runs full. Here you can give it more ahead of time.</p>{/if}
     <div class="ax-card">
       {#each Object.keys(room) as k (k)}
         <Row icon="db" title={k === "db" ? "Its database" : `Its files, ${k.slice(2)}`} note="{was(k)} GB now">

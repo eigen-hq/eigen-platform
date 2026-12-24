@@ -183,18 +183,7 @@ func settled(cur, next AppSpec) AppSpec {
 		}
 	}
 	// More room only; the API checks that the disks have it.
-	for k, v := range n.Needs.Volumes {
-		for _, c := range cur.Needs.Volumes {
-			if c.Name == v.Name && v.Size.Cmp(c.Size) > 0 {
-				n.Needs.Volumes[k].Size = c.Size
-			}
-		}
-	}
-	if c, d := cur.Needs.Database, n.Needs.Database; c != nil && d != nil {
-		if was, now := c.Room(), d.Room(); now.Cmp(was) > 0 {
-			d.Size = c.Size
-		}
-	}
+	n = asRoomy(cur, n)
 	// What lets in or reaches less (E-528, E-545, E-541).
 	if cur.Narrows(next.Access.Reach) {
 		n.Access.Reach = cur.Access.Reach
@@ -313,7 +302,7 @@ func (s ChangeRequestSpec) KeepsData(before AppSpec) bool {
 }
 
 // AroundApp tells whether the change only sets what the platform does around
-// the app: who may open it and from where, how much comes in, its name,
+// the app: who may open it and from where, how much comes in, its name, more room,
 // whether it updates by itself (E-910) and what of it is in Knowledge
 // (E-920). The app's program and its data see
 // nothing of it, so it needs no backup before and applies at once, also on a
@@ -326,8 +315,10 @@ func (s ChangeRequestSpec) AroundApp(before AppSpec) bool {
 	if !ok || err != nil {
 		return false
 	}
-	keys := changedKeys(before, next)
-	return len(keys) > 0 && !slices.ContainsFunc(keys, func(k string) bool {
+	// More room comes while the app runs, and what it holds stays where it
+	// is: a full one does not wait for its backup (E-942).
+	keys := changedKeys(before, asRoomy(before, next))
+	return (len(keys) > 0 || len(Grown(before, next)) > 0) && !slices.ContainsFunc(keys, func(k string) bool {
 		return !slices.ContainsFunc([]string{"title", "usedFor", "autoUpdate", "safeConfig", "rules", "knowledge", "access.groups", "access.reach", "access.limits"}, func(of string) bool {
 			return k == of || strings.HasPrefix(k, of+".")
 		})
@@ -352,6 +343,35 @@ func (s ChangeRequestSpec) NeedsCopy(app *App) bool {
 		return true
 	}
 	return movesBuild(app.Spec, next) || movesData(app.Spec, next)
+}
+
+// asRoomy is next with the volumes and the database it grows as large as in
+// cur: what is left differs in something else.
+func asRoomy(cur, next AppSpec) AppSpec {
+	n := *next.DeepCopy()
+	for k, v := range n.Needs.Volumes {
+		for _, c := range cur.Needs.Volumes {
+			if c.Name == v.Name && v.Size.Cmp(c.Size) > 0 {
+				n.Needs.Volumes[k].Size = c.Size
+			}
+		}
+	}
+	if c, d := cur.Needs.Database, n.Needs.Database; c != nil && d != nil {
+		if was, now := c.Room(), d.Room(); now.Cmp(was) > 0 {
+			d.Size = c.Size
+		}
+	}
+	return n
+}
+
+// OnlyGrows tells whether the change gives the app more room and does
+// nothing else (E-942).
+func (s ChangeRequestSpec) OnlyGrows(before AppSpec) bool {
+	if s.Action != "" && s.Action != "update" || s.Patch == nil {
+		return false
+	}
+	next, ok, err := s.Next(&App{Spec: before})
+	return ok && err == nil && len(Grown(before, next)) > 0 && len(changedKeys(before, asRoomy(before, next))) == 0
 }
 
 // --- what a person set ------------------------------------------------------
@@ -394,11 +414,12 @@ func (s ChangeRequestSpec) ByPerson() bool {
 }
 
 // choices are the keys next changes that a person set, and the version of
-// an app a person holds at it.
+// an app a person holds at it. A size is none: who gave an app 10 GB wanted
+// it to have room, not to stop when they are full (E-942).
 func (a *App) choices(cur, next AppSpec) []string {
 	chosen := a.Chosen()
 	var out []string
-	for _, k := range changedKeys(cur, next) {
+	for _, k := range changedKeys(cur, asRoomy(cur, next)) {
 		held := k == "version" && !cur.AutoUpdate && slices.Contains(chosen, "autoUpdate")
 		if held || slices.ContainsFunc(chosen, func(c string) bool {
 			return c == k || strings.HasPrefix(k, c+".") || strings.HasPrefix(c, k+".")

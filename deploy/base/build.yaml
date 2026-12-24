@@ -24,8 +24,8 @@ data:
   # a tag of its own, so no tag a rollback needs is overwritten. Anyone in
   # the cell may read apps/ (the kubelet pulls without an account); only
   # the builder reads sources/.
-  # ponytail: no retention; images and sources stay until the volume is
-  # full. A cleanup must keep every digest an App or ChangeRequest names.
+  # ponytail: no retention; images and sources stay, and the volume grows with
+  # them while the disk has room (E-942). A cleanup must keep every digest an App or ChangeRequest names.
   config.json: |
     {
       "distSpecVersion": "1.1.1",
@@ -332,6 +332,11 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list, create, delete]
+  # The registry's volume grows before it runs full (E-942).
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    resourceNames: [cell-registry]
+    verbs: [get, patch]
   # In the copy of what people set, and back from a lost cell's (E-872).
   - apiGroups: [""]
     resources: [secrets]
