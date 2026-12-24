@@ -70,18 +70,16 @@ type myAssistant struct {
 	Since   *time.Time `json:"since,omitempty"`
 	Paused  bool       `json:"paused"`
 	// Limit is what it may spend a month, MaxLimit what an admin allows.
-	Limit    float64 `json:"limit"`
-	MaxLimit float64 `json:"maxLimit"`
-	Spent    float64 `json:"spent"`
-	Reached  bool    `json:"reached"`
-	Currency string  `json:"currency"`
-	// Unpriced: its model has no price, so the limit stops it.
-	Unpriced  bool   `json:"unpriced"`
-	QuietFrom string `json:"quietFrom"`
-	QuietTo   string `json:"quietTo"`
-	TimeZone  string `json:"timeZone"`
-	Software  string `json:"software"`
-	Memory    string `json:"memory"`
+	Limit     float64 `json:"limit"`
+	MaxLimit  float64 `json:"maxLimit"`
+	Spent     float64 `json:"spent"`
+	Reached   bool    `json:"reached"`
+	Currency  string  `json:"currency"`
+	QuietFrom string  `json:"quietFrom"`
+	QuietTo   string  `json:"quietTo"`
+	TimeZone  string  `json:"timeZone"`
+	Software  string  `json:"software"`
+	Memory    string  `json:"memory"`
 	// Changing: a change of it is under way.
 	Changing bool `json:"changing"`
 }
@@ -90,13 +88,12 @@ type myAssistant struct {
 type assistantMoney struct {
 	settings     cell.AssistantSettings
 	limit, spent map[string]float64
-	unpriced     map[string]bool
 }
 
 // reached: the person's assistant gets no answers now.
 func (m assistantMoney) reached(person string) bool {
 	l := m.limit[person]
-	return m.settings.Off || l <= 0 || m.unpriced[person] || over(m.spent[person], l)
+	return m.settings.Off || l <= 0 || over(m.spent[person], l)
 }
 
 // assistantLimit is what a's person set, at most what an admin allows.
@@ -110,7 +107,7 @@ func assistantLimit(a *cellv1.App, s cell.AssistantSettings) float64 {
 // assistantSpend reads the limits and this month's spend of every
 // assistant, booked on assistant-<person> by the key meter.
 func (s *Server) assistantSpend(ctx context.Context, b Budget) (assistantMoney, error) {
-	m := assistantMoney{limit: map[string]float64{}, spent: map[string]float64{}, unpriced: map[string]bool{}}
+	m := assistantMoney{limit: map[string]float64{}, spent: map[string]float64{}}
 	var err error
 	if m.settings, err = cell.LoadAssistants(ctx, s.Kube); err != nil {
 		return m, err
@@ -140,11 +137,7 @@ func (s *Server) assistantSpend(ctx context.Context, b Budget) (assistantMoney, 
 		if !ok {
 			continue
 		}
-		p, ok := b.price(r.Model)
-		if !ok {
-			m.unpriced[person] = true
-			continue
-		}
+		p, _ := b.counts(r.Model, "")
 		m.spent[person] += p.cost(r.Input, 0, r.Output)
 	}
 	return m, nil
@@ -276,7 +269,7 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	}
 	since := a.CreationTimestamp.UTC()
 	out.App, out.Name, out.Since, out.Paused = a.Name, a.Spec.Title, &since, a.Spec.Assistant.Paused
-	out.Limit, out.Spent, out.Unpriced = m.limit[username], m.spent[username], m.unpriced[username]
+	out.Limit, out.Spent = m.limit[username], m.spent[username]
 	out.Reached = m.reached(username)
 	out.QuietFrom, out.QuietTo = cmp.Or(a.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(a.Spec.Assistant.QuietTo, set.QuietTo)
 	if a.Status.Mail != nil {
@@ -310,9 +303,6 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		out.State = "running"
 		if out.Reached {
 			out.Why = "It used this month's limit and gets no answers from the AI models until next month."
-			if out.Unpriced {
-				out.Why = "Its AI model has no price yet, so its limit cannot hold: an admin sets one on the AI page."
-			}
 		}
 	case a.Status.Phase == cellv1.PhaseNeedsAttention:
 		out.State, out.Why = "failed", cmp.Or(why("Ready"), why("WorkloadReady"), "It does not start. Try switching it off and on, or ask an agent.")
@@ -636,15 +626,14 @@ func (s *Server) removeMyAssistant(w http.ResponseWriter, r *http.Request, c *Ca
 // assistantRow is one person's assistant as admins see it: state and cost,
 // never what it holds (E-505).
 type assistantRow struct {
-	Person   string     `json:"person"`
-	Name     string     `json:"name"`
-	App      string     `json:"app"`
-	State    string     `json:"state"`
-	Since    *time.Time `json:"since,omitempty"`
-	Spent    float64    `json:"spent"`
-	Limit    float64    `json:"limit"`
-	Reached  bool       `json:"reached"`
-	Unpriced bool       `json:"unpriced"`
+	Person  string     `json:"person"`
+	Name    string     `json:"name"`
+	App     string     `json:"app"`
+	State   string     `json:"state"`
+	Since   *time.Time `json:"since,omitempty"`
+	Spent   float64    `json:"spent"`
+	Limit   float64    `json:"limit"`
+	Reached bool       `json:"reached"`
 }
 
 type assistantsView struct {
@@ -688,7 +677,7 @@ func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error)
 		}
 		since := a.CreationTimestamp.UTC()
 		row := assistantRow{Person: a.Spec.Owner, Name: a.Spec.Owner, App: a.Name, Since: &since, Spent: m.spent[a.Spec.Owner],
-			Limit: m.limit[a.Spec.Owner], Reached: m.reached(a.Spec.Owner), Unpriced: m.unpriced[a.Spec.Owner]}
+			Limit: m.limit[a.Spec.Owner], Reached: m.reached(a.Spec.Owner)}
 		if j := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == a.Spec.Owner }); j >= 0 && users[j].Name != "" {
 			row.Name = users[j].Name
 		}

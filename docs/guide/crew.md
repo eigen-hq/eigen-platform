@@ -69,7 +69,7 @@ Result: the agent's next call is refused, also in a running task.
 ## Details
 
 - Each card shows what the agent does in its own words: what it works on now, asking you, or paused; its tasks per day this week, with the ones it could not finish; and what it learned from your decisions, when there is something to confirm. Its room adds each day's tasks, its model, what it takes, its tools, its instructions and how many tasks it runs at once.
-- **Another model** takes `provider/model` of a provider on AI, or a model the cell runs (`cell-` and its name). While a budget bounds agents, the model needs a price (Guide: Set budgets for AI). A provider cannot be changed or removed while an agent uses one of its models.
+- **Another model** takes `provider/model` of a provider on AI, or a model the cell runs (`cell-` and its name). A provider cannot be changed or removed while an agent uses one of its models.
 - **Instructions** take up to 8192 characters and count from the next task. **Tasks at once** is 1 to 20, default 3.
 - Access, storage, a new version of an app with data, removals and restores always wait for a person, whatever its mark says.
 - An unticked kind under **Takes**: a task addressed to the agent is refused; others go to another agent that takes them, or wait. **Tools** shows "N of M on". A release keeps what you switched off; a tool a newer release dropped shows no switch but stays off.

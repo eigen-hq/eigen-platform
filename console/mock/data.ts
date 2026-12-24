@@ -2596,6 +2596,7 @@ export function cell(now: number, domain: string): Cell {
     modelPrices: {
       source: "https://github.com/BerriAI/litellm",
       commit: "07cea9e2d4a1ef5b7bd9c981be824a7133718280",
+      rates: { USD: 1, EUR: 1.028, GBP: 0.8596, CHF: 0.955, SEK: 11.59, PLN: 4.561 },
       prices: {
         anthropic: { "claude-opus-5-5": { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }, "claude-haiku-4-5": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 }, "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }, "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } },
         openrouter: { "openai/gpt-6-sol": { input: 2, output: 10 }, "openai/gpt-6-luna": { input: 0.1, output: 0.5 } },
@@ -2624,6 +2625,7 @@ export function cell(now: number, domain: string): Cell {
         peopleNearly: ["lea"],
         departments: { finance: 31.7 },
         unpriced: [],
+        guess: { input: 3, output: 14 },
         reached: false,
         agentsReached: [],
         nearly: false,

@@ -124,8 +124,9 @@ func TestKeyBudget(t *testing.T) {
 	if v := field(body, "spent", "keys", "laptop"); v != 0.6 || len(sent) != 0 || stopped() != "" {
 		t.Fatalf("0.6 spent: %v %v %q", body, sent, stopped())
 	}
-	// ci used a model without a price, but has no budget: it bounds no one.
-	if list, _ := field(body, "spent", "unpriced").([]any); len(list) != 0 || field(body, "spent", "all") != 0.0 {
+	// ci used a model nobody knows the price of: it is named, and stops no
+	// one (E-935).
+	if fmt.Sprint(field(body, "spent", "unpriced")) != "[free]" || field(body, "spent", "all") != 0.0 {
 		t.Errorf("unpriced: %v", body)
 	}
 	if reason, err := h.server.budgetReached(ctx, "ops", "m1"); err != nil || reason != "" {

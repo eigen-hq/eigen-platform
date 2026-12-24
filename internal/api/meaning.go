@@ -62,7 +62,7 @@ const (
 )
 
 // errSearchSpent is the search at its budget.
-var errSearchSpent = errors.New("the search is at its budget for this month, or its model has no price there: it finds words alone until its budget on the AI page, under Models and budgets, is changed or the month ends")
+var errSearchSpent = errors.New("the search is at its budget for this month: it finds words alone until its budget on the AI page, under Models and budgets, is changed or the month ends")
 
 // atOnce is how many texts go to model in one call.
 func atOnce(model string) int {
@@ -835,11 +835,6 @@ func (s *Server) searchAt(ctx context.Context, by string) (string, error) {
 	changed, err := s.takePrice(ctx, *viewOf(models, provider), model, &b)
 	if err != nil {
 		return "", err
-	}
-	if b.Knowledge > 0 {
-		if err := b.check(model); err != nil {
-			return "", refused(err)
-		}
 	}
 	if changed {
 		return by, s.saveBudget(ctx, b)

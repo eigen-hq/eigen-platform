@@ -43,7 +43,7 @@ var (
 	onlyFor = regexp.MustCompile(` (?:only|nur) `)
 	// polite is a request that looks like a question, unless asksBack says
 	// that it is one.
-	polite   = regexp.MustCompile(` (?:(?:can|could|would|will) you|(?:könnten|würden) sie|kannst|könntest|könnt|könntet|würdest|magst|bitte|please) `)
+	polite = regexp.MustCompile(` (?:(?:can|could|would|will) you|(?:könnten|würden) sie|kannst|könntest|könnt|könntet|würdest|magst|bitte|please) `)
 	// youDo asks them to do it: "Kümmerst du dich darum?", "Machst du das?"
 	youDo    = regexp.MustCompile(`^ (?:und |dann |bitte )*\p{L}+st du `)
 	wonders  = regexp.MustCompile(` (?:hast|bist|weißt|weisst|denkst|glaubst|meinst|findest|siehst|kennst|warst|hattest|darfst|musst|solltest|merkst|verstehst|sagst|rätst|empfiehlst|brauchst|arbeitest|heißt) du `)
