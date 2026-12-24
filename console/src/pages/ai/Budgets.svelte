@@ -20,7 +20,7 @@
   import { bare } from "./askers";
   import Face from "./Face.svelte";
   import Prices from "./Prices.svelte";
-  import { lacking, prefilled, type PriceField } from "./pricing";
+  import { prefilled, type PriceField } from "./pricing";
   import { cap, keepEscape, pretty } from "./words";
 
   type S = components["schemas"];
@@ -39,7 +39,7 @@
   // Each agent's own model, empty for the cell's (E-201): an agent with a
   // budget needs a price for the model it calls, as the API checks it.
   let agentModels = $state<Record<string, string>>({});
-  let list = $state<S["ModelPriceList"]["prices"]>();
+  let list = $state<S["ModelPriceList"]>();
 
   // Every provider's model may answer for the cell's (E-280).
   const chain = (fast = false) => models.providers.filter((p) => p.provider !== "cell").map((p) => (fast && p.fast) || p.model);
@@ -55,7 +55,7 @@
       const [agents, groups, keys, prices] = side;
       missed = side.flatMap((r, i) => (r.status === "rejected" ? [["the agents", "the departments", "the keys", "the price list"][i]!] : []));
       if (agents.status === "fulfilled") agentModels = Object.fromEntries(agents.value.map((a) => [a.name, a.model && a.model !== "default" ? bare(a.model) : ""]));
-      if (prices.status === "fulfilled") list = prices.value.prices;
+      if (prices.status === "fulfilled") list = prices.value;
       // One entry per one who may have a limit, also those without one.
       const caps = (set: Record<string, number>, also: string[]): Caps => Object.fromEntries([...new Set([...Object.keys(set), ...also])].sort().map((n) => [n, set[n] || null]));
       const names = [...chain(), ...chain(true), bare(models.longContext?.model ?? ""), ...Object.keys(b.prices), ...b.spent.unpriced, ...Object.values(agentModels).flatMap(modelsOf)];
@@ -72,7 +72,7 @@
         // A model in the cell costs no tokens (E-211).
         prices: Object.fromEntries([...new Set(names)].filter((m) => m && !m.startsWith("cell-")).map((m) => [m, { input: b.prices[m]?.input ?? null, output: b.prices[m]?.output ?? null }])),
       };
-      filled = prefilled(f.prices, f.currency, list);
+      filled = prefilled(f.prices, f.currency, list?.prices, list?.rates);
       before = JSON.stringify(f);
       budget = b;
       form = f;
@@ -88,29 +88,20 @@
   const money = (n: number) => n.toLocaleString("en", { style: "currency", currency: budget?.currency || "USD", maximumFractionDigits: n !== 0 && Math.abs(n) < 10 ? 2 : 0 });
   const sign = $derived(/^[A-Za-z]{3}$/.test(form?.currency ?? "") ? (new Intl.NumberFormat("en", { style: "currency", currency: form!.currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? "") : "");
 
-  // The models someone with a limit calls: each needs a price, or no limit can hold.
-  const bound = $derived(form ? new Set([...(form.ownApps ? [...chain(), ...chain(true)] : []), ...Object.keys(form.agents).filter((n) => n in agentModels && (form!.monthly || form!.agents[n])).flatMap((n) => modelsOf(agentModels[n]!)), ...(form.monthly ? (budget?.spent.unpriced ?? []) : [])]) : new Set<string>());
-  const missing = $derived(form ? lacking(form.prices, bound) : []);
-  // A price the agents wait for and the release's list just filled in waits for Save too.
-  const dirty = $derived(!!form && (JSON.stringify(form) !== before || filled.some((m) => !!budget?.spent.unpriced.includes(m))));
+  const dirty = $derived(!!form && JSON.stringify(form) !== before);
 
   let saving = $state(false);
   let note = $state<{ text: string; bad?: boolean } | null>(null);
   async function save(e: SubmitEvent) {
     e.preventDefault();
     if (!form || saving) return;
-    if (missing.length) {
-      showPrices = true;
-      note = { text: `${missing.map(pretty).join(" and ")} ${missing.length === 1 ? "has" : "have"} no price yet, so no limit can hold.`, bad: true };
-      return;
-    }
     saving = true;
     note = null;
     try {
       const f = form;
       const set = (c: Caps) => Object.fromEntries(Object.entries(c).filter((x): x is [string, number] => !!x[1]));
       const prices = Object.fromEntries(Object.entries(f.prices).flatMap(([m, p]) => (p.input != null && p.output != null ? [[m, { input: p.input, output: p.output }]] : [])));
-      must(await api.PUT("/v0/models/budget", { body: { currency: f.currency.trim().toUpperCase(), monthly: f.monthly || 0, agents: set(f.agents), keys: set(f.keys), apps: set(f.apps), ownApps: f.ownApps || 0, departments: set(f.departments), knowledge: f.knowledge || 0, prices } }));
+      must(await api.PUT("/v0/models/budget", { body: { currency: f.currency, monthly: f.monthly || 0, agents: set(f.agents), keys: set(f.keys), apps: set(f.apps), ownApps: f.ownApps || 0, departments: set(f.departments), knowledge: f.knowledge || 0, prices } }));
       await load();
       note = { text: "Saved. It holds within a minute." };
       moment.show("happy");
@@ -186,7 +177,7 @@
           </div>
         </div>
 
-        <Prices bind:open={showPrices} bind:currency={f.currency} bind:prices={f.prices} bind:filled first={models.model ? bare(models.model) : ""} {missing} {list} />
+        <Prices bind:open={showPrices} bind:currency={f.currency} bind:prices={f.prices} bind:filled first={models.model ? bare(models.model) : ""} {list} guess={s.guess} at={budget.currency} />
 
         {#if dirty || note}
           <div class="go" class:bad={note?.bad} role={note?.bad ? "alert" : "status"}>

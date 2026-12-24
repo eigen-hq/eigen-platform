@@ -21,7 +21,7 @@
 <Sheet title={providerTitle(provider)} icon="ai" wide {onclose}>
   {#snippet lead()}{@const m = provider.inside ? undefined : mark(providerLogo(provider))}{#if m}<AppIcon title={providerTitle(provider)} mark={m} size={32} />{:else}<Icon name={provider.inside ? "server" : "spark"} />{/if}{/snippet}
   <div class="nums">
-    <span><b>{tokens(provider.input)}</b>tokens in</span><span><b>{tokens(provider.output)}</b>tokens out</span><span><b>{provider.inside ? "free" : money(provider.cost, b.models.currency)}</b>{provider.unpriced.length ? `without ${provider.unpriced.join(", ")}` : "this month"}</span><span><b>{provider.inside ? "Your cell" : provider.country ? providerPlace(provider).replace("Based in ", "") : "Unknown"}</b>{provider.inside ? "nothing leaves" : provider.country ? "based in" : "country, ask them"}</span>
+    <span><b>{tokens(provider.input)}</b>tokens in</span><span><b>{tokens(provider.output)}</b>tokens out</span><span><b>{provider.inside ? "free" : money(provider.cost, b.models.currency)}</b>{provider.unpriced.length ? "this month, partly a guess" : "this month"}</span><span><b>{provider.inside ? "Your cell" : provider.country ? providerPlace(provider).replace("Based in ", "") : "Unknown"}</b>{provider.inside ? "nothing leaves" : provider.country ? "based in" : "country, ask them"}</span>
   </div>
   {#each groups as g (g.label)}
     <div class="lg-d">{g.label}</div>

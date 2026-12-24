@@ -231,16 +231,17 @@ const firstMonthly = 50
 
 // limit is b with the month's limit that comes with provider p: the one
 // asked for, else the first one for a cell that never paid for a model.
-// changed says whether it is another. Without a price for p's models no
-// limit could hold, so none comes by itself.
+// changed says whether it is another. A server of their own costs nothing
+// and brings none.
 func (req modelsRequest) limit(b Budget, before cell.ModelsView, p cell.ModelProvider) (_ Budget, changed bool) {
 	was := b.Monthly
 	switch {
 	case req.Monthly != nil:
 		b.Monthly = *req.Monthly
-	case p.Provider == cell.ProviderCell || b.Monthly > 0 || len(b.Agents)+len(b.Departments) > 0:
+	case b.Monthly > 0 || len(b.Agents)+len(b.Departments) > 0:
 	case slices.ContainsFunc(before.Providers, func(x cell.ProviderView) bool { return x.Provider != cell.ProviderCell }):
-	case b.check(p.Model, p.Fast) == nil:
+	case cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.Near():
+	default:
 		b.Monthly = firstMonthly
 	}
 	return b, b.Monthly != was
@@ -296,13 +297,12 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := s.Kube.List(r.Context(), &agents); err != nil {
 		return err
 	}
-	// While a budget applies, agents wait on a model without a price (E-169).
 	b, _, err := s.pricedFor(r.Context(), p)
 	if err != nil {
 		return err
 	}
 	b, _ = req.limit(b, before, p)
-	if err := b.checkFor(agents.Items, next.View()); err != nil {
+	if err := b.check(); err != nil {
 		return refused(err)
 	}
 	// An agent's own model is one of its provider's (E-201): another
@@ -554,17 +554,6 @@ func (s *Server) setModelRouting(w http.ResponseWriter, r *http.Request, _ *Call
 	if err := next.Check(); err != nil {
 		return unfit(err)
 	}
-	b, err := s.budget(r.Context())
-	if err != nil {
-		return err
-	}
-	var agents cellv1.AgentList
-	if err := s.Kube.List(r.Context(), &agents); err != nil {
-		return err
-	}
-	if err := b.checkFor(agents.Items, next.View()); err != nil {
-		return refused(err)
-	}
 	data := map[string]any{cell.ModelsTokensPerHour: nil, cell.ModelsLongContextModel: nil, cell.ModelsLongContextTokens: nil}
 	if len(next.Providers) > 0 {
 		data[cell.ModelsOrder] = []byte(order(next))
@@ -742,20 +731,5 @@ func (s *Server) checkTaskModel(ctx context.Context, model string) error {
 	if err != nil {
 		return err
 	}
-	if err := checkModel(model, v); err != nil {
-		return err
-	}
-	b, err := s.budget(ctx)
-	if err != nil {
-		return err
-	}
-	if b.Monthly == 0 && len(b.Agents) == 0 {
-		return nil
-	}
-	for _, m := range v.Answering(model) {
-		if _, ok := b.price(m); !ok {
-			return errorf(http.StatusBadRequest, "Nobody knows what %s costs | Your AI has a budget, and without a price it cannot be kept. | An admin enters its price under AI first (getModelPrices)", m)
-		}
-	}
-	return nil
+	return checkModel(model, v)
 }

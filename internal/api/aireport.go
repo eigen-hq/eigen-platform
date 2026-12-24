@@ -24,8 +24,8 @@ type aiReport struct {
 	Days     int       `json:"days"`
 	Currency string    `json:"currency"`
 	aiScore
-	// Unpriced are the models used without a price: their tokens are not in
-	// Spent.
+	// Unpriced are the models used whose price nobody knows: their tokens
+	// count in Spent at a guess (E-935).
 	Unpriced []string `json:"unpriced"`
 	// Purposes are the kinds of work, the most frequent first.
 	Purposes []aiPurpose `json:"purposes"`
@@ -189,9 +189,9 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 			}
 			x := cost[top]
 			x.tokens += u.Input + u.Output
-			if p, ok := b.price(u.Model); ok {
-				x.spent += p.cost(u.Input, u.Cached, u.Output)
-			} else if !slices.Contains(v.Unpriced, u.Model) {
+			p, known := b.counts(u.Model, "")
+			x.spent += p.cost(u.Input, u.Cached, u.Output)
+			if !known && !slices.Contains(v.Unpriced, u.Model) {
 				v.Unpriced = append(v.Unpriced, u.Model)
 			}
 			cost[top] = x

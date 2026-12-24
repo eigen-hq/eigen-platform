@@ -181,22 +181,14 @@ func TestFastModel(t *testing.T) {
 	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "agents": map[string]any{"ops": 5}}); code != 200 || field(body, "prices", "claude-haiku-5-5", "output") != 0.5 || field(body, "prices", "claude-opus-5-5", "output") != 20.0 {
 		t.Errorf("a budget without prices: %d %v", code, body)
 	}
-	// With a budget every model that may answer fast needs a price: the
-	// fast one, and the usual one of a provider without it. In euros the
-	// list fills in none.
-	for _, c := range []struct {
-		prices string
-		code   int
-	}{{`{"claude-haiku-5-5":{"input":0.1,"output":0.5}}`, 200}, {`{"claude-opus-5-5":{"input":4,"output":20}}`, 400}} {
-		var prices any
-		_ = json.Unmarshal([]byte(c.prices), &prices)
-		if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "agents": map[string]any{"ops": 5}, "prices": prices}); code != c.code {
-			t.Errorf("a budget with %s: %d %v", c.prices, code, body)
-		}
+	// In euros too, a little above the rate of the day, and a price an admin
+	// types stays (E-935).
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "EUR", "agents": map[string]any{"ops": 5}, "prices": map[string]any{"claude-opus-5-5": map[string]any{"input": 3, "output": 19}}}); code != 200 || field(body, "prices", "claude-haiku-5-5", "output") != 0.5138 || field(body, "prices", "claude-opus-5-5", "output") != 19.0 {
+		t.Errorf("a budget in euros: %d %v", code, body)
 	}
 	m.Providers[0].Fast = ""
 	tell(m)
-	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || !strings.Contains(field(body, "budgetReached").(string), "claude-opus-5-5") {
+	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || field(body, "configured") != true || field(body, "budgetReached") != "" {
 		t.Errorf("without a fast model the usual one answers: %d %v", code, body)
 	}
 }

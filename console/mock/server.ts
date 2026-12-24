@@ -216,13 +216,13 @@ let lastRead = 0;
 // and runs a few seconds later. Everyone's list holds three more.
 type Own = S["MyAssistant"];
 const ownSettings: S["AssistantSettings"] = { off: false, limit: 5, quietFrom: "20:00", quietTo: "07:00" };
-const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", unpriced: false, quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
+const ownOff = (): Own => ({ state: "off", paused: false, limit: ownSettings.limit, maxLimit: ownSettings.limit, spent: 0, reached: false, currency: "USD", quietFrom: ownSettings.quietFrom, quietTo: ownSettings.quietTo, timeZone: "Europe/Berlin", software: "Hermes Agent 1.0.2", memory: "about 400 MB", changing: false });
 let own: Own = ownOff();
 let ownLimit: number | undefined;
 const others = [
-  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12, unpriced: false },
-  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48, unpriced: false },
-  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5, unpriced: false },
+  { person: "jonas", name: "Jonas Keller", app: "assistant-jonas", state: "running" as const, since: new Date(Date.now() - 9 * 86_400_000).toISOString(), spent: 3.12 },
+  { person: "mira", name: "Mira Schulz", app: "assistant-mira", state: "paused" as const, since: new Date(Date.now() - 20 * 86_400_000).toISOString(), spent: 0.48 },
+  { person: "lea", name: "Lea Hoffmann", app: "assistant-lea", state: "running" as const, since: new Date(Date.now() - 2 * 86_400_000).toISOString(), spent: 5 },
 ];
 function ownView(): Own {
   if (own.state === "off") return { ...ownOff(), unavailable: ownSettings.off ? "An admin switched assistants off for this cell." : undefined };
@@ -269,7 +269,7 @@ function ownedBy(c: Cell, person: string): S["OwnedApp"][] {
 }
 
 function everyone(quiet?: boolean): S["AssistantsOverview"] {
-  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent, unpriced: false }];
+  const mine = own.state === "off" ? [] : [{ person: me.username, name: "Anna Weber", app: own.app!, state: ownView().state as "running", since: own.since, spent: own.spent }];
   const people = [...mine, ...others].map((p) => {
     const limit = p.person === me.username ? Math.min(ownLimit ?? ownSettings.limit, ownSettings.limit) : ownSettings.limit;
     // In the design's quiet states nobody's assistant sits at its limit.

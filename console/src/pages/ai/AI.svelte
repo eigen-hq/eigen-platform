@@ -112,23 +112,19 @@
   const nextName = $derived(first && m ? dayOf(new Date(Date.parse(first) + (m.length + 0.5) * 864e5).toISOString(), { month: "long" }) : "next month");
 
   const reached = $derived(!!d?.budget.spent.reached);
-  // Agents with a budget wait while a model they use has no price.
-  const stuck = $derived(bounded && !!d?.budget.spent.unpriced.length);
   const over = $derived(bounded && !!m && m.end !== undefined && m.end > monthly);
   const nearly = $derived(!!d?.budget.spent.nearly && !reached);
   const none = $derived(!!d && !d.models.configured && !d.models.pending);
   const served = $derived(!!duty?.by);
-  const dot = $derived<"" | "warn" | "bad">(reached || stuck ? "bad" : none && duty?.late ? "bad" : (none && !served) || over || nearly ? "warn" : "");
+  const dot = $derived<"" | "warn" | "bad">(reached ? "bad" : none && duty?.late ? "bad" : (none && !served) || over || nearly ? "warn" : "");
   $effect(() => dots.set("/ai", dot || undefined));
 
   const head = $derived.by(() => {
     if (!d || !m) return null;
-    const unpriced = d.budget.spent.unpriced;
     if (none && duty?.by) return { title: `${dutySays(duty).statement}.`, sub: duty.late ? "Until it is back, nobody looks into what goes wrong." : "It looks after your cell, on a subscription you already have." };
     if (none) return { title: "Nobody thinks for you yet.", sub: "Your agents start as soon as they have an AI model." };
     if (d.models.pending) return { title: "A new model is starting.", sub: `${pretty(d.models.model ?? "It")} is ready in about a minute.`, acting: true };
     if (reached) return { title: "The agents' budget is used up.", sub: `They pause until ${nextName}. Your apps keep running.` };
-    if (stuck) return { title: "The agents wait for a price.", sub: `${unpriced.map(pretty).join(", ")} ${unpriced.length === 1 ? "has" : "have"} none yet.` };
     const pace = m.end !== undefined ? `About ${money(m.end)} by the end of ${name}.` : `Too early in ${name} to say where it ends.`;
     return bounded ? { title: `The agents used ${money(m.now)} of ${money(monthly)}.`, sub: pace } : { title: `${money(m.now)} for AI in ${name}.`, sub: pace };
   });
@@ -163,7 +159,7 @@
     }
   }
   const statement = $derived(
-    reached ? "The budget is used up" : stuck ? "The budget waits for a price" : !bounded ? "Nothing holds the agents" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
+    reached ? "The budget is used up" : !bounded ? "Nothing holds the agents" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
   );
   const outside = $derived((d?.models.providers ?? []).filter((p) => p.provider !== "cell"));
   // Anthropic's default address is https; another provider's says itself.
@@ -289,7 +285,7 @@
   </div>
 
   <div class="dgrid">
-    <section class="dsec wide" class:need={reached || stuck}>
+    <section class="dsec wide" class:need={reached}>
       <div class="ch"><span class="ct"><Icon name="sliders" /><span>How much may it cost</span></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
       <div class="cost">
         <div>
@@ -308,9 +304,8 @@
             </div>
           {/if}
           {#if saveFailed}<div class="fl"><Failure error={saveFailed} doing="saving the budget" onretry={apply} /></div>{/if}
-          {#if stuck || d.spend.unpriced.length}
-            {@const u = (stuck ? d.budget.spent : d.spend).unpriced}
-            <p class="small up" class:bad={stuck}>{u.map(pretty).join(", ")}: {stuck ? "no price yet." : "not counted yet."} <button class="lk" onclick={() => (deeper = "prices")}>Set a price ›</button></p>
+          {#if d.spend.unpriced.length}
+            <p class="small up">I do not know what {d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.length === 1 ? "costs" : "cost"}, so I count {d.spend.unpriced.length === 1 ? "it" : "them"} as expensive. <button class="lk" onclick={() => (deeper = "prices")}>Set a price ›</button></p>
           {/if}
           {#if stopped.length}<p class="small up bad">{stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} limit. <button class="lk" onclick={() => (deeper = "budgets")}>Raise it ›</button></p>{/if}
         </div>

@@ -61,8 +61,8 @@ type modelsSpend struct {
 	Monthly   float64    `json:"monthly"`
 	ThisMonth []spendDay `json:"thisMonth"`
 	LastMonth []spendDay `json:"lastMonth"`
-	// Unpriced are the models used in the two months without a price:
-	// their tokens are not in.
+	// Unpriced are the models used in the two months whose price nobody
+	// knows: their tokens count at a guess (E-935).
 	Unpriced []string `json:"unpriced"`
 	// Models is this month's use per account and model (E-566), the most
 	// spent first.
@@ -70,7 +70,7 @@ type modelsSpend struct {
 }
 
 // modelSpend is what one account used of one model this month: Spent at
-// the prices set now (0 for a model without a price or one in the cell),
+// the prices set now (0 for one in the cell),
 // and its tokens.
 type modelSpend struct {
 	Account string  `json:"account"`
@@ -135,17 +135,9 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, c *Calle
 				}
 				m.Tokens += u.Input + u.Output
 			}
-			// As spent prices them: the platform's own search by the
-			// name a provider answered with (E-483).
-			p, ok := b.price(u.Model)
-			if u.Account == cell.PlatformAccount {
-				p, ok = b.answered(u.Model)
-			}
-			if !ok {
-				if !slices.Contains(v.Unpriced, u.Model) {
-					v.Unpriced = append(v.Unpriced, u.Model)
-				}
-				continue
+			p, known := b.counts(u.Model, modeOf(u.Account))
+			if !known && !slices.Contains(v.Unpriced, u.Model) {
+				v.Unpriced = append(v.Unpriced, u.Model)
 			}
 			cost := p.cost(u.Input, u.Cached, u.Output)
 			d.All += cost
