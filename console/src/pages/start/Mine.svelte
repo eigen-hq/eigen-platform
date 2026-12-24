@@ -54,7 +54,7 @@
       {@const job = a.usedFor || a.capabilities[0]?.title}
       <li style:--i={i}>
         <a href={a.url} target="_blank" rel="noopener noreferrer">
-          <AppIcon title={a.title} mark={mark(logoKeys({ name: a.name }))} size={56} />
+          <AppIcon title={a.title} mark={mark(logoKeys({ name: a.name, title: a.title }))} size={56} />
           <b>{job ?? a.title}</b>
           <small>{job && job !== a.title ? a.title : "Open"}<Icon name="go" size={11} /></small>
         </a>

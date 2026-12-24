@@ -16,7 +16,7 @@
     <li style:--i={i}>
       <span class="who"><span class="fa" data-i={initials(p.o)}></span><b>{p.o}</b></span>
       <span class="ap">
-        {#each p.apps as a (a.name)}<a href="/apps/{encodeURIComponent(a.name)}" aria-label="{a.title}, {p.o}'s own{a.reaches.length ? `. ${a.reaches.join('. ')}` : ''}" title={[a.title, ...a.reaches].join("\n")}><AppIcon title={a.title} mark={mark(logoKeys({ name: a.name }))} size={40} />{#if a.reaches.length}<i aria-hidden="true"><Icon name="globe" size={12} /></i>{/if}</a>{/each}
+        {#each p.apps as a (a.name)}<a href="/apps/{encodeURIComponent(a.name)}" aria-label="{a.title}, {p.o}'s own{a.reaches.length ? `. ${a.reaches.join('. ')}` : ''}" title={[a.title, ...a.reaches].join("\n")}><AppIcon title={a.title} mark={mark(logoKeys({ name: a.name, title: a.title }))} size={40} />{#if a.reaches.length}<i aria-hidden="true"><Icon name="globe" size={12} /></i>{/if}</a>{/each}
       </span>
     </li>
   {/each}

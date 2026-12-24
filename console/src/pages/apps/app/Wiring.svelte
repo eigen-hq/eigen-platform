@@ -66,7 +66,7 @@
 
 {#snippet face(nid: string, size: number)}
   {@const n = node(nid)}
-  {#if isApp(nid)}<AppIcon title={n?.title ?? nid} mark={mark(logoKeys({ name: nid.slice(4) }))} {size} />{:else if nid.startsWith("database/") && n}<AppIcon title={n.title} mark={mark([n.title])} {size} />{:else}<span class="mt neu"><Icon name={icons[n?.kind ?? "other"]} /></span>{/if}
+  {#if isApp(nid)}<AppIcon title={n?.title ?? nid} mark={mark(logoKeys({ name: nid.slice(4), title: n?.title }))} {size} />{:else if nid.startsWith("database/") && n}<AppIcon title={n.title} mark={mark([n.title])} {size} />{:else}<span class="mt neu"><Icon name={icons[n?.kind ?? "other"]} /></span>{/if}
 {/snippet}
 
 {#snippet side(ids: string[], says: string, none: string, at: string)}
@@ -96,7 +96,7 @@
     <div class="wp" role="img" aria-label={said}>
       <Wires {wires} />
       {@render side(users, "Use it", "Nothing uses it", "by")}
-      <span class="hub" data-at="hub"><AppIcon {title} mark={mark(logoKeys({ name: app }))} size={36} /><b>{title}</b></span>
+      <span class="hub" data-at="hub"><AppIcon {title} mark={mark(logoKeys({ name: app, title }))} size={36} /><b>{title}</b></span>
       {@render side(used, "It uses", "It uses nothing", "to")}
     </div>
   </div>
