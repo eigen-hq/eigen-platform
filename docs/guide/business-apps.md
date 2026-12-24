@@ -1,6 +1,6 @@
 ---
 title: "Get going with the business apps"
-summary: "The first steps with the catalog's apps for projects, invoices, staff, letters and receipts, signatures, newsletters, customer service, passwords and design."
+summary: "The first steps with the catalog's apps for projects, invoices, stock and books, staff, letters and receipts, signatures, newsletters, customer service, passwords and design."
 area: Apps
 order: 21
 icon: apps
@@ -26,6 +26,16 @@ It writes quotes and invoices, reads the bills you get, sees on the bank stateme
 With Eigen HR in the cell, the hours people book on a project arrive by themselves and become an invoice. It takes customers' addresses the same way from a CRM installed under the name `crm`. Both happen as the person who uses it, and there is nothing to set. To stop it, take the link away (Guide: Let one app use another app's data).
 
 Whoever opens it sees the company's money, wages included. That is why only the cell's admins can open it at first. Open it to the people who keep the books (Guide: Choose who can open an app).
+
+## Stock, orders and the books: ERPNext
+
+For companies that buy, store or make things, or keep their own books. It does a lot, so plan an afternoon for the start. If you only write invoices, take Eigen ERP.
+
+1. Open `https://erpnext.{{domain}}` as an admin of the cell. It asks for your country, your trade and your company; for Germany it offers the charts of accounts SKR03 and SKR04. Leave the password empty, you sign in with your cell account.
+2. Let your colleagues sign in once. They see an empty desk until you give them roles: open Users, choose the person and tick what they do, such as buying, stock or accounts.
+3. Ask its assistant with Ctrl+I, for example which invoices are open. It sees what you may see, and it uses the cell's model (Guide: Choose the AI models).
+
+It does not write German e-invoices (XRechnung, ZUGFeRD). Eigen ERP does.
 
 ## People and working time: Eigen HR
 

@@ -1,0 +1,319 @@
+# ERPNext: purchasing, stock, production, sales and the books in one
+# (GPL-3.0, frappe/erpnext on frappe/frappe, MIT). Six containers of one
+# image in one pod: the web server, the backend, live updates, a worker, the
+# scheduler, and the server of its built-in assistant (Flow). The start makes
+# the company's site in the platform's database, without rights beyond it, and
+# moves the data along after an update. The cell's account is its only way in:
+# the cell's admins get every role, as its own setup gives them, everybody else
+# starts without any, and an admin says in ERPNext who buys, sells or keeps the
+# books. The assistant thinks with the cell's model, with the rights of the
+# person who asks. Update check and usage reports are off. A print preview
+# would fetch its font from Google; a header stops that.
+apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: erpnext
+  annotations:
+    cell.internal/description: Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.
+    cell.internal/source: https://github.com/frappe/erpnext
+    cell.internal/category: Finance
+    cell.internal/follows: minor
+    cell.internal/follows-after-days: "3"
+    cell.internal/capabilities: accounting, erp
+spec:
+  title: ERPNext
+  usedFor: Stock and books
+  version: "16.63.0"
+  autoUpdate: true
+  digests:
+    "16.63.0": sha256:d31ab07d6642c6e4516daf3e0cb20fc23f833b3173c2426e3026f05a27c04e2b
+  source:
+    image:
+      repository: docker.io/frappe/erpnext
+      tag: "v{{ .app.version }}"
+      command: [bash, /cell/start.sh, web]
+      env:
+        - name: APP_VERSION
+          value: "{{ .app.version }}"
+        - name: APP_URL
+          value: "{{ .access.url }}"
+        - name: DB_HOST
+          value: "{{ .database.host }}"
+        - name: DB_PORT
+          value: "{{ .database.port }}"
+        - name: DB_NAME
+          value: "{{ .database.name }}"
+        - name: DB_USER
+          value: "{{ .database.user }}"
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .database.secretName }}"
+              key: password
+        - name: CACHE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .cache.secretName }}"
+              key: password
+        - name: CACHE_URL
+          value: "redis://:$(CACHE_PASSWORD)@{{ .cache.host }}:{{ .cache.port }}"
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.administrator }}"
+              key: password
+        - name: ENCRYPTION_SEED
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .secrets.encryption }}"
+              key: password
+        - name: OIDC_CLIENT_ID
+          value: "{{ .auth.clientId }}"
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .auth.secretName }}"
+              key: clientSecret
+        - name: OIDC_AUTHORIZE_URL
+          value: "{{ .auth.authorizeUrl }}"
+        - name: OIDC_TOKEN_URL
+          value: "{{ .auth.tokenUrl }}"
+        - name: OIDC_USERINFO_URL
+          value: "{{ .auth.userinfoUrl }}"
+        - name: MAIL_HOST
+          value: "{{ .mail.host }}"
+        - name: MAIL_PORT
+          value: "{{ .mail.port }}"
+        - name: MAIL_FROM
+          value: "{{ .mail.from }}"
+        - name: MAIL_USERNAME
+          value: "{{ .mail.username }}"
+        - name: MAIL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .mail.secretName }}"
+              key: password
+        - name: MODELS_URL
+          value: "{{ .models.openaiUrl }}"
+        - name: MODEL
+          value: "{{ .models.names.default }}"
+        - name: MODELS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: "{{ .models.secretName }}"
+              key: apiKey
+        - name: BACKEND
+          value: 127.0.0.1:8000
+        - name: SOCKETIO
+          value: 127.0.0.1:9000
+        - name: FRAPPE_SITE_NAME_HEADER
+          value: company
+        - name: TRUST_UPSTREAM_FORWARDED_PROTO
+          value: "on"
+      containers:
+        - name: backend
+          command: [bash, /cell/start.sh, backend]
+          mounts:
+            - volume: sites
+              path: /home/frappe/frappe-bench/sites
+          resources:
+            requests: {memory: 640Mi}
+            limits: {memory: 2Gi}
+        - name: realtime
+          command: [bash, /cell/start.sh, realtime]
+          mounts:
+            - volume: sites
+              path: /home/frappe/frappe-bench/sites
+          resources:
+            requests: {memory: 64Mi}
+            limits: {memory: 256Mi}
+        - name: worker
+          command: [bash, /cell/start.sh, worker]
+          mounts:
+            - volume: sites
+              path: /home/frappe/frappe-bench/sites
+          resources:
+            requests: {memory: 256Mi}
+            limits: {memory: 1536Mi}
+        - name: scheduler
+          command: [bash, /cell/start.sh, scheduler]
+          mounts:
+            - volume: sites
+              path: /home/frappe/frappe-bench/sites
+          resources:
+            requests: {memory: 128Mi}
+            limits: {memory: 512Mi}
+        - name: assistant
+          command: [bash, /cell/start.sh, assistant]
+          mounts:
+            - volume: sites
+              path: /home/frappe/frappe-bench/sites
+          resources:
+            requests: {memory: 128Mi}
+            limits: {memory: 1Gi}
+      files:
+        - path: /cell/start.sh
+          content: |
+            set -eu
+            umask 0002
+            cd /home/frappe/frappe-bench
+            # The assistant's socket, where every container of the pod finds it.
+            mkdir -p sites/flow-server/run && ln -sfn "$PWD/sites/flow-server/run" flow-server
+            # Everything but the backend waits until it answers: it sets the
+            # company's site up, or moves its data along after an update.
+            if [ "$1" != backend ]; then
+              until (exec 3<>/dev/tcp/127.0.0.1/8000) 2>/dev/null; do sleep 2; done
+            fi
+            case "$1" in
+              web) exec nginx-entrypoint.sh ;;
+              realtime) exec node apps/frappe/socketio.js ;;
+              worker) exec bench worker --queue long,default,short ;;
+              scheduler) exec bench schedule ;;
+              assistant) rm -f flow-server/flow.sock; exec bench flow-server serve ;;
+            esac
+            ln -sfn "$PWD/assets" sites/assets
+            ls -1 apps > sites/apps.txt
+            env/bin/python /cell/settings.py config
+            if [ ! -e sites/company/.ready ]; then
+              bench new-site company --force --no-setup-db --db-host "$DB_HOST" --db-port "$DB_PORT" \
+                --db-name "$DB_NAME" --db-user "$DB_USER" --db-password "$DB_PASSWORD" \
+                --admin-password "$ADMIN_PASSWORD" --install-app erpnext
+            elif [ "$(cat sites/company/.ready)" != "$APP_VERSION" ]; then
+              bench --site company migrate
+            fi
+            env/bin/python /cell/settings.py config
+            (cd sites && ../env/bin/python /cell/settings.py site)
+            echo "$APP_VERSION" > sites/company/.ready
+            export PYTHONPATH=/cell
+            exec env/bin/gunicorn --chdir="$PWD/sites" --bind=127.0.0.1:8000 --threads=8 --workers=2 \
+              --worker-class=gthread --worker-tmp-dir=/dev/shm --timeout=120 --preload signin:application
+        # The headers of the image, and one more: a print preview would fetch its
+        # font from Google in the person's browser.
+        - path: /etc/nginx/snippets/security_headers.conf
+          content: |
+            add_header X-Frame-Options "SAMEORIGIN" always;
+            add_header Strict-Transport-Security "max-age=63072000" always;
+            add_header X-Content-Type-Options nosniff always;
+            add_header Referrer-Policy "same-origin, strict-origin-when-cross-origin" always;
+            add_header Content-Security-Policy "style-src 'self' 'unsafe-inline' blob: data:; font-src 'self' blob: data:" always;
+        - path: /cell/settings.py
+          content: |
+            """The cell's settings: its database and cache, its sign-in, its mail."""
+            import base64, hashlib, json, os, sys
+            from pathlib import Path
+
+            env = os.environ
+            site = Path("sites/company/site_config.json")
+
+            def write(path, values):
+                have = json.loads(path.read_text()) if path.exists() else {}
+                have.update(values)
+                path.write_text(json.dumps(have, indent=1))
+
+            if sys.argv[1] == "config":
+                write(Path("sites/common_site_config.json"), {
+                    "default_site": "company", "socketio_port": 9000, "flow_server_manager": "supervisor", "webserver_port": 8000,
+                    "redis_cache": env["CACHE_URL"] + "/0", "redis_queue": env["CACHE_URL"] + "/1", "redis_socketio": env["CACHE_URL"] + "/0",
+                })
+                if site.exists():
+                    write(site, {
+                        "db_host": env["DB_HOST"], "db_port": int(env["DB_PORT"]), "db_name": env["DB_NAME"], "db_user": env["DB_USER"], "db_password": env["DB_PASSWORD"],
+                        "host_name": env["APP_URL"], "encryption_key": base64.urlsafe_b64encode(hashlib.sha256(env["ENCRYPTION_SEED"].encode()).digest()).decode(),
+                    })
+                sys.exit()
+
+            import frappe
+            frappe.init("company")
+            frappe.connect()
+            frappe.set_user("Administrator")
+
+            def save(kind, name, **values):
+                doc = frappe.get_doc(kind, name) if frappe.db.exists(kind, name) else frappe.new_doc(kind)
+                doc.update(values)
+                doc.flags.ignore_mandatory = True
+                doc.save(ignore_permissions=True)
+
+            save("Social Login Key", "cell_account", social_login_provider="Custom", provider_name="Cell account", enable_social_login=1,
+                 client_id=env["OIDC_CLIENT_ID"], client_secret=env["OIDC_CLIENT_SECRET"], base_url=env["APP_URL"], custom_base_url=1, sign_ups="Allow",
+                 authorize_url=env["OIDC_AUTHORIZE_URL"], access_token_url=env["OIDC_TOKEN_URL"], api_endpoint=env["OIDC_USERINFO_URL"],
+                 redirect_url="/api/method/frappe.integrations.oauth2_logins.custom/cell_account",
+                 auth_url_data=json.dumps({"response_type": "code", "scope": "openid profile email"}), user_id_property="sub")
+            frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
+            frappe.db.set_single_value("System Settings", "login_with_email_link", 0)
+            frappe.db.set_single_value("System Settings", "enable_scheduler", 1)
+            frappe.db.set_single_value("System Settings", "disable_system_update_notification", 1)
+            frappe.db.set_single_value("Website Settings", "disable_signup", 1)
+            # Its other two ways to a PDF fail in this image: Chromium comes from
+            # the internet and misses a library, wkhtmltopdf stops at a font.
+            frappe.db.set_single_value("Print Settings", "pdf_generator", "PlutoPrint")
+            frappe.db.sql("update `tabPrint Format` set pdf_generator='PlutoPrint' where pdf_generator is null or pdf_generator in ('', 'chrome', 'wkhtmltopdf')")
+            # Its assistant (Flow) thinks with the cell's model.
+            save("Flow Provider", "custom_openai", provider="custom_openai", enabled=1, base_url=env["MODELS_URL"], api_key=env["MODELS_KEY"])
+            save("Flow Model", "Cell model", title="Cell model", provider="custom_openai", model_id=env["MODEL"], enabled=1)
+            # Whoever signs in reaches the desk; what they may do there, an admin says.
+            if not frappe.db.exists("Role", "Staff"):
+                save("Role", "Staff", role_name="Staff", desk_access=1)
+            if env["MAIL_HOST"]:
+                frappe.flags.in_patch = True  # else it wants to reach the mail server at once
+                save("Email Account", "Cell", email_account_name="Cell", email_id=env["MAIL_FROM"], enable_outgoing=1, default_outgoing=1, enable_incoming=0,
+                     login_id_is_different=1, login_id=env["MAIL_USERNAME"], password=env["MAIL_PASSWORD"], smtp_server=env["MAIL_HOST"], smtp_port=env["MAIL_PORT"],
+                     use_ssl_for_outgoing=int(env["MAIL_PORT"] == "465"), use_tls=0, always_use_account_email_id_as_sender=1)
+            frappe.db.commit()
+        - path: /cell/signin.py
+          content: |
+            """ERPNext as it ships, with one thing added to its sign-in: the cell's
+            admins are its admins, everybody else starts without rights to the books."""
+            import frappe
+            from frappe.utils import oauth
+
+            theirs = oauth.update_oauth_user
+
+            def update_oauth_user(user, data, provider):
+                done = theirs(user, data, provider)
+                if done is False:
+                    return False
+                doc = frappe.get_doc("User", user)
+                have = {r.role for r in doc.roles}
+                if "cell-admins" in (data.get("groups") or []) and "System Manager" not in have:
+                    # As its setup gives them to the person who runs it.
+                    doc.append_roles(*frappe.get_all("Role", {"desk_access": 1, "disabled": 0, "name": ("not in", ("Administrator", "Employee", "Staff"))}, pluck="name"))
+                    doc.save(ignore_permissions=True)
+                elif not have:
+                    doc.append_roles("Staff")
+                    doc.save(ignore_permissions=True)
+                return done
+
+            oauth.update_oauth_user = update_oauth_user
+
+            from frappe.app import application
+      resources:
+        requests: {memory: 32Mi}
+        limits: {memory: 128Mi}
+  needs:
+    database:
+      engine: mariadb
+      size: 10Gi
+    cache: {}
+    volumes:
+      - name: sites
+        size: 10Gi
+        mountPath: /home/frappe/frappe-bench/sites
+    mail: true
+    optional: [mail]
+    models:
+      - name: default
+    secrets:
+      - administrator
+      - encryption
+  firstSignIn:
+    way: cell
+  access:
+    subdomain: erpnext
+    port: 8080
+    auth:
+      mode: oidc
+      redirectPaths:
+        - /api/method/frappe.integrations.oauth2_logins.custom/cell_account
+  health:
+    path: /api/method/ping
+    timeoutSeconds: 1200
