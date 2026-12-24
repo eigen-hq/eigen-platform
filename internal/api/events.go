@@ -126,104 +126,20 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 		ctx, end = context.WithDeadline(ctx, followEnd(c))
 		defer end()
 	}
-	out := make(chan event)
-	deliver := func(ev event) bool {
-		select {
-		case out <- ev:
-			return true
-		case <-ctx.Done():
-			return false
-		}
-	}
-	// sees tells whether the caller may see the event; an agent that is
-	// gone or replaced ends the stream.
-	sees := func(o any) bool {
-		t, isTask := o.(*cellv1.Task)
-		if !isTask {
-			return true
-		}
-		if !agent {
-			return seesTask(c, t)
-		}
-		actx, err := s.withAgent(ctx, c)
-		if err != nil {
-			cancel()
-			return false
-		}
-		return agentSees(actx, c, t)
-	}
-	lists := []client.ObjectList{&cellv1.TaskList{}}
-	if !agent && rank[c.Role] >= rank[RoleViewer] {
-		lists = append(lists, &cellv1.AppList{}, &cellv1.ChangeRequestList{}, &cellv1.BackupList{}, &cellv1.RestoreList{})
-	}
-	if c.Role == RoleAdmin {
-		lists = append(lists, &cellv1.RequestList{})
-	}
-	for _, list := range lists {
+	st := &eventStream{Server: s, c: c, agent: agent, out: make(chan event), end: cancel}
+	for _, list := range st.lists() {
 		wi, err := s.Kube.Watch(ctx, list)
 		if err != nil {
 			return err
 		}
-		go func() {
-			defer wi.Stop()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case e, ok := <-wi.ResultChan():
-					if !ok {
-						cancel() // a watch ended: end the stream, the client reconnects
-						return
-					}
-					if ev, ok := toEvent(e); ok && sees(e.Object) {
-						if forViewer(c) {
-							ev.Message = "" // see forViewer
-						}
-						if !deliver(ev) {
-							return
-						}
-					}
-				}
-			}
-		}()
+		go st.follow(ctx, wi)
 	}
 	// People who read tasks hear of a transcript that grew, so a task page
 	// shows what the agent said and what its tools answered as it happens.
 	if !agent {
 		grew, done := s.grown.subscribe()
 		defer done()
-		go func() {
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case name, ok := <-grew:
-					if !ok {
-						cancel() // words may be lost: the client reconnects and reads again
-						return
-					}
-					var t cellv1.Task
-					if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
-						if client.IgnoreNotFound(err) == nil {
-							continue // gone: its watch says so
-						}
-						// The signal would be lost: end the stream, the client
-						// reconnects and reads the task again.
-						s.log().Warn("event stream: task unread", "task", name, "error", err)
-						cancel()
-						return
-					}
-					if ev, ok := toEvent(watch.Event{Type: watch.Modified, Object: &t}); ok && seesTask(c, &t) {
-						if forViewer(c) {
-							ev.Message = ""
-						}
-						if !deliver(ev) {
-							return
-						}
-					}
-				}
-			}
-		}()
+		go st.followGrown(ctx, grew)
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -238,7 +154,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 			return nil
 		case <-keepalive.C:
 			_, _ = bw.WriteString(": keepalive\n\n")
-		case ev := <-out:
+		case ev := <-st.out:
 			data, _ := json.Marshal(ev)
 			_, _ = fmt.Fprintf(bw, "event: %s\ndata: %s\n\n", strings.ToLower(ev.Kind), data)
 		}
@@ -246,5 +162,109 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 			return nil // client gone
 		}
 		flusher.Flush()
+	}
+}
+
+// eventStream is one client that listens.
+type eventStream struct {
+	*Server
+	c     *Caller
+	agent bool
+	out   chan event
+	// end ends the stream; the client connects again and reads anew.
+	end context.CancelFunc
+}
+
+// lists are the kinds the caller hears of.
+func (st *eventStream) lists() []client.ObjectList {
+	lists := []client.ObjectList{&cellv1.TaskList{}}
+	if !st.agent && rank[st.c.Role] >= rank[RoleViewer] {
+		lists = append(lists, &cellv1.AppList{}, &cellv1.ChangeRequestList{}, &cellv1.BackupList{}, &cellv1.RestoreList{})
+	}
+	if st.c.Role == RoleAdmin {
+		lists = append(lists, &cellv1.RequestList{})
+	}
+	return lists
+}
+
+// sees tells whether the caller may see the event; an agent that is gone or
+// replaced ends the stream.
+func (st *eventStream) sees(ctx context.Context, o any) bool {
+	t, isTask := o.(*cellv1.Task)
+	if !isTask {
+		return true
+	}
+	if !st.agent {
+		return seesTask(st.c, t)
+	}
+	actx, err := st.withAgent(ctx, st.c)
+	if err != nil {
+		st.end()
+		return false
+	}
+	return agentSees(actx, st.c, t)
+}
+
+// tell gives the client what happened, when it is for them; false once the
+// stream ended.
+func (st *eventStream) tell(ctx context.Context, e watch.Event) bool {
+	ev, ok := toEvent(e)
+	if !ok || !st.sees(ctx, e.Object) {
+		return true
+	}
+	if forViewer(st.c) {
+		ev.Message = "" // see forViewer
+	}
+	select {
+	case st.out <- ev:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func (st *eventStream) follow(ctx context.Context, wi watch.Interface) {
+	defer wi.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case e, ok := <-wi.ResultChan():
+			if !ok {
+				st.end() // a watch ended: end the stream, the client reconnects
+				return
+			}
+			if !st.tell(ctx, e) {
+				return
+			}
+		}
+	}
+}
+
+func (st *eventStream) followGrown(ctx context.Context, grew <-chan string) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case name, ok := <-grew:
+			if !ok {
+				st.end() // words may be lost: the client reconnects and reads again
+				return
+			}
+			var t cellv1.Task
+			if err := st.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
+				if client.IgnoreNotFound(err) == nil {
+					continue // gone: its watch says so
+				}
+				// The signal would be lost: end the stream, the client
+				// reconnects and reads the task again.
+				st.log().Warn("event stream: task unread", "task", name, "error", err)
+				st.end()
+				return
+			}
+			if !st.tell(ctx, watch.Event{Type: watch.Modified, Object: &t}) {
+				return
+			}
+		}
 	}
 }

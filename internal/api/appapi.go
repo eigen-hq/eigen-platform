@@ -669,8 +669,35 @@ func parseAPIDoc(data []byte) *parsedDoc {
 	}
 	info, _ := raw["info"].(map[string]any)
 	title, _ := info["title"].(string)
-	base, _ := raw["basePath"].(string)
-	if servers, _ := raw["servers"].([]any); len(servers) > 0 {
+	d := &apiDoc{raw: raw}
+	d.walk = &outsideWalk{ref: d.ref, nodes: map[string]outsideNode{}, none: map[string]bool{}}
+	base := d.base()
+	var ops []apiOp
+	for path, v := range paths {
+		item, _ := v.(map[string]any)
+		shared, _ := item["parameters"].([]any)
+		for _, m := range []string{"get", "head", "post", "put", "patch", "delete"} {
+			if op, _ := item[m].(map[string]any); op != nil {
+				ops = append(ops, d.operation(m, base+path, op, shared))
+			}
+		}
+	}
+	slices.SortFunc(ops, func(a, b apiOp) int {
+		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.Method, b.Method))
+	})
+	return &parsedDoc{title: title, ops: ops}
+}
+
+// apiDoc is a description while it is read.
+type apiDoc struct {
+	raw  map[string]any
+	walk *outsideWalk
+}
+
+// base is the path all of its operations start with.
+func (d *apiDoc) base() string {
+	base, _ := d.raw["basePath"].(string)
+	if servers, _ := d.raw["servers"].([]any); len(servers) > 0 {
 		if s0, _ := servers[0].(map[string]any); s0 != nil {
 			if u, _ := s0["url"].(string); u != "" {
 				if pu, err := url.Parse(u); err == nil {
@@ -679,135 +706,134 @@ func parseAPIDoc(data []byte) *parsedDoc {
 			}
 		}
 	}
-	base = strings.TrimSuffix(base, "/")
-	ref := func(v any) map[string]any {
-		m, _ := v.(map[string]any)
-		r, _ := m["$ref"].(string)
-		if r == "" {
-			return m
-		}
-		var at any = raw
-		for _, part := range strings.Split(strings.TrimPrefix(r, "#/"), "/") {
-			mm, _ := at.(map[string]any)
-			at = mm[strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")]
-		}
-		out, _ := at.(map[string]any)
-		return out
+	return strings.TrimSuffix(base, "/")
+}
+
+// ref is v, or what its $ref names in the description.
+func (d *apiDoc) ref(v any) map[string]any {
+	m, _ := v.(map[string]any)
+	r, _ := m["$ref"].(string)
+	if r == "" {
+		return m
 	}
-	walk := &outsideWalk{ref: ref, nodes: map[string]outsideNode{}, none: map[string]bool{}}
-	typeOf := func(schema map[string]any) string {
-		if r, _ := schema["$ref"].(string); r != "" {
-			return r[strings.LastIndex(r, "/")+1:]
-		}
-		t, _ := schema["type"].(string)
-		if t == "array" {
-			items, _ := schema["items"].(map[string]any)
-			if r, _ := items["$ref"].(string); r != "" {
-				return "array of " + r[strings.LastIndex(r, "/")+1:]
-			}
-			it, _ := items["type"].(string)
-			return "array of " + it
-		}
-		return t
+	var at any = d.raw
+	for _, part := range strings.Split(strings.TrimPrefix(r, "#/"), "/") {
+		mm, _ := at.(map[string]any)
+		at = mm[strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")]
 	}
-	fields := func(schema map[string]any) map[string]string {
-		schema = ref(schema)
-		props, _ := schema["properties"].(map[string]any)
-		if len(props) == 0 {
-			return nil
-		}
-		req := map[string]bool{}
-		if list, _ := schema["required"].([]any); list != nil {
-			for _, x := range list {
-				if s, ok := x.(string); ok {
-					req[s] = true
-				}
-			}
-		}
-		out := map[string]string{}
-		for name, v := range props {
-			if len(out) == 30 {
-				break
-			}
-			ps, _ := v.(map[string]any)
-			t := typeOf(ps)
-			if req[name] {
-				t += " *"
-			}
-			out[name] = t
-		}
-		return out
+	out, _ := at.(map[string]any)
+	return out
+}
+
+// schemaType is a schema's type as a person reads it: a named one by its name.
+func schemaType(schema map[string]any) string {
+	if r, _ := schema["$ref"].(string); r != "" {
+		return r[strings.LastIndex(r, "/")+1:]
 	}
-	var ops []apiOp
-	for path, v := range paths {
-		item, _ := v.(map[string]any)
-		shared, _ := item["parameters"].([]any)
-		for _, m := range []string{"get", "head", "post", "put", "patch", "delete"} {
-			op, _ := item[m].(map[string]any)
-			if op == nil {
-				continue
+	t, _ := schema["type"].(string)
+	if t == "array" {
+		items, _ := schema["items"].(map[string]any)
+		if r, _ := items["$ref"].(string); r != "" {
+			return "array of " + r[strings.LastIndex(r, "/")+1:]
+		}
+		it, _ := items["type"].(string)
+		return "array of " + it
+	}
+	return t
+}
+
+// fields are a body's fields with their types, the required ones marked, at
+// most 30.
+func (d *apiDoc) fields(schema map[string]any) map[string]string {
+	schema = d.ref(schema)
+	props, _ := schema["properties"].(map[string]any)
+	if len(props) == 0 {
+		return nil
+	}
+	req := map[string]bool{}
+	if list, _ := schema["required"].([]any); list != nil {
+		for _, x := range list {
+			if s, ok := x.(string); ok {
+				req[s] = true
 			}
-			o := apiOp{Method: strings.ToUpper(m), Path: base + path}
-			o.Summary, _ = op["summary"].(string)
-			desc, _ := op["description"].(string)
-			if o.Summary == "" {
-				o.Summary = desc
-			}
-			if len(o.Summary) > 200 {
-				o.Summary = o.Summary[:200]
-			}
-			id, _ := op["operationId"].(string)
-			if tags, _ := op["tags"].([]any); tags != nil {
-				for _, t := range tags {
-					if s, ok := t.(string); ok {
-						o.tags = append(o.tags, s)
-					}
-				}
-			}
-			responses, _ := op["responses"].(map[string]any)
-			_, o.creates = responses["201"]
-			callbacks, _ := op["callbacks"].(map[string]any)
-			o.callbacks = len(callbacks) > 0
-			params, _ := op["parameters"].([]any)
-			for _, pv := range append(slices.Clone(shared), params...) {
-				pm := ref(pv)
-				name, _ := pm["name"].(string)
-				in, _ := pm["in"].(string)
-				if in == "body" {
-					sc, _ := pm["schema"].(map[string]any)
-					o.Body = fields(sc)
-					o.addOutside(ref(sc), "body", walk)
-					continue
-				}
-				t, _ := pm["type"].(string)
-				f, _ := pm["format"].(string)
-				if sc, _ := pm["schema"].(map[string]any); sc != nil {
-					t = typeOf(sc)
-					f, _ = ref(sc)["format"].(string)
-				}
-				if outsideFormats[f] != "" && name != "" {
-					o.setOutside(name, in, f)
-				}
-				req, _ := pm["required"].(bool)
-				if name != "" {
-					o.Params = append(o.Params, apiParam{Name: name, In: in, Type: t, Required: req})
-				}
-			}
-			if rb := ref(op["requestBody"]); rb != nil {
-				content, _ := rb["content"].(map[string]any)
-				if js, _ := content["application/json"].(map[string]any); js != nil {
-					if sc, _ := js["schema"].(map[string]any); sc != nil {
-						o.Body = fields(sc)
-						o.addOutside(ref(sc), "body", walk)
-					}
-				}
-			}
-			o.text = strings.ToLower(strings.Join([]string{o.Method, o.Path, o.Summary, desc[:min(len(desc), 300)], id, strings.Join(o.tags, " ")}, " "))
-			ops = append(ops, o)
 		}
 	}
-	slices.SortFunc(ops, func(a, b apiOp) int {
-		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.Method, b.Method))
-	})
-	return &parsedDoc{title: title, ops: ops}
+	out := map[string]string{}
+	for name, v := range props {
+		if len(out) == 30 {
+			break
+		}
+		ps, _ := v.(map[string]any)
+		t := schemaType(ps)
+		if req[name] {
+			t += " *"
+		}
+		out[name] = t
+	}
+	return out
+}
+
+// operation reads one operation; shared are the parameters of its path.
+func (d *apiDoc) operation(method, path string, op map[string]any, shared []any) apiOp {
+	o := apiOp{Method: strings.ToUpper(method), Path: path}
+	o.Summary, _ = op["summary"].(string)
+	desc, _ := op["description"].(string)
+	if o.Summary == "" {
+		o.Summary = desc
+	}
+	if len(o.Summary) > 200 {
+		o.Summary = o.Summary[:200]
+	}
+	id, _ := op["operationId"].(string)
+	if tags, _ := op["tags"].([]any); tags != nil {
+		for _, t := range tags {
+			if s, ok := t.(string); ok {
+				o.tags = append(o.tags, s)
+			}
+		}
+	}
+	responses, _ := op["responses"].(map[string]any)
+	_, o.creates = responses["201"]
+	callbacks, _ := op["callbacks"].(map[string]any)
+	o.callbacks = len(callbacks) > 0
+	params, _ := op["parameters"].([]any)
+	for _, p := range append(slices.Clone(shared), params...) {
+		d.parameter(&o, d.ref(p))
+	}
+	if rb := d.ref(op["requestBody"]); rb != nil {
+		content, _ := rb["content"].(map[string]any)
+		if js, _ := content["application/json"].(map[string]any); js != nil {
+			if sc, _ := js["schema"].(map[string]any); sc != nil {
+				o.Body = d.fields(sc)
+				o.addOutside(d.ref(sc), "body", d.walk)
+			}
+		}
+	}
+	o.text = strings.ToLower(strings.Join([]string{o.Method, o.Path, o.Summary, desc[:min(len(desc), 300)], id, strings.Join(o.tags, " ")}, " "))
+	return o
+}
+
+// parameter adds one to the operation: Swagger 2 gives the body as one too.
+func (d *apiDoc) parameter(o *apiOp, pm map[string]any) {
+	name, _ := pm["name"].(string)
+	in, _ := pm["in"].(string)
+	if in == "body" {
+		sc, _ := pm["schema"].(map[string]any)
+		o.Body = d.fields(sc)
+		o.addOutside(d.ref(sc), "body", d.walk)
+		return
+	}
+	t, _ := pm["type"].(string)
+	f, _ := pm["format"].(string)
+	if sc, _ := pm["schema"].(map[string]any); sc != nil {
+		t = schemaType(sc)
+		f, _ = d.ref(sc)["format"].(string)
+	}
+	if outsideFormats[f] != "" && name != "" {
+		o.setOutside(name, in, f)
+	}
+	req, _ := pm["required"].(bool)
+	if name != "" {
+		o.Params = append(o.Params, apiParam{Name: name, In: in, Type: t, Required: req})
+	}
 }
