@@ -507,6 +507,7 @@ export function cell(now: number, domain: string): Cell {
   const catalog: S["CatalogEntry"][] = [
     entry("bookstack", "BookStack", "Writing and knowledge", "A wiki for your team, with shelves, books and pages that everyone can read and edit.", "26.09.3", "wiki", { database: "mariadb", storage: "2Gi", knowledge: true }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.1", "erp", { database: undefined, storage: "5Gi" }),
     entry("etherpad", "Etherpad", "Writing and knowledge", "Write documents together in real time, everyone's text in their own color, with chat beside it.", "3.3.22", "pad", { auth: "proxy" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
@@ -535,7 +536,7 @@ export function cell(now: number, domain: string): Cell {
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
 
   // The short word for what each app is for (E-562).
-  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", listmonk: "Newsletters", penpot: "Design" };
+  const usedFor: Record<string, string> = { nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices, expenses and projects", listmonk: "Newsletters", penpot: "Design" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {

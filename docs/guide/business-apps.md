@@ -1,6 +1,6 @@
 ---
 title: "Get going with the business apps"
-summary: "The first steps with the catalog's apps for projects, letters and receipts, signatures, newsletters, passwords and design."
+summary: "The first steps with the catalog's apps for projects, invoices, letters and receipts, signatures, newsletters, passwords and design."
 area: Apps
 order: 21
 icon: apps
@@ -13,6 +13,17 @@ The catalog has an app for the jobs most companies share. Everyone signs in with
 
 1. Open `https://projects.{{domain}}`. You stand in one workspace with your company's name, and so does everyone who signs in after you.
 2. Create a project, add tasks and drag them across the board. The same tasks show as a list or on a timeline.
+
+## Invoices and expenses: Eigen ERP
+
+It writes quotes and invoices, reads the bills you get, sees on the bank statement who has paid, and gets each month ready for the tax advisor. It is made for companies in Germany.
+
+1. Open `https://erp.{{domain}}` and drop in an invoice you wrote before. It takes your address, your tax number, your bank account and your numbering from it.
+2. Say what you need in the line at the bottom, such as "Bill Weber for 12 hours of assembly". You get a draft; nothing goes out before you say yes.
+3. On its page for expenses, set up an address such as invoices@ and give it to your suppliers. What arrives there is read by itself. This needs the cell's mail (Guide: Set up the cell's mail).
+4. Drop in the statement file from your bank now and then, so it knows what is paid.
+
+Whoever opens it sees the company's money, wages included. That is why only the cell's admins can open it at first. Open it to the people who keep the books (Guide: Choose who can open an app).
 
 ## Letters and receipts: Paperless-ngx
 
