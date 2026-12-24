@@ -94,7 +94,7 @@
     {#if gap}<li><Icon name="backup" size={16} /><span><b>{saved ? "Your emergency sheet is saved" : "Your emergency sheet"}</b><small>{saved ? KEEP : gap.why}</small></span>{#if !saved}<button class="lk" onclick={save}>{gap.yes}</button>{/if}</li>{/if}
     {#each waits as s (s.id)}
       {@const mail = s.id !== "mail" ? "" : on.mailStarts ? "starts" : on.mailRefused ? "refused" : ""}
-      <li><Icon name={s.words.icon} size={16} /><span><b>{s.words.title}</b><small>{mail === "starts" ? "Your mail server is starting. Invites and warnings go out through it once it is up." : mail ? `Your own mail server cannot send yet. ${s.words.without}` : s.state === "later" && s.until ? `${s.words.without.replace(/ I ask again tomorrow\.$/, "")} I ask again ${againOn(s.until)}.` : s.words.without}</small></span>{#if mail !== "starts"}<button class="lk" onclick={() => onstep(s.id)}>{mail ? "See why" : "Do it now"}</button>{/if}</li>
+      <li><Icon name={s.words.icon} size={16} /><span><b>{s.words.title}</b><small>{mail === "starts" ? "Your mail server is starting. Invites and warnings go out through it once it is up." : mail ? `Your own mail server cannot send yet. ${s.words.without}` : s.state === "later" && s.until ? `${s.words.without} I ask again ${againOn(s.until)}.` : s.words.without}</small></span>{#if mail !== "starts"}<button class="lk" onclick={() => onstep(s.id)}>{mail ? "See why" : "Do it now"}</button>{/if}</li>
     {/each}
   </ul>
 {/if}

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 )
 
 // What an agent's change needs a person for (E-690, after E-643): what a
@@ -127,15 +128,21 @@ func standing(cur, next AppSpec) string {
 		return "it changes what runs in the app without anyone deciding"
 	case !same(cur.Backup, next.Backup):
 		return "it changes how long the app's backups are kept"
-	case cur.Needs.Database != nil && (next.Needs.Database == nil || cur.Needs.Database.Engine != next.Needs.Database.Engine) ||
-		next.Needs.Database != nil && next.Needs.Database.CopyOf != nil && (cur.Needs.Database == nil || !same(cur.Needs.Database.CopyOf, next.Needs.Database.CopyOf)) ||
-		cur.Needs.SharedDatabase != next.Needs.SharedDatabase || cur.Needs.Bucket && !next.Needs.Bucket ||
-		slices.ContainsFunc(cur.Needs.Volumes, func(v Volume) bool {
-			return !slices.ContainsFunc(next.Needs.Volumes, func(n Volume) bool { return n.Name == v.Name })
-		}):
+	case movesData(cur, next):
 		return "it changes where the app keeps its data"
 	}
 	return ""
+}
+
+// movesData tells whether next takes the app off data it has now or puts it
+// on other data.
+func movesData(cur, next AppSpec) bool {
+	return cur.Needs.Database != nil && (next.Needs.Database == nil || cur.Needs.Database.Engine != next.Needs.Database.Engine) ||
+		next.Needs.Database != nil && next.Needs.Database.CopyOf != nil && (cur.Needs.Database == nil || !equality.Semantic.DeepEqual(cur.Needs.Database.CopyOf, next.Needs.Database.CopyOf)) ||
+		cur.Needs.SharedDatabase != next.Needs.SharedDatabase || cur.Needs.Bucket && !next.Needs.Bucket ||
+		slices.ContainsFunc(cur.Needs.Volumes, func(v Volume) bool {
+			return !slices.ContainsFunc(next.Needs.Volumes, func(n Volume) bool { return n.Name == v.Name })
+		})
 }
 
 // settled is next with everything an agent changes by itself as in cur:
@@ -286,18 +293,62 @@ func movesBuild(cur, next AppSpec) bool {
 // KeepsData tells whether a rollback of the change leaves the app's data
 // as it is, given the app's spec before it: a pause or a start (E-569), and
 // what an agent did by itself unless it moved the app to another build
-// (E-205, E-690).
+// (E-205, E-690), and what never reaches the data (E-910).
 func (s ChangeRequestSpec) KeepsData(before AppSpec) bool {
 	if s.Patch != nil {
 		if _, ok := PausePatch(s.Patch.Raw); ok {
 			return true
 		}
 	}
+	if s.AroundApp(before) {
+		return true
+	}
 	if s.Approval.By != PolicyAutonomy || s.AskedFor != "" {
 		return false
 	}
 	next, ok, err := s.Next(&App{Spec: before})
 	return !ok || err != nil || !movesBuild(before, next)
+}
+
+// AroundApp tells whether the change only sets what the platform does around
+// the app: who may open it and from where, how much comes in, its name and
+// whether it updates by itself (E-910). The app's program and its data see
+// nothing of it, so it needs no backup before and applies at once, also on a
+// cell that has no place for backups yet.
+func (s ChangeRequestSpec) AroundApp(before AppSpec) bool {
+	if s.Action != "" && s.Action != "update" || s.Patch == nil {
+		return false
+	}
+	next, ok, err := s.Next(&App{Spec: before})
+	if !ok || err != nil {
+		return false
+	}
+	keys := changedKeys(before, next)
+	return len(keys) > 0 && !slices.ContainsFunc(keys, func(k string) bool {
+		return !slices.ContainsFunc([]string{"title", "usedFor", "autoUpdate", "safeConfig", "rules", "access.groups", "access.reach", "access.limits"}, func(of string) bool {
+			return k == of || strings.HasPrefix(k, of+".")
+		})
+	})
+}
+
+// NeedsCopy tells whether the change may only run on app after a backup of
+// its data (E-910): one that moves it to another build or changes where its
+// data lies, and whatever works on the data itself. Settings and a removal
+// go back or end without one, so a cell without a place for backups is not
+// stuck with an app as it is.
+func (s ChangeRequestSpec) NeedsCopy(app *App) bool {
+	switch s.Action {
+	case "remove":
+		return false
+	case "", "update":
+	default:
+		return true
+	}
+	next, ok, err := s.Next(app)
+	if !ok || err != nil {
+		return true
+	}
+	return movesBuild(app.Spec, next) || movesData(app.Spec, next)
 }
 
 // --- what a person set ------------------------------------------------------

@@ -188,14 +188,14 @@ function backup(d: Data, markOf: MarkOf): TileModel | null {
   // The API knows which apps have something to back up (E-189, E-318); one without data never waits for a backup.
   const none = (d.gaps ?? []).filter((g) => g.state === "none");
   // A new cell has nowhere to put them until somebody names a place (E-652).
-  const nowhere = !last && d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done");
+  const nowhere = d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done");
   return {
     key: "backup", title: "Backups", icon: "backup", page: "/backups",
-    hero: nowhere ? "No place yet" : last ? when : "Tonight", sentence: !last, unit: last ? time(last.at) : undefined,
+    hero: nowhere ? "No place yet" : last ? when : "Tonight", sentence: nowhere || !last, unit: last && !nowhere ? time(last.at) : undefined,
     caption: nowhere ? "choose where the copies go" : !last ? "the first backup" : last.ok ? (none.length ? `last backup; ${plural(none.length, "app")} not yet` : "last backup, complete") : "the last backup failed",
-    tone: last && !last.ok ? "bad" : undefined,
-    state: last && !last.ok ? "bad" : nowhere ? "warn" : undefined,
-    visual: { kind: "nights", nights: nights(d.backups, now, 14, d.apps) },
+    tone: last && !last.ok && !nowhere ? "bad" : undefined,
+    state: nowhere ? "warn" : last && !last.ok ? "bad" : undefined,
+    visual: { kind: "nights", nights: nowhere ? [] : nights(d.backups, now, 14, d.apps) },
     peek: { suggest: ["Bring back a file from yesterday", "Where are the copies kept?"] },
   };
 }

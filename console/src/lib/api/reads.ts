@@ -12,7 +12,7 @@ export const READS: Record<string, string[]> = {
   "/apps/*": ["/v0/apps/*", "/v0/apps/*/backups", "/v0/changes?app=*", "/v0/apps/*/pods", "/v0/apps/*/events", "/v0/deploys", "/v0/tasks", "/v0/nodes", "/v0/apps", "/v0/updates", "/v0/backup-target", "/v0/update-settings", "/v0/storage", "/v0/capabilities", "/v0/wiring?app=*&range=7d", "/v0/apps/*/usage?range=7d", "/v0/boundary", "/v0/sign-ins", "/v0/certificates", "/v0/protection", "/v0/apps/*/rules", "/v0/alerts?app=*", "/v0/notes", "/v0/promises"],
   "/backups": ["/v0/backup-target", "/v0/backup-settings", "/v0/backup-gaps", "/v0/changes", "/v0/exports", "/v0/apps", "/v0/backups"],
   "/catalog": ["/v0/catalog", "/v0/apps", "/v0/changes", "/v0/requests"],
-  "/changes": ["/v0/changes", "/v0/apps", "/v0/tasks", "/v0/requests", "/v0/catalog", "/v0/update-settings", "/v0/nodes"],
+  "/changes": ["/v0/changes", "/v0/apps", "/v0/tasks", "/v0/requests", "/v0/catalog", "/v0/update-settings", "/v0/updates", "/v0/nodes"],
   "/databases": ["/v0/databases/clients", "/v0/changes", "/v0/databases", "/v0/apps"],
   "/deploys": ["/v0/deploys"],
   "/in-and-out": ["/v0/apps", "/v0/changes", "/v0/boundary"],

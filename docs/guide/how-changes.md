@@ -14,7 +14,7 @@ A change is anything that alters an app of the cell: an install, an update, a re
 
 - It is proposed, with a plan: the steps, the risk and what protects it.
 - It applies by itself if the platform can undo it or you asked for it; otherwise it waits for a yes (below).
-- For an app with data, a backup comes first. If an update's backup fails, nothing changes.
+- For an app with data, a backup comes first. If an update's backup fails, nothing changes. A change that never touches the data, such as who may open the app or its name, takes none and is done in seconds. While the cell has no place for backups, other settings go ahead without one and new versions wait.
 - The change runs. An app that updates is away for a minute or two.
 - A health check tests that the app is healthy. Checks you or an agent added keep watching for longer.
 - If the app is not healthy, the platform rolls the change back by itself. Otherwise the change is done.

@@ -55,6 +55,7 @@
   let requests = $state<Req[]>([]);
   let catalog = $state<components["schemas"]["CatalogEntry"][]>([]);
   let win = $state<components["schemas"]["UpdateSettings"]>();
+  let pending = $state<components["schemas"]["PendingUpdate"][]>([]);
   let nodes = $state<components["schemas"]["Node"][]>([]);
   let actions = $state<components["schemas"]["Action"][]>([]);
   let failed = $state<unknown>(null);
@@ -76,6 +77,7 @@
         ["catalog", true, () => from.GET("/v0/catalog")],
         // What is planned (E-567): the update window, the machines, and who was locked out (admins and auditors read the action record).
         ["window", true, () => from.GET("/v0/update-settings")],
+        ["updates", true, () => from.GET("/v0/updates")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["actions", admin || role === "auditor", () => from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
       ];
@@ -97,6 +99,7 @@
       });
       catalog = (v.catalog as components["schemas"]["CatalogEntry"][] | undefined) ?? [];
       win = v.window as components["schemas"]["UpdateSettings"] | undefined;
+      pending = (v.updates as components["schemas"]["PendingUpdate"][] | undefined) ?? [];
       nodes = (v.nodes as components["schemas"]["Node"][] | undefined) ?? [];
       actions = (v.actions as { actions: components["schemas"]["Action"][] } | undefined)?.actions ?? [];
       titles = new Map([["cell-mail", "Mailboxes"], ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
@@ -143,7 +146,7 @@
   // Locks and unlocks of people stand in the week beside the changes (E-567).
   const notes = $derived(notesOf(actions));
   const entries = $derived<Entry[]>([...weekly, ...notes].sort((x, y) => y.createdAt.localeCompare(x.createdAt)));
-  const plans = $derived(planned({ apps, changes: changes ?? [], window: win, nodes }));
+  const plans = $derived(planned({ apps, changes: changes ?? [], window: win, nodes, updates: pending }));
   const wrong = $derived(weekly.filter((c) => c.phase === "Failed" || c.phase === "RolledBack").length);
   const back = $derived(admin ? weekly.filter(undoable).length : 0);
   const off = $derived(new Set(inbox.later.map((i) => i.id)));

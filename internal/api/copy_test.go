@@ -117,7 +117,7 @@ func TestTryOnCopy(t *testing.T) {
 
 	copied := withData(installed("notes-copy", "oidc"))
 	copied.Spec.CopyOf = &cellv1.CopyOf{App: "notes", Backup: "notes-new", Trial: true}
-	h := newHarness(t, withData(installed("notes", "oidc")), copied)
+	h := newHarness(t, withData(installed("notes", "oidc")), copied, backupsSet())
 	h.inPerson()
 	update := map[string]any{"patch": map[string]any{"version": "1.1"}, "checks": []any{map[string]any{"kind": "noRestarts", "for": 600}}}
 	tries := 0

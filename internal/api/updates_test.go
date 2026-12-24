@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -68,5 +69,38 @@ func TestUpdatesListedLikeApps(t *testing.T) {
 		if listed(c.a, c.only) != c.want {
 			t.Errorf("listed(%s, %q) = %v", c.a.Name, c.only, !c.want)
 		}
+	}
+}
+
+// backupsSet is the status of a cell that has a place for backups.
+func backupsSet() *corev1.ConfigMap {
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus},
+		Data: map[string]string{cell.BackupTargetStatusKey: `{"configured":true}`}}
+}
+
+// Without a place for backups a new version of an app with data is refused
+// with the way out, while who may open the app and its settings change as
+// ever (E-910).
+func TestNoPlaceForBackups(t *testing.T) {
+	notes := installed("notes", "oidc")
+	notes.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}
+	patch := func(h *harness, p map[string]any) (int, any) {
+		return h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": p})
+	}
+	h := newHarness(t, notes.DeepCopy())
+	if code, body := patch(h, map[string]any{"version": "1.1"}); code != 409 || field(body, "code") != "no-backup-place" || field(nth(field(body, "next").([]any), 0), "operation") != "setBackupTarget" {
+		t.Errorf("a new version: %d %v", code, body)
+	}
+	for _, p := range []map[string]any{{"title": "Our notes"}, {"access": map[string]any{"groups": []any{"marketing"}}}, {"paused": true}} {
+		if code, body := patch(h, p); code != 202 {
+			t.Errorf("%v: %d %v", p, code, body)
+		}
+	}
+	if code, body := patch(newHarness(t, notes.DeepCopy(), backupsSet()), map[string]any{"version": "1.1"}); code != 202 {
+		t.Errorf("with a place: %d %v", code, body)
+	}
+	notes.Spec.Needs.Volumes = nil
+	if code, body := patch(newHarness(t, notes), map[string]any{"version": "1.1"}); code != 202 {
+		t.Errorf("an app without data: %d %v", code, body)
 	}
 }

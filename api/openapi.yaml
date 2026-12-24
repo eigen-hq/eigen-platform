@@ -7797,7 +7797,7 @@ paths:
     get:
       operationId: listUpdates
       x-assistant: true
-      description: "Which updates wait and when each runs (E-562): per app the catalog has a newer version of its image for, `from` and `to`, and its `state`: `window` (the operator takes it by itself in the update window), `postponed` (an admin moved it, by `postponed.until`), `holds` (the app holds its version, so a person updates it) or `wentBack` (this version rolled back once and is not tried again by itself). `runsAt` is the moment the operator may start it, now while the window is open. Every role reads it; `postponed.by` and `postponed.reason` are for admins, managers and auditors (E-63)."
+      description: "Which updates wait and when each runs (E-562): per app the catalog has a newer version of its image for, `from` and `to`, and its `state`: `window` (the operator takes it by itself in the update window), `postponed` (an admin moved it, by `postponed.until`), `holds` (the app holds its version, so a person updates it) `wentBack` (this version rolled back once and is not tried again by itself) or `noBackup` (it comes by itself as soon as the cell has a place for backups: set one with setBackupTarget). `runsAt` is the moment the operator may start it, now while the window is open. Every role reads it; `postponed.by` and `postponed.reason` are for admins, managers and auditors (E-63)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -13021,7 +13021,7 @@ components:
         title: {type: string}
         from: {type: string, description: The version it runs.}
         to: {type: string, description: The catalog's newer version.}
-        state: {type: string, enum: [window, postponed, holds, wentBack], description: "window: it takes the version by itself in the update window. postponed: an admin moved it. holds: the app holds its version. wentBack: this version rolled back once, so it waits for a person."}
+        state: {type: string, enum: [window, postponed, holds, wentBack, noBackup], description: "window: it takes the version by itself in the update window. postponed: an admin moved it. holds: the app holds its version. wentBack: this version rolled back once, so it waits for a person. noBackup: the cell has no place for backups, and an update needs one to go back to; it comes by itself once there is one."}
         runsAt: {type: string, format: date-time, description: "When the operator may start it: now while the window is open; for window and postponed only."}
         postponed:
           type: object

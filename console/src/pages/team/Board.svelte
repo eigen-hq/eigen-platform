@@ -7,11 +7,13 @@
   import { scale } from "svelte/transition";
   import { api, must } from "../../lib/api/client";
   import { waits } from "../../lib/decide";
+  import { settle } from "../../lib/settle";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { appsOf, firstName, initials, isRoleGroup, nameOf, ordered, staffOf, companyApps, type App, type Group, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../../ds/alive";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -43,7 +45,10 @@
 
   let busy = $state(false);
   let failed = $state<unknown>(null);
-  let done = $state<{ app: string; title: string; waits: boolean; change: string; before: string[] } | null>(null);
+  // What became of the last one saved: on its way until its change ended (E-910).
+  let done = $state<{ app: string; at: "runs" | "waits" | "ended"; change: string; before?: string[] } | null>(null);
+  let gone = false;
+  $effect(() => () => void (gone = true));
 
   // An app stands where its doors are; the one in hand already where it would go.
   const doors = (a: App) => (hand && "app" in hand && hand.app === a.name ? hand.picks : a.groups);
@@ -84,17 +89,26 @@
   async function save(to?: string[]) {
     if (!held || !hand || !("app" in hand)) return;
     const a = held;
-    const before = [...a.groups];
+    const before = to ? undefined : a.groups.filter(exists);
     const picks = to ?? hand.picks;
+    hand = { app: a.name, picks };
     busy = true;
     failed = null;
     try {
       const c = await put(a.name, picks, title(a));
+      const mine = (done = { app: a.name, at: waits(c) ? "waits" : "runs", change: c.name, before });
+      if (done.at === "waits") return void moment.show("ask");
+      const e = await settle(async () => must(await api.GET("/v0/changes/{name}", { params: { path: { name: c.name } } })), () => gone || done?.change !== mine.change);
       await onchanged();
+      // Whoever took up something else meanwhile keeps it in hand.
+      if (!e || done?.change !== mine.change) return;
       hand = lift(a.name);
-      done = { app: a.name, title: title(a), waits: waits(c), change: c.name, before: to ? [] : before };
-      if (to) drop();
-      else moment.show(done.waits ? "ask" : "happy");
+      if (e.phase !== "Succeeded") {
+        done = null;
+        throw new Error(e.message || "It did not work");
+      }
+      done = { ...mine, at: "ended" };
+      moment.show("happy");
     } catch (e) {
       failed = e;
       moment.show("sorry");
@@ -181,8 +195,9 @@
         <AppIcon title={title(held)} mark={mark(logoKeys(held))} size={40} />
         <span class="bt">
           {#if failed}<Failure error={failed} doing="changing who may open it" onretry={() => save()} />
-          {:else if done && same}
-            <b>{done.waits ? "Asked for. Someone must say yes." : "Saved. From their next sign-in."}</b>
+          {:else if done?.at === "runs"}<Notice kind="wait">I set the doors of {title(held)}. It takes a moment.</Notice>
+          {:else if done?.at === "waits"}<b>Asked for. Someone must say yes.</b>
+          {:else if done}<Notice>{plural(openNow.length, "person", "people")} may open {title(held)} now.</Notice>
           {:else if held.open}<b>{title(held)} lets in whoever has the address.</b>
           {:else if same}<b>{held.firstSignIn.pending ? "Only admins, until it is set up" : admin ? `Who may open ${title(held)}?` : `${plural(openNow.length, "person", "people")} may open ${title(held)}`}</b>
             <span class="fs">{#each openNow.slice(0, 8) as u (u.username)}<i class="fa" data-i={initials(nameOf(u))}></i>{/each}{#if openNow.length > 8}<em>+{openNow.length - 8}</em>{/if}</span>
@@ -194,9 +209,9 @@
           {/if}
         </span>
         <span class="ba">
-          {#if done && same}
+          {#if done}
             <a class="b" href={itemPath("/changes", done.change)}>The change</a>
-            {#if !done.waits}<button class="b" disabled={busy} onclick={() => save(done!.before)}><Icon name="undo" size={14} />Undo</button>{/if}
+            {#if done.at === "ended" && done.before}<button class="b" disabled={busy} onclick={() => save(done?.before)}><Icon name="undo" size={14} />Undo</button>{/if}
           {:else if !same}<button class="b p" disabled={busy} onclick={() => save()}>{busy ? "Saving …" : sway.more.length && !sway.less.length ? "Let them in" : sway.less.length && !sway.more.length ? "Take it away" : "Save"}</button>
           {:else}<a class="b" href={itemPath("/apps", held.name)}>Its page</a>{/if}
           <button class="b q" disabled={busy} onclick={drop} aria-label="Put it back"><Icon name="x" size={14} /></button>

@@ -177,6 +177,15 @@ func pausedError(a *cellv1.App) *Error {
 		Next:   []Step{{Text: "Start " + title + " again, then try once more.", Operation: "updateApp"}}}
 }
 
+// noPlaceError refuses what needs a backup of the app first, while the cell
+// has no place for one (E-910).
+func noPlaceError(a *cellv1.App) *Error {
+	title := cmp.Or(a.Spec.Title, a.Name)
+	return &Error{Status: http.StatusConflict, Code: "no-backup-place", Msg: title + " cannot take this yet",
+		Detail: "Before a step like this I copy the app's data, so that I can bring it back if something goes wrong. There is no place for such copies yet. " + title + " keeps running as it is.",
+		Next:   []Step{{Text: "Choose where the copies go, then try once more.", Operation: "setBackupTarget"}}}
+}
+
 // onlyTitle tells an update that gives an app another name and does nothing
 // else.
 func onlyTitle(spec cellv1.ChangeRequestSpec) bool {
@@ -215,6 +224,13 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		}
 	} else if err == nil && target.Spec.Paused && !whilePaused(spec) {
 		return nil, pausedError(&target)
+	} else if err == nil && target.Backed() && (spec.Action == "" || spec.Action == "update") && spec.NeedsCopy(&target) {
+		// It would fail at its first step (E-910).
+		if t, err := s.backupTarget(ctx); err != nil {
+			return nil, err
+		} else if !t.Configured {
+			return nil, noPlaceError(&target)
+		}
 	}
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}

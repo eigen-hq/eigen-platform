@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -36,9 +37,13 @@ spec:
   source: {image: {repository: ghcr.io/o/files}}
   access: {subdomain: files, port: 80, auth: {mode: none}}
 `)}}
+	// An app with data waits for a place for its backup (E-910).
+	kept := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "books", UID: "u2"}, Spec: cellv1.AppSpec{AutoUpdate: true, Version: "1.4.0",
+		Needs:  cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}},
+		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/files"}}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{AutoUpdate: true, Version: "1.4.0",
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/files"}}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
-	c := fakeClient(k8s.Scheme(), app)
+	c := fakeClient(k8s.Scheme(), app, kept)
 	tags, platforms, failing := []string{"1.4.0", "1.4", "1.5.0", "2.0.0"}, []string{"linux/amd64"}, error(nil)
 	asked := 0
 	u := &Updater{Client: c, Reader: c, Catalog: catalogFS,
@@ -86,6 +91,13 @@ spec:
 	_, crs := pass(seen.Add(72 * time.Hour))
 	if len(crs) != 1 || crs[0].Spec.App != "docs" || crs[0].Spec.Approval.By != cellv1.PolicyUpdates || string(crs[0].Spec.Patch.Raw) != `{"digests":{"1.5.0":"sha256:1.5.0"},"version":"1.5.0"}` {
 		t.Fatalf("the update: %+v", crs)
+	}
+	if err := c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3\n"), "root": []byte("b/x"), "password": []byte("p"), "gatewayKey": []byte("k")}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, crs := pass(seen.Add(73 * time.Hour)); !slices.ContainsFunc(crs, func(cr cellv1.ChangeRequest) bool { return cr.Spec.App == "books" }) {
+		t.Errorf("with a place for backups the app with data takes it: %+v", crs)
 	}
 	// A release its project took back is none any more.
 	tags = []string{"1.4.0"}

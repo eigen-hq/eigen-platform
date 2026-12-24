@@ -10,7 +10,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
-  import { behind, isVersion, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
+  import { behind, isVersion, neverRan, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
   import { clockIn, span, zoneTime } from "../../lib/zone";
   import { visit } from "../../lib/visit";
   import { theme } from "../../lib/theme/theme.svelte";
@@ -93,7 +93,9 @@
   const running = $derived(versions.filter((c) => c.phase === "Running" || c.phase === "Pending"));
   const mine = $derived(versions.filter((c) => c.phase === "WaitingForApproval" && c.mayDecide));
   const held = $derived(apps && changes ? behind(apps, changes) : []);
-  const due = $derived(held.filter((b) => b.auto && !b.tried));
+  const placeless = $derived(new Set((plans ?? []).filter((p) => p.state === "noBackup").map((p) => p.app)));
+  const blocked = $derived(held.filter((b) => b.auto && !b.tried && placeless.has(b.app)));
+  const due = $derived(held.filter((b) => b.auto && !b.tried && !placeless.has(b.app)));
   const holding = $derived(held.filter((b) => !b.auto || b.tried));
   const failedOnes = $derived(changes ? stuck(changes) : []);
 
@@ -104,8 +106,9 @@
     const c = running[0];
     if (c) return { title: running.length === 1 ? "An update is running." : `${Word(running.length)} updates are running.`, sub: `${title(c.app)} gets ${versionOf(c)}.`, dot: "" as const, acting: true };
     if (mine.length) return { title: mine.length === 1 ? "An update waits for your OK." : `${Word(mine.length)} updates wait for your OK.`, sub: mine.map((m) => title(m.app)).join(", "), dot: "bad" as const, acting: false };
+    if (blocked.length) return { title: blocked.length === 1 ? `${blocked[0]!.title} waits with its update.` : `${Word(blocked.length)} updates wait.`, sub: "I copy an app before I update it, so that I can bring it back. Tell me where the copies go, and I start.", dot: "warn" as const, acting: false };
     const f = failedOnes[0];
-    if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: `${versionOf(f)} did not pass its check. Nothing is lost.`, dot: "warn" as const, acting: false };
+    if (f) return { title: failedOnes.length === 1 ? `${title(f.app)} stayed on its version.` : `${Word(failedOnes.length)} updates did not work.`, sub: neverRan(f) ? `The update to ${versionOf(f)} did not start. Nothing changed${held.some((b) => b.app === f.app && b.auto) ? `, and I try again ${when}` : ""}.` : `${versionOf(f)} did not pass its check. Nothing is lost.`, dot: "warn" as const, acting: false };
     if (lost.changes || lost.apps) return { title: "I could not check for updates.", sub: "Nothing is lost. What runs keeps running on its version.", dot: "warn" as const, acting: false };
     if (due.length) return { title: "Everything is up to date.", sub: `${due.length === 1 ? "One update comes" : `${Word(due.length)} updates come`} ${when}.`, dot: "" as const, acting: false };
     if (holding.length) return { title: holding.length === 1 ? `${holding[0]!.title} holds its version.` : `${Word(holding.length)} apps hold their version.`, sub: holding.length === 1 ? `${holding[0]!.to} is out.` : "Newer ones are out.", dot: "" as const, acting: false };
@@ -198,7 +201,7 @@
     });
   let windowing = $state(false);
   // Where an app stands on its way: the controller notes the backup, then when the checks began.
-  const stage = (i: Item): At => (i.kind === "done" ? "done" : i.kind === "failed" || i.behind?.tried ? "back" : i.kind !== "run" ? "before" : i.change?.checkedFrom ? "check" : i.change?.backup ? "update" : "backup");
+  const stage = (i: Item): At => (i.kind === "done" ? "done" : i.kind === "failed" && i.change && neverRan(i.change) ? "before" : i.kind === "failed" || i.behind?.tried ? "back" : i.kind !== "run" ? "before" : i.change?.checkedFrom ? "check" : i.change?.backup ? "update" : "backup");
 
   const offers = $derived.by((): (Offer | false)[] => {
     if (!admin) return [];
@@ -223,7 +226,7 @@
   const back = $derived(lately.filter((c) => c.phase !== "Succeeded").length);
   const latest = $derived(lately[0]);
   const month = $derived(Array.from({ length: 30 }, (_, i) => lately.filter((c) => Math.floor((Date.now() - Date.parse(whenOf(c))) / 86_400_000) === 29 - i)));
-  const ended = (c: Change) => (c.phase === "Succeeded" ? `updated to ${versionOf(c)}` : `could not take ${versionOf(c)}, back as it was`);
+  const ended = (c: Change) => (c.phase === "Succeeded" ? `updated to ${versionOf(c)}` : neverRan(c) ? `did not start on ${versionOf(c)}, nothing changed` : `could not take ${versionOf(c)}, back as it was`);
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}
@@ -293,10 +296,10 @@
     {/if}
 
     {#if lately.length}
-      <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} went back` : "Every update went well"} wide>
-        <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} went back">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"} style:--c={theme.level ? theme.ramp((0.45 * i) / (month.length - 1)) : undefined}></i>{/each}</span>{/each}</div>
+      <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} did not work` : "Every update went well"} wide>
+        <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} did not work">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"} style:--c={theme.level ? theme.ramp((0.45 * i) / (month.length - 1)) : undefined}></i>{/each}</span>{/each}</div>
         <div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div>
-        <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${day(whenOf(c))}` : `went back, ${day(whenOf(c))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
+        <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${day(whenOf(c))}` : `${neverRan(c) ? "did not start" : "went back"}, ${day(whenOf(c))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
         {#if lately.length > 8}<div class="pline0 end"><a class="lk" href="/changes">All {lately.length} in Changes ›</a></div>{/if}
       </Section>
     {/if}
@@ -316,7 +319,7 @@
     <b>{a.title}</b>
     <span>
       {#if c}{i.kind === "done" ? ago(whenOf(c)) : i.kind === "failed" ? (c.message?.split(". ")[0] ?? "It did not pass its check") : i.kind === "run" ? "now" : `asked by ${c.requester.kind === "Human" ? c.requester.name : "an agent"}, ${ago(c.createdAt)}`}
-      {:else if b}{b.tried ? "went back once" : post?.runsAt ? `${runsIn(post.runsAt)}${post.postponed?.by ? `, moved by ${byWhom(post.postponed.by)}` : ""}${post.postponed?.reason ? `: ${post.postponed.reason}` : ""}` : b.auto ? (i.plan?.runsAt ? runsIn(i.plan.runsAt) : when) : "holds its version"}{/if}
+      {:else if b}{b.tried ? "went back once" : i.plan?.state === "noBackup" ? "waits for a place for its copy" : post?.runsAt ? `${runsIn(post.runsAt)}${post.postponed?.by ? `, moved by ${byWhom(post.postponed.by)}` : ""}${post.postponed?.reason ? `: ${post.postponed.reason}` : ""}` : b.auto ? (i.plan?.runsAt ? runsIn(i.plan.runsAt) : when) : "holds its version"}{/if}
     </span>
   </div>
   <UpdateTrack app={a} from={b?.from ?? (i.kind === "done" ? undefined : apps?.find((x) => x.name === i.app)?.runningVersion)} to={i.version} at={stage(i)} />
@@ -330,7 +333,10 @@
       <a class="b q" href="/changes/{encodeURIComponent(c.name)}">Details ›</a>
     {:else if b}
       {#if admin}
-        {#if b.auto && !b.tried}
+        {#if i.plan?.state === "noBackup"}
+          <a class="b p" href="/backups">Choose where copies go</a>
+          <button type="button" class="b" disabled={busy === i.id} onclick={() => hold(i)}>Hold this version</button>
+        {:else if b.auto && !b.tried}
           {#if post}<button type="button" class="b" disabled={busy === i.id} onclick={() => resume(i)}>Run it in the next window</button>
           {:else}<button type="button" class="b" disabled={busy === i.id} onclick={() => (postponing = i)}>Not now</button>{/if}
           <button type="button" class="b" disabled={busy === i.id} onclick={() => hold(i)}>Hold this version</button>

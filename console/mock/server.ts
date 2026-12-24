@@ -771,6 +771,7 @@ function pendingUpdates(c: Cell, viewer: boolean): S["PendingUpdate"][] {
     if (!e?.newer || a.owner || a.copyOf || c.changes.some((x) => x.app === a.name && (x.phase === "WaitingForApproval" || x.phase === "Running" || x.phase === "Pending"))) return [];
     const u: S["PendingUpdate"] = { app: a.name, title: a.title || a.name, from: a.runningVersion || a.version, to: e.version, state: spec.autoUpdate ? "window" : "holds" };
     const p = postponed[a.name];
+    if (u.state === "window" && !c.backupTarget.configured) u.state = "noBackup";
     if (u.state === "window") {
       u.runsAt = new Date(nextOpen(c.updateSettings, p && Date.parse(p.until) > now ? Date.parse(p.until) : now)).toISOString();
       if (p && Date.parse(p.until) > now) {
