@@ -202,10 +202,9 @@ export const useKind: Record<BUse["kind"], string> = {
 
 /** An amount of money at the cell's prices. */
 export function money(
-  v: number | undefined,
+  v: number,
   currency: string | undefined,
 ): string {
-  if (v === undefined) return "no price";
   return new Intl.NumberFormat("en", {
     style: "currency",
     currency: currency || "USD",

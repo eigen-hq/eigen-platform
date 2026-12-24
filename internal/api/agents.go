@@ -296,23 +296,12 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		}
 	}
 	if req.Model != nil {
-		// Spend under a budget is known only for a priced model, the cell's
-		// too when the agent goes back to it.
-		b, err := s.budget(r.Context())
-		if err != nil {
-			return err
-		}
 		v, _, err := s.models(r.Context())
 		if err != nil {
 			return err
 		}
 		if err := checkModel(*req.Model, v); err != nil {
 			return err
-		}
-		next := a.DeepCopy()
-		next.Spec.Model = *req.Model
-		if err := b.checkFor([]cellv1.Agent{*next}, v); err != nil {
-			return refused(err)
 		}
 	}
 	body := map[string]any{"spec": spec}

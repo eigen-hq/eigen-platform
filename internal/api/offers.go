@@ -303,11 +303,19 @@ func btoi(b bool) int {
 }
 
 // takePrice gives the budget the list's price of a model an admin just
-// chose, so its cost counts from the first call (E-169). A price an admin
-// set stays, and the list is in US dollars alone.
+// chose, so its cost counts from the first call (E-169), in the budget's
+// currency (E-935). A price an admin set stays; a server of their own costs
+// nothing per token.
 func (s *Server) takePrice(ctx context.Context, p cell.ProviderView, model string, b *Budget) (changed bool, err error) {
-	if _, ok := b.price(model); ok || b.Currency != "USD" {
+	if _, ok := b.price(model); ok {
 		return false, nil
+	}
+	if b.Prices == nil {
+		b.Prices = map[string]Price{}
+	}
+	if p.Near() {
+		b.Prices[model] = Price{}
+		return true, nil
 	}
 	told, err := s.offered(ctx, cell.ModelsView{Providers: []cell.ProviderView{p}})
 	if err != nil {
@@ -326,9 +334,7 @@ func (s *Server) takePrice(ctx context.Context, p cell.ProviderView, model strin
 	if i < 0 {
 		return false, nil
 	}
-	if b.Prices == nil {
-		b.Prices = map[string]Price{}
-	}
-	b.Prices[model] = Price{Input: *os[i].Input, Output: *os[i].Output}
+	l := modelprices.Price{Input: *os[i].Input, Output: *os[i].Output}.In(b.Currency)
+	b.Prices[model] = Price{Input: l.Input, Output: l.Output}
 	return true, nil
 }

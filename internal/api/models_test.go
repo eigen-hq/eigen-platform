@@ -340,7 +340,8 @@ func TestTokenUsageUnreadable(t *testing.T) {
 }
 
 // The first provider that costs money comes with a limit for the month, the
-// one asked for or 50; nothing else changes a budget (E-897).
+// one asked for or 50; nothing else changes a budget (E-897). One
+// whose price nobody knows brings it too (E-935).
 func TestFirstLimit(t *testing.T) {
 	anthropic := map[string]any{"apiKey": "k1"}
 	unknown := map[string]any{"name": "own", "provider": "openai", "baseUrl": "https://llm.example.com/v1", "model": "qwen3"}
@@ -359,8 +360,9 @@ func TestFirstLimit(t *testing.T) {
 		"by itself":               {set: anthropic, code: 200, want: 50},
 		"asked for":               {set: with(anthropic, 20), code: 200, want: 20},
 		"none wanted":             {set: with(anthropic, 0), code: 200, want: 0},
-		"no price known":          {set: unknown, code: 200, want: 0},
-		"asked for, no price":     {set: with(unknown, 20), code: 400, want: 0},
+		"no price known":          {set: unknown, code: 200, want: 50},
+		"asked for, no price":     {set: with(unknown, 20), code: 200, want: 20},
+		"a server of their own":   {set: map[string]any{"name": "own", "provider": "openai", "baseUrl": "http://10.0.0.5:8000/v1", "model": "qwen3"}, code: 200, want: 0},
 		"free, in the cell":       {set: map[string]any{"provider": "cell"}, code: 200, want: 0},
 		"after a free one":        {has: []cell.ProviderView{{Name: "open", Provider: cell.ProviderCell, Model: cell.OpenModel}}, set: anthropic, code: 200, want: 50},
 		"not the first":           {has: []cell.ProviderView{{Name: "main", Provider: cell.ProviderOpenAI, BaseURL: "https://a.example.com/v1", Model: "m"}}, set: anthropic, code: 200, want: 0},

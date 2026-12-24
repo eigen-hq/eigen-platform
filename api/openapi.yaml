@@ -4743,8 +4743,8 @@ paths:
         in its time zone, as the budget month is (E-426), each named by the
         moment it starts in UTC; today is under way. For "how does this
         month compare with the last?" and "what did AI cost on Tuesday?".
-        Tokens of a model without a price are not in; it is named in
-        `unpriced`. `models` is this month per account and model (E-566):
+        Tokens of a model whose price nobody knows count at a guess; it is
+        named in `unpriced`. `models` is this month per account and model (E-566):
         what it cost and its tokens, the account named as in
         getModelsTokens; for "which model costs the most?" and "what does
         the shop spend on which model?". An agent working on one app reads
@@ -4844,12 +4844,14 @@ paths:
       description: |
         Sets the budget. What you leave out stays as it is, so one amount
         is enough to change it; a list you send (agents, keys, apps,
-        departments, prices) replaces that list. Another currency starts
-        anew. An agent that reached its own budget or the one
-        of all agents makes no more model calls this month: its task fails,
-        and new tasks wait. A budget needs a price for the model the cell
-        uses; tokens of a model without a price stop the agents too, since
-        their spend is unknown.
+        departments, prices) replaces that list. In another currency the
+        amounts you leave out are converted, so "50 euros" needs only
+        currency and monthly. An agent that reached its own budget or the
+        one of all agents makes no more model calls this month: its task
+        fails, and new tasks wait. Nobody has to enter a price: the cell
+        knows those of the usual models, a server of the company's own costs
+        nothing, and any other model counts at a guess (`guess`) until an
+        admin sets its price.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelsBudget"}}}
@@ -8963,7 +8965,7 @@ paths:
                   type: string
                   maxLength: 128
                   pattern: "^[A-Za-z0-9._:/@-]*$"
-                  description: "<provider>/<model> of a provider set, a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work; empty for the cell's usual model. Under a budget it needs a price."
+                  description: "<provider>/<model> of a provider set, a model the cell runs (cell-<name>), or fast, the cell's model for short, simple work; empty for the cell's usual model."
                 instructions: {type: string, maxLength: 8192, description: "Added to the agent's system prompt."}
                 maxTasks: {type: integer, minimum: 1, maximum: 20}
                 askFirst: {type: array, uniqueItems: true, items: {type: string, enum: [update, restart, call]}, description: "Kinds of its change that wait for a person even where they would apply themselves; empty for none. call: a call inside an app that an admin's rule lets run by itself (E-614)."}
@@ -9888,7 +9890,7 @@ components:
       type: object
       description: A person's own assistant in the cell (E-502).
       additionalProperties: false
-      required: [state, paused, limit, maxLimit, spent, reached, currency, unpriced, quietFrom, quietTo, timeZone, software, memory, changing]
+      required: [state, paused, limit, maxLimit, spent, reached, currency, quietFrom, quietTo, timeZone, software, memory, changing]
       properties:
         state: {type: string, enum: ["off", starting, running, paused, stopped, signedOut, failed, removing]}
         why: {type: string, description: "What the state means for the person, in a sentence."}
@@ -9903,7 +9905,6 @@ components:
         spent: {type: number, description: What it spent this month.}
         reached: {type: boolean, description: It gets no answers from the models now.}
         currency: {type: string}
-        unpriced: {type: boolean, description: "Its model has no price, so the limit stops it."}
         quietFrom: {type: string}
         quietTo: {type: string}
         timeZone: {type: string}
@@ -9934,7 +9935,7 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [person, name, app, state, spent, limit, reached, unpriced]
+            required: [person, name, app, state, spent, limit, reached]
             properties:
               person: {type: string}
               name: {type: string}
@@ -9944,7 +9945,6 @@ components:
               spent: {type: number}
               limit: {type: number}
               reached: {type: boolean}
-              unpriced: {type: boolean}
     Assistant:
       type: object
       description: One of a person's own assistants, a client of its own they agreed to (E-430).
@@ -11883,12 +11883,12 @@ components:
         users: {type: array, items: {$ref: "#/components/schemas/BoundaryUse"}}
         input: {type: integer, format: int64}
         output: {type: integer, format: int64}
-        cost: {type: number, description: "Of the priced models."}
-        unpriced: {type: array, items: {type: string}}
+        cost: {type: number}
+        unpriced: {type: array, items: {type: string}, description: "Models whose price nobody knows: their tokens count in cost at a guess."}
     BoundaryUse:
       type: object
       additionalProperties: false
-      required: [kind, name, data, models, input, output]
+      required: [kind, name, data, models, input, output, cost]
       properties:
         kind: {type: string, enum: [app, agent, person, key, own, knowledge], description: "person: tasks agents did for that person, part of the agents' rows."}
         name: {type: string}
@@ -11896,7 +11896,7 @@ components:
         models: {type: array, items: {type: string}}
         input: {type: integer, format: int64}
         output: {type: integer, format: int64}
-        cost: {type: number, description: "Absent when a model it used has no price."}
+        cost: {type: number}
     BoundaryExit:
       type: object
       additionalProperties: false
@@ -15256,7 +15256,7 @@ components:
       type: object
       additionalProperties: false
       properties:
-        currency: {type: string, pattern: "^[A-Z]{3}$", description: The currency of all amounts and prices.}
+        currency: {type: string, pattern: "^[A-Z]{3}$", description: "The currency of all amounts and prices, one of rates in getModelPrices."}
         monthly: {type: number, minimum: 0, description: "What all agents together may spend per month; 0 means no bound."}
         agents:
           type: object
@@ -15270,10 +15270,10 @@ components:
           type: object
           description: "What each named app that calls models (needs.models) may spend per month with its own key, apart from monthly (E-283); at it the gateway refuses the app's key until next month or a higher budget."
           additionalProperties: {type: number, minimum: 0, exclusiveMinimum: true}
-        ownApps: {type: number, minimum: 0, description: "What the own apps of each person may spend together per month, apart from monthly (E-492); 0 closes the models to people's own apps. Every model that may answer needs a price."}
+        ownApps: {type: number, minimum: 0, description: "What the own apps of each person may spend together per month, apart from monthly (E-492); 0 closes the models to people's own apps."}
         departments:
           type: object
-          description: "What agents may spend per month on the tasks of each named department's people, its teams' people too (E-284); a person in two departments counts toward both. At it, a running task of its people ends and new ones wait. That spend counts in monthly too. Any agent may work for a department, so every agent's model needs a price."
+          description: "What agents may spend per month on the tasks of each named department's people, its teams' people too (E-284); a person in two departments counts toward both. At it, a running task of its people ends and new ones wait. That spend counts in monthly too."
           additionalProperties: {type: number, minimum: 0, exclusiveMinimum: true}
         knowledge: {type: number, minimum: 0, description: "What the search of the knowledge may spend per month at a provider (E-483), apart from monthly; 0 means no bound. At it the search finds words alone until next month or a higher budget."}
         prices: {$ref: "#/components/schemas/ModelPrices"}
@@ -15290,10 +15290,14 @@ components:
     ModelPriceList:
       type: object
       additionalProperties: false
-      required: [source, commit, prices]
+      required: [source, commit, prices, rates]
       properties:
         source: {type: string, description: Where the list comes from.}
         commit: {type: string, description: The commit of the source the list was taken at.}
+        rates:
+          type: object
+          description: "What a US dollar counts in each currency a budget can have: the rate as of this release and a tenth more, so a limit holds when the dollar rises."
+          additionalProperties: {type: number}
         prices:
           type: object
           description: Price per million tokens in US dollars, by the provider's name in the cell, then model name.
@@ -15328,7 +15332,7 @@ components:
         spent:
           type: object
           additionalProperties: false
-          required: [since, timeZone, all, agents, keys, apps, unpriced, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
+          required: [since, timeZone, all, agents, keys, apps, unpriced, guess, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
           properties:
             since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
             timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
@@ -15336,23 +15340,31 @@ components:
             agents: {type: object, additionalProperties: {type: number}}
             keys: {type: object, additionalProperties: {type: number}, description: "What each key from outside spent, as the gateway counted it."}
             apps: {type: object, additionalProperties: {type: number}, description: "What each app spent with its own key, as the gateway counted it (E-283)."}
-            unpriced: {type: array, items: {type: string}, description: "Models agents, or keys with a budget, used this month without a price; their tokens are not in the sums."}
+            unpriced: {type: array, items: {type: string}, description: "Models used this month whose price nobody knows, neither an admin nor the price list of this release: their tokens count at guess."}
+            guess:
+              type: object
+              description: "What a million tokens of a model whose price nobody knows count at, in the budget's currency: more than nine of ten models cost."
+              additionalProperties: false
+              required: [input, output]
+              properties:
+                input: {type: number}
+                output: {type: number}
             reached: {type: boolean, description: All agents together reached the monthly budget.}
             agentsReached: {type: array, items: {type: string}, description: The agents that reached their own budget.}
             nearly: {type: boolean, description: All agents together spent 80 percent or more of the monthly budget.}
             agentsNearly: {type: array, items: {type: string}, description: The agents at 80 percent or more of their own budget; those that reached it are in too.}
-            keysReached: {type: array, items: {type: string}, description: "The keys at their budget, or with a budget and use of a model without a price: the gateway refuses them."}
+            keysReached: {type: array, items: {type: string}, description: "The keys at their budget: the gateway refuses them."}
             keysNearly: {type: array, items: {type: string}, description: The keys at 80 percent or more of their budget; those that reached it are in too.}
-            appsReached: {type: array, items: {type: string}, description: "The apps at their budget, or with a budget and use of a model without a price: the gateway refuses their key (E-283)."}
+            appsReached: {type: array, items: {type: string}, description: "The apps at their budget: the gateway refuses their key (E-283)."}
             appsNearly: {type: array, items: {type: string}, description: The apps at 80 percent or more of their budget; those that reached it are in too.}
             people: {type: object, additionalProperties: {type: number}, description: "What the own apps of each person spent together, those that are gone too (E-492)."}
-            peopleReached: {type: array, items: {type: string}, description: "The people whose own apps reached ownApps, or used a model without a price: the gateway refuses these apps."}
+            peopleReached: {type: array, items: {type: string}, description: "The people whose own apps reached ownApps: the gateway refuses these apps."}
             peopleNearly: {type: array, items: {type: string}, description: The people at 80 percent or more of ownApps; those that reached it are in too.}
             departments: {type: object, additionalProperties: {type: number}, description: "What agents spent on the tasks of each department with a budget (E-284)."}
-            departmentsReached: {type: array, items: {type: string}, description: "The departments at their budget, or with a budget and tasks on a model without a price: their people's tasks wait."}
+            departmentsReached: {type: array, items: {type: string}, description: "The departments at their budget: their people's tasks wait."}
             departmentsNearly: {type: array, items: {type: string}, description: The departments at 80 percent or more of their budget; those that reached it are in too.}
             knowledge: {type: number, description: "What the search of the knowledge spent at a provider, as the gateway counted it (E-483)."}
-            knowledgeReached: {type: boolean, description: "The search is at its budget, or has one and uses a model without a price: it finds words alone."}
+            knowledgeReached: {type: boolean, description: "The search is at its budget: it finds words alone."}
             knowledgeNearly: {type: boolean, description: The search spent 80 percent or more of its budget.}
     AIReport:
       type: object
@@ -15372,7 +15384,7 @@ components:
         spent: {type: number, description: "At the prices set now."}
         tokens: {type: integer, format: int64}
         seconds: {type: integer, description: "Half of the ended tasks took at most this long; 0 without one."}
-        unpriced: {type: array, items: {type: string}, description: "Models used that have no price: their tokens are not in spent."}
+        unpriced: {type: array, items: {type: string}, description: "Models used whose price nobody knows: their tokens count in spent at a guess."}
         purposes: {type: array, items: {$ref: "#/components/schemas/AIPurpose"}, description: "By kind of work, the most frequent first."}
         missed: {type: array, items: {$ref: "#/components/schemas/AIMissed"}, description: "The newest 20 that failed or that someone rated down."}
         traces:
@@ -15422,7 +15434,7 @@ components:
         monthly: {type: number, description: "The budget of all agents per month, 0 without one; it bounds `agents`, not `all`."}
         thisMonth: {type: array, description: "Each day of this month up to today.", items: {$ref: "#/components/schemas/SpendDay"}}
         lastMonth: {type: array, description: Each day of last month., items: {$ref: "#/components/schemas/SpendDay"}}
-        unpriced: {type: array, items: {type: string}, description: "Models used in the two months without a price: their tokens are not in."}
+        unpriced: {type: array, items: {type: string}, description: "Models used in the two months whose price nobody knows: their tokens count at a guess."}
         models:
           type: array
           description: "This month per account and model, the most spent first (E-566); together they are this month's `all`."
@@ -15433,7 +15445,7 @@ components:
             properties:
               account: {type: string, description: "Who asked, as getModelsTokens names it: cell-agent-<name> for an agent, else the model gateway's account."}
               model: {type: string}
-              spent: {type: number, description: "At the prices set now; 0 for a model in the cell or one without a price (then named in unpriced)."}
+              spent: {type: number, description: "At the prices set now; 0 for a model in the cell."}
               tokens: {type: integer, format: int64, description: Input and output tokens.}
     SpendDay:
       type: object
@@ -15557,7 +15569,7 @@ components:
         model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5."}
         fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: none, and the usual model does that too; a change of a provider that has one sends it again to keep it."}
         apiKey: {type: string, x-credential: true, description: "Stays in the model gateway; no answer holds it. Empty keeps the key set before for the same name, provider and address."}
-        monthly: {type: number, minimum: 0, description: "What all agents together may spend per month, in the budget's currency (US dollars by default); 0 for no limit. Absent keeps the budget; a cell that never paid for a model gets a limit of 50 with its first one, where the model's price is known (E-897)."}
+        monthly: {type: number, minimum: 0, description: "What all agents together may spend per month, in the budget's currency (US dollars by default); 0 for no limit. Absent keeps the budget; a cell that never paid for a model gets a limit of 50 with its first one, unless that is a server of its own (E-897)."}
     ModelRoutingRequest:
       type: object
       additionalProperties: false

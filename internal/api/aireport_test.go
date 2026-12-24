@@ -57,7 +57,7 @@ func TestAIReport(t *testing.T) {
 	ctx := context.Background()
 	for _, u := range []store.Usage{
 		{Task: "u-good", Model: "m", Input: 1e6}, {Task: "u-child", Model: "m", Input: 1e6, Output: 1e5},
-		{Task: "u-wrong", Model: "free", Input: 500}, {Task: "u-old", Model: "m", Input: 1e6}, {Task: "u-gone", Model: "m", Input: 1e6},
+		{Task: "u-wrong", Model: "free"}, {Task: "u-old", Model: "m", Input: 1e6}, {Task: "u-gone", Model: "m", Input: 1e6},
 	} {
 		if err := mem.RecordUsage(ctx, u); err != nil {
 			t.Fatal(err)

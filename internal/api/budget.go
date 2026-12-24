@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 	"path"
 	"regexp"
@@ -113,9 +114,10 @@ type Spent struct {
 	TimeZone string             `json:"timeZone"`
 	All      float64            `json:"all"`
 	Agents   map[string]float64 `json:"agents"`
-	// Unpriced are the models agents or keys used without a price: their
-	// tokens are not in.
+	// Unpriced are the models used whose price nobody knows: their tokens
+	// count at Guess, which is more than most models cost (E-935).
 	Unpriced []string `json:"unpriced"`
+	Guess    Price    `json:"guess"`
 	// Keys is what each key from outside spent (E-232), Apps each app
 	// (E-283).
 	Keys map[string]float64 `json:"keys"`
@@ -133,9 +135,9 @@ type Spent struct {
 	// ones that reached it included.
 	Nearly       bool     `json:"nearly"`
 	AgentsNearly []string `json:"agentsNearly"`
-	// KeysReached are the keys at their budget, or bounded and used a
-	// model without a price: the gateway refuses them. KeysNearly are the
-	// keys at softShare of theirs, the ones that reached it included.
+	// KeysReached are the keys at their budget: the gateway refuses them.
+	// KeysNearly are the keys at softShare of theirs, the ones that reached
+	// it included.
 	KeysReached []string `json:"keysReached"`
 	KeysNearly  []string `json:"keysNearly"`
 	// AppsReached and AppsNearly are the same for apps (E-283).
@@ -144,23 +146,18 @@ type Spent struct {
 	// PeopleReached and PeopleNearly are the same for people's own apps.
 	PeopleReached []string `json:"peopleReached"`
 	PeopleNearly  []string `json:"peopleNearly"`
-	// DepartmentsReached are the departments at their budget, or with a
-	// budget and tasks on a model without a price: their people's tasks
-	// wait. DepartmentsNearly are those at softShare (E-284).
+	// DepartmentsReached are the departments at their budget: their
+	// people's tasks wait. DepartmentsNearly are those at softShare (E-284).
 	DepartmentsReached []string `json:"departmentsReached"`
 	DepartmentsNearly  []string `json:"departmentsNearly"`
-	// Knowledge is what the search of the knowledge spent; at its budget,
-	// or bounded on a model without a price, it finds words alone.
+	// Knowledge is what the search of the knowledge spent; at its budget
+	// it finds words alone.
 	Knowledge        float64 `json:"knowledge"`
 	KnowledgeReached bool    `json:"knowledgeReached"`
 	KnowledgeNearly  bool    `json:"knowledgeNearly"`
 	// membersOf are the people of each department with a budget, its
-	// teams' too; departmentsUnpriced the unpriced models of its tasks.
-	membersOf, departmentsUnpriced map[string][]string
-	// agentsUnpriced are the unpriced models agents used, unpricedOf the
-	// same by agent, keysUnpriced by key, appsUnpriced by app.
-	agentsUnpriced                                         []string
-	unpricedOf, keysUnpriced, appsUnpriced, peopleUnpriced map[string][]string
+	// teams' too.
+	membersOf map[string][]string
 	// month is the company's month, 2006-01, the key of its warnings.
 	month string
 }
@@ -184,11 +181,14 @@ type tokens struct {
 
 var currency = regexp.MustCompile(`^[A-Z]{3}$`)
 
-// check refuses a budget that does not add up, or one without a price for
-// a model an agent it bounds calls.
-func (b Budget) check(models ...string) error {
+// check refuses a budget that does not add up.
+func (b Budget) check() error {
 	if !currency.MatchString(b.Currency) {
 		return fmt.Errorf("currency: a three-letter code such as USD or EUR")
+	}
+	if _, ok := modelprices.Rate(b.Currency); !ok {
+		return errorf(http.StatusBadRequest, "The cell cannot count money in %s | AI providers take US dollars, and the cell has no rate for this currency. | Choose dollars, euros or another of the currencies it knows (setModelsBudget) | raw: %s",
+			b.Currency, strings.Join(modelprices.Currencies(), ", "))
 	}
 	if b.Monthly < 0 {
 		return fmt.Errorf("monthly: 0 for no bound, or more")
@@ -229,24 +229,7 @@ func (b Budget) check(models ...string) error {
 			return fmt.Errorf("prices.%s: 0 or more", m)
 		}
 	}
-	for _, m := range models {
-		if _, ok := b.price(m); m != "" && !ok {
-			return b.noPrice(m)
-		}
-	}
 	return nil
-}
-
-// noPrice refuses a budget over a model without a price: the cell could
-// not count what the model costs.
-func (b Budget) noPrice(model string) *Error {
-	why := "the release's price list does not know it"
-	if b.Currency != "USD" {
-		why = "the release's price list is in US dollars, so it fills in no price for a budget in " + b.Currency
-	}
-	return &Error{Status: http.StatusBadRequest, Code: "no-price", Msg: "Model " + model + " has no price",
-		Detail: "A budget bounds what it costs, and " + why + ". Without a price the cell cannot count its spend.",
-		Next:   []Step{{Text: "Enter its price per million tokens on the AI page: your provider's price page shows it, and a server of your own costs 0", Operation: "setModelsBudget"}}}
 }
 
 // refused answers a budget check's refusal: its own answer, else a 400.
@@ -256,31 +239,6 @@ func refused(err error) error {
 		return e
 	}
 	return unfit(err)
-}
-
-// bounds says whether b bounds agent's spend: a shared bound counts every
-// agent, a cap of its own only that agent. A bounded agent's model needs a
-// price.
-// A department's budget bounds every agent, as any may work for its people.
-func (b Budget) bounds(agent string) bool {
-	return b.Monthly > 0 || b.Agents[agent] > 0 || len(b.Departments) > 0
-}
-
-// checkFor checks b against agents on the cell's models v: each agent it
-// bounds needs a price for every model that may answer it: its own or any
-// provider's in turn (E-280), and the one for long conversations.
-func (b Budget) checkFor(agents []cellv1.Agent, v cell.ModelsView) error {
-	var used []string
-	for i := range agents {
-		if !b.bounds(agents[i].Name) {
-			continue
-		}
-		used = append(used, v.Answering(modelOf(&agents[i], ""))...)
-		if v.LongContext != nil {
-			used = append(used, cell.ProviderModel(v.LongContext.Model))
-		}
-	}
-	return b.check(used...)
 }
 
 // budget reads the budget; a cell without one has no bound.
@@ -328,21 +286,43 @@ func (b Budget) price(model string) (Price, bool) {
 	return p, ok
 }
 
-// answered is price for a model as a provider names it in its answer: one
-// of many makers' models may leave out the maker or write it in other
-// letters, openai/Embed as embed. Of several it is the dearest. Only for
-// what is counted afterwards, never for what may pass.
-func (b Budget) answered(model string) (Price, bool) {
+// counts is what a model's tokens cost for a budget: the price an admin
+// set or the platform took from the list; a model used under another name
+// or by a provider that is gone, the list's dearest of that name; and one
+// nobody knows, a guess above most models of its mode, which known tells.
+// So a missing price never stops the company's AI and a limit still holds
+// (E-935).
+func (b Budget) counts(model, mode string) (p Price, known bool) {
 	p, ok := b.price(model)
 	if ok {
 		return p, true
 	}
+	// A provider may answer with a name without the maker or in other
+	// letters, openai/Embed as embed. Of several it is the dearest.
 	for name, q := range b.Prices {
 		if strings.EqualFold(path.Base(name), path.Base(model)) && (!ok || q.Input+q.Output > p.Input+p.Output) {
-			p, ok = q, true
+			p.Input, p.Output, ok = q.Input, q.Output, true
 		}
 	}
-	return p, ok
+	if ok {
+		return p, true
+	}
+	l, known := modelprices.Named(model)
+	if !known {
+		l = modelprices.Guess(mode)
+	}
+	l = l.In(b.Currency)
+	p.Input, p.Output = l.Input, l.Output
+	return p, known
+}
+
+// modeOf is the kind of model an account calls: the platform's own search
+// is the one that only makes vectors (E-483).
+func modeOf(account string) string {
+	if account == cell.PlatformAccount {
+		return modelprices.Embedding
+	}
+	return ""
 }
 
 // spent is what the agents spent of b this month.
@@ -354,9 +334,10 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	// From local midnight on the 1st, kept in UTC like every time (E-426).
 	now := s.now().In(loc)
 	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), TimeZone: loc.String(), month: now.Format("2006-01"), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
-		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{}, People: map[string]float64{}, PeopleReached: []string{}, PeopleNearly: []string{}, peopleUnpriced: map[string][]string{},
-		Departments: map[string]float64{}, DepartmentsReached: []string{}, DepartmentsNearly: []string{},
-		unpricedOf: map[string][]string{}, keysUnpriced: map[string][]string{}, appsUnpriced: map[string][]string{}, departmentsUnpriced: map[string][]string{}}
+		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{}, People: map[string]float64{}, PeopleReached: []string{}, PeopleNearly: []string{},
+		Departments: map[string]float64{}, DepartmentsReached: []string{}, DepartmentsNearly: []string{}}
+	guess := modelprices.Guess("").In(b.Currency)
+	sp.Guess = Price{Input: guess.Input, Output: guess.Output}
 	if sp.membersOf, err = s.departmentMembers(ctx, b); err != nil || s.Usage == nil {
 		return sp, err
 	}
@@ -368,13 +349,14 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	if err != nil {
 		return sp, err
 	}
-	unpriced := func(list *[]string, model string) {
-		if !slices.Contains(*list, model) {
-			*list = append(*list, model)
+	price := func(account, model string) Price {
+		p, known := b.counts(model, modeOf(account))
+		if !known && !slices.Contains(sp.Unpriced, model) {
+			sp.Unpriced = append(sp.Unpriced, model)
 		}
+		return p
 	}
 	for _, r := range rows {
-		p, ok := b.price(r.Model)
 		// A person's task counts toward each department they are in.
 		var deps []string
 		for d, people := range sp.membersOf {
@@ -382,20 +364,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 				deps = append(deps, d)
 			}
 		}
-		if !ok {
-			unpriced(&sp.agentsUnpriced, r.Model)
-			unpriced(&sp.Unpriced, r.Model)
-			l := sp.unpricedOf[r.Agent]
-			unpriced(&l, r.Model)
-			sp.unpricedOf[r.Agent] = l
-			for _, d := range deps {
-				l := sp.departmentsUnpriced[d]
-				unpriced(&l, r.Model)
-				sp.departmentsUnpriced[d] = l
-			}
-			continue
-		}
-		cost := p.cost(r.Input, r.Cached, r.Output)
+		cost := price("", r.Model).cost(r.Input, r.Cached, r.Output)
 		sp.Agents[r.Agent] += cost
 		sp.All += cost
 		for _, d := range deps {
@@ -404,7 +373,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	}
 	// What the gateway metered: keys from outside (E-232), apps (E-283) and
 	// the platform's own search, the one account of its kind (E-483).
-	search, searchUnpriced, searchCap := map[string]float64{}, map[string][]string{}, map[string]float64{}
+	search, searchCap := map[string]float64{}, map[string]float64{}
 	var searchReached, searchNearly []string
 	if b.Knowledge > 0 {
 		searchCap[""] = b.Knowledge
@@ -413,13 +382,12 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	metered := []struct {
 		prefix                 string
 		caps, spent            map[string]float64
-		unpricedBy             map[string][]string
 		reached, nearlyReached *[]string
 	}{
-		{cell.ClientPrefix, b.Keys, sp.Keys, sp.keysUnpriced, &sp.KeysReached, &sp.KeysNearly},
-		{cell.AppAccountPrefix, b.Apps, sp.Apps, sp.appsUnpriced, &sp.AppsReached, &sp.AppsNearly},
-		{cell.OwnAccountPrefix, people, sp.People, sp.peopleUnpriced, &sp.PeopleReached, &sp.PeopleNearly},
-		{cell.PlatformAccount, searchCap, search, searchUnpriced, &searchReached, &searchNearly},
+		{cell.ClientPrefix, b.Keys, sp.Keys, &sp.KeysReached, &sp.KeysNearly},
+		{cell.AppAccountPrefix, b.Apps, sp.Apps, &sp.AppsReached, &sp.AppsNearly},
+		{cell.OwnAccountPrefix, people, sp.People, &sp.PeopleReached, &sp.PeopleNearly},
+		{cell.PlatformAccount, searchCap, search, &searchReached, &searchNearly},
 	}
 	for _, r := range keyRows {
 		for _, m := range metered {
@@ -435,30 +403,13 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 					people[name] = b.OwnApps
 				}
 			}
-			p, ok := b.price(r.Model)
-			if m.prefix == cell.PlatformAccount {
-				p, ok = b.answered(r.Model)
-			}
-			if !ok {
-				// Listed only where it stops one: without a budget it
-				// spends what it likes.
-				if _, bounded := m.caps[name]; bounded {
-					unpriced(&sp.Unpriced, r.Model)
-				}
-				l := m.unpricedBy[name]
-				unpriced(&l, r.Model)
-				m.unpricedBy[name] = l
-				continue
-			}
-			m.spent[name] += p.cost(r.Input, 0, r.Output)
+			m.spent[name] += price(r.Account, r.Model).cost(r.Input, 0, r.Output)
 		}
 	}
 	sp.Reached, sp.Nearly = over(sp.All, b.Monthly), nearly(sp.All, b.Monthly)
-	// A bounded key or app that used a model without a price spends blind:
-	// it stops, as a bounded agent waits.
 	for _, m := range metered {
 		for name, own := range m.caps {
-			if over(m.spent[name], own) || len(m.unpricedBy[name]) > 0 {
+			if over(m.spent[name], own) {
 				*m.reached = append(*m.reached, name)
 			}
 			if nearly(m.spent[name], own) {
@@ -480,7 +431,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	slices.Sort(sp.AgentsReached)
 	slices.Sort(sp.AgentsNearly)
 	for name, own := range b.Departments {
-		if over(sp.Departments[name], own) || len(sp.departmentsUnpriced[name]) > 0 {
+		if over(sp.Departments[name], own) {
 			sp.DepartmentsReached = append(sp.DepartmentsReached, name)
 		}
 		if nearly(sp.Departments[name], own) {
@@ -540,45 +491,37 @@ func (s *Server) budgetReached(ctx context.Context, agent, requester string, mod
 	if err != nil {
 		return "", err
 	}
-	// Only its own budget: only its own spend must be known.
-	missing := sp.agentsUnpriced
-	if b.Monthly == 0 {
-		missing = slices.Clone(sp.unpricedOf[agent])
-	}
 	// The departments of the person it works for (E-284).
 	var deps []string
 	for _, d := range slices.Sorted(maps.Keys(sp.membersOf)) {
 		if requester != "" && slices.Contains(sp.membersOf[d], requester) {
 			deps = append(deps, d)
-			for _, m := range sp.departmentsUnpriced[d] {
-				if !slices.Contains(missing, m) {
-					missing = append(missing, m)
-				}
-			}
 		}
 	}
 	if b.Monthly == 0 && own == 0 && len(deps) == 0 {
 		return "", nil
 	}
-	for _, model := range models {
-		if _, ok := b.price(model); !ok && !slices.Contains(missing, model) {
-			missing = append(missing, model)
-		}
-	}
 	switch {
-	case len(missing) > 0:
-		return fmt.Sprintf("no price for model %s, so spend is unknown: an admin sets one on the AI page, under Models and budgets", strings.Join(missing, ", ")), nil
 	case over(sp.Agents[agent], own):
-		return fmt.Sprintf("agent %s spent %.2f of its %.2f %s this month", agent, sp.Agents[agent], own, b.Currency), nil
+		return fmt.Sprintf("agent %s spent %.2f of its %.2f %s this month", agent, sp.Agents[agent], own, b.Currency) + sp.guessed(" (", ")"), nil
 	case sp.Reached:
-		return fmt.Sprintf("the agents spent %.2f of their %.2f %s this month", sp.All, b.Monthly, b.Currency), nil
+		return fmt.Sprintf("the agents spent %.2f of their %.2f %s this month", sp.All, b.Monthly, b.Currency) + sp.guessed(" (", ")"), nil
 	}
 	for _, d := range deps {
 		if over(sp.Departments[d], b.Departments[d]) {
-			return fmt.Sprintf("the tasks of department %s spent %.2f of its %.2f %s this month", d, sp.Departments[d], b.Departments[d], b.Currency), nil
+			return fmt.Sprintf("the tasks of department %s spent %.2f of its %.2f %s this month", d, sp.Departments[d], b.Departments[d], b.Currency) + sp.guessed(" (", ")"), nil
 		}
 	}
 	return "", nil
+}
+
+// guessed says which models' price is a guess, so that whoever meets the
+// limit knows it may be too early; "" for none.
+func (sp Spent) guessed(before, after string) string {
+	if len(sp.Unpriced) == 0 {
+		return ""
+	}
+	return before + "part of it is a guess, since nobody told the cell what " + strings.Join(sp.Unpriced, ", ") + " costs: an admin sets the price on the AI page" + after
 }
 
 func (s *Server) getBudget(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -630,6 +573,9 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			return err
 		}
 	}
+	if err := b.check(); err != nil {
+		return refused(err)
+	}
 	var l cellv1.AgentList
 	if err := s.Kube.List(r.Context(), &l); err != nil {
 		return err
@@ -637,24 +583,6 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	names := make([]string, 0, len(l.Items))
 	for i := range l.Items {
 		names = append(names, l.Items[i].Name)
-	}
-	if err := b.checkFor(l.Items, v); err != nil {
-		return refused(err)
-	}
-	// The search's budget needs the price of the model it uses.
-	if by, err := s.searchBy(r.Context()); err != nil {
-		return err
-	} else if b.Knowledge > 0 && strings.Contains(by, "/") {
-		if err := b.check(cell.ProviderModel(by)); err != nil {
-			return refused(err)
-		}
-	}
-	// Any model may answer people's own apps: one without a price would
-	// stop them all.
-	if b.OwnApps > 0 {
-		if err := b.check(append(v.Answering(cell.ModelAlias), v.Answering(cell.FastAlias)...)...); err != nil {
-			return refused(err)
-		}
 	}
 	// A cap needs an agent of the cell, else it bounds nobody; one kept as
 	// it was stays, for an agent that went and may come back.
@@ -727,8 +655,7 @@ func (s *Server) sentBudget(r *http.Request) (Budget, error) {
 // with is b changed by the body raw: what that leaves out stays as it is
 // (E-932). "Set the limit to 50 dollars" names one amount, and whoever
 // carries it out must not take away the others or the prices by leaving
-// them out. Another currency starts anew, since no amount and no price of
-// the old one holds in it.
+// them out. In another currency the rest moves along with it (E-935).
 func (b Budget) with(raw []byte) (Budget, error) {
 	var next Budget
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -745,7 +672,7 @@ func (b Budget) with(raw []byte) (Budget, error) {
 		next.Currency = b.Currency
 	}
 	if next.Currency != b.Currency {
-		return next, nil
+		b = b.in(next.Currency)
 	}
 	for name, keep := range map[string]func(){
 		"monthly":     func() { next.Monthly = b.Monthly },
@@ -762,6 +689,37 @@ func (b Budget) with(raw []byte) (Budget, error) {
 		}
 	}
 	return next, nil
+}
+
+// in is b in another currency: its limits at the rate, its prices a little
+// above it, as the list's (modelprices.Rate). Without a rate for one of the
+// two nothing of b holds.
+func (b Budget) in(currency string) Budget {
+	from, known := modelprices.Rate(b.Currency)
+	to, ok := modelprices.Rate(currency)
+	if !known || !ok {
+		return Budget{Currency: currency}
+	}
+	amount := func(v float64) float64 {
+		if v <= 0 {
+			return v
+		}
+		return max(math.Round(modelprices.Convert(v, b.Currency, currency)*100)/100, 0.01)
+	}
+	amounts := func(of map[string]float64) map[string]float64 {
+		out := make(map[string]float64, len(of))
+		for name, v := range of {
+			out[name] = amount(v)
+		}
+		return out
+	}
+	next := Budget{Currency: currency, Monthly: amount(b.Monthly), OwnApps: amount(b.OwnApps), Knowledge: amount(b.Knowledge),
+		Agents: amounts(b.Agents), Keys: amounts(b.Keys), Apps: amounts(b.Apps), Departments: amounts(b.Departments), Prices: make(map[string]Price, len(b.Prices))}
+	for name, p := range b.Prices {
+		p.Input, p.Output = modelprices.Round(p.Input*to/from), modelprices.Round(p.Output*to/from)
+		next.Prices[name] = p
+	}
+	return next
 }
 
 func (s *Server) saveBudget(ctx context.Context, b Budget) error {
@@ -895,9 +853,13 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		if len(lines) == 0 {
 			continue
 		}
-		body := cell.Letter{Say: []string{"An AI budget for this month is nearly used up:\n\n- " + strings.Join(lines, "\n- "),
+		say := []string{"An AI budget for this month is nearly used up:\n\n- " + strings.Join(lines, "\n- "),
 			"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
-			"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."},
+			"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."}
+		if len(sp.Unpriced) > 0 {
+			say = append(say, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
+		}
+		body := cell.Letter{Say: say,
 			See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
 		if err := send(ctx, m, []string{u.Email}, "An AI budget is nearly used up", body); err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))

@@ -114,5 +114,6 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 - Malware check: advisories from the GitHub Advisory Database, © GitHub, CC BY 4.0, https://github.com/github/advisory-database; malicious package records from OpenSSF's malicious-packages, Apache-2.0.
 - Vulnerability scan: advisories from the GitHub Advisory Database, Copyright GitHub, CC BY 4.0, https://github.com/github/advisory-database, as part of Trivy's database (aquasecurity/trivy-db, Apache-2.0).
 - Forgejo logo: © the Forgejo authors, CC BY-SA 4.0, https://codeberg.org/forgejo/governance.
+- Exchange rates for AI prices: Source: ECB statistics, euro foreign exchange reference rates of 2026-12-18, free to reuse with the source named, also commercially, unchanged (https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html); in `internal/modelprices/counting.go`, a cell fetches none (E-935).
 - Phosphor icons (MIT, Copyright (c) 2023 Phosphor Icons): drawn by the console; the notice is `console/src/ds/icons.LICENSE` and `/notices/console/phosphor-icons` in the platform image.
 - The license and notice files of every Go module and console package the platform image ships are in its `/notices`; the mail server's license and source are in `/usr/share/doc/stalwart` of `cell-mail` (E-551).

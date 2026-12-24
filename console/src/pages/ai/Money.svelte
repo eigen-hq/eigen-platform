@@ -17,7 +17,7 @@
   let { d, all, total, month, money, onasker, onmodel }: { d: AIData; all: Asker[]; /** All of the spend, not only the agents'. */ total: Month; month: string; money: (n: number) => string; onasker: (a?: Asker) => void; onmodel: () => void } = $props();
 
   // The four of each side that cost most, and the rest together. A model in
-  // the cell or without a price stays as a node with nothing on it; while
+  // the cell stays as a node with nothing on it; while
   // nothing cost money the bands are the tokens.
   const byMoney = $derived(d.spend.models.some((x) => x.spent > 0));
   const flow = $derived.by(() => {
@@ -46,7 +46,7 @@
     const right: FlowNode[] = to.map((id) => {
       if (id === "rest") return { id, title: "Other models", num: num(to, "to", id) };
       const unpriced = d.spend.unpriced.includes(id);
-      return { id, title: pretty(id), note: unpriced ? "no price yet" : undefined, num: unpriced ? undefined : num(to, "to", id) };
+      return { id, title: pretty(id), note: unpriced ? "a guess" : undefined, num: num(to, "to", id) };
     });
     return { left, right, bands: [...bands.values()] };
   });

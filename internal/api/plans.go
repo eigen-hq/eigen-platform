@@ -159,8 +159,8 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 				}
 			}
 			return &Error{Status: http.StatusConflict, Code: "theirs-to-decide", Msg: "This decision is the person's, and it waits for them",
-				Detail: "You make it for them only when they ask for it in this task, by its name, and only as it waits: with nothing but its revision. For what deletes something for good, their words must say that too.",
-				Next:   []Step{{Text: "Say what waits, what it does and what you recommend, and ask them to say yes to it here, by its name. Then call this with their words in askedFor."}}}
+				Detail: "You make it for them only when they ask for it in this task, and only as it waits: with nothing but its revision. For what deletes something for good, their words must say that too.",
+				Next:   []Step{{Text: "Say what waits, what it does and what you recommend, and ask them in one friendly sentence whether you should do it, by what it does and never by its number. Then call this with their yes in askedFor."}}}
 		}
 		raw, err := json.Marshal(p)
 		if err != nil {

@@ -15,6 +15,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/modelprices"
 	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -161,7 +162,8 @@ type boundaryProvider struct {
 	Users  []boundaryUse `json:"users"`
 	Input  int64         `json:"input"`
 	Output int64         `json:"output"`
-	// Cost is of the priced models; Unpriced are the others.
+	// Unpriced are the models whose price nobody knows: their tokens count
+	// in Cost at a guess (E-935).
 	Cost     float64  `json:"cost"`
 	Unpriced []string `json:"unpriced"`
 }
@@ -176,8 +178,7 @@ type boundaryUse struct {
 	Models []string `json:"models"`
 	Input  int64    `json:"input"`
 	Output int64    `json:"output"`
-	// Cost is missing when a model it used has no price.
-	Cost *float64 `json:"cost,omitempty"`
+	Cost   float64  `json:"cost"`
 }
 
 // boundaryExit is something else that leaves the cell or comes in.
@@ -584,8 +585,7 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 	use := func(p *boundaryProvider, kind, name, data, model string, in, cached, outTokens int64, counts bool) {
 		i := slices.IndexFunc(p.Users, func(u boundaryUse) bool { return u.Kind == kind && u.Name == name })
 		if i < 0 {
-			zero := 0.0
-			p.Users = append(p.Users, boundaryUse{Kind: kind, Name: name, Data: data, Models: []string{}, Cost: &zero})
+			p.Users = append(p.Users, boundaryUse{Kind: kind, Name: name, Data: data, Models: []string{}})
 			i = len(p.Users) - 1
 		}
 		u := &p.Users[i]
@@ -594,12 +594,13 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 		}
 		u.Input += in
 		u.Output += outTokens
-		price, priced := b.price(model)
-		if !priced {
-			u.Cost = nil
-		} else if u.Cost != nil {
-			*u.Cost += price.cost(in, cached, outTokens)
+		mode := ""
+		if kind == "knowledge" {
+			mode = modelprices.Embedding
 		}
+		price, known := b.counts(model, mode)
+		cost := price.cost(in, cached, outTokens)
+		u.Cost += cost
 		if !counts {
 			return
 		}
@@ -608,9 +609,8 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 		}
 		p.Input += in
 		p.Output += outTokens
-		if priced {
-			p.Cost += price.cost(in, cached, outTokens)
-		} else if !slices.Contains(p.Unpriced, model) {
+		p.Cost += cost
+		if !known && !slices.Contains(p.Unpriced, model) {
 			p.Unpriced = append(p.Unpriced, model)
 		}
 	}

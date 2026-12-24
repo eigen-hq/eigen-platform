@@ -25,6 +25,6 @@ func (s *Server) getModelPrices(w http.ResponseWriter, r *http.Request, _ *Calle
 			prices[p.Name] = of
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"source": l.Source, "commit": l.Commit, "prices": prices})
+	writeJSON(w, http.StatusOK, map[string]any{"source": l.Source, "commit": l.Commit, "prices": prices, "rates": modelprices.Rates()})
 	return nil
 }
