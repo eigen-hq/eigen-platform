@@ -8,6 +8,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { andList } from "../../lib/deploy";
+  import { groupNames } from "../../lib/groupname";
   import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
   import { newest, STALE } from "../../lib/newest";
@@ -368,7 +369,7 @@
     {#if admin && sources.length}
       <Section wide icon="apps" title="Your apps" statement={off === sources.length ? "Nobody finds what is in your apps yet" : off ? `${plural(off, "app")} still ${off === 1 ? "keeps" : "keep"} what ${off === 1 ? "it knows" : "they know"} to ${off === 1 ? "itself" : "themselves"}` : "Everything in your apps is found"} caption={off ? "Bring one in, and everyone who may open it finds what is in it, by asking. It is only read, and you can take it out again." : ""}>
         {#each everyApp ? sources : sources.slice(0, FEW) as { a, on } (a.name)}
-          <Row title={title(a.name)} note={on ? "In it" : a.groups.length ? `Only ${andList([...new Set(a.groups)])} would find it` : "Everyone would find it"} href="/apps/{encodeURIComponent(a.name)}#knowledge">
+          <Row title={title(a.name)} note={on ? "In it" : a.groups.length ? `Only ${andList(groupNames(a.groups))} would find it` : "Everyone would find it"} href="/apps/{encodeURIComponent(a.name)}#knowledge">
             {#snippet lead()}{@render mark(a.name, undefined, 32)}{/snippet}
             {#snippet trail()}<span class="lk">{on ? "Open" : "Bring it in"} ›</span>{/snippet}
           </Row>

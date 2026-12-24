@@ -116,7 +116,7 @@
       <div class="chips" role="group" aria-label="Groups">
         {#each groups as g (g.name)}
           {@const on = picked.includes(g.name)}
-          <button type="button" class:on aria-pressed={on} onclick={() => (picked = on ? picked.filter((x) => x !== g.name) : [...picked, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{g.name}</button>
+          <button type="button" class:on aria-pressed={on} onclick={() => (picked = on ? picked.filter((x) => x !== g.name) : [...picked, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{g.title}</button>
         {/each}
       </div>
     {/if}

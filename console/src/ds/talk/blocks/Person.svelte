@@ -40,7 +40,7 @@
       <p class="none">{b.subject} is no longer in the cell.</p>
     {:else}
       {@const m = marks(u, g.security)}
-      {@const where = teamsOf(g.groups.filter((x) => u.groups.includes(x.name))).map((x) => x.name).join(", ")}
+      {@const where = teamsOf(g.groups.filter((x) => u.groups.includes(x.name))).map((x) => x.title).join(", ")}
       <Row title={nameOf(u)} note={[where, m[0]?.text ?? (u.machine ? "a script's account" : "all set")].filter(Boolean).join(" · ")} off={!u.active}>
         {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
         {#snippet trail()}

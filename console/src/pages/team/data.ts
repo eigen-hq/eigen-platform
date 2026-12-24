@@ -7,6 +7,7 @@ import { who } from "../../lib/audit";
 import { deedLine } from "../../lib/deed";
 import { ROLES, type Agent, type App, type Group, type User } from "../../lib/team";
 import { ago } from "../../lib/time";
+import { groupName } from "../../lib/groupname";
 
 type S = components["schemas"];
 export type TeamData = {
@@ -75,7 +76,7 @@ export function lastSaid(a: S["Action"] | undefined, d: TeamData): string {
     if (k === "user") return d.users.find((u) => u.username === n)?.name || n;
     if (k === "app") return d.apps.find((x) => x.name === n)?.title || n;
     const role = ROLES.find((r) => r.group === n);
-    return role ? `the ${role.label.toLowerCase()}s` : n;
+    return role ? `the ${role.label.toLowerCase()}s` : k === "group" ? groupName(n) : n;
   };
   return `${deedLine(a, named)}, by ${d.users.find((u) => u.username === a.actor)?.name || who(a)}, ${ago(a.startedAt)}`;
 }

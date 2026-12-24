@@ -54,6 +54,9 @@ function newMark(u: User): Mark {
   return { kind: "new", text: "has not signed in yet", short: "not in yet", tone: "idle" };
 }
 
+/** Invited a moment ago: nobody needs a reminder yet (three days). */
+export const justInvited = (u: User, now = Date.now()) => u.invite?.state === "pending" && !u.lastLogin && now - Date.parse(u.invite.sentAt) < 3 * DAY;
+
 /** What stands out about a person, worst first; none when all is well. */
 export type Mark = { kind: "leave" | "removed" | "locked" | "new" | "factor" | "away" | "mail"; text: string; short: string; tone: "sleep" | "idle" | "warn" };
 const DAY = 864e5;
@@ -98,6 +101,18 @@ export function appsOf(u: User, apps: App[], groups: Group[]): App[] {
   const mine = groups.filter((g) => u.groups.includes(g.name));
   const admin = u.groups.includes("cell-admins");
   return companyApps(apps).filter((a) => (a.firstSignIn.pending ? admin : reach(a, undefined) === "everyone" || mine.some((g) => reach(a, g))));
+}
+
+/** The apps a person opens more, or no longer, once they are in or out of a group. */
+export function swayed(u: User, group: string, apps: App[], groups: Group[]): App[] {
+  const has = (gs: string[]) => new Set(appsOf({ ...u, groups: gs }, apps, groups).map((a) => a.name));
+  const without = u.groups.filter((g) => g !== group), a = has(without), b = has([...without, group]);
+  return companyApps(apps).filter((x) => b.has(x.name) && !a.has(x.name));
+}
+/** What that means for them, to end a sentence with; "" when it changes no app. */
+export function swayWords(apps: App[], on: boolean): string {
+  const t = apps.map((a) => a.title || a.name);
+  return t.length ? `${on ? " and opens" : " and no longer opens"} ${t.length > 3 ? `${t.length} apps` : t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]}` : "";
 }
 
 /** The groups that sort people: departments, teams and plain groups, not the roles. */

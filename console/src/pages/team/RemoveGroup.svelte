@@ -14,6 +14,7 @@
   import Icon from "../../ds/Icon.svelte";
   import { moment } from "../../shell/moment.svelte";
   import type { Group } from "../../lib/team";
+  import { groupName } from "../../lib/groupname";
   import type { TeamData } from "./data";
 
   type Removal = components["schemas"]["GroupRemoval"];
@@ -50,7 +51,7 @@
       const done = must(await api.DELETE("/v0/groups/{name}", { params: { path: { name: g.name } } }));
       moment.show("happy");
       const closed = done.apps.filter((a) => a.effect === "admins").map((a) => a.title);
-      onremoved(`${g.name} is gone. ${rm ? plural(rm.members.length, "person stays", "people stay") : "Its people stay"} in the company.${closed.length ? ` ${andList(closed)} now ${closed.length > 1 ? "open" : "opens"} to admins only.` : ""}`);
+      onremoved(`${g.title} is gone. ${rm ? plural(rm.members.length, "person stays", "people stay") : "Its people stay"} in the company.${closed.length ? ` ${andList(closed)} now ${closed.length > 1 ? "open" : "opens"} to admins only.` : ""}`);
     } catch (e) {
       failed = { error: e, again: remove };
       moment.show("sorry");
@@ -62,10 +63,10 @@
 
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 {#if !rm}
-  {#if !failed}<p class="wait" role="status">Looking at what {g.name} opens …</p>{/if}
+  {#if !failed}<p class="wait" role="status">Looking at what {g.title} opens …</p>{/if}
 {:else}
   <div class="bye">
-    <span class="face"><i>{initials(g.name)}</i><b>{g.name}</b></span>
+    <span class="face"><i>{initials(g.title)}</i><b>{g.title}</b></span>
     <ul>
       <li>
         <span class="wr"></span>
@@ -96,19 +97,19 @@
       {#each rm.tools as t (t.app + t.uses)}
         <li>
           <span class="wr" class:cut={t.ends}></span>
-          <span class="it"><b><Icon name="tools" size={16} />{t.title}</b><small>{t.ends ? `Stops using the tools of ${t.usesTitle} for ${g.name}.` : `Keeps using the tools of ${t.usesTitle} for the others.`}</small></span>
+          <span class="it"><b><Icon name="tools" size={16} />{t.title}</b><small>{t.ends ? `Stops using the tools of ${t.usesTitle} for ${g.title}.` : `Keeps using the tools of ${t.usesTitle} for the others.`}</small></span>
         </li>
       {/each}
       {#each rm.rules as r (r.app + r.rule)}
         <li>
           <span class="wr" class:cut={r.ends}></span>
-          <span class="it"><b><Icon name="lock" size={16} />{r.title}</b><small>{r.ends ? `The rule "${r.rule}" held only for ${g.name}, so it goes.` : `The rule "${r.rule}" stays for the others.`}</small></span>
+          <span class="it"><b><Icon name="lock" size={16} />{r.title}</b><small>{r.ends ? `The rule "${r.rule}" held only for ${g.title}, so it goes.` : `The rule "${r.rule}" stays for the others.`}</small></span>
         </li>
       {/each}
       {#if nothing}
         <li>
           <span class="wr"></span>
-          <span class="it"><small>No app, tool or rule is given to {g.name}. Only the group goes.</small></span>
+          <span class="it"><small>No app, tool or rule is given to {g.title}. Only the group goes.</small></span>
         </li>
       {/if}
       {#if rm.teams.length}
@@ -116,14 +117,14 @@
           <span class="wr cut"></span>
           <span class="it">
             <b>It has teams. They go first.</b>
-            <span class="pk" role="group" aria-label="Its teams">{#each rm.teams as t (t)}<button type="button" onclick={() => onopen(t)}>{t}</button>{/each}</span>
+            <span class="pk" role="group" aria-label="Its teams">{#each rm.teams as t (t)}<button type="button" onclick={() => onopen(t)}>{groupName(t)}</button>{/each}</span>
           </span>
         </li>
       {/if}
     </ul>
   </div>
   <div class="acts">
-    <button class="b p" disabled={busy || rm.teams.length > 0} onclick={remove}>{busy ? "Removing …" : `Remove ${g.name}`}</button>
+    <button class="b p" disabled={busy || rm.teams.length > 0} onclick={remove}>{busy ? "Removing …" : `Remove ${g.title}`}</button>
     <button class="b" disabled={busy} onclick={onback}>Not yet</button>
     <small>It cannot be undone: a new group of this name starts empty and opens nothing.</small>
   </div>

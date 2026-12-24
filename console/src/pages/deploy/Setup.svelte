@@ -131,7 +131,7 @@
         {#each ordered(groups).filter((g) => people.some((u) => u.groups.includes(g.name))) as g (g.name)}
           {@const on = !personal && into.includes(g.name)}
           <button type="button" class:on aria-pressed={on} onclick={() => flip(g.name)}>
-            <span class="fs">{#each people.filter((u) => u.groups.includes(g.name)).slice(0, 3) as u (u.username)}<i>{initials(u.name || u.username)}</i>{/each}</span><b>{g.name}</b>
+            <span class="fs">{#each people.filter((u) => u.groups.includes(g.name)).slice(0, 3) as u (u.username)}<i>{initials(u.name || u.username)}</i>{/each}</span><b>{g.title}</b>
           </button>
         {/each}
         <button type="button" class:on={personal} aria-pressed={personal} onclick={() => (mode = "personal")}><span class="fs"><i>{initials(people.find((u) => u.username === me)?.name || me)}</i></span><b>Just me</b></button>

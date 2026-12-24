@@ -922,7 +922,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 		walk(v)
 		// What it makes is no one's yet: the name they gave it says which.
-		if name, _ := v.(string); (k == "name" || k == "username") && strings.HasPrefix(op.ID, "create") && q.names(name) {
+		if name, _ := v.(string); (k == "name" || k == "username" || k == "title") && strings.HasPrefix(op.ID, "create") && q.names(name) {
 			named++
 		}
 	}
@@ -963,7 +963,7 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 		out[a.Name] = append(out[a.Name], a.Spec.Title)
 	}
 	for _, g := range groups {
-		out[g.Name] = append(out[g.Name], g.Name)
+		out[g.Name] = append(out[g.Name], g.Name, g.Title)
 	}
 	for _, u := range users {
 		ways := sayPerson(users, u)

@@ -2,7 +2,7 @@
   // Updates (E-552, E-577): the apps on their way to new versions along a
   // line of time, with what one can do about the one picked; who decides
   // about each app; when updates run. Admins decide and undo; auditors read.
-  import { byWhom } from "../../lib/who";
+  import { byWhom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { headline, obj, type Change } from "../../lib/change";
@@ -241,7 +241,7 @@
 {#if mine.length}
   <Need>
     {#each mine as c (c.name)}
-      <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? c.requester.name : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
+      <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">
         {#snippet lead()}<AppIcon title={title(c.app)} mark={logo(c.app).mark} state="need" size={32} />{/snippet}
       </Row>
       {#if done[c.name]}{@render said(c.name)}{:else}

@@ -4,6 +4,7 @@
   // app is made of, each part of which an admin can keep out.
   import type { components } from "../../../lib/api/schema";
   import { andList } from "../../../lib/deploy";
+  import { groupNames } from "../../../lib/groupname";
   import { plural } from "../../../lib/text";
   import Row from "../../../ds/page/Row.svelte";
 
@@ -27,7 +28,7 @@
 
   const title = $derived(app.title || app.name);
   const k = $derived(app.knowledge!);
-  const groups = $derived([...new Set(app.groups)]);
+  const groups = $derived(groupNames(app.groups));
   const who = $derived(app.open ? "Right now that is everyone with an account here" : groups.length ? `Right now that is ${andList(groups)}` : "Right now that is everyone in your company");
   const n = (x: number) => x.toLocaleString("en");
 

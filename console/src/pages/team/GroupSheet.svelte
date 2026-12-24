@@ -3,16 +3,18 @@
   // who could join beside it, the apps it opens, and what kind it is. A tap
   // on a face lets that person in or out; it counts from their next
   // sign-in. Also how a new group is made.
+  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { firstName, initials, isRoleGroup, nameOf, peopleOf, reach, ROLES, teamsOf, type Group } from "../../lib/team";
+  import { firstName, initials, nameOf, peopleOf, reach, ROLES, swayed, swayWords, teamsOf, type Group } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "../../ds/Icon.svelte";
   import type { TeamData } from "./data";
   import RemoveGroup from "./RemoveGroup.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { groupName, nameFor } from "../../lib/groupname";
 
   let { g, d, admin, me, onchanged, oncreated, onopen, onremoved }: { g?: Group; d: TeamData; admin: boolean; me?: string; onchanged: () => Promise<void>; oncreated?: (name: string) => void; onopen?: (name: string) => void; onremoved?: (said: string) => void } = $props();
 
@@ -35,7 +37,7 @@
   let said = $state("");
   let kind = $state<Group["kind"]>("group");
   let parent = $state("");
-  let name = $state("");
+  let name = $state(untrack(() => g?.title ?? ""));
   // The saved kind, as text: a reload with the same kind keeps a pick under way.
   const saved = $derived(`${g?.kind ?? "group"}/${g?.parent ?? ""}`);
   $effect.pre(() => {
@@ -59,24 +61,32 @@
   const toggle = (username: string, on: boolean) =>
     act(`m/${username}`, async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: g!.name } }, body: on ? { add: [username] } : { remove: [username] } }));
-      const who = firstName(d.users.find((u) => u.username === username)!);
-      return on ? `${who} is in, from the next sign-in.` : `${who} is out, from the next sign-in.`;
+      const u = d.users.find((u) => u.username === username)!;
+      return `${firstName(u)} is ${on ? "in" : "out"}${swayWords(swayed(u, g!.name, d.apps, d.groups), on)}, from the next sign-in.`;
     });
   const setKind = () =>
     act("kind", async () => {
       const x = must(await api.PATCH("/v0/groups/{name}", { params: { path: { name: g!.name } }, body: { kind, ...(kind === "team" ? { parent } : {}) } }));
-      return x.kind === "team" ? `${x.name} is a team of ${x.parent} now and gets its apps.` : x.kind === "department" ? `${x.name} is a department now.` : `${x.name} stands on its own now.`;
+      return x.kind === "team" ? `${x.title} is a team of ${groupName(x.parent ?? "")} now and gets its apps.` : x.kind === "department" ? `${x.title} is a department now.` : `${x.title} stands on its own now.`;
     });
+  const rename = (e: SubmitEvent) => {
+    e.preventDefault();
+    return act("name", async () => {
+      const before = g!.title;
+      const x = must(await api.PATCH("/v0/groups/{name}", { params: { path: { name: g!.name } }, body: { title: name.trim() } }));
+      name = x.title;
+      return `${before} is called ${x.title} now. Its people and apps stay.`;
+    });
+  };
   const create = (e: SubmitEvent) => {
     e.preventDefault();
     return act("new", async () => {
-      const x = must(await api.POST("/v0/groups", { body: { name: slug, kind, ...(kind === "team" ? { parent } : {}) } }));
+      const x = must(await api.POST("/v0/groups", { body: { name: nameFor(name, d.groups.map((x) => x.name)), title: name.trim(), kind, ...(kind === "team" ? { parent } : {}) } }));
       oncreated?.(x.name);
-      return `${x.name} is there.`;
+      return `${x.title} is there.`;
     });
   };
-  // People type "Sales Team"; the cell keeps groups in small letters.
-  const slug = $derived(name.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9._-]/g, "").replace(/^[._-]+/, ""));
+  const taken = $derived(d.groups.find((x) => x.name !== g?.name && x.title.toLowerCase() === name.trim().toLowerCase()));
   const changed = $derived(!!g && (kind !== g.kind || (kind === "team" && parent !== (g.parent ?? ""))));
 </script>
 
@@ -85,17 +95,17 @@
 
 {#if !g}
   <form class="f" onsubmit={create}>
-    <label>Name<input bind:value={name} required autocomplete="off" spellcheck="false" placeholder="sales" />{#if slug && slug !== name.trim()}<small>becomes {slug}</small>{/if}</label>
+    <label>Name<input bind:value={name} required maxlength="60" autocomplete="off" placeholder="Sales" />{#if taken}<small>There is a {taken.title} already.</small>{/if}</label>
     {@render kinds()}
-    <span><button class="b p" disabled={!!busy || slug.length < 2 || isRoleGroup(slug) || (kind === "team" && !parent)}>Make the group</button></span>
+    <span><button class="b p" disabled={!!busy || !name.trim() || !!taken || (kind === "team" && !parent)}>Make the group</button></span>
   </form>
 {:else if removing}
   <RemoveGroup {g} {d} onback={() => (removing = false)} onopen={(name) => onopen?.(name)} onremoved={(said) => onremoved?.(said)} />
 {:else}
-  <div class="room" role="group" aria-label="Who is in {g.name}">
+  <div class="room" role="group" aria-label="Who is in {g.title}">
     {#each inside as u (u.username)}
       {@const self = !!role && u.username === me}
-      <button type="button" class="p" aria-pressed="true" disabled={!admin || !!busy || self} title={self ? "Your own role: another admin changes it" : undefined} aria-label={admin && !self ? `Take ${nameOf(u)} out` : nameOf(u)} onclick={() => toggle(u.username, false)}>
+      <button type="button" class="one" aria-pressed="true" disabled={!admin || !!busy || self} title={self ? "Your own role: another admin changes it" : undefined} aria-label={admin && !self ? `Take ${nameOf(u)} out` : nameOf(u)} onclick={() => toggle(u.username, false)}>
         <span class="fa">{initials(nameOf(u))}{#if admin && !self}<i><Icon name="x" size={10} /></i>{/if}</span><span>{firstName(u)}</span>
       </button>
     {:else}<span class="none">Nobody yet</span>{/each}
@@ -103,17 +113,21 @@
   </div>
   {#if role}<p class="says"><b>{role.label}s</b> {role.says.split(":")[0]}.</p>{/if}
   {#if admin && outside.length}
-    <div class="outs" role="group" aria-label="Who could join {g.name}">
+    <div class="outs" role="group" aria-label="Who could join {g.title}">
       {#each outside as u (u.username)}
-        <button type="button" class="p" aria-pressed="false" disabled={!!busy} aria-label="Let {nameOf(u)} in" onclick={() => toggle(u.username, true)}><span class="fa">{initials(nameOf(u))}<i><Icon name="plus" size={10} /></i></span><span>{firstName(u)}</span></button>
+        <button type="button" class="one" aria-pressed="false" disabled={!!busy} aria-label="Let {nameOf(u)} in" onclick={() => toggle(u.username, true)}><span class="fa">{initials(nameOf(u))}<i><Icon name="plus" size={10} /></i></span><span>{firstName(u)}</span></button>
       {/each}
     </div>
   {/if}
   {#if !role && admin}
+    <form class="nm" onsubmit={rename}>
+      <label>What people call it<input bind:value={name} required maxlength="60" autocomplete="off" />{#if taken}<small>There is a {taken.title} already.</small>{/if}</label>
+      {#if name.trim() && name.trim() !== g.title}<button class="b p" disabled={!!busy || !!taken}>Rename</button>{/if}
+    </form>
     <span class="cap2">What it is</span>
     {@render kinds()}
     {#if changed}<span class="acts"><button class="b p" disabled={!!busy || (kind === "team" && !parent)} onclick={setKind}>Make it a {kind}</button></span>{/if}
-    <span class="acts end"><button class="b sm" disabled={!!busy} onclick={() => (removing = true)}><Icon name="x" size={14} />Remove {g.name} …</button></span>
+    <span class="acts end"><button class="b sm" disabled={!!busy} onclick={() => (removing = true)}><Icon name="x" size={14} />Remove {g.title} …</button></span>
   {/if}
 {/if}
 
@@ -127,7 +141,7 @@
   </div>
   {#if kind === "team"}
     <div class="chips" role="group" aria-label="Its department">
-      {#each departments as x (x.name)}<button type="button" class:on={parent === x.name} aria-pressed={parent === x.name} onclick={() => (parent = x.name)}>{x.name}</button>{:else}<span class="none">Make a department first.</span>{/each}
+      {#each departments as x (x.name)}<button type="button" class:on={parent === x.name} aria-pressed={parent === x.name} onclick={() => (parent = x.name)}>{x.title}</button>{:else}<span class="none">Make a department first.</span>{/each}
     </div>
   {/if}
 {/snippet}
@@ -187,7 +201,7 @@
     margin-top: var(--s4);
     padding: 0 var(--s4);
   }
-  .p {
+  .one {
     display: grid;
     justify-items: center;
     gap: 6px;
@@ -202,7 +216,7 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .p > span:last-child {
+  .one > span:last-child {
     max-width: 100%;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -211,7 +225,7 @@
     overflow: hidden;
     overflow-wrap: anywhere;
   }
-  .p:disabled {
+  .one:disabled {
     color: var(--ink);
     cursor: default;
   }
@@ -244,12 +258,12 @@
     color: var(--mute);
     box-shadow: inset 0 0 0 1px var(--line);
   }
-  .p:hover:not(:disabled) .fa,
-  .p:focus-visible .fa {
+  .one:hover:not(:disabled) .fa,
+  .one:focus-visible .fa {
     transform: translateY(-2px);
   }
-  .p:hover:not(:disabled) i,
-  .p:focus-visible i {
+  .one:hover:not(:disabled) i,
+  .one:focus-visible i {
     background: var(--ink);
     color: var(--bg-page);
   }
@@ -324,6 +338,16 @@
   .f {
     display: grid;
     gap: var(--s4);
+  }
+  .nm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: end;
+    margin-top: var(--s5);
+  }
+  .nm label {
+    flex: 1 1 200px;
   }
   label {
     display: grid;

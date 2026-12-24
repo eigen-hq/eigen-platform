@@ -1788,13 +1788,16 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const r = body as S["GroupRequest"];
       if (!/^[a-z0-9][a-z0-9._-]{1,62}$/.test(r.name ?? "")) throw new Refused(400, "name: small letters, digits and . _ -");
       if (c.groups.some((g) => g.name === r.name)) throw new Refused(409, `${r.name} is taken`);
-      const g: S["Group"] = { name: r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
+      if (r.title && c.groups.some((g) => g.title.toLowerCase() === r.title!.trim().toLowerCase())) throw new Refused(409, "This name is taken");
+      const g: S["Group"] = { name: r.name, title: r.title?.trim() || r.name, members: [], kind: r.kind ?? "group", ...(r.kind === "team" && r.parent ? { parent: r.parent } : {}) };
       c.groups.push(g);
       return g;
     }
     case "PATCH groups/:name": {
       const g = find(c.groups, b!, "group");
       if (g.name.startsWith("cell-")) throw new Refused(403, "the console roles neither nest nor hold groups");
+      if (body.title) g.title = String(body.title).trim();
+      if (!body.kind) return g;
       const kind = body.kind as S["GroupKind"];
       if (kind !== "department" && c.groups.some((x) => x.parent === g.name)) throw new Refused(409, `${g.name} has teams: it stays a department until they move`);
       g.kind = kind;

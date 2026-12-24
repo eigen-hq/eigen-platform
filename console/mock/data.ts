@@ -1961,6 +1961,7 @@ export function cell(now: number, domain: string): Cell {
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,
+    title: name.startsWith("cell-") ? name : name.replace(/^./, (x) => x.toUpperCase()),
     members: users.filter((u) => u.groups.includes(name)).map((u) => u.username),
     kind: name.startsWith("cell-") ? "group" : "department",
   }));
