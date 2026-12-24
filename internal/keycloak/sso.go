@@ -68,9 +68,9 @@ func (c *Client) checkSSO(ctx context.Context, s SSOClient) error {
 
 func (c *Client) ssoAccess(ctx context.Context, s SSOClient) error {
 	if s.Everyone {
-		return c.EnsureAccess(ctx, SSOClientID(s.Name), nil, "")
+		return c.EnsureAccess(ctx, SSOClientID(s.Name), nil, "", "")
 	}
-	return c.EnsureAccess(ctx, SSOClientID(s.Name), s.Groups, "")
+	return c.EnsureAccess(ctx, SSOClientID(s.Name), s.Groups, "", "")
 }
 
 // CreateSSO registers a service and returns its client secret, which only

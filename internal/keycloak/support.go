@@ -108,26 +108,8 @@ const (
 // are the ones they may sign in to. It changes only what is missing.
 func (c *Client) EnsureSupportGate(ctx context.Context, group string, clients []string) error {
 	// The realm role the flow's condition asks for, given to the group.
-	r, err := c.realmRole(ctx, supportRole, "Support from outside: signs in only to the console and the API (E-392)")
-	if err != nil {
+	if err := c.groupHolds(ctx, group, supportRole, "Support from outside: signs in only to the console and the API (E-392)"); err != nil {
 		return err
-	}
-	all, err := c.groups(ctx)
-	if err != nil {
-		return err
-	}
-	g, ok := byName(all, group)
-	if !ok {
-		return fmt.Errorf("group %q: %w", group, ErrNotFound)
-	}
-	var have []role
-	if err := c.do(ctx, http.MethodGet, "groups/"+g.ID+"/role-mappings/realm", nil, &have); err != nil {
-		return err
-	}
-	if !slices.ContainsFunc(have, func(h role) bool { return h.Name == supportRole }) {
-		if err := c.do(ctx, http.MethodPost, "groups/"+g.ID+"/role-mappings/realm", []role{r}, nil); err != nil {
-			return err
-		}
 	}
 
 	// The client scope that marks the clients support may use.
@@ -168,18 +150,57 @@ func (c *Client) EnsureSupportGate(ctx context.Context, group string, clients []
 	return c.gateFlow(ctx, browserFlow)
 }
 
+// groupHolds makes the realm role name and gives it to group.
+func (c *Client) groupHolds(ctx context.Context, group, name, says string) error {
+	r, err := c.realmRole(ctx, name, says)
+	if err != nil {
+		return err
+	}
+	all, err := c.groups(ctx)
+	if err != nil {
+		return err
+	}
+	g, ok := byName(all, group)
+	if !ok {
+		return fmt.Errorf("group %q: %w", group, ErrNotFound)
+	}
+	var have []role
+	if err := c.do(ctx, http.MethodGet, "groups/"+g.ID+"/role-mappings/realm", nil, &have); err != nil {
+		return err
+	}
+	if slices.ContainsFunc(have, func(h role) bool { return h.Name == name }) {
+		return nil
+	}
+	return c.do(ctx, http.MethodPost, "groups/"+g.ID+"/role-mappings/realm", []role{r}, nil)
+}
+
 // gateFlow adds the support gate to a top-level sign-in flow as its last
 // step: a support account at a client without supportScope is denied.
 func (c *Client) gateFlow(ctx context.Context, flow string) error {
-	sub := flow + " support gate"
+	return c.gate(ctx, flow, "support gate", "Support from outside signs in only to the console and the API (E-392)", []gateStep{
+		{"conditional-user-role", "", map[string]string{"condUserRole": supportRole, "negate": "false"}},
+		{"conditional-client-scope", "", map[string]string{"client_scope": supportScope, "negate": "true"}},
+		{"deny-access-authenticator", "", map[string]string{"denyErrorMessage": "Support signs in only to the console."}},
+	})
+}
+
+// gateStep is one step of a gate: conditions, then what happens to whom all
+// of them fit. as tells two steps of one provider apart.
+type gateStep struct {
+	provider, as string
+	config       map[string]string
+}
+
+// gate adds a conditional step called name to a top-level sign-in flow.
+func (c *Client) gate(ctx context.Context, flow, name, says string, steps []gateStep) error {
+	sub := flow + " " + name
 	gate, err := c.flowStep(ctx, flow, sub)
 	if err != nil {
 		return err
 	}
 	if gate == nil {
 		if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(flow)+"/executions/flow", map[string]string{
-			"alias": sub, "type": "basic-flow", "provider": "registration-page-form",
-			"description": "Support from outside signs in only to the console and the API (E-392)"}, nil); err != nil {
+			"alias": sub, "type": "basic-flow", "provider": "registration-page-form", "description": says}, nil); err != nil {
 			return err
 		}
 		if gate, err = c.flowStep(ctx, flow, sub); err != nil {
@@ -189,22 +210,14 @@ func (c *Client) gateFlow(ctx context.Context, flow string) error {
 			return fmt.Errorf("keycloak: step %q of %q is missing after its creation", sub, flow)
 		}
 	}
-	if err := c.require(ctx, flow, gate, "CONDITIONAL"); err != nil {
-		return err
-	}
-	for _, s := range []struct {
-		provider string
-		config   map[string]string
-	}{
-		{"conditional-user-role", map[string]string{"condUserRole": supportRole, "negate": "false"}},
-		{"conditional-client-scope", map[string]string{"client_scope": supportScope, "negate": "true"}},
-		{"deny-access-authenticator", map[string]string{"denyErrorMessage": "Support signs in only to the console."}},
-	} {
-		if err := c.ensureStep(ctx, sub, s.provider, s.config); err != nil {
+	// The steps first: a gate without all its conditions would turn away
+	// people it is not for.
+	for _, s := range steps {
+		if err := c.ensureStep(ctx, sub, s.provider, s.as, s.config); err != nil {
 			return err
 		}
 	}
-	return nil
+	return c.require(ctx, flow, gate, "CONDITIONAL")
 }
 
 // flowStep is the step of flow at its top level named name; nil if none.
@@ -221,19 +234,26 @@ func (c *Client) flowStep(ctx context.Context, flow, name string) (map[string]an
 	return nil, nil
 }
 
-// flowProvider is the step of flow with the authenticator provider; nil
-// if none.
-func (c *Client) flowProvider(ctx context.Context, flow, provider string) (map[string]any, error) {
+// flowProvider is the step of flow with the authenticator provider whose
+// config is called alias, or that has none yet; nil if none.
+func (c *Client) flowProvider(ctx context.Context, flow, provider, alias string) (map[string]any, error) {
 	var es []map[string]any
 	if err := c.do(ctx, http.MethodGet, "authentication/flows/"+esc(flow)+"/executions", nil, &es); err != nil {
 		return nil, err
 	}
+	var bare map[string]any
 	for _, e := range es {
-		if e["providerId"] == provider {
+		if e["providerId"] != provider {
+			continue
+		}
+		if e["alias"] == alias {
 			return e, nil
 		}
+		if cfg, _ := e["authenticationConfig"].(string); cfg == "" && bare == nil {
+			bare = e
+		}
 	}
-	return nil, nil
+	return bare, nil
 }
 
 // require sets a step's requirement, unless it has it.

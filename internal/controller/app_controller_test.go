@@ -64,7 +64,7 @@ type fakeIdentity struct {
 	down    bool // Delete fails: the identity service is unreachable
 }
 
-func (f *fakeIdentity) EnsureAccess(_ context.Context, slug string, groups []string, owner string) error {
+func (f *fakeIdentity) EnsureAccess(_ context.Context, slug string, groups []string, owner, _ string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if _, ok := f.oidc[slug]; !ok {

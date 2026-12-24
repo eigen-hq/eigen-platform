@@ -60,7 +60,7 @@ func (c *Client) EnsureForgotten(ctx context.Context) error {
 		{"reset-credential-email", map[string]string{"force-login": "true"}},
 		{"reset-password", nil},
 	} {
-		if err := c.ensureStep(ctx, resetFlow, s.provider, s.config); err != nil {
+		if err := c.ensureStep(ctx, resetFlow, s.provider, "", s.config); err != nil {
 			return err
 		}
 	}
@@ -84,9 +84,13 @@ func (c *Client) EnsureForgotten(ctx context.Context) error {
 }
 
 // ensureStep adds the required step provider with config to flow, unless
-// it is there.
-func (c *Client) ensureStep(ctx context.Context, flow, provider string, config map[string]string) error {
-	step, err := c.flowProvider(ctx, flow, provider)
+// it is there; as tells it from another step of the provider there.
+func (c *Client) ensureStep(ctx context.Context, flow, provider, as string, config map[string]string) error {
+	alias := flow + " " + provider
+	if as != "" {
+		alias += " " + as
+	}
+	step, err := c.flowProvider(ctx, flow, provider, alias)
 	if err != nil {
 		return err
 	}
@@ -94,7 +98,7 @@ func (c *Client) ensureStep(ctx context.Context, flow, provider string, config m
 		if err := c.do(ctx, http.MethodPost, "authentication/flows/"+esc(flow)+"/executions/execution", map[string]string{"provider": provider}, nil); err != nil {
 			return err
 		}
-		if step, err = c.flowProvider(ctx, flow, provider); err != nil {
+		if step, err = c.flowProvider(ctx, flow, provider, alias); err != nil {
 			return err
 		}
 		if step == nil {
@@ -108,5 +112,5 @@ func (c *Client) ensureStep(ctx context.Context, flow, provider string, config m
 		return nil
 	}
 	id, _ := step["id"].(string)
-	return c.do(ctx, http.MethodPost, "authentication/executions/"+id+"/config", map[string]any{"alias": flow + " " + provider, "config": config}, nil)
+	return c.do(ctx, http.MethodPost, "authentication/executions/"+id+"/config", map[string]any{"alias": alias, "config": config}, nil)
 }

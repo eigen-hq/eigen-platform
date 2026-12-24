@@ -239,7 +239,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		// Every account signs in to the console: the people who run the cell
 		// see it by their role, everyone else shares knowledge there (E-147).
 		// The API stays the gate.
-		if err := identity.EnsureAccess(ctx, consoleClient, nil, ""); err != nil {
+		if err := identity.EnsureAccess(ctx, consoleClient, nil, "", ""); err != nil {
 			return err
 		}
 		// The mesh (E-56): members of cell-mesh and the admins join it with
@@ -253,7 +253,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 			if err := identity.EnsureGroup(ctx, meshGroup); err != nil {
 				return err
 			}
-			return identity.EnsureAccess(ctx, meshClient, []string{cellapi.GroupAdmins, meshGroup}, "")
+			return identity.EnsureAccess(ctx, meshClient, []string{cellapi.GroupAdmins, meshGroup}, "", "")
 		}
 		return nil
 	}); err != nil {
