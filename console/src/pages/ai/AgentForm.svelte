@@ -95,7 +95,6 @@
     <label
       >Its name
       <input bind:value={form.model} required maxlength="128" pattern="[A-Za-z0-9._:\/@\-]+" placeholder="provider/model" disabled={busy} />
-      <small>With a budget, it needs a price.</small>
     </label>
   {/if}
   <label

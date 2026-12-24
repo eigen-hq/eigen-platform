@@ -21,7 +21,7 @@
   import Face from "./Face.svelte";
   import Prices from "./Prices.svelte";
   import { prefilled, type PriceField } from "./pricing";
-  import { cap, keepEscape, pretty } from "./words";
+  import { cap, keepEscape } from "./words";
 
   type S = components["schemas"];
   type Caps = Record<string, number | null>;
@@ -36,8 +36,7 @@
   let filled = $state<string[]>([]);
   // svelte-ignore state_referenced_locally
   let showPrices = $state(open);
-  // Each agent's own model, empty for the cell's (E-201): an agent with a
-  // budget needs a price for the model it calls, as the API checks it.
+  // Each agent's own model, empty for the cell's (E-201).
   let agentModels = $state<Record<string, string>>({});
   let list = $state<S["ModelPriceList"]>();
 
