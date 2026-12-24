@@ -93,7 +93,7 @@ func newAdapted(t *testing.T, fit cellv1.DeployFit, objs ...client.Object) *adap
 		t.Fatal(err)
 	}
 	a := &adaptedRun{t: t, c: c, d: d, now: now, art: art}
-	a.r = &DeployReconciler{Client: c, Reader: c, Now: func() time.Time { return a.now },
+	a.r = &DeployReconciler{Client: withRoom{c}, Reader: c, Now: func() time.Time { return a.now },
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: withFit(t, reg, "board-2", fit)}}
 	return a
 }
