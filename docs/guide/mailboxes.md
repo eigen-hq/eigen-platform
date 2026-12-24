@@ -66,6 +66,8 @@ Warning: everyone who may open the app sees this mail in it.
 
 Tip: tell the agents "let the help desk answer contact@". They do it with `setSharedMailboxApp`.
 
+No app for it yet? Eigen Service in the catalog writes the answers and shows where each fact in them comes from. You press send, until you let it answer a topic alone. Its first screen asks for the address and connects it, so you can skip the steps above.
+
 ## When someone leaves
 
 - Lock the person: all their mail passwords end at once and no new one can be made; the mailbox and its mail stay; its bar turns grey and it says the person is locked. Unlock them and make new passwords.
