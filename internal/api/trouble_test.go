@@ -2,6 +2,7 @@ package api
 
 import (
 	"testing"
+	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -12,7 +13,8 @@ func TestTroubleReadsLikeAPerson(t *testing.T) {
 	app := func(version string, conds ...metav1.Condition) *cellv1.App {
 		return &cellv1.App{Spec: cellv1.AppSpec{Title: "Vikunja"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseNeedsAttention, Version: version, Conditions: conds}}
 	}
-	down := metav1.Condition{Type: "Ready", Status: metav1.ConditionFalse, Reason: "Unhealthy", Message: `object storage: Get "http://cell-s3:3903": connection refused`}
+	at := metav1.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC)
+	down := metav1.Condition{LastTransitionTime: at, Type: "Ready", Status: metav1.ConditionFalse, Reason: "Unhealthy", Message: `object storage: Get "http://cell-s3:3903": connection refused`}
 	failed := metav1.Condition{Type: "LastChangeSucceeded", Status: metav1.ConditionFalse, Reason: "ChangeFailed", Message: "change vikunja-u1: RolledBack (The update of Vikunja stopped after 5 minutes. Details: exit 1)"}
 	up := metav1.Condition{Type: "Ready", Status: metav1.ConditionTrue}
 	for name, c := range map[string]struct {
@@ -25,6 +27,13 @@ func TestTroubleReadsLikeAPerson(t *testing.T) {
 		"a certificate has its own words": {app("2", metav1.Condition{Type: "Ready", Status: metav1.ConditionFalse, Reason: "CertificatePending", Message: "certificate: x"}), nil},
 	} {
 		got := troubleOf(c.app)
+		if got != nil {
+			// Only an app that stopped says since when (E-906).
+			if stopped := got.Change == ""; stopped != (got.Since != nil && got.Since.Equal(at.Time)) {
+				t.Errorf("%s: since %v", name, got.Since)
+			}
+			got.Since = nil
+		}
 		if (got == nil) != (c.want == nil) || got != nil && *got != *c.want {
 			t.Errorf("%s: %+v, want %+v", name, got, c.want)
 		}

@@ -10204,6 +10204,7 @@ components:
             detail: {type: string, description: "Why, and what still works or goes on by itself."}
             change: {type: string, description: "The change that did not go through, where one is the cause."}
             raw: {type: string, description: "The technical text behind it; only for admins, managers and agents."}
+            since: {type: string, format: date-time, description: "When it stopped working. An update that ended shortly before is the first thing to undo (undoChange); absent while the app still runs."}
         ports:
           type: array
           description: "How each port of access.ports stands (E-214); a port the operator has not handled yet is absent."

@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -21,6 +22,8 @@ type trouble struct {
 	// Change is the change that did not go through, where one is the cause.
 	Change string `json:"change,omitempty"`
 	Raw    string `json:"raw,omitempty"`
+	// Since is when it stopped working; absent while it still runs.
+	Since *time.Time `json:"since,omitempty"`
 }
 
 // troubleOf says what an app the operator gave up waiting for is missing.
@@ -36,6 +39,9 @@ func troubleOf(a *cellv1.App) *trouble {
 		}
 		why, raw := cell.PlainCause(c.Message)
 		t := &trouble{Error: title + " is down", Detail: asSentence(why) + " Its data stays where it is, and the cell keeps trying by itself.", Raw: raw}
+		if at := c.LastTransitionTime; !at.IsZero() {
+			t.Since = &at.Time
+		}
 		if a.Status.Version == "" {
 			t.Error = title + " did not start"
 			t.Detail = asSentence(why) + " The cell keeps trying by itself, and " + title + " opens as soon as that works."
