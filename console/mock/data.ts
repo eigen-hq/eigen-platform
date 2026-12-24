@@ -321,7 +321,7 @@ export function cell(now: number, domain: string): Cell {
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
-      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
       knowledge: { connector: true, data: true, off: true, entries: 0 },
       appTools: [{ app: "memos", title: "Memos", groups: ["finance"], tools: true }],
       domain: {
@@ -721,13 +721,14 @@ export function cell(now: number, domain: string): Cell {
       task: "bookstack-diagnose-9b33d1e0",
       rollback: { kind: "spec" },
     }),
-    change("paperless-room-6tq1", "paperless", "update", "WaitingForApproval", 12 * MIN, {
-      requester: { kind: "Agent", name: "ops" },
-      whyYou: "a person set how much room the app has",
-      reason: "Its documents fill 91 % of their room, and at this pace it is full in four days. Then no new scan is saved. m2 has 140 GB free.",
-      patch: { needs: { volumes: [{ name: "media", size: "20Gi", mountPath: "/usr/src/paperless/media" }] } },
-      approval: { required: true, at: null },
-      rollback: { kind: "restore", loses: ["database", "volume:media"], keeps: ["volume media from 10Gi to 20Gi"] },
+    // It ran out of room at night and got more before it stopped (E-942).
+    change("room-paperless-20261213-0210", "paperless", "update", "Succeeded", 9 * HOUR, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      reason: "Paperless-ngx was running out of room, so it got more before it stopped: its files (media) filled 86 % of 10 GB and have 15 GB now.",
+      risk: "low",
+      patch: { needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }] } },
+      approval: { required: true, decision: "Approved", by: "policy:room", at: at(9 * HOUR) },
+      rollback: { kind: "stays", keeps: ["volume media from 10Gi to 15Gi"] },
     }),
     // Ops found the NAS the scanner app cannot reach (E-419).
     change("paperless-nas-7h3c", "paperless", "update", "WaitingForApproval", 3 * MIN, {

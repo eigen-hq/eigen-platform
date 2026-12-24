@@ -55,7 +55,25 @@ patches:
 EOF
   kubectl kustomize "$d" && rm -rf "$d"
 }
-apply() { render "$1" | kubectl apply -f - >/dev/null; }
+
+# new_claims leaves out of the manifests on stdin the volume claims that are
+# there already: the cell grows them before they run full (E-942), and a claim
+# that asks for less than it has is refused.
+new_claims() {
+  perl -0777 -ne '
+    for my $doc (split /^---\n/m) {
+      if ($doc =~ /^kind: PersistentVolumeClaim$/m) {
+        my ($name) = $doc =~ /^  name: (\S+)$/m;
+        my ($ns) = $doc =~ /^  namespace: (\S+)$/m;
+        my $there = `kubectl -n $ns get pvc $name --ignore-not-found -o name`;
+        die "cannot tell whether the volume $name is there\n" if $?;
+        next if $there;
+      }
+      print "---\n", $doc;
+    }
+  '
+}
+apply() { render "$1" | new_claims | kubectl apply -f - >/dev/null; }
 
 # apply_stopped <file> <deployment>... applies a file with services that run
 # only once something uses them (E-797): the first time they come stopped, and

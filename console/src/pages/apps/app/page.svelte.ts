@@ -473,7 +473,7 @@ export class AppPage {
     const d = obj(this.needs.database);
     return { ...d, size: !d.size || d.size === "0" ? "1Gi" : d.size };
   });
-  growable = $derived(this.vols.some((v) => gib(v.size)) || (this.db.engine === "postgres" && gib(this.db.size) > 0));
+  growable = $derived(this.vols.some((v) => gib(v.size)) || (!!this.needs.database && gib(this.db.size) > 0));
 
   /* How it stands. */
   paused = $derived(this.app?.phase === "Paused");

@@ -264,24 +264,16 @@ rules:
     resources: [objectstores]
     verbs: [get, create, patch]
   # The volume of the cell's object storage, made once and grown with the
-  # room for files (E-642).
+  # room for files (E-642); the platform's others, the mailboxes' among them,
+  # grow before they run full (E-942).
   - apiGroups: [""]
     resources: [persistentvolumeclaims]
-    verbs: [create]
-  - apiGroups: [""]
-    resources: [persistentvolumeclaims]
-    resourceNames: [cell-s3]
-    verbs: [get, patch]
-  # The mover's volume while a company moves over, and the mail server's,
-  # which grows for the mail that comes (E-960).
-  - apiGroups: [""]
-    resources: [persistentvolumeclaims]
-    resourceNames: [mail-store]
-    verbs: [get, patch]
+    verbs: [get, create, patch]
+  # The mover's volume goes again once a company has moved over (E-960).
   - apiGroups: [""]
     resources: [persistentvolumeclaims]
     resourceNames: [cell-mover]
-    verbs: [get, patch, delete]
+    verbs: [delete]
   # The apps' TURN secrets: one key per app (E-257).
   - apiGroups: [""]
     resources: [secrets]

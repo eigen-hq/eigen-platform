@@ -680,10 +680,6 @@ else
   # Its public ports (25, 465, 993) are on the address its mail leaves with.
   export CELL_MAIL_IP=$mail_ip
   own_cert mail
-  # The volume may have grown for a company that moved over (E-960), and a
-  # volume never shrinks.
-  MAIL_STORE_SIZE=$(kubectl -n cell-system get pvc mail-store --ignore-not-found -o jsonpath='{.spec.resources.requests.storage}')
-  export MAIL_STORE_SIZE=${MAIL_STORE_SIZE:-10Gi}
   apply_stopped mail.yaml mail
   wait_ready "Mail server" cell-system 10 mail
 fi
@@ -765,7 +761,7 @@ if [ -n "$names_zone" ]; then
   fi
   # On the server side: it tells a port's UDP and TCP entries apart, where
   # kubectl's own merge drops one of two that come new (an address over IPv6).
-  names_dns() { render names-dns.yaml | kubectl apply --server-side --force-conflicts -f - >/dev/null; }
+  names_dns() { render names-dns.yaml | new_claims | kubectl apply --server-side --force-conflicts -f - >/dev/null; }
   changed=$(data_manifest cell-system names NAMES_ZONE="$names_zone" NAMES_DNS_SERVER=cell-names-dns.cell-system.svc.cluster.local:53 \
     NAMES_DNS_SECRET="$names_tsig" NAMES_DNS_KEY="hmac-sha256:names:$names_tsig" NAMES_NAMESERVERS="$names_ns" NAMES_COPIES="$names_copies" \
     NAMES_KEYS="$names_keys" NAMES_SECRET="$names_secret" NAMES_BLOCKED="$names_blocked" NAMES_PORT_CONTROL="$names_control" | kubectl apply -f -)
@@ -788,7 +784,7 @@ if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   step "Mesh (Headscale $HEADSCALE_VERSION)"
   export HEADSCALE_VERSION TAILSCALE_VERSION
   export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} CELL_RELAY_IP6=${CELL_INGRESS_IP6:-none}
-  out=$(render mesh.yaml | kubectl apply -f -)
+  out=$(render mesh.yaml | new_claims | kubectl apply -f -)
   # Headscale reads its configuration (relay address, policy) only at start.
   if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
   wait_ready Mesh cell-system 10 cell-mesh

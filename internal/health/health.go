@@ -184,6 +184,9 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	)
 	if cfg.Storage == "longhorn" {
 		out = append(out, checkVolumes(ctx, rd))
+		if metrics != nil {
+			out = append(out, checkRoom(ctx, metrics)...)
+		}
 	}
 	if cfg.TLS == "names" {
 		out = append(out, checkNamesAddress(ctx, rd, now)...)

@@ -408,6 +408,15 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		cr.Spec.Approval.By, cr.Spec.Requester.Name = cellv1.PolicySensor, "sensor"
 		return cr
 	}
+	// More room before an app runs full, decided by policy:room (E-942).
+	room := func(action string) *cellv1.ChangeRequest {
+		cr := change(action, cellv1.PolicyRoom)
+		cr.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "cell-operator"}
+		if action == "update" {
+			cr.Spec.Patch = &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"database":{"size":"2Gi"}}}`)}
+		}
+		return cr
+	}
 	// A direct access to the app's files (E-536).
 	direct := func(by string) *cellv1.ChangeRequest {
 		cr := change("direct", by)
@@ -442,6 +451,10 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		{"another decider by the operator", operator, change("remove", "bob"), true},
 		{"expiry removes", operator, change("remove", cellv1.PolicyExpiry), false},
 		{"expiry restarts", operator, change("restart", cellv1.PolicyExpiry), true},
+		{"room by the operator", operator, room("update"), false},
+		{"room by the API", api, room("update"), true},
+		{"room by a person", person, room("update"), true},
+		{"room restarts", operator, room("restart"), true},
 		{"expiry by the API", api, change("remove", cellv1.PolicyExpiry), true},
 		{"autonomy updates", api, auto("update", nil), false},
 		{"autonomy restarts", api, auto("restart", nil), false},

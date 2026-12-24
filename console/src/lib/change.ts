@@ -128,11 +128,14 @@ export function headline(c: Change, title: string): string {
   }
 }
 
+/** Whether a change only gives an app more room (E-383): it needs no backup before, and a volume never gets smaller again. */
+export const roomOnly = (c: Pick<Change, "rollback">) => c.rollback?.kind === "stays";
+
 /** The steps the platform runs once the change is approved; checks (E-108) run after the health check. */
 export function steps(c: Change): string[] {
   const all = {
     install: ["Check the manifest", "Install", "Health check", "Done"],
-    update: ["Backup", "Apply the change", "Health check", "Done"],
+    update: [...(roomOnly(c) ? [] : ["Backup"]), "Apply the change", "Health check", "Done"],
     restore: ["Back up the current state", "Bring the backup back", "Health check", "Done"],
     restart: ["Start it again", "Health check", "Done"],
     password: ["Set the new password", "Done"],
@@ -244,6 +247,7 @@ export function rollbackLine(c: Change): string {
   if (!r || r.kind === "none") return "";
   // A grown volume or database never shrinks again (E-383).
   const keeps = r.keeps?.length ? `. It grows ${r.keeps.join(" and ")}, which no rollback shrinks again` : "";
+  if (r.kind === "stays") return "If the app does not get well with it, it keeps the room: a volume never gets smaller again. Nothing written is lost";
   if (r.kind === "spec") return `A rollback puts the previous settings back on the data as it is: nothing written is lost${keeps}`;
   const names = (r.loses ?? []).map((s) =>
     s === "database" ? "its database" : s === "bucket" ? "its file bucket" : s === "chart" ? "the chart's volumes" : `the volume ${s.replace(/^volume:/, "")}`,
@@ -347,6 +351,8 @@ export function people(c: Change): string {
   if (d === "Approved" && c.askedFor && c.requester.kind === "Human") return `done by an agent because ${personName(c.requester.name)} asked for it`;
   // A new build from the repository the app follows (E-385).
   if (d === "Approved" && c.approval.by === "policy:source") return `${asked}, a new build that applied by itself (undoable)`;
+  // It was running out of room (E-942).
+  if (d === "Approved" && c.approval.by === "policy:room") return `${asked}, applied by itself before the room ran out`;
   // The nightly check found a malicious package in it, or that this was a
   // false alarm (E-463).
   if (d === "Approved" && c.approval.by === "policy:malware") return `${asked}, ${c.action === "reconnect" ? "put back by itself after a false alarm" : "applied by itself (undoable)"}`;

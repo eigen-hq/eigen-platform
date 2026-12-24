@@ -13037,8 +13037,8 @@ components:
           properties:
             kind:
               type: string
-              enum: [restore, spec, none]
-              description: "restore: the previous spec, then the data of the backup taken right before the change, so what the app writes from then until the rollback is lost; spec: the previous spec on the data as the change left it; none: nothing goes back by itself."
+              enum: [restore, spec, stays, none]
+              description: "restore: the previous spec, then the data of the backup taken right before the change, so what the app writes from then until the rollback is lost; spec: the previous spec on the data as the change left it; stays: it only gives the app more room, which a volume keeps, so there is nothing to take back (E-942); none: nothing goes back by itself."
             loses:
               type: array
               items: {type: string}
@@ -14965,7 +14965,7 @@ components:
             additionalProperties: false
             required: [id, layer, component, severity, detail, since, confirmed]
             properties:
-              id: {type: string, description: "What was checked, for example machine/<name>, runtime/<name>, disk/<machine>, workloads/<namespace> or workloads/<namespace>/<name>, volumes, capacity; the default warnings (E-260) oom/<namespace>, restarts/<namespace>, memory/<namespace>, backup/<namespace> and cert/<namespace>/<name>. Stable while the detail changes."}
+              id: {type: string, description: "What was checked, for example machine/<name>, runtime/<name>, disk/<machine>, workloads/<namespace> or workloads/<namespace>/<name>, volumes, capacity; the default warnings (E-260) oom/<namespace>, restarts/<namespace>, memory/<namespace>, volume/<namespace> (E-942), backup/<namespace> and cert/<namespace>/<name>. Stable while the detail changes."}
               layer: {type: string, enum: [machine, kubernetes, platform, app], description: "app: what an app runs; its component is the app."}
               component: {type: string}
               severity: {type: string, enum: [warn, fail], description: "warn: worth knowing, never degrades the cell."}

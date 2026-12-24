@@ -6,7 +6,7 @@
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, safety, tally, type Change } from "../../lib/change";
+  import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
   import { oops, sentence, undoable } from "../../lib/weeklog";
@@ -87,6 +87,8 @@
         ? admin
           ? "One press takes it back"
           : "An admin can take it back"
+        : c.phase === "Succeeded" && roomOnly(c)
+          ? "The room stays"
         : c.phase === "Succeeded" || c.phase === "Failed"
           ? "Nothing to take back"
           : c.phase === "Rejected"
@@ -98,7 +100,7 @@
   // What going back costs, short where it is decided; the whole rule one click deeper.
   const rule = $derived(open(c) ? [rollbackLine(c), onFail(c)].filter(Boolean).join(". ") : "");
   const undoCap = $derived(
-    undoable(c) ? "" : rule && c.rollback && c.rollback.kind !== "none" ? (c.rollback.kind === "spec" ? "Nothing written is lost." : "What people write until then is lost.") : open(c) || c.phase === "Succeeded" ? `${safety(c)}.` : "",
+    undoable(c) ? "" : c.phase === "Succeeded" && roomOnly(c) ? "A volume never gets smaller again. It does no harm: the app works as before." : rule && c.rollback && c.rollback.kind !== "none" ? (c.rollback.kind !== "restore" ? "Nothing written is lost." : "What people write until then is lost.") : open(c) || c.phase === "Succeeded" ? `${safety(c)}.` : "",
   );
   // The way back as a picture: open to take, taken, or taken by itself if it fails.
   const way = $derived(c.action === "install" ? "" : undoable(c) ? "open" : c.phase === "RolledBack" ? "taken" : open(c) && rollbackLine(c) ? "self" : "");
@@ -141,7 +143,7 @@
     {/if}
   </section>
 
-  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", "What happens if I take it back?"]} />
+  <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", roomOnly(c) ? "How long will the room last now?" : "What happens if I take it back?"]} />
 
   <Section icon="info" title="Why" statement={c.phase === "WaitingForApproval" ? "How it came about" : c.reason ? sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) : "No reason given"} caption={c.approval.reason ? `${c.approval.by === "policy:settled" ? "The problem is gone" : "Declined because"}: ${c.approval.reason}` : c.message && !mistake && !bad ? sentence(c.message) : ""}>
     {#if c.askedFor}<blockquote>{c.askedFor}<small>{c.requester.kind === "Human" ? `What ${personName(c.requester.name)} wrote to an agent` : `What a person wrote to ${byWhom(c.requester.name, c.requester.kind)}`}</small></blockquote>{/if}

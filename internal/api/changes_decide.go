@@ -597,14 +597,35 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 			Next:     []Step{{Text: "Remove the app to undo an install.", Operation: "removeApp"}},
 			Evidence: "/v0/changes/" + cr.Name}
 	default:
-		if app.Generation != cr.Status.AppliedGeneration || cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
+		newest, err := s.grewSince(r.Context(), app.Name, cr.Status.AppliedGeneration)
+		if err != nil {
+			return err
+		}
+		if app.Generation != newest || cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
 			return errorf(http.StatusConflict, "Something newer builds on this change | %s was changed again after it. | Undo the newer changes first, starting with the last (listChanges) | raw: change %s", app.Name, cr.Name)
 		}
 		cur, err := json.Marshal(app.Spec)
 		if err != nil {
 			return err
 		}
+		// The room it got since stays (E-383), so the rest can go back.
 		prev := cr.Status.PreviousSpec.Raw
+		var was cellv1.AppSpec
+		if err := json.Unmarshal(prev, &was); err != nil {
+			return err
+		}
+		if len(cellv1.Grown(was, app.Spec)) > 0 {
+			was.KeepSizes(app.Spec)
+			if prev, err = json.Marshal(was); err != nil {
+				return err
+			}
+			if jsonpatch.Equal(cur, prev) {
+				return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: titleOf(app) + " keeps the room it got",
+					Detail:   "All this change did was give it more room, and a volume never gets smaller again. It does no harm: the app works as before.",
+					Next:     []Step{{Text: "See what else takes room on the machines.", Operation: "getStorage"}},
+					Evidence: "/v0/changes/" + cr.Name}
+			}
+		}
 		patch, err := jsonpatch.CreateMergePatch(cur, prev)
 		if err != nil {
 			return err
@@ -644,6 +665,32 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	return nil
 }
 
+// grewSince is the generation of the app name after the one gen, as far as
+// it only got more room (E-942): what was changed before can still be undone
+// then.
+func (s *Server) grewSince(ctx context.Context, name string, gen int64) (int64, error) {
+	var all cellv1.ChangeRequestList
+	if err := s.Kube.List(ctx, &all); err != nil {
+		return 0, err
+	}
+	grew := map[int64]bool{}
+	for _, c := range all.Items {
+		if c.Spec.App == name && onlyGrew(&c) && c.Status.Phase == cellv1.RunSucceeded {
+			grew[c.Status.AppliedGeneration] = true
+		}
+	}
+	for grew[gen+1] {
+		gen++
+	}
+	return gen, nil
+}
+
+// onlyGrew tells whether cr gave its app more room and did nothing else.
+func onlyGrew(cr *cellv1.ChangeRequest) bool {
+	var before cellv1.AppSpec
+	return cr.Status.PreviousSpec != nil && json.Unmarshal(cr.Status.PreviousSpec.Raw, &before) == nil && cr.Spec.OnlyGrows(before)
+}
+
 // undoRestore is the restore that undoes restore cr of app (E-527): it
 // brings back the backup cr took right before it, while that backup is
 // kept and no later change of the app could be lost. A restore leaves the
@@ -678,9 +725,10 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 		return cellv1.ChangeRequestSpec{}, err
 	}
 	for _, later := range all.Items {
-		// A restart or a cut off network changes neither spec nor data; the
-		// backup from before brings the admin password of its time along.
-		if later.Name == cr.Name || later.Spec.App != app.Name || later.Status.StartedAt == nil || later.Status.StartedAt.Before(cr.Status.FinishedAt) ||
+		// A restart, a cut off network or more room changes neither what it is
+		// set to nor data; the backup from before brings the admin password of
+		// its time along.
+		if later.Name == cr.Name || later.Spec.App != app.Name || later.Status.StartedAt == nil || later.Status.StartedAt.Before(cr.Status.FinishedAt) || onlyGrew(&later) ||
 			slices.Contains([]string{"restart", "isolate", "reconnect", "password"}, later.Spec.Action) {
 			continue
 		}

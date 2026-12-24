@@ -29,7 +29,7 @@ What the platform can decide, it decides and does. A change by an agent applies 
 - a restart;
 - a new version, also of an app with data: the backup comes first, and comes back when the new version fails;
 - an app's memory and processor, its title, where it runs, a setting its own manifest marks as safe;
-- more room for a volume or database, while the disks have it;
+- more room for a volume or database, while the disks have it; the cell does this itself before an app runs full;
 - letting fewer people or places in;
 - installing an app from the catalog as it is, and a copy of an app to try a change on;
 - one file back from a backup, next to the original;

@@ -395,3 +395,38 @@ func TestFilesWarning(t *testing.T) {
 		}
 	}
 }
+
+// A volume that runs full though the cell gives more room by itself is a
+// warning after a while, held between the levels, with what is left (E-942).
+func TestRoomWarning(t *testing.T) {
+	vols := map[string][3]float64{"app-wiki/data": {10, 0.5, 0.04}, "app-shop/cell-mysql": {10, 1.2, 0.5}, "app-chat/data": {10, 5, 0.9}, "app-tiny/data": {10, 9, 0.05},
+		"cell-system/mail-store": {10, 0.2, 0.9}, "cell-system/cell-s3": {10, 0.1, 0.9}}
+	store := func(context.Context, string) ([]cell.Series, error) {
+		var out []cell.Series
+		for k, v := range vols {
+			ns, claim, _ := strings.Cut(k, "/")
+			for name, n := range map[string]float64{"capacity_bytes": v[0] * (1 << 30), "available_bytes": v[1] * (1 << 30), "inodes": 100, "inodes_free": v[2] * 100} {
+				out = append(out, cell.Series{Metric: map[string]string{"__name__": "kubelet_volume_stats_" + name, "node": "m1", "namespace": ns, "persistentvolumeclaim": claim}, Value: []any{float64(1), fmt.Sprint(n)}})
+			}
+		}
+		return out, nil
+	}
+	got := map[string]Result{}
+	for _, r := range checkRoom(context.Background(), store) {
+		got[r.ID] = r
+	}
+	if len(got) != 4 || got["volume/app-wiki"].Hold || !got["volume/app-shop"].Hold || got["volume/app-tiny"].Hold || got["volume/cell-system"].Hold {
+		t.Errorf("warnings %+v", got)
+	}
+	if r := got["volume/app-wiki"]; r.Severity != Warn || !r.Notify || r.Grace != volumeGrace || r.Detail != "volume data: 96% of 10 GiB used, 512 MiB left" {
+		t.Errorf("wiki: %+v", r)
+	}
+	if h := Headline(got["volume/cell-system"]); !strings.Contains(h, "mailboxes") {
+		t.Errorf("headline %q", h)
+	}
+	// While the store does not answer, an open warning stays.
+	rs := checkRoom(context.Background(), func(context.Context, string) ([]cell.Series, error) { return nil, errors.New("away") })
+	if len(rs) != 1 || rs[0].Severity != OK || !slices.Equal(rs[0].Keep, []string{"volume/"}) {
+		t.Errorf("without the store: %+v", rs)
+	}
+}

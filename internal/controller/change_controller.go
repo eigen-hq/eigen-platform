@@ -1347,6 +1347,9 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	if by == cellv1.PolicyUpdates {
 		return updatePolicy(cr, gone, app, now)
 	}
+	if by == cellv1.PolicyRoom {
+		return roomPolicy(cr, gone, app, now)
+	}
 	if by == cellv1.PolicySource {
 		return sourcePolicy(cr, gone, app, now)
 	}

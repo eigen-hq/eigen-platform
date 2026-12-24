@@ -65,7 +65,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	for _, cr := range changes.Items {
 		// A command that only read changed nothing to tell (E-531).
 		read := cr.Spec.Command.Reads()
-		if slices.Contains([]string{cellv1.PolicyAutonomy, cellv1.PolicyUpdates, cellv1.PolicySource}, cr.Spec.Approval.By) && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" && !read {
+		if slices.Contains([]string{cellv1.PolicyAutonomy, cellv1.PolicyUpdates, cellv1.PolicySource, cellv1.PolicyRoom}, cr.Spec.Approval.By) && cr.Status.FinishedAt != nil && cr.Annotations[SummarizedAnnotation] == "" && !read {
 			due = append(due, cr)
 		}
 	}
@@ -96,6 +96,8 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 			by = "the cell, in the update window"
 		case cellv1.PolicySource:
 			by = "the cell, from the repository the app follows"
+		case cellv1.PolicyRoom:
+			by = "the cell, before it ran out of room"
 		}
 		fmt.Fprintf(&b, "- %s was %s by %s on %s.", cr.Spec.App, didTo(&cr), by, cr.Status.FinishedAt.UTC().Format(cell.Stamp))
 		switch cr.Status.Phase {

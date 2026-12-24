@@ -421,6 +421,9 @@ const (
 	// PolicyUpdates decides the operator's update of an app to the
 	// catalog's version in the cell's update window (E-380).
 	PolicyUpdates = "policy:updates"
+	// PolicyRoom gives an app more room before a volume or its database runs
+	// full (E-942).
+	PolicyRoom = "policy:room"
 	// PolicySource decides a company app's update from the commits or
 	// releases it follows when it takes only a new build and the app or the
 	// cell lets those apply themselves (E-385).

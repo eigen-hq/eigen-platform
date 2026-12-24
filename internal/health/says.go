@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // AppState is an app as far as it matters for whether everything runs.
@@ -104,6 +106,7 @@ var areas = []area{
 	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup", "identity-db-backup"}},
 	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
+	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
 	{"mail", []string{"mail"}},
 	{"addresses", []string{"dns-records", "names-address", "names"}},
@@ -246,6 +249,14 @@ func Headline(r Result) string {
 		return who + " restarts again and again"
 	case "memory":
 		return who + " is near its memory limit"
+	case "volume":
+		switch rest {
+		case cell.SystemNamespace:
+			return "The mailboxes or the platform's own data run out of room"
+		case "cell-build":
+			return "The store for the company's own apps runs out of room"
+		}
+		return who + " is running out of room"
 	case "evicted":
 		return who + " was stopped: its machine ran short"
 	case "pressure":
@@ -307,6 +318,8 @@ func Matters(id string) string {
 		return "Everything runs. If it gets tighter, apps on this machine are stopped to make room."
 	case "cert":
 		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
+	case "volume":
+		return "It still runs. Once its room is full it cannot save anything new, and it may stop."
 	case "disk", "files":
 		return "Once it is full, apps cannot save anything new."
 	case "backup", "backup-target":

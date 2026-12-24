@@ -28,8 +28,9 @@ spec:
   accessModes: [ReadWriteOnce]
   resources:
     requests:
-      # Grown for a company that moves over (E-960); bootstrap.sh keeps it so.
-      storage: ${MAIL_STORE_SIZE}
+      # Where it starts: it grows for a company that moves over (E-960) and
+      # before it runs full (E-942).
+      storage: 10Gi
 ---
 # The server's gate (E-215) reads which people wait for their mail
 # passwords to be revoked, and nothing else.

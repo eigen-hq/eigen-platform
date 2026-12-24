@@ -62,6 +62,12 @@ const (
 	// diskGrace: an image pull overshoots the cleanup line for a few
 	// minutes, the cleanup runs every 5.
 	diskGrace = 15 * time.Minute
+	// volumeRaise and volumeHold are the share of a volume in use (E-942): the
+	// operator makes room from 85 %, so only what it cannot solve gets here,
+	// and volumeGrace gives it the time to.
+	volumeRaise = 0.90
+	volumeHold  = 0.85
+	volumeGrace = 30 * time.Minute
 	// diskSoon: a disk that reaches Longhorn's line within this at the
 	// rate it grows warns now, whatever it holds (E-266).
 	diskSoon = 48 * time.Hour
@@ -333,6 +339,30 @@ func days(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%d days", n)
 	}
+}
+
+// checkRoom finds volumes that run full though the operator gives them more
+// room by itself (E-942): the disks have none, a chart made the volume, or it
+// filled again and again within a day.
+func checkRoom(ctx context.Context, query Query) []Result {
+	vols, err := cell.Volumes(ctx, query)
+	if err != nil {
+		// That the store does not answer says the check of the memory.
+		return []Result{{ID: "volume", Layer: Platform, Component: "metrics", Severity: OK, Keep: []string{"volume/"}}}
+	}
+	full := newPerNamespace("volume")
+	for _, v := range vols {
+		// The files' room has its own rule and warning (checkFiles).
+		if v.Full < volumeHold || v.Namespace == cell.SystemNamespace && v.Claim == "cell-s3" {
+			continue
+		}
+		full.add(v.Namespace, fmt.Sprintf("volume %s: %d%% of %s used, %s left", v.Claim, int(v.Full*100), Bytes(v.Size), Bytes(v.Free)), v.Full >= volumeRaise)
+	}
+	out := full.results()
+	for i := range out {
+		out[i].Grace = volumeGrace
+	}
+	return out
 }
 
 // checkDisks reports a machine whose disk fills up toward the line where

@@ -12,6 +12,7 @@ import (
 
 	admv1 "k8s.io/api/admissionregistration/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -55,6 +56,48 @@ func TestUndoChange(t *testing.T) {
 	}
 	if code, _ := h.do("POST", "/v0/changes/"+field(body, "name").(string)+"/undo", "admin", nil); code != 409 {
 		t.Errorf("undo of a change that has not run: %d", code)
+	}
+}
+
+// More room stays (E-383): a change that only gave it has no undo, and one
+// before it is undone all the same, with the room it got since (E-942).
+func TestUndoKeepsRoom(t *testing.T) {
+	gi := resource.MustParse
+	spec := func(version, size string) cellv1.AppSpec {
+		s := installed("notes", "oidc").Spec
+		s.Version, s.Needs.Volumes = version, []cellv1.Volume{{Name: "data", Size: gi(size), MountPath: "/data"}}
+		return s
+	}
+	raw := func(s cellv1.AppSpec) *apiextensionsv1.JSON {
+		b, err := json.Marshal(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &apiextensionsv1.JSON{Raw: b}
+	}
+	app := installed("notes", "oidc")
+	app.Generation, app.UID, app.Spec = 5, "notes-1", spec("1.1", "3Gi")
+	done := func(name string, gen int64, by, patch string, before cellv1.AppSpec) *cellv1.ChangeRequest {
+		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name},
+			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}, Approval: cellv1.Approval{By: by}, Risk: "low",
+				Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, PreviousSpec: raw(before), AppliedGeneration: gen, AppUID: "notes-1"}}
+	}
+	more := func(size string) string {
+		return `{"needs":{"volumes":[{"name":"data","size":"` + size + `","mountPath":"/data"}]}}`
+	}
+	h := newHarness(t, app, done("notes-update", 3, "admin-user", `{"version":"1.1"}`, spec("1.0", "1Gi")),
+		done("notes-more", 4, "admin-user", more("2Gi"), spec("1.1", "1Gi")), done("room-notes-2", 5, cellv1.PolicyRoom, more("3Gi"), spec("1.1", "2Gi")))
+	code, body := h.do("POST", "/v0/changes/room-notes-2/undo", "admin", nil)
+	if code != 409 || field(body, "code") != "no-undo" || !strings.Contains(field(body, "error").(string), "keeps the room") {
+		t.Errorf("undo of more room: %d %v", code, body)
+	}
+	if _, body := h.do("GET", "/v0/changes/room-notes-2", "admin", nil); field(body, "rollback", "kind") != "stays" {
+		t.Errorf("the change says %v", field(body, "rollback"))
+	}
+	code, body = h.do("POST", "/v0/changes/notes-update/undo", "admin", nil)
+	if code != 202 || field(body, "patch", "version") != "1.0" || field(body, "patch", "needs") != nil {
+		t.Errorf("undo of what was before: %d %v", code, body)
 	}
 }
 

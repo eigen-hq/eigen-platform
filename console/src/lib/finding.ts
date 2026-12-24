@@ -58,6 +58,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "oom") return `${who} ran out of memory`;
   if (kind === "restarts") return `${who} restarts again and again`;
   if (kind === "memory") return `${who} near its memory limit`;
+  if (kind === "volume") return `${who} is running out of room`;
   if (kind === "evicted") return `${who} was stopped: its machine ran short`;
   if (kind === "pressure") return `${machineName(name)} is short of memory`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
