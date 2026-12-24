@@ -396,6 +396,10 @@ func run() error {
 		Extras: &controller.Extras{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}}); err != nil {
 		return err
 	}
+	// What copies while a company moves over from Microsoft or Google (E-960).
+	if err := mgr.Add(&controller.Switchover{Client: mgr.GetClient(), Reader: mgr.GetAPIReader()}); err != nil {
+		return err
+	}
 	if err := mgr.Add(&controller.ProbeTargets{Client: mgr.GetClient()}); err != nil {
 		return err
 	}

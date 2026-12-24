@@ -43,6 +43,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -84,10 +85,45 @@ type fakeIdentity struct {
 	// own are the clients of people's assistants in the cell and who
 	// agreed to each (E-504); a code redeems as the username it names.
 	own map[string]string
+	// switches: the client of a move is there (E-960).
+	switches bool
+	// passwords: who got one the platform signs in with, though they had
+	// an account.
+	passwords []string
 }
 
 func newFakeIdentity() *fakeIdentity {
 	return &fakeIdentity{users: map[string]keycloak.User{}, groups: map[string][]string{GroupAdmins: {"admin"}}, structure: map[string]keycloak.Group{}, policy: keycloak.LoginPolicy{PasswordMinLength: 12}}
+}
+
+func (f *fakeIdentity) EnsureSwitchClient(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.switches = true
+	return nil
+}
+
+func (f *fakeIdentity) SwitchPassword(_ context.Context, username, _ string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.passwords = append(f.passwords, username)
+	return nil
+}
+
+func (f *fakeIdentity) SwitchSecret(context.Context) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.switches {
+		return "", keycloak.ErrNotFound
+	}
+	return "s", nil
+}
+
+func (f *fakeIdentity) RemoveSwitchClient(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.switches = false
+	return nil
 }
 
 func (f *fakeIdentity) ListUsers(context.Context) ([]keycloak.User, error) {
@@ -421,7 +457,10 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	}
 	// The sign-ins kept for agents, which the manifest ships empty (E-620).
 	signIns := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: SignIns}}
-	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), signIns)...).WithInterceptorFuncs(nameless(funcs)).
+	// What a move from Microsoft or Google keeps, empty as shipped (E-960).
+	moveKeys := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Switchover}}
+	moveRuns := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Switchover}}
+	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), signIns, moveKeys, moveRuns)...).WithInterceptorFuncs(nameless(funcs)).
 		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}, &cellv1.Export{}, &cellv1.Alert{}).Build()
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {

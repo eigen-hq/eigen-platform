@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -43,13 +44,21 @@ type account struct {
 	Address     string    `json:"emailAddress"`
 	// Members are the shared mailboxes (group accounts) a person reads
 	// (E-573).
-	Members     map[string]bool `json:"memberGroupIds"`
+	Members map[string]bool `json:"memberGroupIds"`
+	// Aliases are further addresses it gets mail to (AddAliases).
+	Aliases     map[string]alias `json:"aliases"`
 	Credentials map[string]struct {
 		ID          string    `json:"credentialId"`
 		Type        string    `json:"@type"`
 		Description string    `json:"description"`
 		Created     time.Time `json:"createdAt"`
 	} `json:"credentials"`
+}
+
+type alias struct {
+	Name     string `json:"name"`
+	DomainID string `json:"domainId"`
+	Enable   bool   `json:"enable"`
 }
 
 func (a account) mailbox() Mailbox {
@@ -144,6 +153,39 @@ func (c *Client) Create(ctx context.Context, name, description string) (Mailbox,
 		return Mailbox{}, err
 	}
 	return a.mailbox(), nil
+}
+
+// AddAliases lets mail to further names of the mail domain reach the
+// mailbox name, a person's or a shared one. What it has already stays.
+func (c *Client) AddAliases(ctx context.Context, name string, aliases []string) error {
+	domain, err := c.domainID(ctx)
+	if err != nil {
+		return err
+	}
+	if domain == "" {
+		return ErrNotReady
+	}
+	var all []account
+	if err := c.list(ctx, "Account", nil, &all); err != nil {
+		return err
+	}
+	i := slices.IndexFunc(all, func(a account) bool { return a.Name == name && a.DomainID == domain && !a.isApp() })
+	if i < 0 {
+		return ErrNotFound
+	}
+	set := map[string]any{}
+	for _, a := range all[i].Aliases {
+		set[strconv.Itoa(len(set))] = a
+		aliases = slices.DeleteFunc(slices.Clone(aliases), func(n string) bool { return n == a.Name && a.DomainID == domain })
+	}
+	if len(aliases) == 0 {
+		return nil
+	}
+	for _, n := range aliases {
+		set[strconv.Itoa(len(set))] = alias{Name: n, DomainID: domain, Enable: true}
+	}
+	_, err = c.set(ctx, "Account", map[string]any{"update": map[string]any{all[i].ID: map[string]any{"aliases": set}}})
+	return err
 }
 
 // Remove deletes the mailbox and the mail in it.

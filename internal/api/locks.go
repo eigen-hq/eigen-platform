@@ -44,6 +44,10 @@ const (
 	lockReporting = "reporting"
 	// lockMoving: the move under way (E-508), held while it runs.
 	lockMoving = "moving"
+	// lockSwitching: driving a company's move from Microsoft or Google
+	// (E-960); lockSwitchover: one change of its state, never held long.
+	lockSwitching  = "switching"
+	lockSwitchover = "switchover"
 )
 
 // localLocks stand in without the database: tests run one process.

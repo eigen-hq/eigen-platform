@@ -46,19 +46,25 @@ type Exchanger interface {
 	// Renew trades a refresh token for an access token and the next
 	// refresh token.
 	Renew(ctx context.Context, refresh string) (access, next string, err error)
+	// Switch signs in as a person whose account a move made (E-960), with
+	// the refresh token of the last time, or the password it gave them.
+	Switch(ctx context.Context, secret, username, password, refresh string) (access, next string, err error)
 }
 
 const exchangeGrant = "urn:ietf:params:oauth:grant-type:token-exchange"
 
 func (t *Tokens) tokenURL() string { return strings.TrimSuffix(t.Introspect, "/introspect") }
 
-// grant asks the identity's token endpoint as the platform's client.
+// grant asks the identity's token endpoint as the platform's client, unless
+// form names another.
 func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.tokenURL(), strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", "", err
 	}
-	req.SetBasicAuth(keycloak.PlatformClient, t.Secret)
+	if form.Get("client_id") == "" {
+		req.SetBasicAuth(keycloak.PlatformClient, t.Secret)
+	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := t.HTTP.Do(req)
 	if err != nil {
@@ -72,7 +78,11 @@ func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh st
 		Error   string `json:"error_description"`
 	}
 	if json.Unmarshal(body, &tok) != nil || resp.StatusCode != http.StatusOK || tok.Access == "" {
-		return "", "", fmt.Errorf("identity refused (HTTP %d): %s", resp.StatusCode, strings.TrimSpace(tok.Error+" "+string(body[:min(len(body), 200)])))
+		why := errNoToken
+		if resp.StatusCode/100 == 4 {
+			why = errNotThem
+		}
+		return "", "", fmt.Errorf("%w (HTTP %d): %s", why, resp.StatusCode, strings.TrimSpace(tok.Error+" "+string(body[:min(len(body), 200)])))
 	}
 	return tok.Access, tok.Refresh, nil
 }
@@ -101,6 +111,20 @@ func (t *Tokens) Keep(ctx context.Context, token string) (string, error) {
 
 func (t *Tokens) Renew(ctx context.Context, refresh string) (string, string, error) {
 	return t.grant(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}})
+}
+
+func (t *Tokens) Switch(ctx context.Context, secret, username, password, refresh string) (string, string, error) {
+	as := func(form url.Values) (string, string, error) {
+		form.Set("client_id", keycloak.SwitchClient)
+		form.Set("client_secret", secret)
+		return t.grant(ctx, form)
+	}
+	if refresh != "" {
+		if access, next, err := as(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}); err == nil {
+			return access, next, nil
+		}
+	}
+	return as(url.Values{"grant_type": {"password"}, "username": {username}, "password": {password}, "scope": {"openid"}})
 }
 
 // SignIns is the Secret that keeps, per account id, a refresh token of
@@ -335,10 +359,17 @@ func (s *Server) adminKey(ctx context.Context, app *cellv1.App, p whom) (string,
 	return app.Spec.Access.Auth.AdminKey.Scheme + " " + string(sec.Data[cell.AppAdminKey]), nil
 }
 
+// errNotThem: the identity takes this sign-in no more, or never did;
+// errNoToken: it could not say.
+var errNotThem, errNoToken = errors.New("identity refused"), errors.New("identity gave no token")
+
+// codeNoSignIn: nothing of the person opens the app for the platform.
+const codeNoSignIn = "no-sign-in"
+
 // noOwnKey is the failure of a call into an app whose API takes only keys it
 // makes itself for someone who is not its admin and gave no key of theirs.
 func noOwnKey(app *cellv1.App, username string) *Error {
-	return &Error{Status: http.StatusConflict, Code: "no-sign-in",
+	return &Error{Status: http.StatusConflict, Code: codeNoSignIn,
 		Msg:    fmt.Sprintf("No key of %s for %s", username, titleOf(app)),
 		Detail: fmt.Sprintf("%s takes only keys it makes itself. The cell's key for it serves the cell's admins alone.", titleOf(app)),
 		Next: []Step{{Text: username + " makes a key in " + titleOf(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
@@ -383,7 +414,7 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (stri
 
 // noSignIn is the failure of an agent that holds no sign-in of the person.
 func noSignIn(app *cellv1.App, username, why string) *Error {
-	return &Error{Status: http.StatusConflict, Code: "no-sign-in",
+	return &Error{Status: http.StatusConflict, Code: codeNoSignIn,
 		Msg:    fmt.Sprintf("No sign-in of %s to act with in %s", username, titleOf(app)),
 		Detail: fmt.Sprintf("%s has its own sign-in, so it sees a person only through a token or key of theirs, and %s.", titleOf(app), why),
 		Next: []Step{{Text: "Ask " + username + " to reply to this task: their reply brings their sign-in back for the agents."},

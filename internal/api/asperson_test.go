@@ -40,6 +40,10 @@ func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, er
 	return "access-of:" + refresh, refresh, nil
 }
 
+func (fakeExchange) Switch(_ context.Context, _, username, password, refresh string) (string, string, error) {
+	return "switch-" + username + ":" + password, "again", nil
+}
+
 // appHarness has app tasks (own sign-in) and app wiki (behind the cell's
 // sign-in), both open to admin-user, served by one fake app that records
 // what reached it.

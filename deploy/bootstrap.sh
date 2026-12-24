@@ -87,7 +87,7 @@ source "$here/versions.env"
 : "${OPERATOR_IMAGE:?OPERATOR_IMAGE must be set}"
 export BRIDGE_IMAGE=${BRIDGE_IMAGE:-}
 export CELL_JOIN_SERVER=${CELL_JOIN_SERVER:-}
-export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION TRIVY_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION CLAMAV_VERSION BUSYBOX_VERSION FALCO_VERSION CROWDSEC_VERSION BOUNCER_PLUGIN_VERSION ANUBIS_VERSION RELAY_NGINX_VERSION RELAY_COREDNS_VERSION
+export CELL_DOMAIN KEYCLOAK_VERSION OAUTH2_PROXY_VERSION LONGHORN_VERSION OPERATOR_IMAGE RESTIC_VERSION BARMAN_PLUGIN_VERSION RCLONE_VERSION AGENTGATEWAY_VERSION POSTGRES_VERSION STALWART_VERSION MAIL_IMAGE VICTORIAMETRICS_VERSION VICTORIALOGS_VERSION BLACKBOX_VERSION VALKEY_VERSION KNOT_VERSION GARAGE_VERSION LIVEKIT_VERSION MARIADB_VERSION MYSQL_VERSION PGBOUNCER_VERSION SPEECH_VERSION TTS_VERSION ZOT_VERSION BUILDKIT_VERSION RAILPACK_VERSION OSV_SCANNER_VERSION TRIVY_VERSION LLAMA_CPP_VERSION SEARXNG_VERSION CLAMAV_VERSION BUSYBOX_VERSION FALCO_VERSION CROWDSEC_VERSION BOUNCER_PLUGIN_VERSION ANUBIS_VERSION RELAY_NGINX_VERSION RELAY_COREDNS_VERSION VANDELAY_VERSION
 export CELL_TLS=${CELL_TLS:-selfsigned}
 export CELL_ACME_EMAIL=${CELL_ACME_EMAIL:-}
 export CELL_ACME_SERVER=${CELL_ACME_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
@@ -669,6 +669,10 @@ else
   # Its public ports (25, 465, 993) are on the address its mail leaves with.
   export CELL_MAIL_IP=$mail_ip
   own_cert mail
+  # The volume may have grown for a company that moved over (E-960), and a
+  # volume never shrinks.
+  MAIL_STORE_SIZE=$(kubectl -n cell-system get pvc mail-store --ignore-not-found -o jsonpath='{.spec.resources.requests.storage}')
+  export MAIL_STORE_SIZE=${MAIL_STORE_SIZE:-10Gi}
   apply_stopped mail.yaml mail
   wait_ready "Mail server" cell-system 10 mail
 fi
@@ -871,6 +875,8 @@ out=$(render sensor.yaml | kubectl apply -f -)
 if configured "$out" configmap/cell-sensor-falco; then kubectl -n cell-system rollout restart daemonset/cell-sensor >/dev/null; fi
 # Both run once an admin or an app wants them and there is room (E-700).
 apply_stopped speech.yaml cell-speech cell-tts
+# Runs only while a company moves over from Microsoft or Google (E-960).
+apply_stopped mover.yaml cell-mover
 apply agent.yaml
 # Up only once the operator made the agents' accounts and Deployments and
 # the gateway's configuration (Secrets cell-agent-<name>, cell-models), which

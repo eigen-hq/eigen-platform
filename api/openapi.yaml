@@ -7182,6 +7182,239 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/switchover:
+    get:
+      operationId: getSwitchover
+      x-agent: true
+      x-assistant: true
+      description: |
+        A company's move from Microsoft 365 or Google Workspace into the cell
+        (E-960): where it stands in plain words (`says`, `what`) with the one
+        thing to do now (`next`), who and what comes along with how far each
+        mailbox, calendar and folder is, what stays behind, and the entries at
+        the company's domain. `move` is null before the first. Read it again to
+        follow it: it goes on by itself.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Where the move stands., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: startSwitchover
+      description: |
+        Starts a move from Microsoft 365 or Google Workspace: mail, calendars,
+        contacts, files, accounts, shared mailboxes and mailing lists. First an
+        administrator of the company there lets the cell in, to read only:
+        `connect` in the answer says how. At Microsoft that is a code to enter
+        (`way` code, the usual one), a link to sign in with (`way` link) or a
+        registration made by hand (`way` key); at Google a command to paste into
+        Google's own window (`way` code) or a key file (`way` key). Nothing is
+        copied and nobody notices until copySwitchover. Calling it again while
+        nobody was let in yet gives a new code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider]
+              properties:
+                provider: {type: string, enum: [microsoft, google]}
+                way: {type: string, enum: [code, link, key]}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The way in., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: stopSwitchover
+      description: |
+        Stops a move before its switch and takes the cell's access at the old
+        provider away. Accounts, mailboxes and files that came over stay here;
+        the old place is as it was. After a move ended it only clears its page.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Stopped., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/access:
+    put:
+      operationId: giveSwitchoverAccess
+      description: |
+        Hands the cell what the administrator brings back from the old
+        provider: for a Microsoft link the whole `address` their browser ended
+        at (http://localhost...), for a registration made by hand its tenant,
+        clientId and clientSecret, for Google the key file and the address of
+        the super administrator. With only `admin` it corrects that address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                address: {type: string, maxLength: 8192}
+                tenant: {type: string, maxLength: 200}
+                clientId: {type: string, maxLength: 200}
+                clientSecret: {type: string, maxLength: 1000, x-credential: true}
+                key: {type: string, maxLength: 20000, x-credential: true, description: "The key file, as it is."}
+                admin: {type: string, maxLength: 320}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Taken., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/google:
+    put:
+      operationId: takeSwitchoverKey
+      security: []
+      description: |
+        The command at Google hands in the key it made, with the one-time
+        code of this move as its bearer token. No person and no AI calls it.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [admin, key], properties: {admin: {type: string}, key: {}}}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Taken.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/people:
+    put:
+      operationId: chooseSwitchover
+      description: |
+        Says who comes along and who stays: addresses of people, shared
+        mailboxes and mailing lists, and ids of teams' files, from
+        getSwitchover. What is not named stays as it was; the platform
+        recommends everyone who works there. Also while it copies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                take: {type: array, maxItems: 5000, items: {type: string}, description: Who comes along.}
+                leave: {type: array, maxItems: 5000, items: {type: string}, description: Who does not.}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Chosen., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/copy:
+    post:
+      operationId: copySwitchover
+      description: |
+        Starts copying: makes everyone their account and mailbox here and brings
+        mail, calendars, contacts and files over in the background, as often as
+        something is new. People go on working in the old place and hear nothing
+        of it. Files need an app that keeps files (`app`; `suggest` names one of
+        the catalog) and wait until there is one. It gives that app the room.
+        Refused with what is needed where the disk is too small.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: It copies., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/switch:
+    post:
+      operationId: switchOver
+      x-needs-yes: "from then on everyone works here"
+      description: |
+        The day of the switch: the last of everything comes over, everyone gets
+        an invite in the mailbox they know, and the company's addresses work
+        here. Only once everything is here (`here`), and with the first entry at
+        the domain (`proven`). Then the entries `when: day` change at the domain.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: It switches., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/finish:
+    post:
+      operationId: finishSwitchover
+      description: |
+        Ends the move now instead of a week after mail arrives here: late mail
+        no longer comes over, and the cell's access at the old provider is
+        removed.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Done., content: {application/json: {schema: {$ref: "#/components/schemas/Switchover"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/work:
+    post:
+      operationId: getSwitchoverWork
+      security: []
+      description: |
+        The mover's own call (cmd/mover): it says how far it is and hears
+        what to copy. It carries the key of Secret cell-switchover as its
+        bearer token. No person and no AI calls it.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object}}}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What to copy., content: {application/json: {schema: {type: object}}}}
+        "204": {description: Nothing to copy.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/switchover/app:
+    post:
+      operationId: callSwitchoverApp
+      security: []
+      description: |
+        The mover's own call: one WebDAV request to the app for files or
+        calendars, which the platform signs in as the person it copies for.
+        The headers Cell-App-Method, Cell-App-Path and Cell-Errand name it;
+        the app's answer comes back as it is.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The app's answer.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/exports:
     get:
       operationId: listExports
@@ -9701,6 +9934,159 @@ components:
               phase: {type: string}
               says: {type: string}
   schemas:
+    Switchover:
+      type: object
+      description: A company's move from Microsoft 365 or Google Workspace (E-960).
+      additionalProperties: false
+      required: [mail, move]
+      properties:
+        mail: {type: boolean, description: "The cell runs its own mail server, so mailboxes can come along."}
+        move:
+          nullable: true
+          type: object
+          additionalProperties: false
+          required: [provider, title, folder, stage, says, what, by, started, percent, totals, people, teams, stays, records, proven, left]
+          properties:
+            provider: {type: string, enum: [microsoft, google]}
+            title: {type: string}
+            folder: {type: string, description: "What the provider calls people's files, and so their folder here."}
+            stage: {type: string, enum: [connect, look, choose, copy, switch, trail, done]}
+            says: {type: string, description: Where it stands.}
+            what: {type: string, description: What that means for the company.}
+            next: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string}, operation: {type: string}}, description: The one thing to do now. Absent while the platform works alone.}
+            trouble: {$ref: "#/components/schemas/Error"}
+            by: {type: string}
+            started: {type: string, format: date-time}
+            connect:
+              type: object
+              description: How an administrator lets the cell in.
+              additionalProperties: false
+              required: [way]
+              properties:
+                way: {type: string, enum: [code, link, key, script]}
+                code: {type: string, description: Entered at url.}
+                url: {type: string}
+                expires: {type: string, format: date-time}
+                link: {type: string, description: "Opened to sign in; the address the browser ends at goes to giveSwitchoverAccess."}
+                script: {type: string, description: Pasted into the window at shell.}
+                shell: {type: string}
+                allow: {type: string, description: "The page at Google where the key is allowed: open it and press Authorize."}
+            company: {type: string}
+            domain: {type: string}
+            percent: {type: integer, minimum: 0, maximum: 100}
+            totals:
+              type: object
+              additionalProperties: false
+              required: [people, shared, teams, mails, mailBytes, fileBytes, mailsHere, filesHere, bytesHere, events, contacts]
+              properties:
+                people: {type: integer}
+                shared: {type: integer}
+                teams: {type: integer}
+                mails: {type: integer}
+                mailBytes: {type: integer}
+                fileBytes: {type: integer}
+                mailsHere: {type: integer}
+                filesHere: {type: integer}
+                bytesHere: {type: integer}
+                events: {type: integer}
+                contacts: {type: integer}
+            room: {type: object, additionalProperties: false, required: [needs, free, fits], properties: {needs: {type: integer}, free: {type: integer}, fits: {type: boolean}}, description: Whether all of it fits on the disks.}
+            people:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [address, name, kind, take, mails, mailBytes, fileBytes, state]
+                properties:
+                  address: {type: string}
+                  name: {type: string}
+                  kind: {type: string, enum: [person, shared, group]}
+                  aliases: {type: array, items: {type: string}}
+                  members: {type: array, items: {type: string}}
+                  take: {type: boolean, description: Comes along.}
+                  why: {type: string, description: "Why they would better stay, or what to know."}
+                  username: {type: string, description: Who they are here.}
+                  had: {type: boolean, description: They had an account here before.}
+                  mails: {type: integer}
+                  mailBytes: {type: integer}
+                  fileBytes: {type: integer}
+                  state: {type: string, enum: [waiting, copying, here, trouble, stays]}
+                  says: {type: string}
+                  trouble: {$ref: "#/components/schemas/Error"}
+                  mail: {$ref: "#/components/schemas/SwitchoverPart"}
+                  files: {$ref: "#/components/schemas/SwitchoverPart"}
+                  dates: {$ref: "#/components/schemas/SwitchoverPart"}
+                  invited: {type: string, format: date-time}
+                  noInvite: {type: boolean, description: "No mail reached them, so an admin gives them a first password under Team (inviteUser)."}
+            teams:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, take, fileBytes, state]
+                properties:
+                  id: {type: string}
+                  name: {type: string}
+                  take: {type: boolean}
+                  fileBytes: {type: integer}
+                  members: {type: array, items: {type: string}}
+                  keeper: {type: string, description: The person whose files hold the folder.}
+                  state: {type: string, enum: [waiting, copying, here, trouble, stays]}
+                  says: {type: string}
+                  unshared: {type: array, items: {type: string}, description: Who cannot open it yet.}
+                  files: {$ref: "#/components/schemas/SwitchoverPart"}
+            app: {$ref: "#/components/schemas/SwitchoverApp"}
+            suggest: {$ref: "#/components/schemas/SwitchoverApp"}
+            stays: {type: array, items: {type: string}, description: What does not come along.}
+            records:
+              type: array
+              description: "The entries at the company's domain: `now` before the switch, which changes nothing yet, `day` on the day."
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, name, value, set, when]
+                properties:
+                  type: {type: string}
+                  name: {type: string}
+                  value: {type: string}
+                  set: {type: boolean}
+                  unknown: {type: boolean, description: DNS did not answer.}
+                  when: {type: string, enum: [now, day]}
+            proven: {type: boolean, description: The entry before the switch is there.}
+            copying: {type: string, format: date-time}
+            here: {type: string, format: date-time, description: When everything was here first.}
+            switched: {type: string, format: date-time}
+            arrives: {type: string, format: date-time, description: Since when mail from outside arrives here.}
+            ends: {type: string, format: date-time}
+            ended: {type: string, format: date-time}
+            stopped: {type: boolean}
+            left: {type: boolean, description: "The cell's access at the old provider is removed."}
+            removeAt: {type: string, description: Where to remove it by hand.}
+    SwitchoverApp:
+      type: object
+      additionalProperties: false
+      required: [name, title]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        url: {type: string}
+    SwitchoverPart:
+      type: object
+      description: How far the mail, files or calendars of one are.
+      additionalProperties: false
+      required: [state, read, here, round]
+      properties:
+        state: {type: string, enum: [waiting, running, done, failed]}
+        read: {type: integer}
+        here: {type: integer}
+        bytes: {type: integer}
+        events: {type: integer}
+        contacts: {type: integer}
+        left: {type: array, items: {type: string}, description: "What does not come along, a few by name."}
+        leftOver: {type: integer}
+        raw: {type: string}
+        round: {type: integer}
+        at: {type: string, format: date-time}
     MyApp:
       type: object
       description: An app a person may open (E-445).

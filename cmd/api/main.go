@@ -358,6 +358,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		go platform.KeepExports(ctx, 15*time.Second)
 		// A move an API restart interrupted goes on (E-631).
 		go platform.KeepMoving(ctx, 15*time.Second)
+		// A company's move from Microsoft or Google (E-960).
+		go platform.KeepSwitchover(ctx, 3*time.Second)
 		go platform.SweepAppEntries(ctx, time.Minute)
 		go platform.KeepMeaning(ctx)
 		// What belongs together goes by the rules of this release (E-466).

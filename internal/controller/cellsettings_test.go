@@ -319,6 +319,8 @@ func TestSettingsStart(t *testing.T) {
 // settingsNotKept are the ones the API writes and no copy holds, with why.
 var settingsNotKept = map[string]string{
 	"secrets/cell-signins":             "ends with the person's session",
+	"secrets/cell-switchover":          "of one move, and removed at the old provider with it",
+	"configmaps/cell-switchover":       "of one move",
 	"secrets/cell-mail-revoke":         "what the lost mail server still had to do",
 	"configmaps/cell-duty":             "the next visit of the assistant says it again",
 	"secrets/cell-first-link":          "of one installation",

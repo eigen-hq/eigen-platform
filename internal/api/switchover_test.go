@@ -1,0 +1,463 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/movefake"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
+	"github.com/eigen-hq/eigen-platform/internal/switchover"
+)
+
+// direct reaches h whatever host a request names.
+type direct struct{ h http.Handler }
+
+func (d direct) RoundTrip(r *http.Request) (*http.Response, error) {
+	w := httptest.NewRecorder()
+	r.Host = r.URL.Host
+	d.h.ServeHTTP(w, r)
+	resp := w.Result()
+	resp.Request = r
+	return resp, nil
+}
+
+// movingCell is a cell with its own mail server and an app that keeps files
+// and calendars, and the old provider with a made-up company.
+type movingCell struct {
+	*harness
+	old   *movefake.Provider
+	ident *fakeIdentity
+	boxes *fakeMailboxes
+	dns   fakeDNS
+
+	mu    sync.Mutex
+	clock time.Time
+	// calls are what reached the app: who as, what and with which body.
+	calls []string
+}
+
+func movingOver(t *testing.T) *movingCell {
+	t.Helper()
+	app := installed("files", "oidc")
+	app.Annotations = map[string]string{cellv1.AnnotationCapabilities: "files,calendar,contacts",
+		cellv1.AnnotationDAV: `{"files":"/dav/{username}","vendor":"nextcloud","quiet":"X-Quiet: 1","share":{"path":"/share","headers":{"Content-Type":"application/json"},"body":"{\"path\":\"{path}\",\"with\":\"{username}\"}"}}`}
+	m := &movingCell{old: movefake.New(movefake.Sample("nordlicht.example", 12)), boxes: &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{}}, dns: fakeDNS{},
+		clock: time.Date(2026, 11, 19, 12, 0, 0, 0, time.UTC)}
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		m.mu.Lock()
+		m.calls = append(m.calls, strings.TrimSpace(fmt.Sprint(r.Header.Get("Authorization"), " ", r.Method, " ", r.URL.Path, " ", string(body))))
+		m.mu.Unlock()
+	}))
+	t.Cleanup(srv.Close)
+	company := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Company}, Data: map[string]string{"name": "Nordlicht"}}
+	m.harness = newHarness(t, app, ownMailConfig(), company)
+	s := m.server
+	m.ident = s.Identity.(*fakeIdentity)
+	m.ident.setMail(keycloak.Mail{Host: "mail"})
+	m.ident.access = map[[2]string]bool{}
+	for _, n := range []string{"admin-user", "anna.berger", "ben.koch", "clara.vogt"} {
+		m.ident.access[[2]string{n, "files"}] = true
+	}
+	s.Mailboxes, s.DNS, s.Exchange, s.Apps, s.APIHost = m.boxes, m.dns, fakeExchange{}, srv.URL, "api.example.org"
+	s.Now = func() time.Time { m.mu.Lock(); defer m.mu.Unlock(); return m.clock }
+	s.switching.provider = &switchover.Client{HTTP: &http.Client{Transport: direct{m.old}}, Pause: func(context.Context, time.Duration) error { return nil }}
+	return m
+}
+
+// later lets time pass, then the platform do what it does by itself.
+func (m *movingCell) later(d time.Duration) {
+	m.t.Helper()
+	m.mu.Lock()
+	m.clock = m.clock.Add(d)
+	m.mu.Unlock()
+	if err := m.server.driveSwitch(m.t.Context()); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
+// move is what an admin reads of it.
+func (m *movingCell) move() map[string]any {
+	m.t.Helper()
+	code, v := m.do("GET", "/v0/switchover", "admin", nil)
+	if code != 200 {
+		m.t.Fatal(code, v)
+	}
+	out, _ := field(v, "move").(map[string]any)
+	return out
+}
+
+func (m *movingCell) stage(want string) map[string]any {
+	m.t.Helper()
+	v := m.move()
+	if v["stage"] != want {
+		m.t.Fatalf("stage %v, not %s: %v %v", v["stage"], want, v["says"], v["trouble"])
+	}
+	return v
+}
+
+func (m *movingCell) ok(method, path string, body any) any {
+	m.t.Helper()
+	code, v := m.do(method, path, "admin", body)
+	if code/100 != 2 {
+		m.t.Fatalf("%s %s: %d %v", method, path, code, v)
+	}
+	return v
+}
+
+func (m *movingCell) secret() map[string][]byte {
+	var sec corev1.Secret
+	if err := m.kube.Get(m.t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Switchover}, &sec); err != nil {
+		m.t.Fatal(err)
+	}
+	return sec.Data
+}
+
+// ask is the mover asking for work, with what it did so far: every errand
+// ended in the round now.
+func (m *movingCell) ask(state string) map[string]any {
+	m.t.Helper()
+	key := string(m.secret()["key"])
+	code, v := m.do("POST", "/v0/switchover/work", key, switchover.Report{})
+	if code != 200 {
+		m.t.Fatal(code, v)
+	}
+	w := v.(map[string]any)
+	if state == "" {
+		return w
+	}
+	at := m.clock
+	rep := switchover.Report{ID: w["id"].(string), Progress: map[string]switchover.Progress{}}
+	for _, e := range w["errands"].([]any) {
+		e := e.(map[string]any)
+		part := func(here int64) *switchover.Part {
+			return &switchover.Part{State: state, Read: here, Here: here, Bytes: here * 100, Round: int(w["round"].(float64)), At: &at}
+		}
+		p := switchover.Progress{}
+		if e["mailbox"] != nil {
+			p.Mail = part(12)
+		}
+		if e["files"] != nil {
+			p.Files = part(3)
+		}
+		if e["dates"] != nil {
+			p.Dates = part(0)
+		}
+		rep.Progress[e["key"].(string)] = p
+	}
+	if code, v := m.do("POST", "/v0/switchover/work", key, rep); code != 200 {
+		m.t.Fatal(code, v)
+	}
+	return w
+}
+
+func errandOf(w map[string]any, key string) map[string]any {
+	for _, e := range w["errands"].([]any) {
+		if e := e.(map[string]any); e["key"] == key {
+			return e
+		}
+	}
+	return nil
+}
+
+func personIn(v map[string]any, address string) map[string]any {
+	for _, p := range v["people"].([]any) {
+		if p := p.(map[string]any); p["address"] == address {
+			return p
+		}
+	}
+	return nil
+}
+
+// A company at Microsoft moves over: the admin enters one code, everyone
+// gets an account and a mailbox, work goes on in the old place until the
+// yes, and at the end the cell has left Microsoft.
+func TestMoveFromMicrosoft(t *testing.T) {
+	m := movingOver(t)
+	if v := m.ok("GET", "/v0/switchover", nil); field(v, "move") != nil || field(v, "mail") != true {
+		t.Fatal(v)
+	}
+	if code, _ := m.do("GET", "/v0/switchover", "none", nil); code != 403 {
+		t.Error("a colleague without rights reads it:", code)
+	}
+	v := m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
+	if field(v, "move", "connect", "code") == "" || !strings.HasPrefix(field(v, "move", "connect", "url").(string), "https://") {
+		t.Fatal(v)
+	}
+	m.later(5 * time.Second)
+	m.stage("connect")
+	m.old.Approve()
+	m.later(5 * time.Second)
+	m.stage("look")
+	if n := m.old.Apps(); !slices.Equal(n, []string{"Moving over (Nordlicht)"}) {
+		t.Error("the registration there:", n)
+	}
+	m.later(time.Second)
+	v2 := m.stage("choose")
+	if v2["domain"] != "nordlicht.example" || field(v2["totals"], "people") != 3.0 || field(v2["totals"], "shared") != 2.0 || field(v2["totals"], "teams") != 1.0 {
+		t.Errorf("%v %v", v2["domain"], v2["totals"])
+	}
+	if d := personIn(v2, "dirk.alt@nordlicht.example"); d["take"] != false || !strings.Contains(d["why"].(string), "left the company") {
+		t.Error(d)
+	}
+	wrote := len(m.old.Writes())
+
+	// Clara stays out at first, and comes later.
+	m.ok("PUT", "/v0/switchover/people", map[string]any{"leave": []string{"clara.vogt@nordlicht.example"}})
+	if code, _ := m.do("PUT", "/v0/switchover/people", "admin", map[string]any{"take": []string{"nobody@nordlicht.example"}}); code != 404 {
+		t.Error("somebody who is not there:", code)
+	}
+	m.ok("POST", "/v0/switchover/copy", nil)
+	if !m.ident.switches || len(m.secret()["key"]) == 0 {
+		t.Error("the mover has no way in")
+	}
+	m.later(time.Second)
+	if _, ok := m.ident.users["clara.vogt"]; ok {
+		t.Error("clara has an account")
+	}
+	if u := m.ident.users["anna.berger"]; u.Email != "anna.berger@nordlicht.example" || u.Name != "Anna Berger" {
+		t.Errorf("%+v", u)
+	}
+	if m.boxes.boxes["anna.berger"] == nil || !slices.Contains(m.boxes.aliases["anna.berger"], "chefin") || m.boxes.shared["info"] == nil {
+		t.Errorf("mailboxes %v, aliases %v, shared %v", m.boxes.boxes, m.boxes.aliases, m.boxes.shared)
+	}
+	if len(m.boxes.access["vertrieb"].Senders) != 2 {
+		t.Errorf("nobody reads vertrieb: %+v", m.boxes.access)
+	}
+
+	// The mover: only with its key, and only as the people of its errands.
+	if code, _ := m.do("POST", "/v0/switchover/work", "admin", switchover.Report{}); code != 401 {
+		t.Error("an admin's token is the mover's key:", code)
+	}
+	w := m.ask("")
+	if e := errandOf(w, "anna.berger@nordlicht.example"); e["mailbox"] != "anna.berger" || e["files"] != "/dav/anna.berger" || e["folder"] != "OneDrive" || e["dates"] != true {
+		t.Error(e)
+	}
+	if e := errandOf(w, "info@nordlicht.example"); e["mailbox"] != "info" || e["files"] != nil {
+		t.Error(e)
+	}
+	if e := errandOf(w, "s-vertrieb"); e["files"] != "/dav/anna.berger" || e["folder"] != "Vertrieb" {
+		t.Error(e, w["errands"])
+	}
+	put := func(errand, method, path string) int {
+		req, _ := http.NewRequest("POST", m.srv.URL+"/v0/switchover/app", strings.NewReader("text"))
+		req.Header = http.Header{"Authorization": {"Bearer " + string(m.secret()["key"])}, switchover.MethodHeader: {method}, switchover.PathHeader: {path}, switchover.ErrandHeader: {errand}}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := put("anna.berger@nordlicht.example", "PUT", "/dav/anna.berger/OneDrive/a.txt"); code != 200 {
+		t.Error(code)
+	}
+	m.mu.Lock()
+	last := m.calls[len(m.calls)-1]
+	m.mu.Unlock()
+	if !strings.HasPrefix(last, "Bearer files-token-of:switch-anna.berger:") || !strings.HasSuffix(last, "PUT /dav/anna.berger/OneDrive/a.txt text") {
+		t.Error(last)
+	}
+	if code := put("dirk.alt@nordlicht.example", "PUT", "/x"); code != 404 {
+		t.Error("someone who does not move:", code)
+	}
+	if code := put("anna.berger@nordlicht.example", "POST", "/ocs/users"); code != 400 {
+		t.Error("something that is no copying:", code)
+	}
+
+	m.ask(switchover.Running)
+	if v := m.stage("copy"); v["here"] == nil && v["percent"] == 100.0 {
+		t.Error(v["percent"])
+	}
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	v2 = m.stage("copy")
+	if v2["here"] == nil || v2["percent"] != 100.0 || v2["proven"] != false {
+		t.Errorf("here %v, %v %%, proven %v", v2["here"], v2["percent"], v2["proven"])
+	}
+	if !slices.ContainsFunc(m.calls, func(c string) bool {
+		return strings.HasPrefix(c, "Bearer files-token-of:switch-anna.berger:") && strings.HasSuffix(c, `POST /share {"path":"/Vertrieb","with":"ben.koch"}`)
+	}) {
+		t.Error("the team's files are not shared:", m.calls)
+	}
+
+	// Clara after all: then not everything is here until her mail is.
+	m.ok("PUT", "/v0/switchover/people", map[string]any{"take": []string{"clara.vogt@nordlicht.example"}})
+	if code, _ := m.do("POST", "/v0/switchover/switch", "admin", nil); code != 409 {
+		t.Error("switched without clara's mail:", code)
+	}
+	m.later(time.Minute)
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+
+	// The entry that proves the domain comes first.
+	code, no := m.do("POST", "/v0/switchover/switch", "admin", nil)
+	if code != 409 || !strings.Contains(fmt.Sprint(field(no, "error")), "entry") {
+		t.Fatal(code, no)
+	}
+	m.dns["mail._domainkey.nordlicht.example"] = []string{"v=DKIM1; k=rsa; p=KEY"}
+	m.later(2 * time.Minute)
+	if v := m.stage("copy"); v["proven"] != true || field(v["next"], "operation") != "switchOver" {
+		t.Error(v["proven"], v["next"], v["says"])
+	}
+	m.ok("POST", "/v0/switchover/switch", nil)
+	m.later(time.Second)
+	m.stage("switch") // the last of it comes over first
+	if m.boxes.domain == "nordlicht.example" {
+		t.Error("the domain moved before the last mail came")
+	}
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	v2 = m.stage("trail")
+	if m.boxes.domain != "nordlicht.example" {
+		t.Error("mail domain:", m.boxes.domain)
+	}
+	if p := personIn(v2, "ben.koch@nordlicht.example"); p["invited"] == nil {
+		t.Error("ben has no invite:", p)
+	}
+
+	// Late mail comes until the domain points here, and a week more.
+	for _, e := range m.ask(switchover.Done)["errands"].([]any) {
+		if e := e.(map[string]any); e["files"] != nil || e["dates"] != nil || e["mailbox"] == nil {
+			t.Error("not only mail comes after the switch:", e)
+		}
+	}
+	m.later(10 * 24 * time.Hour)
+	m.stage("trail")
+	m.dns["mx:nordlicht.example"] = []string{strings.TrimPrefix(mxOf(t, v2), "10 ")}
+	m.later(2 * time.Minute)
+	m.stage("trail")
+	m.later(8 * 24 * time.Hour)
+	v2 = m.stage("done")
+	if v2["left"] != true || len(m.old.Apps()) != 0 || m.ident.switches {
+		t.Error("the cell is still let in:", v2["left"], m.old.Apps(), m.ident.switches)
+	}
+	if d := m.secret(); len(d["key"])+len(d["access"])+len(d["passwords"]) != 0 {
+		t.Error("keys are left:", d)
+	}
+	if w := m.old.Writes()[wrote:]; !slices.Equal(w, []string{"DELETE graph.microsoft.com" + strings.TrimPrefix(w[0], "DELETE graph.microsoft.com")}) {
+		t.Error("the move changed something there:", w)
+	}
+	if u := m.old.Unknown(); len(u) != 0 {
+		t.Error("the fake does not know:", u)
+	}
+}
+
+func mxOf(t *testing.T, v map[string]any) string {
+	t.Helper()
+	i := slices.IndexFunc(v["records"].([]any), func(r any) bool { return field(r, "type") == "MX" })
+	if i < 0 {
+		t.Fatal("no MX entry:", v["records"])
+	}
+	return field(v["records"].([]any)[i], "value").(string)
+}
+
+// At Google a script makes the key and hands it in, once; the admin presses
+// Authorize, and the rest is the same.
+func TestMoveFromGoogle(t *testing.T) {
+	m := movingOver(t)
+	v := m.ok("POST", "/v0/switchover", map[string]any{"provider": "google"})
+	script, _ := field(v, "move", "connect", "script").(string)
+	if !strings.Contains(script, "https://api.example.org/v0/switchover/google") {
+		t.Fatal(script)
+	}
+	run, err := m.server.lastSwitch(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	hand := map[string]any{"admin": "anna.berger@nordlicht.example", "key": string(m.old.ServiceAccount())}
+	if code, _ := m.do("PUT", "/v0/switchover/google", "wrong", hand); code != 401 {
+		t.Error("anyone hands in a key:", code)
+	}
+	if code, v := m.do("PUT", "/v0/switchover/google", run.Pass, hand); code != 204 {
+		t.Fatal(code, v)
+	}
+	if code, _ := m.do("PUT", "/v0/switchover/google", run.Pass, hand); code != 401 {
+		t.Error("the command works twice:", code)
+	}
+	m.later(10 * time.Second)
+	if v := m.stage("connect"); !strings.Contains(fmt.Sprint(field(v["connect"], "allow")), movefake.GoogleClientID) || v["trouble"] != nil {
+		t.Error(v["connect"], v["trouble"])
+	}
+	m.old.Delegate(movefake.GoogleClientID, strings.Join(switchover.GoogleScopes, ","))
+	m.later(10 * time.Second)
+	m.stage("look")
+	m.later(time.Second)
+	m.stage("choose")
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	if e := errandOf(m.ask(""), "anna.berger@nordlicht.example"); e["folder"] != "Google Drive" || e["reader"] != "anna.berger@nordlicht.example" {
+		t.Error(e)
+	}
+
+	// Stopped halfway: who is here stays, the key at Google is gone.
+	m.ok("DELETE", "/v0/switchover", nil)
+	if v := m.stage("done"); v["stopped"] != true || v["left"] != true {
+		t.Error(v["stopped"], v["left"])
+	}
+	if _, ok := m.ident.users["anna.berger"]; !ok {
+		t.Error("anna's account went with the move")
+	}
+	if code, _ := m.do("POST", "/v0/switchover/work", "x", switchover.Report{}); code != 401 {
+		t.Error("the mover still gets work:", code)
+	}
+	m.ok("DELETE", "/v0/switchover", nil)
+	if v := m.ok("GET", "/v0/switchover", nil); field(v, "move") != nil {
+		t.Error("an ended move stays on the page:", v)
+	}
+	if w := m.old.Writes(); len(w) != 1 || !strings.HasPrefix(w[0], "DELETE iam.googleapis.com") {
+		t.Error("the move changed something there:", w)
+	}
+}
+
+// Whoever has an account here already keeps it, and a name somebody else has
+// goes to nobody new.
+func TestMoveMeetsPeople(t *testing.T) {
+	m := movingOver(t)
+	m.ident.users["ben"] = keycloak.User{UID: "uid-ben", Username: "ben", Name: "Ben Koch", Email: "ben.koch@nordlicht.example", Active: true}
+	m.ident.users["anna.berger"] = keycloak.User{UID: "uid-other", Username: "anna.berger", Name: "Anna Bergmann", Email: "anna@elsewhere.example", Active: true}
+	m.ident.users["clara"] = keycloak.User{UID: "uid-clara", Username: "clara", Name: "Clara", Email: "clara.vogt@nordlicht.example"}
+	m.ident.access[[2]string{"ben", "files"}] = true
+	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
+	m.old.Approve()
+	m.later(5 * time.Second)
+	m.later(time.Second)
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	v := m.stage("copy")
+	if p := personIn(v, "ben.koch@nordlicht.example"); p["username"] != "ben" || p["had"] != true {
+		t.Error("ben:", p)
+	}
+	if !slices.Contains(m.boxes.aliases["ben"], "ben.koch") {
+		t.Error("mail to ben's old address:", m.boxes.aliases)
+	}
+	if p := personIn(v, "anna.berger@nordlicht.example"); p["username"] == "anna.berger" || p["username"] == nil {
+		t.Error("anna got somebody else's name:", p)
+	}
+	if p := personIn(v, "clara.vogt@nordlicht.example"); p["state"] != "trouble" || field(p["trouble"], "error") != "clara is locked here" {
+		t.Error("clara:", p)
+	}
+	// Unlocked, the platform sees it by itself.
+	u := m.ident.users["clara"]
+	u.Active = true
+	m.ident.users["clara"] = u
+	m.later(2 * time.Minute)
+	if p := personIn(m.stage("copy"), "clara.vogt@nordlicht.example"); p["trouble"] != nil || p["username"] != "clara" {
+		t.Error("clara:", p)
+	}
+}

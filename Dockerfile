@@ -1,6 +1,6 @@
 # Two images from one build: the operator with the platform API, the web
-# console, the ops agent, the naming service, the mail server's gate and the
-# connectors (default target), and the loopback bridge of local cells (target bridge).
+# console, the ops agent, the naming service, the mail server's gate, the
+# connectors and the mover (default target), and the loopback bridge of local cells (target bridge).
 # Separate images keep operator updates from restarting app pods that carry
 # the bridge. The console and the binaries are built on the build machine and
 # cross-compiled for the target, so one build makes amd64 and arm64 without
@@ -42,7 +42,7 @@ ARG TARGETOS TARGETARCH
 # The Go build cache is keyed by the hash of every input (sources, flags,
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
-RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector ./cmd/sensor
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector ./cmd/sensor ./cmd/mover
 # The program for people's computers, for both processors in either image:
 # an office's computers need not have the server's (E-830).
 RUN --mount=type=cache,target=/root/.cache/go-build for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags=-s -o /out/devices/linux-$arch ./cmd/device || exit 1; done
@@ -72,6 +72,7 @@ COPY --from=build /out/mailgate /mailgate
 COPY --from=build /out/filescan /filescan
 COPY --from=build /out/connector /connector
 COPY --from=build /out/sensor /sensor
+COPY --from=build /out/mover /mover
 COPY --from=build /out/devices /devices
 COPY --from=console /src/console/dist /console
 COPY --from=build /out/notices /notices

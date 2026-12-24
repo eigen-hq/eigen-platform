@@ -272,6 +272,16 @@ rules:
     resources: [persistentvolumeclaims]
     resourceNames: [cell-s3]
     verbs: [get, patch]
+  # The mover's volume while a company moves over, and the mail server's,
+  # which grows for the mail that comes (E-960).
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    resourceNames: [mail-store]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    resourceNames: [cell-mover]
+    verbs: [get, patch, delete]
   # The apps' TURN secrets: one key per app (E-257).
   - apiGroups: [""]
     resources: [secrets]

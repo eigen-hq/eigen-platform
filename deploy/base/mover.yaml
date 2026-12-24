@@ -1,0 +1,132 @@
+# The mover (E-960) copies a company's mail, calendars, contacts and files
+# from Microsoft 365 or Google Workspace. It runs only during such a move:
+# the operator starts it when the API says so (ConfigMap cell-switchover),
+# makes its volume as large as the mail that comes and takes both away
+# afterwards, so nothing here names replicas and the volume is not in this
+# file.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cell-mover
+  namespace: cell-system
+spec:
+  # Its volume is on one machine at a time. Not Recreate: that waits for the
+  # old pod to end, which one on a machine that died never does (E-700).
+  strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 0, maxUnavailable: 1}}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cell-mover
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cell-mover
+    spec:
+      automountServiceAccountToken: false
+      # People go on working in the old place meanwhile: it can wait.
+      priorityClassName: cell-background
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+      # Both tools as their makers publish them: Vandelay for mail, calendars
+      # and contacts, rclone for files. Vandelay's image holds nothing but
+      # the program, and an image volume may not run anything: copied out.
+      initContainers:
+        - name: tools
+          image: rclone/rclone:${RCLONE_VERSION}
+          command: [cp, /usr/local/bin/rclone, /vandelay/vandelay, /tools/]
+          volumeMounts:
+            - {name: tools, mountPath: /tools}
+            - {name: vandelay, mountPath: /vandelay, readOnly: true}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      containers:
+        - name: mover
+          image: ${OPERATOR_IMAGE}
+          imagePullPolicy: IfNotPresent
+          command: [/mover]
+          env:
+            - {name: CELL_API, value: "http://cell-api.cell-system.svc.cluster.local"}
+            - name: CELL_API_KEY
+              valueFrom: {secretKeyRef: {name: cell-switchover, key: key}}
+            - {name: MAIL_SERVER, value: "http://mail.cell-system.svc.cluster.local:8080"}
+            # A cell without a mail server of its own moves files only.
+            - name: MAIL_PASSWORD
+              valueFrom: {secretKeyRef: {name: cell-mail-admin, key: password, optional: true}}
+            - {name: DIR, value: /data}
+            - {name: SECRETS, value: /secrets}
+            - {name: VANDELAY, value: /tools/vandelay}
+            - {name: RCLONE, value: /tools/rclone}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: secrets, mountPath: /secrets}
+            - {name: tools, mountPath: /tools, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+          resources:
+            requests: {cpu: 50m, memory: 192Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        # The mail as it was read, until it is in the mailboxes: a restart
+        # goes on where it was.
+        - name: data
+          persistentVolumeClaim: {claimName: cell-mover}
+        # The access at the old provider, for the tools: never on a disk.
+        - name: secrets
+          emptyDir: {medium: Memory, sizeLimit: 16Mi}
+        - name: tools
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: vandelay
+          image:
+            reference: ghcr.io/stalwartlabs/vandelay:${VANDELAY_VERSION}
+            pullPolicy: IfNotPresent
+---
+# It reaches the old provider, the platform API, which signs it in to the
+# people's apps, and the mail server; nothing reaches it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-mover
+  namespace: cell-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cell-mover
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cell-api
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mail
+      ports:
+        - port: 8080
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}

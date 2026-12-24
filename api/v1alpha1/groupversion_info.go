@@ -70,6 +70,10 @@ var (
 	// AnnotationCapabilities on a catalog entry names the jobs the app does
 	// (E-464), ids of internal/capability with commas between.
 	AnnotationCapabilities = GroupVersion.Group + "/capabilities"
+	// AnnotationDAV on a catalog entry, or on an app of the company's own,
+	// is where the app keeps people's files over WebDAV (E-960), as JSON:
+	// DAV in docs/app-manifest.md.
+	AnnotationDAV = GroupVersion.Group + "/dav"
 	// AnnotationOwner names the owner of a personal app's namespace (E-189);
 	// an annotation, since a username need not be a valid label value.
 	AnnotationOwner = GroupVersion.Group + "/owner"

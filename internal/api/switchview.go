@@ -1,0 +1,651 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/switchover"
+)
+
+// What people, agents and people's own assistants read of a move (E-960):
+// what it says about itself in plain words, one thing to do, and then who
+// and what comes along, down to each mailbox.
+
+type switchView struct {
+	// Mail: the cell runs its own mail server, so mailboxes can come along.
+	Mail bool `json:"mail"`
+	// Move is the one under way, or the last; nil before the first.
+	Move *moveOver `json:"move"`
+}
+
+type moveOver struct {
+	Provider string `json:"provider"`
+	// Title is what people call the provider, Folder what it calls files.
+	Title  string `json:"title"`
+	Folder string `json:"folder"`
+	Stage  string `json:"stage"`
+	// Says is where it stands, What what that means, Next the one thing to
+	// do now; nil while the platform works alone.
+	Says string `json:"says"`
+	What string `json:"what"`
+	Next *Step  `json:"next,omitempty"`
+	// Trouble is what stands in the way, as failures are answered.
+	Trouble *switchTrouble `json:"trouble,omitempty"`
+
+	By      string    `json:"by"`
+	Started time.Time `json:"started"`
+	// Connect is the way in while the admin has not opened it.
+	Connect *switchConnectView `json:"connect,omitempty"`
+
+	Company string `json:"company,omitempty"`
+	Domain  string `json:"domain,omitempty"`
+	// Percent is how much of everything is here.
+	Percent int             `json:"percent"`
+	Totals  switchTotals    `json:"totals"`
+	Room    *switchRoomView `json:"room,omitempty"`
+	People  []moverPerson   `json:"people"`
+	Teams   []moverTeam     `json:"teams"`
+	// App is the app the files go to; nil: none keeps files yet, and
+	// Suggest is the one of the catalog that would.
+	App     *switchApp `json:"app,omitempty"`
+	Suggest *switchApp `json:"suggest,omitempty"`
+	// Stays is what does not come along, in plain words.
+	Stays []string `json:"stays"`
+
+	// Records are the entries at the company's domain. Proof is the one
+	// needed before the switch; the others change on the day.
+	Records []switchRecord `json:"records"`
+	Proven  bool           `json:"proven"`
+
+	Copying  *time.Time `json:"copying,omitempty"`
+	Here     *time.Time `json:"here,omitempty"`
+	Switched *time.Time `json:"switched,omitempty"`
+	Arrives  *time.Time `json:"arrives,omitempty"`
+	// Ends is when it ends by itself.
+	Ends    *time.Time `json:"ends,omitempty"`
+	Ended   *time.Time `json:"ended,omitempty"`
+	Stopped bool       `json:"stopped,omitempty"`
+	// Left: the cell's access at the provider is gone. RemoveAt is where to
+	// take it away by hand if not.
+	Left     bool   `json:"left"`
+	RemoveAt string `json:"removeAt,omitempty"`
+}
+
+type switchConnectView struct {
+	Way string `json:"way"`
+	// Code is entered at URL; Link is opened instead.
+	Code    string     `json:"code,omitempty"`
+	URL     string     `json:"url,omitempty"`
+	Expires *time.Time `json:"expires,omitempty"`
+	Link    string     `json:"link,omitempty"`
+	// Script is pasted into Google's own shell at Shell.
+	Script string `json:"script,omitempty"`
+	Shell  string `json:"shell,omitempty"`
+	// Allow is the page where the admin allows the key.
+	Allow string `json:"allow,omitempty"`
+}
+
+type switchTotals struct {
+	People    int   `json:"people"`
+	Shared    int   `json:"shared"`
+	Teams     int   `json:"teams"`
+	Mails     int64 `json:"mails"`
+	MailBytes int64 `json:"mailBytes"`
+	FileBytes int64 `json:"fileBytes"`
+	MailsHere int64 `json:"mailsHere"`
+	FilesHere int64 `json:"filesHere"`
+	BytesHere int64 `json:"bytesHere"`
+	Events    int64 `json:"events"`
+	Contacts  int64 `json:"contacts"`
+}
+
+type switchApp struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	URL   string `json:"url,omitempty"`
+}
+
+type switchRecord struct {
+	dnsRecord
+	// When is now (harmless, and needed before the switch) or day.
+	When string `json:"when"`
+}
+
+type moverPerson struct {
+	Address string   `json:"address"`
+	Name    string   `json:"name"`
+	Kind    string   `json:"kind"`
+	Aliases []string `json:"aliases,omitempty"`
+	Members []string `json:"members,omitempty"`
+	Take    bool     `json:"take"`
+	// Why says why the platform would leave them out, or what to know.
+	Why string `json:"why,omitempty"`
+	// Username is who they are here; Had: they had an account before.
+	Username  string `json:"username,omitempty"`
+	Had       bool   `json:"had,omitempty"`
+	Mails     int64  `json:"mails"`
+	MailBytes int64  `json:"mailBytes"`
+	FileBytes int64  `json:"fileBytes"`
+	// State is waiting, copying, here or trouble; Says one line about it.
+	State   string         `json:"state"`
+	Says    string         `json:"says,omitempty"`
+	Trouble *switchTrouble `json:"trouble,omitempty"`
+
+	switchover.Progress
+	// Invited is when their invite went out; NoInvite: none could, so an
+	// admin gives them a first password.
+	Invited  *time.Time `json:"invited,omitempty"`
+	NoInvite bool       `json:"noInvite,omitempty"`
+}
+
+type moverTeam struct {
+	ID        string           `json:"id"`
+	Name      string           `json:"name"`
+	Take      bool             `json:"take"`
+	FileBytes int64            `json:"fileBytes"`
+	Members   []string         `json:"members,omitempty"`
+	Keeper    string           `json:"keeper,omitempty"`
+	State     string           `json:"state"`
+	Says      string           `json:"says,omitempty"`
+	Unshared  []string         `json:"unshared,omitempty"`
+	Files     *switchover.Part `json:"files,omitempty"`
+}
+
+func (s *Server) getSwitchover(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return err
+	}
+	v, err := s.lastSwitch(ctx)
+	if err != nil {
+		return err
+	}
+	out := switchView{Mail: o != nil && s.Mailboxes != nil}
+	if v != nil {
+		if out.Move, err = s.viewSwitch(ctx, v, out.Mail); err != nil {
+			return err
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*moveOver, error) {
+	m := &moveOver{Provider: v.Provider, Title: v.title(), Folder: v.folder(), Stage: v.Stage, Trouble: v.Trouble, By: v.By, Started: v.Started,
+		Company: v.Company, Domain: v.Domain, People: []moverPerson{}, Teams: []moverTeam{}, Stays: v.stays(), Records: []switchRecord{},
+		Copying: v.Copying, Here: v.Here, Switched: v.Switched, Arrives: v.Arrives, Ended: v.Ended, Stopped: v.Stopped, Left: v.Left}
+	if v.Stage == switchConnect {
+		c := &switchConnectView{Way: v.Way, Link: v.Link, Allow: v.Allow}
+		if v.Code != nil {
+			c.Code, c.URL, c.Expires = v.Code.Code, v.Code.URL, &v.Code.Expires
+		}
+		if v.Provider == switchover.Google {
+			c.Shell = switchover.GoogleShell
+			if v.Pass != "" {
+				name, err := cell.ReadCompany(ctx, s.Kube)
+				if err != nil {
+					return nil, err
+				}
+				name = cmp.Or(name, "your company")
+				c.Script = switchover.GoogleScript("the server of "+name, "https://"+s.APIHost+"/v0/switchover/google", v.Pass)
+			}
+		}
+		m.Connect = c
+	}
+	for i := range v.People {
+		x := v.viewPerson(&v.People[i])
+		if x.State == overTrouble && v.runs() && signsIn(x.Progress) {
+			x.Says = "Has an account here that only they can open. Files and appointments come by themselves once " + x.Name + " signs in at console." + strings.TrimPrefix(s.APIHost, "api.") + "."
+		}
+		m.People = append(m.People, x)
+	}
+	for i := range v.Teams {
+		m.Teams = append(m.Teams, v.viewTeam(&v.Teams[i]))
+	}
+	if v.Ended != nil {
+		// Nobody tries again.
+		gone := "Not all of it came over. It is still at " + v.title() + ", and people can bring it along by hand."
+		for i := range m.People {
+			if m.People[i].State == overTrouble && m.People[i].Trouble == nil {
+				m.People[i].Says = gone
+			}
+		}
+		for i := range m.Teams {
+			if m.Teams[i].State == overTrouble {
+				m.Teams[i].Says = gone
+			}
+		}
+	}
+	m.Totals = v.totals()
+	m.Percent = v.percent()
+	for _, x := range v.Records {
+		n := switchRecord{dnsRecord: x, When: "day"}
+		if strings.Contains(x.Name, "._domainkey.") {
+			n.When, m.Proven = "now", x.Set
+		}
+		// Its own name and the address's are the cell's, set long ago.
+		if x.Type == "TXT" || x.Type == "MX" {
+			m.Records = append(m.Records, n)
+		}
+	}
+	if v.Stage == switchChoose {
+		room, err := s.switchRoom(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		m.Room = room
+	}
+	if v.runs() && v.Stage != switchConnect && v.Stage != switchLook {
+		app, _, err := s.filesApp(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if app != nil {
+			m.App = &switchApp{Name: app.Name, Title: titleOf(app), URL: app.Status.URL}
+		} else if v.fileRoom() > 0 {
+			entries, err := s.catalog()
+			if err != nil {
+				return nil, err
+			}
+			if i := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Annotations[cellv1.AnnotationDAV] != "" }); i >= 0 {
+				m.Suggest = &switchApp{Name: entries[i].Name, Title: titleOf(&entries[i])}
+			}
+		}
+	}
+	if v.Stage == switchTrail {
+		end := v.Switched.Add(trailMost)
+		if v.Arrives != nil {
+			end = v.Arrives.Add(trailFor)
+		}
+		m.Ends = &end
+	}
+	if v.Ended != nil && !v.Left {
+		m.RemoveAt = "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+		if v.Provider == switchover.Google {
+			m.RemoveAt = "https://admin.google.com/ac/owl/domainwidedelegation"
+		}
+	}
+	s.sayWhere(m, v, mail)
+	return m, nil
+}
+
+// sayWhere puts the move's stage into words, with the one thing to do.
+func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
+	step := func(text, operation string) { m.Next = &Step{Text: text, Operation: operation} }
+	switch v.Stage {
+	case switchConnect:
+		m.Says = "Let the cell in at " + m.Title
+		m.What = "It only reads there. Nobody notices anything, and nothing changes at " + m.Title + "."
+		switch {
+		case v.Allow != "":
+			m.Says = "One click at Google is left"
+			m.What = "The key is here. Google wants you to allow it once; the page it opens is filled in already."
+			step("Open the page and press Authorize. The platform sees it by itself.", "")
+		case v.Way == "script":
+			step("Paste the command into Google's own window. It takes about two minutes.", "")
+		case v.Way == "key" && v.Provider == switchover.Google:
+			step("Choose the key file and enter the address you manage Google with.", "giveSwitchoverAccess")
+		case v.Way == "key":
+			step("Enter the tenant, the client id and the secret of the registration you made.", "giveSwitchoverAccess")
+		case v.Link != "":
+			step("Sign in with the link, then paste the address your browser ends at.", "giveSwitchoverAccess")
+		case v.Code != nil:
+			step("Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.", "")
+		default:
+			step("Start again: you get a new code.", "startSwitchover")
+		}
+	case switchLook:
+		m.Says = "Looking at what you have there"
+		m.What = "Who works there, how much mail and which files. This takes a minute or two, longer for a large company. You can close this page."
+	case switchChoose:
+		t := m.Totals
+		m.Says = fmt.Sprintf("%s can come along", count(t.People, "person", "people"))
+		if t.Shared > 0 {
+			m.Says = fmt.Sprintf("%s and %s can come along", count(t.People, "person", "people"), count(t.Shared, "shared mailbox", "shared mailboxes"))
+		}
+		m.What = "Everything is copied in the background while everyone goes on working at " + m.Title + ". Nobody notices, and you decide later when to switch."
+		if m.Room != nil && !m.Room.Fits {
+			m.What = fmt.Sprintf("All of it needs about %s, and %s are free on this server. Connect or book another one first, or leave something out.", health.Bytes(m.Room.Needs), health.Bytes(m.Room.Free))
+		}
+		step("Start copying", "copySwitchover")
+	case switchCopy:
+		m.Says = fmt.Sprintf("%d %% is here", m.Percent)
+		m.What = "Everyone goes on working at " + m.Title + ". What is new there comes over too."
+		if left := v.left(s.now()); left > 0 {
+			m.What = "About " + spell(left) + " to go. " + m.What
+		}
+		switch {
+		case v.Here == nil:
+		case len(v.missing()) > 0:
+			m.Says = "Almost everything is here"
+			m.What = "Still missing: " + some(v.missing(), 3) + ". The platform tries again every few minutes. Nothing is lost, all of it is still at " + m.Title + "."
+			step("Give it a little time. If it stays like this, let the assistant look into it.", "")
+		case hasMail(v) && mail && !m.Proven && len(v.Records) > 0:
+			m.Says = "Everything is here"
+			m.What = "One entry at your domain is missing. It changes nothing yet: it only shows that " + v.Domain + " is yours, so that your mail is trusted from the first day."
+			step("Add the entry where you manage your domain. The platform sees it within a minute or two.", "")
+		default:
+			m.Says = "Everything is here. Switch when it suits you"
+			m.What = "What is new at " + m.Title + " keeps coming over until then. Evenings and Fridays are good moments: people find an invite in their mailbox and start here the next morning."
+			step("Switch now", "switchOver")
+		}
+	case switchDay:
+		m.Says = "Bringing over the last of it"
+		m.What = "Then everyone gets an invite in the mailbox they know. This takes up to half an hour."
+	case switchTrail:
+		m.Says = "Your company works here now"
+		switch {
+		case !hasMail(v) || !mail:
+			m.What = "Everything is here."
+			step("Finish the move", "finishSwitchover")
+		case v.Arrives == nil:
+			m.Says = "Now send your mail here"
+			m.What = "New mail from outside still arrives at " + m.Title + ", and the platform brings it over every few minutes. Change the entries at your domain, and it arrives here right away."
+			step("Change the entries where you manage your domain. The platform sees it by itself.", "")
+		default:
+			m.What = "New mail arrives here. What still lands at " + m.Title + " comes over for another week, then the platform removes its access there and the move is done."
+		}
+		if missing := v.missing(); len(missing) > 0 {
+			m.What += " Still on the way: " + some(missing, 3) + "."
+		}
+	case switchDone:
+		m.Says, m.What = "The move is done", "Everything that came along is yours and stays here. You can end the contract with "+m.Title+" when you are ready."
+		if v.Stopped {
+			m.Says, m.What = "The move was stopped", "Who and what came over until then is here. At "+m.Title+" nothing has changed."
+		}
+		if !v.Left {
+			m.What += " The cell's access there could not be removed by itself: please take it away."
+		}
+	}
+	if v.Stuck != "" && v.moves() && m.Trouble == nil {
+		m.Trouble = &switchTrouble{Error: "The mail stands still right now", Code: "mail-stands", Detail: "Nothing is lost. The platform tries again every few minutes.",
+			Next: []Step{{Text: "If it stays like this, let the assistant look into it."}}, Raw: v.Stuck}
+	}
+	// A mover that was here before and is silent: its machine restarts, say.
+	if v.moves() && v.Seen != nil && s.now().Sub(*v.Seen) > 10*time.Minute && m.Trouble == nil {
+		m.Trouble = &switchTrouble{Error: "The copying pauses", Code: "copy-pauses", Detail: "The part that copies has not reported for a while. It goes on where it was once it is back.",
+			Next: []Step{{Text: "If it stays like this, let the assistant look into it."}}}
+	}
+}
+
+// signsIn tells whether what is missing waits for the person's own sign-in.
+func signsIn(p switchover.Progress) bool {
+	waits := false
+	for _, x := range []*switchover.Part{p.Mail, p.Files, p.Dates} {
+		if x == nil || x.State != switchover.Failed {
+			continue
+		}
+		if !strings.Contains(x.Raw, `"`+codeNoSignIn+`"`) {
+			return false
+		}
+		waits = true
+	}
+	return waits
+}
+
+// missing names what does not come over although it was tried.
+func (v *switchRun) missing() []string {
+	var out []string
+	add := func(p *switchover.Part, what, whose string) {
+		if p != nil && p.State == switchover.Failed {
+			out = append(out, fmt.Sprintf("the %s of %s", what, whose))
+		}
+	}
+	for i := range v.People {
+		p := &v.People[i]
+		if !p.Take {
+			continue
+		}
+		name := cmp.Or(p.Name, p.Address)
+		if v.mails(p) {
+			add(p.Progress.Mail, "mail", name)
+		}
+		if v.files(p) {
+			add(p.Progress.Files, "files", name)
+			add(p.Progress.Dates, "appointments and contacts", name)
+		}
+	}
+	for i := range v.Teams {
+		if t := &v.Teams[i]; t.Take && v.App != "" {
+			add(t.Files, "files", t.Name)
+		}
+	}
+	return out
+}
+
+// stays is what no move brings along.
+func (v *switchRun) stays() []string {
+	out := []string{"Passwords: everyone chooses a new one with their invite."}
+	if v.Provider == switchover.Google {
+		out = append(out, "Messages in Google Chat, and Google Forms and Sites.", "Google Docs, Sheets and Slides come as Word, Excel and PowerPoint files.")
+	} else {
+		out = append(out, "Messages in Teams.", "OneNote notebooks come as files, not as notes to open here.")
+	}
+	out = append(out, "Who else may open a single file or folder, and links for people outside: its owner shares it again here. Teams keep their files together.")
+	if len(v.Rooms) > 0 {
+		out = append(out, "Bookable rooms and devices: "+some(v.Rooms, 3)+".")
+	}
+	if len(v.Elsewhere) > 0 {
+		out = append(out, "Mail to addresses on your other domains, such as "+some(v.Elsewhere, 2)+". This cell takes mail for "+v.Domain+" alone.")
+	}
+	var outside []string
+	for _, p := range v.People {
+		if p.Take && len(p.Outside) > 0 {
+			outside = append(outside, p.Address)
+		}
+	}
+	if len(outside) > 0 {
+		out = append(out, "People outside the company on your lists ("+some(outside, 2)+"): they get no copy any more.")
+	}
+	return out
+}
+
+func some(names []string, n int) string {
+	if len(names) <= n {
+		return strings.Join(names, ", ")
+	}
+	return strings.Join(names[:n], ", ") + fmt.Sprintf(" and %d more", len(names)-n)
+}
+
+// What a person or a team is up to.
+const (
+	overWaits   = "waiting"
+	overCopies  = "copying"
+	overHere    = "here"
+	overTrouble = "trouble"
+	overStays   = "stays"
+)
+
+func (v *switchRun) viewPerson(p *switchPerson) moverPerson {
+	x := moverPerson{Address: p.Address, Name: cmp.Or(p.Name, p.Address), Kind: p.Kind, Aliases: p.Aliases, Members: p.Members, Take: p.Take, Username: p.Username,
+		Had: p.Ready && !p.Made, Mails: p.Mails, MailBytes: p.MailBytes, FileBytes: p.FileBytes, Trouble: p.Trouble, Progress: p.Progress, Invited: p.Invited, NoInvite: p.NoInvite, State: overWaits}
+	switch {
+	case p.Locked:
+		x.Why = "Can no longer sign in at " + v.title() + ", so probably left the company."
+	case p.Kind == switchover.Person && p.NoMail && p.FileBytes == 0 && p.Drive == "":
+		x.Why = "Has no mailbox and no files there."
+	case p.Kind == switchover.Shared && len(p.Members) == 0:
+		x.Why = v.title() + " does not tell who reads it. Choose them under Mail once it is here."
+	}
+	if !p.Take {
+		x.State = overStays
+		return x
+	}
+	if v.Copying == nil {
+		return x
+	}
+	if p.Trouble != nil {
+		x.State, x.Says = overTrouble, p.Trouble.Error
+		return x
+	}
+	if !p.Ready {
+		return x
+	}
+	parts := []*switchover.Part{}
+	if v.mails(p) {
+		parts = append(parts, p.Progress.Mail)
+	}
+	if v.files(p) {
+		parts = append(parts, p.Progress.Files)
+	}
+	if d := p.Progress.Dates; d != nil && d.State == switchover.Failed {
+		parts = append(parts, d)
+	}
+	x.State, x.Says = partsState(parts)
+	if p.Barred && p.FileBytes > 0 {
+		x.State, x.Says = overTrouble, "May not open the app for files, so their files wait. Give them access to it."
+	}
+	return x
+}
+
+func (v *switchRun) viewTeam(t *switchTeam) moverTeam {
+	x := moverTeam{ID: t.ID, Name: t.Name, Take: t.Take, FileBytes: t.Bytes, Members: t.Members, Keeper: t.Keeper, Files: t.Files, Unshared: t.Unshared, State: overWaits}
+	switch {
+	case !t.Take:
+		x.State = overStays
+	case v.Copying != nil && t.Keeper != "":
+		x.State, x.Says = partsState([]*switchover.Part{t.Files})
+	}
+	if x.State == overHere && len(t.Unshared) > 0 {
+		x.Says = "Here. " + some(t.Unshared, 3) + " can open it as soon as they have signed in once."
+	}
+	return x
+}
+
+// partsState sums parts up: one that failed says so, though it tries again.
+func partsState(parts []*switchover.Part) (state, says string) {
+	state = overHere
+	for _, p := range parts {
+		switch {
+		case p == nil || p.State == switchover.Waiting && p.At == nil:
+			if state == overHere {
+				state = overWaits
+			}
+		case p.State == switchover.Failed:
+			return overTrouble, "Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there."
+		case p.At == nil:
+			state = overCopies
+		}
+	}
+	return state, ""
+}
+
+func (v *switchRun) totals() (t switchTotals) {
+	add := func(p *switchover.Part) {
+		if p != nil {
+			t.FilesHere, t.BytesHere = t.FilesHere+p.Here, t.BytesHere+p.Bytes
+		}
+	}
+	for i := range v.People {
+		p := &v.People[i]
+		if !p.Take {
+			continue
+		}
+		if p.Kind == switchover.Person {
+			t.People++
+		} else {
+			t.Shared++
+		}
+		t.Mails, t.MailBytes, t.FileBytes = t.Mails+p.Mails, t.MailBytes+p.MailBytes, t.FileBytes+p.FileBytes
+		if m := p.Progress.Mail; m != nil {
+			t.MailsHere, t.Events, t.Contacts = t.MailsHere+m.Here, t.Events+m.Events, t.Contacts+m.Contacts
+		}
+		add(p.Progress.Files)
+	}
+	for i := range v.Teams {
+		if x := &v.Teams[i]; x.Take {
+			t.Teams++
+			t.FileBytes += x.Bytes
+			add(x.Files)
+		}
+	}
+	return t
+}
+
+// percent is how much of everything is here, by size: never all of it
+// before it is.
+func (v *switchRun) percent() int {
+	if v.Here != nil || v.Stage == switchDay || v.Stage == switchTrail || v.Stage == switchDone && !v.Stopped {
+		return 100
+	}
+	var here, all float64
+	add := func(p *switchover.Part, part, bytes float64) {
+		bytes += 1 << 20 // an empty mailbox is something to do too
+		all += bytes
+		switch {
+		case p == nil:
+		case p.At != nil:
+			here += bytes
+		default:
+			here += bytes * min(part, 0.99)
+		}
+	}
+	for i := range v.People {
+		p := &v.People[i]
+		if !p.Take {
+			continue
+		}
+		if v.mails(p) {
+			part := 0.0
+			if m := p.Progress.Mail; m != nil && p.Mails > 0 {
+				// Read there is half of the way.
+				part = (float64(m.Read) + float64(m.Here)) / 2 / float64(p.Mails)
+			}
+			add(p.Progress.Mail, part, float64(p.MailBytes))
+		}
+		if v.files(p) {
+			add(p.Progress.Files, partOf(p.Progress.Files, p.FileBytes), float64(p.FileBytes))
+		}
+	}
+	for i := range v.Teams {
+		if t := &v.Teams[i]; t.Take && v.App != "" {
+			add(t.Files, partOf(t.Files, t.Bytes), float64(t.Bytes))
+		}
+	}
+	if all == 0 {
+		return 0
+	}
+	return min(99, int(100*here/all))
+}
+
+func partOf(p *switchover.Part, bytes int64) float64 {
+	if p == nil || bytes == 0 {
+		return 0
+	}
+	return float64(p.Bytes) / float64(bytes)
+}
+
+// left is about how long the copy still takes, 0 while nobody can tell.
+func (v *switchRun) left(now time.Time) time.Duration {
+	n := v.percent()
+	if v.Copying == nil || v.Here != nil || n < 3 {
+		return 0
+	}
+	gone := now.Sub(*v.Copying)
+	if gone < 5*time.Minute {
+		return 0
+	}
+	return time.Duration(float64(gone) * float64(100-n) / float64(n))
+}
+
+// spell is a time as people say it.
+func spell(d time.Duration) string {
+	switch {
+	case d < 2*time.Minute:
+		return "a minute"
+	case d < 90*time.Minute:
+		return fmt.Sprintf("%d minutes", int(d.Round(5*time.Minute).Minutes()+4)/5*5)
+	case d < 36*time.Hour:
+		return fmt.Sprintf("%d hours", int(d.Round(time.Hour).Hours()))
+	}
+	return fmt.Sprintf("%d days", int(d.Round(24*time.Hour).Hours()/24))
+}
