@@ -95,6 +95,9 @@ import {
   siExoscale,
   siTuta,
   siVultr,
+  siListmonk,
+  siPaperlessngx,
+  siVaultwarden,
 } from "simple-icons";
 import { brands as appBrands, files as appFiles } from "@cell/ui/logos";
 import { SvelteMap } from "svelte/reactivity";
@@ -172,6 +175,9 @@ const brands = new Map<string, { path: string; hex: string; title: string }>([
     siStripe,
     siSupabase,
     siTemporal,
+    siListmonk,
+    siPaperlessngx,
+    siVaultwarden,
     // The registries packages are from (E-463).
     // People's own assistants (E-423): the rest are files in logos/.
     siClaudecode,
@@ -279,6 +285,7 @@ const alias: Record<string, string> = {
   k8s: "kubernetes",
   minioadmin: "minio",
   eigenoffice: "office",
+  paperless: "paperlessngx",
   mongo: "mongodb",
   elastic: "elasticsearch",
   keycloakx: "keycloak",

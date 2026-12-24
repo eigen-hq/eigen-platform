@@ -1,0 +1,51 @@
+---
+title: "Get going with the business apps"
+summary: "The first steps with the catalog's apps for projects, letters and receipts, signatures, newsletters and passwords."
+area: Apps
+order: 21
+icon: apps
+page: /catalog
+---
+
+The catalog has an app for the jobs most companies share. Everyone signs in with their cell account; the cell's admins are the apps' admins too. Install them as any app (Guide: Install an app), then open them to your people (Guide: Choose who can open an app).
+
+## Projects: Kaneo
+
+1. Open `https://projects.{{domain}}`. You stand in one workspace with your company's name, and so does everyone who signs in after you.
+2. Create a project, add tasks and drag them across the board. The same tasks show as a list or on a timeline.
+
+## Letters and receipts: Paperless-ngx
+
+1. Open `https://archive.{{domain}}` and drop scans or photos anywhere on the page. After a few seconds each one is read, in German and English, and found by any word in it.
+2. With a model in the cell (Guide: Choose the AI models), it suggests titles and tags and answers questions about your papers.
+
+What people add belongs to them; to share a paper, open it and set who may see it under its permissions.
+
+## Signatures: Documenso
+
+1. Open `https://sign.{{domain}}`, upload the contract, add who signs and where, and send it.
+2. They get a mail, sign in the browser without an account, and you both get the signed copy.
+
+Each document is sealed with a certificate the cell made in your company's name. That is a simple electronic signature with proof of who opened and signed it when. A few contracts, such as some terminations or guarantees, need more by law: ask your lawyer for those.
+
+## Newsletters: listmonk
+
+1. Open `https://newsletter.{{domain}}/admin`, make a list and bring your addresses in as a file, or share the sign-up page.
+2. Write a campaign, send yourself a test and then send it to the list. Every mail carries the link to unsubscribe.
+
+You send from your own mail address, so set up mail first (Guide: Set up the cell's mail). For several thousand readers, enter a sending service in listmonk's settings.
+
+## Passwords: Vaultwarden
+
+1. Open `https://passwords.{{domain}}`, enter your mail address and choose to use single sign-on.
+2. At the first sign-in you choose a master password. It is the key to your vault, and only you have it.
+3. To share passwords, create an organization there and invite your colleagues.
+4. The Bitwarden app for your browser or phone fills the passwords in for you. Choose "self-hosted" when it asks where, and enter `https://passwords.{{domain}}`.
+
+Keep the master password somewhere safe on paper. Nobody can reset it, also not the cell's admins, because the cell never sees it.
+
+## If it does not work
+
+- An app says your address is not confirmed: open the person under People, save their mail address once more, and let them sign in again.
+- A scan is not found: photos that are blurred or handwritten read badly. Give it a title or a tag by hand.
+- Signers get no mail: send the document again once mail works (Guide: Set up the cell's mail).
