@@ -5,11 +5,12 @@
   // of their own in the cell; what an assistant may do and did, each one
   // signed in with their account (each signs out on its own, E-430), and
   // for admins everyone's. For everyone, a person without a role too.
+  import { untrack } from "svelte";
   import { fullName } from "../../lib/api/auth";
   import { api, must, signedIn } from "../../lib/api/client";
   import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
-  import { clientById, clientNamed, clients, names, unsupported } from "../../lib/clients";
+  import { atWork, clientById, clientNamed, clients, unsupported } from "../../lib/clients";
   import { money } from "../../lib/deploy";
   import { mark } from "../../lib/logos";
   import { Word } from "../../lib/soul";
@@ -57,7 +58,10 @@
   let lost = $state<unknown>(null);
   async function load(from = api) {
     try {
-      assistants = must(await from.GET("/v0/me/assistants"));
+      // Their own is one of the sign-ins, so the page knows both before it shows either.
+      const [all, mine] = await Promise.all([from.GET("/v0/me/assistants").then(must), untrack(() => own) ?? from.GET("/v0/me/assistant").then(must).catch(() => null)]);
+      own ??= mine;
+      assistants = all;
       lost = null;
     } catch (e) {
       lost = e;
@@ -69,9 +73,14 @@
     const t = setInterval(reload.run, 4000);
     return () => (clearInterval(t), reload.stop());
   });
-  const n = $derived(assistants?.length ?? 0);
+  // The connected ones: their own in the cell signs in too, but lives and
+  // sleeps there, and its card says how it is.
+  let own = $state<components["schemas"]["MyAssistant"] | null>(null);
+  const connected = $derived((assistants ?? []).filter((a) => !own?.app || a.id !== `cell-assistant-${own.app}`));
+  const n = $derived(connected.length);
+  const signedN = $derived(assistants?.length ?? 0);
   // Which known clients signed in, for the mark on their tile.
-  const on = $derived(new Set((assistants ?? []).map((a) => clientNamed(a.name)?.id)));
+  const on = $derived(new Set(connected.map((a) => clientNamed(a.name)?.id)));
 
   // Their apps, for the other side of the picture; a key of their own shows on its app.
   let apps = $state<Reach[] | null>(null);
@@ -90,21 +99,18 @@
     loadApps();
   });
 
-  let own = $state<components["schemas"]["MyAssistant"] | null>(null);
   const ownOn = $derived(!!own && own.state !== "off");
   const title = (a: Signed) => clientNamed(a.name)?.name ?? a.name;
   // An assistant renews its access every five minutes while it is connected.
   const live = (a: Signed) => !!a.lastUsed && Date.now() - Date.parse(a.lastUsed) < 6 * 60_000;
   const friends = $derived<Friend[]>(
-    (assistants ?? []).map((a) => {
+    connected.map((a) => {
       const known = clientNamed(a.name);
       return { id: a.id, title: title(a), note: live(a) ? "Active now" : `Active ${ago(a.lastUsed ?? a.since)}`, mark: known && mark([known.logo]), live: live(a) };
     }),
   );
   const ghosts = clients.filter((c) => c.kind === "chat").slice(0, 4).map((c) => ({ title: c.name, mark: mark([c.logo]) }));
-  const head = $derived(
-    n ? `${names([...new Set((assistants ?? []).map(title))])} ${n === 1 ? "works" : "work"} in your name.` : own?.state === "noAddress" ? "Your assistant cannot reach you." : ownOn ? "Your assistant works in your name." : "Let your assistant work in your name.",
-  );
+  const head = $derived(atWork(connected.map(title), own?.state));
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 
   let busy = $state("");
@@ -133,12 +139,12 @@
   }
 
   // The card of the sign-ins shows once there is one, or word of one.
-  const signedCard = $derived(n > 0 || !!said || (!!lost && !assistants));
+  const signedCard = $derived(signedN > 0 || !!said || (!!lost && !assistants));
 
   // What I would do here: a sign-in nobody uses, and one's own that ran out of money.
   const QUIET = 60;
   const offers = $derived.by<(Offer | false)[]>(() => {
-    const old = (assistants ?? []).find((a) => Date.now() - Date.parse(a.lastUsed ?? a.since) > QUIET * 864e5);
+    const old = connected.find((a) => Date.now() - Date.parse(a.lastUsed ?? a.since) > QUIET * 864e5);
     return [
       !!own?.reached && own.limit < own.maxLimit && {
         key: `own-limit-${own.limit}`,
@@ -208,7 +214,7 @@
     <May {admin} />
 
     {#if signedCard}<div class="cardslot" id="signed-in">
-      <Section icon="login" title="Signed in with your account" statement={n ? `${Word(n)} ${n === 1 ? "assistant" : "assistants"} signed in` : said ? "None signed in now" : "Your sign-ins did not load"}>
+      <Section icon="login" title="Signed in with your account" statement={signedN ? `${Word(signedN)} ${signedN === 1 ? "assistant" : "assistants"} signed in` : said ? "None signed in now" : "Your sign-ins did not load"}>
         {#if lost && assistants === null}<Failure error={lost} doing="reading your sign-ins" onretry={() => load()} />{/if}
         {#each assistants ?? [] as a (a.id)}
           {@const known = clientNamed(a.name)}
@@ -217,10 +223,10 @@
             {#snippet trail()}<button class="b" disabled={!!busy} onclick={() => signOut(a)}>{busy === a.id ? "Signing out …" : "Sign out"}</button>{/snippet}
           </Row>
         {/each}
-        {#if n > 1}
+        {#if signedN > 1}
           <div class="pact">
             {#if confirming}
-              <button class="b bad" disabled={!!busy} onclick={() => signOut()}>Yes, sign out {Word(n).toLowerCase()} assistants</button>
+              <button class="b bad" disabled={!!busy} onclick={() => signOut()}>Yes, sign out {Word(signedN).toLowerCase()} assistants</button>
               <button class="b" onclick={() => (confirming = false)}>Cancel</button>
             {:else}
               <button class="b" disabled={!!busy} onclick={() => (confirming = true)}>Sign out all</button>
