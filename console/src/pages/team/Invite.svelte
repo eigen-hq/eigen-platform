@@ -8,6 +8,7 @@
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
+  import { plural } from "../../lib/text";
   import { appsOf, initials, letsIn, newPerson, ordered, untilWords, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -115,7 +116,7 @@
   <span class="fa" data-i={script || !name ? undefined : initials(name)}>{#if script}<Icon name="tools" size={26} />{:else if !name}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
   <b>{name || (script ? "A script" : "Someone new")}</b>
   <small>{guest ? `From outside${ends ? `, ${ends}` : ""}` : (done?.username ?? (name ? login : " "))}</small>
-  <span class="as">{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
+  <span class="as" role={gets.length ? "img" : undefined} aria-label={gets.length ? `Opens ${plural(gets.length, "app")}` : undefined}>{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
 </div>
 
 {#if done}

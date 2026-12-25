@@ -369,6 +369,10 @@ func (p *changePass) outOfScope(ctx context.Context) (string, error) {
 	}
 	mayNot := ", and " + by + " may not allow that. Ask for the change again, for an admin."
 	tools := cellv1.GrantsAppTools(now.Spec.Access, spec.Access)
+	found := "all that is in it, also what others keep private there"
+	if spec.Knowledge != nil && len(spec.Knowledge.Shared) > 0 {
+		found = "in Knowledge what everyone sees there"
+	}
 	for _, w := range []struct {
 		widens bool
 		why    string
@@ -382,7 +386,7 @@ func (p *changePass) outOfScope(ctx context.Context) (string, error) {
 		{cellv1.SetsReset(&now.Spec, &spec), "It decides how " + name + " gets a new admin password" + mayNot},
 		{cellv1.AddsMailboxes(&now.Spec, &spec), name + " could read and send people's mail" + mayNot},
 		{cellv1.AddsModelTraces(&now.Spec, &spec), "Others could read what people write to the AI in " + name + mayNot},
-		{cellv1.ReadsMore(&now.Spec, &spec), "Everyone who may open " + name + " would find all that is in it, also what others keep private there" + mayNot},
+		{cellv1.ReadsMore(&now.Spec, &spec), "Everyone who may open " + name + " would find " + found + mayNot},
 		{cellv1.AddsTraces(&now.Spec, &spec), name + " could read what people and agents write to each other" + mayNot},
 	} {
 		if w.widens {

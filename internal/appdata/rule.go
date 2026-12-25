@@ -55,6 +55,9 @@ type reading struct {
 	// changed orders the rows, deleted marks those in the app's bin.
 	changed string
 	deleted []string
+	// seen is the condition of the rows everyone in the app sees, empty for
+	// all of them.
+	seen string
 	// skip is why none of it goes to the index, one of the words below.
 	skip string
 }
@@ -82,8 +85,9 @@ func (t *table) asked() []string {
 }
 
 // decide reads how t is to be read from a sample of its rows, each by
-// column.
-func decide(t *table, sample []map[string]any) *reading {
+// column. One the app's manifest names holds what people wrote, whatever its
+// name and columns look like.
+func decide(t *table, sample []map[string]any, named bool) *reading {
 	r := &reading{t: t}
 	secrets := slices.ContainsFunc(t.cols, func(c column) bool { return secretWords.MatchString(c.name) })
 	names := tokens(t.name)
@@ -127,11 +131,7 @@ func decide(t *table, sample []map[string]any) *reading {
 			break
 		}
 	}
-	for _, c := range t.cols {
-		if deletedName.MatchString(c.name) && c.kind != kindOther {
-			r.deleted = append(r.deleted, c.name)
-		}
-	}
+	r.deleted = deletedOf(t)
 	for _, n := range titleNames {
 		i := slices.IndexFunc(t.cols, func(c column) bool {
 			return strings.EqualFold(strings.Join(own(c.name, names), "_"), n) && (c.kind == kindText || c.kind == kindNumber && n == "number")
@@ -168,7 +168,7 @@ func decide(t *table, sample []map[string]any) *reading {
 		}
 	}
 	switch {
-	case isMachine || isAccounts && (secrets || !anyProse) || secrets && !anyProse || len(t.key) == 0:
+	case !named && (isMachine || isAccounts && (secrets || !anyProse) || secrets && !anyProse) || len(t.key) == 0:
 		r.skip = skipMachine
 	case len(sample) == 0:
 		r.skip = skipEmpty
@@ -176,6 +176,17 @@ func decide(t *table, sample []map[string]any) *reading {
 		r.skip = skipNames
 	}
 	return r
+}
+
+// deletedOf are the columns that mark a row as in the app's bin.
+func deletedOf(t *table) []string {
+	var out []string
+	for _, c := range t.cols {
+		if deletedName.MatchString(c.name) && c.kind != kindOther {
+			out = append(out, c.name)
+		}
+	}
+	return out
 }
 
 // own is a column's name without its table's: post_title of wp_posts is the

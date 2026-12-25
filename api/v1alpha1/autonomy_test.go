@@ -169,6 +169,12 @@ func TestWidens(t *testing.T) {
 	if !ReadsMore(&less, &read) || ReadsMore(&read, &less) || ReadsMore(&read, &cur) {
 		t.Error("what reads more")
 	}
+	// Nor does saying what everyone in the app sees, saying it otherwise does (E-1194).
+	ruled := *read.DeepCopy()
+	ruled.Knowledge.Shared = []SharedData{{Table: "notes", Where: "private = false"}}
+	if ReadsMore(&read, &ruled) || ReadsMore(&ruled, ruled.DeepCopy()) || !ReadsMore(&ruled, &read) {
+		t.Error("what reads more, with a rule for what is shared")
+	}
 	if named, kinds := Widens("wiki", cur, cur); named != nil || kinds != nil {
 		t.Errorf("nothing changed: %v %v", named, kinds)
 	}

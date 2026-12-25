@@ -1126,13 +1126,14 @@ func AddsModelTraces(before, after *AppSpec) bool {
 
 // ReadsMore tells whether after has the platform read more of the app into
 // the cell's knowledge than before: turned on, or a place no longer left
-// out. Whoever may open the app then finds it, private parts too (E-920).
+// out, or another rule for what everyone in the app sees (E-1194). Whoever
+// may open the app then finds it, private parts too (E-920).
 func ReadsMore(before, after *AppSpec) bool {
 	k, was := after.Knowledge, before.Knowledge
 	if k == nil || !k.Read {
 		return false
 	}
-	return was == nil || !was.Read || slices.ContainsFunc(was.LeaveOut, func(p string) bool { return !slices.Contains(k.LeaveOut, p) })
+	return was == nil || !was.Read || len(was.Shared) > 0 && !reflect.DeepEqual(was.Shared, k.Shared) || slices.ContainsFunc(was.LeaveOut, func(p string) bool { return !slices.Contains(k.LeaveOut, p) })
 }
 
 // OpensPorts tells whether app's access after holds a port or an extra

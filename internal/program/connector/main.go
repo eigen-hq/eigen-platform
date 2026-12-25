@@ -10,6 +10,7 @@ package connector
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -102,6 +103,11 @@ func dataConfig() (appdata.Config, error) {
 	cfg := appdata.Config{URL: os.Getenv("APP_URL"), Volumes: os.Getenv("VOLUMES"), Tmp: os.TempDir(), Extract: extract, Log: slog.Default()}
 	if left := os.Getenv("LEAVE_OUT"); left != "" {
 		cfg.LeaveOut = strings.Split(left, "\n")
+	}
+	if shared := os.Getenv("SHARED"); shared != "" {
+		if err := json.Unmarshal([]byte(shared), &cfg.Shared); err != nil {
+			return cfg, fmt.Errorf("SHARED: %w", err)
+		}
 	}
 	if engine := os.Getenv("DATABASE_ENGINE"); engine != "" {
 		if err := need("DATABASE_ADDRESS", "DATABASE_NAME", "DATABASE_USER", "DATABASE_PASSWORD"); err != nil {
