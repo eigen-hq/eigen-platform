@@ -33,6 +33,10 @@ const (
 	keepFor = 7 * 24 * time.Hour
 	// lateAfter: a message this old says so when it comes.
 	lateAfter = 15 * time.Minute
+	// keepMost messages of at most keepLong bytes wait, the newest: the Secret
+	// takes 1 MiB, and what else it holds must fit too.
+	keepMost = 100
+	keepLong = 6000
 )
 
 // Sender is cell.Mail.Send; tests replace it.
@@ -158,7 +162,19 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 		return told, nil
 	}
 	told.Missed, wait.Nobody = errors.Join(missed...), told.Admins+told.Channels == 0
-	if err := remember(ctx, c, map[string]any{fmt.Sprintf("%s%d", cell.UndeliveredKey, time.Now().UnixNano()): wait}); err != nil {
+	if len(wait.Body) > keepLong {
+		// What only technicians need is at its end.
+		wait.Body = strings.ToValidUTF8(wait.Body[:keepLong], "") + " ...\n\nThe rest was too long to keep. The console has it.\n"
+	}
+	note := map[string]any{fmt.Sprintf("%s%d", cell.UndeliveredKey, time.Now().UnixNano()): wait}
+	if state, err := recall(ctx, c); err == nil {
+		kept := slices.Sorted(maps.Keys(state))
+		kept = slices.DeleteFunc(kept, func(key string) bool { return !strings.HasPrefix(key, cell.UndeliveredKey) })
+		for _, key := range kept[:max(0, len(kept)+1-keepMost)] {
+			note[key] = nil
+		}
+	}
+	if err := remember(ctx, c, note); err != nil {
 		told.Missed = errors.Join(told.Missed, err)
 		if wait.Nobody {
 			return told, told.Missed

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
@@ -157,6 +159,22 @@ func TestTellAndLater(t *testing.T) {
 	}
 	if told := tell(Message{Subject: "s", Body: "b", Waits: true}); told.Admins+told.Channels != 0 || told.Missed != nil || len(chat) != 3 {
 		t.Fatalf("every admin asleep: %+v", told)
+	}
+	// Only the newest are kept, and a very long one without its end.
+	chatAway, chat = true, nil
+	for i := range keepMost + 5 {
+		tell(Message{Subject: fmt.Sprintf("n%d.", i), Body: "b"})
+	}
+	if state, err := recall(ctx, c); err != nil || kept() != keepMost || strings.Contains(string(slices.Concat(slices.Collect(maps.Values(state))...)), `"n4."`) {
+		t.Fatalf("kept %d: %v", kept(), err)
+	}
+	chatAway = false
+	retry(time.Hour, false)
+	chatAway = true
+	tell(Message{Subject: "long", Body: strings.Repeat("ä", keepLong)})
+	chatAway = false
+	if retry(time.Minute, false); len(chat) != 2 || !strings.Contains(chat[0].Message, "n104.") || len(chat[1].Message) > keepLong+100 || !strings.HasSuffix(chat[1].Message, "The console has it.\n") {
+		t.Fatalf("then %d: %+v", len(chat), chat)
 	}
 	// A channel that answers with an error may show the message all the same:
 	// in a week it gets it a few times, not every hour.
