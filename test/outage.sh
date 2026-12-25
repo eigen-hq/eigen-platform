@@ -2,6 +2,8 @@
 # What a cell must live through without anyone's help (E-1058): this machine
 # becomes a cell where someone works in an app, then things go wrong, one
 # after the other, each as a company meets it:
+#   older     Longhorn and Kubernetes one version back, which the next
+#             installation brings up to date while the app runs; only first
 #   parts     every part of the platform is killed, one after the other
 #   power     the power goes, and comes back while the internet is away
 #   target    the backup target is away until the app's database runs full
@@ -22,7 +24,7 @@
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 shift
-parts=${*:-parts power target database disk full damaged failing}
+parts=${*:-older parts power target database disk full damaged failing}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
@@ -271,9 +273,48 @@ disks_fail() {
   losetup -d "$a" "$b" "$c"
 }
 
+# versions_before makes the cell that is installed next one of before: with
+# Longhorn and Kubernetes one minor version back, as an update finds them that
+# brings a new one.
+versions_before() {
+  local lh k3s arch
+  cp "$root/deploy/versions.env" "$work/versions.env"
+  arch=$(dpkg --print-architecture)
+  one_back() { sed -nE "s/^$1=v?([0-9]+)\.([0-9]+)\..*/\1 \2/p" "$work/versions.env" | awk '{print $1 "." $2 - 1}'; }
+  lh=$(curl -fsSL https://charts.longhorn.io/index.yaml | sed -n 's/^    version: //p' | grep -F "$(one_back LONGHORN_VERSION)." | grep -E '^[0-9.]+$' | sort -V | tail -n 1)
+  k3s=$(curl -fsS -o /dev/null -w '%{redirect_url}' "https://update.k3s.io/v1-release/channels/v$(one_back K3S_VERSION)")
+  k3s=${k3s##*/} k3s=${k3s//%2B/+}
+  [ -n "$lh" ] && [ -n "$k3s" ] || fail "no version before was found: Longhorn '$lh', Kubernetes '$k3s'"
+  sed -i -E \
+    -e "s/^(LONGHORN_VERSION)=.*/\1=$lh/" -e "s/^(K3S_VERSION)=.*/\1=$k3s/" \
+    -e "s/^(K3S_INSTALL_SHA256)=.*/\1=$(curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/$k3s/install.sh" | sha256sum | cut -d' ' -f1)/" \
+    -e "s/^(K3S_SHA256_${arch^^})=.*/\1=$(curl -fsSL "https://github.com/k3s-io/k3s/releases/download/${k3s/+/%2B}/sha256sum-$arch.txt" | awk '$2 == "k3s" || $2 == "k3s-arm64" {print $1}')/" \
+    "$root/deploy/versions.env"
+  grep -E '^(LONGHORN|K3S)_' "$root/deploy/versions.env"
+}
+
+older_updates() {
+  log "the update brings a new Longhorn and a new Kubernetes, while someone works"
+  local engine
+  cp "$work/versions.env" "$root/deploy/versions.env"
+  engines() { kc -n longhorn-system get volumes.longhorn.io --no-headers -o custom-columns='N:.metadata.name,S:.status.state,I:.status.currentImage'; }
+  engines
+  cell_install
+  back 15 "after the update"
+  [ "$(kc get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}')" = "$K3S_VERSION" ] || fail "Kubernetes is not $K3S_VERSION"
+  # The volumes too, or the version after the next cannot open them (E-1067).
+  engine=$(kc -n longhorn-system get settings.longhorn.io default-engine-image -o jsonpath='{.value}')
+  [[ $engine == *":v$LONGHORN_VERSION" ]] || fail "Longhorn's volumes would run $engine"
+  followed() { engines >"$work/engines" && [ -s "$work/engines" ] && ! grep -vF " $engine" "$work/engines"; }
+  within 15 "volumes stay on the Longhorn before: $(engines)" followed
+  engines
+  back 5 "after its volumes followed"
+}
+
 log "a backup target beside the cell"
 target_new
 log "the cell"
+[[ " $parts " != *" older "* ]] || versions_before
 cell_install
 log "someone works here, in an app"
 person_new
@@ -286,6 +327,7 @@ within 10 "a part of the cell does not run" whole
 
 for part in $parts; do
   case $part in
+  older) older_updates ;;
   parts) parts_die ;;
   power) power_goes ;;
   target) target_goes ;;

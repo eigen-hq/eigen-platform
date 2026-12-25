@@ -684,6 +684,26 @@ config_manifest() {
   for kv in "$@"; do printf '  %s: %s\n' "${kv%%=*}" "$(json "${kv#*=}")"; done
 }
 
+# older <a> <b>: whether release a came before b.
+older() { [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]; }
+# way <releases> <version> <from> prints the release a cell that runs from
+# takes next on its way to version: that one, or an earlier one when its own is
+# too old for one step, since Longhorn and Kubernetes refuse to skip a version
+# (E-1067). The release says so itself, in cell-<version>.from: the oldest one
+# that may go there, and the one an older cell takes first. It fails without
+# an answer.
+way() {
+  local v=$2 c rc oldest first re='^v[0-9]+\.[0-9]+\.[0-9]+$'
+  while [[ $3 =~ $re && $v =~ $re ]] && older "$3" "$v"; do
+    rc=0 oldest="" first=""
+    c=$(curl -fsSL --max-time 30 "$1/download/$v/cell-$v.from" 2>/dev/null) || rc=$?
+    case $rc in 0) read -r oldest first <<<"$c" || true ;; 22) ;; *) return 1 ;; esac
+    [[ $oldest =~ $re && $first =~ $re ]] && older "$3" "$oldest" && older "$first" "$v" || break
+    v=$first
+  done
+  echo "$v"
+}
+
 # config_value prints one key of a ConfigMap; nothing without it.
 config_value() { kubectl -n "$1" get configmap "$2" --ignore-not-found -o "jsonpath={.data.$3}"; }
 
