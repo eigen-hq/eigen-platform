@@ -571,7 +571,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
+source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^certificate_ends()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -597,7 +597,7 @@ check "the written watchdog is valid bash" 0 "$(bash -n <(watchdog_script) && ec
 export WATCHDOG_ROOT=$tmp/wd
 wlog=$tmp/wd.log
 mkdir -p "$WATCHDOG_ROOT/run"
-date() { echo "$n"; }
+date() { case $* in +%H) echo "${HOUR:-12}" ;; *) echo "$n" ;; esac; }
 hostname() { echo Slider-1; }
 sync() { :; }
 timeout() { shift; "$@"; }
@@ -755,6 +755,35 @@ sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
 unset DOWN
+# Certificates that end within 100 days (E-1053): one start of k3s at night
+# renews them.
+tls=$WATCHDOG_ROOT/var/lib/rancher/k3s
+mkdir -p "$tls/agent" "$tls/server/tls"
+cert() { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=test -days "$2" -keyout /dev/null -out "$tls/$1" 2>/dev/null; }
+cert agent/client-kubelet.crt 101
+cert server/tls/client-ca.crt 50
+HOUR=05 watch 3
+check "certificates that last start nothing, nor does an authority's" "" "$(did)"
+cert agent/client-kubelet.crt 99
+watch 3
+check "one that ends within 100 days waits for the night" "" "$(did)"
+HOUR=05 UNTIL=$((n + 3600)) watch 3
+check "and for planned work to end" "" "$(did)"
+watch 1
+HOUR=05 HUNG=1 watch 1
+check "and for k3s to be well" "" "$(did)"
+HOUR=05 watch 3
+check "then k3s restarts once" "systemctl --no-block restart k3s-agent" "$(did)"
+n=$((n + 86400))
+HOUR=05 watch 1
+check "a restart that did not help is not repeated the next night" "" "$(did)"
+cert agent/client-kubelet.crt 364
+cert server/tls/serving-kube-apiserver.crt 99
+n=$((n + 604800))
+HOUR=05 watch 1
+check "the server's own certificates count too" "systemctl --no-block restart k3s-agent" "$(did)"
+rm -r "$tls"
+unset -f cert
 # Planned work (E-421): it holds still, says so on its Node, and starts
 # over once the work ended.
 check "no planned work" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"

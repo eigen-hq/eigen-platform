@@ -156,7 +156,7 @@ fi
 
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
-packages=(curl nftables bzip2)
+packages=(curl nftables bzip2 openssl)
 [ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
@@ -551,6 +551,21 @@ planned_work() {
     echo shutdown
   fi
 }
+# certificate_ends <root> prints the first of k3s' own certificates that ends
+# within 100 days, nothing when none does. k3s renews them only as it starts
+# (a joined machine's each time, the server's from 120 days before they end):
+# a machine that ran for a year without one would lose the cell, or the
+# server its own API (E-1053). The authorities last ten years, and no start
+# renews them.
+certificate_ends() {
+  local k3s=$1/var/lib/rancher/k3s crt
+  for crt in "$k3s"/agent/client-kubelet.crt "$k3s"/server/tls/{client,serving}-*.crt; do
+    if [[ $crt != *-ca.* ]] && [ "$(openssl x509 -noout -checkend 8640000 -in "$crt" 2>/dev/null)" = "Certificate will expire" ]; then
+      echo "$crt"
+      return
+    fi
+  done
+}
 # machine_addresses6 prints the machine's own stable IPv6 addresses, on
 # all its interfaces (E-435), the internet's first, space-separated, "none"
 # when it has none: the cell reads from them which addresses and sites are
@@ -581,7 +596,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs renewed ends
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -660,6 +675,17 @@ watchdog_run() {
   fi
   if [ -z "$problem" ]; then
     rm -f "$run/failures" "$run/restarted" "$run/stopped" "$run/mark"
+    # Between 5 and 6, past the window for updates, a start renews k3s'
+    # certificates in time. One that did not help is tried again a week
+    # later: the API is away for a moment each time.
+    renewed=$(cat "$state/renewed" 2>/dev/null)
+    if [ "$(date +%H)" = 05 ] && [ $((now - ${renewed:-0})) -ge 604800 ]; then
+      ends=$(certificate_ends "$root")
+      if [ -n "$ends" ] && echo "$now" >"$state/renewed"; then
+        echo "$ends ends within 100 days: restarting $service, which renews it"
+        systemctl --no-block restart "$service"
+      fi
+    fi
     return 0
   fi
   # Stopped at its limits, it leaves the machine to a person until a check
@@ -710,7 +736,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work certificate_ends machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a

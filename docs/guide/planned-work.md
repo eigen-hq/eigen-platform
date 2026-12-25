@@ -31,6 +31,7 @@ To change it, press **One hour more** to extend it or **End now** to end it.
 
 - Until it ends, the cell neither restarts nor reboots the machine. What fails on it shows as planned work: no problem on Overview, no task for the ops agent, no mail.
 - It ends by itself, at most 24 hours after you set it, so a forgotten one does not switch the cell's care off for good.
+- A machine that ran for most of a year without a restart renews the certificates its Kubernetes signs in with, early one morning between 5 and 6 by its own clock. The apps go on; the console may be away for a minute.
 - The cell sees two kinds of planned work by itself. **updating**: a package update runs on the machine, such as an automatic security update or an upgrade you started. **restarting**: the machine shuts down or reboots.
 
 ## If it does not work
