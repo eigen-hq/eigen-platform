@@ -1023,7 +1023,7 @@ func TestProxyApp(t *testing.T) {
 	phase(t, "board", cellv1.PhaseReady)
 	var ing networkingv1.Ingress
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-board", Name: "board"}, &ing); err != nil ||
-		ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-board-login@kubernetescrd" {
+		ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-board-no-login-headers@kubernetescrd,app-board-login@kubernetescrd" {
 		t.Errorf("ingress without forward auth: %v %v", err, ing.Annotations)
 	}
 	// Who was shut out at the identity is out here within a minute, and the

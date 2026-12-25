@@ -24,6 +24,7 @@ import (
 func TestPlatformUpdater(t *testing.T) {
 	ctx := context.Background()
 	latest, all, urgent := "v0.5.0", []string{"v0.5.0"}, map[string]string{}
+	steps := map[string]string{}
 	hiccup := false // the next question whether a release is urgent fails
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch p := r.URL.Path; {
@@ -41,6 +42,8 @@ func TestPlatformUpdater(t *testing.T) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		case strings.HasSuffix(p, ".urgent") && urgent[strings.Split(p, "/")[3]] != "":
 			_, _ = w.Write([]byte(urgent[strings.Split(p, "/")[3]]))
+		case strings.HasSuffix(p, ".from") && steps[strings.Split(p, "/")[3]] != "":
+			_, _ = w.Write([]byte(steps[strings.Split(p, "/")[3]] + "\n"))
 		// v0.9.9 is a tag whose release is not signed yet.
 		case strings.HasSuffix(p, "/SHA256SUMS.sig") && !strings.Contains(p, "v0.9.9"):
 		default:
@@ -242,6 +245,20 @@ func TestPlatformUpdater(t *testing.T) {
 	all = append(all, "v0.7.0")
 	if r := until(24 * time.Hour); r == nil || r.Version != "v0.7.0" {
 		t.Fatalf("an early cell: %+v, %+v", r, read().State)
+	}
+	ends(cell.PlatformUpdated, "")
+
+	// It was held for long: the newest release is more than one version of the
+	// storage ahead, so it goes there in steps, and as soon as the last one
+	// would (E-1067).
+	set("cell-config", "updates", "")
+	latest, urgent["v0.9.2"] = "v0.9.2", "closes a hole"
+	steps["v0.9.2"], steps["v0.8.4"] = "v0.8.0 v0.8.4", "v0.7.1 v0.7.6"
+	for _, want := range []string{"v0.7.6", "v0.8.4", "v0.9.2"} {
+		if r := until(26 * time.Hour); r == nil || r.Version != want {
+			t.Fatalf("on the way to v0.9.2: %+v instead of %s, %+v", r, want, read().State)
+		}
+		ends(cell.PlatformUpdated, "")
 	}
 }
 

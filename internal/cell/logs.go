@@ -159,12 +159,10 @@ func IngressCalls(ctx context.Context, base string, start, end time.Time) ([]Log
 }
 
 // ToolCalls counts the MCP gateway's access log lines of tool calls in
-// [start, end) by the app (mcp.target), the person whose token called it
-// (cell.user) and the client that holds the token (cell.client), a
-// person's assistant or an app acting for them (E-530). Calls through the
-// API's listener carry no token, so no person: agents' calls are the API's
-// own record.
+// [start, end) by the app whose tool it is (mcp.target) and the app that
+// holds the token (cell.client) and acts for a person (E-530). Calls through
+// the API's listener carry no token: the API counts those itself.
 func ToolCalls(ctx context.Context, base string, start, end time.Time) ([]LogCount, error) {
-	return countLogsBy(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=gateway mcp.method.name:="tools/call" cell.user:*`,
-		[]string{"mcp.target", "cell.user", "cell.client"}, start, end)
+	return countLogsBy(ctx, base, `_stream:{kubernetes.pod_namespace="cell-system"} kubernetes.container_name:=gateway mcp.method.name:="tools/call" cell.client:*`,
+		[]string{"mcp.target", "cell.client"}, start, end)
 }

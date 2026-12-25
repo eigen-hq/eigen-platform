@@ -47,9 +47,8 @@ const (
 	oidcSecret    = "oidc"
 	filesConfig   = "files"
 	authMiddle    = "login"
-	// insideMiddle lets in only the company's network and the mesh, and
-	// stripMiddle drops the login headers where no login stands in front
-	// (E-528).
+	// insideMiddle lets in only the company's network and the mesh (E-528),
+	// and stripMiddle drops the login's headers a visitor sends.
 	insideMiddle = "inside"
 	stripMiddle  = "no-login-headers"
 	loginProxy   = "login-proxy"
@@ -656,6 +655,13 @@ func caBundle(app *cellv1.App, cellCA, systemCAs []byte) *corev1.ConfigMap {
 // An own app's copy of company data keeps its source's (E-493).
 func dbName(app *cellv1.App) string { return app.DatabaseName() }
 
+// walSegment is how large the files of a new database's log are, in MB
+// (E-1127). A database hands its log over every five minutes, however little
+// it holds, and writes the file to its end before: with PostgreSQL's 16 MB,
+// one that sleeps wrote 10 GB a day. It is set for good when the database is
+// made; one recovered from a backup keeps its own.
+const walSegment = int64(4)
+
 // database is the app's single-instance CloudNativePG cluster as created.
 // The owner role is managed, so its password always follows the
 // db-credentials secret (also after restoring another cell's database).
@@ -674,7 +680,8 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 		"affinity":             map[string]any{"nodeAffinity": nodeAffinity(app)},
 		"bootstrap": map[string]any{"initdb": map[string]any{
 			"database": dbName(app), "owner": dbName(app),
-			"secret": map[string]any{"name": dbCredentials},
+			"secret":         map[string]any{"name": dbCredentials},
+			"walSegmentSize": walSegment,
 		}},
 		"managed": map[string]any{"roles": []any{ownerRole(app)}},
 		"postgresql": map[string]any{
@@ -1317,13 +1324,15 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]str
 			"patch":  "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: any\nspec:\n  suspend: true\n",
 		})
 	}
-	// A network rule of the chart's own adds to what the pods may reach, so a
-	// release that is cut off has none (E-463); back on the network, Flux
-	// puts them back.
-	if app.CutOff() {
+	// Where the app is reached and what it reaches say its manifest alone
+	// (E-1075). Network rules add up, so one of the chart's own would open a
+	// way past them, and its own Ingress one past the login: left out here, a
+	// chart that ships them installs all the same. Those made another way the
+	// cluster refuses (cell-chart-fence).
+	for _, kind := range []string{"NetworkPolicy", "Ingress"} {
 		patches = append(patches, map[string]any{
-			"target": map[string]any{"kind": "NetworkPolicy"},
-			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: any\n",
+			"target": map[string]any{"kind": kind},
+			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: " + kind + "\nmetadata:\n  name: any\n",
 		})
 	}
 	// Its pods restart when people enter a credential anew or its
@@ -1574,18 +1583,14 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 			"sourceRange": toAnySlice(inside),
 		}}))
 	}
-	switch {
-	case app.Spec.CellLogin() || app.Spec.Guarded():
-		chain = append(chain, authMiddle)
-	case app.Spec.Access.Auth.Mode == "proxy":
-		// An app that trusts the login's headers, with no login in front:
-		// nobody may send them to pass as a person signed in.
+	if app.Spec.Access.Auth.Mode == "proxy" {
+		// The app trusts the login's headers: nobody may send them to pass as
+		// a person signed in, with or without a login in front.
 		chain = append(chain, stripMiddle)
-		drop := map[string]any{}
-		for _, h := range proxyHeaders {
-			drop[h] = ""
-		}
-		objs = append(objs, middleware(app, stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}))
+		objs = append(objs, middleware(app, stripMiddle, dropLoginHeaders()))
+	}
+	if app.Spec.CellLogin() || app.Spec.Guarded() {
+		chain = append(chain, authMiddle)
 	}
 	if len(chain) > 0 {
 		ing.Annotations[routerMiddlewares] = middlewares(app, chain...)
@@ -1757,6 +1762,41 @@ func loginCookies() []any {
 // proxyHeaders name the person the login proxy let in (auth mode proxy).
 // Apps may trust them; the MCP gateway sets the first and removes the rest.
 var proxyHeaders = []string{cell.UserHeader, "X-Auth-Request-User", "X-Auth-Request-Email", "X-Auth-Request-Groups"}
+
+// dropLoginHeaders takes the login's headers off a visitor's request, in each
+// spelling an app may read as one: PHP, WSGI and CGI turn every dash of a
+// name into an underscore, and PHP every dot too, so X_Auth.Request-User
+// would name the person there beside the login's own (E-1074). Not all names
+// with an underscore: some apps take their API key in one.
+func dropLoginHeaders() map[string]any {
+	drop := map[string]any{}
+	for _, h := range proxyHeaders {
+		for _, n := range spellings(h) {
+			drop[n] = ""
+		}
+	}
+	return map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}
+}
+
+// spellings are header h and its names with a dot or an underscore for any
+// of its dashes.
+func spellings(h string) []string {
+	out := []string{""}
+	for i, part := range strings.Split(h, "-") {
+		var next []string
+		for _, o := range out {
+			if i == 0 {
+				next = append(next, part)
+				continue
+			}
+			for _, sep := range []string{"-", "_", "."} {
+				next = append(next, o+sep+part)
+			}
+		}
+		out = next
+	}
+	return out
+}
 
 func toAnySlice(s []string) []any {
 	out := make([]any, len(s))

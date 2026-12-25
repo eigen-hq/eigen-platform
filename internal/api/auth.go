@@ -35,8 +35,11 @@ type Tokens struct {
 	// client (keycloak.PlatformClient) asks it with Secret.
 	Introspect string
 	Secret     string
-	ClientIDs  []string
-	HTTP       *http.Client
+	// Gateway is the secret of the MCP gateway's client, whose tokens apps
+	// take (E-1203).
+	Gateway   string
+	ClientIDs []string
+	HTTP      *http.Client
 	// TTL of a checked token in the cache; what changes in the identity
 	// itself takes this long, what the platform changes counts at once
 	// (Server.caller).

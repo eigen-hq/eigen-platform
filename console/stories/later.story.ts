@@ -1,14 +1,14 @@
 // The weeks and months after. Who and what comes and goes here is a story's own.
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
-import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, removeApp, shutOut, signIn, start, tom } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
   const page = await as(anna);
   // Her next wish on a machine with room for the small one of its two apps.
-  const wish = "Now we want one place for our customers, and to design our own flyers.";
-  const [small, large] = [{ name: "crm", does: "Customers and sales" }, { name: "penpot", does: "Design" }];
+  const wish = "Now we want to see who visits our website, and to design our own flyers.";
+  const [small, large] = [{ name: "umami", does: "Visitor analytics" }, { name: "penpot", does: "Design" }];
   type Room = { size: { memory: number }; free: { memory: number }; wishes: { name: string; memory: number; fits: string }[] };
   const room = () => ask<Room>(page, "POST", "/v0/room", { apps: [{ catalog: small.name }, { catalog: large.name }] });
   const before = await room();
@@ -52,7 +52,7 @@ story("C1", async ({ must, as, browser, undo }) => {
   await his.goto(app("passwords"));
   await expect(his.getByText(`Signed in as ${tom.name}`)).toBeVisible();
   const assistant = await connectAssistant(his);
-  expect((await assistant.call("cell-api_whoami")).said).toContain(tom.id);
+  expect((await assistant.call("whoami")).said).toContain(tom.id);
 
   // Anna says it once.
   await hers.goto("/team");
@@ -68,7 +68,7 @@ story("C1", async ({ must, as, browser, undo }) => {
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
-    await expect(assistant.call("cell-api_whoami")).rejects.toThrow("signed-out");
+    await expect(assistant.call("whoami")).rejects.toThrow("signed-out");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
     const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");
@@ -167,8 +167,6 @@ story("C3", async ({ must, as, undo }) => {
 
 story("C10", async ({ must, as, browser, undo }) => {
   const hers = await as(anna);
-  // She is signed out everywhere, so whoever needs her next lets her in again.
-  undo(() => forget(lea));
   undo(async () => {
     const { devices } = await ask<{ devices: { id: string }[] }>(hers, "GET", "/v0/devices");
     for (const { id } of devices) {
@@ -198,6 +196,7 @@ story("C10", async ({ must, as, browser, undo }) => {
     await phone.goto(start("/computer"));
     // She slides the lock to its other end.
     const lock = phone.getByRole("button", { name: "Leas ThinkPad sperren" });
+    await forget(lea); // it signs her out everywhere
     await lock.hover();
     await phone.mouse.down();
     await phone.mouse.move(phone.viewportSize()!.width, (await lock.boundingBox())!.y, { steps: 5 });
@@ -212,6 +211,7 @@ story("C10", async ({ must, as, browser, undo }) => {
     await phone.getByRole("button", { name: "Neu anmelden" }).click();
     await signIn(phone, lea);
     await phone.getByRole("button", { name: /^Leas ThinkPad.*Gesperrt/ }).click();
+    await remember(phone, lea);
     await expect(phone.getByText("Er hat es gehört und ist zu.")).toBeVisible();
   });
 });

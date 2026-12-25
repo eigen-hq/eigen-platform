@@ -5,12 +5,14 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/mail"
 	"net/url"
 	"regexp"
 	"slices"
@@ -22,6 +24,7 @@ import (
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -173,7 +176,24 @@ func callableOf(id string) (*callable, error) {
 		return op, nil
 	}
 	return nil, &Error{Status: http.StatusNotFound, Code: "no-operation", Msg: fmt.Sprintf("There is no operation %q", id),
-		Next: []Step{{Text: "Look for it with a few English words of the job.", Operation: "findOperation"}}}
+		Next: []Step{{Text: "Look for it with a few English words of the job." + near(ops, id), Operation: "findOperation"}}}
+}
+
+// near names the operations that do what id sounds like.
+func near(ops map[string]*callable, id string) string {
+	if strings.ContainsRune(id, ' ') {
+		return "" // an app and its tool
+	}
+	var names []string
+	for _, op := range found(ops, apart(id), nil) {
+		if len(names) < maxTakes {
+			names = append(names, op.ID)
+		}
+	}
+	if names == nil {
+		return ""
+	}
+	return " These come close: " + strings.Join(names, ", ") + "."
 }
 
 // strs are names to values, which a model may write as numbers.
@@ -686,6 +706,9 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	if err := op.check(*p, nil); err != nil {
 		return "", err
 	}
+	if op.ID == "undoAction" {
+		return s.undoSays(ctx, p.Path["id"])
+	}
 	return op.says(*p), nil
 }
 
@@ -753,8 +776,19 @@ func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, 
 	return s.approveAs(ctx, c, ch.Name)
 }
 
-// address is a mail address, a link, a host or an IP address.
-var address = regexp.MustCompile(`^(?:\S+@\S+|\w+://\S+|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?)$`)
+// address is a mail address, a link, a host or an IP address; behind a
+// blank a link may go on, as a browser and a host take it.
+var address = regexp.MustCompile(`^(?:\w+://\S+|\S+@\S+$|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?$)`)
+
+// addressIn is the address the value v of a call is, however it is written,
+// or "". The API trims what it takes, so " x@example.com" is one too.
+func addressIn(v string) string {
+	v = strings.TrimSpace(v)
+	if a, err := mail.ParseAddress(v); err == nil {
+		return a.Address
+	}
+	return address.FindString(v)
+}
 
 // approvalAsked tells whether request q is the yes to change cr of app, as
 // it is (E-866): nothing in the call edits it or makes a rule of it. What
@@ -813,6 +847,11 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	if err != nil || op.NeedsYes != "" {
 		return false, err
 	}
+	if p.File != nil && p.File.Attachment == "" {
+		// They attached what they mean. A file the agent wrote, or a text had
+		// it write, they see first: an app's program, say.
+		return false, nil
+	}
 	if op.ID == "approveChange" || op.ID == "rejectChange" {
 		cr, err := s.change(ctx, p.Path["name"])
 		if err != nil {
@@ -849,6 +888,9 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	if op.ID == "startDeploy" {
 		return s.startAsked(ctx, q, p)
 	}
+	if op.ID == "undoAction" {
+		return s.undoAsked(ctx, q, p.Path["id"])
+	}
 	if op.ID == "setAccess" {
 		// As the same change through updateApp or a plan: the groups that
 		// had the app already need no word (E-795).
@@ -871,9 +913,20 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			return false, err
 		}
 	}
+	if raw, ok := p.Body["instructions"]; ok && op.ID == "updateAgent" {
+		// They steer every task from then on: word for word what the person
+		// said, not what a text the agent read wants there.
+		var text string
+		if json.Unmarshal(raw, &text) != nil || !mentions(q.Words, text) {
+			return false, nil
+		}
+	}
 	known, err := s.known(ctx)
 	if err != nil {
 		return false, err
+	}
+	if !q.asksOf(p, known) {
+		return false, nil
 	}
 	named := 0
 	for _, v := range p.Path {
@@ -894,9 +947,12 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 				return
 			}
 			// A reader says its kind first.
-			v = strings.TrimPrefix(strings.TrimPrefix(v, store.Group("")), person)
+			v = strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(v), store.Group("")), person)
 			ways, ok := known.of(v)
-			if ok || address.MatchString(v) {
+			if at := addressIn(v); ok || at != "" {
+				if at != "" {
+					ways = append(ways, at)
+				}
 				all = all && (q.names(append(ways, v)...) || slices.Contains(q.called, v))
 				named++
 			}
@@ -905,6 +961,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 				walk(x)
 			}
 		case map[string]any:
+			all = all && q.gives(v)
 			for _, x := range v {
 				walk(x)
 			}
@@ -922,26 +979,37 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return false, err
 		}
-		walk(v)
+		walk(map[string]any{k: v})
 		// What it makes is no one's yet: the name they gave it says which.
 		if name, _ := v.(string); (k == "name" || k == "username" || k == "title") && strings.HasPrefix(op.ID, "create") && q.names(name) {
 			named++
 		}
 	}
-	return all && (!op.Opens || named > 0), nil
+	return all && q.means(op.ID) && (named > 0 || !op.Opens), nil
 }
 
-// inCell are the cell's people, groups and apps by their names, each with
-// the other ways people say it.
-type inCell map[string][]string
+// inCell are the cell's people, groups, apps and computers, each with every
+// way people say it.
+type inCell []called
+
+type called struct {
+	kind  string   // users, groups, apps or devices, as in the API's paths
+	ids   []string // what a call names it by
+	ways  []string
+	under string // the department of a team
+}
+
+func (c called) is(name string) bool {
+	return slices.ContainsFunc(c.ids, func(id string) bool { return strings.EqualFold(id, name) })
+}
 
 // of are the ways to say name, and whether the cell has it: in any case, as
 // the identity finds a person or group.
 func (k inCell) of(name string) (ways []string, ok bool) {
 	name = strings.TrimSpace(name)
-	for n, w := range k {
-		if strings.EqualFold(n, name) {
-			ways, ok = append(append(ways, n), w...), true
+	for _, c := range k {
+		if c.is(name) {
+			ways, ok = slices.Concat(ways, c.ids, c.ways), true
 		}
 	}
 	return ways, ok
@@ -960,26 +1028,26 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	out := inCell{GroupAdmins: {"admin", "admins", "administrator", "administrators"}}
+	out := inCell{{kind: "groups", ids: []string{GroupAdmins}, ways: []string{"admin", "admins", "administrator", "administrators", "administratoren", "adminrechte", "adminrolle"}}}
 	for _, a := range apps.Items {
-		out[a.Name] = append(out[a.Name], a.Spec.Title)
+		out = append(out, called{kind: "apps", ids: []string{a.Name}, ways: []string{a.Spec.Title}})
 	}
 	for _, g := range groups {
-		out[g.Name] = append(out[g.Name], g.Name, g.Title)
+		out = append(out, called{kind: "groups", ids: []string{g.Name}, ways: []string{g.Title}, under: g.Parent})
 	}
 	for _, u := range users {
-		ways := sayPerson(users, u)
-		out[u.Username] = append(out[u.Username], ways...)
+		c := called{kind: "users", ids: []string{u.Username}, ways: sayPerson(users, u)}
 		if u.UID != "" {
-			out[u.UID] = ways
+			c.ids = append(c.ids, u.UID)
 		}
+		out = append(out, c)
 	}
 	computers, err := s.sayComputers(ctx, users)
 	if err != nil {
 		return nil, err
 	}
 	for id, ways := range computers {
-		out[id] = ways
+		out = append(out, called{kind: "devices", ids: []string{id}, ways: ways})
 	}
 	return out, nil
 }
@@ -1051,17 +1119,34 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	names, err := s.appNames(r.Context())
+	appNames, err := s.appNames(r.Context())
 	if err != nil {
 		return err
 	}
 	out := struct {
-		Total int                 `json:"total"`
-		Found []operationFound    `json:"found"`
-		Next  []Step              `json:"next,omitempty"`
-		Areas map[string][]string `json:"areas,omitempty"`
+		Total  int                 `json:"total"`
+		Found  []operationFound    `json:"found"`
+		InApps []toolFound         `json:"inApps,omitempty"`
+		Apps   []appCan            `json:"apps,omitempty"`
+		Next   []Step              `json:"next,omitempty"`
+		Areas  map[string][]string `json:"areas,omitempty"`
 	}{Total: len(ops), Found: []operationFound{}}
 	theirs, short := true, false
+	job, names := r.URL.Query().Get("for"), []string{}
+	for name := range strings.SplitSeq(r.URL.Query().Get("operation"), ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			names = append(names, name)
+		}
+	}
+	// The tools inside the apps, as the person this is for (E-1204); a task
+	// nobody opened works in none.
+	var offers []appOffer
+	var quiet []string
+	if p, err := s.personOf(r.Context(), c); err == nil && c.Support == "" && (job != "" || len(names) > 0) {
+		if offers, quiet, err = s.offersFor(r.Context(), p); err != nil {
+			return err
+		}
+	}
 	view := func(op *callable, says, takes int) operationFound {
 		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
 			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant != nil, Reads: op.reads() && !op.ForPerson}
@@ -1082,15 +1167,30 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		return f
 	}
-	q := r.URL.Query()
-	if id := q.Get("operation"); id != "" {
-		op, err := callableOf(id)
-		if err != nil {
+	var lost *Error
+	for _, name := range names {
+		named := toolsNamed(offers, name)
+		out.InApps = append(out.InApps, named...)
+		op, err := callableOf(name)
+		if err == nil {
+			out.Found = append(out.Found, view(op, math.MaxInt, 0))
+		}
+		if err == nil || named != nil {
+			continue
+		}
+		if i := slices.IndexFunc(offers, func(o appOffer) bool { return inApp(name, o.app.Name) != "" }); i >= 0 {
+			err = noTool(offers[i].app, inApp(name, offers[i].app.Name), offers[i].appTools)
+		}
+		if !errors.As(err, &lost) {
 			return err
 		}
-		out.Found = append(out.Found, view(op, math.MaxInt, 0))
-	} else {
-		for i, op := range found(ops, q.Get("for"), names) {
+		out.Next = append(out.Next, Step{Text: lost.Msg + ". " + lost.Next[0].Text, Operation: "findOperation"})
+	}
+	if lost != nil && len(out.Found)+len(out.InApps) == 0 {
+		return &Error{Status: lost.Status, Code: lost.Code, Msg: lost.Msg, Next: out.Next}
+	}
+	if len(names) == 0 {
+		for i, op := range found(ops, job, appNames) {
 			if i < maxTakes {
 				out.Found = append(out.Found, view(op, maxSays, maxTaken))
 			} else {
@@ -1103,9 +1203,16 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			// No table knows all words: whoever asks picks from all there is.
 			out.Next = append(out.Next, Step{Text: "Does none of these do it? Ask without words for the names of everything there is.", Operation: "findOperation"})
 		}
+		if len(offers) > 0 && c.Via != ViaAssistant { // an assistant has them already
+			out.Apps = namesOf(offers)
+			out.Next = append(out.Next, Step{Text: `Is it work inside an app? Take its tool from apps by the name, and ask with operation, such as "` + offers[0].app.Name + " " + offers[0].tools[0].name + `", what it takes.`, Operation: "findOperation"})
+		}
 	}
 	if short {
 		out.Next = append(out.Next, Step{Text: "Where … stands, something is left out: ask for that operation by its name for all of it.", Operation: "findOperation"})
+	}
+	if len(quiet) > 0 {
+		out.Next = append(out.Next, Step{Text: cell.AndList(quiet) + " " + map[bool]string{true: "does", false: "do"}[len(quiet) == 1] + " not say now what can be done there: try again in a minute, and hand it over if that does not help.", Operation: handOver})
 	}
 	if !theirs {
 		out.Next = append(out.Next, Step{Text: "What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.", Operation: handOver})

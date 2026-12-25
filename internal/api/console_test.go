@@ -74,6 +74,7 @@ func TestConsole(t *testing.T) {
 	for _, path := range []string{"/", "/apps/notes"} {
 		resp, body := get("console.x:443", path, "")
 		if resp.StatusCode != 200 || body != "<!doctype html>console" || resp.Header.Get("Cache-Control") != "no-cache" ||
+			!strings.HasPrefix(resp.Header.Get("Strict-Transport-Security"), "max-age=") ||
 			!strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' https://auth.x;") {
 			t.Errorf("console %s: %d %q %v", path, resp.StatusCode, body, resp.Header)
 		}

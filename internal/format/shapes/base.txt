@@ -109,8 +109,10 @@ Job/cell-system/cell-format name
 Middleware/cell-system/cell-refused name
 Middleware/kube-system/cell-crowdsec name
 Middleware/kube-system/cell-flood-guard name
+MutatingAdmissionPolicy/-/cell-lean-elections name
 MutatingAdmissionPolicy/-/cell-lean-longhorn name
 MutatingAdmissionPolicy/-/cell-lean-memory name
+MutatingAdmissionPolicyBinding/-/cell-lean-elections name
 MutatingAdmissionPolicyBinding/-/cell-lean-longhorn name
 MutatingAdmissionPolicyBinding/-/cell-lean-memory name
 Namespace/-/cell-build name
@@ -165,6 +167,7 @@ Role/cell-system/mail-gate name
 Role/cell-system/mesh-router name
 Role/cert-manager/cell-api-name name
 Role/cert-manager/cell-operator name
+Role/flux-system/cell-operator-charts name
 Role/kube-system/cell-api-edge name
 Role/kube-system/cell-api-join-keys name
 Role/kube-system/cell-operator-dns name
@@ -185,6 +188,7 @@ RoleBinding/cell-system/mail-gate name
 RoleBinding/cell-system/mesh-router name
 RoleBinding/cert-manager/cell-api-name name
 RoleBinding/cert-manager/cell-operator name
+RoleBinding/flux-system/cell-operator-charts name
 RoleBinding/kube-system/cell-api-edge name
 RoleBinding/kube-system/cell-api-join-keys name
 RoleBinding/kube-system/cell-operator-dns name
@@ -237,6 +241,7 @@ ValidatingAdmissionPolicy/-/cell-api-dry-run name
 ValidatingAdmissionPolicy/-/cell-api-history name
 ValidatingAdmissionPolicy/-/cell-api-join-keys name
 ValidatingAdmissionPolicy/-/cell-change-approval name
+ValidatingAdmissionPolicy/-/cell-chart-fence name
 ValidatingAdmissionPolicy/-/cell-deploy-spec name
 ValidatingAdmissionPolicy/-/cell-external-ips name
 ValidatingAdmissionPolicy/-/cell-operator-join-keys name
@@ -248,6 +253,7 @@ ValidatingAdmissionPolicyBinding/-/cell-api-dry-run name
 ValidatingAdmissionPolicyBinding/-/cell-api-history name
 ValidatingAdmissionPolicyBinding/-/cell-api-join-keys name
 ValidatingAdmissionPolicyBinding/-/cell-change-approval name
+ValidatingAdmissionPolicyBinding/-/cell-chart-fence name
 ValidatingAdmissionPolicyBinding/-/cell-deploy-spec name
 ValidatingAdmissionPolicyBinding/-/cell-external-ips name
 ValidatingAdmissionPolicyBinding/-/cell-operator-join-keys name

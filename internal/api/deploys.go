@@ -311,7 +311,7 @@ func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, me
 		affects(r.Context(), "app/"+start.Name)
 	}
 	actionDetail(r.Context(), in.Kind)
-	v, err := s.viewHere(r.Context(), d)
+	v, err := s.viewHere(r.Context(), c, d)
 	if err != nil {
 		return err
 	}
@@ -583,7 +583,7 @@ func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, c *Caller) 
 		if c.Role != RoleAdmin && !memberOwns(&list.Items[i], c) {
 			continue
 		}
-		v := viewDeploy(&list.Items[i])
+		v := viewDeployFor(c, &list.Items[i])
 		// A list stays light: the scan is on the deploy's own page.
 		if v.Detected != nil && v.Detected.Scan != nil {
 			det := *v.Detected
@@ -617,7 +617,7 @@ func (s *Server) getDeploy(w http.ResponseWriter, r *http.Request, c *Caller) er
 // provider, so a secret's value in the text given stays back (E-103).
 func viewDeployFor(c *Caller, d *cellv1.Deploy) deployView {
 	v := viewDeploy(d)
-	if c.Role == RoleAgent {
+	if c.toModel() {
 		v.Input.Text = cell.WithholdText(v.Input.Text)
 		v.Manifest = cell.WithholdJSON(v.Manifest)
 		v.Found = foundSetup(v.Manifest)
@@ -813,6 +813,9 @@ func within(set map[string]bool, p string) bool {
 func composeNames(text []byte, dir string, secrets, envs map[string]bool) error {
 	if text == nil {
 		return errors.New("is no file the platform can read")
+	}
+	if err := format.TooLarge(text); err != nil {
+		return err
 	}
 	var c struct {
 		Include  any `json:"include"`
@@ -1147,7 +1150,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	affects(r.Context(), "app/"+req.Name)
 	actionDetail(r.Context(), req.Mode)
-	v, err := s.viewHere(r.Context(), d)
+	v, err := s.viewHere(r.Context(), c, d)
 	if err != nil {
 		return err
 	}
@@ -1161,8 +1164,8 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Mode != "personal" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "mode: personal (just me) or company")
 	}
-	if !appName.MatchString(req.Name) || strings.HasPrefix(req.Name, "cell-") {
-		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", req.Name)
+	if err := nameWorks(req.Name); err != nil {
+		return err
 	}
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "This is no port | It is a number between 1 and 65535. | The program's documentation names it.")
@@ -1283,7 +1286,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	// Nothing changed: what it prepared stays, ready to install.
 	if st := old.Spec.Start; req.Note == "" && slices.Equal(req.Groups, st.Groups) && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
-		writeJSON(w, http.StatusOK, viewDeploy(old))
+		writeJSON(w, http.StatusOK, viewDeployFor(c, old))
 		return nil
 	}
 	if err := s.startFits(r.Context(), c, old, &req, old.Name); err != nil {
@@ -1325,7 +1328,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	affects(r.Context(), "deploy/"+d.Name)
 	affects(r.Context(), "app/"+req.Name)
 	actionDetail(r.Context(), req.Mode)
-	writeJSON(w, http.StatusCreated, viewDeploy(d))
+	writeJSON(w, http.StatusCreated, viewDeployFor(c, d))
 	return nil
 }
 
@@ -1401,7 +1404,7 @@ func (s *Server) cancelDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusAccepted, viewDeploy(d))
+	writeJSON(w, http.StatusAccepted, viewDeployFor(c, d))
 	return nil
 }
 
@@ -1487,7 +1490,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	affects(r.Context(), "app/"+st.Name)
 	actionDetail(r.Context(), req.Follow)
-	writeJSON(w, http.StatusOK, viewDeploy(d))
+	writeJSON(w, http.StatusOK, viewDeployFor(c, d))
 	return nil
 }
 

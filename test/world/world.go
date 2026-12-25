@@ -137,6 +137,9 @@ func Up(ctx context.Context, root string) (*World, error) {
 	if err := clean(ctx); err != nil {
 		return w, err
 	}
+	if err := os.MkdirAll(w.dir, 0o755); err != nil {
+		return w, err
+	}
 	for _, old := range []string{"pods", "claims", "logs", "people", "archive"} {
 		if err := w.remove(old); err != nil {
 			return w, err
@@ -193,6 +196,30 @@ func (w *World) Down(ctx context.Context) error {
 		err = errors.Join(err, w.place.Close())
 	}
 	return err
+}
+
+// remove deletes something the world wrote below bin/world, by the names on
+// the way there. It never reaches anything else on this computer: a name that
+// is missing or means another folder is refused, and so is a link out of it.
+func (w *World) remove(names ...string) error {
+	at, err := below(names...)
+	if err != nil {
+		return err
+	}
+	own, err := os.OpenRoot(w.dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = own.Close() }()
+	return own.RemoveAll(at)
+}
+
+// below joins the names of folders in one another, each a single one.
+func below(names ...string) (string, error) {
+	if len(names) == 0 || slices.ContainsFunc(names, func(n string) bool { return n != filepath.Base(n) || n == "." || !filepath.IsLocal(n) }) {
+		return "", fmt.Errorf("refusing to delete %q: it does not name something of the world's own", names)
+	}
+	return filepath.Join(names...), nil
 }
 
 // version is a pinned version of deploy/versions.env.
@@ -267,7 +294,7 @@ func (w *World) Renew(ctx context.Context) error {
 	}
 	now := w.sums()
 	if was["inside"] != now["inside"] {
-		// It starts again by itself, with the mails and all it was told gone.
+		// It starts again by itself and has its mails; what it was told is gone.
 		if _, err := docker(ctx, "exec", label+"-inside", "killall", "inside"); err != nil {
 			return err
 		}
@@ -360,9 +387,9 @@ func (w *World) console(ctx context.Context) error {
 		return err
 	}
 	// The directory itself stays: it is mounted.
-	old, _ := filepath.Glob(filepath.Join(to, "*"))
+	old, _ := os.ReadDir(to)
 	for _, f := range old {
-		if err := os.RemoveAll(f); err != nil {
+		if err := w.remove("image", "console", f.Name()); err != nil {
 			return err
 		}
 	}
@@ -409,7 +436,10 @@ func (w *World) startPage(ctx context.Context, sum, url string) error {
 	if have, err := os.ReadFile(mark); err == nil && string(have) == sum {
 		return nil
 	}
-	script := `rm -rf start; f=$(mktemp); curl -fsSL --retry 3 -o "$f" "$1"
+	if err := w.remove("image", "start"); err != nil {
+		return err
+	}
+	script := `f=$(mktemp); curl -fsSL --retry 3 -o "$f" "$1"
 [ "$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1)" = "$2" ] || { echo "$1 is not the pinned file" >&2; exit 1; }
 tar -xzf "$f"; rm -f "$f"; printf %s "$2" >start/.sha256`
 	cmd := exec.CommandContext(ctx, "bash", "-ec", script, "start", url, sum)
@@ -452,25 +482,6 @@ func (w *World) kubernetes(ctx context.Context) error {
 		}
 	}
 	return fmt.Errorf("k3s does not come up: %w\n%s", last, logs(ctx, label+"-k3s", 20))
-}
-
-// remove deletes a folder of the world's own, named by its parts below
-// bin/world. It refuses an empty part, which would name the folder above, and
-// what lies outside: no path and no link leads it out of there.
-func (w *World) remove(parts ...string) error {
-	if len(parts) == 0 || slices.ContainsFunc(parts, func(p string) bool {
-		return p == "" || p == "." || p == ".." || strings.ContainsRune(p, filepath.Separator)
-	}) {
-		return fmt.Errorf("not deleted, this names no folder of its own: %q", parts)
-	}
-	own, err := os.OpenRoot(w.dir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	} else if err != nil {
-		return err
-	}
-	defer func() { _ = own.Close() }()
-	return own.RemoveAll(filepath.Join(parts...))
 }
 
 // access is how this computer reaches the cell's Kubernetes, as its owner.

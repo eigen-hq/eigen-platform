@@ -14,10 +14,10 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
-| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
+| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
 | Everyone can use it | `console/a11y`, `console/a11y/signin` | `make a11y`, `make a11y-signin` | 4 min, 1 min |
-| An attacker is caught or gets nowhere | `test/detection.sh`, `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection` | 30 s |
+| An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
 How a page looks in all its states is looked at, in `make console-mock`. The mock is for eyes: no test of a flow runs on made-up data when a story can walk it for real.
@@ -44,8 +44,8 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
 | `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there |
 | `$WORLD_FILES/<namespace>/<claim>` | the files an app keeps, as they lie in its volume: a test deletes or changes one as a person would in the app |
-| `GET $WORLD_CONTROL/mails?to=…` | the mails someone got |
-| `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`; `GET` answers what it was asked |
+| `GET $WORLD_CONTROL/mails?to=…` | the mails someone got, with the files that hang on them |
+| `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`. `{{left}}` in its words is what a tool just answered under "left", and a turn with `tokens` costs something. `GET` answers what it was asked and what the tools told it (`modelSaw`) |
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
 
@@ -70,7 +70,7 @@ story("B6", async ({ must, as }) => {
 
 3. `make world` in one terminal, `make stories RUN=B6` in another until it passes. It writes a trace: `npx playwright show-trace` shows every step.
 
-A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
+A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`; in a product of ours, `within(page, "hr", "listStaff")`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
 
 ## Rules
 
@@ -81,4 +81,4 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 - **Every test runs alone, in any order, on any computer.** No internet beyond pulling images, no account, no real model. What needs one is a target of its own and says so in `make help`.
 - **Red means broken.** No test is skipped, loosened or run again until it is green. One that fails now and then is a bug, in the product or in itself: find it.
 - **A failure says in one sentence what a person would miss.**
-- **What deletes runs only in the world, in a container or in a temporary folder**, never against a path that came from a variable alone.
+- **What deletes takes only what the test made itself** (E-1034): in the world, whose `remove` reaches nothing outside `bin/world`, in a container, or in a folder of `t.TempDir` or `mktemp`. A missing name stops it: quote it, never write "all that is in `$x`" (`make check` refuses both). The tests that turn a machine into a cell (`test/update.sh`, `restore.sh`, `outage.sh`) start only where no folder of anybody else is mounted. Before you delete by hand, print the path and look at what is in it.

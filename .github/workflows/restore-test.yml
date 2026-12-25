@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: '41 3 * * 0'
   pull_request:
-    paths: [internal/controller/platformdb.go, deploy/base/identity.yaml, deploy/base/backup-gateway.yaml, deploy/remove.sh, test/restore.sh, test/person.py, test/paste.py, internal/api/emergency.go, internal/api/movein_asked.go, internal/controller/app_copy.go, .github/actions/cell-machine/action.yml, .github/workflows/restore-test.yml]
+    paths: [internal/controller/platformdb.go, deploy/base/identity.yaml, deploy/base/backup-gateway.yaml, deploy/remove.sh, test/restore.sh, test/machine.sh, test/person.py, test/paste.py, internal/api/emergency.go, internal/api/movein_asked.go, internal/controller/app_copy.go, .github/actions/cell-machine/action.yml, .github/workflows/restore-test.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,11 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    name: restore${{ matrix.target && format(' over {0}', matrix.target) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['', sftp]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +38,8 @@ jobs:
       - name: Restore test
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
-        run: sudo test/restore.sh "$IMAGE"
+          TARGET: ${{ matrix.target }}
+        run: sudo test/restore.sh "$IMAGE" "$TARGET"
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true

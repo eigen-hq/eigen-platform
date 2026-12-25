@@ -27,6 +27,7 @@ import (
 // +kubebuilder:printcolumn:name="URL",type=string,JSONPath=`.status.url`
 // +kubebuilder:validation:XValidation:rule="self.metadata.name.matches('^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$')",message="name must be a DNS label of at most 40 characters"
 // +kubebuilder:validation:XValidation:rule="!self.metadata.name.startsWith('cell-')",message="names starting with cell- belong to the platform (its own clients in the identity)"
+// +kubebuilder:validation:XValidation:rule="!(self.metadata.name in ['account', 'account-console', 'admin-cli', 'broker', 'realm-management', 'security-admin-console'])",message="names of the identity's own clients belong to the platform"
 // +kubebuilder:validation:XValidation:rule="!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t, t.app != self.metadata.name)",message="access.appTools names other apps: an app calls its own tools directly"
 type App struct {
 	metav1.TypeMeta   `json:",inline"`
@@ -365,6 +366,12 @@ type MCP struct {
 	// Path of the endpoint, e.g. /mcp.
 	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
 	Path string `json:"path"`
+	// Waiting names the tool that lists what waits for the person who asks,
+	// as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+	// reads: the platform calls it as each of the app's people and shows
+	// them in one place what waits in all their apps.
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]{1,128}$`
+	Waiting string `json:"waiting,omitempty"`
 }
 
 // Traces is where an app takes OpenTelemetry traces: OTLP over HTTP with

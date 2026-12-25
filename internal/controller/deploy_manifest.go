@@ -53,6 +53,9 @@ func parseManifest(text string) (*cellv1.AppSpec, string, error) {
 // composeServices lists a Compose file's services and its project name:
 // its name, else its first service.
 func composeServices(text string) ([]string, string, error) {
+	if err := format.TooLarge([]byte(text)); err != nil {
+		return nil, "", err
+	}
 	var doc struct {
 		Name     string         `json:"name"`
 		Services map[string]any `json:"services"`
@@ -81,7 +84,7 @@ func appNameFrom(s string) string {
 	if len(s) > 40 {
 		s = strings.TrimRight(s[:40], "-")
 	}
-	if strings.HasPrefix(s, "cell-") || s == "" {
+	if cellv1.PlatformName(s) || s == "" {
 		s = "app-" + strings.TrimPrefix(s, "cell-")
 	}
 	return strings.TrimRight(s, "-")

@@ -9,7 +9,7 @@ page: /apps
 
 An app can act as the person who uses it, with that person's rights and no more. Two ways exist, and an app's page shows both under **In people's names**:
 
-- Its tools, through people's own assistants: a person asks their assistant (Claude, ChatGPT, ...) to do something in the app, such as comment on a presentation. The MCP gateway hands the app a signed token of that person, so the app checks who it is itself. The cell's agents cannot use such an app's tools: they hold no token of a person, and the agent says so.
+- Its tools, through people's own assistants: a person asks their assistant (Claude, ChatGPT, ...) to do something in the app, such as comment on a presentation. The MCP gateway hands the app a signed token of that person, so the app checks who it is itself. The cell's agents work in it the same way for the person who asked them, and never for anyone else.
 - Calls to the platform for the person signed in: the app asks the platform for something on behalf of whoever is signed in to it, for example the list of apps that person may open, to show them a launcher. It may ask only for what its manifest lists. The platform refuses it everything else, and the person's own rights apply on top: an app never gets more than the person has.
 
 An app where staff ask for software also hears when a request of theirs changes: only that it changed and whose it is. It reads the rest as that person.

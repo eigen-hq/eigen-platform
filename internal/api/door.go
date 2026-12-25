@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -41,6 +42,7 @@ const (
 	appRestarting = "restarting" // it ran, and is started again
 	appDown       = "down"       // it did not come back by itself
 	appPaused     = "paused"     // an admin switched it off
+	appResting    = "resting"    // a person's assistant that has nothing to do
 )
 
 // awayState says how an app is that people cannot use, "" for one that runs.
@@ -52,6 +54,9 @@ func awayState(a *cellv1.App) string {
 		return appDown
 	case a.Status.Away == nil:
 		return ""
+	}
+	if c := apimeta.FindStatusCondition(a.Status.Conditions, "Ready"); c != nil && c.Reason == cell.AssistantRests {
+		return appResting
 	}
 	switch a.Status.Phase {
 	case cellv1.PhaseInstalling, "":
@@ -70,11 +75,12 @@ type doorWords struct {
 	// asked is why for a restart somebody asked for.
 	asked string
 	// What to do meanwhile: wait, begin for one that was never there before,
-	// hurry when it is down, resume when it is switched off. slow says that
-	// an update takes longer than it should.
-	wait, begin, hurry, resume, slow string
-	since, others                    string
-	took                             func(minutes int) string
+	// hurry when it is down, resume when it is switched off, wake for an
+	// assistant that rests. slow says that an update takes longer than it
+	// should.
+	wait, begin, hurry, resume, wake, slow string
+	since, others, assistant               string
+	took                                   func(minutes int) string
 	// What visitors read of an app without a sign-in, such as the company's
 	// own website: they know neither the app nor anyone who works here.
 	soon, gone [3]string
@@ -84,7 +90,7 @@ var doorSays = map[string]doorWords{
 	"en": {
 		title: map[string]string{
 			appStarting: "%s is getting ready", appUpdating: "%s is being updated", appRestoring: "%s is coming back from a backup",
-			appRestarting: "%s is starting again", appDown: "%s is not working right now", appPaused: "%s is switched off",
+			appRestarting: "%s is starting again", appDown: "%s is not working right now", appPaused: "%s is switched off", appResting: "%s is resting",
 		},
 		why: map[string]string{
 			appStarting:   "It is new here, and its first start takes a few minutes.",
@@ -93,14 +99,16 @@ var doorSays = map[string]doorWords{
 			appRestarting: "It had stopped answering. The platform noticed and is starting it again.",
 			appDown:       "It did not come back by itself. Whoever looks after your IT knows about it, and the platform keeps trying.",
 			appPaused:     "Someone who looks after your IT paused it. What is in it stays.",
+			appResting:    "It does nothing for now and answers no mail. What it has learned stays.",
 		},
 		asked:  "That usually takes a minute or two.",
 		wait:   "You don't have to do anything: this page opens it as soon as it is back.",
 		begin:  "You don't have to do anything: this page opens it as soon as it is ready.",
 		hurry:  "If it cannot wait, talk to whoever looks after your IT.",
 		resume: "If you need it, ask them to start it again. This page then opens it by itself.",
+		wake:   "Is it yours? Your assistant's page says why it rests and how it goes on.",
 		slow:   "It takes longer than usual. If the new version does not start, the platform goes back to the one before by itself.",
-		since:  "Since", others: "Open your other apps",
+		since:  "Since", others: "Open your other apps", assistant: "Open your assistant",
 		took: func(m int) string {
 			if m == 1 {
 				return "Last time it took about a minute."
@@ -113,7 +121,7 @@ var doorSays = map[string]doorWords{
 	"de": {
 		title: map[string]string{
 			appStarting: "%s wird gerade eingerichtet", appUpdating: "%s wird gerade aktualisiert", appRestoring: "%s kommt gerade aus einem Backup zurück",
-			appRestarting: "%s startet gerade neu", appDown: "%s geht gerade nicht", appPaused: "%s ist ausgeschaltet",
+			appRestarting: "%s startet gerade neu", appDown: "%s geht gerade nicht", appPaused: "%s ist ausgeschaltet", appResting: "%s ruht gerade",
 		},
 		why: map[string]string{
 			appStarting:   "Es ist neu hier, und der erste Start dauert ein paar Minuten.",
@@ -122,14 +130,16 @@ var doorSays = map[string]doorWords{
 			appRestarting: "Es hat nicht mehr geantwortet. Die Plattform hat das bemerkt und startet es neu.",
 			appDown:       "Von selbst ist es nicht zurückgekommen. Wer sich um eure IT kümmert, weiß Bescheid, und die Plattform versucht es weiter.",
 			appPaused:     "Jemand, der sich um eure IT kümmert, hat es angehalten. Was darin liegt, bleibt.",
+			appResting:    "Dieser Assistent arbeitet zurzeit nicht und beantwortet keine Mails. Was er gelernt hat, bleibt.",
 		},
 		asked:  "Das dauert meist ein bis zwei Minuten.",
 		wait:   "Du musst nichts tun: Sobald es wieder da ist, öffnet diese Seite es von selbst.",
 		begin:  "Du musst nichts tun: Sobald es fertig ist, öffnet diese Seite es von selbst.",
 		hurry:  "Wenn es nicht warten kann, sprich mit der Person, die sich um eure IT kümmert.",
 		resume: "Wenn du es brauchst, bitte sie, es wieder einzuschalten. Diese Seite öffnet es dann von selbst.",
+		wake:   "Ist es deiner? Auf der Seite deines Assistenten steht, warum er ruht und wie es weitergeht.",
 		slow:   "Es dauert länger als sonst. Startet die neue Version nicht, geht die Plattform von selbst auf die vorige zurück.",
-		since:  "Seit", others: "Deine anderen Apps öffnen",
+		since:  "Seit", others: "Deine anderen Apps öffnen", assistant: "Deinen Assistenten öffnen",
 		took: func(m int) string {
 			if m == 1 {
 				return "Beim letzten Mal hat es etwa eine Minute gedauert."
@@ -162,7 +172,10 @@ type Door struct {
 	Log  *slog.Logger
 	// Start is the host of the page with everyone's apps, "" without one.
 	Start string
-	Now   func() time.Time
+	// Console is the host of the console, where people look after their
+	// assistant.
+	Console string
+	Now     func() time.Time
 }
 
 func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -188,7 +201,8 @@ func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Retry-After", "30")
 	h.Set("X-Content-Type-Options", "nosniff")
 	if !opensPage(r) {
-		writeError(w, errorf(http.StatusServiceUnavailable, "This app does not answer right now | It is starting, being changed or down, and the platform is at it. | Try again in a minute. | raw: state %s", mark))
+		v := d.view(app, state, slow, took, running != nil, "en")
+		writeError(w, errorf(http.StatusServiceUnavailable, "%s | %s | %s | raw: state %s", v.Title, v.Why, cmp.Or(doorAgain[state], "Try again in a minute."), mark))
 		return
 	}
 	v := d.view(app, state, slow, took, running != nil, doorLanguage(r))
@@ -203,6 +217,14 @@ func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err := doorPage.Execute(w, v); err != nil {
 		d.Log.Info("the page of an app that does not answer", "error", err)
 	}
+}
+
+// doorAgain is what a program is told to do where trying again in a minute
+// changes nothing.
+var doorAgain = map[string]string{
+	appDown:    "Try again later.",
+	appPaused:  "Someone who looks after your IT can start it again.",
+	appResting: "Its person can start it again on their assistant's page (updateMyAssistant)",
 }
 
 // opensPage tells a person who opens an address from a program that asks it.
@@ -228,7 +250,7 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 	switch state {
 	case appDown:
 		v.Face = "sorry"
-	case appPaused:
+	case appPaused, appResting:
 		v.Face = "sleep"
 	}
 	if app == nil || app.Spec.Open() {
@@ -252,6 +274,8 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 		v.Text = []string{says.begin}
 	case appPaused:
 		v.Text = []string{says.resume}
+	case appResting:
+		v.Text = []string{says.wake}
 	case appDown:
 		v.Text = []string{says.wait, says.hurry}
 	default:
@@ -263,13 +287,15 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 	if slow {
 		v.Text = append(v.Text, says.slow)
 	}
-	if at := app.Status.Away; at != nil && state != appPaused {
+	if at := app.Status.Away; at != nil && state != appPaused && state != appResting {
 		v.SinceWord, v.Since = says.since, at.UTC().Format(time.RFC3339)
 	}
 	if took > 0 && !slow {
 		v.Took = says.took(took)
 	}
-	if d.Start != "" {
+	if state == appResting && d.Console != "" {
+		v.OthersWord, v.Others = says.assistant, "https://"+d.Console+"/assistant"
+	} else if d.Start != "" {
 		v.OthersWord, v.Others = says.others, "https://"+d.Start+"/"
 	}
 	return v

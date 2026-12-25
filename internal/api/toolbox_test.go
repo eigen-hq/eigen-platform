@@ -1,0 +1,279 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+	"github.com/eigen-hq/eigen-platform/test/apptools"
+)
+
+// playedApps are apps with tools behind the gateway's listener for the API.
+type playedApps struct {
+	mu    sync.Mutex
+	down  map[string]bool
+	fresh map[string]bool // the gateway does not know them yet
+	asked []string        // app method tool for whom
+}
+
+// inApps has the four apps of a company's daily work, with the tools they
+// really have, and notes with one.
+func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
+	t.Helper()
+	var objs []*cellv1.App
+	access := map[[2]string]bool{}
+	for _, name := range names {
+		a := installed(name, "oidc")
+		a.Spec.Title = map[string]string{"crm": "Eigen CRM", "erp": "Eigen ERP", "hr": "Eigen HR", "service": "Eigen Service", "notes": "Notes"}[name]
+		a.Spec.UsedFor = map[string]string{"crm": "customers and deals", "erp": "quotes, invoices and expenses", "hr": "people, leave and working time", "service": "requests of customers"}[name]
+		a.Spec.MCP = &cellv1.MCP{Path: "/mcp"}
+		a.Status.MCPEndpoint = "http://" + name + ".app-" + name + ".svc.cluster.local:80/mcp"
+		objs = append(objs, a)
+		for _, who := range []string{"admin-user", "none-user"} {
+			access[[2]string{who, name}] = true
+		}
+	}
+	h := newHarness(t, cellConfigWith("example-apps.com"))
+	for _, a := range objs {
+		withUID(a)
+		if err := h.kube.Create(context.Background(), a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.server.Identity.(*fakeIdentity).access = access
+	p := &playedApps{down: map[string]bool{}}
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		app := strings.Split(r.URL.Path, "/")[2]
+		var in struct {
+			Method string
+			Params struct {
+				Name      string
+				Arguments json.RawMessage
+			}
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		p.asked = append(p.asked, strings.TrimSpace(app+" "+in.Method+" "+in.Params.Name))
+		if p.fresh[app] {
+			http.Error(w, "route not found", http.StatusNotFound)
+			return
+		}
+		if p.down[app] {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		var result any
+		switch in.Method {
+		case "initialize":
+			result = map[string]any{"instructions": strings.Repeat("A name is looked up first. ", 40)}
+		case "tools/list":
+			tools := apptools.Of(app)
+			if tools == nil {
+				tools = []json.RawMessage{json.RawMessage(`{"name":"find_note","title":"Find a note","description":"Finds notes by their words.","inputSchema":{"type":"object","properties":{"words":{"type":"string"}},"required":["words"]},"annotations":{"readOnlyHint":true}}`)}
+			}
+			result = map[string]any{"tools": tools}
+		case "tools/call":
+			if in.Params.Name == "gone" {
+				result = map[string]any{"isError": true}
+				break
+			}
+			result = map[string]any{"content": []any{map[string]any{"type": "text", "text": in.Params.Name + string(in.Params.Arguments)}, map[string]any{"type": "image", "data": "AA==", "mimeType": "image/png"}},
+				"structuredContent": map[string]any{"for": r.Header.Get(cell.UserHeader)}}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": 1, "result": result})
+	}))
+	t.Cleanup(gw.Close)
+	h.server.AppTools = gw.URL
+	h.server.Exchange = fakeExchange{}
+	h.signIn("uid-admin-user", "r1")
+	return h, p
+}
+
+// Few tools of apps are an assistant's own (E-1204).
+func TestAssistantInApps(t *testing.T) {
+	h, played := inApps(t, "notes")
+	mem := &store.Memory{}
+	h.server.Actions, h.server.Traffic = mem, mem
+	own, _ := h.toolsOf("none")
+	if note := own["notes_find_note"]; note == nil || field(note, "title") != "Find a note" || field(note, "annotations", "readOnlyHint") != true || own["callAppTool"] != nil || own["readAppTool"] != nil {
+		t.Fatalf("the tools: %v", slices.Sorted(maps.Keys(own)))
+	}
+	if hello, _ := field(h.mcp("none", "initialize", map[string]any{"protocolVersion": "2025-11-25"}), "instructions").(string); !strings.Contains(hello, "[notes] Notes: A name is looked up first.") {
+		t.Errorf("the hello: %s", hello)
+	}
+	// The app's answer as it is, pictures with it.
+	for _, name := range []string{"notes_find_note", "readAppTool", "callAppTool"} {
+		args := map[string]any{"words": "paint"}
+		if name != "notes_find_note" {
+			args = map[string]any{"name": "notes", "tool": "find_note", "arguments": args}
+		}
+		out := h.mcp("none", "tools/call", map[string]any{"name": name, "arguments": args})
+		if field(nth(field(out, "content"), 0), "text") != `find_note{"words":"paint"}` || field(nth(field(out, "content"), 1), "type") != "image" || field(out, "structuredContent", "for") != "none-user" || field(out, "isError") != nil {
+			t.Errorf("%s: %v", name, out)
+		}
+	}
+	if says, refused := h.useTool("none", "notes_gone", nil); !refused || !strings.Contains(says, "Notes has no tool gone") {
+		t.Errorf("a tool that is gone: %s", says)
+	}
+	// Work in an app is as on its pages: counted, not on record.
+	h.useTool("assistant", "notes_find_note", map[string]any{"words": "paint"})
+	if all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 10}); len(all) != 0 {
+		t.Errorf("on record: %+v", all)
+	}
+	ts, _ := mem.TrafficSince(context.Background(), h.server.now().Add(-time.Hour))
+	if len(ts) != 1 || ts[0].Source != "person/admin-user" || ts[0].Target != "app/notes" || ts[0].N != 1 {
+		t.Errorf("counted: %+v", ts)
+	}
+	// Once for each of them, and once more for a tool it may have got since.
+	asked := func() int {
+		return len(slices.DeleteFunc(slices.Clone(played.asked), func(s string) bool { return s != "notes tools/list" }))
+	}
+	if n := asked(); n != 2 {
+		t.Errorf("the app was asked %d times what it offers: %v", n, played.asked)
+	}
+	now := h.server.now().Add(time.Minute)
+	h.server.Now = func() time.Time { return now }
+	says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "finds"})
+	if !refused || !strings.Contains(says, "Take one it has: ") || !strings.Contains(says, "find_note") || asked() != 3 {
+		t.Errorf("a tool it does not have, asked %d times: %s", asked(), says)
+	}
+	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "notes_find_note", "arguments": map[string]any{"words": "x"}}); refused || says != `find_note{"words":"x"}` {
+		t.Errorf("a tool with its app before it: %s", says)
+	}
+	// One the gateway does not know yet is there with the next try.
+	now, played.fresh = now.Add(offersKept), map[string]bool{"notes": true}
+	h.server.toolOffers = offerCache{}
+	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "find_note", "arguments": map[string]any{"words": "x"}}); !refused || !strings.Contains(says, "Notes is not ready for this yet") {
+		t.Errorf("an app that is new: %s", says)
+	}
+	played.fresh = nil
+	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "find_note", "arguments": map[string]any{"words": "x"}}); refused {
+		t.Errorf("the next try: %s", says)
+	}
+}
+
+// Many it gets by their names: of 240 jobs in people's words a small model
+// that saw nothing but the names of these 299 tools picked the right one first
+// in 75 of 100 and among two in 87, a search by the words of the job first in
+// 26 and among four in 51.
+func TestAssistantInManyApps(t *testing.T) {
+	h, played := inApps(t, "crm", "erp", "hr", "service")
+	tools, size := h.toolsOf("none")
+	if len(tools) > 30 || size > 30000 || tools["callAppTool"] == nil || tools["readAppTool"] == nil || tools["crm_findCompanies"] != nil {
+		t.Fatalf("%d tools in %d bytes: %v", len(tools), size, slices.Sorted(maps.Keys(tools)))
+	}
+	// By their names an assistant picks the right one.
+	reads, _ := field(tools["readAppTool"], "description").(string)
+	does, _ := field(tools["callAppTool"], "description").(string)
+	if !strings.Contains(reads, "\ncrm (Eigen CRM): exportPerson, findCompanies, findPeople,") || strings.Contains(reads, "addMoment") || !strings.Contains(does, "\nerp (Eigen ERP): acceptAccount,") || !strings.Contains(does, "createDocument") || strings.Contains(does, "findCompanies") {
+		t.Errorf("the names: %s\n%s", reads, does)
+	}
+	hello, _ := field(h.mcp("none", "initialize", map[string]any{"protocolVersion": "2025-11-25"}), "instructions").(string)
+	if !strings.Contains(hello, "[erp] Eigen ERP, quotes, invoices and expenses: A name") || len(hello) > 4500 {
+		t.Errorf("the hello, %d bytes: %s", len(hello), hello)
+	}
+
+	for _, name := range []string{"createDocument", "erp createDocument", "erp_createDocument"} {
+		if one, refused := h.useTool("none", "findOperation", map[string]any{"operation": name}); refused || !strings.Contains(one, `"tool":"createDocument"`) || strings.Contains(one, "…") {
+			t.Errorf("%s: %s", name, one)
+		}
+	}
+	// Several as a list, as some models write that, and what an app does not
+	// have comes with what it has.
+	if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": []string{"crm addMoment", "crm_addMoments", "nosuch"}}); !strings.Contains(says, `"tool":"addMoment"`) || !strings.Contains(says, "has no tool addMoments. Take one it has:") || !strings.Contains(says, `no operation \"nosuch\"`) {
+		t.Errorf("several, two of them unknown: %s", says)
+	}
+	if says, refused := h.useTool("none", "findOperation", map[string]any{"operation": "crm addMoments, nosuch"}); !refused || !strings.Contains(says, "findCompanies") || !strings.Contains(says, "nosuch") {
+		t.Errorf("two unknown: %v %s", refused, says)
+	}
+	if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": "crm addMoment, inviteUser"}); !strings.Contains(says, `"tool":"addMoment"`) || !strings.Contains(says, `"operation":"inviteUser"`) {
+		t.Errorf("two by their names: %s", says)
+	}
+	// What a tool does not take says what it does take, and reaches no app.
+	before := len(played.asked)
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "crm", "tool": "createDeal", "arguments": map[string]any{"titel": "Tables"}}); !refused || !strings.Contains(says, "there is no titel") || !strings.Contains(says, "title?: null | string") || len(played.asked) != before {
+		t.Errorf("wrong arguments: %s", says)
+	}
+	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "erp", "tool": "createDocument"}); !refused || !strings.Contains(says, "callAppTool") {
+		t.Errorf("a look that writes: %s", says)
+	}
+	// One with an old list goes on with it.
+	if says, refused := h.useTool("none", "crm_findCompanies", map[string]any{"q": "Müller"}); refused || !strings.Contains(says, "Müller") {
+		t.Errorf("by its old name: %s", says)
+	}
+
+	// What an app said holds while it starts again; one nobody knows yet is
+	// named, and the search does not wait for it each time.
+	played.down["erp"], played.down["hr"] = true, true
+	h.server.toolOffers.forget([2]string{"uid-none-user", "hr"}, h.server.now())
+	now := h.server.now().Add(offersKept)
+	h.server.Now = func() time.Time { return now }
+	before = len(played.asked)
+	for range 2 {
+		says, _ := h.useTool("none", "findOperation", map[string]any{"operation": "erp createDocument"})
+		if !strings.Contains(says, `"tool":"createDocument"`) || !strings.Contains(says, "Eigen HR does not say now") {
+			t.Errorf("while two apps are down: %s", says)
+		}
+	}
+	if again := slices.DeleteFunc(slices.Clone(played.asked[before:]), func(s string) bool { return s != "hr tools/list" }); len(again) != 1 {
+		t.Errorf("an app that is down was asked %d times", len(again))
+	}
+
+	// Who may not open an app finds nothing of it.
+	h.server.Identity.(*fakeIdentity).access[[2]string{"none-user", "erp"}] = false
+	now = now.Add(time.Hour)
+	if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": "createDocument"}); strings.Contains(says, `"takes"`) {
+		t.Errorf("an app they may not open: %s", says)
+	}
+	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "erp", "tool": "listDocuments"}); !refused || !strings.Contains(says, "may not open") {
+		t.Errorf("a call there: %s", says)
+	}
+
+	// An agent finds the same for the person it works for.
+	played.down = map[string]bool{}
+	now = now.Add(time.Hour)
+	code, body := h.do("GET", "/v0/operations?for=write+an+invoice", "agent", nil)
+	if erp := nth(field(body, "apps"), 1); code != 200 || field(erp, "for") != "quotes, invoices and expenses" || !strings.Contains(field(erp, "does").(string), "createDocument") || !strings.Contains(field(erp, "reads").(string), "listDocuments") {
+		t.Errorf("the agent: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/operations?operation=erp+createDocument", "agent", nil); code != 200 || !strings.Contains(field(nth(field(body, "inApps"), 0), "takes").(string), "customer") {
+		t.Errorf("the agent, by its name: %d %v", code, body)
+	}
+}
+
+// Someone from outside gets the tools of the apps they were let in to, and
+// nothing to look for others with.
+func TestGuestInApps(t *testing.T) {
+	h, _ := inApps(t, "crm", "notes", "service")
+	id := h.server.Identity.(*fakeIdentity)
+	id.access = map[[2]string]bool{{"gwen", "service"}: true}
+	id.users["gwen"] = keycloak.User{UID: "uid-gwen", Username: "gwen", Active: true, Groups: []string{cell.GuestGroup}}
+	tools, _ := h.toolsOf("guest:gwen")
+	theirs := 0
+	for name := range tools {
+		if strings.HasPrefix(name, "service_") {
+			theirs++
+		} else if name != "whoami" && name != "listMyApps" {
+			t.Errorf("a guest gets %s", name)
+		}
+	}
+	if theirs != len(apptools.Of("service")) {
+		t.Errorf("%d tools of the app they came for: %v", theirs, slices.Sorted(maps.Keys(tools)))
+	}
+	if says, refused := h.useTool("guest:gwen", "notes_find_note", nil); !refused {
+		t.Errorf("an app they were not let in to: %s", says)
+	}
+}

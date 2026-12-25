@@ -18,6 +18,11 @@ import (
 // and the API read it.
 const Assistants = "cell-assistants"
 
+// AssistantRests is the reason of an assistant's Ready while nothing of it
+// runs and nothing has to: its person or an admin stopped it, or nobody
+// reads its mail (E-506, E-953).
+const AssistantRests = "Resting"
+
 // AssistantAccountPrefix books an assistant's model spend on its person
 // (E-506): "assistant-<username>", apart from their own apps.
 const AssistantAccountPrefix = "assistant-"

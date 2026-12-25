@@ -16,7 +16,8 @@
 # CELL_VERSION picks a release, for example ... | CELL_VERSION=v1.2.3 bash.
 # Without it the cell gets the latest, and one that takes releases before the
 # others (CELL_UPDATES=early) the newest; never an older one than it runs
-# (pick, E-750). Other settings (CELL_*, NO_COLOR) pass
+# (pick, E-750), and first the one between when its own is too old for the
+# latest (E-1067). Other settings (CELL_*, NO_COLOR) pass
 # through to deploy/install.sh the same way. The release lands in /opt/cell; settings
 # and data live elsewhere, so an update only replaces that folder. The
 # release before waits in /opt/cell.old until the new one is healthy and
@@ -45,11 +46,31 @@ setting() {
 repo=$(setting CELL_REPO)
 repo=${repo:-eigen-hq/eigen-platform}
 
+# older <a> <b>: whether release a came before b.
+older() { [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]; }
+# way <releases> <version> <from> prints the release a cell that runs from
+# takes next on its way to version: that one, or an earlier one when its own is
+# too old for one step, since Longhorn and Kubernetes refuse to skip a version
+# (E-1067). The release says so itself, in cell-<version>.from: the oldest one
+# that may go there, and the one an older cell takes first. It fails without
+# an answer.
+way() {
+  local v=$2 c rc oldest first re='^v[0-9]+\.[0-9]+\.[0-9]+$'
+  while [[ $3 =~ $re && $v =~ $re ]] && older "$3" "$v"; do
+    rc=0 oldest="" first=""
+    c=$(curl -fsSL --max-time 30 "$1/download/$v/cell-$v.from" 2>/dev/null) || rc=$?
+    case $rc in 0) read -r oldest first <<<"$c" || true ;; 22) ;; *) return 1 ;; esac
+    [[ $oldest =~ $re && $first =~ $re ]] && older "$3" "$oldest" && older "$first" "$v" || break
+    v=$first
+  done
+  echo "$v"
+}
+
 # pick prints the release this run installs. Only CELL_VERSION goes back to an
 # older one than the cell runs: the same command again, to change a setting,
 # must not, and a cell that takes releases early is ahead of the latest.
 pick() {
-  local v="" url c rc runs re='^v[0-9]+\.[0-9]+\.[0-9]+$'
+  local v="" to url c rc runs re='^v[0-9]+\.[0-9]+\.[0-9]+$'
   if [ -n "${CELL_VERSION:-}" ]; then echo "$CELL_VERSION"; return; fi
   if [ "$(setting CELL_UPDATES)" = early ]; then
     # Every release is in the feed, also one that is not the latest yet. A tag
@@ -75,6 +96,9 @@ pick() {
     printf '\n  This cell runs %s, which is newer than %s: it stays on it. CELL_VERSION=%s goes back.\n' "$runs" "$v" "$v" >&2
     v=$runs
   fi
+  to=$v
+  v=$(way "https://github.com/$repo/releases" "$to" "$runs") || fail "could not reach github.com to ask how this cell gets to $to"
+  [ "$v" = "$to" ] || printf '\n  This cell runs %s, which is too old to go to %s in one step: it takes %s first. Run the same command again after that, or leave the rest to the cell.\n' "$runs" "$to" "$v" >&2
   echo "$v"
 }
 

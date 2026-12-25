@@ -344,7 +344,7 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 	dir := filepath.Join(m.w.dir, "pods", string(p.UID))
 	defer func() {
 		_, _ = docker(context.WithoutCancel(ctx), append([]string{"rm", "-fv", container + "-init", container + "-pod"}, names...)...)
-		_ = m.w.remove("pods", string(p.UID))
+		_ = m.w.remove("pods", string(p.UID)) // what stays goes with the next world
 	}()
 	var at, args []string
 	// Until every Secret and ConfigMap it names is there, a pod waits.

@@ -2,6 +2,8 @@
 # What a cell must live through without anyone's help (E-1058): this machine
 # becomes a cell where someone works in an app, then things go wrong, one
 # after the other, each as a company meets it:
+#   older     Longhorn and Kubernetes one version back, which the next
+#             installation brings up to date while the app runs; only first
 #   parts     every part of the platform is killed, one after the other
 #   power     the power goes, and comes back while the internet is away
 #   target    the backup target is away until the app's database runs full
@@ -10,25 +12,30 @@
 #   full      the disk runs full, and someone makes room again
 #   damaged   the backup target loses files of the app's backups
 #   failing   one of two mirrored disks fails, and another one meets damage
+#   memory    the app takes more memory than it may, then others take all the
+#             machine has, for ten minutes, and all the processes it can have
+#   second    a second machine, which the app runs on, loses its power and comes
+#             back, then never comes back; only by itself
 # After each, and with nobody touching the cell, the person signs in, the app
 # runs and holds what it held.
 #
 #   sudo test/outage.sh <image> [part...]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. Without parts it
-# runs them all, in this order. A power cut is every program of the cell
-# killed at once and its mounts gone: a machine that went off for real would
-# take the test along.
+# runs them all but `second`, in this order.
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
+source "$(dirname "$0")/second.sh"
 shift
-parts=${*:-parts power target database disk full damaged failing}
+parts=${*:-older parts power target database disk full damaged failing memory}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
   kc get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions}{"\n"}{end}'
   kc -n longhorn-system get volumes.longhorn.io,replicas.longhorn.io,nodes.longhorn.io
   kc get events -A --sort-by=.lastTimestamp | tail -n 40
+  kc get nodes,pods -A -o wide
+  kc get restores.cell.internal -A -o yaml | tail -n 80
   journalctl -u k3s --no-pager -n 40
 }
 
@@ -57,18 +64,6 @@ back() {
   within "$1" "a part of the cell does not run $2" whole
   echo "everything after $((SECONDS - since)) s"
 }
-
-power_cut() {
-  # Killed first, so nothing of it is told to stop; the watchdog must not
-  # take the test for a broken machine.
-  systemctl stop cell-watchdog.timer
-  systemctl kill -s KILL k3s || true
-  timeout 300 k3s-killall.sh >"$work/killall.log" 2>&1 || true
-  # A machine that boots has no iSCSI sessions; their servers are dead.
-  timeout 60 iscsiadm -m session -u >/dev/null 2>&1 || true
-  sleep 5
-}
-power_back() { systemctl start --no-block k3s; systemctl start cell-watchdog.timer; }
 
 # internet_away: pods reach only private networks, and the machine none of
 # the image registries. Packets are dropped, as on a dead line. The rest of
@@ -225,7 +220,7 @@ target_damaged() {
   echo "$n files are gone"
   at=$(date -u +%FT%TZ)
   note_app '{"restoreTest":null}'
-  found() { [ "$(app_says restoreTest.passed)" != true ] && [[ $(app_says restoreTest.message) == *"volumes: "* ]]; }
+  found() { [ "$(app_says restoreTest.passed)" != true ] && [[ $(app_says restoreTest.message) =~ "volumes: "|"the app's keys: " ]]; }
   within 40 "the restore test does not find that files are gone" found
   echo "found: $(app_says restoreTest.message | head -c 300)"
   mended() {
@@ -271,13 +266,210 @@ disks_fail() {
   losetup -d "$a" "$b" "$c"
 }
 
+# versions_before makes the cell that is installed next one of before: with
+# Longhorn and Kubernetes one minor version back, as an update finds them that
+# brings a new one.
+versions_before() {
+  local lh k3s arch
+  cp "$root/deploy/versions.env" "$work/versions.env"
+  arch=$(dpkg --print-architecture)
+  one_back() { sed -nE "s/^$1=v?([0-9]+)\.([0-9]+)\..*/\1 \2/p" "$work/versions.env" | awk '{print $1 "." $2 - 1}'; }
+  lh=$(curl -fsSL https://charts.longhorn.io/index.yaml | sed -n 's/^    version: //p' | grep -F "$(one_back LONGHORN_VERSION)." | grep -E '^[0-9.]+$' | sort -V | tail -n 1)
+  k3s=$(curl -fsS -o /dev/null -w '%{redirect_url}' "https://update.k3s.io/v1-release/channels/v$(one_back K3S_VERSION)")
+  k3s=${k3s##*/} k3s=${k3s//%2B/+}
+  [ -n "$lh" ] && [ -n "$k3s" ] || fail "no version before was found: Longhorn '$lh', Kubernetes '$k3s'"
+  sed -i -E \
+    -e "s/^(LONGHORN_VERSION)=.*/\1=$lh/" -e "s/^(K3S_VERSION)=.*/\1=$k3s/" \
+    -e "s/^(K3S_INSTALL_SHA256)=.*/\1=$(curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/$k3s/install.sh" | sha256sum | cut -d' ' -f1)/" \
+    -e "s/^(K3S_SHA256_${arch^^})=.*/\1=$(curl -fsSL "https://github.com/k3s-io/k3s/releases/download/${k3s/+/%2B}/sha256sum-$arch.txt" | awk '$2 == "k3s" || $2 == "k3s-arm64" {print $1}')/" \
+    "$root/deploy/versions.env"
+  grep -E '^(LONGHORN|K3S)_' "$root/deploy/versions.env"
+}
+
+older_updates() {
+  log "the update brings a new Longhorn and a new Kubernetes, while someone works"
+  local engine
+  cp "$work/versions.env" "$root/deploy/versions.env"
+  # A volume no pod ever opened lies on no machine yet, and follows only then:
+  # those of the services that sleep (cell-llm, cell-scan-engine).
+  engines() {
+    local on
+    on=$(kc -n longhorn-system get replicas.longhorn.io --no-headers -o custom-columns='V:.spec.volumeName,N:.spec.nodeID' | awk '$2 != "" && $2 != "<none>" {print $1}')
+    kc -n longhorn-system get volumes.longhorn.io --no-headers -o custom-columns='N:.metadata.name,S:.status.state,I:.status.currentImage' | grep -wF "$on"
+  }
+  engines
+  cell_install
+  back 15 "after the update"
+  [ "$(kc get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}')" = "$K3S_VERSION" ] || fail "Kubernetes is not $K3S_VERSION"
+  # The volumes too, or the version after the next cannot open them (E-1067).
+  engine=$(kc -n longhorn-system get settings.longhorn.io default-engine-image -o jsonpath='{.value}')
+  [[ $engine == *":v$LONGHORN_VERSION" ]] || fail "Longhorn's volumes would run $engine"
+  followed() { engines >"$work/engines" && [ -s "$work/engines" ] && ! grep -vF " $engine" "$work/engines"; }
+  within 15 "volumes stay on the Longhorn before" followed
+  engines
+  back 5 "after its volumes followed"
+}
+
+# critical lists the containers a person needs to sign in and to be helped,
+# with how often each started. A pod stopped for room has another name.
+critical() {
+  kc get pods -A -o json | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["items"]:
+    if p["spec"].get("priorityClassName", "").startswith("system-") and p["metadata"]["namespace"] != "longhorn-system" and p["status"]["phase"] == "Running":
+        for c in p["status"].get("containerStatuses", []):
+            print(p["metadata"]["namespace"], p["metadata"]["name"], c["name"], c["restartCount"])' | sort
+}
+# eats <ms> has a program in a pod of its own, as an app gets it but without
+# a limit, take 64 MB every so many milliseconds until it is stopped, and
+# begin again.
+eats() {
+  kc create namespace outage --dry-run=client -o yaml | kc apply -f - >/dev/null
+  kc apply -f - >/dev/null <<EATER
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: eater, namespace: outage}
+spec:
+  selector: {matchLabels: {app: eater}}
+  template:
+    metadata: {labels: {app: eater}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: eater
+          image: $(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')
+          command: [node, -e, "let a=[];setInterval(()=>a.push(Buffer.alloc(64<<20,1)),$1)"]
+          resources: {requests: {cpu: 10m, memory: 128Mi}}
+EATER
+}
+# works_on <minutes>: the person can work all the time; says the longest they
+# had to wait.
+works_on() {
+  local end=$((SECONDS + $1 * 60)) last=$SECONDS worst=0
+  while [ "$SECONDS" -lt "$end" ]; do
+    if signs_in >/dev/null 2>&1; then last=$SECONDS; fi
+    [ $((SECONDS - last)) -le "$worst" ] || worst=$((SECONDS - last))
+    sleep 2
+  done
+  free -m | sed -n 2p
+  echo "the longest nobody could work: $worst s"
+  [ "$worst" -le 60 ] || fail "nobody could work for $worst s"
+}
+
+memory_short() {
+  log "the app takes more memory than it may"
+  local before
+  umami exec deploy/umami -c app -- node -e 'let a=[];setInterval(()=>a.push(Buffer.alloc(64<<20,1)),50)' || true
+  back 5 "after the app took more memory than it may"
+  log "others take all the memory of the machine, at once"
+  before=$(critical)
+  [ -n "$before" ] || fail "nothing is critical: the test looks for something that is not there"
+  eats 20
+  works_on 5
+  log "others take all the memory of the machine, slowly"
+  eats 1000
+  works_on 5
+  kc -n outage get pods | sed -n 1,12p
+  kc -n outage get deploy eater -o jsonpath='{.status}{"\n"}'
+  diff <(echo "$before") <(critical) || fail "something everybody needs was stopped for memory"
+  log "something starts processes without end"
+  mkdir -p /var/lib/outage
+  gcc -static -O1 -pthread -o /var/lib/outage/threads -x c - <<'THREADS' || fail "the program that starts processes was not built"
+#include <pthread.h>
+#include <stdio.h>
+#include <unistd.h>
+static void *wait_(void *x) { pause(); return x; }
+int main(void) {
+  pthread_attr_t a; pthread_t t; int n = 0;
+  pthread_attr_init(&a); pthread_attr_setstacksize(&a, 16384);
+  while (n < 1000000 && !pthread_create(&t, &a, wait_, 0)) n++;
+  printf("%d\n", n); fflush(stdout);
+  for (;;) pause();
+}
+THREADS
+  kc -n outage delete deploy eater --wait=false >/dev/null
+  kc -n outage run threads --restart=Never --image=busybox --overrides='{"spec":{"containers":[{"name":"threads","image":"'"$(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')"'","command":["/outage/threads"],"volumeMounts":[{"name":"o","mountPath":"/outage"}]}],"volumes":[{"name":"o","hostPath":{"path":"/var/lib/outage"}}]}}' >/dev/null
+  # The machine takes no new pods for some minutes after it was short of memory.
+  local n
+  got() { n=$(kc -n outage logs threads 2>/dev/null) && [ -n "$n" ]; }
+  within 12 "the program that starts processes never ran" got
+  works_on 2
+  echo "it got $n processes, the machine has $(ps -eLf | wc -l) and could have $(cat /proc/sys/kernel/threads-max)"
+  [ "${n:-0}" -gt 10000 ] && [ "$n" -le 16384 ] || fail "nothing held it at 16384 processes: ${n:-none}"
+  short() { kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'pressure/\|evicted/'; }
+  within 10 "nobody is told that the machine is short of memory" short
+  kc delete namespace outage >/dev/null
+  back 15 "after the machine ran out of memory"
+  log "a program beside the cell takes all the memory of the machine"
+  systemd-run -q --wait --collect -u outage-eater python3 -c '
+import time
+a = []
+while True:
+    a.append(bytearray(b"x" * (64 << 20)))
+    time.sleep(0.2)' || true
+  back 15 "after a program beside the cell took all memory"
+}
+
+second_dies() {
+  log "the second machine loses its power, with the app on it"
+  local since on
+  on=$(umami get pods -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | xargs)
+  [ "$on" = "$second" ] || fail "the app runs on '$on', not on the second machine alone"
+  since=$SECONDS
+  second_off
+  within 2 "nobody can sign in without the second machine" signs_in
+  within 3 "the cell does not notice that the second machine is gone" second_silent
+  echo "noticed after $((SECONDS - since)) s"
+  # What someone changes meanwhile is kept: the platform's database goes on.
+  changes() { person ask PATCH "/v0/nodes/$(kc get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}')" '{"site":"office"}'; }
+  within 3 "nothing can be changed without the second machine" changes
+  echo "changes go on after $((SECONDS - since)) s"
+  told() { person ask GET /v0/health >"$work/health" && grep -q "machine/$second" "$work/health"; }
+  within 10 "nobody is told that the second machine does not answer" told
+  # Every part of the platform has at least one pod that works.
+  served() { [ -z "$(kc get deployments -A -o jsonpath='{range .items[?(@.spec.replicas>0)]}{.metadata.namespace}/{.metadata.name} {.status.readyReplicas}{"\n"}{end}' | grep -v '^app-' | awk '!$2')" ]; }
+  within 12 "a part of the platform does not run without the second machine" served
+  log "its power is back"
+  second_on
+  back 15 "after the second machine came back"
+}
+
+second_gone() {
+  log "the second machine never comes back"
+  local since
+  second_off
+  within 3 "the cell does not notice that the second machine is gone" second_silent
+  ! person ask POST "/v0/nodes/$second/gone" >/dev/null 2>&1 || fail "a machine is given up at once"
+  # Half an hour passes.
+  since=$(date -u -d '-31 minutes' +%FT%TZ)
+  kc patch node "$second" --subresource=status -p "{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"lastTransitionTime\":\"$since\"}]}}" >/dev/null || fail "the time could not be moved"
+  since=$SECONDS
+  person ask POST "/v0/nodes/$second/gone" || fail "the machine cannot be given up"
+  within 25 "the app does not come back from its backup" ready
+  within 5 "the app lost its file or its record" holds_note
+  echo "the app after $((SECONDS - since)) s"
+  signs_in || fail "nobody can sign in"
+  within 10 "a part of the platform does not run" served
+  kc get restores.cell.internal -A
+  kc get nodes,pods -A -o wide | grep -v Completed
+}
+
 log "a backup target beside the cell"
 target_new
 log "the cell"
+[[ " $parts " != *" older "* ]] || versions_before
 cell_install
 log "someone works here, in an app"
 person_new
-app_new
+if [[ " $parts " == *" second "* ]]; then
+  log "a second machine joins, and the app goes there"
+  second_new
+  kc cordon -l node-role.kubernetes.io/control-plane
+  app_new
+  kc uncordon -l node-role.kubernetes.io/control-plane
+else
+  app_new
+fi
 batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
 batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
 noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
@@ -286,6 +478,7 @@ within 10 "a part of the cell does not run" whole
 
 for part in $parts; do
   case $part in
+  older) older_updates ;;
   parts) parts_die ;;
   power) power_goes ;;
   target) target_goes ;;
@@ -294,6 +487,11 @@ for part in $parts; do
   full) disk_full ;;
   damaged) target_damaged ;;
   failing) disks_fail ;;
+  memory) memory_short ;;
+  second)
+    second_dies
+    second_gone
+    ;;
   *) echo "no such part: $part" >&2; exit 1 ;;
   esac
 done

@@ -31,6 +31,11 @@ const Realm = "cell"
 // not realm-admin (E-390), and introspects tokens.
 const PlatformClient = "cell-platform"
 
+// GatewayClient is the MCP gateway's client: the audience of the tokens of
+// people's assistants (E-430), and the one whose tokens an app takes from
+// whoever acts in it for a person (E-445).
+const GatewayClient = "cell-mcp"
+
 // ConsoleClient is the console's login client; an invite link ends there.
 const ConsoleClient = "cell-console"
 

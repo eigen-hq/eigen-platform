@@ -16,6 +16,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
 // oneYAMLDocument returns the single document of a YAML file as JSON. A
@@ -24,6 +25,9 @@ import (
 // stream, whatever its line endings; the document is then converted as
 // Kubernetes converts YAML, so a date stays the text it was.
 func oneYAMLDocument(file string) ([]byte, error) {
+	if err := format.TooLarge([]byte(file)); err != nil {
+		return nil, err
+	}
 	dec := yamlv3.NewDecoder(strings.NewReader(file))
 	var doc yamlv3.Node
 	if err := dec.Decode(&doc); err != nil {

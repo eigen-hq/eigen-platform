@@ -22,6 +22,8 @@ Result: you watch what the agent does, one line per step in plain words, such as
 
 Under the answer stand two or three things you may want next. One press sends it.
 
+It need not be a question. Give it a whole job, such as "Anna moves from Sales to Finance": it does every step, shows what it changed, and one **Undo** takes all of it back (Guide: Hand over a whole job).
+
 Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the default) or **Thorough**. More effort takes longer and costs more (Guide: Set budgets for AI).
 
 ## Answer the agent
@@ -54,24 +56,6 @@ Every conversation has a number, such as `ask-62xcn`. It stands above the conver
 A conversation that ended more than a month ago is there to read, with every step and what it changed, but it no longer goes on: press **Start a new conversation** under it and say what it is about.
 
 To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
-
-## Hand over a whole job
-
-Ops does the work of running the company's people and apps, not only answers about it. Ask the agent in the corner for the whole job, for example:
-
-- "Set up the departments Sales, Support and Finance. Sales gets the CRM and the invoice app, Finance the accounting app."
-- "Anna moves from Sales to Finance."
-- "Make Anna a member of the editors group in Nextcloud."
-
-1. Ask, as above. Ops reads who is in which group, who may open which app, and what each app lets the platform do inside it.
-2. When you named every app, group and person in it, Ops does the whole job at once and says how each step went. When Ops had to add something, or a step deletes, it answers with one card, **Carry out a plan**: every step in order, each in plain words, such as "Create Finance as a department" or "Open crm to Finance (now: Sales)".
-3. On the card, read the steps. To go ahead, press **Yes, apply it**. To change it, reply in your own words ("Finance should not get the CRM"), and Ops proposes a new plan. **No** drops it.
-
-Result: the steps run in order, as you. Groups and people change at once. Who may open an app, and a step inside an app, become changes on Changes that run a moment later, with a backup first where the app keeps data. The agent hears how each step went and answers with what is done.
-
-If a step fails, the plan stops there: the steps before it stay done, the rest did not run. The agent says which step failed and why, and proposes a plan for what is left.
-
-A password never goes through a plan: the agent gives you a link where only you enter or read it. Removing a person waits for your yes, in a card of its own. A plan does remove a group when you ask: "Remove the group Sales, we dissolved it." The step says in plain words who loses which app, and the plan waits for your yes (Guide: Sort people into groups). An invite goes only by mail; without mail, invite the person yourself, which shows their one-time password once.
 
 ## Do what only you can do
 
@@ -123,7 +107,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 - The ask box at the end of an app's page asks about that app: Ops then reads its state, containers, logs and changes, and answers right there. Questions take up to 4000 characters; Enter sends, Shift+Enter makes a new line.
 - Effort: **Quick** makes only the steps the answer needs and says what it left out, **Normal** lets the agent judge how much to check, **Thorough** looks for a second piece of evidence for a cause. None of them is a limit: a task takes as long as it needs. An agent that repeats the same step without learning anything new is told so, and stops after the eighth time. A reply keeps the task's effort.
 - **Model for this task**, in the options, shows once the cell has more than one model. **Usual model** is the agent's own model, else the cell's. **Fast model, for short work** answers sooner and costs less; take it for a lookup, not to find a cause.
-- Files: at most 4 per message, 5 MB each: PNG, JPEG, GIF, WebP, PDF, and UTF-8 text up to 32 KB. An app as a .zip or .tar.gz may have 20 MB: attach it and say "install this" and who it is for. That is your yes: the agent goes on by itself and tells you when it runs, and asks only when the app would get more than you asked for. A task takes at most 20 files and 10 MB, archives 40 MB. A file no task names is dropped after a day, any file after 30 days; the cell's files hold 256 MB in all. The open model in the cell cannot read images or PDFs.
+- Files: at most 4 per message, 5 MB each: PNG, JPEG, GIF, WebP, PDF, and UTF-8 text up to 32 KB. An app as a .zip or .tar.gz may have 20 MB: attach it and say "install this" and who it is for. That is your yes: the agent goes on by itself and tells you when it runs, and asks only when the app would get more than you asked for, or run a program from somewhere else. A task takes at most 20 files and 10 MB, archives 40 MB. A file no task names is dropped after a day, any file after 30 days; the cell's files hold 256 MB in all. The open model in the cell cannot read images or PDFs.
 - The microphone records up to five minutes; the recording stays in the cell and is not kept. **Read aloud** reads up to 5000 characters.
 - Under an answer, **How I got there** shows each cause Confirmed, Suspected or Ruled out with the line it rests on, what works and what it did not check; **Show for technicians** shows every platform call in order and everything the model was given. People who chose technical detail under Settings see both open. Numbers such as a change's risk come from the platform, never from the model.
 - A message sent while the agent works waits in a queue, at most 8, and goes in before its next step. A task can go on for days: when its conversation gets longer than the model can hold, the agent sums it up and goes on. What you wrote stays word for word, and the whole conversation stays readable.
