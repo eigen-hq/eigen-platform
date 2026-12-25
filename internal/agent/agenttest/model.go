@@ -198,7 +198,7 @@ func stream(w http.ResponseWriter, turn map[string]any, usage bool) {
 		}
 	}
 	delta := func(d map[string]any) { send([]any{map[string]any{"index": 0, "delta": d}}, nil) }
-	halves := func(s string) []string { return []string{s[:len(s)/2], s[len(s)/2:]} }
+	halves := func(s string) []string { r := []rune(s); return []string{string(r[:len(r)/2]), string(r[len(r)/2:])} }
 	choice := turn["choices"].([]any)[0].(map[string]any)
 	msg := choice["message"].(map[string]any)
 	r := halves(msg["reasoning_content"].(string))

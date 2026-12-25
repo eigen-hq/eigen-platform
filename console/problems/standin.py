@@ -9,7 +9,7 @@ What was shown of a conversation before is not shown again."""
 import hashlib, json, os, sys, time, urllib.error, urllib.request
 
 CONTROL, HERE = os.environ["WORLD_CONTROL"], os.path.dirname(os.path.abspath(__file__))
-SHOWN, STOP = os.path.join(HERE, "shown.json"), os.path.join(HERE, "ende")
+SHOWN, ACTIVE = os.path.join(HERE, "shown.json"), os.path.join(HERE, "active")
 web = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -51,6 +51,8 @@ def show(q):
         shown.append(before)
         out += [f"## {m['role']}", words(m.get("content")) + calls]
     json.dump(shown, open(SHOWN, "w"))
+    # A provider lets its model call nothing but the tools it was given.
+    json.dump([t["function"]["name"] for t in asked.get("tools", [])], open(os.path.join(HERE, f"tools-{q['id']}.json"), "w"))
     print("\n".join(out))
 
 
@@ -58,16 +60,21 @@ def main():
     if len(sys.argv) > 2:
         given = sys.stdin.read()
         turn = {"Calls": json.loads(given)} if sys.argv[1] == "ruf" else {"Text": given.strip()}
+        there = json.load(open(os.path.join(HERE, f"tools-{int(sys.argv[2])}.json")))
+        if unknown := [c.get("Tool") for c in turn.get("Calls", []) if c.get("Tool") not in there]:
+            sys.exit(f"No such tool: {unknown}. Answer {sys.argv[2]} again with one of: {', '.join(there)}")
         try:
             web.open(CONTROL + "/model/answer", json.dumps({"id": int(sys.argv[2]), "turn": turn}).encode(), timeout=30).read()
             print("ok")
         except urllib.error.HTTPError as e:
             sys.exit(e.read().decode())
         return
-    until = time.time() + 540
+    until, busy = time.time() + 540, time.time()
     while time.time() < until:
-        if os.path.exists(STOP):
-            print("END: the run is over, nobody asks any more.")
+        if os.listdir(ACTIVE):
+            busy = time.time()
+        elif time.time() - busy > 5:
+            print("END: all runs are over, nobody asks any more.")
             return
         if waiting := ask("/model/open"):
             show(waiting[0])

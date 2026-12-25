@@ -1,11 +1,11 @@
 // Lets a test person at one problem of docs/problems.md and says how well it
 // was solved (make problems RUN=P5). The run makes the situation, writes what
 // the person gets to read, waits for them, and looks at the cell afterwards.
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "@playwright/test";
 import { fresh, mailsTo, open } from "../stories/people.ts";
-import { german } from "./given.ts";
+import { german, silent } from "./given.ts";
 import { hand } from "./hands.ts";
 import { brief, persons, peter } from "./persons.ts";
 import { count, level, problems, read } from "./problem.ts";
@@ -20,7 +20,9 @@ for (const dir of [new URL("./of/", import.meta.url).pathname, ...(secret ? [`${
 for (const id of problems.keys()) if (!entries.has(id)) throw new Error(`docs/problems.md has no problem ${id}`);
 
 const control = process.env.WORLD_CONTROL!;
-const model = async (q = "", method = "GET") => (await (await fetch(`${control}/model/open${q}`, { method })).json()) as unknown[];
+const model = async (q = "", method = "GET") => (await (await fetch(`${control}/model/open${q}`, { method })).json()) as { id: number; asked: unknown }[];
+// Where the stand-in for the AI has its program.
+const standin = `${process.env.PROBLEMS_OUT ?? "/tmp/problems"}/standin`;
 
 for (const [id, how] of problems) {
   const p = entries.get(id)!;
@@ -28,27 +30,40 @@ for (const [id, how] of problems) {
     const all = `${process.env.PROBLEMS_OUT ?? "/tmp/problems"}/${id}`;
     mkdirSync(all, { recursive: true });
     const run = Math.max(0, ...readdirSync(all).map(Number).filter(Boolean)) + 1, dir = `${all}/${run}`;
-    mkdirSync(`${dir}/model`, { recursive: true });
+    mkdirSync(dir, { recursive: true });
     const undo: (() => Promise<unknown>)[] = [];
     try {
       const facts = await how.given({ browser, undo: (what) => undo.unshift(what) });
       const role = persons[p.who]!;
-      if (role.is !== peter) await german(browser, role.is);
+      if (role.is !== peter) {
+        await german(browser, role.is);
+        await silent(browser, role.is);
+      }
       const page = await (role.is === peter ? fresh : open)(browser, { ...role.is, language: "de-DE" }, p.device);
       await page.goto(how.at());
-      // From here on a stand-in answers for the AI in the product.
+      // From here on a stand-in answers for the AI in the product: one for all
+      // runs that go on side by side.
+      const begin = `${standin}/active/${id}-${run}`;
+      mkdirSync(`${standin}/active`, { recursive: true });
+      writeFileSync(begin, "");
       await model("?live=true", "POST");
       undo.unshift(async () => {
-        await model("?live=false", "POST");
-        writeFileSync(`${dir}/model/ende`, "");
+        rmSync(begin);
+        if (!readdirSync(`${standin}/active`).length) await model("?live=false", "POST");
       });
-      copyFileSync(new URL("./standin.py", import.meta.url), `${dir}/model/standin.py`);
-      writeFileSync(`${dir}/model/denk`, `#!/bin/sh\nWORLD_CONTROL=${control} exec python3 "$(dirname "$0")/standin.py" "$@"\n`);
-      chmodSync(`${dir}/model/denk`, 0o755);
-      let quiet = 0;
+      copyFileSync(new URL("./standin.py", import.meta.url), `${standin}/standin.py`);
+      writeFileSync(`${standin}/denk`, `#!/bin/sh\nWORLD_CONTROL=${control} exec python3 "$(dirname "$0")/standin.py" "$@"\n`);
+      chmodSync(`${standin}/denk`, 0o755);
+      // A question of somebody else's run holds nobody up here.
+      const asked = new Set<number>(), others = Object.values(persons).filter((o) => o !== role).map((o) => o.is.name);
+      const mine = async () => {
+        const open = (await model()).filter((q) => ((said) => said.includes(role.is.name) || !others.some((o) => said.includes(o)))(JSON.stringify(q.asked)));
+        for (const q of open) asked.add(q.id);
+        return open.length;
+      };
       const thinking = async () => {
         // The agent may ask the model again a moment after an answer.
-        for (quiet = 0; quiet < 3; await wait(500)) quiet = (await model()).length ? 0 : quiet + 1;
+        for (let quiet = 0; quiet < 3; await wait(500)) quiet = (await mine()) ? 0 : quiet + 1;
       };
       const from = Date.now();
       const { steps, answer } = await hand(
@@ -62,7 +77,7 @@ for (const [id, how] of problems) {
       for (const until = Date.now() + 30_000; state !== true && Date.now() < until; await wait(1000)) state = await how.solved(facts, { answer }).catch((e: Error) => e.message.split("\n")[0]!);
       const solved = state === true, counted = count(steps, how.first, solved);
       const itself = solved && !!(await how.itself?.(facts));
-      const result = { id, run, says: p.says, who: p.who, device: p.device, start: p.start, target: p.target, criterion: p.solved, way: how.way, solved: state, itself, ...counted, ...level(counted, solved, itself, how.way), answer, seconds: Math.round((Date.now() - from) / 1000), modelTurns: turns(`${dir}/model`) };
+      const result = { id, run, says: p.says, who: p.who, device: p.device, start: p.start, target: p.target, criterion: p.solved, way: how.way, solved: state, itself, ...counted, ...level(counted, solved, itself, how.way), answer, seconds: Math.round((Date.now() - from) / 1000), modelTurns: asked.size };
       writeFileSync(`${dir}/result.json`, JSON.stringify(result, null, 1));
       writeFileSync(`${dir}/index.html`, protocol(result, steps));
       console.log(`RESULT ${id} run ${run}: level ${result.level} of ${p.target}, ${result.because}. ${dir}/index.html`);
@@ -71,6 +86,3 @@ for (const [id, how] of problems) {
     }
   });
 }
-
-/** How many pieces of a conversation the stand-in was shown. */
-const turns = (dir: string) => (existsSync(`${dir}/shown.json`) ? (JSON.parse(readFileSync(`${dir}/shown.json`, "utf8")) as string[]).length : 0);

@@ -21,7 +21,13 @@ function things(): { all: Thing[]; above: boolean; below: boolean } {
   const press = "a[href],button,summary,label,[role=button],[role=link],[role=option],[role=tab],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=checkbox],[role=radio],[role=switch],[role=treeitem],[tabindex='0']";
   const fill = "input:not([type=hidden]),textarea,select,[contenteditable=true],[role=combobox],[role=textbox]";
   const all: Thing[] = [], seen = new Set<Element>();
-  const text = (e: Element) => ((e as HTMLElement).innerText ?? e.textContent ?? "").replace(/\s+/g, " ").trim();
+  // Words only a screen reader reads are cut to a dot: nobody sees them.
+  const unseen = [...document.querySelectorAll<HTMLElement>("body *")].filter((e) => e.offsetWidth <= 1 && e.offsetHeight <= 1 && e.innerText?.trim() && getComputedStyle(e).position === "absolute");
+  const text = (e: Element) => {
+    let said = (e as HTMLElement).innerText ?? e.textContent ?? "";
+    for (const u of unseen) if (e.contains(u) && u !== e) said = said.replace(u.innerText, "");
+    return said.replace(/\s+/g, " ").trim();
+  };
   for (const e of document.querySelectorAll<HTMLElement>(`${press},${fill}`)) {
     const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
     if (r.width < 4 || r.height < 4 || x < 0 || y < 0 || x > innerWidth || y > innerHeight || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
