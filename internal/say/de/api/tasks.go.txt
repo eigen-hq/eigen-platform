@@ -1,0 +1,206 @@
+its answer is unknown: it may or may not have run
+  =
+
+it asked agent {agent} for task {name}: read it with getAgentTask
+  =
+
+// {ra}: cell | mail | switchover
+it started remote task {id} of agent {~ra}: read it with getRemoteTask
+  =
+
+// {ran}: …
+this call already ran as step {#n} ({~ran}) before the agent restarted: check what it did before you call it again
+  =
+
+This conversation is not there any more
+  Dieses Gespräch gibt es nicht mehr
+
+Somebody deleted it, or its time was over: one goes a year after its last word.
+  Jemand hat es gelöscht, oder seine Zeit war um: Ein Gespräch verschwindet ein Jahr nach dem letzten Wort.
+
+Ask again in a new one.
+  Frag in einem neuen noch einmal.
+
+Shorten it, or attach it as a file.
+  Kürze es, oder hänge es als Datei an.
+
+I cannot pick this up where it stopped
+  Ich kann nicht dort weitermachen, wo es aufgehört hat
+
+Nothing was kept of how far it got.
+  Wie weit es war, ist nirgends festgehalten.
+
+Ask again in a new conversation.
+  Frag in einem neuen Gespräch noch einmal.
+
+Somebody is saying yes to what you proposed
+  Gerade sagt jemand ja zu deinem Vorschlag
+
+The conversation goes on with what came of it.
+  Das Gespräch geht mit dem weiter, was daraus wurde.
+
+Take it up again in a minute.
+  Mach in einer Minute damit weiter.
+
+// {error}: …
+The reply was not taken: {~error}. Ask again in a new task.
+  Die Antwort kam nicht an: {error}. Frag in einer neuen Aufgabe noch einmal.
+
+// {name}: commit watch
+the account of {~name} is no longer active
+  das Konto von {name} ist nicht mehr aktiv
+
+// {name}: commit watch
+{~name} may no longer see everything this was about
+  {name} darf nicht mehr alles sehen, worum es hier ging
+
+// {what}: …
+{~what} names more than 20 steps
+  =
+
+// {what}: …
+{~what} names step {#n}; the task has steps 1 to {#all}
+  =
+
+// {what}: …
+{~what} needs text
+  =
+
+the answer needs a summary
+  =
+
+an answer has at most 12 findings and 4 options
+  =
+
+finding {#x} needs a claim
+  =
+
+finding {#x}: status must be confirmed, suspected or ruledOut
+  =
+
+finding {#x}
+  =
+
+finding {#x} quotes what none of its steps' results holds: quote word for word from the start or end of a result, or drop the quote
+  =
+
+an answer lists at most 8 affected, 8 healthy and 8 unchecked items
+  =
+
+affected item {#x}
+  =
+
+healthy item {#x}
+  =
+
+unchecked item {#x}
+  =
+
+an answer offers at most 3 follow-ups
+  =
+
+follow-up {#x}
+  =
+
+option {#x} needs a title
+  =
+
+option {#x} names change "{change}", which this task did not propose
+  =
+
+option {#x} names change {name} again: one option per change
+  =
+
+at most one option is recommended
+  =
+
+change {name} was decided already: only changes that wait for a person can be options against each other, name it in the summary instead
+  =
+
+the answer to the news of change {change} needs a receipt for it
+  =
+
+the receipt's outcome must be worked, didNotWork or unclear
+  =
+
+the receipt names change "{change}", which this task did not propose
+  =
+
+change {change} has not ended yet: a receipt follows its news
+  =
+
+// {phase}: Failed | Pending | Rejected | Running | Succeeded
+change {change} ended {~phase}, so it did not work as proposed
+  =
+
+worked
+  hat geklappt
+
+unclear
+  unklar
+
+Change: {change}
+  Änderung: {change}
+
+// {risk}: high | low | medium
+Risk: {~risk}.
+  Risiko: {risk|low=gering|medium=mittel|high=hoch|{risk}}.
+
+Effort: {unmark}
+  Aufwand: {unmark}
+
+Done when: {unmark}
+  Ziel: {unmark}
+
+// {outcome}: unclear | worked
+Receipt for change {change}: {~outcome}
+  Ergebnis der Änderung {change}: {outcome|worked=hat geklappt|didNotWork=hat nicht geklappt|unclear=unklar|{outcome}}
+
+Checked and healthy
+  Geprüft und in Ordnung
+
+Not checked
+  Nicht geprüft
+
+This proposal is gone
+  Diesen Vorschlag gibt es nicht mehr
+
+The agent changed its plan meanwhile.
+  Der Agent hat seinen Plan inzwischen geändert.
+
+Someone else is answering this right now
+  Jemand anderes antwortet gerade darauf
+
+Two answers would get in each other's way.
+  Zwei Antworten kämen sich in die Quere.
+
+Look at it again in a moment.
+  Sieh es dir gleich noch einmal an.
+
+Write your answer first.
+  Schreib zuerst deine Antwort.
+
+It cannot take a message right now.
+  Er kann gerade keine Nachricht annehmen.
+
+One file belongs to another conversation
+  Eine Datei gehört zu einem anderen Gespräch
+
+It cannot be used in two.
+  Sie kann nur zu einem gehören.
+
+Attach it again here.
+  Hänge sie hier noch einmal an.
+
+This is over already
+  Das ist schon vorbei
+
+There is nothing left to stop.
+  Es gibt nichts mehr zu stoppen.
+
+// {who}: the platform | …
+Stopped by {~who}.
+  Gestoppt von {who|the platform=der Plattform|{who}}.
+
+the task was stopped
+  die Aufgabe wurde gestoppt

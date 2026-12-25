@@ -4,7 +4,7 @@
   // its setup as a tile of its own.
   import { prefs } from "../../../lib/prefs.svelte";
   import { shortDigest } from "../../../lib/change";
-  import { cores, mb, status, tight } from "../../../lib/container";
+  import { mb, processor, status, tight } from "../../../lib/container";
   import { given } from "../../../lib/deploy";
   import { plural } from "../../../lib/text";
   import { ago, clock24 } from "../../../lib/time";
@@ -61,7 +61,7 @@
           {#each all as { p, c } (p.name + c.name)}
             {@const st = status(c)}
             <button type="button" class="c" class:hot={tight(c) || st.tone === "warn"} onclick={() => ((s.inspect = { pod: p, c }), s.show("container"))}>
-              <span><b>{c.name}</b><small>{plain(st.word)}{c.restarts ? `, restarted ${plural(c.restarts, "time")}` : ""}{c.cpuUsed !== undefined ? `, ${cores(c.cpuUsed)} cores` : ""}</small></span>
+              <span><b>{c.name}</b><small>{plain(st.word)}{c.restarts ? `, restarted ${plural(c.restarts, "time")}` : ""}{c.cpuUsed !== undefined ? `, ${processor(c.cpuUsed)}` : ""}</small></span>
               <i>{#if c.memoryUsed !== undefined && c.memoryLimit}<Bar pct={(c.memoryUsed / c.memoryLimit) * 100} bad={tight(c) || st.tone === "warn"} label="{mb(c.memoryUsed)} of the {mb(c.memoryLimit)} of memory it may use" />{/if}</i>
               <em>{c.memoryUsed !== undefined ? mb(c.memoryUsed) : ""}</em><span class="lk">Log ›</span>
             </button>

@@ -1,0 +1,101 @@
+[who] anyone
+  =
+
+Slow down
+  Bremsen
+
+Check first
+  Erst prüfen
+
+Anyone
+  Alle
+
+Anyone signed in
+  Alle Angemeldeten
+
+Single people
+  Einzelne Personen
+
+What it does
+  Was sie tut
+
+What the rule does
+  Was die Regel tut
+
+There is no group yet.
+  Es gibt noch keine Gruppe.
+
+The company's network
+  Das Firmennetz
+
+The cell's network
+  Das Netz der Plattform
+
+{countryName(c)}, take away
+  {countryName(c)} entfernen
+
+Add a country
+  Land hinzufügen
+
++ Country
+  + Land
+
+Any of these is enough.
+  Eins davon reicht.
+
+Nothing picked: from anywhere.
+  Nichts gewählt heißt: von überall.
+
+Offices and partners ›
+  Büros und Partner ›
+
+Of the app
+  Von der App
+
+All of it
+  Alles
+
+Only a part
+  Nur ein Bereich
+
+Port {p}
+  =
+
+The part's path
+  Pfad des Bereichs
+
+As in its address after the name: /api is everything that starts with it.
+  So wie in der Adresse nach dem Namen: /api meint alles, was damit beginnt.
+
+One visitor may
+  Pro Besucher
+
+0 sets no limit.
+  0 heißt: keine Grenze.
+
+Connect only to
+  Nur verbinden mit
+
+Never connect to
+  Nie verbinden mit
+
+Where to
+  Wohin
+
+The cell's other apps
+  Die anderen Apps
+
+{h}, take away
+  {h} entfernen
+
+api.example.com, then Enter
+  api.example.com, dann Enter
+
+A server by its name
+  Name eines Servers
+
+A server by its name; *.example.com is every name below it.
+  Der Name eines Servers. *.example.com meint alle Namen darunter.
+
+Put it at the door
+  An die Tür stellen

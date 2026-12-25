@@ -164,7 +164,7 @@
       <span class="ap-n">It calls them under names of its own, with a key of its own.</span>
       <span class="ap-z">
         {#if aiAsked}<a class="zs wait" href={itemPath("/changes", aiAsked.name)}><i></i>A change of its models is on its way</a>
-        {:else}<span class="zs ok"><i></i>{[aiModels.length ? plural(aiModels.length, "model") : "", speaks ? "speech" : ""].filter(Boolean).join(" and ")}</span>{/if}
+        {:else}<span class="zs ok"><i></i>{aiModels.length ? plural(aiModels.length, "model") : ""}{#if speaks}{aiModels.length ? " and " : ""}speech{/if}</span>{/if}
       </span>
     </div>
   </div>

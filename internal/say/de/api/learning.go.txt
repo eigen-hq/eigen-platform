@@ -1,0 +1,10 @@
+// {kind}: restart | update
+{name} asked {#learnYes} times whether to {~kind} an app, and an admin said yes each time. It could do it alone where the platform can undo it.
+  {name} hat {learnYes}-mal gefragt, ob eine App {kind|restart=neu gestartet|update=aktualisiert|{kind}} werden soll, und ein Admin hat jedes Mal Ja gesagt. Wo die Plattform es rückgängig machen kann, könnte {name} das allein entscheiden.
+
+// {kind}: restart | update
+An admin undid {#count} of the {~kind}s {name} made alone. It could ask first.
+  Ein Admin hat {count} {kind|restart=Neustarts|update=Updates|{kind}} rückgängig gemacht, die {name} allein entschieden hatte. {name} könnte vorher fragen.
+
+{name}: ask first before a {kind}: {askFirst}
+  =

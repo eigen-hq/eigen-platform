@@ -1,0 +1,103 @@
+There is no operation "{id}"
+  =
+
+// {near}: …
+Look for it with a few English words of the job.{~near}
+  Such mit ein paar englischen Worten danach, worum es geht.{near}
+
+These come close: {names}.
+  Ähnlich sind: {names}.
+
+list or an object
+  =
+
+// {takes}: any | nothing | object | …
+It takes: {~takes}
+  =
+
+it takes no file
+  =
+
+{id} takes a file: give it in file
+  =
+
+Name one the person attached here (attachment), or give its text, its bytes (base64) or a folder of texts (files). If you have none, ask the person to attach it.
+  =
+
+path
+  =
+
+query
+  =
+
+body
+  =
+
+// {in}: body | path | query
+it takes no {name} in {~in}{meant}
+  {name} gibt es im Teil {in} nicht{meant}
+
+// {in}: body | path | query
+{name} is missing in {~in}
+  =
+
+{name} is missing in path
+  =
+
+The person has to say yes to exactly this first
+  =
+
+Tell them what it does and that it cannot be undone or costs money. Once they said yes, call it with confirmed.
+  =
+
+{id}: a link for the person to finish it
+  {id}: ein Link, mit dem die Person es selbst abschließt
+
+{id}: read
+  {id}: gelesen
+
+This is the conversation we are in
+  =
+
+It cannot go while you answer in it.
+  =
+
+Tell them where they delete it themselves: behind the sliders in the box under it, Delete this conversation.
+  =
+
+The answer to this is for you alone
+  Die Antwort hierauf ist nur für dich
+
+It holds a password to hand over, because no mail reaches them.
+  Darin steht ein Passwort zum Weitergeben, weil die Person keine Mail erreicht.
+
+Do it from their sheet under Team, which shows it to you once.
+  Öffne die Person unter „Team“ und mach es dort. Das Passwort siehst du nur dieses eine Mal.
+
+Does none of these do it? Ask without words for the names of everything there is.
+  Passt keines davon? Frag ohne Suchworte nach den Namen von allem, was es gibt.
+
+None of these clearly does it. Ask for one by its name for what it takes, or without words for the names of everything there is.
+  Nichts davon passt eindeutig. Frag nach einer davon beim Namen, dann steht da, was sie braucht. Oder frag ohne Worte, dann kommen alle Namen, die es gibt.
+
+Is it work inside an app, such as {titleOf}? Then one of the app's own tools does it: you know them by name.
+  Geht es um Arbeit in einer App, etwa in {titleOf}? Dann macht das ein Werkzeug der App selbst: Du kennst sie beim Namen.
+
+Is it work inside an app? Take its tool from apps by the name, and ask with operation, such as "{name} {name2}", what it takes.
+  Geht es um Arbeit in einer App? Nimm ihr Werkzeug aus apps beim Namen, und frag mit operation, zum Beispiel „{name} {name2}“, was es braucht.
+
+Where … stands, something is left out: ask for that operation by its name for all of it.
+  Wo … steht, fehlt etwas: Frag beim Namen nach dieser Operation, dann bekommst du alles.
+
+// {x}: do | does
+{&quiet} {~x} not say now what can be done there: try again in a minute, and hand it over if that does not help.
+  {quiet} {x|do=sagen|sagt} gerade nicht, was dort geht: Versuch es in einer Minute noch einmal, und gib es weiter, wenn das nicht hilft.
+
+does
+  =
+
+do
+  =
+
+What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.
+  Was die Rolle dieser Person nicht erlaubt, machen die, die sich hier um die IT kümmern: Gib es mit den Worten der Person an sie weiter.

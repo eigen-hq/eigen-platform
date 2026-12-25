@@ -15,6 +15,8 @@
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
+  import { lower } from "../../../lib/weeklog";
+  import { appStatus } from "../../../lib/phase";
 
   type View = components["schemas"]["OwnApps"];
   type OwnApp = View["apps"][number];
@@ -75,7 +77,7 @@
       view.policy = must(await api.PUT("/v0/own-apps/policy", { body: { who } }));
     });
   const initials = (name: string) => name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
-  const reaches = (a: OwnApp) => (a.reaches.length ? `Reaches ${a.reaches.join(", ")}` : "Reaches nothing past its own walls");
+  const reaches = (a: OwnApp) => (a.reaches.join(". ") || "Reaches nothing past its own walls");
 </script>
 
 {#if view}
@@ -84,7 +86,7 @@
 
   <div class="card">
     {#if view.policy.who === "admins" && view.policy.missing.length}
-      <Row icon="team" title="Everyone may start own apps" note="Not yet: the cell lacks {view.policy.missing.join('; ')}" />
+      <Row icon="team" title="Everyone may start own apps" note="Not yet: {view.policy.missing.join('; ')}" />
     {:else}
       <Row icon="team" title="Everyone may start own apps" note={view.policy.who === "everyone" ? "Each reaches only what its owner allowed" : "Only admins start them now"}>
         {#snippet trail()}<Seg bind:value={() => view!.policy.who, (w) => setWho(w)} options={[["admins", "Off"], ["everyone", "On"]]} label="Everyone may start own apps" />{/snippet}
@@ -106,7 +108,7 @@
     <div class="card">
       {#each mine as a (a.name)}
         {@const gone = ended.includes(a.name)}
-        <Row title={a.title} note="Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${a.phase.toLowerCase()}` : ''} · {reaches(a)}" off={gone}>
+        <Row title={a.title} note="Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${lower(appStatus(a.phase as Parameters<typeof appStatus>[0]).label)}` : ''} · {reaches(a)}" off={gone}>
           {#snippet lead()}<AppIcon title={a.title} mark={mark(logoKeys({ name: a.name, title: a.title }))} size={32} />{/snippet}
           {#snippet trail()}
             {#if gone}<a class="lk" href="/changes">Ending: see Changes</a>

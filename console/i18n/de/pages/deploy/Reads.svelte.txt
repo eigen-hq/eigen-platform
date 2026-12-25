@@ -1,0 +1,56 @@
+You enter
+  Trägst du ein
+
+I make up
+  Erzeuge ich
+
+The cell fills in
+  Trägt die Plattform ein
+
+Plain settings
+  Einfache Einstellungen
+
+made for it
+  eigens erzeugt
+
+Who fills them in
+  Wer sie ausfüllt
+
+Find a name
+  Nach Namen suchen
+
+Find a value
+  Einstellung nach Namen suchen
+
+, needed
+  , nötig
+
+No value matches.
+  Keine Einstellung passt dazu.
+
+[WHERE] address
+  Adresse
+
+[credential] yours
+  von dir
+
+[database] database
+  Datenbank
+
+[cache] cache
+  Cache
+
+[bucket] files
+  Dateien
+
+[login] sign-in
+  Anmeldung
+
+[mail] mail
+  Mail
+
+[port] port
+  Port
+
+[setting] setting
+  Einstellung

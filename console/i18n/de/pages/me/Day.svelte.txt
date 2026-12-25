@@ -1,5 +1,5 @@
 Now, {hh(now)}
-  Jetzt, {hh(now)} Uhr
+  Jetzt, {hh(now)} Uhr
 
 Quiet from
   Ruhig ab

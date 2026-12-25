@@ -28,7 +28,7 @@
       {@const p = pick?.key === u.key ? pick.i : -1}
       <article class="pcard">
         <button type="button" class="h" aria-expanded={open === u.key} onclick={() => (open = open === u.key ? "" : u.key)}>
-          <Face who={u.who} title={u.title} {apps} size={36} />
+          <Face who={u.who} title={u.title} name={u.name} {apps} size={36} />
           <span class="n"><b>{u.title}</b><small>{u.note}{u.cap ? `, limit ${money(u.cap)}` : ""}{u.flag ? `, ${u.flag === "stopped" ? "stopped at it" : "nearly there"}` : ""}</small></span>
           <span class="m"><b>{money(u.spent)}</b><small>this month</small></span>
         </button>

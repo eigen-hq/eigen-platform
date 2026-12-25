@@ -12,7 +12,7 @@
   import { forWhom, logoOf, open, pick, sourceOf, standing, yes, type Request, type Source } from "../../lib/request";
   import { itemPath } from "../../lib/route";
   import { initials, nameOf, peopleOf, type User } from "../../lib/team";
-  import { ago } from "../../lib/time";
+  import { ago, dayIn } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { quoted } from "../backups/backups";
   import Prose from "../../lib/ui/Prose.svelte";
@@ -91,7 +91,7 @@
     const [k, g = ""] = a.id.split(/:(.*)/s);
     if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };
     if (k === "people") return { name: `Only ${who}`, short: who, icon: "user", people: askers.map(nameFor) };
-    if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${groupName(g)}`, icon: "user", people: askers.map(nameFor) };
+    if (k === "join") return { name: askers.length > 1 ? `${who} join ${groupName(g)}` : `${who} joins ${groupName(g)}`, icon: "user", people: askers.map(nameFor) };
     if (k === "group") return { name: groupName(g), icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
     return { name: a.says, icon: "user", people: [] };
   }
@@ -291,7 +291,7 @@
         <div class="go">
           {#if plan}<button class="b p" disabled={busy || !ready} onclick={() => decide("yes")}>{busy ? "…" : plan.reading ? "Still reading it" : yes(plan)}</button>{/if}
           <button class="b" disabled={busy} onclick={() => say("no")}>No</button>
-          <span>{plan ? (ready ? does : plan.reading ? "" : "Pick who gets in.") : instead ? "Looking at it …" : "Pick what does it."}{#if until}{" "}<b>Needed by {day(until)}.</b>{/if}</span>
+          <span>{plan ? (ready ? does : plan.reading ? "" : "Pick who gets in.") : instead ? "Looking at it …" : "Pick what does it."}{#if until}{" "}<b>Needed by {dayIn(until)}.</b>{/if}</span>
         </div>
       {/if}
     {:else}

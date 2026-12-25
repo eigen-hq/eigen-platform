@@ -1,0 +1,47 @@
+${g.title} is gone. ${rm ? plural(rm.members.length, "person stays", "people stay") : "Its people stay"} in the company.${closed.length ? ` ${andList(closed)} now ${closed.length > 1 ? "open" : "opens"} to admins only.` : ""}
+  ${g.title} gibt es nicht mehr.${rm && !rm.members.length ? "" : " Wer dazugehörte, bleibt in der Firma."}${closed.length ? ` ${andList(closed)} ${closed.length > 1 ? "sind" : "ist"} jetzt nur noch für Admins offen.` : ""}
+
+Looking at what {g.title} opens …
+  Ich sehe nach, was an {g.title} hängt …
+
+Nobody is in it
+  Niemand gehört dazu
+
+Stay in the company, with their accounts
+  {people.length === 1 ? "Bleibt in der Firma, mit Konto" : "Bleiben in der Firma, mit ihren Konten"}
+
+{andList(a.lose.map(who))} can no longer open it.
+  {andList(a.lose.map(who))} {a.lose.length > 1 ? "können" : "kann"} sie nicht mehr öffnen.
+
+Nobody loses it: they have it through another group.
+  Niemand verliert sie: Alle haben sie auch über eine andere Gruppe.
+
+It opens to admins only until you give it to people again.
+  Nur Admins können sie öffnen, bis du wieder jemandem Zugriff gibst.
+
+Stops using the tools of ${t.usesTitle} for ${g.title}.
+  Nutzt die Werkzeuge von ${t.usesTitle} nicht mehr für ${g.title}.
+
+Keeps using the tools of ${t.usesTitle} for the others.
+  Nutzt die Werkzeuge von ${t.usesTitle} weiter für die anderen.
+
+The rule "${r.rule}" held only for ${g.title}, so it goes.
+  Die Regel „${r.rule}“ galt nur für ${g.title}. Sie fällt weg.
+
+The rule "${r.rule}" stays for the others.
+  Die Regel „${r.rule}“ bleibt für die anderen.
+
+No app, tool or rule is given to {g.title}. Only the group goes.
+  An {g.title} hängt keine App, kein Werkzeug und keine Regel. Nur die Gruppe verschwindet.
+
+It has teams. They go first.
+  Dazu gehören Teams. Entferne sie zuerst.
+
+Its teams
+  Ihre Teams
+
+Remove ${g.title}
+  ${g.title} entfernen
+
+It cannot be undone: a new group of this name starts empty and opens nothing.
+  Das lässt sich nicht rückgängig machen. Eine neue Gruppe mit diesem Namen fängt leer an und hat keinen Zugriff.

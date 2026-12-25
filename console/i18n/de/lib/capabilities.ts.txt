@@ -29,7 +29,7 @@ Move it over, then remove
   Erst umziehen, dann entfernen
 
 Both stay, one for this job
-  Beide bleiben, dafür nur eine
+  Beide bleiben, eine hierfür
 
 ${it} and ${keep} are both here for ${jobs}. ${facts} Which of them should we use for that, and what would we set in ${it} so people do not do it there?
   ${it} und ${keep} sind beide für ${jobs} da. ${facts && `Zu ${it}: ${facts} `}Welche davon sollen wir dafür nehmen, und was stellen wir in ${it} ein, damit es dort niemand mehr macht?

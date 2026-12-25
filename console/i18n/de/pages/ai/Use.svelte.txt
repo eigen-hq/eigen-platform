@@ -1,0 +1,8 @@
+stopped at its budget
+  Budget aufgebraucht
+
+${times(u)} times its usual day
+  ${times(u)}-mal so viel wie üblich
+
+nearly at its budget
+  Budget fast aufgebraucht

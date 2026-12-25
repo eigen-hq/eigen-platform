@@ -1,0 +1,158 @@
+Use over time
+  Auslastung im Verlauf
+
+processor, memory, requests
+  Prozessor, Arbeitsspeicher, Aufrufe
+
+[title] Events
+  Ereignisse
+
+the newest ${ago(s.events[0]!.last)}
+  zuletzt ${ago(s.events[0]!.last)}
+
+nothing happened lately
+  in letzter Zeit nichts
+
+Its setup
+  Einrichtung
+
+settings, secrets, database, sign-in
+  Einstellungen, Geheimnisse, Datenbank, Anmeldung
+
+Signing in as its admin
+  Als Admin anmelden
+
+its login and password
+  Anmeldename und Passwort
+
+how to get in
+  wie du hineinkommst
+
+no machine yet
+  noch kein Server
+
+Its source
+  Quelle
+
+Its database
+  Datenbank
+
+tables, size, restore points
+  Tabellen, Größe, frühere Stände
+
+your AI does not know what is in it
+  deine KI weiß nicht, was darin steht
+
+its content is read
+  der Inhalt wird gelesen
+
+Wiring
+  Verbindungen
+
+[plural] link
+  Verbindung|Verbindungen
+
+what uses it, what it uses
+  was sie nutzt und wer sie nutzt
+
+The deploy it came from
+  Wie sie eingerichtet wurde
+
+${s.runs}, image ${shortDigest(pinned)}
+  ${s.runs}, Image ${shortDigest(pinned)}
+
+${s.runs}, by its tag
+  ${s.runs}, nach dem Tag
+
+Readiness
+  Bereitschaft
+
+[$derived] Ready
+  Bereit
+
+Not ready
+  Nicht bereit
+
+Phase
+  =
+
+Starting
+  Startet
+
+Namespace
+  =
+
+Memory limit
+  Grenze für Arbeitsspeicher
+
+${mb(s.week.limit)}, most used this week ${mb(s.week.peak)}
+  ${mb(s.week.limit)}, diese Woche höchstens ${mb(s.week.peak)} genutzt
+
+Runs on
+  Läuft auf
+
+Copied from
+  Kopiert von
+
+${app.copyOf.app}, backup ${app.copyOf.backup}
+  ${app.copyOf.app}, Backup ${app.copyOf.backup}
+
+A command that only reads
+  Ein Befehl, der nur liest
+
+A command that only adds
+  Ein Befehl, der nur etwas hinzufügt
+
+A command that changes data
+  Ein Befehl, der Daten ändert
+
+A command that deletes data
+  Ein Befehl, der Daten löscht
+
+What runs in it
+  Was darin läuft
+
+container
+  Container|Container
+
+, ${mb(total)} of memory
+  , ${mb(total)} Arbeitsspeicher
+
+Nothing runs while it is paused
+  Solange sie pausiert ist, läuft nichts
+
+Nothing runs right now
+  Gerade läuft nichts
+
+, restarted ${plural(c.restarts, "time")}
+  , ${c.restarts === 1 ? "einmal" : `${c.restarts}-mal`} neu gestartet
+
+{mb(c.memoryUsed)} of the {mb(c.memoryLimit)} of memory it may use
+  {mb(c.memoryUsed)} von höchstens {mb(c.memoryLimit)} Arbeitsspeicher
+
+Log ›
+  =
+
+What the cell knows of it
+  Was die Plattform darüber weiß
+
+A restart is on its way
+  Ein Neustart ist unterwegs
+
+It is away for a moment. Its data and settings stay.
+  Sie ist einen Moment weg. Daten und Einstellungen bleiben.
+
+What agents do here without asking
+  Was Agenten hier ohne Nachfrage tun
+
+A call as the person the task is for, backed up first
+  Ein Aufruf im Namen der Person, für die die Aufgabe ist. Vorher wird gesichert
+
+, as ${r.user}
+  , als ${r.user}
+
+. Backed up first
+  . Vorher wird gesichert
+
+. Only <any> may differ; nothing that deletes or leaves the cell
+  . Nur <any> darf sich unterscheiden. Nichts, was löscht oder die Plattform verlässt

@@ -1,0 +1,2 @@
+Yes, {label.toLowerCase()}
+  Ja, {label.charAt(0).toLowerCase() + label.slice(1)}

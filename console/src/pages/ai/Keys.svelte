@@ -12,6 +12,8 @@
   import { keepEscape } from "./words";
   import Notice from "../../lib/ui/Notice.svelte";
   import { toClipboard } from "../../lib/clipboard";
+  import { byWhom } from "../../lib/who";
+  import { dayIn } from "../../lib/time";
 
   let { tokensPerHour, onclose }: { tokensPerHour?: number; onclose: () => void } = $props();
 
@@ -94,7 +96,7 @@
     {#if keys?.length}
       <div class="pcard">
         {#each keys as k (k.name)}
-          <Row icon="key" title={k.name} note="{k.by}, {day(k.created)}{k.stopped ? ' · stopped at its limit' : ''}">
+          <Row icon="key" title={k.name} note="{byWhom(k.by)}, {dayIn(k.created)}{k.stopped ? ' · stopped at its limit' : ''}">
             {#snippet trail()}
               {#if removing === k.name}
                 <button class="b p rm" disabled={busy} onclick={() => remove(k.name)}>Remove</button><button class="b" onclick={() => (removing = "")}>Keep</button>

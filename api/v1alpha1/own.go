@@ -204,7 +204,7 @@ type Wish struct {
 	// Text is what it wants to reach, after "It wants to reach": the fact
 	// the network enforces, and in quotes what the app says it is for.
 	// +kubebuilder:validation:MaxLength=600
-	Text string `json:"text"`
+	Text string `json:"text" said:"platform"`
 }
 
 // Key names an entry of needs.outbound among an app's wishes.

@@ -58,7 +58,7 @@ func (r *DeployReconciler) start(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		return r.fail(d, "The agent packages this source, and this cell has no model provider: an admin sets one in Models, then deploy again.")
+		return r.fail(d, "The agent packages this source, and this cell has no model provider: an admin chooses one under AI. Then start the install again.")
 	}
 	text, found := "", "the source of the scan below: rules found no "+manifestFile+", Compose file, Dockerfile or app the builder knows. Find how the app runs from its files, a published image its README or registry names for example, or answer why it cannot run"
 	if compose(d) {
@@ -143,7 +143,7 @@ func packerBrief(d *cellv1.Deploy, found string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		brief += "The person chose this setup when they started it (E-255). The platform applies it to the manifest you write: a block switched on gets its need and its variable unless your manifest sets that variable, a block switched off loses both, and the ports, names, storage, settings and secrets are added or removed. Wire everything else the app reads as usual: " + cell.WithholdText(string(chosen)) + "\n\n"
+		brief += "The person chose this setup when they started it. The platform applies it to the manifest you write: a block switched on gets its need and its variable unless your manifest sets that variable, a block switched off loses both, and the ports, names, storage, settings and secrets are added or removed. Wire everything else the app reads as usual: " + cell.WithholdText(string(chosen)) + "\n\n"
 	}
 	return brief, nil
 }

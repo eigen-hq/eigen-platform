@@ -1,0 +1,20 @@
+shut
+  zu
+
+[unit] service
+  Dienst|Dienste
+
+[unit] key
+  Schlüssel
+
+mailbox
+  Postfach
+
+[title] Databases
+  Datenbanken
+
+[unit] login
+  Zugang|Zugänge
+
+[many] mailboxes
+  Postfächer

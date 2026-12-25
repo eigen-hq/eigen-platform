@@ -1,0 +1,62 @@
+Come in, ${first}.
+  Komm rein, ${first}.
+
+A link that is over ·
+  Dieser Link gilt nicht mehr ·
+
+Welcome back ·
+  Willkommen zurück ·
+
+Who are you? ·
+  Wer bist du? ·
+
+Your cell, with ${first} in it.
+  Deine Plattform, mit ${first} darin.
+
+Your cell, still empty.
+  Deine Plattform, noch leer.
+
+opening the link
+  das Öffnen des Links
+
+Nothing is broken.
+  Es ist nichts kaputt.
+
+This link does not work any more.
+  Dieser Link gilt nicht mehr.
+
+{why} If you have an account, sign in with it.
+  {why} Hast du schon ein Konto? Dann melde dich damit an.
+
+No account yet? Run the installation again on the server. As long as nobody has come in, it shows a new link.
+  Noch kein Konto? Starte die Installation auf dem Server noch einmal. Solange sich noch niemand angemeldet hat, zeigt sie dir einen neuen Link.
+
+You were here before.
+  Du warst schon einmal hier.
+
+${cell} is up, and it is yours.
+  Geschafft, deine Plattform läuft unter ${cell}.
+
+Welcome back, ${first}.
+  Willkommen zurück, ${first}.
+
+Your account is here. You go on where you left it.
+  Dein Konto ist noch da. Mach weiter, wo du aufgehört hast.
+
+I make you an account of your own. It runs this cell, and opens every app in it.
+  Ich lege dir ein eigenes Konto an. Damit hast du hier das Sagen und kommst in jede App.
+
+Your name
+  Dein Name
+
+Come in, {first}
+  Komm rein, {first}
+
+Making your account …
+  Dein Konto entsteht …
+
+Next you link an authenticator app on your phone and choose a password. That takes a minute.
+  Danach verbindest du eine Authenticator-App auf deinem Handy und wählst ein Passwort. Das dauert eine Minute.
+
+making the first account
+  das Anlegen deines Kontos

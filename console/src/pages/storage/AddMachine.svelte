@@ -5,7 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { sizeOf as big } from "../../lib/room";
-  import { machineName } from "../../lib/text";
+  import { machineName, plural } from "../../lib/text";
   import { clock24 } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -18,7 +18,7 @@
   type S = components["schemas"];
   let { cap, join = $bindable(), joined, onclose, onshow }: { cap?: S["Capacity"]; join: S["Join"] | null; /** The machine that came in with this key. */ joined?: S["Node"]; onclose: () => void; onshow: (name: string) => void } = $props();
 
-  const needs = $derived([cap?.add?.memory && `${big(cap.add.memory)} of memory`, cap?.add?.cpu && `${cap.add.cpu} cores`, cap?.add?.disk && `${big(cap.add.disk)} of disk`].filter(Boolean).join(", "));
+  const needs = $derived([cap?.add?.memory && `${big(cap.add.memory)} of memory`, cap?.add?.cpu && plural(cap.add.cpu, "core"), cap?.add?.disk && `${big(cap.add.disk)} of disk`].filter(Boolean).join(", "));
   let failed = $state<unknown>(null);
   let busy = $state(false);
   async function begin() {

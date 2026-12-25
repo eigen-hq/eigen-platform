@@ -125,7 +125,7 @@
         {#if !blind(a.check)}<HoleLights critical={count(a.check!.counts, "critical")} high={count(a.check!.counts, "high")} fixCritical={count(a.check!.fixable, "critical")} fixHigh={count(a.check!.fixable, "high")} act={said.act === "update"} max={24} label="{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix" />{/if}
       </button>
     {/each}
-    {#if scanned.length > holed.length}<p>{holed.length ? `The other ${plural(scanned.length - holed.length, "app")} have` : `${plural(scanned.length, "app")}, and none has`} no serious hole known.</p>{/if}
+    {#if scanned.length > holed.length}<p>{holed.length ? (scanned.length - holed.length === 1 ? "The other app has no serious hole known" : `The other ${scanned.length - holed.length} apps have no serious hole known`) : scanned.length === 1 ? "The one app has no serious hole known" : `None of the ${scanned.length} apps has a serious hole known`}.</p>{/if}
     {#if holed.length > 5 && !every}<button type="button" class="lk" onclick={() => (every = true)}>{plural(holed.length - 5, "more app")} ›</button>{/if}
   {:else if key === "updates" && lagging}
     {#if lagging.length}<Folk who={lagging.map((b) => ({ key: b.app, name: b.title, note: b.tried ? "went back once" : b.auto ? "next window" : "holds its version", kind: "app" as const, mark: logo(b.app), href: `/apps/${encodeURIComponent(b.app)}` }))} />{/if}

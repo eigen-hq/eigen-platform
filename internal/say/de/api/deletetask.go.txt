@@ -1,0 +1,35 @@
+// {name}: commit watch
+the conversation of {~name}
+  das Gespräch von {name}
+
+Something in this conversation still waits for a yes
+  In diesem Gespräch wartet noch etwas auf ein Ja
+
+// {title}: …
+“{~title}” rests on what is said in it.
+  „{title}“ beruht auf dem, was darin steht.
+
+Say yes or no to it first, then delete the conversation.
+  Sag erst Ja oder Nein dazu, dann lösch das Gespräch.
+
+What came of this conversation is not done yet
+  Was aus diesem Gespräch entstanden ist, ist noch nicht fertig
+
+// {title}: …
+“{~title}” is under way and comes back here when it ends.
+  „{title}“ läuft gerade und meldet sich hier, sobald es fertig ist.
+
+Delete the conversation in a few minutes.
+  Lösch das Gespräch in ein paar Minuten.
+
+The platform still works with this conversation
+  Die Plattform arbeitet noch mit diesem Gespräch
+
+An agent is on something with it that is not over: a new version, a request or a problem.
+  Ein Agent ist damit noch an etwas dran, an einer neuen Version, einer Anfrage oder einem Problem.
+
+Delete it once that is done.
+  Lösch es, sobald das erledigt ist.
+
+The conversation is still here, because the platform's database does not answer
+  Das Gespräch ist noch da, weil die Datenbank der Plattform nicht antwortet

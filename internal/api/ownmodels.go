@@ -39,7 +39,7 @@ func (s *Server) ownModelApps(ctx context.Context) (map[string]string, error) {
 // ownLimit is the AI limit of a person's own apps (E-492): Closed says why
 // they may not call the models at all, in words for the person.
 type ownLimit struct {
-	Closed   string  `json:"closed,omitempty"`
+	Closed   string  `json:"closed,omitempty" said:"platform"`
 	Limit    float64 `json:"limit"`
 	Spent    float64 `json:"spent"`
 	Currency string  `json:"currency"`
@@ -60,7 +60,7 @@ func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) 
 		out.Closed = "The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, on the AI page."
 		return out, nil
 	case !v.Configured:
-		out.Closed = "The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets."
+		out.Closed = "The cell has no AI model yet: an admin adds one on the AI page."
 		return out, nil
 	}
 	sp, err := s.spent(ctx, b)

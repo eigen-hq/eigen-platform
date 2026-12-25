@@ -1,0 +1,266 @@
+for the files that come from ${m!.title}
+  für die Dateien, die von ${m!.title} kommen
+
+${app.title} is on its way. The files follow by themselves once it is there.
+  ${app.title} ist unterwegs. Sobald die App da ist, kommen die Dateien von selbst nach.
+
+${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying ? `${m.percent} percent is here.` : ""}
+  Auf der einen Seite ${m.title}, auf der anderen ${company || "deine Plattform"}. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying ? `${m.percent} Prozent sind hier.` : ""}
+
+I could not read your move.
+  Ich konnte deinen Umzug nicht laden.
+
+reading the move
+  das Laden des Umzugs
+
+Looking where your company is
+  Ich sehe nach, wo deine Firma ist
+
+starting the move
+  der Start des Umzugs
+
+The way of the move
+  Der Weg des Umzugs
+
+the move from {m.title}
+  der Umzug von {m.title}
+
+letting me in at ${m.title}
+  der Zugang zu ${m.title}
+
+no longer needed
+  nicht mehr nötig
+
+only late mail
+  nur noch Nachzügler
+
+everyone works there
+  alle arbeiten dort
+
+everyone works here
+  alle arbeiten hier
+
+is here already
+  schon hier
+
+yours
+  gehört dir
+
+[people] People
+  Team
+
+Mail
+  Mails
+
+looking …
+  ich sehe nach …
+
+Starting …
+  Ich lege los …
+
+Start copying
+  Kopieren starten
+
+Get more room
+  Mehr Platz schaffen
+
+{#if m.room}{m.room.fits ? `It needs about ${bytes(m.room.needs)}; ${bytes(m.room.free)} are free.` : ""}{/if} Nobody hears of it yet.
+  {#if m.room}{m.room.fits ? `Das braucht etwa ${bytes(m.room.needs)}, frei sind ${bytes(m.room.free)}.` : ""}{/if} Noch erfährt niemand davon.
+
+starting to copy
+  der Start des Kopierens
+
+Switch now? Then this happens:
+  Jetzt wechseln? Das passiert dann:
+
+I bring over what is new since a moment ago. That takes up to half an hour.
+  Ich hole noch das Neueste hierher. Das dauert bis zu einer halben Stunde.
+
+Everyone gets an invite in the mailbox they know, and works here from then on.
+  Alle finden eine Einladung in ihrem gewohnten Postfach und arbeiten von da an hier.
+
+You change {onDay.length === 1 ? "one entry" : "a few entries"} at your domain, and new mail arrives here. Until then I bring it over.
+  Du änderst {onDay.length === 1 ? "einen Eintrag" : "ein paar Einträge"} bei deiner Domain, dann kommen neue Mails direkt hier an. Bis dahin hole ich sie hierher.
+
+What is still missing stays at {m.title}, and I go on bringing it over.
+  Was noch fehlt, liegt weiter bei {m.title}, und ich hole es nach.
+
+Yes, switch now
+  Ja, jetzt wechseln
+
+Switch anyway
+  Trotzdem wechseln
+
+Switch now
+  Jetzt wechseln
+
+You can also wait: everything stays up to date.
+  Du kannst auch warten, alles bleibt auf dem neuesten Stand.
+
+the switch
+  der Wechsel
+
+Finish the move now?
+  Den Umzug jetzt abschließen?
+
+Mail that still lands at {m.title} no longer comes over, and I take my access there away.
+  Mails, die noch bei {m.title} landen, hole ich dann nicht mehr hierher, und meinen Zugriff dort gebe ich ab.
+
+Yes, finish it
+  Ja, abschließen
+
+Finish the move
+  Umzug abschließen
+
+You need not: it ends by itself {dated(m.ends)}.
+  Nötig ist es nicht: Der Umzug endet {dated(m.ends)} von selbst.
+
+finishing the move
+  der Abschluss des Umzugs
+
+The files need an app that keeps them
+  Für die Dateien fehlt noch eine App
+
+{m.suggest.title} does, and it shares them between people and teams. It takes a few minutes; you can go on meanwhile.
+  Ich empfehle {m.suggest.title}: Dort liegen die Dateien, und alle können sie miteinander teilen. Das Einrichten dauert ein paar Minuten, mach so lange ruhig weiter.
+
+Set up ${m.suggest.title}
+  ${m.suggest.title} einrichten
+
+See others
+  Andere ansehen
+
+Without one, the files stay at {m.title}, and everything else comes along.
+  Ohne so eine App bleiben die Dateien bei {m.title}, alles andere kommt mit.
+
+installing ${m.suggest.title}
+  die Installation von ${m.suggest.title}
+
+The files wait for an app that keeps them
+  Die Dateien warten auf eine App
+
+{m.suggest.title} does. They follow by themselves once it is there.
+  Ich empfehle {m.suggest.title}. Sobald die App da ist, kommen die Dateien von selbst nach.
+
+Your domain
+  Deine Domain
+
+Meanwhile, one entry at your domain
+  Für zwischendurch: ein Eintrag bei deiner Domain
+
+It changes nothing yet. It shows that {m.domain} is yours, so your mail is trusted from the first day.
+  Er ändert noch nichts. Er zeigt, dass {m.domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an.
+
+Send your mail here
+  Lass deine Mails hier ankommen
+
+Change these where you manage {m.domain}. Nothing gets lost on the way: what still arrives at {m.title}, I bring over.
+  Ändere {onDay.length === 1 ? 'diesen Eintrag' : 'diese Einträge'} dort, wo du {m.domain} verwaltest. Dabei geht nichts verloren: Was noch bei {m.title} ankommt, hole ich hierher.
+
+${alone[0]!.name} got no invite
+  ${alone[0]!.name} hat keine Einladung bekommen
+
+${alone.length} people got no invite
+  ${alone.length} Personen haben keine Einladung bekommen
+
+There was no mailbox to send it to. Under Team you give {alone.length === 1 ? "this person" : "each of them"} a first password.
+  Für {alone.length === 1 ? 'diese Person' : 'diese Personen'} gab es kein Postfach, an das ich die Einladung schicken konnte. Gib {alone.length === 1 ? 'ihr' : 'ihnen'} unter „Team“ ein erstes Passwort.
+
+Open the team
+  Team öffnen
+
+What now
+  Wie es weitergeht
+
+Everything is as it was
+  Alles ist, wie es war
+
+Two things are left for you
+  Zwei Dinge bleiben noch für dich
+
+You can start again at any time. What is here already does not come twice.
+  Du kannst jederzeit neu anfangen. Was schon hier ist, kommt nicht doppelt.
+
+Look at your contract with {m.title}, and end it when you are ready. Ask two or three people first whether they miss something.
+  Sieh dir deinen Vertrag für {m.title} an und kündige ihn, wenn du so weit bist. Frag vorher zwei, drei Leute, ob ihnen etwas fehlt.
+
+Save your old invoices from there before the contract ends: you may need them for your taxes.
+  Lade dort noch deine alten Rechnungen herunter, bevor der Vertrag endet. Vielleicht brauchst du sie für die Steuer.
+
+Take away what I used there: I could not do it myself. {#if m.removeAt}<a>Open the page at {m.provider === "google" ? "Google" : "Microsoft"}</a>{/if}
+  Entzieh mir dort noch den Zugriff, das konnte ich nicht selbst. {#if m.removeAt}<a>Seite bei {m.provider === "google" ? "Google" : "Microsoft"} öffnen</a>{/if}
+
+Start again
+  Neu anfangen
+
+Bring over another company
+  Noch eine Firma hierher holen
+
+Who comes along
+  Wer mitkommt
+
+${many(chosen)} of ${many(m.people.length + m.teams.length)} come along
+  ${many(chosen)} von ${many(m.people.length + m.teams.length)} ${chosen === 1 ? "kommt" : "kommen"} mit
+
+Who and what came along
+  Wer und was mitgekommen ist
+
+${many(m.people.filter((x) => x.state === "here").length + m.teams.filter((x) => x.state === "here").length)} of ${many(chosen)} are here
+  ${many(m.people.filter((x) => x.state === "here").length + m.teams.filter((x) => x.state === "here").length)} von ${many(chosen)} schon hier
+
+I would take everyone who still works there. Switch off whoever should stay.
+  Ich würde alle mitnehmen, die dort noch arbeiten. Stell den Schalter aus, wenn jemand dort bleiben soll.
+
+changing who comes along
+  das Ändern der Auswahl
+
+Good to know
+  Gut zu wissen
+
+What does not come along
+  Was nicht mitkommt
+
+No move brings these. Better to know it now than to miss it later.
+  Das bringt kein Umzug mit. Besser, du weißt es jetzt, als dass es dir später fehlt.
+
+Stop the move? {m.copying ? "What is here stays here. " : ""}At {m.title} nothing changes, and I take my access away.
+  Den Umzug stoppen? {m.copying ? "Was hier ist, bleibt hier. " : ""}Bei {m.title} ändert sich nichts, und ich gebe meinen Zugriff dort ab.
+
+Stopping …
+  Wird gestoppt …
+
+Yes, stop it
+  Ja, stoppen
+
+Go on with it
+  Weitermachen
+
+Started by {byWhom(m.by)}, {dayIn(m.started)}. You can close this page: it goes on by itself.
+  {day(m.started).match(/\d/) ? "Am " : ""}{dayIn(m.started)} von {byWhom(m.by)} gestartet. Du kannst die Seite schließen, es geht von selbst weiter.
+
+Stop the move
+  Umzug stoppen
+
+stopping the move
+  das Stoppen des Umzugs
+
+Is something not right?
+  Stimmt etwas nicht?
+
+Where are Jana's old mails?
+  Wo sind Janas alte Mails?
+
+What do I tell my colleagues?
+  Was sage ich dem Team?
+
+How long will it take?
+  Wie lange dauert das?
+
+When should we switch?
+  Wann sollten wir wechseln?
+
+A mail is missing
+  Mir fehlt eine Mail
+
+What do I do with our old contract?
+  Was mache ich mit unserem alten Vertrag?

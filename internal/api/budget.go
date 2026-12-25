@@ -498,9 +498,13 @@ func (s *Server) budgetReached(ctx context.Context, agent, requester string, mod
 	if gone == nil {
 		return "", nil
 	}
-	who := map[string]string{ofAll: "the agents spent %.2f of their %.2f %s this month", ofAgent: "agent " + gone.name + " spent %.2f of its %.2f %s this month",
-		ofDepartment: "the tasks of department " + gone.name + " spent %.2f of its %.2f %s this month"}[gone.of]
-	return fmt.Sprintf(who, gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
+	switch gone.of {
+	case ofAgent:
+		return fmt.Sprintf("agent %s spent %.2f of its %.2f %s this month", gone.name, gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
+	case ofDepartment:
+		return fmt.Sprintf("the tasks of department %s spent %.2f of its %.2f %s this month", gone.name, gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
+	}
+	return fmt.Sprintf("the agents spent %.2f of their %.2f %s this month", gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
 }
 
 // guessed says which models' price is a guess, so that whoever meets the
@@ -823,12 +827,6 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	send := s.Send
-	if send == nil {
-		send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
-			return m.Send(ctx, to, subject, body)
-		}
-	}
 	// A mark is one budget told to one admin, kept for this month only: a
 	// server that refuses one address neither keeps the others from their
 	// mail nor mails them again when the next post tries the refused one.
@@ -872,9 +870,9 @@ func (s *Server) warnBudget(ctx context.Context) error {
 			if len(sp.Unpriced) > 0 {
 				say = append(say, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
 			}
-			body := cell.Letter{Say: say,
-				See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-			if err := send(ctx, m, []string{u.Email}, l.subject, body); err != nil {
+			mail := cell.Letter{Subject: l.subject, Say: say,
+				See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}
+			if err := s.post(ctx, m, []cell.Reader{reader(u)}, mail); err != nil {
 				failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 				continue
 			}

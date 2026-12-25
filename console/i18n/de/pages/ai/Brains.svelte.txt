@@ -1,0 +1,104 @@
+Saved. For about a minute, a call may still fail.${body.monthly ? ` The agents spend at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}
+  Gespeichert. Etwa eine Minute lang kann eine Anfrage noch danebengehen.${body.monthly ? ` Die Agenten geben höchstens ${body.monthly.toLocaleString("de-DE", { style: "currency", currency, maximumFractionDigits: 0 })} im Monat aus.` : ""}
+
+Your cell gets its own model. It downloads 2.5 GB once.
+  Du bekommst ein eigenes Modell. Dafür werden einmal 2,5 GB heruntergeladen.
+
+Saved. ${pretty(fast)} takes the quick work in a minute.
+  Gespeichert. In einer Minute übernimmt ${pretty(fast)} die schnelle Arbeit.
+
+${host(p)} is out. ${models.model ? `${pretty(models.model)} answers first now.` : "The agents wait for a new one."}
+  ${host(p)} ist raus. ${models.model ? `Jetzt antwortet ${pretty(models.model)} zuerst.` : "Die Agenten warten auf einen neuen Anbieter."}
+
+${pretty(models.model ?? "")} answers first, within a minute.
+  In einer Minute antwortet ${pretty(models.model ?? "")} zuerst.
+
+${pretty(models.model ?? "")} is ready in about a minute.
+  ${pretty(models.model ?? "")} ist in etwa einer Minute bereit.
+
+No brain yet. The agents wait for one.
+  Noch kein Modell. Die Agenten warten auf eins.
+
+Which brain works for what
+  Welches Modell wofür denkt
+
+How calls go
+  Wie die Modelle gefragt werden
+
+changing the models
+  das Ändern der Modelle
+
+Tokens per hour
+  Tokens pro Stunde
+
+for each agent and app
+  für jeden Agenten und jede App
+
+Model for long conversations
+  Modell für lange Gespräche
+
+from 100,000 tokens on
+  ab 100.000 Tokens
+
+Tokens it takes
+  Tokens, die es fasst
+
+its context window
+  sein Kontextfenster
+
+reading the model providers
+  das Laden der Anbieter
+
+if it fails
+  bei einem Ausfall
+
+Answers first
+  Antwortet zuerst
+
+Move {host(p)} up
+  {host(p)} nach oben
+
+Earlier in the order
+  Früher an der Reihe
+
+Move {host(p)} down
+  {host(p)} nach unten
+
+Later in the order
+  Später an der Reihe
+
+Thinking
+  Nachdenken
+
+{pretty(s.name)} does quick work{s.less ? ` ${s.less}` : ""}.
+  {pretty(s.name)} erledigt schnelle Arbeit{s.less ? ` ${s.less}` : ""}.
+
+${host(models!.providers[i === 0 ? 1 : 0]!)} answers then.
+  ${host(models!.providers[i === 0 ? 1 : 0]!)} antwortet dann.
+
+Then agents and apps get no answer.
+  Dann bekommen Agenten und Apps keine Antwort.
+
+Its key goes too.
+  Der Schlüssel wird auch gelöscht.
+
+Or a model in your cell
+  Oder ein eigenes Modell hier
+
+${tokens(models.tokensPerHour)} tokens an hour each
+  Je ${tokens(models.tokensPerHour)} Tokens pro Stunde
+
+No hourly limit
+  Keine Grenze pro Stunde
+
+long talks: ${pretty(models.longContext.model)}
+  lange Gespräche: ${pretty(models.longContext.model)}
+
+, fast: ${p.fast}
+  , schnell: ${p.fast}
+
+in the cell
+  auf der Plattform
+
+Anthropic's own address
+  eigene Adresse von Anthropic

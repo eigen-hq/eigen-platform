@@ -1,0 +1,62 @@
+and ${plural(others, "more")}
+  und ${plural(others, "weiteres|weitere")}
+
+${name} ${p.installed}, fixed in ${p.fixed}
+  ${name} ${p.installed}, behoben in ${p.fixed}
+
+${name} ${p.installed}, no fix yet
+  ${name} ${p.installed}, noch keine Lösung
+
+Update to {check?.update}
+  Auf {check?.update} aktualisieren
+
+Update {title}
+  {title} aktualisieren
+
+scanning {imageName(i.image)}, an image of {title}
+  die Prüfung des Images {imageName(i.image)} von {title}
+
+{countsSaid(check.counts)} known; {countsSaid(check.fixable)} with a fix
+  Bekannt: {countsSaid(check.counts)}. Mit Lösung: {countsSaid(check.fixable)}
+
+a newer package fixes it
+  ein neueres Paket schließt sie
+
+no fix yet
+  noch keine Lösung
+
+critical
+  kritisch
+
+reading the known holes of {title}
+  das Laden der bekannten Lücken von {title}
+
+Reading the holes...
+  Lücken werden geladen …
+
+Show all {list.length.toLocaleString("en")} ›
+  Alle {list.length.toLocaleString("de-DE")} zeigen ›
+
+No critical or high hole is known.
+  Keine bekannte Lücke ist als kritisch oder hoch eingestuft.
+
+Also the {plural(minor, "minor one")} ›
+  Auch {minor === 1 ? "die eine kleinere" : `die ${minor.toLocaleString("de-DE")} kleineren`} zeigen ›
+
+Scanned
+  Geprüft
+
+Database of
+  Stand der Datenbank
+
+Known
+  Bekannt
+
+With a fix
+  Mit Lösung
+
+not scanned
+  nicht geprüft
+
+${i.os ? `${i.os}, ` : ""}${total(i.counts)} known
+  ${i.os ? `${i.os}, ` : ""}${total(i.counts)} bekannt

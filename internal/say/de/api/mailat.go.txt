@@ -1,0 +1,11 @@
+Google takes an app password here, not your usual one.
+  Google will hier ein App-Passwort, nicht dein übliches.
+
+Microsoft switches this way of sending off by default from the end of January 2027. Another mailbox lasts longer.
+  Ab Ende Januar 2027 schaltet Microsoft diesen Weg zum Senden standardmäßig ab. Mit einem anderen Postfach hast du länger Ruhe.
+
+GMX sends for others only after you allow it in its settings, under POP3 and IMAP.
+  GMX verschickt Mails für andere Programme erst, wenn du das dort in den Einstellungen unter POP3 und IMAP erlaubst.
+
+WEB.DE sends for others only after you allow it in its settings, under POP3 and IMAP.
+  WEB.DE verschickt Mails für andere Programme erst, wenn du das dort in den Einstellungen unter POP3 und IMAP erlaubst.

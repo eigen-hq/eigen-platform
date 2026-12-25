@@ -1,0 +1,20 @@
+Anyone with the link
+  Alle mit dem Link
+
+${a.signedIn.length} of ${a.mayOpen.length} people
+  ${a.signedIn.length} von ${a.mayOpen.length} Personen
+
+Nothing
+  Nichts
+
+place
+  Adresse|Adressen
+
+Not used this week
+  Diese Woche nicht genutzt
+
+In: {came}, {free ? 'without a sign-in' : 'with a sign-in'}. Out: {went}{fresh ? ', some new' : ''}.
+  Rein: {came}, {free ? 'ohne Anmeldung' : 'mit Anmeldung'}. Raus: {went}{fresh ? ', einige neu' : ''}.
+
+[$derived] nobody
+  niemand

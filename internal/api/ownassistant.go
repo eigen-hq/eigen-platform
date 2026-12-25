@@ -61,9 +61,9 @@ type myAssistant struct {
 	// failed or removing.
 	State string `json:"state"`
 	// Why says in a sentence what the state means for the person.
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"platform"`
 	// Unavailable says why it cannot be switched on now, "" when it can.
-	Unavailable string `json:"unavailable,omitempty"`
+	Unavailable string `json:"unavailable,omitempty" said:"platform"`
 	// NeedsAddress: it waits for its person to say where they read mail.
 	NeedsAddress bool `json:"needsAddress,omitempty"`
 	// Name is what its person calls it.
@@ -82,7 +82,7 @@ type myAssistant struct {
 	QuietTo   string  `json:"quietTo"`
 	TimeZone  string  `json:"timeZone"`
 	Software  string  `json:"software"`
-	Memory    string  `json:"memory"`
+	Memory    string  `json:"memory" said:"platform"`
 	// Changing: a change of it is under way.
 	Changing bool `json:"changing"`
 }
@@ -217,7 +217,7 @@ func (s *Server) assistantUnavailable(ctx context.Context, set cell.AssistantSet
 		return "This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Addresses and mail.", err
 	}
 	if v, _, err := s.models(ctx); err != nil || !v.Configured {
-		return "The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets.", err
+		return "The cell has no AI model yet: an admin adds one on the AI page.", err
 	}
 	if _, err := s.catalogEntry(assistantEntry); err != nil {
 		return "This cell's catalog has no assistant.", nil
@@ -476,7 +476,7 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 		}
 	}
 	if raw == nil || p.Username != c.Username || p.Until.Before(s.now()) || req.Code == "" {
-		return errorf(http.StatusConflict, "This sign-in is over | It waits a few minutes only. | Press Switch on again.")
+		return errorf(http.StatusConflict, "This sign-in is over | It waits a few minutes only. | Press Switch on my assistant once more.")
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
@@ -484,7 +484,7 @@ func (s *Server) finishAssistantSignin(w http.ResponseWriter, r *http.Request, c
 	}
 	refresh, who, err := s.Identity.RedeemAssistant(ctx, keycloak.AssistantPrefix+p.App, req.Code, p.Verifier, assistantRedirect(cfg))
 	if err != nil {
-		return errorf(http.StatusBadGateway, "The sign-in did not come through | The page of your AI did not pass it on. | Press Switch on again. | raw: %v", err)
+		return errorf(http.StatusBadGateway, "The sign-in did not come through | The sign-in page did not pass it on. | Press Switch on my assistant once more. | raw: %v", err)
 	}
 	if who != c.Username {
 		return errorf(http.StatusForbidden, "That was someone else's sign-in | It was %s's. | Sign in as yourself.", who)
@@ -698,7 +698,7 @@ type assistantsView struct {
 	TimeZone string                 `json:"timeZone"`
 	People   []assistantRow         `json:"people"`
 	// Unavailable says why nobody can switch one on, "" when they can.
-	Unavailable string `json:"unavailable,omitempty"`
+	Unavailable string `json:"unavailable,omitempty" said:"platform"`
 }
 
 func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error) {

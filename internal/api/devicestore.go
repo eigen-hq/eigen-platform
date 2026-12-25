@@ -15,7 +15,7 @@ import (
 type StoreApp struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	What string `json:"what"`
+	What string `json:"what" said:"platform"`
 }
 
 // deviceSuggested are what most offices put on a computer first, for the

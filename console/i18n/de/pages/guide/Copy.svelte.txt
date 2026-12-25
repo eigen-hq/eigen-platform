@@ -1,0 +1,11 @@
+Copy {label || value}
+  Kopieren: {label || value}
+
+Select it
+  Markieren
+
+Select it to copy
+  Zum Kopieren markieren
+
+Copy {value}
+  {value} kopieren

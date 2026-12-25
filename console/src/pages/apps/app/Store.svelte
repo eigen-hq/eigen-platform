@@ -66,7 +66,7 @@
       {/each}
     </div>
     {#if failed}<Failure error={failed} doing="giving {s.title} more room" />{/if}
-    <div class="ax-acts gap"><button class="b p" disabled={!may || !grows.length || s.asking} onclick={save}>{s.verb === "Save" ? "Grow it now" : "Propose"}</button>{#if grows.length}<small>Takes {grows.reduce((n, [k, v]) => n + v - was(k), 0)} GB{s.copyOn ? ", twice with the second copy" : ""}. Room never shrinks again.</small>{/if}</div>
+    <div class="ax-acts gap"><button class="b p" disabled={!may || !grows.length || s.asking} onclick={save}>{s.admin || s.mine ? "Grow it now" : "Propose"}</button>{#if grows.length}<small>Takes {grows.reduce((n, [k, v]) => n + v - was(k), 0)} GB{s.copyOn ? ", twice with the second copy" : ""}. Room never shrinks again.</small>{/if}</div>
   {/if}
 {/if}
 <div class="ax-pills">

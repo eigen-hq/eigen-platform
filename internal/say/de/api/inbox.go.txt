@@ -1,0 +1,198 @@
+// {why}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | Cancelled. | …
+Written on {@utc}, how things were then: “{~why}”
+  =
+
+Approve
+  Freigeben
+
+Decline
+  Ablehnen
+
+Let {title} do more since its update
+  {title} nach dem Update mehr erlauben
+
+Install {title}
+  {title} installieren
+
+Remove {title} and delete its data
+  {title} entfernen und alle Daten löschen
+
+Remove {title}, keep its data
+  {title} entfernen und die Daten behalten
+
+Bring back a folder of {title} from a backup
+  Einen Ordner von {title} aus einem Backup zurückholen
+
+Bring back a file of {title} from a backup
+  Eine Datei von {title} aus einem Backup zurückholen
+
+Bring back {title} from a backup
+  {title} aus einem Backup zurückholen
+
+Restart {title}
+  {title} neu starten
+
+Make a new admin password for {title}
+  Ein neues Admin-Passwort für {title} anlegen
+
+Cut {title} off from the network
+  {title} vom Netz trennen
+
+Put {title} back on the network
+  {title} wieder mit dem Netz verbinden
+
+Run a command in {title}
+  Einen Befehl in {title} ausführen
+
+Read the help of {help} in {title}
+  In {title} die Hilfe zu {help} lesen
+
+Run {argvText} in {title} as {user}
+  In {title} als {user} „{argvText}“ ausführen
+
+Run {argvText} in {title}
+  In {title} „{argvText}“ ausführen
+
+// {s}: …
+Reach {title}'s data directly: {~s}
+  Direkt auf die Daten von {title} zugreifen: {s}
+
+Reach {title}'s data directly
+  Direkt auf die Daten von {title} zugreifen
+
+Change the settings of {title}
+  Die Einstellungen von {title} ändern
+
+Update {title} to {version}
+  {title} auf {version} aktualisieren
+
+// {memoryTo}: …
+Give {title} {~memoryTo} of memory
+  {title} {memoryTo} Arbeitsspeicher geben
+
+Change who can open {title}
+  Den Zugriff auf {title} ändern
+
+Open {title} to anyone who reaches the cell
+  {title} für alle öffnen
+
+Open {title} only from the company's network
+  {title} nur im Firmennetz öffnen
+
+Open {title} only to people signed in to the cell
+  {title} nur mit Anmeldung öffnen
+
+Change the ports of {title}
+  Die Ports von {title} ändern
+
+Change which apps {title} uses for people
+  Die Zusammenarbeit von {title} mit anderen Apps ändern
+
+Give {title} more room
+  {title} mehr Platz geben
+
+Let {title} reach {onlyAddress}
+  {title} Zugriff auf {onlyAddress} geben
+
+Change what {title} reaches outside the cell
+  Die Verbindungen von {title} nach außen ändern
+
+Change what one visitor may do on {title}
+  Die Grenze für Aufrufe von {title} ändern
+
+Change what {title} sends out at most
+  Die Bandbreite von {title} ändern
+
+Keep a second copy of the data of {title}
+  Eine zweite Kopie der Daten von {title} anlegen
+
+Drop the second copy of the data of {title}
+  Die zweite Kopie der Daten von {title} entfernen
+
+{#g} people ask for it
+  {g} Personen fragen danach
+
+No
+  Nein
+
+// {title}: An app | …
+About what you asked for: {~title}
+  Zu deiner Anfrage: {title}
+
+Reply
+  Antworten
+
+Set the backup target
+  Ort für Backups festlegen
+
+Set the mail server
+  Mailserver einstellen
+
+Move the mail domain
+  Mail-Domain umziehen
+
+Set when someone leaves
+  Festlegen, wann jemand geht
+
+Let the cell set its DNS records
+  DNS-Einträge der Plattform überlassen
+
+Change DNS records
+  DNS-Einträge ändern
+
+Set the model provider
+  KI-Anbieter einrichten
+
+Run a model in the cell
+  Eigenes KI-Modell einrichten
+
+Call a tool outside the cell
+  Ein Werkzeug von außen nutzen
+
+Prepare an app to install
+  Eine App zum Installieren vorbereiten
+
+Let support in for a while
+  Den Support für eine Weile hereinlassen
+
+Carry out a plan
+  Einen Plan abarbeiten
+
+Change how the cell protects itself
+  Den Schutz der Plattform ändern
+
+Give a mail sender a limit of its own
+  Einem Absender eine eigene Grenze geben
+
+The agent asks you something
+  Der Agent fragt dich etwas
+
+Yes, for this task
+  Ja, für diese Aufgabe
+
+Yes, always
+  Ja, immer
+
+Done
+  Erledigt
+
+Will not do it
+  Das mache ich nicht
+
+Cut it off
+  Vom Netz trennen
+
+The app was removed, and its data is still in the cell.
+  Die App ist entfernt, ihre Daten sind noch hier.
+
+Delete its data
+  Daten löschen
+
+It is harmless
+  Das ist harmlos
+
+This does not wait for you any more
+  Das wartet nicht mehr auf dich
+
+Someone took care of it, or it settled itself.
+  Jemand hat sich darum gekümmert, oder es hat sich von selbst erledigt.

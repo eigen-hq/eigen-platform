@@ -1,5 +1,5 @@
 Admin, runs the cell
-  Admin, kümmert sich um alles hier
+  Admin, betreut die Plattform
 
 Manager, decides for their departments
   Leitung, entscheidet für die eigenen Abteilungen

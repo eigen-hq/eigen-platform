@@ -1,0 +1,419 @@
+A sender waits for you.
+  Ein Absender wartet auf dich.
+
+${Word(held.length)} senders wait for you.
+  ${Word(held.length)} Absender warten auf dich.
+
+${held.map((h) => called(h.address)).join(", ")} sent far more than usual, so I stopped it.
+  ${held.map((h) => called(h.address)).join(", ")} ${held.length === 1 ? "hat" : "haben"} viel mehr verschickt als sonst, deshalb habe ich die Mails angehalten.
+
+Mail from outside waits.
+  Mails von außen warten.
+
+Its senders keep it and try again.
+  Die Absender behalten sie und versuchen es von selbst wieder.
+
+I cannot send mail yet.
+  Ich kann noch keine Mails verschicken.
+
+Until then you hand over each invite yourself, and warnings stay in here.
+  Bis dahin gibst du jede Einladung selbst weiter, und Warnungen stehen nur hier.
+
+Mail goes out.
+  Mails gehen raus.
+
+Through ${mail.host}.
+  Über ${mail.host}.
+
+Your mail server is almost ready.
+  Dein Mailserver ist fast so weit.
+
+Its records come first.
+  Zuerst braucht er seine DNS-Einträge.
+
+Mail needs a look.
+  Deine Mails brauchen einen Blick.
+
+Mail arrives and goes out.
+  Mails kommen an und gehen raus.
+
+${Word(n)} ${n === 1 ? "mailbox" : "mailboxes"} on @${server.domain}.
+  ${n === 1 ? "Ein Postfach" : `${Word(n)} Postfächer`} unter @${server.domain}.
+
+Mail comes in again. What waited arrives by itself within hours.
+  Mails kommen wieder an. Was gewartet hat, kommt in den nächsten Stunden von selbst.
+
+The cell sends through its own mail server now.
+  Mails gehen jetzt über den eigenen Mailserver raus.
+
+bring the mailboxes back from the console
+  die Postfächer zurückholen, aus der Console
+
+Nobody stops a mailbox that sends spam.
+  Niemand hält ein Postfach auf, das Spam verschickt.
+
+Others then soon refuse all your mail.
+  Dann lehnen andere bald alle deine Mails ab.
+
+Watch for it
+  Darauf achten
+
+I hold a sender who spams, and you decide.
+  Ab jetzt halte ich an, wer Spam verschickt, und du entscheidest.
+
+${called(full.address)} has almost used up today's mails.
+  ${called(full.address)} hat die Mails für heute fast aufgebraucht.
+
+The rest waits past ${s.day?.toLocaleString("en")} a day.
+  Nach ${s.day?.toLocaleString("de-DE")} Mails am Tag wartet der Rest.
+
+Give it more
+  Mehr erlauben
+
+${names(without.map((u) => first(u.name || u.username)))} ${without.length === 1 ? "has" : "have"} no mailbox yet.
+  ${names(without.map((u) => first(u.name || u.username)))} ${without.length === 1 ? "hat" : "haben"} noch kein Postfach.
+
+Mail to them bounces.
+  Mails an sie kommen zurück.
+
+Give them one
+  Postfach anlegen
+
+Give them ${without.length} mailboxes
+  ${without.length} Postfächer anlegen
+
+Mail to them arrives now.
+  Mails an sie kommen jetzt an.
+
+your mail settings
+  deine Mail-Einstellungen
+
+Looking at your mail
+  Ich sehe nach deinen Mails
+
+Mail from outside waits at its senders
+  Mails von außen warten beim Absender
+
+Since the final export, ${ago(server.pausedSince)}. It arrives at the new server; if you stay, it comes here.
+  Seit dem letzten Export (${ago(server.pausedSince)}). Sie kommen beim neuen Server an. Bleibst du hier, kommen sie hier an.
+
+Take mail again
+  Mails wieder annehmen
+
+Two weeks of mail
+  Mails der letzten zwei Wochen
+
+has something to say
+  hat etwas zu sagen
+
+Your mail provider
+  Dein Mailanbieter
+
+carries it
+  stellt es zu
+
+Your people
+  Dein Team
+
+invites, new passwords, warnings
+  Einladungen, neue Passwörter, Warnungen
+
+Your cell sends through your mail provider to your people: invites, new passwords and warnings.
+  Die Plattform schickt deinem Team über deinen Mailanbieter Einladungen, neue Passwörter und Warnungen.
+
+Lend me a mailbox to send from
+  Leih mir ein Postfach zum Verschicken
+
+Your own is fine to begin with. I try the login first and only send what the cell has to say.
+  Für den Anfang reicht dein eigenes. Ich probiere die Anmeldung zuerst aus und verschicke nur, was ich selbst zu sagen habe.
+
+An admin connects one here. Then invites and warnings arrive by mail.
+  Ein Admin verbindet hier eins. Dann kommen Einladungen und Warnungen per Mail.
+
+Your provider lists server and port under SMTP.
+  Server und Port stehen bei deinem Anbieter unter SMTP.
+
+Show me how ›
+  Zeig mir, wie ›
+
+Who sends
+  Wer sendet
+
+${called(today[0]!.address)} sent the most today
+  ${called(today[0]!.address)} hat heute am meisten verschickt
+
+Nobody sent mail today
+  Heute hat niemand Mails verschickt
+
+usual day
+  üblicher Tag
+
+Who sent the most today
+  Wer heute am meisten verschickt hat
+
+A limit of its own:
+  Eigene Grenze:
+
+${o.day.toLocaleString("en")} a day
+  ${o.day.toLocaleString("de-DE")} pro Tag
+
+${o.hour.toLocaleString("en")} an hour
+  ${o.hour.toLocaleString("de-DE")} pro Stunde
+
+Another sender ›
+  Anderer Absender ›
+
+Everyone: ${[s.hour && `${s.hour} an hour`, s.day && `${s.day} a day`].filter(Boolean).join(", ")} ›
+  Alle: ${[s.hour && `${s.hour} pro Stunde`, s.day && `${s.day} pro Tag`].filter(Boolean).join(", ")} ›
+
+Nobody has a limit ›
+  Niemand hat eine Grenze ›
+
+Spam
+  =
+
+I could not read the held mail
+  Ich konnte die angehaltenen Mails nicht laden
+
+A mail waits for your look
+  Eine Mail wartet auf deinen Blick
+
+${Word(heldMail.length)} mails wait for your look
+  ${Word(heldMail.length)} Mails warten auf deinen Blick
+
+${plural(out.spam, "mail")} went to Junk today
+  Heute ${out.spam === 1 ? "landete eine Mail" : `landeten ${out.spam} Mails`} im Spam
+
+Nothing waits for a look
+  Hier wartet nichts auf dich
+
+No spam came today
+  Heute kam kein Spam
+
+(no subject)
+  (ohne Betreff)
+
+unknown sender
+  unbekannter Absender
+
+{in14 - spam14} of {in14} mails went to the inboxes, {spam14} to Junk
+  {in14 - spam14} von {in14} Mails kamen im Posteingang an, {spam14} im Spam
+
+Inboxes
+  Posteingang
+
+Junk
+  Spam
+
+<b>{(in14 - spam14).toLocaleString("en")}</b> to the inboxes
+  <b>{(in14 - spam14).toLocaleString("de-DE")}</b> im Posteingang
+
+<b>{spam14.toLocaleString("en")}</b> into Junk
+  <b>{spam14.toLocaleString("de-DE")}</b> im Spam
+
+Counted from today on.
+  Ab heute zähle ich mit.
+
+A mail went to Junk or did not arrive:
+  Eine Mail ist im Spam gelandet oder nicht angekommen:
+
+A mail is missing?
+  Fehlt eine Mail?
+
+Yours can stay where they are
+  Deine können bleiben, wo sie sind
+
+${plural(without.length, "person has", "people have")} none yet
+  ${without.length === 1 ? "Eine Person hat" : `${without.length} Personen haben`} noch keins
+
+Everyone keeps the mail program they use today. Prefer mailboxes in your own house? Add the first one, and my mail server starts.
+  Alle behalten das Mailprogramm, das sie heute nutzen. Lieber Postfächer im eigenen Haus? Leg das erste an, dann startet mein Mailserver.
+
+The mail server starts with the first one.
+  Mit dem ersten startet der Mailserver.
+
+[note] empty
+  leer
+
+[note] locked
+  gesperrt
+
+person gone
+  nicht mehr da
+
+none yet
+  noch keins
+
+No mailbox yet.
+  Noch kein Postfach.
+
+postmaster@ and abuse@ reach nobody
+  postmaster@ und abuse@ erreichen niemanden
+
+give an admin a mailbox here
+  gib einem Admin hier ein Postfach
+
+Mail apps sign in at
+  Server für Mailprogramme
+
+Reading (IMAP)
+  Lesen (IMAP)
+
+port ${boxes.v.imapPort}, TLS
+  Port ${boxes.v.imapPort}, TLS
+
+port ${boxes.v.smtpPort}, TLS
+  Port ${boxes.v.smtpPort}, TLS
+
+postmaster@ and abuse@
+  postmaster@ und abuse@
+
+[plural] admin
+  Admin|Admins
+
+Shared mailboxes
+  Geteilte Postfächer
+
+${plural(sharedList.length, "address", "addresses")} for several people
+  ${plural(sharedList.length, "Adresse", "Adressen")} für mehrere Menschen
+
+One address, several people
+  Eine Adresse, mehrere Menschen
+
+New ›
+  Neu ›
+
+${use.reads} read, ${use.sends || "nobody"} ${use.sends > 1 ? "answer" : "answers"}
+  ${use.reads} ${use.reads === 1 ? "liest" : "lesen"} mit, ${use.sends || "niemand"} ${use.sends > 1 ? "antworten" : "antwortet"}
+
+Make one
+  Eins anlegen
+
+Mail backup
+  Backup der Mails
+
+The last backup failed
+  Das letzte Backup hat nicht geklappt
+
+Backed up ${ago(backup.v.at)}
+  Gesichert ${ago(backup.v.at)}
+
+Not backed up yet
+  Noch nicht gesichert
+
+Nights kept
+  Aufbewahrte Nächte
+
+The night of {dayIn(c.taken)}
+  Stand {dayIn(c.taken).match(/\d/) ? "vom" : "von"} {dayIn(c.taken)}
+
+An admin has to say yes first. <a>See the change ›</a>
+  Erst muss ein Admin Ja sagen. <a>Änderung ansehen ›</a>
+
+Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.
+  Alle Postfächer gehen zurück auf den Stand <b>{dayIn(copy.taken).match(/\d/) ? "vom" : "von"} {dayIn(copy.taken)}</b>. Was danach kam, ist dann weg.
+
+Missing a mail?
+  Vermisst du eine Mail?
+
+Which mail is missing?
+  Welche Mail fehlt?
+
+A customer did not get my mail
+  Meine Mail ist nicht angekommen
+
+A mail does not arrive
+  Eine Mail kommt nicht bei mir an
+
+We need a shared address
+  Wir brauchen eine gemeinsame Adresse
+
+Not sure which mailbox?
+  Nicht sicher, welches Postfach?
+
+Where is your mail today?
+  Wo liegen deine Mails heute?
+
+We use Microsoft 365
+  Wir nutzen Microsoft 365
+
+We use Google Workspace
+  Wir nutzen Google Workspace
+
+We have no company mail yet
+  Wir haben noch keine Firmen-Mail
+
+Latest here: {headline(latest, 'the mailboxes')}, {ago(latest.createdAt)}
+  Zuletzt hier: {headline(latest, latest.action === 'restore' ? 'die Postfächer' : 'Mail')}, {ago(latest.createdAt)}
+
+Address and sending
+  Adresse und Versand
+
+Sending
+  Versand
+
+Addresses end in @${server.domain}
+  Adressen enden auf @${server.domain}
+
+Through ${m.host}
+  Über ${m.host}
+
+No mail server yet
+  Noch kein Mailserver
+
+Your own domain
+  Deine eigene Domain
+
+proven yours
+  gehört nachweislich dir
+
+not proven yet: its DKIM record does not answer
+  noch nicht nachgewiesen, der DKIM-Eintrag antwortet nicht
+
+Sent by the cell's own server
+  Versand über den eigenen Mailserver
+
+Sent through ${m.host}
+  Versand über ${m.host}
+
+Nothing is sent yet
+  Noch geht nichts raus
+
+from ${m.from}
+  als ${m.from}
+
+Use the cell's own
+  Eigenen Server nehmen
+
+Another server
+  Anderer Server
+
+Records of your domain
+  Einträge deiner Domain
+
+only when your mail moves in here
+  erst, wenn deine Mails hierher umziehen
+
+for mailboxes, and for mail from your own server
+  für Postfächer und für Mails vom eigenen Server
+
+Before I switch to my own server, I check that its mail gets out.
+  Bevor ich auf meinen eigenen Server wechsle, prüfe ich, ob seine Mails auch rausgehen.
+
+Server name
+  Servername
+
+${m.host}, port ${m.port}
+  ${m.host}, Port ${m.port}
+
+Limits for every sender
+  Grenzen für alle Absender
+
+Mail records
+  Einträge für Mails
+
+[cells] nobody
+  niemand
+
+[cells] none
+  keiner

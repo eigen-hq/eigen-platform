@@ -1,0 +1,5 @@
+The app runs as before, and it has no backup yet
+  Die App läuft wie vorher, hat aber noch kein Backup
+
+The app runs as before; its newest backup, from {@utc}, holds its data
+  Die App läuft wie vorher. Ihre Daten stecken im neuesten Backup vom {utc}

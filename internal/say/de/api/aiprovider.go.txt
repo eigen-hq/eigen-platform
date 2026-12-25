@@ -1,0 +1,92 @@
+The AI provider
+  Der KI-Anbieter
+
+the provider
+  der Anbieter
+
+// {name}: The AI provider
+{~name} does not take this key
+  {name} nimmt diesen Schlüssel nicht an
+
+Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved.
+  Oft fehlt am Anfang oder am Ende ein Stück, oder der Schlüssel wurde dort gelöscht. Gespeichert ist nichts.
+
+Make a new key at {keys}
+  Leg {keys|the provider=beim Anbieter|bei {keys}} einen neuen Schlüssel an
+
+Or copy the one you have once more, all of it.
+  Oder kopier deinen Schlüssel noch einmal, und zwar ganz.
+
+// {there}: the provider
+Your account at {~there} has no credit
+  Dein Konto {there|the provider=beim Anbieter|bei {there}} hat kein Guthaben
+
+The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved.
+  Der Schlüssel stimmt, aber ohne Guthaben antwortet dort niemand. Genauso ist es, wenn du dort ein Limit gesetzt hast und es erreicht ist. Gespeichert ist nichts.
+
+Add credit at {credit}
+  Lade {credit|the provider=beim Anbieter|bei {credit}} Guthaben auf
+
+It can take a few minutes until the credit counts. Then try again.
+  Es kann ein paar Minuten dauern, bis das Guthaben zählt. Versuch es dann noch einmal.
+
+This key has too few rights
+  Dieser Schlüssel darf zu wenig
+
+// {name}: The AI provider
+{~name} knows it, but it may not list the models or ask them. Nothing was saved.
+  {name} kennt ihn, aber er darf die Modelle nicht auflisten oder nichts fragen. Gespeichert ist nichts.
+
+Make a key with all rights at {keys}
+  Leg {keys|the provider=beim Anbieter|bei {keys}} einen Schlüssel mit allen Rechten an
+
+// {name}: The AI provider
+{~name} does not answer with {model}
+  {name} antwortet nicht mit {model}
+
+The key is right. Your account there cannot use this model, or it ended. Nothing was saved.
+  Der Schlüssel stimmt. Dein Konto dort darf dieses Modell nicht nutzen, oder es wurde eingestellt. Gespeichert ist nichts.
+
+Choose another model.
+  Wähle ein anderes Modell.
+
+See which ones you have at {models}
+  Welche du nutzen kannst, siehst du {models|the provider=beim Anbieter|bei {models}}
+
+It refused even a short question to this model and does not say why in words I know. Nothing was saved.
+  Schon eine kurze Frage an dieses Modell wurde abgelehnt, und den Grund dafür verstehe ich nicht. Gespeichert ist nichts.
+
+There is no AI at this address
+  Unter dieser Adresse ist keine KI
+
+Something answers at {host}, but not the way an AI provider does. Nothing was saved.
+  Unter {host} antwortet etwas, aber nicht so wie ein KI-Anbieter. Gespeichert ist nichts.
+
+Compare the address with the one your provider names.
+  Vergleich die Adresse mit der, die dein Anbieter nennt.
+
+For most providers it ends in /v1.
+  Bei den meisten Anbietern endet sie auf /v1.
+
+// {name}: The AI provider
+{~name} has too much to do right now
+  {name} hat gerade zu viel zu tun
+
+Your key is not the reason. Nothing was saved.
+  An deinem Schlüssel liegt es nicht. Gespeichert ist nichts.
+
+// {name}: The AI provider
+{~name} does not answer right now
+  {name} antwortet gerade nicht
+
+The trouble is on their side or on the way there. Your key is not the reason, and nothing was saved.
+  Die Störung liegt dort oder auf dem Weg dorthin. An deinem Schlüssel liegt es nicht, und gespeichert ist nichts.
+
+The AI provider does not answer
+  Der KI-Anbieter antwortet nicht
+
+I asked at {host} and nothing came back. Your key is not the reason, and nothing was saved.
+  Ich habe bei {host} gefragt, und es kam nichts zurück. An deinem Schlüssel liegt es nicht, und gespeichert ist nichts.
+
+Check the address for a typo, or try again in a few minutes.
+  Sieh nach, ob sich in der Adresse ein Tippfehler versteckt, oder versuch es in ein paar Minuten noch einmal.

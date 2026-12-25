@@ -17,7 +17,7 @@ Bitbucket
   =
 
 On GitHub: Settings, Developer settings, Fine-grained tokens. Pick this repository alone and give it Contents, read-only.
-  Bei GitHub: Settings, Developer settings, Fine-grained tokens. Wähl nur dieses Repository aus und gib ihm „Contents“ mit „Read-only“.
+  Bei GitHub: Settings, Developer settings, Fine-grained tokens. Wähle nur dieses Repository aus und gib ihm „Contents“ mit „Read-only“.
 
 On GitLab: the project's Settings, Access tokens, with the role Reporter and the scope read_repository.
   Bei GitLab: im Projekt unter Settings, Access tokens, mit der Rolle Reporter und dem Scope read_repository.

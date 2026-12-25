@@ -35,7 +35,7 @@ I give it time to prove itself and take it from ${day}. You can take it now belo
   Sie soll sich erst bewähren. Ab ${day} spiele ich sie ein. Unten kannst du das auch sofort tun.
 
 It holds its version, so nothing happens until you take it below.
-  Die App bleibt auf ihrer Version. Es passiert also nichts, bis du das Update unten startest.
+  Die App bleibt auf dieser Version. Es passiert also nichts, bis du das Update unten startest.
 
 ${f.newest} is out as well
   Auch ${f.newest} ist erschienen
@@ -50,10 +50,10 @@ now, the window is open
   jetzt, das Zeitfenster ist offen
 
 ${day(runsAt, now)} at ${hhmm}
-  am ${day(runsAt, now)} um ${hhmm} Uhr
+  am ${day(runsAt, now)} um ${hhmm} Uhr
 
 ${night === later(new Date(now).toISOString()) ? "tonight" : night} at ${hhmm}
-  ${night === later(new Date(now).toISOString()) ? "heute Nacht" : night} um ${hhmm} Uhr
+  ${night === later(new Date(now).toISOString()) ? "heute Nacht" : night} um ${hhmm} Uhr
 
 ${d.toLocaleDateString("en", { weekday: "short" })} night
   ${d.toLocaleDateString("de-DE", { weekday: "long" })}nacht

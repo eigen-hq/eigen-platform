@@ -80,7 +80,7 @@ reading your sign-ins
   das Laden deiner Anmeldungen
 
 agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}
-  erlaubt ${ago(a.since)}${a.lastUsed ? `, zuletzt aktiv ${ago(a.lastUsed)}` : ""}
+  erlaubt ${ago(a.since)}${a.lastUsed ? ` · zuletzt aktiv ${ago(a.lastUsed)}` : ""}
 
 Signing out …
   Wird abgemeldet …

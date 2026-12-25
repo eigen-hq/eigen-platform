@@ -306,29 +306,29 @@ func (n peopleNow) says(parts []store.Part) string {
 		if len(p.Back) == 0 || len(p.Targets) == 0 {
 			continue
 		}
-		it := n.called(p.Targets[0])
+		name := n.called(p.Targets[0])
 		var others []string
 		for _, t := range p.Targets[1:] {
 			others = append(others, n.called(t))
 		}
-		who := strings.Join(others, ", ")
+		names := strings.Join(others, ", ")
 		switch p.Action {
 		case "createUser":
-			out = append(out, "the new account of "+it)
+			out = append(out, "the new account of "+name)
 		case "createGroup":
-			out = append(out, "the new group "+it)
+			out = append(out, "the new group "+name)
 		case "setGroupStructure":
-			out = append(out, "the change of "+it)
+			out = append(out, "the change of "+name)
 		case partJoins:
-			out = append(out, who+" in "+it)
+			out = append(out, names+" in "+name)
 		case partLeaves:
-			out = append(out, who+" out of "+it)
+			out = append(out, names+" out of "+name)
 		case "setGuestApps":
-			out = append(out, "the change of what "+it+" opens")
+			out = append(out, "the change of what "+name+" opens")
 		case "setLeave", "cancelLeave":
-			out = append(out, "the change of when "+it+" leaves")
+			out = append(out, "the change of when "+name+" leaves")
 		default:
-			out = append(out, "the change of who opens "+it)
+			out = append(out, "the change of who opens "+name)
 		}
 	}
 	return strings.Join(out, "; ")
@@ -379,18 +379,18 @@ func (s *Server) accountInUse(ctx context.Context, now peopleNow, name string) e
 	if err != nil {
 		return err
 	}
-	who, why := cmp.Or(u.Name, name), ""
+	person, since := cmp.Or(u.Name, name), ""
 	switch {
 	case u.LastLogin != nil:
-		why = " has signed in since"
+		since = person + " has signed in since"
 	case box != "":
-		why = " has a mailbox since"
+		since = person + " has a mailbox since"
 	default:
 		return nil
 	}
-	return &Error{Status: http.StatusConflict, Code: "in-use", Msg: who + why,
+	return &Error{Status: http.StatusConflict, Code: "in-use", Msg: since,
 		Detail: "The account may hold something by now, so an undo leaves it alone.",
-		Next:   []Step{{Text: "Remove " + who + " under Team: it says what goes along, and they can come back for 20 days.", Operation: "removeUser"}}}
+		Next:   []Step{{Text: "Remove " + person + " under Team: it says what goes along, and they can come back for 20 days.", Operation: "removeUser"}}}
 }
 
 // groupInUse refuses to take back a group that others are in or that opens
@@ -451,7 +451,8 @@ func (s *Server) setAgain(ctx context.Context, now peopleNow, a *store.Action, p
 	if i < 0 {
 		return nil
 	}
-	return &Error{Status: http.StatusConflict, Code: "changed-since", Msg: now.called(p.Targets[0]) + " was changed again since",
+	name := now.called(p.Targets[0])
+	return &Error{Status: http.StatusConflict, Code: "changed-since", Msg: name + " was changed again since",
 		Detail:   "An undo now would lose what was set after it.",
 		Next:     []Step{{Text: "Take back the newer change first, or change it under Team.", Operation: "undoAction"}},
 		Evidence: fmt.Sprintf("/v0/actions?before=%d&limit=1", later[i].ID+1)}

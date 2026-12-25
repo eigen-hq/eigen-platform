@@ -5,12 +5,13 @@
   // each with its way on, and what arrived lately.
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
-  import { ended, failure, focus, made, outside, phases, startable, type Deploy, type PhaseKey } from "../../lib/deploy";
+  import { ended, failure, focus, made, outside, PHASES, phases, startable, type Deploy, type PhaseKey } from "../../lib/deploy";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { itemPath } from "../../lib/route";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { lower } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon, { type AppState } from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -54,15 +55,15 @@
   const waits = (d: Deploy) => !ended(d) && (!!d.malware?.open || startable(d) || d.stage === "WaitingForYou" || d.stage === "WaitingForApproval");
   const says = (d: Deploy) => (d.malware?.open ? "Stopped" : startable(d) ? "Name it" : d.waitsFor === "no-room" ? "Waits for memory" : d.asks?.length ? "Asks to reach out" : d.stage === "WaitingForApproval" ? "Install?" : d.stage === "WaitingForYou" ? (d.credentials.some((c) => !c.set && !c.optional) ? "Needs a value" : "Asks you") : (WORDS[d.stage] ?? d.stage));
 
-  const STATIONS: { key: PhaseKey; icon: IconName; title: string }[] = [
-    { key: "read", icon: "cloud", title: "Fetch" },
-    { key: "understand", icon: "search", title: "Understand" },
-    { key: "prepare", icon: "tools", title: "Prepare" },
-    { key: "install", icon: "lock", title: "Install" },
-    { key: "check", icon: "eye", title: "Check" },
+  const STATIONS: { key: PhaseKey; icon: IconName }[] = [
+    { key: "read", icon: "cloud" },
+    { key: "understand", icon: "search" },
+    { key: "prepare", icon: "tools" },
+    { key: "install", icon: "lock" },
+    { key: "check", icon: "eye" },
   ];
   const line = $derived(
-    STATIONS.map((st) => ({ ...st, apps: moving.filter((d) => { const k = focus(phases(d)).key; return k === st.key || (k === "try" && st.key === "prepare"); }).sort((a, b) => Number(waits(b)) - Number(waits(a)) || b.createdAt.localeCompare(a.createdAt)) })),
+    STATIONS.map((st) => ({ ...st, title: PHASES.find((p) => p.key === st.key)!.title, apps: moving.filter((d) => { const k = focus(phases(d)).key; return k === st.key || (k === "try" && st.key === "prepare"); }).sort((a, b) => Number(waits(b)) - Number(waits(a)) || b.createdAt.localeCompare(a.createdAt)) })),
   );
   const need = $derived(moving.filter(waits));
   const broke = $derived((all ?? []).filter((d, i) => d.stage === "Failed" && !(all ?? []).slice(0, i).some((x) => nameOf(x) === nameOf(d))));
@@ -88,7 +89,7 @@
       old && {
         key: `old/${old.name}`,
         say: `Let ${titled(nameOf(old))} go?`,
-        why: `It waits since ${ago(old.history.at(-1)?.at ?? old.createdAt)}.`,
+        why: `It still waits; its last step was ${ago(old.history.at(-1)?.at ?? old.createdAt)}.`,
         yes: "Cancel it",
         run: async () => {
           must(await api.POST("/v0/deploys/{name}/cancel", { params: { path: { name: old.name } } }));
@@ -168,7 +169,7 @@
     {/if}
     {#if all.length}<AskBand title="Something stuck?" sub="" placeholder="Which install?" about="Installs" suggest={["Why does an install take so long?", "What did not work this week?"]} />
     {:else}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Installs" suggest={["We need shared files and calendars", "Can you run an app we built?"]} />{/if}
-    {#if all[0]}<Last text="{titled(nameOf(all[0]))}: {(WORDS[all[0].stage] ?? all[0].stage).toLowerCase()}, {ago(all[0].createdAt)}" label="your apps" />{/if}
+    {#if all[0]}<Last text="{titled(nameOf(all[0]))}: {lower(WORDS[all[0].stage] ?? all[0].stage)}, {ago(all[0].createdAt)}" label="your apps" />{/if}
   </div>
 {/if}
 

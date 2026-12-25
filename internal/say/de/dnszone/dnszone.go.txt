@@ -1,0 +1,59 @@
+Copy the key's name, algorithm and secret again from where your DNS shows them.
+  Kopier Name, Algorithmus und Geheimnis des Schlüssels noch einmal von dort, wo dein DNS sie anzeigt.
+
+{server} does not accept the key {keyName}
+  {server} nimmt den Schlüssel {keyName} nicht an
+
+Ask the ops agent to check the time on the cell's machines.
+  Lass Ops die Uhrzeit auf deinen Servern prüfen.
+
+{server} says the cell's clock is off by more than 5 minutes, so it does not trust the signature
+  {server} sagt, die Uhr der Plattform geht mehr als 5 Minuten falsch, und traut deshalb der Signatur nicht
+
+Allow the key to update {zone} at your DNS (BIND: update-policy; Knot: an ACL with action update).
+  Erlaube dem Schlüssel in deinem DNS, {zone} zu ändern (BIND: update-policy; Knot: eine ACL mit action update).
+
+{server} refuses changes of {zone} with this key
+  {server} lässt mit diesem Schlüssel keine Änderungen an {zone} zu
+
+Check the zone's name, and that the server is its primary.
+  Prüf, ob der Name der Zone stimmt und ob der Server ihr primärer ist.
+
+{server} does not hold the zone {zone}
+  {server} verwaltet die Zone {zone} nicht
+
+Check the server's name and port (53 by default), and that it lets the cell's address in.
+  Prüf Name und Port des Servers (sonst gilt 53) und ob er die Adresse der Plattform hereinlässt.
+
+{server} did not answer on TCP
+  {server} hat über TCP nicht geantwortet
+
+Try again; if it fails again, ask the ops agent.
+  Versuch es noch einmal. Klappt es wieder nicht, frag Ops.
+
+{server} did not take the update
+  {server} hat die Änderung nicht angenommen
+
+every address of the cell
+  alle Adressen der Plattform
+
+the app {name} at {name2}
+  die App {name} unter {name2}
+
+who may send for {domain} (SPF)
+  wer für {domain} senden darf (SPF)
+
+the key receivers check (DKIM)
+  der Schlüssel, den Empfänger prüfen (DKIM)
+
+what receivers do with forged mail (DMARC)
+  was Empfänger mit gefälschten Mails machen (DMARC)
+
+the mail server's name
+  der Name des Mailservers
+
+the address's name back (PTR, set at your hosting provider)
+  der Rückweg von der Adresse zum Namen (PTR, einzutragen beim Hosting)
+
+where mail for {domain} goes
+  wohin Mails für {domain} gehen

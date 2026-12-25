@@ -1,0 +1,248 @@
+Websites and services outside the cell
+  Websites und Dienste außerhalb der Plattform
+
+A database of its own
+  Eine eigene Datenbank
+
+A fast cache of its own
+  Ein eigener schneller Zwischenspeicher
+
+A bucket of its own for files
+  Ein eigener Bucket für Dateien
+
+Audio and video get through firewalls
+  Ton und Bild kommen durch Firewalls
+
+The cell checks each file people give it
+  Die Plattform prüft jede hochgeladene Datei
+
+The cell's AI models, with a key of its own
+  Die KI-Modelle der Plattform, mit eigenem Schlüssel
+
+A certificate for its names, renewed by itself
+  Ein Zertifikat für ihre Namen, es erneuert sich von selbst
+
+Counts toward your AI limit: ${money(mine.spent, mine.currency)} of ${money(mine.limit, mine.currency)} this month
+  Zählt zu deiner Grenze für KI: diesen Monat ${money(mine.spent, mine.currency)} von ${money(mine.limit, mine.currency)}
+
+Finds nothing outside the cell
+  Erreicht nichts außerhalb der Plattform
+
+Enter the value of ${s.name}: the app would stop and wait for it.
+  Trag den Wert für ${s.name} ein, sonst bleibt die App stehen und wartet darauf.
+
+Becomes a secret
+  Wird geheim
+
+New secret
+  Neues Geheimnis
+
+Setting changed
+  Einstellung geändert
+
+New setting
+  Neue Einstellung
+
+Taken away
+  Entfernt
+
+Added
+  Hinzugefügt
+
+console.
+  =
+
+${Math.round(n * 100) / 100} GB
+  ${(Math.round(n * 100) / 100).toLocaleString("de-DE")} GB
+
+Only its web address
+  Nur ihre Webadresse
+
+[plural] secret
+  Geheimnis|Geheimnisse
+
+Port ${p.port}/${p.protocol}
+  =
+
+no description
+  keine Beschreibung
+
+Name ${h.subdomain}${domain ? `.${domain}` : ""}
+  =
+
+TLS stream to port ${h.port}
+  TLS-Verbindung zu Port ${h.port}
+
+, port ${h.port}
+  , Port ${h.port}
+
+Folder ${s.path}
+  Ordner ${s.path}
+
+${s.size} GiB
+  =
+
+Setting ${s.name}
+  Einstellung ${s.name}
+
+Secret ${s.name}
+  Geheimnis ${s.name}
+
+entered by a person
+  von einer Person eingetragen
+
+Done with
+  Fertig:
+
+[aria-label] Change
+  Ändern:
+
+A change applies at once; the app restarts with it.
+  Eine Änderung gilt sofort, die App startet dabei neu.
+
+A change goes through the app's approval; the app restarts with it.
+  Eine Änderung braucht die übliche Freigabe, danach startet die App neu.
+
+Changed, not saved yet
+  Geändert, noch nicht gespeichert
+
+As it runs now
+  So läuft sie gerade
+
+What the cell runs for it
+  Was die Plattform für sie betreibt
+
+The app reads it from
+  Die App liest das aus
+
+and its port from
+  und den Port aus
+
+and its key from
+  und den Schlüssel aus
+
+reading what your own apps may spend on AI
+  das Laden deiner Grenze für KI
+
+How people get in
+  Wie man hineinkommt
+
+Only you, through the cell's login
+  Nur du, über die Anmeldung der Plattform
+
+${LOGINS.find(([k]) => k === draft.login)?.[1] ?? ""}. It stays as installed: to change it, install the app again
+  ${LOGINS.find(([k]) => k === draft.login)?.[1] ?? ""}. Ändern lässt sich das nur, wenn du die App neu installierst
+
+A personal app opens no ports and no other names
+  Eine persönliche App öffnet keine Ports und keine weiteren Namen
+
+ways in
+  Wege hinein
+
+Ports on the cell's address for clients other than a browser, such as calls, games or mail, and further names. An admin opens each.
+  Ports unter der Adresse der Plattform, für alles außer dem Browser, etwa Anrufe, Spiele oder Mails, und weitere Namen. Jeden davon öffnet ein Admin.
+
+What it is for
+  Wofür er da ist
+
+Calls
+  Anrufe
+
+Remove port {p.port}
+  Entfernen: Port {p.port}
+
+Name{#if domain}<small>.{domain}</small>{/if}
+  =
+
+[placeholder] turn
+  =
+
+Its port
+  Port der App
+
+[placeholder] port
+  Port
+
+Remove name {h.subdomain}
+  Entfernen: Name {h.subdomain}
+
+What it keeps and reads
+  Was sie behält und liest
+
+${plural(draft.storage.length, "folder")} kept across restarts, ${gb(space)}
+  ${plural(draft.storage.length, "Ordner bleibt", "Ordner bleiben")} bei einem Neustart erhalten, ${gb(space)}
+
+Nothing kept: it starts fresh after a restart
+  Sie behält nichts und fängt nach jedem Neustart von vorn an
+
+Folders the app keeps across restarts and updates. Everything else starts fresh.
+  Ordner, die bei Neustarts und Updates erhalten bleiben. Alles andere beginnt jedes Mal leer.
+
+Size in GB
+  Größe in GB
+
+Remove folder {s.path}
+  Entfernen: Ordner {s.path}
+
+Settings and secrets
+  Einstellungen und Geheimnisse
+
+settings and secrets
+  Einstellungen und Geheimnisse
+
+What the app reads when it starts. A password, a key or any access is a secret: only the app gets it, and nobody reads it back. A setting can be read by everyone who sees this page.
+  Was die App beim Start liest. Ein Passwort, ein Schlüssel oder ein anderer Zugang ist ein Geheimnis: Nur die App bekommt es, und niemand kann es wieder auslesen. Eine Einstellung können alle lesen, die diese Seite sehen.
+
+Value<span>Set. Replace it under Keys</span>
+  Wert<span>Eingetragen. Ersetzen kannst du es unter „Schlüssel“</span>
+
+New value
+  Neuer Wert
+
+Keeps the old one
+  Behält den alten
+
+Goes straight into the cell
+  Geht direkt in die Plattform
+
+Access to our web hosting
+  Zugang zu unserem Webhosting
+
+Remove secret {s.name}
+  Entfernen: Geheimnis {s.name}
+
+Others could read the old value until now, and past changes may still show it. If you can, get a new one and enter it here.
+  Den alten Wert konnten andere bisher lesen, und frühere Änderungen zeigen ihn vielleicht noch. Besorg dir wenn möglich einen neuen und trag ihn hier ein.
+
+Make {s.name || 'this setting'} a secret
+  Geheim machen: {s.name || 'diese Einstellung'}
+
+Remove setting {s.name}
+  Entfernen: Einstellung {s.name}
+
+Add a secret
+  Geheimnis hinzufügen
+
+Add a setting
+  Einstellung hinzufügen
+
+Paste an .env file into a name to add all of it.
+  Füg eine .env-Datei in ein Feld für den Namen ein, dann kommen alle Werte auf einmal dazu.
+
+What changes
+  Was sich ändert
+
+Saving
+  Wird gespeichert
+
+Nothing changed yet
+  Noch nichts geändert
+
+Put it back
+  Zurücksetzen
+
+[$derived] web${h.port ? `, port ${h.port}` : ""}
+  Web${h.port ? `, Port ${h.port}` : ""}
+
+[change] storage
+  Speicher

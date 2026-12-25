@@ -1,0 +1,68 @@
+under ${cents(0.01)}
+  unter ${cents(0.01)}
+
+second
+  Sekunde|Sekunden
+
+${Math.round(s / 60)} minutes
+  ${Math.round(s / 60)} Minuten
+
+${Math.round(s / 3600)} hours
+  ${Math.round(s / 3600)} Stunden
+
+Someone said the answer did not help.
+  Jemand hat gesagt, dass die Antwort nicht geholfen hat.
+
+It could not finish.
+  Das ist nicht fertig geworden.
+
+in {plural(report.days, "day")}{report.spent ? `, about ${money(each)} a task` : ""}
+  in {plural(report.days, "Tag|Tagen")}{report.spent ? `, etwa ${money(each)} pro Aufgabe` : ""}
+
+for a usual task
+  für eine übliche Aufgabe
+
+{report.up} of {report.up + report.down}
+  {report.up} von {report.up + report.down}
+
+rated answers were good
+  bewerteten Antworten waren gut
+
+I guess what {report.unpriced.map(pretty).join(", ")} {report.unpriced.length === 1 ? "costs" : "cost"}, rather high. <a>Set one ›</a>
+  Was {report.unpriced.map(pretty).join(", ")} {report.unpriced.length === 1 ? "kostet" : "kosten"}, schätze ich, eher hoch. <a>Preis eintragen ›</a>
+
+One, and it helped
+  Eine, und es hat geholfen
+
+All ${n} helped
+  Bei allen ${n} hat es geholfen
+
+${p.helped} of ${n} helped
+  Bei ${p.helped} von ${n} hat es geholfen
+
+Still under way
+  Noch in Arbeit
+
+, ${p.open} under way
+  , ${p.open} in Arbeit
+
+{purpose(p.kind)}: {p.helped} of {n} helped
+  {purpose(p.kind)}: bei {p.helped} von {n} geholfen
+
+[plural] task
+  Aufgabe|Aufgaben
+
+Every answer step by step, to look into and compare:
+  Jede Antwort Schritt für Schritt, zum Nachsehen und Vergleichen:
+
+The first ones arrive within a few minutes.
+  Die ersten kommen in ein paar Minuten.
+
+What did not help
+  Was nicht geholfen hat
+
+${report.missed.length - FEW} more
+  ${report.missed.length - FEW} weitere
+
+Nothing went wrong. If an answer misses the point, say so with the thumb under it; it shows here.
+  Es ging nichts schief. Liegt eine Antwort daneben, sag es mit dem Daumen darunter. Dann steht sie hier.

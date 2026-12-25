@@ -44,7 +44,7 @@ const (
 // job is a job of the list an app does, and the file that shows it.
 type job struct {
 	Capability string `json:"capability"`
-	Title      string `json:"title"`
+	Title      string `json:"title" said:"platform"`
 	File       string `json:"file,omitempty"`
 }
 
@@ -234,7 +234,7 @@ type appUse struct {
 	// days.
 	SignedIn *int `json:"signedIn,omitempty"`
 	// Unknown is why SignedIn is missing.
-	Unknown string `json:"unknown,omitempty"`
+	Unknown string `json:"unknown,omitempty" said:"platform"`
 	// Memory it uses now and Storage it reserves, in bytes.
 	Memory      *int64    `json:"memory,omitempty"`
 	Storage     int64     `json:"storage"`
@@ -248,7 +248,7 @@ type overlap struct {
 	Capabilities []string `json:"capabilities"`
 	// Keep is the app to keep for the job, and Why.
 	Keep   string         `json:"keep"`
-	Why    []string       `json:"why"`
+	Why    []string       `json:"why" said:"platform"`
 	Others []overlapOther `json:"others"`
 }
 
@@ -262,7 +262,7 @@ const (
 type overlapOther struct {
 	App    string   `json:"app"`
 	Advice string   `json:"advice"`
-	Why    []string `json:"why"`
+	Why    []string `json:"why" said:"platform"`
 }
 
 type capabilityMap struct {
@@ -682,7 +682,7 @@ func (s *Server) restOn(ctx context.Context, d *cellv1.Deploy, files []*string) 
 		return nil
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	missing := map[string]bool{}
 	for _, f := range files {

@@ -13,7 +13,7 @@
   import { money } from "../../lib/deploy";
   import { healthOf, onMachine } from "../../lib/health";
   import { sizeOf as big } from "../../lib/room";
-  import { machineName, decimal } from "../../lib/text";
+  import { decimal, machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import { areas } from "../../lib/weeklog";
@@ -150,7 +150,7 @@
   const rooms = $derived(
     !d?.cap ? [] : [
       { label: "Memory", r: d.cap.memory, say: big },
-      { label: "Processor", r: d.cap.cpu, say: (v: number) => `${Math.round(v)} cores` },
+      { label: "Processor", r: d.cap.cpu, say: (v: number) => plural(Math.round(v), "core") },
     ].map((x) => ({ ...x, held: pct(x.r.reserved, x.r.size) ?? 0, peak: x.r.peak === undefined ? undefined : (pct(x.r.peak, x.r.size) ?? 0) })),
   );
 

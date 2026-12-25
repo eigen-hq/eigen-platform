@@ -1,0 +1,26 @@
+Only ${andList([...to.groups.map(groupName), ...to.people.map(called)]) || "nobody"}
+  Nur ${andList([...to.groups.map(groupName), ...to.people.map(called)]) || "niemand"}
+
+Who may open it
+  Wer sie öffnen darf
+
+person
+  Person
+
+people
+  Personen
+
+{called(u)}, take away
+  {called(u)}, wegnehmen
+
+Add a person
+  Person hinzufügen
+
++ Person
+  =
+
+Nobody is in there yet.
+  Dort ist noch niemand drin.
+
+Nobody opens it like this. Pick a group or a person, or everyone.
+  So öffnet es niemand. Wähle eine Gruppe, eine Person oder alle.

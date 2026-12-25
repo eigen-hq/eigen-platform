@@ -1,0 +1,44 @@
+${who(r)} ${r.people.length > 1 ? "hear" : "hears"} it now. I set it up.
+  Ich richte es ein und sage ${who(r)} Bescheid.
+
+${who(r)} ${r.people.length > 1 ? "read" : "reads"} your reason.
+  Deine Begründung geht an ${who(r)}.
+
+${r.plan?.title ?? r.title} is on its way
+  ${r.plan?.title ?? r.title} ist unterwegs
+
+{who(r)}: {r.plan?.title ?? r.title}. Look at the request
+  {who(r)}: {r.plan?.title ?? r.title}. Anfrage ansehen
+
+${who(r)} into ${r.plan?.title ?? r.title}
+  ${who(r)} ${r.people.length > 1 ? "möchten" : "möchte"} Zugriff auf ${r.plan?.title ?? r.title}
+
+${who(r)} share ${r.plan?.title ?? r.title}
+  ${who(r)} möchten ${r.plan?.title ?? r.title} teilen
+
+${who(r)} shares ${r.plan?.title ?? r.title}
+  ${who(r)} möchte ${r.plan?.title ?? r.title} teilen
+
+want
+  möchten
+
+wants
+  möchte
+
+{r.same[0].title} does this already
+  {r.same[0].title} kann das schon
+
+Why not?
+  Warum nicht?
+
+Why not? {who(r)} will read it
+  Warum nicht? Deine Antwort geht an {who(r)}
+
+Still reading it
+  Ich bin noch dran
+
+Pick who gets in
+  Zugriff festlegen
+
+Pick what does it
+  App dafür auswählen

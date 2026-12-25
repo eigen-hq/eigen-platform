@@ -1,0 +1,110 @@
+{title} is getting ready
+  {title} wird gerade eingerichtet
+
+{title} is being updated
+  {title} wird gerade aktualisiert
+
+{title} is coming back from a backup
+  {title} kommt gerade aus einem Backup zurück
+
+{title} is starting again
+  {title} startet gerade neu
+
+{title} is not working right now
+  {title} geht gerade nicht
+
+{title} is switched off
+  {title} ist ausgeschaltet
+
+{title} is resting
+  {title} ruht gerade
+
+It is new here, and its first start takes a few minutes.
+  Es ist neu hier, und der erste Start dauert ein paar Minuten.
+
+What you saved in it stays as it is.
+  Was du darin gespeichert hast, bleibt, wie es ist.
+
+The more there is in it, the longer that takes.
+  Je mehr darin liegt, desto länger dauert das.
+
+It had stopped answering. The platform noticed and is starting it again.
+  Es hat nicht mehr geantwortet. Die Plattform hat das bemerkt und startet es neu.
+
+It did not come back by itself. Whoever looks after your IT knows about it, and the platform keeps trying.
+  Von selbst ist es nicht zurückgekommen. Wer sich um eure IT kümmert, weiß Bescheid, und die Plattform versucht es weiter.
+
+Someone who looks after your IT paused it. What is in it stays.
+  Jemand, der sich um eure IT kümmert, hat es angehalten. Was darin liegt, bleibt.
+
+It does nothing for now and answers no mail. What it has learned stays.
+  Dieser Assistent arbeitet zurzeit nicht und beantwortet keine Mails. Was er gelernt hat, bleibt.
+
+Signing in works again in a moment
+  Die Anmeldung geht gleich wieder
+
+The sign-in is starting again, after an update for example. Nothing is lost.
+  Sie startet gerade neu, zum Beispiel nach einem Update. Es geht nichts verloren.
+
+You don't have to do anything: this page goes on by itself.
+  Du musst nichts tun: Hier geht es von selbst weiter.
+
+If it takes longer than ten minutes, talk to whoever looks after your IT.
+  Dauert es länger als zehn Minuten, sprich mit der Person, die sich um eure IT kümmert.
+
+Someone who looks after your IT can start it again.
+  Wer sich um eure IT kümmert, kann es wieder einschalten.
+
+Its person can start it again on their assistant's page (updateMyAssistant)
+  Wem er gehört, der startet ihn auf der Seite seines Assistenten wieder (updateMyAssistant)
+
+This page is not available right now
+  Diese Seite ist gerade nicht erreichbar
+
+Please come back later.
+  Schau später noch einmal vorbei.
+
+This page is back in a moment
+  Diese Seite ist gleich wieder da
+
+It is being worked on right now.
+  Gerade wird an ihr gearbeitet.
+
+You don't have to do anything: it opens here by itself.
+  Du musst nichts tun: Sie öffnet sich hier von selbst.
+
+That usually takes a minute or two.
+  Das dauert meist ein bis zwei Minuten.
+
+You don't have to do anything: this page opens it as soon as it is back.
+  Du musst nichts tun: Sobald es wieder da ist, öffnet diese Seite es von selbst.
+
+You don't have to do anything: this page opens it as soon as it is ready.
+  Du musst nichts tun: Sobald es fertig ist, öffnet diese Seite es von selbst.
+
+If you need it, ask them to start it again. This page then opens it by itself.
+  Wenn du es brauchst, bitte sie, es wieder einzuschalten. Diese Seite öffnet es dann von selbst.
+
+Is it yours? Your assistant's page says why it rests and how it goes on.
+  Ist es deiner? Auf der Seite deines Assistenten steht, warum er ruht und wie es weitergeht.
+
+If it cannot wait, talk to whoever looks after your IT.
+  Wenn es nicht warten kann, sprich mit der Person, die sich um eure IT kümmert.
+
+It takes longer than usual. If the new version does not start, the platform goes back to the one before by itself.
+  Es dauert länger als sonst. Startet die neue Version nicht, geht die Plattform von selbst auf die vorige zurück.
+
+Since
+  Seit
+
+Last time it took about a minute.
+  Beim letzten Mal hat es etwa eine Minute gedauert.
+
+Last time it took about {#took} minutes.
+  Beim letzten Mal hat es etwa {took} Minuten gedauert.
+
+Open your assistant
+  Deinen Assistenten öffnen
+
+Open your other apps
+  Deine anderen Apps öffnen

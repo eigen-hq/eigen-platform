@@ -3,7 +3,7 @@
 // after it ended, as the API computed them.
 import { api, must } from "./api/client";
 import type { components } from "./api/schema";
-import { cores, mb } from "./container";
+import { mb, processor } from "./container";
 import { percent, rate, seconds } from "./usage";
 import { decimal } from "./text";
 
@@ -12,7 +12,7 @@ type Figures = components["schemas"]["ImpactFigures"];
 type Key = keyof Figures;
 
 const rows: { key: Key; label: string; format: (v: number) => string }[] = [
-  { key: "cpu", label: "Processor", format: (v) => `${cores(v)} cores` },
+  { key: "cpu", label: "Processor", format: processor },
   { key: "memory", label: "Memory", format: mb },
   { key: "available", label: "Reached", format: percent },
   { key: "responseTime", label: "Response time", format: seconds },

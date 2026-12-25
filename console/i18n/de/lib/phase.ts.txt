@@ -4,11 +4,29 @@ Starting
 wait
   =
 
+[Installing] Installing
+  Wird eingerichtet
+
+[Ready] Running
+  Läuft
+
+[Updating] Updating
+  Wird aktualisiert
+
 Rolling back
   Geht zurück
 
+[Restoring] Restoring
+  Wird zurückgeholt
+
 Needs attention
   Braucht dich
+
+[Removing] Removing
+  Wird entfernt
+
+[Paused] Paused
+  Pausiert
 
 Anyone
   Alle
@@ -36,21 +54,3 @@ It opens only for people signed in to the cell
 
 It opens for anyone who reaches the cell
   Öffnen können sie alle, die die Adresse erreichen
-
-[Installing] Installing
-  Wird eingerichtet
-
-[Ready] Running
-  Läuft
-
-[Updating] Updating
-  Wird aktualisiert
-
-[Restoring] Restoring
-  Wird zurückgeholt
-
-[Removing] Removing
-  Wird entfernt
-
-[Paused] Paused
-  Pausiert

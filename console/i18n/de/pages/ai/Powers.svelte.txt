@@ -1,0 +1,26 @@
+${n} does it by itself
+  ${n} macht das von selbst
+
+${n} asks you first
+  ${n} fragt dich vorher
+
+${n} may not
+  ${n} darf das nicht
+
+changing what {cap(a.name)} may do
+  das Ändern der Rechte von {cap(a.name)}
+
+From its next step on, {SAYS[mode(a, p)!](cap(a.name))}. <button>Undo</button>
+  Ab dem nächsten Schritt gilt: {SAYS[mode(a, p)!](cap(a.name))}. <button>Rückgängig</button>
+
+An undo brings it back
+  Lässt sich rückgängig machen
+
+When you ask for it, or say yes
+  Nur wenn du es willst oder Ja sagst
+
+{p.title}: {SAYS[m](cap(a.name))}. Change it
+  {p.title}: {SAYS[m](cap(a.name))}. Ändern
+
+Not its job
+  Nicht seine Aufgabe

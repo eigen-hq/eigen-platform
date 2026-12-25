@@ -62,9 +62,9 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
   listBans: "wer gesperrt ist",
   listPlaces: "wo deine Daten liegen",
   getEvidence: "die Nachweise",
-  listDevices: "eure Computer",
+  listDevices: "die Computer der Firma",
   listMyDevices: "deine Computer",
-  findDeviceApps: "Apps für eure Computer",
+  findDeviceApps: "Apps für die Computer",
 
   listUsers: "die Menschen im Team",
   listGroups: "die Gruppen",
@@ -221,7 +221,7 @@ const asks = /^(ob|wie|was|wer|wen|wem|wessen|wo|wohin|wofür|wann|worum|welche)
 export const looks = (at: string): Look =>
   asks.test(at) ? { now: `Ich sehe nach, ${at}`, did: `Nachgesehen, ${at}`, saw: at } : { now: `Ich sehe mir ${at} an`, did: `${upper(at)} angesehen`, saw: at.replace(/^den /, "der ").replace(/^deinen /, "dein ") };
 // Die Themen, in denen ein Agent nachliest (internal/agent/topics).
-const TOPIC: Record<string, string> = { alert: "Alarme", colleague: "Zusammenarbeit", data: "Daten", diagnose: "Ursachen finden", help: "Hilfe", "inside-apps": "Arbeit in Apps", install: "Installieren", "last-resort": "der letzte Ausweg", machines: "Server", mail: "Mail", manifest: "Bauplan einer App", models: "KI-Modelle", move: "Umzug", outside: "Verbindungen nach außen", package: "Apps verpacken", people: "Menschen im Team", protection: "Schutz", reach: "Erreichbarkeit", request: "Anfragen", round: "Rundgang" };
+const TOPIC: Record<string, string> = { alert: "Alarme", colleague: "Zusammenarbeit", data: "Daten", diagnose: "Ursachen finden", help: "Hilfe", "inside-apps": "Arbeit in Apps", install: "Installieren", "last-resort": "der letzte Ausweg", machines: "Server", mail: "Mail", manifest: "Manifest einer App", models: "KI-Modelle", move: "Umzug", outside: "Verbindungen nach außen", package: "Apps verpacken", people: "Menschen im Team", protection: "Schutz", reach: "Erreichbarkeit", request: "Anfragen", round: "Rundgang" };
 export const readsUp = (topics: string[]): Look => {
   const on = topics.length ? `: ${topics.map((t) => TOPIC[t] ?? t).join(", ")}` : "";
   return { now: `Ich lese nach${on}`, did: `Nachgelesen${on}` };

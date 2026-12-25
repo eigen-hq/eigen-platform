@@ -121,7 +121,8 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 		t.Errorf("named by its word in German: %v %v", named, err)
 	}
 
-	// A request goes by the word people know, with the product beside it.
+	// A request goes by the word people know, with the product beside it, and
+	// reads as a whole in their language; what a person calls it stays.
 	var asks []string
 	for _, name := range []string{"vault", "times", "keys"} {
 		if code, body := h.do("POST", "/v0/me/requests", "viewer", map[string]any{"kind": "access", "app": name}); code != 201 {
@@ -135,13 +136,13 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 		}
 		for _, r := range all.([]any) {
 			asks = append(asks, field(r, "title").(string))
-			if plan := field(r, "plan"); plan != nil && "Access to "+field(plan, "title").(string) != field(r, "title") {
+			if plan := field(r, "plan"); plan != nil && !strings.HasSuffix(field(r, "title").(string), " "+field(plan, "title").(string)) {
 				t.Errorf("its plan: %v", plan)
 			}
 		}
 	}
 	slices.Sort(asks)
-	if want := []string{"Access to Our keys (App keys)", "Access to Passwörter (App vault)", "Access to Stundenzettel (App times)"}; !slices.Equal(slices.Compact(slices.Clone(asks)), want) || len(asks) != 6 {
+	if want := []string{"Access to Our keys (App keys)", "Zugriff auf Passwörter (App vault)", "Zugriff auf Stundenzettel (App times)"}; !slices.Equal(slices.Compact(slices.Clone(asks)), want) || len(asks) != 6 {
 		t.Errorf("requests: %q, want %q twice", asks, want)
 	}
 

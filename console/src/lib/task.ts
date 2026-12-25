@@ -170,6 +170,9 @@ export function waitsFor(t: Task): string {
   return `Waits for ${t.waits.for.split(",")[0]}, tries again ${soon ? "in a moment" : `at ${clock24(t.waits.until)}`}`;
 }
 
+/** The same for a whole team, whose first task at work waits. */
+export const teamWaits = (t: Task) => `Your team waits for ${t.waits?.for.split(",")[0]}.`;
+
 /** Where a task stands; toAgent: it asked the agent that asked for it. */
 export function taskState(t: Task, toAgent = false): { label: string; tone: "ok" | "wait" | "bad" } {
   switch (t.phase) {

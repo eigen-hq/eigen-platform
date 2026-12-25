@@ -33,6 +33,7 @@
   import Plan from "./Plan.svelte";
   import Ready from "./Ready.svelte";
   import Waits from "./Waits.svelte";
+  import { byWhom } from "../../lib/who";
 
   type S = components["schemas"];
   let { me, onnavigate }: { me: Caller; onnavigate: (href: string) => void } = $props();
@@ -161,7 +162,9 @@
     return () => clearInterval(t);
   });
   const moving = $derived(move?.run?.phase === "Running");
-  const moves = $derived(!move?.run ? "" : moving ? "Your old cell is moving in." : "Your old cell is here.");
+  const halted = $derived(move?.run?.phase === "Failed");
+  const gaps = $derived((move?.apps ?? []).some((a) => a.phase === "Failed"));
+  const moves = $derived(!move?.run ? "" : moving ? "Your old cell is moving in." : halted ? "The move stopped halfway." : gaps ? "Your old cell is here, with gaps." : "Your old cell is here.");
   $effect(() => void (moves && say(moves)));
 
   // What the picture shows.
@@ -248,16 +251,16 @@
           {:else if scene === "ready"}
             <Ready {on} bind:title {busy} {grow} {said} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
-            <p class="over">{move?.run ? (moving ? "You need not wait for it." : "Everything came along.") : "You have a cell already."}</p>
+            <p class="over">{move?.run ? (moving ? "You need not wait for it." : halted ? "Nothing is lost: the copy it comes from stays as it is." : gaps ? "Most of it came along." : "Everything came along.") : "You have a cell already."}</p>
             <h1 bind:this={title} tabindex="-1">{moves ? moves : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>
-            <p class="why">{move?.run ? "Go on here; the move does not need you." : target?.configured ? "I bring its apps, people, mail and knowledge. You see what comes before anything changes." : "Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too."}</p>
+            <p class="why">{move?.run ? (halted ? "Below you see what stopped it, and start it again." : gaps && !moving ? "Below you see what is missing and why." : "Go on here; the move does not need you.") : target?.configured ? "I bring its apps, people, mail and knowledge. You see what comes before anything changes." : "Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too."}</p>
             <div class="dsec">
               {#if target?.configured || move?.run}<MoveSheet bring />{:else if target}<TargetSheet {target} admin asks onchanged={async () => {}} />{/if}
             </div>
             <div class="act">
               {#if move?.run}<button class="b p big" onclick={() => go(goesOn(on.steps, true))}>Go on</button>{:else}<button class="b big" onclick={() => go("hello")}><Icon name="back" size={14} />Start fresh instead</button>{/if}
             </div>
-            {#if move?.run}<p class="note">Started {ago(move.run.started)} by {move.run.by}.</p>{/if}
+            {#if move?.run}<p class="note">Started {ago(move.run.started)} by {on.users.find((u) => u.username === move!.run!.by)?.name || byWhom(move.run.by)}.</p>{/if}
           {/if}
           {#if scene !== "hello"}{@render trouble()}{/if}
         </section>

@@ -105,7 +105,7 @@ type supportView struct {
 	Reason string     `json:"reason,omitempty"`
 	By     string     `json:"by,omitempty"`
 	// Invite says, in a grant's answer, whether the invite went out.
-	Invite string `json:"invite,omitempty"`
+	Invite string `json:"invite,omitempty" said:"platform"`
 }
 
 func (s *Server) viewSupport(u keycloak.User) supportView {
@@ -248,19 +248,19 @@ func (s *Server) supportInvite(ctx context.Context, u keycloak.User, until time.
 	m, err := s.Identity.GetMail(ctx)
 	switch {
 	case err != nil:
-		return "the invite failed: " + err.Error() + "; invite them from People"
+		return "the invite failed: " + err.Error() + "; invite them under Team"
 	case m == nil:
-		return "no invite went out: the cell sends no mail; invite them from People for a one-time password"
+		return "no invite went out: the cell sends no mail; invite them under Team for a one-time password"
 	case u.Email == "":
-		return "no invite went out: " + u.Username + " has no address; invite them from People for a one-time password"
+		return "no invite went out: " + u.Username + " has no address; invite them under Team for a one-time password"
 	}
 	inv, err := s.invite(ctx, u.Username, until.Sub(s.now()))
 	switch {
 	case err != nil:
-		return "the invite failed: " + err.Error() + "; invite them from People"
+		return "the invite failed: " + err.Error() + "; invite them under Team"
 	case !inv.Mailed:
 		// Mail went away since the check: the one-time password is lost.
-		return "no invite went out: the cell stopped sending mail; invite them from People for a one-time password"
+		return "no invite went out: the cell stopped sending mail; invite them under Team for a one-time password"
 	}
 	return "an invite went to " + u.Email + ", valid until the access ends"
 }

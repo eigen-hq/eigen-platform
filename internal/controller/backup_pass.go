@@ -207,11 +207,11 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 	}
 	if p.app.Spec.OwnTrial() {
 		// Its database archives nothing, so a backup would wait forever.
-		return p.fail(ctx, "app "+p.app.Name+" is personal: the platform keeps no backups of it (E-189)")
+		return p.fail(ctx, "app "+p.app.Name+" is personal: the platform keeps no backups of it")
 	}
 	if p.app.Spec.CopyOf != nil {
 		// Its key only reads its original's backups.
-		return p.fail(ctx, "app "+p.app.Name+" is a copy of "+p.app.Spec.CopyOf.App+": the platform keeps no backups of it (E-318)")
+		return p.fail(ctx, "app "+p.app.Name+" is a copy of "+p.app.Spec.CopyOf.App+": the platform keeps no backups of it")
 	}
 	// A backup does not run alongside a restore or change of the app:
 	// it would copy data being replaced. A change's own backup runs

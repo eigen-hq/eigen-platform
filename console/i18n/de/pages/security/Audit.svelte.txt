@@ -1,0 +1,149 @@
+all
+  =
+
+Admin account
+  Admin-Konto
+
+the week from ${at(a)}
+  die Woche ab ${at(a)}
+
+[KINDS] People
+  Menschen
+
+${person(stuck[1][0]!)} ${deed(stuck[1], inWords)}, and it did not go through.
+  ${person(stuck[1][0]!)} ${deed(stuck[1], inWords)}. Das hat nicht geklappt.
+
+Trying once more will not help.
+  Noch ein Versuch hilft da nicht.
+
+${stuckSays} What stands in its way?
+  ${stuckSays} Was steht im Weg?
+
+the audit log
+  das Protokoll
+
+Reading the record
+  Ich lese das Protokoll
+
+Someone changes something
+  Jemand ändert etwas
+
+a person, an agent or the platform
+  ein Mensch, ein Agent oder die Plattform
+
+I write it down
+  Ich schreibe es auf
+
+who, what and when
+  wer, was und wann
+
+You ask
+  Du fragst
+
+"Who opened this app to everyone?"
+  „Wer hat diese App für alle geöffnet?“
+
+Someone changes something, I write down who, what and when, and you ask about it later.
+  Jemand ändert etwas, ich schreibe auf, wer, was und wann, und du fragst später danach.
+
+Nothing gets lost here
+  Hier geht nichts verloren
+
+Every change in your cell is kept, and nobody can alter the record. You never have to fill it in.
+  Jede Änderung bleibt hier stehen, und niemand kann das Protokoll nachträglich ändern. Du musst nichts eintragen.
+
+Look at the last 90 days
+  Die letzten 90 Tage ansehen
+
+What did Jonas change last week?
+  Was hat Jonas geändert?
+
+Ask the log who did what
+  Das Protokoll fragen, wer was getan hat
+
+Find it
+  Suchen
+
+Name a person, an app or a day.
+  Nenn eine Person, eine App oder einen Tag.
+
+What did the agents do today?
+  Was haben die Agenten heute gemacht?
+
+What did not go through this week?
+  Was hat diese Woche nicht geklappt?
+
+Who changed admin rights this month?
+  Wer hat diesen Monat Admin-Rechte geändert?
+
+Who did what
+  Wer was getan hat
+
+30 days
+  30 Tage
+
+90 days
+  90 Tage
+
+Who did something when, over the last {days} days{next ? ', the newest read so far' : ''}
+  Wer wann etwas getan hat, in den letzten {days} Tagen{next ? ', soweit schon geladen' : ''}
+
+Only the busiest
+  Nur die aktivsten
+
+All ${all.length} ›
+  Alle ${all.length} ›
+
+Which actions
+  Welche Aktionen
+
+On which app
+  An welcher App
+
+On
+  App
+
+action
+  Aktion|Aktionen
+
+Day by day
+  Tag für Tag
+
+Show without {c.text}
+  Filter {c.text} entfernen
+
+Show everything
+  Alles zeigen
+
+Exporting …
+  Export läuft …
+
+Export as a table
+  Als Tabelle exportieren
+
+exporting the audit log
+  der Export des Protokolls
+
+Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button>Show everything</button>{/if}
+  In den letzten {days} Tagen gibt es nichts{narrowed ? ", das dazu passt" : ""}{next ? ", soweit schon geladen" : ""}. {#if narrowed}<button>Alles zeigen</button>{/if}
+
+Show older
+  Ältere zeigen
+
+reading older actions
+  das Laden älterer Aktionen
+
+Something looks wrong?
+  Kommt dir etwas seltsam vor?
+
+What looks wrong?
+  Was kommt dir seltsam vor?
+
+An app changed and I do not know why
+  Eine App hat sich geändert, und ich weiß nicht, warum
+
+Someone has rights they should not have
+  Jemand hat zu viele Rechte
+
+Take back the last change of an app
+  Nimm die letzte Änderung an einer App zurück

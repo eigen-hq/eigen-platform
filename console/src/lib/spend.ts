@@ -85,4 +85,7 @@ export function who(account: string): Who {
 }
 
 /** One key per one who spends, across the API's lists. */
+/** The sign of a currency before an amount: "$", "€". */
+export const signOf = (currency: string) => new Intl.NumberFormat("en", { style: "currency", currency }).formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
+
 export const whoKey = (w: Who) => `${w.kind}/${w.name}`;

@@ -224,6 +224,7 @@
   .time small {
     position: relative;
     color: var(--ink);
+    white-space: normal;
   }
   .off .time {
     flex-basis: 62%;

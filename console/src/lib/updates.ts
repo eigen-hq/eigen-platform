@@ -134,3 +134,6 @@ export function timeline(changes: Change[], held: Behind[], window: string, now 
     },
   ];
 }
+
+/** The day of an update in the small line under its app, where a weekday has no room: "today", "yesterday", "21 Dec". */
+export const dayUnder = (iso: string, said: string) => (/\d/.test(said) ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(" ", "\u00a0") : said);

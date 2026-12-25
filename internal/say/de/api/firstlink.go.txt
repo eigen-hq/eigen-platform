@@ -1,0 +1,41 @@
+Your name is missing
+  Dein Name fehlt
+
+It goes without the signs < and >.
+  Die Zeichen < und > dürfen darin nicht vorkommen.
+
+Type it as people know you.
+  Schreib ihn so, wie man dich kennt.
+
+"{email}" is no mail address
+  „{email}“ ist keine Mailadresse
+
+It needs an @ and a domain, like anna@example.com.
+  Dazu gehören ein @ und eine Domain, wie bei anna@example.com.
+
+Someone here has the address {email} already
+  Die Adresse {email} hat hier schon jemand
+
+Take another address of yours.
+  Nimm eine andere Adresse von dir.
+
+This link does not work any more
+  Dieser Link gilt nicht mehr
+
+Sign in, if you have an account.
+  Melde dich an, wenn du schon ein Konto hast.
+
+Else run the installation again on the server: it shows a new link as long as nobody runs the cell in their own name.
+  Sonst starte die Installation auf dem Server noch einmal. Sie zeigt einen neuen Link, solange sich noch niemand mit eigenem Konto um die Plattform kümmert.
+
+Someone made their account with it.
+  Jemand hat damit schon ein Konto angelegt.
+
+A newer one took its place, or a part of it is missing.
+  Ein neuerer hat ihn ersetzt, oder ein Teil davon fehlt.
+
+It worked for seven days.
+  Er galt sieben Tage lang.
+
+Someone runs this cell already.
+  Um diese Plattform kümmert sich schon jemand.

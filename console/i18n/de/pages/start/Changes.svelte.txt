@@ -112,6 +112,9 @@ this change
 I cannot find this change.
   Diese Änderung finde ich nicht.
 
+The link is old, or it was never made.
+  Der Link ist alt, oder es gab sie nie.
+
 Looking at this change
   Ich sehe mir diese Änderung an
 
@@ -123,6 +126,12 @@ Looking at your changes
 
 I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden. Es fehlt: {missed.join(", ")}. <button>Noch einmal versuchen</button>
+
+[options] People
+  Menschen
+
+Who made it
+  Wer es geändert hat
 
 Export as a record
   Als Nachweis exportieren
@@ -148,8 +157,14 @@ Show every day
 Show the whole week
   Ganze Woche zeigen
 
+That is everything.
+  Das ist alles.
+
 Show older changes
   Ältere Änderungen zeigen
+
+reading older changes
+  das Laden älterer Änderungen
 
 Put off
   Verschoben
@@ -158,7 +173,7 @@ Put off
   {put.length === 1 ? 'Eine Sache wartet' : `${Word(put.length)} Sachen warten`} auf später
 
 Comes back {i.later ? when(i.later) : "soon"}
-  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
+  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
 
 Want something taken back?
   Möchtest du etwas zurücknehmen?
@@ -207,9 +222,3 @@ What went wrong this week?
 
 [csv] reason
   Grund
-
-[options] People
-  Menschen
-
-Who made it
-  Wer es geändert hat

@@ -22,7 +22,7 @@
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
-  let { add = false, fix = "", onclose }: { /** Opens on the form for a new provider. */ add?: boolean; /** Or on the form of this one, which refuses the cell. */ fix?: string; onclose: () => void } = $props();
+  let { add = false, fix = "", currency, onclose }: { /** Opens on the form for a new provider. */ add?: boolean; /** Or on the form of this one, which refuses the cell. */ fix?: string; /** The budget's. */ currency: string; onclose: () => void } = $props();
 
   let models = $state<S["Models"] | null>(null);
   let failed = $state<unknown>(null);
@@ -87,7 +87,7 @@
     models = applied(answer);
     form = null;
     loadOffers();
-    note = { text: body.provider !== "cell" ? `Saved. For about a minute, a call may still fail.${body.monthly ? ` The agents spend at most $${body.monthly} a month.` : ""}` : "Your cell gets its own model. It downloads 2.5 GB once." };
+    note = { text: body.provider !== "cell" ? `Saved. For about a minute, a call may still fail.${body.monthly ? ` The agents spend at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}` : "Your cell gets its own model. It downloads 2.5 GB once." };
   }
   function fastFor(p: Provider) {
     const o = offers.find((x) => x.name === p.name);
@@ -142,7 +142,7 @@
 <Sheet title="Which brain works for what" icon="spark" wide {onclose}>
   <div {@attach keepEscape}>
     {#if form}
-      <ProviderForm provider={form.provider} first={!models?.providers.length} {save} onclose={() => (form = null)} />
+      <ProviderForm provider={form.provider} first={!models?.providers.length} {currency} {save} onclose={() => (form = null)} />
     {:else if routing}
       {@const f = routing}
       <form class="frm" onsubmit={(e) => (e.preventDefault(), route())}>

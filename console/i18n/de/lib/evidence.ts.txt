@@ -8,7 +8,7 @@ Year
   Jahr
 
 Other
-  Selbst wählen
+  Von bis
 
 Your proof is ready, with ${gaps === 1 ? "one thing" : `${Word(gaps).toLowerCase()} things`} to fix.
   Deine Nachweise sind fertig, ${gaps === 1 ? "eine Sache ist" : `${Word(gaps).toLowerCase()} Sachen sind`} noch zu beheben.

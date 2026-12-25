@@ -1,0 +1,23 @@
+Admins
+  Admins
+
+Managers
+  Manager
+
+Auditors
+  Prüfer
+
+Viewers
+  Betrachter
+
+The agents
+  Die Agenten
+
+Everyone from outside
+  Alle von außen
+
+Nobody yet
+  Noch niemand
+
+whoever looks after the IT here
+  wer sich hier um die IT kümmert

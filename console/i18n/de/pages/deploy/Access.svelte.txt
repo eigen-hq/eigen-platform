@@ -1,0 +1,14 @@
+{why || "It is private, or the link is wrong."} Let it read {at.path} on {hostName(at.host)}: read only, this one repository.
+  {why || "Es ist privat, oder der Link stimmt nicht."} Gib der Plattform Lesezugriff auf {at.path} bei {hostName(at.host)}, nur für dieses eine Repository.
+
+Add the cell's key to the repository as a deploy key, in its settings. Read access is enough.
+  Trag den Schlüssel der Plattform in den Einstellungen des Repositorys als Deploy-Key ein. Lesezugriff reicht.
+
+I added it: check
+  Eingetragen, prüf es
+
+The cell met {at.host} with the fingerprint {git.key.hostKey} and trusts no other.
+  Die Plattform kennt {at.host} mit dem Fingerabdruck {git.key.hostKey} und vertraut keinem anderen.
+
+The cell makes a key of its own for this repository. You add its public half there; the private half never leaves the cell.
+  Die Plattform legt für dieses Repository einen eigenen Schlüssel an. Die öffentliche Hälfte trägst du dort ein, die private bleibt immer hier.

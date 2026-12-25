@@ -5,12 +5,11 @@
   import { derive } from "@cell/ui/derive";
   import { applyPreset, LEVELS, PRESETS } from "@cell/ui/knobs";
   import { theme, type Mode } from "@cell/ui/theme";
-  import { look } from "../../shell/look.svelte";
+  import { look, LOOKS } from "../../shell/look.svelte";
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
 
-  // What people read: the code knows a look by its key and a tone by its mode.
-  const LOOKS: Record<string, string> = { Eigen: "Eigen", Website: "Website", Quieter: "Quieter", Warm: "Warm", Cool: "Cool", Contrast: "Contrast", Monochrome: "Monochrome" };
+  // What people read: the code knows a tone by its mode.
   const TONES: Record<Mode, string> = { light: "light", dark: "dark", system: "like your device" };
   const MODES: [Mode, string][] = [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]];
 

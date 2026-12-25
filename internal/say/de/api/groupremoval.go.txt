@@ -1,0 +1,77 @@
+Who is an admin, manager, auditor or viewer of the cell is set under Team; the role groups stay.
+  Wer hier welche Rolle hat (Admin, Leitung, Prüfung oder Einblick), legst du unter „Team“ fest. Die Gruppen dafür bleiben.
+
+Take the person out of the role under Team instead.
+  Nimm die Person stattdessen unter „Team“ aus der Rolle.
+
+It may be gone already.
+  Vielleicht ist sie schon weg.
+
+Look at the cell's departments, teams and groups.
+  Sieh dir die Abteilungen, Teams und Gruppen an.
+
+group
+  =
+
+{name} still has teams: {teams}
+  Zu {name} gehören noch Teams: {teams}
+
+A department's teams get their apps through it, so they go first; their people stay in the cell.
+  Die Teams bekommen ihre Apps über die Abteilung, deshalb gehen sie zuerst. Die Personen darin bleiben.
+
+Remove the teams, then the department.
+  Entferne zuerst die Teams, dann die Abteilung.
+
+remove the group {name}
+  die Gruppe {name} entfernen
+
+removed; {#changes} app changes
+  entfernt; {changes|1=1 App hat sich geändert|{changes} Apps haben sich geändert}
+
+// {phase}: Failed | Pending | Rejected | Running | Succeeded | still waiting
+its change did not go through ({~phase})
+  die Änderung der App ist nicht durch ({phase|Failed=hat nicht geklappt|Pending=wartet noch|Rejected=abgelehnt|RolledBack=zurückgenommen|Running=läuft noch|Succeeded=erledigt|still waiting=wartet noch|{phase}})
+
+still waiting
+  wartet noch
+
+Look at the change.
+  Sieh dir die Änderung an.
+
+// {msg}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+Removing {group} stopped at {app}: {~msg}
+  Das Entfernen von {group} blieb bei {app} stehen: {msg}
+
+The group is still there; the apps before this one are cleaned up. Fix this and remove it again.
+  Die Gruppe gibt es noch, aus den Apps davor ist sie schon heraus. Bring das in Ordnung und entferne sie dann noch einmal.
+
+// {called}: …
+// {kind}: group
+Remove the {~kind} {~called}
+  {kind|department=Die Abteilung|team=Das Team|group=Die Gruppe|{kind}} {called} entfernen
+
+// {called}: …
+{~called} stays in the company
+  {called} bleibt in der Firma
+
+Its {#n} people stay in the company
+  Die {n} Personen darin bleiben in der Firma
+
+{title} opens only to admins afterwards
+  {title} ist danach nur noch für Admins offen
+
+// {called}: …
+{~called} loses {title}
+  {called} verliert den Zugriff auf {title}
+
+{#lose} of them lose {title}
+  {lose} von ihnen verlieren den Zugriff auf {title}
+
+{title} no longer works with {usesTitle} for it
+  {title} arbeitet für diese Gruppe nicht mehr mit {usesTitle} zusammen
+
+The rule {rule} of {title} goes with it
+  Die Regel {rule} von {title} fällt damit weg
+
+A new one of this name starts empty
+  Eine neue mit diesem Namen fängt leer an

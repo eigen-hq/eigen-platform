@@ -366,7 +366,7 @@ type bookingsView struct {
 	// Budget is within what the cell books by itself; absent: it never does.
 	Budget *hostBudgetView `json:"budget,omitempty"`
 	// Problem says since when the host does not answer.
-	Problem string `json:"problem,omitempty"`
+	Problem string `json:"problem,omitempty" said:"platform"`
 }
 
 type hostBudgetView struct {
@@ -382,7 +382,7 @@ type bookedView struct {
 	Problem  string    `json:"problem,omitempty"`
 	By       string    `json:"by,omitempty"`
 	Itself   bool      `json:"itself,omitempty"`
-	Why      string    `json:"why,omitempty"`
+	Why      string    `json:"why,omitempty" said:"platform"`
 	Since    time.Time `json:"since"`
 	Memory   int64     `json:"memory"`
 	CPU      int64     `json:"cpu"`

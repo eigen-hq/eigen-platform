@@ -1,0 +1,23 @@
+What I found:
+  Was ich gefunden habe:
+
+What I recommend:
+  Was ich empfehle:
+
+I looked after your IT: all is well
+  Ich habe nach deiner IT gesehen: Alles in Ordnung
+
+Read it in the console
+  In der Console lesen
+
+I looked after your IT and recommend something
+  Ich habe nach deiner IT gesehen und empfehle dir etwas
+
+Say yes, or ask me about it
+  Ja sagen oder nachfragen
+
+I looked after your IT and recommend {#advice} things
+  Ich habe nach deiner IT gesehen und empfehle dir {advice} Dinge
+
+I looked after your IT: here is what I found
+  Ich habe nach deiner IT gesehen: Das habe ich gefunden

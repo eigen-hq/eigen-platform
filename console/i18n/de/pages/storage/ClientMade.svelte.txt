@@ -1,0 +1,29 @@
+Copy {what}
+  {what} kopieren
+
+${made.name} logs in to ${title}
+  ${made.name} hat Zugang zu ${title}
+
+as ${made.user}, ${made.write ? "reads and changes" : "reads"} the data, always encrypted, ${from}
+  Meldet sich als ${made.user} an und darf die Daten ${made.write ? "lesen und ändern" : "lesen"}, ${from} und immer verschlüsselt
+
+The password shows only here. Copy it now.
+  Das Passwort siehst du nur hier. Kopier es jetzt.
+
+Connect with
+  Verbinden mit
+
+{" "}A tool without encryption gets "Access denied"{e.key === "mysql" ? ' or "Authentication requires secure connection"' : ""}: turn on its SSL.
+  {" "}Meldet das Programm „Access denied“{e.key === "mysql" ? " oder „Authentication requires secure connection“" : ""}, fehlt die Verschlüsselung. Schalte dort SSL ein.
+
+Opening the database for its first tool: the address and the ways to connect follow here in a moment.
+  Ich öffne die Datenbank für ihr erstes Programm. Die Adresse und die Wege zum Verbinden stehen gleich hier.
+
+Copying did not work here; select the value and copy it by hand.
+  Kopieren ging hier nicht. Markier den Wert und kopier ihn von Hand.
+
+[value] connection
+  Verbindung
+
+[value] password
+  Passwort

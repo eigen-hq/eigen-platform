@@ -38,7 +38,7 @@ type Release struct {
 type Followed struct {
 	LookedAt time.Time `json:"lookedAt"`
 	// Error is why the last look failed, "" when it did not.
-	Error string `json:"error,omitempty"`
+	Error string `json:"error,omitempty" said:"platform"`
 	// Newest is the newest version out, also one the entry's rule leaves to
 	// the catalog.
 	Newest string `json:"newest,omitempty"`

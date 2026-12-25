@@ -7,6 +7,9 @@ No answer
 Asks you
   Fragt dich
 
+Waits
+  Wartet
+
 Go on with
   Weitermachen mit
 
@@ -24,3 +27,6 @@ We have not talked yet. What you ask me stays here, so you can go on with it lat
 
 {hits.length - shown} more
   {hits.length - shown} weitere
+
+Look further back
+  Weiter zurückschauen

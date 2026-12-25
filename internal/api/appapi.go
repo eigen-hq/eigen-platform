@@ -135,7 +135,7 @@ type apiAnswer struct {
 	// Cut tells that the answer was longer and is cut.
 	Cut bool `json:"cut,omitempty"`
 	// As says as whom and how the app saw the call.
-	As string `json:"as"`
+	As string `json:"as" said:"platform"`
 }
 
 // appBase is where the API reaches an app's own service in the cell.

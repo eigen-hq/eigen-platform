@@ -1,0 +1,11 @@
+Span
+  Zeitraum
+
+Processor, all containers
+  Prozessor, alle Container
+
+Memory, all containers
+  Arbeitsspeicher, alle Container
+
+reading the use of {title}
+  das Laden der Auslastung von {title}

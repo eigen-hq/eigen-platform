@@ -80,7 +80,7 @@ Up to {fmt(mine.maxLimit)} a month
   Bis zu {fmt(mine.maxLimit)} im Monat
 
 {mine.quietFrom} to {mine.quietTo}
-  {mine.quietFrom} bis {mine.quietTo} Uhr
+  {mine.quietFrom} bis {mine.quietTo} Uhr
 
 {mine.memory} of memory
   {mine.memory} Arbeitsspeicher
@@ -116,7 +116,7 @@ Done, always on the 3rd.
   Erledigt, immer am 3.
 
 <small>On the 3rd, 08:00</small>Two receipts are missing. Shall I ask?
-  <small>Am 3., 08:00 Uhr</small>Zwei Belege fehlen. Soll ich nachfragen?
+  <small>Am 3., 08:00 Uhr</small>Zwei Belege fehlen. Soll ich nachfragen?
 
 , switched on ${ago(mine.since)}
   , eingeschaltet ${ago(mine.since)}
@@ -143,13 +143,13 @@ No quiet hours
   Keine Ruhezeiten
 
 Quiet from ${hh(from)} until ${hh(until)}
-  Ruhig von ${hh(from)} bis ${hh(until)} Uhr
+  Ruhig von ${hh(from)} bis ${hh(until)} Uhr
 
 Morning brief at {hh(until)}, Monday to Friday
-  Morgens um {hh(until)} Uhr ein Überblick, Montag bis Freitag
+  Morgens um {hh(until)} Uhr ein Überblick, Montag bis Freitag
 
 Quiet from 20:00 until 07:00 ›
-  Ruhig von 20:00 bis 07:00 Uhr ›
+  Ruhig von 20:00 bis 07:00 Uhr ›
 
 Remove your assistant and its memory?
   Deinen Assistenten und sein Gedächtnis entfernen?

@@ -1,0 +1,80 @@
+It sleeps until you need it
+  Sie schläft, bis du sie brauchst
+
+It is only a copy
+  Das ist nur eine Kopie
+
+Yours to keep or let go
+  Du entscheidest, ob sie bleibt
+
+Somebody may still need it
+  Vielleicht braucht sie noch jemand
+
+Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days
+  In 30 Tagen ${n === 1 ? "hat" : "haben"} sie nur ${Word(n).toLowerCase()} von ${s.use.mayOpen} Personen benutzt
+
+${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it
+  ${Word(n)} ${n === 1 ? "Person nutzt sie" : "Personen nutzen sie"} noch
+
+It runs once someone says yes.
+  Es geht los, sobald jemand Ja sagt.
+
+When you no longer need it
+  Wenn du sie nicht mehr brauchst
+
+Awake again
+  Wieder wach
+
+back in a minute or two
+  in ein, zwei Minuten wieder da
+
+frees ${frees} of memory
+  macht ${frees} Arbeitsspeicher frei
+
+everything stays
+  alles bleibt
+
+It starts in a moment
+  Sie startet gleich
+
+A pause is on its way
+  Wird gleich pausiert
+
+Start
+  Starten
+
+Nobody can open it until you start it again. Its data and settings stay.
+  Bis du sie wieder startest, kann niemand sie öffnen. Daten und Einstellungen bleiben.
+
+Being removed
+  Wird entfernt
+
+Its removal is on its way ›
+  Das Entfernen ist unterwegs ›
+
+Gone, its data stays
+  Weg, die Daten bleiben
+
+for an app of the same name
+  für eine App mit demselben Namen
+
+Remove, keep the data
+  Entfernen, Daten behalten
+
+Nobody can open it any more. An app of the same name finds the data again.{yes}
+  Niemand kann sie mehr öffnen. Eine App mit demselben Namen findet die Daten wieder.{yes}
+
+All of it gone
+  Alles weg
+
+for good
+  endgültig
+
+Remove it and its data
+  Samt Daten löschen
+
+Remove and delete the data
+  Entfernen, Daten löschen
+
+Its data goes with it, and that cannot be undone.{yes}
+  Damit sind auch die Daten weg. Das lässt sich nicht rückgängig machen.{yes}

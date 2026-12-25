@@ -1,0 +1,53 @@
+${bytes(t.fileBytes)} of files
+  ${bytes(t.fileBytes)} Dateien
+
+no files
+  keine Dateien
+
+member
+  Mitglied|Mitglieder
+
+files of the team
+  Dateien des Teams
+
+Waits its turn
+  Kommt noch dran
+
+${t.files.here.toLocaleString("en")} files
+  ${t.files.here.toLocaleString("de-DE")} ${t.files.here === 1 ? "Datei" : "Dateien"}
+
+Here
+  Angekommen
+
+On the way
+  Unterwegs
+
+Shared mailboxes and lists
+  Geteilte Postfächer und Verteiler
+
+Files of teams
+  Dateien der Teams
+
+I would leave these
+  Die würde ich dort lassen
+
+Find someone
+  Jemanden finden
+
+{x.name} comes along
+  {x.name} kommt mit
+
+bringing over {x.name}
+  der Umzug von {x.name}
+
+Does not come along: {p.left.join(", ")}{p.more ? ` and ${p.more} more` : ""}
+  Kommt nicht mit: {p.left.join(", ")}{p.more ? ` und ${p.more} weitere` : ""}
+
+Leave {x.name.split(/\s+/)[0]} out
+  {x.name.split(/\s+/)[0]} nicht mitnehmen
+
+Show all {list.length}
+  Alle {list.length} anzeigen
+
+Nobody by that name.
+  Niemand mit diesem Namen.

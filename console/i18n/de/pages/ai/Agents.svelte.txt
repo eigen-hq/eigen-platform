@@ -1,0 +1,206 @@
+their changes
+  ihre Änderungen
+
+their notes
+  ihre Notizen
+
+their web access
+  ihr Zugriff auf das Web
+
+how their work went
+  wie ihre Arbeit lief
+
+their round
+  ihr Rundgang
+
+the latest change
+  die letzte Änderung
+
+what they learned
+  was sie gelernt haben
+
+[word] Paused
+  Pausiert
+
+Asks you ${asks.length} things
+  Hat ${asks.length} Fragen an dich
+
+At work on ${plural(now.filter((x) => !x.waits).length, "task")}
+  Arbeitet an ${plural(now.filter((x) => !x.waits).length, "Aufgabe", "Aufgaben")}
+
+Free
+  Hat Zeit
+
+, and ${plural(n - 1, "more thing", "more things")}
+  , und ${plural(n - 1, "weitere Sache", "weitere Sachen")}
+
+${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.
+  ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "pausiert" : "pausieren"}.
+
+An agent waits for you.
+  Ein Agent wartet auf dich.
+
+${Word(waiting.length)} things wait for you.
+  ${Word(waiting.length)} Sachen warten auf dich.
+
+It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.
+  Es geht von selbst dort weiter, wo es war: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.
+
+${cap(agentName(working[0]!) ?? "An agent")} is at work.
+  ${cap(agentName(working[0]!) ?? "Ein Agent")} arbeitet.
+
+Your team is at work.
+  Deine Agenten arbeiten.
+
+Your team waits for a brain.
+  Deine Agenten warten auf ein Modell.
+
+It starts as soon as you give it an AI model.
+  Sie fangen an, sobald du ihnen ein KI-Modell gibst.
+
+Your team is free.
+  Deine Agenten haben gerade Zeit.
+
+Nothing waits for you.${resting}
+  Nichts wartet auf dich.${resting}
+
+I need an AI model to think with.
+  Ich brauche ein KI-Modell zum Denken.
+
+Take a provider you have a key for, or run one in your own cell.
+  Nimm einen Anbieter, für den du einen Schlüssel hast, oder lass ein eigenes Modell hier laufen.
+
+Give me one
+  Modell verbinden
+
+${cap(p.a.name)} rests, and ${plural(p.now.length, "task")} ${p.now.length === 1 ? "waits" : "wait"} for it.
+  ${cap(p.a.name)} pausiert, und ${p.now.length === 1 ? "eine Aufgabe wartet" : `${p.now.length} Aufgaben warten`} auf ihn.
+
+You paused it.
+  Du hast ihn pausiert.
+
+Let it work again
+  Weiterarbeiten lassen
+
+${cap(p.a.name)} works again.
+  ${cap(p.a.name)} arbeitet wieder.
+
+With the web we would know more.
+  Mit dem Web wüssten wir mehr.
+
+New versions and known errors, through your own search engine.
+  Wir könnten neue Versionen und bekannte Fehler nachschlagen, über deine eigene Suchmaschine.
+
+Let us look things up
+  Nachschlagen lassen
+
+Thank you. From now on we look things up.
+  Danke. Ab jetzt schlagen wir nach.
+
+changed an agent
+  hat einen Agenten geändert
+
+took a right back from an agent
+  hat einem Agenten ein Recht entzogen
+
+answered an agent's request for a right
+  hat über ein Recht für einen Agenten entschieden
+
+switched the agents' web access
+  hat den Zugriff der Agenten auf das Web geändert
+
+stopped a task
+  hat eine Aufgabe gestoppt
+
+deleted a conversation
+  hat ein Gespräch gelöscht
+
+answered an agent
+  hat einem Agenten geantwortet
+
+what the agents do
+  was die Agenten machen
+
+Opening the conversation
+  Ich öffne das Gespräch
+
+Looking at your team
+  Ich sehe nach deinen Agenten
+
+{waiting.length - 5} more. <a>Answer them all on Start ›</a>
+  {waiting.length - 5} weitere. <a>Alle auf der Startseite beantworten ›</a>
+
+Your team
+  Deine Agenten
+
+What they may do
+  Was sie dürfen
+
+They do what can be undone
+  Was sich rückgängig machen lässt, erledigen sie selbst
+
+Their work
+  Ihre Arbeit
+
+${Word(doneWeek)} done this week
+  ${doneWeek === 1 ? "Eine Aufgabe" : `${Word(doneWeek)} Aufgaben`} diese Woche erledigt
+
+Nothing done yet this week
+  Diese Woche noch nichts erledigt
+
+How it went
+  Wie es lief
+
+What AI costs ›
+  Was KI kostet ›
+
+Something for the agents?
+  Etwas für die Agenten?
+
+What should they do?
+  Was sollen sie tun?
+
+What did you do today?
+  Was hast du heute gemacht?
+
+What went wrong with ${failedLast.app ? title(failedLast.app) : `the task ${failedLast.name}`}?
+  Was ist bei ${failedLast.app ? title(failedLast.app) : `der Aufgabe ${failedLast.name}`} schiefgegangen?
+
+What do you remember about our apps?
+  Was hast du dir zu unseren Apps gemerkt?
+
+What they remember
+  Was sie sich merken
+
+${Word(notes.length)} ${notes.length === 1 ? "note" : "notes"} they keep
+  ${notes.length === 1 ? "Eine Notiz" : `${Word(notes.length)} Notizen`} im Gedächtnis
+
+Settings ›
+  Einstellungen ›
+
+What they learn about your apps and how you like things goes here, and they never ask twice.
+  Hier sammelt sich, was sie über deine Apps lernen und wie du es gern hast. So fragen sie nie zweimal.
+
+Remember this about how we work:
+  Merk dir, wie wir arbeiten:
+
+Tell them something
+  Ihnen etwas sagen
+
+On the web
+  Im Web
+
+They look things up
+  Sie schlagen dort nach
+
+They work without the web
+  Sie arbeiten ohne Web
+
+switching the agents' web access
+  das Umschalten des Web-Zugriffs
+
+Every change they make is in the log, ${ago(d.changes[0]!.createdAt)} the latest.
+  Jede Änderung der Agenten wird festgehalten, zuletzt ${ago(d.changes[0]!.createdAt)}.
+
+Every change they make is in the log.
+  Jede Änderung der Agenten wird festgehalten.

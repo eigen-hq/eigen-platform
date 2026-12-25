@@ -12,7 +12,7 @@ import (
 // words (E-796): who says yes to deleting for good reads it from here,
 // whatever the agent or person who asked for it wrote.
 type removalView struct {
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 	// LastBackup is when the newest completed backup was done, which stays.
 	LastBackup *time.Time `json:"lastBackup,omitempty"`
 }

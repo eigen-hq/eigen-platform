@@ -10,6 +10,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "@cell/ui/newest";
   import { visit } from "../../lib/visit";
+  import { appStatus } from "../../lib/phase";
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";
   import { ago } from "../../lib/time";
@@ -150,7 +151,7 @@
       <ul class="rooms">
         {#each view.apps as a, i (a.name)}
           {@const going = gone.includes(a.name)}
-          {@const down = a.phase === "Failed"}
+          {@const down = a.phase === "NeedsAttention"}
           <li class:going class:down style:--i={i}>
             {#if removing === a.name && !going}
               <div class="sure" role="group" aria-label={a.title}>
@@ -165,7 +166,7 @@
                 <span class="out" role="img" aria-label={a.reaches.join("; ") || "Reaches nothing past its walls"}>{#each a.reaches as r (r)}<i title={r}><Icon name={way(r)[1]} size={15} /></i>{/each}</span>
               </div>
               <b>{a.title}</b>
-              <small class:bad={down}>{going ? "Goes within a minute" : down ? "Does not run" : a.phase === "Ready" ? a.reaches.map((r) => way(r)[2]).join(", ") || `since ${ago(a.since)}` : a.phase || "Starting"}</small>
+              <small class:bad={down}>{going ? "Goes within a minute" : down ? "Does not run" : a.phase === "Ready" ? a.reaches.map((r) => way(r)[2]).join(", ") || `since ${ago(a.since)}` : appStatus(a.phase as components["schemas"]["App"]["phase"]).label}</small>
               {#if !going}
                 <span class="act" role="group" aria-label={a.title}>
                   {#if a.url && a.phase === "Ready"}<a class="b p" href={a.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={13} /></a>{/if}

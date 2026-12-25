@@ -1,14 +1,14 @@
 reading the changes since {from}
-  das Laden der Änderungen seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr
+  das Laden der Änderungen seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr
 
 the changes since {from}
-  das Zurücknehmen von Änderungen seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr
+  das Zurücknehmen von Änderungen seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr
 
 The change log is gone.
   Die Liste der Änderungen gibt es nicht mehr.
 
 Nothing changed since {from}.
-  Seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr hat sich nichts geändert.
+  Seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr hat sich nichts geändert.
 
 {plural(g.changes.length - MOST, "more change")} since {from}
-  {plural(g.changes.length - MOST, "weitere Änderung|weitere Änderungen")} seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr
+  {plural(g.changes.length - MOST, "weitere Änderung|weitere Änderungen")} seit {from.replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())} Uhr

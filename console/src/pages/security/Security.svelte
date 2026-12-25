@@ -5,9 +5,9 @@
   // itself it offers. Admins act, auditors read and change nothing.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { who } from "../../lib/audit";
+  import { Who, who } from "../../lib/audit";
   import { targetWord } from "../../lib/auditview";
-  import { deedLine } from "../../lib/deed";
+  import { deed, deedLine } from "../../lib/deed";
   import { ROLES } from "../../lib/team";
   import { edgeToday, first, head, layers, names, signInsSaid, Word, type Key } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
@@ -123,7 +123,7 @@
     const a = apps?.find((x) => x.name === app);
     return mark(a ? logoKeys(a) : [app]);
   };
-  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? title(n) : k === "user" ? fullName(n) : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
+  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? title(n) : k === "user" ? fullName(n) : k === "group" ? ROLES.find((r) => r.group === n)?.all : undefined));
   const fullName = (u: string) => users?.find((x) => x.username === u)?.name || u;
   const page = (u: string) => `/team/${encodeURIComponent(u)}`;
 
@@ -351,7 +351,7 @@
 
     {#if edge}
       <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
-        {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : ago(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
+        {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : day(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
         <div class="why">
           {#each edge.reasons as r (r.reason)}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
         </div>
@@ -409,7 +409,7 @@
 {#if sheet === "kept"}
   <Sheet title="Who is kept out" icon="lock" mid onclose={() => (sheet = "")}>
     {#each bans?.bans ?? [] as b (b.address)}
-      <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · kept out until {b.until ? clock24(b.until) : 'later'}">
+      <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · {b.until ? `kept out until ${clock24(b.until)}` : 'kept out for now'}">
         {#snippet trail()}
           {#if admin}<button type="button" class="b" disabled={busy === `ban/${b.address}`} onclick={() => liftBan(b.address ?? "")}>Let in</button>{/if}
         {/snippet}

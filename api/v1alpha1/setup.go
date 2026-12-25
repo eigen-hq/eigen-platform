@@ -112,7 +112,7 @@ type SetupPort struct {
 	Protocol corev1.Protocol `json:"protocol,omitempty"`
 	// +kubebuilder:validation:MaxLength=200
 	// +optional
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitempty" said:"mixed"`
 	// +optional
 	Remove bool `json:"remove,omitempty"`
 }

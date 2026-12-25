@@ -1,0 +1,68 @@
+It is open.
+  Das Tor ist offen.
+
+Closed, for every app within a minute.
+  Das Tor ist zu, in spätestens einer Minute für alle Apps.
+
+${a} is never refused.
+  ${a} kommt jetzt immer herein.
+
+It is on. The mail server asks it within 10 minutes.
+  Die Liste ist eingeschaltet. In spätestens 10 Minuten fragt der Mailserver sie ab.
+
+Put back as it was.
+  Alles ist wieder wie vorher.
+
+Open it
+  Tor öffnen
+
+Keep it closed
+  Geschlossen lassen
+
+Always gets in
+  Kommt immer herein
+
+Remove {o}
+  {o} entfernen
+
+${o} is treated like any other address again.
+  ${o} wird wieder behandelt wie jede andere Adresse.
+
+Your office
+  Dein Büro
+
+nobody
+  niemand
+
+Your office's address on the internet
+  Die Adresse deines Büros im Internet
+
+Asked about spam
+  Auskunft über Spam
+
+Switch off {r.name}
+  {r.name} ausschalten
+
+${r.name} is not asked any more.
+  ${r.name} wird nicht mehr gefragt.
+
+A list
+  Liste
+
+Another list
+  Andere Liste
+
+I do not know its terms. Read them at the list's site before you switch it on.
+  Ihre Bedingungen kenne ich nicht. Lies sie auf der Seite der Liste, bevor du sie einschaltest.
+
+{p.terms} Each question leaves your cell.{#if p.termsUrl} <a>Its terms ›</a>{/if}
+  {p.terms} Jede Anfrage verlässt die Plattform.{#if p.termsUrl} <a>Zu den Bedingungen ›</a>{/if}
+
+The list's address
+  Adresse der Liste
+
+Your account's key
+  Schlüssel deines Kontos
+
+No agent sees it.
+  Kein Agent bekommt ihn zu sehen.

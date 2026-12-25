@@ -1,0 +1,164 @@
+${personName(t.askedBy)} asked ${at}
+  ${personName(t.askedBy)} hat gefragt (${at})
+
+Nobody had to ask, ${at}
+  Dafür musste niemand fragen (${at})
+
+${tellers(t.reportedBy)} told me ${at}
+  ${tellers(t.reportedBy)} ${t.reportedBy.includes(", ") ? "haben" : "hat"} mir Bescheid gesagt (${at})
+
+The platform asked for it ${at}
+  Die Plattform hat darum gebeten (${at})
+
+${personName(t.requester.name)} asked ${at}
+  ${personName(t.requester.name)} hat gefragt (${at})
+
+${Whom(t.requester.name, t.requester.kind)} asked for it ${at}
+  ${Whom(t.requester.name, t.requester.kind)} hat darum gebeten (${at})
+
+ruled out
+  ausgeschlossen
+
+[title] Understood
+  Verstanden
+
+Reading it now
+  Wird gerade gelesen
+
+Looked
+  Nachgesehen
+
+${plural(steps, "step")} so far${t.waits ? ", the rest once it goes on" : ""}
+  Bisher ${plural(steps, "Schritt", "Schritte")}${t.waits ? ", der Rest folgt, wenn es weitergeht" : ""}
+
+At what matters for it
+  Was dafür wichtig ist
+
+Plan
+  Plan
+
+What helps, the best way first
+  Was hilft, das Beste zuerst
+
+${plain(proposalSays(t.proposal))}. Your yes or no
+  ${plain(proposalSays(t.proposal))}. Ja oder Nein von dir
+
+It needs a right: ${plain(right.what)}
+  Er braucht ein Recht: ${plain(right.what)}
+
+Only you can do this: ${plain(todo.title)}
+  Das kannst nur du: ${plain(todo.title)}
+
+It asks you something
+  Er fragt dich etwas
+
+Do
+  Umsetzen
+
+${headline(waits, title(waits.app))}. Waits for your yes
+  ${headline(waits, title(waits.app))}. Wartet auf dein Ja
+
+Did
+  Umgesetzt
+
+and ${did.length - 1} more
+  und ${did.length - 1} weitere
+
+[plural] change
+  Änderung|Änderungen
+
+[title] Proof
+  Beweis
+
+It checked after the change: it worked
+  Nach der Änderung geprüft: Es hat gewirkt
+
+It checked after the change: it did not help
+  Nach der Änderung geprüft: Es hat nicht geholfen
+
+Too early to tell
+  Das lässt sich noch nicht sagen
+
+It checks whether it helped
+  Er prüft, ob es geholfen hat
+
+Settled
+  Geklärt
+
+by ${byWhom(t.stopped.by)}
+  von ${byWhom(t.stopped.by)}
+
+This conversation is deleted.
+  Dieses Gespräch ist gelöscht.
+
+Every word, every file and every step in it is gone. What came of it stays as it is.
+  Jedes Wort, jede Datei und jeder Schritt darin ist weg. Was daraus geworden ist, bleibt, wie es ist.
+
+‹ The agents
+  ‹ Die Agenten
+
+I could not open this task.
+  Ich konnte diese Aufgabe nicht öffnen.
+
+reading the task
+  das Laden der Aufgabe
+
+Opening the conversation …
+  Ich öffne das Gespräch …
+
+, and the assistant of ${byWhom(t.desk.by)} is on it
+  , und der Assistent von ${byWhom(t.desk.by)} ist dran
+
+, about ${about.title}
+  , es geht um ${about.title}
+
+, about ${title(t.app)}
+  , es geht um ${title(t.app)}
+
+the task {t.name}
+  die Aufgabe {t.name}
+
+This stays between {them} and me
+  Das bleibt zwischen {them} und mir
+
+I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for the two of us.
+  Ich habe hier etwas geöffnet, das nur {them} lesen darf, etwa eine Mail oder eine Datei. Deshalb bleibt unter uns, was wir geschrieben haben.
+
+If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.
+  Wenn {them} dich braucht, kommt das Gespräch zu dir. Dann bekommst du eine Mail und kannst hier alles lesen.
+
+waits for now
+  wartet gerade
+
+is on it right now
+  ist gerade dran
+
+waits for an answer
+  wartet auf eine Antwort
+
+has nothing left to ask
+  hat keine Fragen mehr
+
+was stopped
+  wurde gestoppt
+
+could not finish
+  ist nicht fertig geworden
+
+was done ${ago(t.finishedAt ?? t.createdAt)}
+  ist fertig (${ago(t.finishedAt ?? t.createdAt)})
+
+Before
+  Früher
+
+What they did for ${title(t.app)}
+  Was sie für ${title(t.app)} getan haben
+
+What they did like this
+  Was sie Ähnliches getan haben
+
+[confirmed] sure
+  sicher
+
+[suspected] likely
+  wahrscheinlich

@@ -1,0 +1,41 @@
+The data {app} left in the cell is deleted for good.
+  Die Daten, die {app} hier hinterlassen hat, werden endgültig gelöscht.
+
+No new backup is made first. The backups it has stay.
+  Vorher wird kein neues Backup gemacht. Die vorhandenen bleiben.
+
+{title} is a copy. It goes with everything in it; the original and its backups stay.
+  {title} ist eine Kopie. Sie verschwindet mit allem, was darin ist. Das Original und seine Backups bleiben.
+
+{title} goes. It keeps no data the cell knows of.
+  {title} wird entfernt. Soweit die Plattform weiß, hat die App keine Daten.
+
+its files
+  ihre Dateien
+
+stay
+  bleiben
+
+all its data
+  alle ihre Daten
+
+stays
+  bleibt
+
+// {x}: all its data | its database | its files
+{&~x} are deleted from the cell for good.
+  {x} werden hier endgültig gelöscht.
+
+// {holds}: all its data | its database | its files
+// {stay}:  stay |  stays
+{title} goes; {&~holds}{~stay} in the cell for when you install it again.
+  {title} wird entfernt. Ihre Daten {stay| stay=bleiben| stays=bleiben|{holds}} hier, falls du die App wieder installierst.
+
+Right before, the platform makes one more backup, and removes nothing if that fails. The backups stay.
+  Direkt davor macht die Plattform noch ein Backup. Klappt das nicht, entfernt sie nichts. Die Backups bleiben.
+
+No backup holds it.
+  Davon gibt es kein Backup.
+
+The last one is of {@lastBackup}.
+  Das letzte ist vom {lastBackup}.

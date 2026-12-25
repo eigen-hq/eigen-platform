@@ -1,0 +1,144 @@
+An admin switched assistants off for this cell. Ask an admin to switch them on under Your assistant, Everyone's assistants.
+  Ein Admin hat die Assistenten ausgeschaltet. Bitte einen Admin, sie unter „Dein Assistent“, „Assistenten im Team“ wieder einzuschalten.
+
+This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Addresses and mail.
+  Hier läuft kein eigener Mailserver, und der Assistent schreibt dir per Mail. Ein Admin richtet einen unter „Adressen und Mail“ ein.
+
+This cell's catalog has no assistant.
+  Im Katalog gibt es hier keinen Assistenten.
+
+about 400 MB
+  etwa 400 MB
+
+It starts, which takes a few minutes the first time. It writes you as soon as it runs.
+  Er startet. Beim ersten Mal dauert das ein paar Minuten. Sobald er läuft, schreibt er dir.
+
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
+It could not be installed: {~message}. Try again, or ask an agent.
+  Er ließ sich nicht installieren: {message}. Versuch es noch einmal, oder frag einen Agenten.
+
+the change failed
+  die Änderung hat nicht geklappt
+
+It talks to you by mail, and I do not know yet where you read yours. Tell me, then switch it on.
+  Er schreibt dir per Mail, und ich weiß noch nicht, wo du deine liest. Sag es mir und schalte ihn dann ein.
+
+It is being removed with its memory.
+  Er wird gerade entfernt, samt seinem Gedächtnis.
+
+An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.
+  Ein Admin hat die Assistenten ausgeschaltet. Deiner behält sein Gedächtnis und startet wieder, sobald sie eingeschaltet sind.
+
+It does nothing and answers no mail until you start it again. Its memory stays.
+  Er tut nichts und beantwortet keine Mails, bis du ihn wieder startest. Sein Gedächtnis bleibt.
+
+It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays.
+  Er schreibt dir per Mail, und ich weiß nicht, wo du deine liest. Sag es mir, dann ist er in ein, zwei Minuten wieder da. Sein Gedächtnis bleibt.
+
+It is signed out of your account, so it cannot work in your apps. Sign it in again.
+  Er ist von deinem Konto abgemeldet und kann deshalb nicht in deinen Apps arbeiten. Melde ihn wieder an.
+
+It used this month's limit and gets no answers from the AI models until next month.
+  Er hat seine Grenze für diesen Monat erreicht und bekommt bis zum nächsten Monat keine Antworten von den KI-Modellen.
+
+It does not start. Try switching it off and on, or ask an agent.
+  Er startet nicht. Schalte ihn aus und wieder ein, oder frag einen Agenten.
+
+Your assistant is just being removed
+  Dein Assistent wird gerade entfernt
+
+That takes a minute or two.
+  Das dauert ein, zwei Minuten.
+
+Switch it on again once it is gone.
+  Schalte ihn wieder ein, sobald er weg ist.
+
+Your assistant cannot start yet
+  Dein Assistent kann noch nicht starten
+
+Your assistant does not know where to write you
+  Dein Assistent weiß nicht, wohin er dir schreiben soll
+
+It talks to you by mail, and you have no mailbox and no mail address here yet.
+  Er schreibt dir per Mail, und du hast hier noch kein Postfach und keine Mailadresse.
+
+Say where you read your mail, then switch it on.
+  Sag, wo du deine Mails liest, und schalte ihn dann ein.
+
+This sign-in is over
+  Diese Anmeldung ist abgelaufen
+
+It waits a few minutes only.
+  Sie wartet nur ein paar Minuten.
+
+Press Switch on my assistant once more.
+  Klick noch einmal auf „Meinen Assistenten einschalten“.
+
+The sign-in did not come through
+  Die Anmeldung kam nicht an
+
+The sign-in page did not pass it on.
+  Die Anmeldeseite hat sie nicht weitergegeben.
+
+That was someone else's sign-in
+  Das war die Anmeldung von jemand anderem
+
+It was {who}'s.
+  Angemeldet hatte sich {who}.
+
+Sign in as yourself.
+  Melde dich mit deinem eigenen Konto an.
+
+sign {name} in again as its person
+  {name} wieder als die Person anmelden, der er gehört
+
+It is called {name}, and each app needs a name of its own.
+  Sie heißt {name}, und jede App braucht einen eigenen Namen.
+
+// {username}: the installation
+switch on {~username}'s own assistant
+  den eigenen Assistenten von {username} einschalten
+
+You have no assistant yet
+  Du hast noch keinen Assistenten
+
+It waits until you want one.
+  Er ist für dich da, sobald du ihn möchtest.
+
+Switch it on under Your assistant.
+  Schalte ihn unter „Dein Assistent“ ein.
+
+A name has 1 to 60 characters on one line.
+  Ein Name hat 1 bis 60 Zeichen und steht in einer Zeile.
+
+Pick a shorter one, such as Ada.
+  Wähle einen kürzeren, zum Beispiel Ada.
+
+call it {name}
+  in {name} umbenennen
+
+pause
+  pausieren
+
+This is more than you may set
+  Das ist mehr, als du einstellen darfst
+
+Between 0 and {#limit} is possible.
+  Möglich ist alles zwischen 0 und {limit}.
+
+Pick less, or ask an admin for more.
+  Wähle weniger, oder bitte einen Admin um mehr.
+
+set the monthly limit
+  die Grenze pro Monat einstellen
+
+set quiet hours
+  Ruhezeiten einstellen
+
+// {username}: the installation
+set {~username}'s assistant:
+  Assistent von {username}:
+
+// {username}: the installation
+remove {~username}'s own assistant with its memory
+  den eigenen Assistenten von {username} samt Gedächtnis entfernen

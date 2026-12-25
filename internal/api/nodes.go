@@ -528,7 +528,7 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return errorf(http.StatusConflict, "%s is there and works | Only a machine that no longer answers can be given up. | To take it out, remove it: its apps move first.", name)
 	case s.now().Sub(node.Since) < goneAfter:
 		return errorf(http.StatusConflict, "Too early to give this machine up | %s is away only since %s and may come back. | Wait until it has been away for %s.", name,
-			node.Since.Format(time.RFC3339), goneAfter)
+			node.Since.UTC().Format(cell.Stamp), cell.Took(goneAfter))
 	case !others:
 		return errorf(http.StatusConflict, "The apps have nowhere to go | %s is the only machine that can run them right now. | Add a machine first (listNodes)", name)
 	}

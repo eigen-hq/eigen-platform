@@ -95,12 +95,13 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 			Detail: "A handover goes out by mail, and the cell has no mail server set.",
 			Next:   []Step{{Text: "Set up how the cell sends mail.", Operation: "setMail"}}}
 	}
-	var to, names []string
+	var to []cell.Reader
+	var names []string
 	switch req.To {
 	case "admins":
 		for _, u := range reach.users {
 			if u.Active && u.Email != "" && !u.Machine && slices.Contains(u.Groups, GroupAdmins) && u.UID != c.ID && u.UID != t.Person().ID {
-				to, names = append(to, u.Email), append(names, cmp.Or(u.Name, u.Username))
+				to, names = append(to, reader(u)), append(names, cmp.Or(u.Name, u.Username))
 			}
 		}
 		if len(to) == 0 && theirs {
@@ -109,7 +110,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if len(to) == 0 {
 			return &Error{Status: http.StatusConflict, Code: "no-admin", Msg: "No other admin can be reached by mail",
 				Detail: "A handover goes to the cell's other admins, and none has a mail address.",
-				Next:   []Step{{Text: "Hand it to the support of your cell's host.", Operation: "handOver"}, {Text: "Give a second person admin rights under People."}}}
+				Next:   []Step{{Text: "Hand it to the support of your cell's host.", Operation: "handOver"}, {Text: "Give a second person admin rights under Team."}}}
 		}
 	case "support":
 		cm, err := s.systemConfig(ctx, cell.HostingProfile)
@@ -128,7 +129,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 				Next: []Step{{Text: "Let the person who supports you in for a while.", Operation: "grantSupport"},
 					{Text: "Hand it to another admin instead.", Operation: "handOver"}}}
 		}
-		to, names = []string{h.SupportEmail}, []string{cmp.Or(h.SupportName, "Support")}
+		to, names = []cell.Reader{{Address: h.SupportEmail}}, []string{cmp.Or(h.SupportName, "Support")}
 	default:
 		return errorf(http.StatusBadRequest, "to is admins or support")
 	}
@@ -175,9 +176,9 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		// Its agent reads as that person, for that person alone (E-236).
 		see = "Read the whole conversation"
 	}
-	body := cell.Letter{Say: []string{b.String(), in}, See: see,
-		Link: fmt.Sprintf("https://%s/agents/%s", reach.cfg.Host("console"), t.Name), Domain: reach.cfg.Domain}.Text()
-	if err := s.send(ctx, *reach.mail, to, subject, body); err != nil {
+	l := cell.Letter{Subject: subject, Say: []string{b.String(), in}, See: see,
+		Link: fmt.Sprintf("https://%s/agents/%s", reach.cfg.Host("console"), t.Name), Domain: reach.cfg.Domain}
+	if err := s.post(ctx, *reach.mail, to, l); err != nil {
 		return upstream(http.StatusBadGateway, err, "The mail with the handover did not go out")
 	}
 	// Whom they pass it on to reads what was theirs alone (E-892).

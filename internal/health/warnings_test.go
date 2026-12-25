@@ -253,7 +253,7 @@ func TestDiskWarning(t *testing.T) {
 	).Build()
 	rs := checkDisks(context.Background(), c, nodes, nil, nil)
 	m1 := byID(rs, "disk/m1")
-	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
+	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB; images 12 GiB packed; the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
 	}
 	if a, b := byID(rs, "disk/m4").Level, byID(rs, "disk/m5").Level; m1.Level != 0 || a != 1 || b != 2 {
@@ -333,7 +333,7 @@ func TestDiskFaults(t *testing.T) {
 		}
 	}
 	d := out[1].Detail
-	for _, part := range []string{"stopped writing", "(sda) says of itself", "(sda2, last on 2025-12-25 12:00 UTC)", "(md0 and md1) failed or is missing"} {
+	for _, part := range []string{"stopped writing", "(sda) says of itself", "(sda2) were damaged when they were read or written, the last time on 2025-12-25 12:00 UTC", "(md0 and md1) failed or is missing"} {
 		i := strings.Index(d, part)
 		if i < 0 {
 			t.Fatalf("%q lacks %q, or has it too early", out[1].Detail, part)

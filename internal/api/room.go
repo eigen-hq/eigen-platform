@@ -24,7 +24,7 @@ import (
 type roomWay struct {
 	// Kind: book, connect, pause, switchOff, clean or look.
 	Kind string `json:"kind"`
-	Text string `json:"text"`
+	Text string `json:"text" said:"platform"`
 	// Operation does it, to Target: an app or an extra.
 	Operation string `json:"operation"`
 	Target    string `json:"target,omitempty"`

@@ -32,6 +32,7 @@
   import { failed as missed, inWeek, isOf, job, signs, when } from "./team";
   import { cap, keepEscape, pretty } from "./words";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { byWhom } from "../../lib/who";
 
   type Agent = components["schemas"]["Agent"];
   let {
@@ -142,7 +143,7 @@
         <h3>Given when it asked</h3>
         <div class="pcard">
           {#each rights as r (`${r.tool}/${r.app}`)}
-            <Row icon="key" title={rightDoes(r, appTitle)} note="By {r.by}, {ago(r.at)}">
+            <Row icon="key" title={rightDoes(r, appTitle)} note="By {byWhom(r.by)}, {ago(r.at)}">
               {#snippet trail()}<button class="b" disabled={busy} onclick={() => takeBack(r)}>Take back</button>{/snippet}
             </Row>
           {/each}

@@ -1,0 +1,71 @@
+In use
+  Wird genutzt
+
+Person gone
+  Person nicht mehr da
+
+{box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {dayIn(box.created)}
+  {box.used ? `${bytes(box.used)} Mails` : "noch keine Mails"}, angelegt {dayIn(box.created).replace(/^(?=\w+\.)/, "am ")}
+
+No mail password until an admin unlocks them.
+  Ein neues Mail-Passwort geht erst, wenn ein Admin die Person entsperrt.
+
+Their mail stays until you remove the mailbox.
+  Die Mails bleiben, bis du das Postfach entfernst.
+
+Apps that open it
+  Apps, die es öffnen
+
+Mail passwords
+  Mail-Passwörter
+
+made {onDay(p.created)}
+  angelegt {onDay(p.created)}
+
+End it
+  Löschen
+
+a phone needs one to sign in
+  ein Handy braucht eins zum Anmelden
+
+Shown only now. The user is {box.address}.
+  Nur jetzt zu sehen. Der Benutzername ist {box.address}.
+
+Where it is used, such as Phone
+  Wo es genutzt wird, etwa Handy
+
+Where the mail password is used
+  Wo das Mail-Passwort genutzt wird
+
+Make one
+  Anlegen
+
+The mailbox
+  Das Postfach
+
+Its mail stays. Nobody signs in as {box.name} any more.
+  Die Mails bleiben. Als {box.name} meldet sich niemand mehr an.
+
+Turn it into a shared mailbox
+  Ja, Postfach teilen
+
+For several people
+  Für mehrere Menschen
+
+like info@ or invoices@; nobody signs in as {box.name} any more
+  wie info@ oder rechnung@, als {box.name} meldet sich dann niemand mehr an
+
+Share it
+  Teilen
+
+{bytes(box.used)} of mail goes with it, for good. Mail to {box.address} bounces after.
+  {box.used ? `${bytes(box.used)} Mails sind dann endgültig weg. ` : ""}Was an {box.address} geht, kommt danach zurück.
+
+No longer needed
+  Nicht mehr gebraucht
+
+its mail goes with it
+  die Mails darin werden mitgelöscht
+
+it is empty
+  es ist leer

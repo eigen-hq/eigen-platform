@@ -47,7 +47,7 @@ about ${hours(plan.quiet)}
   etwa ${hours(plan.quiet)}
 
 export, install, bring in
-  exportieren, installieren, hereinholen
+  exportieren, installieren, dort hereinholen
 
 then it ends
   danach ist Schluss
@@ -92,7 +92,7 @@ Each machine
   Jeder Server
 
 · about {hours(s.minutes)}
-  (etwa {hours(s.minutes)})
+  · etwa {hours(s.minutes)}
 
 Choose a place of your own
   Eigenen Ort wählen

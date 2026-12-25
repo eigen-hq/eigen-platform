@@ -9,7 +9,7 @@
   import { mark, type Mark } from "../../lib/logos";
   import { failureAsk } from "../../lib/task";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, dayIn } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -50,7 +50,7 @@
 <Sheet title="A place outside" icon="globe" mid {onclose}>
   <div class="top">
     <span class="o">{#if logo}<AppIcon title={p.host} mark={logo} size={40} />{:else}<Icon name="globe" size={26} />{/if}</span>
-    <div><p class="host">{p.host}</p><p class="q">{p.fresh ? "new, " : ""}since {day(p.first)}, last {ago(p.last)}</p></div>
+    <div><p class="host">{p.host}</p><p class="q">{p.fresh ? "new, " : ""}since {dayIn(p.first)}, last {ago(p.last)}</p></div>
   </div>
   <Piles height={104} label="{total.toLocaleString('en')} lookups in 7 days" days={p.days.map((d, i) => ({ when: weekday(i), note: `${d.toLocaleString("en")} ${d === 1 ? "time" : "times"}`, up: d }))} />
   <p class="sh-p">{total.toLocaleString("en")} {total === 1 ? "time" : "times"}{p.refused ? `, ${p.refused.toLocaleString("en")} refused` : ""}</p>
@@ -59,7 +59,7 @@
   <div class="pcard">
     {#each p.by as { app: a, h } (a.name)}
       {@const said = doing.said[a.name]}
-      <Row title={a.title} note="{(h.lookups + h.refused).toLocaleString('en')} {h.lookups + h.refused === 1 ? 'time' : 'times'}, since {day(h.first)}">
+      <Row title={a.title} note="{(h.lookups + h.refused).toLocaleString('en')} {h.lookups + h.refused === 1 ? 'time' : 'times'}, since {dayIn(h.first)}">
         {#snippet lead()}<AppIcon title={a.title} mark={appMark(a.name)} size={32} />{/snippet}
         {#snippet trail()}{#if h.expected}<Ok text="expected" />{:else if h.refused && !h.lookups}<span class="zs off"><i></i>refused</span>{:else if h.new}<span class="zs warn"><i></i>new</span>{/if}{/snippet}
       </Row>

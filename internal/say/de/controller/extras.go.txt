@@ -1,0 +1,8 @@
+it loads its model
+  das Modell wird geladen
+
+no machine has that much left
+  so viel hat kein Server mehr frei
+
+less than a fifth of the memory would stay free, which the cell needs when an app gets busy or moves to another machine
+  dann bliebe weniger als ein Fünftel des Arbeitsspeichers frei, und den braucht die Plattform, wenn in einer App viel los ist oder eine App auf einen anderen Server umzieht

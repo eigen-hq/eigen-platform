@@ -8,7 +8,7 @@
 
 <span class="pu" role="img" aria-label={label}>
   {#each days as v, i (i)}
-    <i class:z={!v} style:height="{v ? Math.max(1, Math.round((v / top) * 5)) * 5 : 5}px" style:--j={i} title="{i === days.length - 1 ? 'Today' : i === days.length - 2 ? 'Yesterday' : `${days.length - 1 - i} days ago`}: {v.toLocaleString()} {unit}"></i>
+    <i class:z={!v} style:height="{v ? Math.max(1, Math.round((v / top) * 5)) * 5 : 5}px" style:--j={i} title="{i === days.length - 1 ? 'Today' : i === days.length - 2 ? 'Yesterday' : `${days.length - 1 - i} days ago`}: {v.toLocaleString("en")} {unit}"></i>
   {/each}
 </span>
 

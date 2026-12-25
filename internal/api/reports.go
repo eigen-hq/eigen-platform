@@ -44,7 +44,7 @@ const maxWhat = 600
 
 type reportView struct {
 	// Says is what the person can be told now.
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 	// Known says that an agent was on it before they asked.
 	Known bool `json:"known"`
 }
@@ -459,15 +459,10 @@ func (s *Server) mailNews(ctx context.Context, reach *outreach, t *cellv1.Task) 
 	if reach.quiet(*p) {
 		return nil
 	}
-	if err := s.send(ctx, *reach.mail, []string{p.Email}, newsSubject(t), newsLetter(reach.cfg, t, s.conversation(reach.cfg, *p, t))); err != nil {
+	if err := s.post(ctx, *reach.mail, []cell.Reader{reader(*p)}, newsLetter(reach.cfg, t, s.conversation(reach.cfg, *p, t))); err != nil {
 		return fmt.Errorf("mail with the news of task %s: %w", t.Name, err)
 	}
 	return done()
-}
-
-// newsSubject names what they asked in their own words.
-func newsSubject(t *cellv1.Task) string {
-	return "News on: " + oneLine(firstLine(t.Spec.Input), 80)
 }
 
 // conversation is where p reads their conversation t. The console opens
@@ -479,11 +474,12 @@ func (s *Server) conversation(cfg cell.Config, p keycloak.User, t *cellv1.Task) 
 	return "https://" + cfg.Host("console") + "/agents/" + t.Name
 }
 
-func newsLetter(cfg cell.Config, t *cellv1.Task, link string) string {
+// newsLetter names what they asked in their own words, and what came of it.
+func newsLetter(cfg cell.Config, t *cellv1.Task, link string) cell.Letter {
 	text, see, sources := t.Status.Result, "Answer it here", ""
 	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase == cellv1.RunSucceeded {
 		text, see, sources = a.Summary, "Read all of it, or write back", readOn(a.Sources)
 	}
 	text = strings.ReplaceAll(stepRef.ReplaceAllString(text, ""), "**", "")
-	return cell.Letter{Say: []string{text + sources}, See: see, Link: link, Domain: cfg.Domain}.Text()
+	return cell.Letter{Subject: "News on: " + oneLine(firstLine(t.Spec.Input), 80), Say: []string{text + sources}, See: see, Link: link, Domain: cfg.Domain}
 }

@@ -102,7 +102,7 @@ type RequestStatus struct {
 	// Failed is how the last yes went wrong: the request is back with the
 	// admin.
 	// +kubebuilder:validation:MaxLength=2000
-	Failed string `json:"failed,omitempty"`
+	Failed string `json:"failed,omitempty" said:"platform"`
 	// App is the app it led to.
 	App string `json:"app,omitempty"`
 	// Heard is, by app, the change of the request it last took (E-495).

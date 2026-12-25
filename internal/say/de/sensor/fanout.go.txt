@@ -1,0 +1,2 @@
+{#addrs} servers in a minute, such as {names}
+  {addrs} Server in einer Minute, zum Beispiel {names}

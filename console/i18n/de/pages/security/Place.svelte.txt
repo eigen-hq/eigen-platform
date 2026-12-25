@@ -1,0 +1,77 @@
+I watch it again.
+  Ich achte wieder darauf.
+
+${a.title} reaches the internet again.
+  ${a.title} kommt wieder ins Internet.
+
+Closed. ${a.title} reaches nothing outside.
+  Geschlossen. ${a.title} erreicht draußen nichts mehr.
+
+This is about a place on the internet that the app ${a.name} looked up. Its name:
+  Es geht um eine Adresse im Internet, die die App ${a.name} aufgerufen hat. Ihr Name:
+
+A place outside
+  Eine Adresse im Internet
+
+{p.fresh ? "new, " : ""}since {dayIn(p.first)}, last {ago(p.last)}
+  {p.fresh ? "neu, " : ""}seit {dayIn(p.first)}, zuletzt {ago(p.last)}
+
+{total.toLocaleString('en')} lookups in 7 days
+  {total === 1 ? 'Ein Aufruf' : `${total.toLocaleString('de-DE')} Aufrufe`} in 7 Tagen
+
+[note] time
+  Mal
+
+times
+  Mal
+
+time
+  Mal
+
+, ${p.refused.toLocaleString("en")} refused
+  , ${p.refused.toLocaleString("de-DE")} abgewiesen
+
+Who goes there
+  Wer sie aufruft
+
+{(h.lookups + h.refused).toLocaleString('en')} {h.lookups + h.refused === 1 ? 'time' : 'times'}, since {dayIn(h.first)}
+  {h.lookups + h.refused === 1 ? 'einmal' : `${(h.lookups + h.refused).toLocaleString('de-DE')}-mal`} seit {dayIn(h.first)}
+
+refused
+  abgewiesen
+
+new
+  neu
+
+{a.title} loses the whole internet{other.length ? `, also ${other.slice(0, 3).map((x) => x.host).join(", ")}${other.length > 3 ? ` and ${other.length - 3} more` : ""}` : ""}.
+  Dann kommt {a.title} gar nicht mehr ins Internet{other.length ? `, auch nicht zu ${other.slice(0, 3).map((x) => x.host).join(", ")}${other.length > 3 ? ` und ${other.length === 4 ? "einer" : other.length - 3} weiteren` : ""}` : ""}.
+
+Close it for {a.title}
+  Für {a.title} schließen
+
+Can we close only this place for the app, for example in its own settings, and keep the rest working?
+  Können wir der App nur diese eine Adresse sperren, zum Beispiel in ihren eigenen Einstellungen, und der Rest läuft weiter?
+
+the app ${a.name}, In and out
+  die App ${a.name}, Rein und raus
+
+Ask for another way
+  Anderen Weg suchen
+
+Keep it
+  Offen lassen
+
+Why does the app reach this place, is that expected for it, and what should we do?
+  Warum ruft die App diese Adresse auf, ist das bei ihr so gewollt, und was sollen wir tun?
+
+All of {a.title} ›
+  Alles zu {a.title} ›
+
+the platform itself
+  die Plattform selbst
+
+First
+  Zuerst
+
+Last
+  Zuletzt

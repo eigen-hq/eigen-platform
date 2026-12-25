@@ -1,0 +1,59 @@
+Reached on ${plural(app.ports.length, "port")} of its own
+  Erreichbar über ${app.ports.length === 1 ? "einen eigenen Port" : `${app.ports.length} eigene Ports`}
+
+Only other apps reach it
+  Nur andere Apps erreichen sie
+
+It works for the other apps
+  Sie arbeitet für die anderen Apps
+
+Opens for nobody now
+  Gerade kann niemand sie öffnen
+
+Opens where your rules allow
+  Offen, wo deine Regeln es erlauben
+
+Open to anyone
+  Offen für alle
+
+Only from your company's network
+  Nur aus deinem Firmennetz
+
+Opens once signed in
+  Offen nach der Anmeldung
+
+Opens from anywhere
+  Von überall offen
+
+How you get there
+  So kommst du hin
+
+Addresses ›
+  Adressen ›
+
+Its certificate: {s.cert.late ? 'late to renew' : 'valid'}
+  Zertifikat der App: {s.cert.late ? 'Erneuerung überfällig' : 'gültig'}
+
+Certificate: {s.certWait === "being issued" ? "on its way, usually within a minute" : s.certWait}.
+  Zertifikat: {s.certWait === "being issued" ? "unterwegs, meist dauert es keine Minute" : s.certWait}.
+
+Encrypted. The certificate holds until {date(s.cert.notAfter)} {s.cert.late ? "and is late to renew" : "and renews by itself"}.
+  Verschlüsselt. Das Zertifikat gilt bis zum {date(s.cert.notAfter)} {s.cert.late ? "und sollte längst erneuert sein" : "und erneuert sich von selbst"}.
+
+On the phone
+  Auf dem Handy
+
+On a computer
+  Auf dem Computer
+
+Under attack
+  Wird angegriffen
+
+Every browser is checked until {new Date(s.attack.until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, since {ago(s.attack.since)}
+  Bis {new Date(s.attack.until).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr wird jeder Browser geprüft, begonnen hat es {ago(s.attack.since)}
+
+The door ›
+  Die Tür ›
+
+[plural] rule
+  Regel|Regeln

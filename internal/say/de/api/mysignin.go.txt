@@ -1,0 +1,26 @@
+Only you take a phone out of your sign-in
+  Nur du selbst kannst ein Handy aus deiner Anmeldung entfernen
+
+Do it in Settings.
+  Entferne es unter „Einstellungen“.
+
+This is your only phone
+  Das ist dein einziges Handy
+
+Without it nobody would ask for a code when you sign in, or you could not get in at all.
+  Ohne dieses Handy würde dich beim Anmelden niemand nach einem Code fragen, oder du kämst gar nicht mehr hinein.
+
+Connect the new phone first, then take this one out
+  Verbinde zuerst das neue Handy und entferne dann dieses
+
+It is lost? An admin removes it and lets you in again
+  Hast du es verloren? Ein Admin entfernt es und lässt dich wieder hinein
+
+This phone is not in your sign-in
+  Dieses Handy gehört nicht zu deiner Anmeldung
+
+It may be out already.
+  Vielleicht ist es schon entfernt.
+
+See which ones there are.
+  Sieh nach, welche es gibt.

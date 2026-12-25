@@ -1,0 +1,89 @@
+It starts with https:// and has no name, password or # in it.
+  Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
+
+Copy it again from the service.
+  Kopier sie noch einmal von der Seite des Dienstes.
+
+1024 characters are the most.
+  Höchstens 1024 Zeichen sind möglich.
+
+This is not a whole token
+  Dieses Token ist nicht vollständig
+
+This outside agent is not there any more
+  Diesen Agenten von außen gibt es nicht mehr
+
+The address of {name} changed
+  Die Adresse von {name} hat sich geändert
+
+Its key was meant for the old one, so the cell does not send it to the new one.
+  Der Schlüssel war für die alte Adresse gedacht, deshalb schickt die Plattform ihn nicht an die neue.
+
+An admin enters the key again under AI.
+  Ein Admin trägt den Schlüssel unter „KI“ neu ein.
+
+The outside agent {name} did not answer
+  {name}, ein Agent von außen, hat nicht geantwortet
+
+The outside agent {name} did not answer properly
+  {name}, ein Agent von außen, hat nicht richtig geantwortet
+
+Its server sent an error.
+  Sein Server hat einen Fehler gemeldet.
+
+The outside agent {name} sent more than the cell takes in
+  {name}, ein Agent von außen, hat mehr geschickt, als die Plattform annimmt
+
+At this address no outside agent answers
+  Unter dieser Adresse antwortet kein Agent
+
+The server of {name} is there, but it does not speak A2A, the language agents talk to each other in.
+  Der Server von {name} ist da, spricht aber nicht A2A, die Sprache, in der Agenten miteinander reden.
+
+Check its address under AI, Outside agents.
+  Prüf die Adresse unter „KI“, „Agenten von außen“.
+
+{name} does not know this conversation any more
+  {name} kennt dieses Gespräch nicht mehr
+
+It may have ended it.
+  Vielleicht hat der Agent es beendet.
+
+{name} said no
+  {name} hat Nein gesagt
+
+It did not take the request.
+  Der Agent hat die Anfrage nicht angenommen.
+
+Say it another way, or ask whoever runs it.
+  Sag es anders, oder frag bei denen nach, die den Agenten betreiben.
+
+It did not say what became of the request.
+  Der Agent hat nicht gesagt, was aus der Anfrage geworden ist.
+
+Try again later, or ask whoever runs it.
+  Versuch es später noch einmal, oder frag bei denen nach, die den Agenten betreiben.
+
+The outside agent {name} sent an answer nobody can read
+  Die Antwort von {name}, einem Agenten von außen, lässt sich nicht lesen
+
+It does not follow A2A, the language agents talk to each other in.
+  Sie ist nicht in A2A, der Sprache, in der Agenten miteinander reden.
+
+Check its address, or ask its maker.
+  Prüf die Adresse, oder frag bei denen nach, die den Agenten gebaut haben.
+
+remote task {id}
+  Aufgabe {id} von außen
+
+Remote task {id} (context {contextID}) was accepted, but this task could not record it, so it cannot read it later
+  Der Agent von außen hat den Auftrag {id} (Kontext {contextID}) angenommen, aber diese Aufgabe konnte das nicht festhalten und kann die Antwort später nicht abrufen
+
+The other agent takes longer than expected
+  Der andere Agent braucht länger als gedacht
+
+It is still at work, and nothing is lost.
+  Er arbeitet noch daran, verloren ist nichts.
+
+Ask for its answer again in a few minutes.
+  Frag in ein paar Minuten noch einmal nach der Antwort.

@@ -170,7 +170,7 @@ func TestStoppedDatabaseGetsItsRoom(t *testing.T) {
 	if err := c.Update(ctx, stoppedFull(db)); err != nil {
 		t.Fatal(err)
 	}
-	if why, raw := cell.PlainCause("database: " + waits()); why != "its database ran out of room and stopped; it gets more and starts again by itself" || raw != "" {
+	if why, raw := cell.PlainCause("database: " + waits()); why != "its database is full: it ran out of room and stopped; it gets more and starts again by itself" || raw != "" {
 		t.Errorf("it says %q, %q", why, raw)
 	}
 	asks("app-wiki", "db-1", "2Gi")
