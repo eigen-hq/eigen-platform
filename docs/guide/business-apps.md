@@ -23,6 +23,12 @@ It reads the mail you write with customers and keeps everything about them by it
 3. Read the step on top, change a word if you like and press Send. Nothing goes out before that.
 4. Ask in the line at the bottom, such as "Who is waiting for us?", or tell it what happened on the phone.
 5. On its page for new customers, say in your words who fits you. It searches the web and shows why each one fits. Where the law wants consent before a first mail, it prepares a call or a letter instead.
+6. Bring the list you have: drop the Excel file, the export of another CRM or a phone's contacts into the line at the bottom. It shows what will come of it before it takes it in, and one press takes all of it back.
+7. Say "Write to all customers that we are closed from 24 December". You read the text and see who gets it and who does not, and each gets a mail of their own.
+
+In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet.
+
+It is made for a phone too: put it on the home screen, and it opens without a network as well. What you tell it there arrives later.
 
 Everyone who can open it sees the mail with customers, not the rest of anybody's mailbox. Choose who that is (Guide: Choose who can open an app).
 
