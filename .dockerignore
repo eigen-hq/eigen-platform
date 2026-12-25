@@ -8,6 +8,7 @@
 !console
 !deploy/deploy.go
 !docs/guide
+!docs/problems.md
 !deploy/node.sh
 !deploy/remove.sh
 !deploy/ui.sh
