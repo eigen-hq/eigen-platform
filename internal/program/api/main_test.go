@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -11,12 +12,17 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
 // A mail server setup that does not answer holds up no revocation (E-215).
@@ -32,10 +38,60 @@ func TestKeepMailDrainsDuringSetup(t *testing.T) {
 		drains.Add(1)
 		return nil
 	}
-	go keepMail(ctx, slog.New(slog.DiscardHandler), setup, drain, 10*time.Millisecond)
+	go keepMail(ctx, slog.New(slog.DiscardHandler), setup, drain, nil, 10*time.Millisecond)
 	for end := time.Now().Add(5 * time.Second); drains.Load() < 3; time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatalf("passes during a setup that does not answer: %d", drains.Load())
+		}
+	}
+}
+
+// A mail server the operator starts is set up at once, not with the next look
+// (E-1122), and looked at often while it starts.
+func TestKeepMailWakes(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{cell.OwnMailAsleep: "1"}}
+	kube := fake.NewClientBuilder().WithObjects(own).Build()
+	s := &setup{log: slog.New(slog.DiscardHandler), platform: &cellapi.Server{Kube: kube}}
+	looks := make(chan int, 10)
+	var n int
+	look := func(ctx context.Context) error {
+		n++
+		looks <- n
+		switch n {
+		case 1:
+			return stalwart.ErrAsleep
+		case 2:
+			return fmt.Errorf("%w: connection refused", stalwart.ErrDown)
+		}
+		return nil
+	}
+	woke := s.mailWakes(ctx)
+	go keepMail(ctx, s.log, look, func(context.Context) error { return nil }, woke, 15*time.Second)
+	if got := <-looks; got != 1 {
+		t.Fatalf("look %d", got)
+	}
+	// Other changes of the note, and a second one asleep, are no wake.
+	for _, data := range []string{`{"data":{"wantedAt":"now"}}`, `{"data":{"asleep":null}}`} {
+		time.Sleep(50 * time.Millisecond)
+		select {
+		case <-looks:
+			t.Fatal("looked at a server that sleeps")
+		default:
+		}
+		if err := kube.Patch(ctx, own.DeepCopy(), client.RawPatch(types.MergePatchType, []byte(data))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for want := 2; want <= 3; want++ {
+		select {
+		case got := <-looks:
+			if got != want {
+				t.Fatalf("look %d, want %d", got, want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("no look %d after the server woke", want)
 		}
 	}
 }

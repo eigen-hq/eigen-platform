@@ -18,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes"
@@ -263,7 +264,7 @@ func (s *setup) mail(ctx context.Context) {
 		// People's own tokens open their mailboxes in apps (E-446).
 		Issuer: keycloak.Issuer(s.authOrigin), Audience: keycloak.MailAudience, Log: s.log}
 	s.platform.Mailboxes, mail.Asleep, mail.Starting = mail, s.platform.MailAsleep, s.platform.MailStarting
-	go keepMail(ctx, s.log, func(ctx context.Context) error { return s.mailServer(ctx, mail) }, s.platform.DrainMail, 30*time.Second)
+	go keepMail(ctx, s.log, func(ctx context.Context) error { return s.mailServer(ctx, mail) }, s.platform.DrainMail, s.mailWakes(ctx), 30*time.Second)
 	// People's tokens work again soon after a restart of the cell (E-446).
 	go repeat(ctx, s.log, "mail server without the identity", mail.ReloadIdentity, 30*time.Second)
 }
@@ -507,24 +508,55 @@ func lead(ctx context.Context, log *slog.Logger, cfg *rest.Config, passes func(c
 	}()
 }
 
-// keepMail sets the mail server up every 10 minutes, every 30 seconds
-// until it is, and apart from that revokes the mail passwords that wait for
-// it every 30 seconds (E-215), so a setup that does not answer holds up no
-// revocation.
-func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.Context) error, every time.Duration) {
+// mailWakes tells when the operator starts the mail server (E-797), so that
+// the first app that sends mail need not wait for the next look (E-1122).
+func (s *setup) mailWakes(ctx context.Context) <-chan struct{} {
+	woke, slept := make(chan struct{}, 1), true
+	go repeat(ctx, s.log, "wait for the mail server to wake", func(ctx context.Context) error {
+		w, err := s.platform.Kube.Watch(ctx, &corev1.ConfigMapList{}, client.InNamespace(cell.SystemNamespace), client.MatchingFields{"metadata.name": cell.OwnMail})
+		if err != nil {
+			return err
+		}
+		defer w.Stop()
+		for e := range w.ResultChan() { // the first one tells how it is now
+			own, ok := e.Object.(*corev1.ConfigMap)
+			if !ok || own.Name != cell.OwnMail {
+				continue
+			}
+			sleeps := own.Data[cell.OwnMailAsleep] != ""
+			if slept && !sleeps {
+				select {
+				case woke <- struct{}{}:
+				default: // the next look is due already
+				}
+			}
+			slept = sleeps
+		}
+		return nil
+	}, 10*time.Second)
+	return woke
+}
+
+// keepMail sets the mail server up every 10 minutes; every 30 seconds until
+// it is, at once when it wakes and every other second while it starts. Apart
+// from that it revokes the mail passwords that wait for it every 30 seconds
+// (E-215), so a setup that does not answer holds up no revocation.
+func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.Context) error, woke <-chan struct{}, every time.Duration) {
 	go repeat(ctx, log, "mail passwords not revoked", drain, every)
 	for {
-		wait := 10 * time.Minute
-		if err := setup(ctx); err != nil {
-			// Asleep, it is looked at as often: it is set up once it starts.
-			if !errors.Is(err, stalwart.ErrAsleep) {
-				log.Info("mail server setup", "error", err)
-			}
-			wait = every
+		wait := every
+		switch err := setup(ctx); {
+		case err == nil:
+			wait = 10 * time.Minute
+		case errors.Is(err, stalwart.ErrDown):
+			wait = every / 15
+		case !errors.Is(err, stalwart.ErrAsleep):
+			log.Info("mail server setup", "error", err)
 		}
 		select {
 		case <-ctx.Done():
 			return
+		case <-woke:
 		case <-time.After(wait):
 		}
 	}
