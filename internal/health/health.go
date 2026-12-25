@@ -1222,8 +1222,8 @@ func (f Finding) GotWorse() bool {
 	return f.Level > f.Told && f.Warned != "" && f.Planned == ""
 }
 
-// remindAfter is how long people are left alone with what lasts.
-const remindAfter = 7 * 24 * time.Hour
+// RemindAfter is how long people are left alone with what lasts.
+const RemindAfter = 7 * 24 * time.Hour
 
 // Remind: it puts data, or the way to the cell, at risk, and nobody has been
 // told so for a week. A warning that found every admin in their quiet hours
@@ -1248,7 +1248,7 @@ func (f Finding) Remind(now time.Time) bool {
 	if f.Again.After(told) {
 		told = f.Again
 	}
-	return now.Sub(told) >= remindAfter || f.Again.IsZero() && f.Warned == Asleep
+	return now.Sub(told) >= RemindAfter || f.Again.IsZero() && f.Warned == Asleep
 }
 
 // Asleep is the mark of a warning that could wait and found every admin with

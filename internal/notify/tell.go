@@ -23,10 +23,12 @@ import (
 )
 
 // What Secret cell.Warnings holds beside the refused addresses: the admins the
-// identity named last, and each message some way has not taken yet.
+// identity named last, since when the cell does not look after itself, and
+// each message some way has not taken yet.
 const (
-	adminsKey = "admins"
-	laterKey  = "later-"
+	adminsKey  = "admins"
+	stoppedKey = "stopped"
+	laterKey   = "later-"
 	// keepFor is how long a way that is away gets what it missed: after a
 	// week the console tells it better.
 	keepFor = 7 * 24 * time.Hour
@@ -324,6 +326,12 @@ type Admin struct {
 	Preferences cell.Preferences `json:"preferences"`
 }
 
+// Urgent: an emergency is mailed to them, also in their quiet hours, unless
+// they chose the cell's channels for it (E-568) and it has some.
+func (a Admin) Urgent(channels int) bool {
+	return channels == 0 || a.Preferences.Emergency != "channels"
+}
+
 // Admins are the active admins with a mail address, from list, the identity.
 // While it does not answer they are those it named last: the sign-in may be
 // the very thing to warn of (E-1054).
@@ -367,6 +375,30 @@ func known(ctx context.Context, rd client.Reader) (to []string) {
 		}
 	}
 	return to
+}
+
+// Stopped is since when the cell does not look after itself, and when the
+// admins were last told so.
+type Stopped struct {
+	Since time.Time `json:"since"`
+	Told  time.Time `json:"told"`
+}
+
+// ReadStopped is what the admins were told, nil for nothing or that it is over.
+func ReadStopped(ctx context.Context, rd client.Reader) (st *Stopped, err error) {
+	state, err := recall(ctx, rd)
+	if raw := state[stoppedKey]; raw != nil {
+		err = json.Unmarshal(raw, &st)
+	}
+	return st, err
+}
+
+// SetStopped notes what the admins were told, nil that it is over.
+func SetStopped(ctx context.Context, c client.Client, st *Stopped) error {
+	if st == nil {
+		return remember(ctx, c, map[string]any{stoppedKey: nil})
+	}
+	return remember(ctx, c, map[string]any{stoppedKey: st})
 }
 
 // recall reads Secret cell.Warnings, nothing without it.

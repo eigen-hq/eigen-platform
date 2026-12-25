@@ -347,7 +347,7 @@ func (a addresses) admins(ctx context.Context, awake, urgent bool) ([]string, er
 	}
 	var to []string
 	for _, u := range admins {
-		if (!awake || !u.Preferences.Quiet(now, loc)) && (!urgent || len(channels) == 0 || u.Preferences.Emergency != "channels") {
+		if (!awake || !u.Preferences.Quiet(now, loc)) && (!urgent || u.Urgent(len(channels))) {
 			to = append(to, u.Email)
 		}
 	}

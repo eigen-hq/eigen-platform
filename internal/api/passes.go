@@ -78,6 +78,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "keeping the tasks in the platform database", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.keepHeaders(ctx, written, &adopted) }},
 		{what: "security warnings", every: 30 * time.Second, run: s.warnSecurity},
 		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
+		{what: "whether the cell still looks after itself", every: time.Minute, run: s.watchChecks()},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
 		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
