@@ -51,7 +51,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
   for (const r of c.requests.filter((x) => x.waits)) {
     const id = { id: r.id };
     out.push({
-      id: `request:${r.id}`, kind: "request", title: r.title, why: r.people.length > 1 ? `${r.people.length} people ask for it` : undefined, at: r.people[0]?.at ?? r.changedAt, by: { kind: "person", name: r.people[0]?.username ?? "" }, open: { operation: "getRequest", params: id },
+      id: `request:${r.id}`, kind: "request", title: r.title, why: r.people.length > 1 ? `${r.people.length} people ask for it` : r.people[0]?.what, at: r.people[0]?.at ?? r.changedAt, by: { kind: "person", name: r.people[0]?.username ?? "" }, open: { operation: "getRequest", params: id },
       actions: [act("yes", "Yes", "decideRequest", id, { outcome: "yes" }, ["revision"]), act("no", "No", "decideRequest", id, { outcome: "no" })],
     });
   }

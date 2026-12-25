@@ -47,7 +47,7 @@ const ours = globSync(["console/i18n/de/**/*.txt", "internal/say/de/**/*.txt"], 
 });
 
 // The words an English sentence cannot do without, but for those German has too.
-const ENGLISH = /(?<![\w-])(?:the|and|of|your|you|is|are|were|with|for|from|this|that|not|can|has|have|nothing|when|what|which|who|its|been|by|than|there|here|every|everyone|only|more|less|days?|hours?|ago|since|until|weeks?|months?|years?|people|show|see|add|remove|change|new|next|today|yesterday|done|running|ready|works|used|free|full|files|nobody|yet)(?![\w-])/i;
+const ENGLISH = /(?<![\p{L}\d_-])(?:the|and|of|your|you|is|are|were|with|for|from|this|that|not|can|has|have|nothing|when|what|which|who|its|been|by|than|there|here|every|everyone|only|more|less|days?|hours?|ago|since|until|weeks?|months?|years?|people|show|see|add|remove|change|new|next|today|yesterday|done|running|ready|works|used|free|full|files|nobody|yet)(?![\p{L}\d_-])/iu;
 /** Whether a line on a German page is one of ours in English. theirs is what the API sent for the page: people, apps and agents say things in their own language. */
 export function english(line: string, theirs: string[]): boolean {
   if (!ENGLISH.test(line)) return false;
