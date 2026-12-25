@@ -74,7 +74,7 @@
     <section class="body">
         <#-- App-initiated actions should not see warnings about the action they asked for. -->
         <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
-            <div class="alert alert-${message.type}" role="<#if message.type = 'error'>alert<#else>status</#if>">
+            <div id="cell-says" class="alert alert-${message.type}" role="<#if message.type = 'error'>alert<#else>status</#if>">
                 ${kcSanitize(message.summary)?no_esc}
             </div>
         </#if>
@@ -87,11 +87,17 @@
         <#nested "form">
         <script>
             // What is wrong belongs to its field: a screen reader says both together (E-1090).
-            document.querySelectorAll(".body [aria-invalid]").forEach(function (i) {
-                if (i.getAttribute("aria-invalid") !== "true") return i.removeAttribute("aria-invalid");
-                var says = i.closest(".field").querySelector(".field-error") || document.querySelector(".field-error");
-                if (says) i.setAttribute("aria-describedby", ((i.getAttribute("aria-describedby") || "") + " " + says.id).trim());
-            });
+            (function () {
+                function tie(field, says) {
+                    if (field && says) field.setAttribute("aria-describedby", ((field.getAttribute("aria-describedby") || "") + " " + says.id).trim());
+                }
+                document.querySelectorAll(".body [aria-invalid]").forEach(function (i) {
+                    if (i.getAttribute("aria-invalid") !== "true") return i.removeAttribute("aria-invalid");
+                    tie(i, i.closest(".field").querySelector(".field-error") || document.querySelector(".field-error"));
+                });
+                // Or to the form: then it is read with the field the cursor is in.
+                tie(document.querySelector(".body [autofocus], .body .input"), document.querySelector("#cell-says.alert-error"));
+            })();
         </script>
         </#if>
 
