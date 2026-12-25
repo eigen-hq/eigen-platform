@@ -238,11 +238,7 @@ func (p *installPass) backups(ctx context.Context) (string, error) {
 func (p *installPass) values(ctx context.Context) (string, error) {
 	// The company's name to show (#603) and its language (E-1130), "" while
 	// unset.
-	company, err := cell.ReadCompany(ctx, p.Client)
-	if err != nil {
-		return "", err
-	}
-	language, err := cell.ReadCompanyLanguage(ctx, p.Client)
+	company, language, err := cell.ReadCompanyProfile(ctx, p.Client)
 	if err != nil {
 		return "", err
 	}
