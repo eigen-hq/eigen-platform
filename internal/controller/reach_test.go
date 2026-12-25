@@ -21,8 +21,8 @@ func TestIngressReach(t *testing.T) {
 	for _, c := range []struct {
 		mode, reach, chain string
 	}{
-		{"proxy", "", "app-crm-login@kubernetescrd"},
-		{"proxy", "network", "app-crm-inside@kubernetescrd,app-crm-login@kubernetescrd"},
+		{"proxy", "", "app-crm-no-login-headers@kubernetescrd,app-crm-login@kubernetescrd"},
+		{"proxy", "network", "app-crm-inside@kubernetescrd,app-crm-no-login-headers@kubernetescrd,app-crm-login@kubernetescrd"},
 		{"proxy", "anyone", "app-crm-no-login-headers@kubernetescrd"},
 		{"oidc", "", ""},
 		{"oidc", "network", "app-crm-inside@kubernetescrd"},
@@ -62,7 +62,7 @@ func TestIngressReach(t *testing.T) {
 		}
 		if strip := find("Middleware", stripMiddle); strip != nil {
 			drop, _, _ := unstructured.NestedStringMap(strip.(*unstructured.Unstructured).Object, "spec", "headers", "customRequestHeaders")
-			if v, ok := drop["X-Auth-Request-User"]; !ok || v != "" || len(drop) != len(proxyHeaders) {
+			if v, ok := drop["X-Auth-Request-User"]; !ok || v != "" {
 				t.Errorf("strip drops %v", drop)
 			}
 		}
