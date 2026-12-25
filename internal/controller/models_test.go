@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -49,7 +50,9 @@ func TestModelsConfig(t *testing.T) {
 			Data: map[string]string{"laptop": "sha256:" + strings.Repeat("c", 64) + " 1764763200 admin-user", "ci": "sha256:" + strings.Repeat("d", 64) + " 1764763200 admin-user"}},
 		&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"},
 			Status: appsv1.DeploymentStatus{ObservedGeneration: 100, Replicas: 1, UpdatedReplicas: 1, AvailableReplicas: 1}})
-	r := &ModelsReconciler{Client: c}
+	// The gateway takes each route once it was told of it.
+	runs := ""
+	r := &ModelsReconciler{Client: c, Lists: func(context.Context) (string, error) { return runs, nil }}
 	const one = `"providers":[{"name":"anthropic","provider":"anthropic","model":"claude-opus-5-5"}]`
 	status := func() string {
 		t.Helper()
@@ -60,17 +63,18 @@ func TestModelsConfig(t *testing.T) {
 		if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-models-status"}, &cm); err != nil {
 			t.Fatal(err)
 		}
+		runs = told(t, c)
 		return cm.Data["models.json"]
 	}
-	// The gateway restarts with the route: no agent takes a task before.
+	// The gateway has yet to take the route: no agent takes a task before.
 	if got := status(); got != `{"configured":false,"pending":true,"model":"anthropic/claude-opus-5-5",`+one+`}` {
-		t.Errorf("restarting: %s", got)
+		t.Errorf("before it took the route: %s", got)
 	}
 	if got := status(); got != `{"configured":true,"model":"anthropic/claude-opus-5-5",`+one+`}` {
-		t.Errorf("rolled out: %s", got)
+		t.Errorf("once it took it: %s", got)
 	}
-	// A new key restarts the gateway too: a running one may hold the old
-	// key, which the provider no longer takes.
+	// A new key is a new route too: until the gateway took it, it holds the
+	// old key, which the provider no longer takes.
 	var llm corev1.Secret
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-agent-llm"}, &llm); err != nil {
 		t.Fatal(err)
@@ -144,7 +148,7 @@ func TestModelsConfig(t *testing.T) {
 	// name, on an agent's key only (E-201). A name of the cell's own models stays in the cell, even with no
 	// model of that name (E-230).
 	m := conf.LLM.Models
-	if len(m) != 6 || m[0].Name != cell.LocalModelPrefix+"*" || !completions(m[0].Provider) || m[0].Params["baseUrl"] != nowhere || m[0].Params["model"] != "" ||
+	if len(m) != 7 || m[0].Name != cell.LocalModelPrefix+"*" || !completions(m[0].Provider) || m[0].Params["baseUrl"] != nowhere || m[0].Params["model"] != "" ||
 		len(m[0].Authorization.Rules) != 1 || m[0].Authorization.Rules[0].Allow != `request.method == "POST"` {
 		t.Fatalf("models %+v", m)
 	}
@@ -229,7 +233,7 @@ func TestModelsConfig(t *testing.T) {
 	render(map[string][]byte{"order": []byte("main spare"), "main.apiKey": []byte(providerKey),
 		"spare.provider": []byte("openai"), "spare.baseUrl": []byte("https://spare.example.com/v1"), "spare.model": []byte("gpt-x")})
 	m = conf.LLM.Models[1:]
-	if len(m) != 7 || m[0].Name != "default:main" || m[2].Name != "default:spare" || m[2].Params["model"] != "gpt-x" || m[3].Name != "spare/*" || m[4].Name != "*" || m[4].Params["apiKey"] != providerKey {
+	if len(m) != 8 || m[0].Name != "default:main" || m[2].Name != "default:spare" || m[2].Params["model"] != "gpt-x" || m[3].Name != "spare/*" || m[4].Name != "*" || m[4].Params["apiKey"] != providerKey {
 		t.Fatalf("models %+v", m)
 	}
 	for _, e := range []int{0, 2} {
@@ -454,6 +458,17 @@ func TestModelsTellGateway(t *testing.T) {
 	}
 }
 
+// told is what the gateway lists for the platform once it took the route it
+// was told of.
+func told(t *testing.T, c client.Client) string {
+	t.Helper()
+	var s corev1.Secret
+	if err := c.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: "cell-models"}, &s); err != nil {
+		t.Fatal(err)
+	}
+	return `"id":"` + regexp.MustCompile(routeMark+"[0-9a-f]{16}").FindString(string(s.Data["config.yaml"])) + `"`
+}
+
 // A provider of type cell runs the open model (E-211): the operator starts
 // it, agents get it once it runs, and it stops when no provider names it.
 func TestOpenModel(t *testing.T) {
@@ -461,7 +476,9 @@ func TestOpenModel(t *testing.T) {
 	set := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("own"), "own.provider": []byte("cell")}}
 	gw := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}}
 	c := fakeClient(k8s.Scheme(), set, gw)
-	r := &ModelsReconciler{Client: c, OpenModelImage: "llama:1"}
+	// What the gateway runs: a route it was told of, once it took it.
+	runs := ""
+	r := &ModelsReconciler{Client: c, OpenModelImage: "llama:1", Lists: func(context.Context) (string, error) { return runs, nil }}
 	open := true
 	reconcile := func() (string, int) {
 		t.Helper()
@@ -487,7 +504,7 @@ func TestOpenModel(t *testing.T) {
 		if err := yaml.Unmarshal(s.Data["config.yaml"], &conf); err != nil {
 			t.Fatal(err)
 		}
-		if m := conf.LLM.Models; open && len(m) > 4 && (!completions(m[0].Provider) || m[0].Params["baseUrl"] != cell.OpenModelURL || m[0].Params["model"] != cell.OpenModel ||
+		if m := conf.LLM.Models; open && len(m) > 5 && (!completions(m[0].Provider) || m[0].Params["baseUrl"] != cell.OpenModelURL || m[0].Params["model"] != cell.OpenModel ||
 			m[2].Params["baseUrl"] != cell.OpenModelURL) {
 			t.Errorf("models %+v", m)
 		}
@@ -496,7 +513,7 @@ func TestOpenModel(t *testing.T) {
 	// Starting: agents wait; the gateway sends the cell's model there
 	// already, the open model's name once it answers.
 	const own = `"model":"cell-qwen3-4b-instruct-2507","providers":[{"name":"own","provider":"cell","model":"cell-qwen3-4b-instruct-2507"}]`
-	if got, n := reconcile(); got != `{"configured":false,"pending":true,`+own+`}` || n != 4 {
+	if got, n := reconcile(); got != `{"configured":false,"pending":true,`+own+`}` || n != 5 {
 		t.Errorf("starting: %s, %d models", got, n)
 	}
 	var d appsv1.Deployment
@@ -511,8 +528,9 @@ func TestOpenModel(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Answering, but the gateway still runs the route before.
+	runs = `"id":"` + routeMark + `0123456789abcdef"`
 	if got, _ := reconcile(); got != `{"configured":false,"pending":true,`+own+`}` {
-		t.Errorf("rolling: %s", got)
+		t.Errorf("before it took the route: %s", got)
 	}
 	route := func() string {
 		t.Helper()
@@ -521,15 +539,8 @@ func TestOpenModel(t *testing.T) {
 		}
 		return gw.Spec.Template.Annotations[annotationRoute]
 	}
-	toCell := route()
-	if toCell == "" {
-		t.Fatal("the gateway was not restarted")
-	}
-	gw.Status = appsv1.DeploymentStatus{ObservedGeneration: gw.Generation, Replicas: 1, UpdatedReplicas: 1, AvailableReplicas: 1}
-	if err := c.Status().Update(ctx, gw); err != nil {
-		t.Fatal(err)
-	}
-	if got, n := reconcile(); got != `{"configured":true,`+own+`}` || n != 5 {
+	runs = told(t, c)
+	if got, n := reconcile(); got != `{"configured":true,`+own+`}` || n != 6 {
 		t.Errorf("running: %s, %d models", got, n)
 	}
 	// Another provider alone stops it.
@@ -538,12 +549,25 @@ func TestOpenModel(t *testing.T) {
 	if err := c.Update(ctx, set); err != nil {
 		t.Fatal(err)
 	}
-	reconcile()
+	if got, _ := reconcile(); !strings.HasPrefix(got, `{"configured":false,"pending":true,`) || told(t, c) == runs {
+		t.Errorf("a gateway that still sends to the provider before counts: %s", got)
+	}
 	if err := c.Get(ctx, client.ObjectKeyFromObject(&d), &d); !apierrors.IsNotFound(err) {
 		t.Errorf("still there: %v", err)
 	}
-	if route() == toCell {
-		t.Error("the gateway was not restarted for the new route")
+	// It takes the new route by itself, so nobody's answer is cut off; it
+	// starts again only when it does not.
+	if route() != "" {
+		t.Error("the gateway was restarted for the new route")
+	}
+	r.askedSince = r.askedSince.Add(-routePatience)
+	reconcile()
+	if again := route(); !strings.Contains(told(t, c), again) || again == "" {
+		t.Errorf("a gateway that never takes its route is not restarted: %q", again)
+	}
+	runs = told(t, c)
+	if got, _ := reconcile(); !strings.HasPrefix(got, `{"configured":true,`) {
+		t.Errorf("the new route: %s", got)
 	}
 }
 
@@ -595,7 +619,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{account: "app-dictate", key: []byte("d"), app: "dictate", speech: true},
 		{account: "client-laptop", hash: "sha256:abc"},
 	}
-	raw, err := modelsConfig(p, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
+	raw, err := modelsConfig(p, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -718,10 +742,10 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	for i := range looked {
 		looked[i].traced = looked[i].app == "office" || looked[i].app == "nokey"
 	}
-	if raw, err = modelsConfig(p, looked, nil, false); err != nil || !strings.Contains(string(raw), `filter: apiKey.account in ["app-office"]`) || !strings.Contains(string(raw), "host: "+cell.ModelTracesHost) {
+	if raw, err = modelsConfig(p, looked, nil, false, ""); err != nil || !strings.Contains(string(raw), `filter: apiKey.account in ["app-office"]`) || !strings.Contains(string(raw), "host: "+cell.ModelTracesHost) {
 		t.Errorf("the calls of the app looked into: %v\n%s", err, raw)
 	}
-	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false)
+	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
