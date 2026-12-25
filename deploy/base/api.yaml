@@ -27,7 +27,8 @@ rules:
     resources: [backups]
     # update: an admin keeps or releases a backup (E-403).
     verbs: [create, update]
-  # delete: what ended long ago, once the platform database has it (E-1057).
+  # delete: what ended long ago, once the platform database has it (E-1057);
+  # the policy cell-api-history below holds it to what ended.
   - apiGroups: [cell.internal]
     resources: [changerequests]
     verbs: [get, list, watch, create, update, delete]
@@ -845,6 +846,38 @@ subjects:
   - kind: ServiceAccount
     name: cell-api
     namespace: cell-system
+---
+# The API takes changes and tasks out of the cluster once the platform
+# database has them (E-1057): only what ended, as RunPhase.Ended tells it,
+# never what waits or runs.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cell-api-history
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cell.internal]
+        apiVersions: ["*"]
+        operations: [DELETE]
+        resources: [changerequests, tasks]
+  matchConditions:
+    - name: api
+      expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
+  validations:
+    - expression: >-
+        has(oldObject.status) && has(oldObject.status.phase) &&
+        oldObject.status.phase in ['Succeeded', 'Failed', 'RolledBack', 'Rejected']
+      message: "the platform API deletes only changes and tasks that ended"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cell-api-history
+spec:
+  policyName: cell-api-history
+  validationActions: [Deny]
 ---
 # The API checks apps against the cluster's schema and rules before an
 # admin approves them, with a dry run. It never creates one: the operator

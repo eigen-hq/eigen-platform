@@ -46,22 +46,45 @@ type PastFilter struct {
 	Limit int
 }
 
-// KeepPast writes ps, over what an earlier try wrote.
-func (d *DB) KeepPast(ctx context.Context, ps []Past) error {
+// Kept is what is written of a resource: which version of it, and since when.
+type Kept struct {
+	Version string
+	At      time.Time
+}
+
+// KeepPast writes ps at the time at, over an earlier version of the same.
+func (d *DB) KeepPast(ctx context.Context, ps []Past, at time.Time) error {
 	if err := d.migrate(ctx); err != nil {
 		return err
 	}
 	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
 		for _, p := range ps {
-			if _, err := tx.Exec(ctx, `insert into history (uid, kind, name, app, task, person, created_at, ended_at, object)
-				values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-				on conflict (uid) do update set ended_at = excluded.ended_at, person = excluded.person, object = excluded.object`,
-				p.UID, p.Kind, p.Name, p.App, p.Task, p.Person, p.Created, p.Ended, p.Object); err != nil {
+			if _, err := tx.Exec(ctx, `insert into history (uid, kind, name, app, task, person, created_at, ended_at, kept_at, object)
+				values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+				on conflict (uid) do update set ended_at = excluded.ended_at, person = excluded.person, kept_at = excluded.kept_at, object = excluded.object`,
+				p.UID, p.Kind, p.Name, p.App, p.Task, p.Person, p.Created, p.Ended, at, p.Object); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+// KeptPast is what is written of the resources with these UIDs, by UID.
+func (d *DB) KeptPast(ctx context.Context, uids []string) (map[string]Kept, error) {
+	if err := d.migrate(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := d.pool.Query(ctx, `select uid, coalesce(object #>> '{metadata,resourceVersion}', ''), kept_at from history where uid = any($1)`, uids)
+	if err != nil {
+		return nil, err
+	}
+	out, uid, k := map[string]Kept{}, "", Kept{}
+	_, err = pgx.ForEachRow(rows, []any{&uid, &k.Version, &k.At}, func() error {
+		out[uid] = k
+		return nil
+	})
+	return out, err
 }
 
 // Past is what f picks, the newest first.
@@ -85,13 +108,35 @@ func (d *DB) Past(ctx context.Context, f PastFilter) ([]Past, error) {
 
 // The same, in memory.
 
-func (m *Memory) KeepPast(_ context.Context, ps []Past) error {
+func (m *Memory) KeepPast(_ context.Context, ps []Past, at time.Time) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.kept == nil {
+		m.kept = map[string]Kept{}
+	}
 	for _, p := range ps {
+		var o struct {
+			Metadata struct{ ResourceVersion string }
+		}
+		if err := json.Unmarshal(p.Object, &o); err != nil {
+			return err
+		}
 		m.past = append(slices.DeleteFunc(m.past, func(x Past) bool { return x.UID == p.UID }), p)
+		m.kept[p.UID] = Kept{Version: o.Metadata.ResourceVersion, At: at}
 	}
 	return nil
+}
+
+func (m *Memory) KeptPast(_ context.Context, uids []string) (map[string]Kept, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := map[string]Kept{}
+	for _, uid := range uids {
+		if k, ok := m.kept[uid]; ok {
+			out[uid] = k
+		}
+	}
+	return out, nil
 }
 
 func (m *Memory) Past(_ context.Context, f PastFilter) ([]Past, error) {

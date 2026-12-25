@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 func TestUndoChange(t *testing.T) {
@@ -87,7 +88,7 @@ func TestUndoKeepsRoom(t *testing.T) {
 		return `{"needs":{"volumes":[{"name":"data","size":"` + size + `","mountPath":"/data"}]}}`
 	}
 	h := newHarness(t, app, done("notes-update", 3, "admin-user", `{"version":"1.1"}`, spec("1.0", "1Gi")),
-		done("notes-more", 4, "admin-user", more("2Gi"), spec("1.1", "1Gi")), done("room-notes-2", 5, cellv1.PolicyRoom, more("3Gi"), spec("1.1", "2Gi")))
+		done("room-notes-2", 5, cellv1.PolicyRoom, more("3Gi"), spec("1.1", "2Gi")))
 	code, body := h.do("POST", "/v0/changes/room-notes-2/undo", "admin", nil)
 	if code != 409 || field(body, "code") != "no-undo" || !strings.Contains(field(body, "error").(string), "keeps the room") {
 		t.Errorf("undo of more room: %d %v", code, body)
@@ -95,6 +96,22 @@ func TestUndoKeepsRoom(t *testing.T) {
 	if _, body := h.do("GET", "/v0/changes/room-notes-2", "admin", nil); field(body, "rollback", "kind") != "stays" {
 		t.Errorf("the change says %v", field(body, "rollback"))
 	}
+	// The one between left the cluster (E-1057), and so did one of the app
+	// that had the name before.
+	left := func(uid string) {
+		cr := done("notes-more", 4, "admin-user", more("2Gi"), spec("1.1", "1Gi"))
+		cr.Status.AppUID = uid
+		b, _ := json.Marshal(cr)
+		if err := h.server.History.KeepPast(t.Context(), []store.Past{{Kind: store.PastChange, UID: uid, Name: cr.Name, App: "notes", Object: b}}, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.server.History = &store.Memory{}
+	left("notes-0")
+	if code, _ := h.do("POST", "/v0/changes/notes-update/undo", "admin", nil); code != 409 {
+		t.Errorf("undo under a change nobody knows: %d", code)
+	}
+	left("notes-1")
 	code, body = h.do("POST", "/v0/changes/notes-update/undo", "admin", nil)
 	if code != 202 || field(body, "patch", "version") != "1.0" || field(body, "patch", "needs") != nil {
 		t.Errorf("undo of what was before: %d %v", code, body)

@@ -736,7 +736,9 @@ func TestListDeployFiles(t *testing.T) {
 	// A Compose file beside an app found by its manifest names secrets too.
 	man := ranDeploy("dep-man", "git", "src", "")
 	man.Status.Source.Artifact, man.Status.Detected = ref, &cellv1.DeployDetected{Kind: "manifest", Path: "app/cell.yaml"}
-	h := newHarness(t, d, link, ext, vars, ovr, man, ranDeploy("dep-none", "git", "none", ""))
+	old := ranDeploy("dep-old", "git", "src", "")
+	old.Status.Source.Artifact, old.Status.Detected = "sources/dep-old@sha256:"+strings.Repeat("0", 64), d.Status.Detected
+	h := newHarness(t, d, link, ext, vars, ovr, man, old, ranDeploy("dep-none", "git", "none", ""))
 	if code, _ := h.do("GET", "/v0/deploys/dep-src/files", "admin", nil); code != 503 {
 		t.Errorf("no registry: %d", code)
 	}
@@ -792,6 +794,13 @@ func TestListDeployFiles(t *testing.T) {
 	for _, p := range []string{"app/tls.KEY", "app/conf/secrets/db.yaml", "app/conf/db.txt", "app/conf/real.txt", "x/real/key.txt", "app/conf/plain.txt", "x/vault/db.yaml", "app/kube/db.yaml"} {
 		if code, body := h.do("GET", "/v0/deploys/dep-src/files?path="+p, "admin", nil); code != 200 || field(body, "text") != nil || field(body, "withheld") == nil {
 			t.Errorf("%s: %d %v", p, code, body)
+		}
+	}
+	// One whose files the operator let go of (E-1057) says so, not that they
+	// are damaged.
+	for _, path := range []string{"files", "tree"} {
+		if code, body := h.do("GET", "/v0/deploys/dep-old/"+path, "admin", nil); code != 410 || field(body, "code") != "files-gone" || !strings.Contains(fmt.Sprint(field(body, "detail")), "last builds") {
+			t.Errorf("%s that are gone: %d %v", path, code, body)
 		}
 	}
 	for path, want := range map[string]int{"dep-ext/files": 409, "dep-var/files": 409, "dep-src/files?path=../../etc/passwd": 404, "dep-src/files?path=app/nope": 404, "dep-none/files": 409} {

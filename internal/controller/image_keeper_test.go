@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -21,7 +23,8 @@ import (
 )
 
 // The keeper deletes an old build with its source, and none that an app runs,
-// a change may bring back, a backup of a removed app needs or that is new.
+// a change may bring back, a removed app that can come back needs or that is
+// new.
 func TestImageKeeper(t *testing.T) {
 	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
 	digest := func(name string) string { return fmt.Sprintf("sha256:%064x", name) }
@@ -38,20 +41,41 @@ func TestImageKeeper(t *testing.T) {
 	}
 	change := func(name string, days int, before string) *cellv1.ChangeRequest {
 		raw, _ := json.Marshal(spec(before))
-		return &cellv1.ChangeRequest{ObjectMeta: meta(name, days), Spec: cellv1.ChangeRequestSpec{App: "shop", Action: "update"},
-			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, PreviousSpec: &apiextensionsv1.JSON{Raw: raw}}}
+		m := meta(name, days)
+		return &cellv1.ChangeRequest{ObjectMeta: m, Spec: cellv1.ChangeRequestSpec{App: "shop", Action: "update"},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, PreviousSpec: &apiextensionsv1.JSON{Raw: raw}, BaseGeneration: 4, AppliedGeneration: 4, AppliedAt: &m.CreationTimestamp}}
 	}
-	// The shop runs its second build again, and its last change took the third
-	// away. The wiki is gone with a backup left, two more without.
+	removed := func(app string, days int) *cellv1.ChangeRequest {
+		m := meta(app+"-remove", days)
+		return &cellv1.ChangeRequest{ObjectMeta: m, Spec: cellv1.ChangeRequestSpec{App: app, Action: "remove"}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, FinishedAt: &m.CreationTimestamp}}
+	}
+	// The shop runs its second build again, and the last change of what it
+	// runs took the third away; since then it got more room and a few
+	// restarts. The wiki is gone with a backup left, one more a while ago, one
+	// lately, and one left its data.
+	undone := change("shop-u", 3, "shop-c")
+	undone.Status.AppliedGeneration = 5
+	room := change("shop-room", 2, "shop-b")
+	room.Status.AppliedGeneration = 6
+	room.Spec.Patch = &apiextensionsv1.JSON{Raw: []byte(`{"needs":{"volumes":[{"name":"data","size":"2Gi"}]}}`)}
+	small := spec("shop-b")
+	small.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}
+	room.Status.PreviousSpec.Raw, _ = json.Marshal(small)
 	objs := []client.Object{
-		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: spec("shop-b")}, change("shop-u", 3, "shop-c"),
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: spec("shop-b")}, undone, room,
 		&cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "b"}, Spec: cellv1.BackupSpec{App: "wiki"}}, deploy("wiki", 1, 90), deploy("gone", 1, 90), deploy("left", 1, 90),
+		removed("left", 40), deploy("lately", 1, 90), removed("lately", 20), deploy("data", 1, 90), removed("data", 80),
+		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-data", Labels: map[string]string{cellv1.LabelRetained: "true"}}},
 	}
 	for i := 1; i <= 10; i++ {
 		objs = append(objs, deploy("shop", i, 100-i))
 	}
-	for i := range lastBuilds - 1 {
-		objs = append(objs, change(fmt.Sprintf("shop-c%d", i), 1, "shop-b"))
+	// Two more that count as no build: one failed, one made the last again.
+	failed, again := deploy("shop", 11, 89), deploy("shop", 12, 88)
+	failed.Status.Stage, again.Status.Image = cellv1.DeployFailed, "apps.cell.internal/apps/shop:shop-l@"+digest("shop-j")
+	objs = append(objs, failed, again)
+	for i := range lastBuilds {
+		objs = append(objs, change(fmt.Sprintf("restart-%d", i), 1, "shop-b"))
 	}
 	objs = append(objs, change("shop-old", 90, "shop-a"))
 	// One nobody started, one that runs, one that takes the first one's files.

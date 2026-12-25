@@ -63,6 +63,18 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 			cr.Labels, cr.Spec.Requester.Kind = map[string]string{l: "x"}, "Operator"
 		}
 	}
+	touched := func(cr *cellv1.ChangeRequest) { cr.Status.AppliedGeneration = 2 }
+	of := func(deploy string) func(*cellv1.ChangeRequest) {
+		return func(cr *cellv1.ChangeRequest) { cr.Labels = map[string]string{cellv1.LabelDeploy: deploy} }
+	}
+	deploy := func(name, follows, from string) *cellv1.Deploy {
+		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "site", Follows: follows}},
+			Status: cellv1.DeployStatus{Stage: cellv1.DeployReady}}
+		if from != "" {
+			d.Status.From = &cellv1.DeployBase{Change: from}
+		}
+		return d
+	}
 	agents := func(cr *cellv1.ChangeRequest) { cr.Spec.Requester = cellv1.Requester{Kind: "Agent", Name: "ops"} }
 	operators := func(t *cellv1.Task) { t.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "cell-operator"} }
 	changes := []*cellv1.ChangeRequest{
@@ -73,8 +85,10 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		oldChange("same-setting", "wiki", 298, sets(`{"title":"A"}`, `{"title":"B"}`)),
 		oldChange("last-of-setting", "wiki", 297, sets(`{"title":"B"}`, `{"title":"C"}`)),
 		oldChange("said-no", "wiki", 296, label(cell.LabelNewRights)),
-		oldChange("rolled-back", "wiki", 295, label(cell.LabelUpdateTo), func(cr *cellv1.ChangeRequest) { cr.Status.Phase = cellv1.RunRolledBack }),
-		oldChange("went-through", "wiki", 294, label(cell.LabelUpdateTo)),
+		// The app is well by the one that touched it last, so that one stays too.
+		oldChange("rolled-back", "wiki", 295, label(cell.LabelUpdateTo), touched, func(cr *cellv1.ChangeRequest) { cr.Status.Phase = cellv1.RunRolledBack }),
+		oldChange("went-through-before", "wiki", 294, label(cell.LabelUpdateTo), touched),
+		oldChange("went-through", "wiki", 293, label(cell.LabelUpdateTo), touched),
 		oldChange("has-backup", "wiki", 293, func(cr *cellv1.ChangeRequest) { cr.Status.Backup = "wiki-kept" }),
 		oldChange("had-backup", "wiki", 292, func(cr *cellv1.ChangeRequest) { cr.Status.Backup = "wiki-pruned" }),
 		oldChange("in-talk", "wiki", 291, func(cr *cellv1.ChangeRequest) { cr.Spec.Task = "talk-open" }),
@@ -92,8 +106,11 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		oldChange("crm-restore", "crm", 90, func(cr *cellv1.ChangeRequest) { cr.Spec.Action, cr.Status.Backup = "restore", "crm-kept" }),
 		oldChange("crm-after", "crm", 80),
 		oldChange("sick", "shop", 100),
+		// An own app: the next push compares with what the last deploy, and
+		// the one before that it built on, put in place.
+		oldChange("push-1-r0", "site", 103, of("push-1")), oldChange("push-2-r0", "site", 102, of("push-2")), oldChange("push-3-r0", "site", 101, of("push-3")),
 	}
-	for app, days := range map[string]int{"wiki": 35, "crm": 60, "shop": 35} {
+	for app, days := range map[string]int{"wiki": 35, "crm": 60, "shop": 35, "site": 35} {
 		for i := range lastChanges {
 			changes = append(changes, oldChange(fmt.Sprintf("%s-last-%d", app, i), app, days))
 		}
@@ -112,10 +129,11 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		oldTask("shop-is-down", "diagnose", "shop", 100, operators), oldTask("shop-too", "diagnose", "shop", 90, operators),
 		oldTask("alert-looks", "alert", "wiki", 60),
 	}
-	objs := []client.Object{installed("wiki", ""), installed("crm", ""), installed("shop", ""),
+	objs := []client.Object{installed("wiki", ""), installed("crm", ""), installed("shop", ""), installed("site", ""),
+		deploy("push-1", "", ""), deploy("push-2", "push-1", "push-1-r0"), deploy("push-3", "push-2", "push-2-r0"),
 		&cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "wiki-kept"}}, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "crm-kept"}},
 		&cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "alert"}, Status: cellv1.AlertStatus{Cut: "cut", Task: "alert-looks"}}}
-	for _, o := range objs[:3] {
+	for _, o := range objs[:4] {
 		o.SetUID(types.UID("uid-" + o.GetName()))
 	}
 	objs[2].(*cellv1.App).Status.Phase = cellv1.PhaseNeedsAttention
@@ -149,7 +167,7 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 	for _, x := range n.oldChanges(crs) {
 		left = append(left, x.Name)
 	}
-	if want := []string{"gone", "before-reinstall", "same-setting", "went-through", "had-backup", "in-old-talk", "alone", "crm-before"}; !sameNames(left, want) {
+	if want := []string{"gone", "before-reinstall", "same-setting", "went-through-before", "had-backup", "in-old-talk", "alone", "crm-before", "push-1-r0"}; !sameNames(left, want) {
 		t.Errorf("changes that left: %v, want %v", left, want)
 	}
 	if left[0] != "before-reinstall" {
@@ -164,7 +182,7 @@ func sameNames(got, want []string) bool {
 // noHistory is a platform database that is away.
 type noHistory struct{ store.Memory }
 
-func (*noHistory) KeepPast(context.Context, []store.Past) error {
+func (*noHistory) KeepPast(context.Context, []store.Past, time.Time) error {
 	return errors.New("connection refused")
 }
 
@@ -200,15 +218,31 @@ func TestHistoryIsOneLog(t *testing.T) {
 	if err := h.server.archive(ctx); err == nil || inCluster() != all {
 		t.Fatalf("with the database away: %v, %d of %d changes left", err, inCluster(), all)
 	}
+	// It lies in both for a day, and one that changes meanwhile for longer.
 	h.server.History = mem
-	for range 2 {
+	pass := func(at time.Time, want int) {
+		t.Helper()
+		h.server.Now = func() time.Time { return at }
 		if err := h.server.archive(ctx); err != nil {
 			t.Fatal(err)
 		}
+		if left := all - inCluster(); left != want {
+			t.Fatalf("%d changes left the cluster, want %d", left, want)
+		}
 	}
-	if left := all - inCluster(); left != 121 {
-		t.Fatalf("%d changes left the cluster", left)
+	pass(historyNow, 0)
+	pass(historyNow.Add(inBoth-time.Minute), 0)
+	touched, err := h.server.findChange(ctx, "old-007")
+	if err != nil {
+		t.Fatal(err)
 	}
+	touched.Status.Message = "said later"
+	if err := h.kube.Update(ctx, touched); err != nil {
+		t.Fatal(err)
+	}
+	pass(historyNow.Add(inBoth), 120)
+	pass(historyNow.Add(2*inBoth), 121)
+	h.server.Now = func() time.Time { return historyNow }
 
 	names := func(v any) (out []string) {
 		for _, x := range v.([]any) {
@@ -236,7 +270,7 @@ func TestHistoryIsOneLog(t *testing.T) {
 	if code, v := h.do("GET", "/v0/changes?before=yesterday", "admin", nil); code != 400 {
 		t.Errorf("no time: %d %v", code, v)
 	}
-	if code, v := h.do("GET", "/v0/changes/old-007", "admin", nil); code != 200 || field(v, "phase") != "Succeeded" || field(v, "app") != "left" {
+	if code, v := h.do("GET", "/v0/changes/old-007", "admin", nil); code != 200 || field(v, "message") != "said later" || field(v, "app") != "left" {
 		t.Errorf("one change: %d %v", code, v)
 	}
 	if code, _ := h.do("GET", "/v0/changes/never", "admin", nil); code != 404 {
