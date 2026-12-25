@@ -24,11 +24,14 @@ import (
 const GroupGuests = cell.GuestGroup
 
 // guestCalls are what the API answers someone from outside: who they are,
-// their apps, and their own sign-in, address and preferences.
+// their apps and what waits for them there, and their own sign-in, address
+// and preferences.
 var guestCalls = map[string]bool{
 	"GET /v0/whoami":                    true,
 	"GET /v0/me/apps":                   true,
 	"POST " + appToolPath:               true,
+	"GET /v0/inbox":                     true,
+	"POST /v0/inbox/snooze":             true,
 	"POST " + toolsPath:                 true,
 	"GET /v0/me/preferences":            true,
 	"PUT /v0/me/preferences":            true,

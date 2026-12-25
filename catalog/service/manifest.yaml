@@ -119,6 +119,7 @@ spec:
     platformApi: [listMailboxes, createSharedMailbox, setSharedMailboxApp, removeSharedMailboxApp]
   mcp:
     path: /mcp
+    waiting: listWaiting
   health:
     path: /healthz
     timeoutSeconds: 120

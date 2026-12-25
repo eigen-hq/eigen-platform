@@ -289,7 +289,8 @@
   // An item in the person's words: the question, why, and who asks.
   function say(i: Item): { q: string; means?: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
-    const lead: Row["lead"] = i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
+    const a = i.kind === "app" ? d?.apps.find((x) => x.name === i.app) : undefined;
+    const lead: Row["lead"] = i.kind === "app" ? { app: { title: i.appTitle ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
     if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
@@ -338,6 +339,7 @@
     harmless: { word: "yes", note: "Good to know. I leave it alone." },
     malicious: { word: "yes", mood: "neutral", note: "I cut it off: nothing gets in or out. Nothing is lost." },
     delete: { word: "yes", mood: "neutral", note: "Its data goes now. Its backups stay." },
+    do: { word: "yes" },
     release: { word: "yes", note: "It may send again. What waited goes out now." },
     lock: { word: "yes", mood: "neutral", note: "The mailbox is locked. Mail to it still arrives." },
     off: { word: "yes", note: "The check is off. Visitors get in as before." },
@@ -349,7 +351,16 @@
       await give(a);
       // Updates and restores keep a backup from before, so they go back; one file brought back does not (E-221).
       if (c) return { word: a.answer === "yes" ? "yes" : "no", mood: a.answer === "yes" ? "happy" : "neutral", undo: a.answer === "yes" && (c.action === "update" || (c.action === "restore" && !c.path)) };
-      return REPLY[a.answer];
+      return a.answer === "do" ? { word: "yes", note: `I told ${card.i.appTitle}: ${a.label}.` } : REPLY[a.answer];
+    });
+  // The answer to a question about something the person asked for themselves.
+  let words = $state("");
+  const answerOf = (i: Item) => (i.kind === "question" ? i.actions.find((a) => a.operation === "answerMyRequest") : undefined);
+  const send = (card: Card, a: Answer) =>
+    act(card, async () => {
+      await give(a, { text: words.trim() });
+      words = "";
+      return { word: "yes", note: "Thanks, I passed it on. You hear when it goes on." };
     });
   const undo = (card: Card, c: Change) =>
     act(card, async () => {
@@ -381,10 +392,16 @@
     }
   }
   const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+  // By when an app wants it done, or since when it is late.
+  const byWhen = (iso: string) => {
+    const left = Date.parse(iso) - Date.now();
+    return left < 0 ? `due ${ago(iso)}` : `by ${left < 6 * 86_400_000 ? when(iso) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  };
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
-  const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : KIND[i.kind]);
-  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection" };
-  const primary = (a: Answer) => ["yes", "task", "done", "malicious", "delete", "release", "off"].includes(a.answer);
+  const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection", app: "In an app" };
+  // Of an app's answers the first is what it recommends.
+  const primary = (a: Answer, i: Item) => (i.kind === "app" ? a === i.actions[0] : ["yes", "task", "done", "malicious", "delete", "release", "off"].includes(a.answer));
 
   function go(href: string) {
     open = null;
@@ -461,6 +478,7 @@
         </div>
       {/if}
     {/if}
+    {#if inbox.quiet.length}<p class="missed">{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.</p>{/if}
     {#if missed.length}<p class="missed">I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   {/if}
 </div>
@@ -471,7 +489,13 @@
 
 {#snippet back(card: Card, about: string)}
   {#if asking === card.key}
-    {#if "i" in card && card.i.kind === "question" && card.i.open?.params?.name}
+    {@const mine = "i" in card ? answerOf(card.i) : undefined}
+    {#if mine}
+      <form class="tka mine" onsubmit={(e) => (e.preventDefault(), void send(card, mine))}>
+        <textarea bind:value={words} required maxlength="2000" rows="2" disabled={busy === card.key} aria-label="Your answer" placeholder="Your answer …"></textarea>
+        <button class="b p" disabled={busy === card.key || !words.trim()}>Send</button>
+      </form>
+    {:else if "i" in card && card.i.kind === "question" && card.i.open?.params?.name}
       <div class="tka"><Talk at="band" face placeholder="Your answer …" task={card.i.open.params.name} /></div>
     {:else}
       <div class="tka"><Talk at="band" face placeholder="Ask back …" about={`the to-do "${about}" on Start`} /></div>
@@ -484,7 +508,7 @@
 {/snippet}
 
 {#snippet face(l: Row["lead"], who?: string)}
-  {#if "face" in l}<span class="fa" title={who} data-i={l.face}></span>{:else if "icon" in l}<span class="mt sm"><Icon name={l.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
+  {#if "app" in l}<AppIcon title={l.app.title} mark={l.app.mark} size={28} />{:else if "face" in l}<span class="fa" title={who} data-i={l.face}></span>{:else if "icon" in l}<span class="mt sm"><Icon name={l.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
 {/snippet}
 
 {#if cards.length}
@@ -520,13 +544,13 @@
         {@const taps = here(i)}
         {@const href = whole(i)}
         <div class="todo" class:open={asking === card.key} role="group" aria-label={flat(i, x.q)}>
-          <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{ago(i.at)}</span></div>
+          <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{i.due ? byWhen(i.due) : ago(i.at)}</span></div>
           <div class="tq">
             {@render face(x.lead, i.by.name)}
             <div>
-              <a class="qa" {href}><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>
+              <a class="qa" {href} target={i.kind === "app" ? "_blank" : undefined} rel="noreferrer"><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>
               {#if x.means}<p class="mn">{x.means}</p>{/if}
-              {#if x.why}<small><Prose inline text={x.why} /></small>{/if}
+              {#if x.why}<small>{#if i.kind === "app"}{x.why}{:else}<Prose inline text={x.why} />{/if}</small>{/if}
               {#if i.does}
                 <ol class="does">
                   {#each i.does.slice(0, STEPS) as st, n (n)}<li>{stepSays(st)}{#if st.means}<span>{localTimes(st.means)}</span>{/if}</li>{/each}
@@ -541,9 +565,10 @@
             {#if i.kind === "question"}
               {#if asking !== card.key}<button class="b p" onclick={() => (asking = card.key)}>Answer</button>{/if}
             {:else}
-              {#if i.actions.some((a) => primary(a) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
-              {#each taps as a (a.answer)}
-                <button class="b" class:p={primary(a)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
+              {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
+              {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
+              {#each taps as a (a.answer + a.label)}
+                <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
               {/each}
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
             {/if}
@@ -917,6 +942,23 @@
   }
   .tka {
     padding-left: calc(28px + var(--s3));
+  }
+  .mine {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--s2);
+  }
+  .mine textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 14px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--edge);
+    background: var(--bg-page);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--t-sm);
+    resize: vertical;
   }
   .qa {
     color: inherit;

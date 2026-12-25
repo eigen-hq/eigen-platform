@@ -49,6 +49,8 @@ If you used another program before, open `https://erp.{{domain}}/bring` and drop
 
 Without a tax advisor, it works out the VAT return, tells you in time when it is due and writes the file for ELSTER, the tax office's website. You sign in there and send it yourself. Small businesses that charge no VAT hear in time when they get near the limit.
 
+What comes back every month or year, such as rent, insurance and software, is listed on its page Recurring with its yearly sum, and it says when something became dearer. In its settings, on the tab For you, you get an address that brings the days money is due into your own calendar.
+
 With Eigen HR in the cell, the hours people book on a project arrive by themselves once they are confirmed, and become an invoice. It takes customers' addresses the same way from a CRM installed under the name `crm`. Both happen as the person who uses it, and there is nothing to set. To stop it, take the link away (Guide: Let one app use another app's data).
 
 Whoever opens it sees the company's money, wages included. That is why only the cell's admins can open it at first. Open it to the people who keep the books (Guide: Choose who can open an app).
@@ -65,14 +67,7 @@ It does not write German e-invoices (XRechnung, ZUGFeRD). Eigen ERP does.
 
 ## People and working time: Eigen HR
 
-It keeps the staff files, settles leave, notes who is ill, writes contracts, takes in applications and records working time by project. It is made for companies in Germany, and hands the month to whoever does your payroll; it does not work out pay itself.
-
-1. Open `https://hr.{{domain}}` as an admin and say who looks after your staff. Only they see files and pay from then on; being an admin of the cell is no reason to.
-2. Bring in the list your payroll office has, as Excel, PDF or a photo. Everyone's file is there at once, and you look it over.
-3. Everyone who works here opens the same address, says once a day whether the proposed hours are right, and asks for leave there. Leave that is in nobody's way is settled at once.
-4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself. If an answer to an applicant does not arrive, Eigen HR tells you and helps to correct the address. This needs the cell's mail (Guide: Set up the cell's mail).
-
-When someone starts, it makes their account and sends the invite; when they leave, the account closes with their last day. An admin of the cell presses the button for both. Groups stay with you (Guide: Add a person).
+Staff files, leave, sick notes, shifts, working time, contracts and applicants, for companies in Germany. Its first steps and what it does for you have a page of their own (Guide: Look after your staff with Eigen HR).
 
 ## Letters and receipts: Paperless-ngx
 

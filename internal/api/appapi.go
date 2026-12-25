@@ -171,6 +171,9 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	if err != nil {
 		return nil, err
 	}
+	if !reads(a.Method) {
+		defer s.waits.forget(app.Name) // as useTool
+	}
 	u, err := url.Parse(base + a.Path)
 	if err != nil {
 		return nil, errorf(http.StatusBadRequest, "path %q: %v", a.Path, err)
