@@ -144,7 +144,7 @@ var doorSays = map[string]doorWords{
 // doorView is the page as door.html takes it.
 type doorView struct {
 	Lang, Nonce, Face      string
-	Title, Why             string
+	Title, Why, For        string
 	Text                   []string
 	SinceWord, Since, Took string
 	OthersWord, Others     string
@@ -243,6 +243,9 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 		return v
 	}
 	v.Title = fmt.Sprintf(says.title[state], cmp.Or(app.Spec.Title, app.Name))
+	if app.Spec.Owner == "" && app.Spec.UsedFor != app.Spec.Title {
+		v.For = app.Spec.UsedFor
+	}
 	v.Why = says.why[state]
 	switch state {
 	case appStarting:

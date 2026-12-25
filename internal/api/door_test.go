@@ -22,7 +22,7 @@ func TestDoor(t *testing.T) {
 	away := &metav1.Time{Time: now.Add(-4 * time.Minute)}
 	app := func(phase cellv1.Phase, change ...func(*cellv1.App)) *cellv1.App {
 		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", UID: "n"},
-			Spec:   cellv1.AppSpec{Title: "Notes", Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}},
+			Spec:   cellv1.AppSpec{Title: "Notes", UsedFor: "Writing things down", Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}},
 			Status: cellv1.AppStatus{Phase: phase, URL: "https://notes.x", Away: away}}
 		for _, f := range change {
 			f(a)
@@ -46,7 +46,7 @@ func TestDoor(t *testing.T) {
 		mark, lang string
 		says, not  []string
 	}{
-		"an update":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", says: []string{"Notes is being updated", "What you saved in it stays", "Last time it took about 3 minutes", `datetime="2026-12-25T09:26:00Z"`, "https://start.x/"}},
+		"an update":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", says: []string{"Notes is being updated", "Writing things down", "What you saved in it stays", "Last time it took about 3 minutes", `datetime="2026-12-25T09:26:00Z"`, "https://start.x/"}},
 		"in German":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", lang: "de-DE,de;q=0.9,en;q=0.5", says: []string{`lang="de"`, "Notes wird gerade aktualisiert", "Beim letzten Mal hat es etwa 3 Minuten gedauert"}},
 		"in no language of ours": {app: app(cellv1.PhaseUpdating), mark: "updating", lang: "fr", says: []string{`lang="en"`}},
 		"an update that hangs": {app: app(cellv1.PhaseUpdating, func(a *cellv1.App) { a.Status.Away = &metav1.Time{Time: now.Add(-11 * time.Minute)} }), has: updating, mark: "updating-slow",
@@ -59,7 +59,7 @@ func TestDoor(t *testing.T) {
 		"down":   {app: app(cellv1.PhaseNeedsAttention), mark: "down", says: []string{"Notes is not working right now", "knows about it", "cannot wait"}},
 		"paused": {app: app(cellv1.PhasePaused, func(a *cellv1.App) { a.Status.Away = nil }), mark: "paused", says: []string{"Notes is switched off", "ask them to start it again"}, not: []string{"<time"}},
 		// Visitors of a page without a sign-in: nothing about the company.
-		"the company's website":      {app: app(cellv1.PhaseUpdating, open), has: updating, mark: "updating", says: []string{"This page is back in a moment"}, not: []string{"Notes", "Since", "IT", "start.x", "Last time"}},
+		"the company's website":      {app: app(cellv1.PhaseUpdating, open), has: updating, mark: "updating", says: []string{"This page is back in a moment"}, not: []string{"Notes", "Writing", "Since", "IT", "start.x", "Last time"}},
 		"the company's website down": {app: app(cellv1.PhaseNeedsAttention, open), mark: "down", says: []string{"not available right now", "come back later"}, not: []string{"Notes", "IT", "start.x"}},
 		"no app at this address":     {app: app(cellv1.PhaseReady, func(a *cellv1.App) { a.Status.URL = "https://other.x" }), mark: "restarting", says: []string{"This page is back in a moment"}, not: []string{"Notes"}},
 		"a second address": {app: app(cellv1.PhaseReady, func(a *cellv1.App) {

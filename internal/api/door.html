@@ -10,7 +10,7 @@ body{margin:0;min-height:100vh;display:grid;align-content:center;background:radi
 main{width:min(35rem,100vw - 3rem);margin-left:clamp(1.5rem,7.5vw,8rem);padding:3rem 0}
 svg{display:block;width:7.5rem;height:7.5rem;margin:0 0 1.75rem -0.5rem;overflow:visible}
 h1{margin:0 0 1.25rem;font-size:clamp(2.25rem,4.4vw,3.75rem);line-height:1.05;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
-p{margin:0 0 0.875rem;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
+p{margin:0 0 0.875rem;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}.for{margin:0 0 0.5rem;font-weight:600}
 time{font-variant-numeric:tabular-nums}
 a{display:inline-block;margin:0.875rem 0 0;padding:0.75rem 1.5rem;border-radius:999px;background:var(--ink);color:var(--bg);font-size:1rem;font-weight:600;text-decoration:none}
 a:focus-visible{outline:3px solid #4fb0e8;outline-offset:3px}
@@ -29,7 +29,7 @@ a:focus-visible{outline:3px solid #4fb0e8;outline-offset:3px}
 {{- else if eq .Face "sorry"}}<g transform="rotate(-9 80 80)"><rect class="eye" x="36.8" y="42.2" width="26" height="45.2" rx="13"/><rect class="eye" x="92.8" y="42.2" width="26" height="45.2" rx="13"/><path d="M48.9 138.6 78.7 134.4 108.4 138.6" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>
 {{- else}}<g class="look"><rect class="eye" x="47.1" y="24.5" width="26" height="52.2" rx="13"/><rect class="eye" x="103.1" y="24.5" width="26" height="52.2" rx="13"/></g><path d="M58.5 121.6 84.9 127.3 111.3 121.6" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
 {{- end}}</g></svg>
-<h1>{{.Title}}</h1>
+{{if .For}}<p class="for">{{.For}}</p>{{end}}<h1>{{.Title}}</h1>
 <p class="why">{{.Why}}</p>
 {{range .Text}}<p>{{.}}</p>{{end}}
 {{if or .Since .Took}}<p>{{if .Since}}<span id="since" hidden>{{.SinceWord}} <time datetime="{{.Since}}"></time>. </span>{{end}}{{.Took}}</p>{{end}}
