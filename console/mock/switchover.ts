@@ -127,7 +127,7 @@ function view(r: Run): S["Switchover"] {
     mailsHere: sum((p) => p.mail?.here ?? 0), filesHere: sum((p) => p.files?.here ?? 0) + groups.reduce((x, t) => x + (t.files?.here ?? 0), 0),
     events: sum((p) => p.dates?.events ?? 0), contacts: sum((p) => p.dates?.contacts ?? 0),
   };
-  const percent = Math.min(r.miss ? 96 : 100, Math.round(k * 100)), proven = r.sets > 0;
+  const percent = Math.min(r.miss ? 96 : 100, Math.round(k * 100)), proven = !!r.noMail || r.sets > 0;
   let [says, what] = ["", ""], next: Move["next"];
   const connect: Move["connect"] = r.stage !== "connect" ? undefined : google
     ? r.allow ? { way: "script", allow: "https://admin.google.com/ac/owl/domainwidedelegation?clientIdToAdd=1" } : r.way === "key" ? { way: "key" } : { way: "script", shell: "https://shell.cloud.google.com/?show=terminal", script: `bash <<'END'\n# Makes a key with which the server of Mueller Bau GmbH may read what moves.\nset -eu\nproject="move-$(date +%s)"\ngcloud projects create "$project" --name "Move" --quiet\ngcloud services enable gmail.googleapis.com drive.googleapis.com --project "$project"\n…\nEND` }

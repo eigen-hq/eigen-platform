@@ -551,8 +551,9 @@ func TestMoveWaitsForItsApp(t *testing.T) {
 	}
 }
 
-// A cell without a mail server of its own: the mail that stays where it is takes
-// no room.
+// A cell without a mail server of its own: no entry has to prove a domain, so
+// the switch is offered once everything is here, and the mail that stays where
+// it is takes no room.
 func TestMoveWithoutMail(t *testing.T) {
 	m := movingOver(t)
 	m.server.Mailboxes = nil
@@ -563,6 +564,13 @@ func TestMoveWithoutMail(t *testing.T) {
 	}
 	if hasMail(v) || v.mailRoom() != 0 || v.fileRoom() == 0 {
 		t.Errorf("mail comes along: %v, room for %d bytes of it, %d of files", hasMail(v), v.mailRoom(), v.fileRoom())
+	}
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	if v := m.stage("copy"); v["here"] == nil || field(v["next"], "operation") != "switchOver" || v["proven"] != true {
+		t.Errorf("here %v, next %v, proven %v", v["here"], v["next"], v["proven"])
 	}
 }
 
