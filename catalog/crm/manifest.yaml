@@ -121,6 +121,7 @@ spec:
   mcp:
     path: /mcp
     waiting: listWaiting
+    search: [findCompanies, findPeople]
   health:
     path: /healthz
     timeoutSeconds: 120

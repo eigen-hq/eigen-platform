@@ -34,6 +34,7 @@
 
   type Entry = components["schemas"]["ContextEntry"];
   type Graph = components["schemas"]["ContextGraph"];
+  type Everything = components["schemas"]["Search"];
   type App = components["schemas"]["App"];
 
   let { role, me, open, onnavigate }: PageProps = $props();
@@ -126,6 +127,24 @@
     return () => clearTimeout(t);
   });
   const hits = $derived(q.trim() && found ? found.hits : null);
+  // What their apps have about it right now (E-1215) comes once they stop typing: each app is asked anew.
+  let live = $state<{ q: string; apps: Everything["apps"]; unreached: Everything["unreached"] } | null>(null);
+  const looking = newest();
+  $effect(() => {
+    const text = q.trim();
+    if (text.length < 3) return void (live = null);
+    const t = setTimeout(async () => {
+      try {
+        const answer = await looking(api.GET("/v0/me/search", { params: { query: { q: text.slice(0, 200), limit: 3 } } }));
+        if (answer !== STALE && q.trim() === text) live = { q: text, ...must(answer) };
+      } catch (e) {
+        if (q.trim() === text) searchFailed = e;
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  });
+  const inApps = $derived(hits && live ? live.apps.flatMap((a) => a.found.map((f) => ({ app: a.app, title: f.title ?? a.title, note: f.text ? `${a.title}: ${f.text}` : a.title, href: f.url ?? a.url }))) : []);
+  const silent = $derived(hits && live ? live.unreached.map((a) => a.title) : []);
   const lit = $derived(hits ? new Set(hits.map((h) => h.id)) : null);
   const close = $derived(hits?.filter((e) => e.similar).length ?? 0);
   const told = $derived(!hits ? "" : !hits.length ? "Nothing shared with you matches." : close === hits.length ? "No exact match. This comes closest:" : plural(hits.length - close, "match", "matches") + (close ? `, ${close} similar` : ""));
@@ -334,13 +353,23 @@
       {:else if hits}
         <aside class="dsec entry" aria-label="Found">
           <div class="ch"><span class="ct"><Icon name="search" /><h2>Found</h2></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
-          <div class="ds-b first" role="status"><b>{told}</b></div>
+          {#if inApps.length}
+            <h3 class="lg-d">In your apps right now</h3>
+            {#each inApps as f, i (i)}
+              <Row title={f.title} note={f.note} href={f.href} away>
+                {#snippet lead()}{@render mark(f.app, undefined, 32)}{/snippet}
+              </Row>
+            {/each}
+            <h3 class="lg-d">Written down</h3>
+          {/if}
+          <div class="ds-b first" role="status"><b>{told}</b>{#if inApps.length}<span class="vh">{plural(inApps.length, "match", "matches")} in your apps</span>{/if}</div>
           {#each hits as e, i (e.id)}
             {#if e.similar && i > 0 && !hits[i - 1]?.similar}<h3 class="lg-d">Means something similar</h3>{/if}
             <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
               {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
             </Row>
           {/each}
+          {#if silent.length}<p class="small">{andList(silent)} did not answer just now, so what is in there is missing here.</p>{/if}
           {#if !hits.length}<p class="small">Try other words, or write it down yourself.</p><div class="pact"><button type="button" class="b" onclick={() => (form = {})}>Share something</button></div>{/if}
         </aside>
       {/if}

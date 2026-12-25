@@ -12,7 +12,7 @@ import (
 
 // look is a call that differs from the one before it.
 func look(i int) agenttest.Call {
-	return agenttest.Call{Tool: "searchContext", Input: map[string]any{"q": fmt.Sprintf("question %d", i)}}
+	return agenttest.Call{Tool: "searchEverything", Input: map[string]any{"q": fmt.Sprintf("question %d", i)}}
 }
 
 // A task takes as many steps as it needs (E-890): past the first sixty the

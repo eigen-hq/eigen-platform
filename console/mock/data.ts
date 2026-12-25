@@ -10,7 +10,7 @@ import { vulnScans, type Scan } from "./vulns.ts";
 type S = components["schemas"];
 
 // The x-agent operations of api/openapi.yaml, as GET /v0/agents spells out "*".
-const agentTools = "appEvents appLogs appUsage askAgent callAppApi callAppTool callMCPTool cellHealth copyApp createNote deleteNote getAgentTask getApp getBackupTarget getCatalogEntry getChange getContextEntry getDeploy getModels getRemoteTask installApp listApps listAppTools listBackups listCatalog listChanges listDeployFiles listMCPServers listMCPTools listNodes listPods listRemoteAgents nodeUsage removeApp restartApp restoreApp searchContext sendRemoteMessage setBackupTarget setDeployManifest setMail setModels updateApp updateNote".split(" ");
+const agentTools = "appEvents appLogs appUsage askAgent callAppApi callAppTool callMCPTool cellHealth copyApp createNote deleteNote getAgentTask getApp getBackupTarget getCatalogEntry getChange getContextEntry getDeploy getModels getRemoteTask installApp listApps listAppTools listBackups listCatalog listChanges listDeployFiles listMCPServers listMCPTools listNodes listPods listRemoteAgents nodeUsage removeApp restartApp restoreApp searchEverything sendRemoteMessage setBackupTarget setDeployManifest setMail setModels updateApp updateNote".split(" ");
 
 // A task keeps all its steps; the server shows them as the API does (E-245).
 type MockTask = Omit<S["Task"], "stepCount" | "lastStep" | "steps"> & { steps: S["TaskStep"][] };

@@ -287,7 +287,7 @@ var notForPeople = func() map[string]bool {
 		"toolView.Title toolView.Description toolView.InputSchema toolHints.Title tracePart.Content tracePart.Response a2aPart.Text a2aWait.Title a2aWait.Means a2aWait.Why a2aAnswer.Label remoteRun.Text replyView.Text letterView.Summary",
 		"ContextEntry.Body contextRequest.Body exportEntry.Body Document.Body Document.More",
 		// Programs, IT and files.
-		"rpcError.Message RuleLine.Raw trouble.Raw zip().Check updateRequest.Reason booking.Why booked.Why SignInValue.Where",
+		"rpcError.Message RuleLine.Raw trouble.Raw DeployFit.Evidence zip().Check updateRequest.Reason booking.Why booked.Why SignInValue.Where",
 		// A letter says itself in the language of each who gets it (cell.Letter).
 		"Letter.Subject Letter.Say Letter.Quoted Letter.See Letter.About Letter.Raw",
 		// What a phone shows is in its person's language already (noticeOf).

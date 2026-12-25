@@ -151,8 +151,20 @@ Found
 Clear the search
   Suche leeren
 
+In your apps right now
+  Gerade in deinen Apps
+
+Written down
+  Aufgeschrieben
+
+{plural(inApps.length, "match", "matches")} in your apps
+  {plural(inApps.length, "Treffer", "Treffer")} in deinen Apps
+
 Means something similar
   Meint etwas Ähnliches
+
+{andList(silent)} did not answer just now, so what is in there is missing here.
+  Von {andList(silent)} kam gerade keine Antwort. Was dort steht, fehlt hier.
 
 Try other words, or write it down yourself.
   Versuch es mit anderen Wörtern oder schreib es selbst auf.

@@ -155,7 +155,7 @@ Of the platform it gets what your role reaches: about 25 tools for everyone who 
 
 - Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices" or with a word of their title), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
 - Decide: `listInbox` lists all that waits for you, here and in your apps, with the calls that answer it (Guide: Decide what waits for you).
-- Search Knowledge: `searchContext`, `getContextEntry`. Look into an app: `describeAppData`, `queryAppData`.
+- Search apps and Knowledge: `searchEverything`, `getContextEntry`. Look into one: `describeAppData`, `queryAppData`.
 - Ask the cell's agents: `createTask`, `getTask`, `listTasks`, `replyTask`, `stopTask`.
 - Ask for software or access: `findSoftware`, `createMyRequest`, `listMyRequests`.
 - Work in an app without tools of its own: `findAppApi`, `readAppApi`, `callAppApi`.

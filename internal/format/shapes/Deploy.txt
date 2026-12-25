@@ -181,6 +181,7 @@ status.credentials[].description string
 status.credentials[].name string required
 status.credentials[].optional boolean
 status.credentials[].set boolean
+status.cutOff integer
 status.detected object
 status.detected.kind string enum=app|catalog|compose|dockerfile|image|language|manifest|unknown required
 status.detected.path string

@@ -886,8 +886,8 @@ Removes an outside MCP server and its token
 Calls one tool of an outside MCP server with the cell's token for it
   Ruft ein Werkzeug eines MCP-Servers von außen auf, mit dem Token der Plattform dafür
 
-Shares knowledge with everyone, a group or a person: writes an entry, such as a note, a how-to or a decision, that its readers find under Knowledge and agents find with searchContext
-  Teilt Wissen mit allen, einer Gruppe oder einer Person: schreibt einen Eintrag, etwa eine Notiz, eine Anleitung oder eine Entscheidung, den alle, die ihn lesen dürfen, unter „Wissen“ finden und Agenten mit searchContext
+Shares knowledge with everyone, a group or a person: writes an entry, such as a note, a how-to or a decision, that its readers find under Knowledge and agents find with searchEverything
+  Teilt Wissen mit allen, einer Gruppe oder einer Person: schreibt einen Eintrag, etwa eine Notiz, eine Anleitung oder eine Entscheidung, den alle, die ihn lesen dürfen, unter „Wissen“ finden und Agenten mit searchEverything
 
 Chooses how the search of the knowledge finds things: with a small model the cell runs itself (cell), with one of a provider, which then gets the texts of every entry, or by words alone (off)
   Legt fest, wie die Suche im Wissen findet: mit einem kleinen Modell, das hier läuft (cell), mit einem Modell von einem Anbieter, der dann die Texte aller Einträge bekommt, oder nur nach Wörtern (off)

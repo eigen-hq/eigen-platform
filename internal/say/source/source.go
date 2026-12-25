@@ -20,6 +20,7 @@ import (
 	"go/token"
 	"go/types"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -153,8 +154,11 @@ func (t *Tree) readContract() error {
 		t.info.Types[x] = types.TypeAndValue{Type: types.Typ[types.String], Value: constant.MakeString(s)}
 		return x
 	}
-	for _, item := range doc.Paths {
-		for method, raw := range item {
+	// In order, so that a sentence said twice always has the same place.
+	for _, path := range slices.Sorted(maps.Keys(doc.Paths)) {
+		item := doc.Paths[path]
+		for _, method := range slices.Sorted(maps.Keys(item)) {
+			raw := item[method]
 			var op struct {
 				ID          string `json:"operationId"`
 				Description string `json:"description"`
