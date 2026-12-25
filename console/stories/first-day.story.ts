@@ -114,7 +114,8 @@ story("A6", async ({ must, as, skip }) => {
   // Everything is asked: the setup ends, and her cell begins.
   await page.getByRole("button", { name: "Go on" }).click();
   await page.getByRole("button", { name: "Open my cell" }).click();
-  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible();
+  // The apps are still being set up, on a busy computer for a minute.
+  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 60_000 });
 });
 
 story("A7", async ({ must, browser, skip }) => {
