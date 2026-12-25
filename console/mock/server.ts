@@ -299,6 +299,13 @@ const streams = new Set<ServerResponse>();
 const tell = (e: object) => streams.forEach((s) => s.write(`data: ${JSON.stringify(e)}\n\n`));
 
 // A task as the API shows it: its steps only when read alone (E-245).
+// What ended long ago is in the lists only for those who go back to it (E-1057).
+function listed<T extends { createdAt: string }>(all: T[], query: URLSearchParams): T[] {
+  const before = query.get("before");
+  const left = new Date(Date.now() - 30 * 864e5).toISOString();
+  return before ? all.filter((x) => x.createdAt < before).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100) : all.filter((x) => x.createdAt >= left);
+}
+
 function taskView({ steps, ...t }: Cell["tasks"][number], alone = false) {
   return { ...t, stepCount: steps.length, lastStep: steps.at(-1) ?? null, ...(alone ? { steps } : {}) };
 }
@@ -1743,12 +1750,12 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "GET changes":
       if (role === "none") return []; // of their own apps, and none changed
-      return c.changes.filter((x) => !query.get("app") || x.app === query.get("app")).map((x) => decides(c, x));
+      return listed(c.changes, query).filter((x) => !query.get("app") || x.app === query.get("app")).map((x) => decides(c, x));
     case "GET changes/:name":
       return decides(c, find(c.changes, b!, "change"));
     case "GET tasks":
       // Everyone but the admins sees their own conversations (E-892).
-      return c.tasks.filter((t) => role === "admin" || t.requester.name === me.username).map((t) => between(taskView(t)));
+      return listed(c.tasks, query).filter((t) => role === "admin" || t.requester.name === me.username).map((t) => between(taskView(t)));
     case "GET tasks/:name":
       return between(taskView(find(c.tasks, b!, "task"), true));
     case "GET tasks/:name/items": {

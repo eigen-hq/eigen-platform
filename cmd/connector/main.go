@@ -23,6 +23,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/appdata"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/connector"
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 

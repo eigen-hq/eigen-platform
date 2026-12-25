@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 	"github.com/eigen-hq/eigen-platform/internal/names"
 )
 

@@ -37,6 +37,7 @@ import (
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -216,8 +217,8 @@ func (s *setup) open(ctx context.Context) (err error) {
 	}()
 	// Changes hold their locks in the database, in every API pod, and it
 	// keeps the tasks' headers, so a restore brings conversations back
-	// (E-537).
-	s.platform.Locks, s.platform.Headers = s.db, s.db
+	// (E-537), and what ended long ago (E-1057).
+	s.platform.Locks, s.platform.Headers, s.platform.History = s.db, s.db, s.db
 	// What every API pod reads alike, and the words they tell each other
 	// (E-620).
 	s.platform.Shared = s.db

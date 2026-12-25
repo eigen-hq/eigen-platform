@@ -49,6 +49,9 @@ Every conversation has a number, such as `ask-62xcn`. It stands above the conver
 1. Open the agent in the corner. Under **Go on with** are the last ones that still matter: what asks you, what it works on, what it answered last.
 2. For all of them, press **Earlier conversations** at the top, and search by a word or the number. The search at the top of the console finds them too.
 3. Press one and write on. The agent remembers everything that was said.
+4. One from longer ago: press **Look further back** under the list, as often as you need.
+
+A conversation that ended more than a month ago is there to read, with every step and what it changed, but it no longer goes on: press **Start a new conversation** under it and say what it is about. A year after its last word it is deleted.
 
 To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
 
@@ -99,7 +102,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 
 - Agents act only through the platform, with an account of their own and its rights. They never see a password or a key: do not type one into the box. When a setting needs one, you enter it in the agent's proposal.
 - A change the platform can undo applies by itself, and what you ask for happens without a second yes; the rest waits for you (Guide: How changes happen).
-- Every ask is a task on Agents. What they work on now stands on their cards; under **Their work** the rest lies on shelves by what it was for (an app, questions, new apps), and each task a dot there (amber when it was not finished), and **Find a task** searches all of it. One that ended badly says **Could not finish** or **Stopped**; one that waits for you says **Asks you** or **Needs you** and also shows at the top of the page.
+- Every ask is a task on Agents. What they work on now stands on their cards; under **Their work** the rest lies on shelves by what it was for (an app, questions, new apps), and each task a dot there (amber when it was not finished), and **Find a task** searches all of it; **Look further back** brings what ended more than a month ago. One that ended badly says **Could not finish** or **Stopped**; one that waits for you says **Asks you** or **Needs you** and also shows at the top of the page.
 - **How it went** shows the last 30 days: how many tasks helped, what the agents were used for (questions, finding causes, new apps, what staff ask for, alarms), what each of these cost, and under **What did not help** each task that failed or whose answer someone rated down, with the reason. Press one to open it and reply. Tasks under way or stopped do not count, nor does one whose person has no active account any more. A price that is missing is named there (Guide: Set budgets for AI). Your own assistant and the agents read the same with `getAIReport`. An app that takes the agents' traces is named there too, for whoever wants every answer step by step.
 - A task opens as its story: what the agent understood, where it looked, its plan, what it did and the proof that it helped, then the whole conversation, where you answer.
 - The microphone and **Read aloud** on a finished task need the models in the cell (Guide: Run open models in the cell).

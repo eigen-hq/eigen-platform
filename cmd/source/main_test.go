@@ -359,12 +359,19 @@ func TestPullTopFolder(t *testing.T) {
 func TestHtpasswd(t *testing.T) {
 	t.Setenv("REGISTRY_PASSWORD", "password-of-16-chars")
 	p := filepath.Join(t.TempDir(), "htpasswd")
+	if err := htpasswd(p); err == nil {
+		t.Fatal("no password for the keeper, and no error")
+	}
+	t.Setenv("REGISTRY_KEEPER_PASSWORD", "another-of-16-chars")
 	if err := htpasswd(p); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(p)
-	user, hash, _ := strings.Cut(strings.TrimSpace(string(b)), ":")
-	if user != "builder" || bcrypt.CompareHashAndPassword([]byte(hash), []byte("password-of-16-chars")) != nil {
-		t.Fatalf("htpasswd %q", b)
+	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
+	for i, want := range [][2]string{{"builder", "password-of-16-chars"}, {"keeper", "another-of-16-chars"}} {
+		user, hash, _ := strings.Cut(lines[min(i, len(lines)-1)], ":")
+		if len(lines) != 2 || user != want[0] || bcrypt.CompareHashAndPassword([]byte(hash), []byte(want[1])) != nil {
+			t.Fatalf("htpasswd %q", b)
+		}
 	}
 }

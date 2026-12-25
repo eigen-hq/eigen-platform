@@ -13,6 +13,7 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/agent"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 )
 
 func main() {

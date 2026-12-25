@@ -8,6 +8,7 @@
   import type { components } from "../../lib/api/schema";
   import { ended, headline, type Change } from "../../lib/change";
   import { pathOf } from "../../lib/item";
+  import { together, withItsChanges } from "../../lib/older.svelte";
   import { logoKeys, mark } from "../../lib/logos";
   import { plain } from "../../lib/prose";
   import { agentName, asksAgent, looseChanges, task as line, tellers, type Task } from "../../lib/task";
@@ -42,12 +43,15 @@
 
   // The list holds where it stands; the task itself its steps and changes.
   let one = $state<Task | null>(null);
+  let known = $state.raw<Change[]>([]);
   let lost = $state<unknown>(null);
   const listed = $derived(tasks.find((x) => x.name === name));
   const moved = $derived(`${listed?.phase} ${listed?.stepCount} ${listed?.finishedAt} ${listed?.reply?.at}`);
   async function load() {
     try {
-      one = must(await api.GET("/v0/tasks/{name}", { params: { path: { name } } }));
+      const got = must(await api.GET("/v0/tasks/{name}", { params: { path: { name } } }));
+      known = await withItsChanges(got, changes);
+      one = got;
       lost = null;
     } catch (e) {
       lost = e;
@@ -72,7 +76,7 @@
   let mood = $state<Mood>("neutral");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };
-  const did = $derived((t?.changes ?? []).flatMap((n) => changes.find((c) => c.name === n) ?? []));
+  const did = $derived((t?.changes ?? []).flatMap((n) => together(changes, known).find((c) => c.name === n) ?? []));
   const FOUND = { confirmed: "sure", suspected: "likely", ruledOut: "ruled out" } as const;
   const story = $derived.by((): Stop[] => {
     if (!t || t.withheld) return [];

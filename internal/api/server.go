@@ -257,6 +257,9 @@ type Server struct {
 	// Headers keeps the tasks' headers, so a restore brings conversations
 	// back read-only (E-537); nil keeps none.
 	Headers Headers
+	// History keeps the changes and tasks that ended long ago and left the
+	// cluster (E-1057); nil keeps them all there.
+	History History
 	// Shared is what every API pod reads alike (E-620); nil keeps it in
 	// this process (tests).
 	Shared    Shared

@@ -359,6 +359,21 @@ var migrations = []string{
 	// The words of the entries, to find one inside another (E-970): word as
 	// the search has it, plain as learn makes it. The API's start fills it.
 	`create table context_words (word text primary key, plain text not null)`,
+	// The changes and tasks that ended long ago and left the cluster
+	// (E-1057).
+	`create table history (
+		uid text primary key,
+		kind text not null,
+		name text not null,
+		app text not null,
+		task text not null,
+		person text not null,
+		created_at timestamptz not null,
+		ended_at timestamptz not null,
+		object jsonb not null);
+	create index history_created on history (kind, created_at desc);
+	create index history_name on history (name);
+	create index history_task on history (task) where task <> ''`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -884,6 +899,7 @@ type Memory struct {
 	files    []memFile
 	finds    []memFind
 	headers  []memHeader
+	past     []Past
 	// sh is what every API pod reads alike (E-620).
 	sh memShared
 	// cell is the cell the database belongs to (AdoptCell).

@@ -119,23 +119,33 @@ func (s *Server) restoredTasks(ctx context.Context) ([]cellv1.Task, error) {
 	return out, nil
 }
 
-// restoredTask is the newest task of that name a restore brought.
-func (s *Server) restoredTask(ctx context.Context, name string) (*cellv1.Task, error) {
+// Why a conversation is only there to read.
+const (
+	whyRestored = "It came back from the backup of a cell that was lost, so it no longer goes on."
+	whyPast     = "It ended more than a month ago. You can still read all of it here, but it no longer goes on."
+)
+
+// closedTask is the newest task of that name that is no longer in the
+// cluster, with why; nil when there is none.
+func (s *Server) closedTask(ctx context.Context, name string) (t *cellv1.Task, why string, err error) {
 	ts, err := s.restoredTasks(ctx)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if i := slices.IndexFunc(ts, func(t cellv1.Task) bool { return t.Name == name }); i >= 0 {
-		return &ts[i], nil
+		return &ts[i], whyRestored, nil
 	}
-	return nil, nil
+	if ts, err = s.pastTasks(ctx, store.PastFilter{Name: name, Limit: 1}); err != nil || len(ts) == 0 {
+		return nil, "", err
+	}
+	return &ts[0], whyPast, nil
 }
 
-// readOnlyView is a restored task as caller sees it: read-only, and one
+// readOnlyView is a task that is only there to read as caller sees it: one
 // that had not ended ended with its cell.
-func readOnlyView(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
+func readOnlyView(ctx context.Context, c *Caller, t *cellv1.Task, why string) taskView {
 	v := taskFor(ctx, c, t)
-	v.ReadOnly, v.ReplyClosed = true, true
+	v.ReadOnly, v.ReadOnlyWhy, v.ReplyClosed = true, why, true
 	switch cellv1.RunPhase(v.Phase) {
 	case cellv1.RunCompleted, cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected:
 	default:
@@ -144,10 +154,10 @@ func readOnlyView(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	return v
 }
 
-// errReadOnly refuses to change a task a restore brought.
-func errReadOnly(name string) *Error {
+// errReadOnly refuses to change a task that is only there to read.
+func errReadOnly(why string) *Error {
 	return &Error{Status: http.StatusConflict, Code: "task-read-only",
-		Msg:    fmt.Sprintf("Task %s is read-only", name),
-		Detail: "It came back from the backup of a cell that was lost, and it no longer runs.",
+		Msg:    "This conversation is over",
+		Detail: why,
 		Next:   []Step{{Text: "Start a new task to go on", Operation: "createTask"}}}
 }

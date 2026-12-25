@@ -513,17 +513,21 @@ kubectl -n kube-system patch deployment coredns --type merge \
 case $dns in *unchanged*) ;; *) kubectl -n kube-system rollout restart deployment/coredns >/dev/null ;; esac
 wait_ready "Name lookup (CoreDNS)" kube-system 10 coredns
 
-# The registry the cell builds into and the builder's account (E-188). One
-# password: cell-system holds it for the operator and the API, cell-build
-# for the registry, which reads it only at start.
+# The registry the cell builds into and its accounts: the builder's (E-188),
+# whose password cell-system holds for the operator and the API, and the
+# keeper's, who deletes (E-1057), for the operator alone. cell-build holds
+# both for the registry, which reads them only at start.
 step "Registry (Zot $ZOT_VERSION)"
 apply sandbox.yaml
 ensure_secret cell-system registry-builder Opaque password="$(rand)"
+ensure_secret cell-system registry-keeper Opaque password="$(rand)"
 apply build.yaml
 registry_pw=$(secret_value cell-system registry-builder password)
 [ -n "$registry_pw" ] || die "secret cell-system/registry-builder holds no password"
-changed=$(data_manifest cell-build registry-builder password="$registry_pw" | apply_secret)
-unset registry_pw
+keeper_pw=$(secret_value cell-system registry-keeper password)
+[ -n "$keeper_pw" ] || die "secret cell-system/registry-keeper holds no password"
+changed=$(data_manifest cell-build registry-builder password="$registry_pw" keeper="$keeper_pw" | apply_secret)
+unset registry_pw keeper_pw
 case $changed in *unchanged*) ;; *) kubectl -n cell-build rollout restart deployment/cell-registry >/dev/null ;; esac
 wait_ready Registry cell-build 10 cell-registry
 

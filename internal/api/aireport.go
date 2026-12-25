@@ -120,6 +120,12 @@ func (s *Server) getAIReport(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return err
 	}
+	// Those that ended a while ago and left the cluster (E-1057).
+	left, err := s.pastTasks(ctx, store.PastFilter{Since: since})
+	if err != nil {
+		return err
+	}
+	list.Items = withPast(list.Items, left)
 	byName := map[string]*cellv1.Task{}
 	for i := range list.Items {
 		byName[list.Items[i].Name] = &list.Items[i]

@@ -507,7 +507,7 @@
   {#if after && !task && !pending}{@render after()}{/if}
 
   {#if closed}
-    <p class="tk-n">{t?.readOnly ? "This conversation came back from a backup. It reads as it was and no longer goes on." : `Only ${personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.`}</p>
+    <p class="tk-n">{#if t?.readOnly}<span>{t.readOnlyWhy}{#if ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}</span>{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}</p>
   {:else}
     <div class="tk-box">
       {#if opt}

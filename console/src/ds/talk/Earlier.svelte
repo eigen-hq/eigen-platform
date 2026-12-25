@@ -11,12 +11,14 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { running } from "./follow.svelte";
 
-  let { tasks, title, brief = false, onpick }: {
+  let { tasks, title, brief = false, older, onpick }: {
     /** The person's own questions, newest first. */
     tasks: Task[];
     title: (app: string) => string;
     /** Only what one may want to go on with now. */
     brief?: boolean;
+    /** What is long over, read when asked for. */
+    older?: { more: () => Promise<void>; end: boolean; busy: boolean };
     onpick: (task: string) => void;
   } = $props();
 
@@ -56,7 +58,8 @@
   {:else}
     <p class="none">{q.trim() ? `Nothing about "${q.trim()}".` : "We have not talked yet. What you ask me stays here, so you can go on with it later."}</p>
   {/each}
-  {#if hits.length > shown}<button type="button" class="lk more" onclick={() => (shown += PAGE)}>{hits.length - shown} more</button>{/if}
+  {#if hits.length > shown}<button type="button" class="lk more" onclick={() => (shown += PAGE)}>{hits.length - shown} more</button>
+  {:else if older && !older.end}<button type="button" class="lk more" disabled={older.busy} onclick={() => older.more().then(() => (shown += PAGE))}>{older.busy ? "Reading …" : "Look further back"}</button>{/if}
 {/if}
 
 <style>

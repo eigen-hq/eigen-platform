@@ -26,6 +26,7 @@ import (
 	"k8s.io/client-go/rest"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 )
 
 const recovery = "STALWART_RECOVERY_MODE"

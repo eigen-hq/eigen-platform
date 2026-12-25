@@ -16,6 +16,7 @@
   import { api, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
   import { boundTo, type Bound } from "../lib/item";
+  import { olderTasks, together } from "../lib/older.svelte";
   import type { Task } from "../lib/task";
   import { sentence } from "../lib/soul";
   import { firstName } from "../lib/team";
@@ -60,14 +61,18 @@
 
   // The person's own conversations, to go on with one: read as the dock opens.
   let list = $state(false);
-  let talks = $state<Task[]>([]);
+  let recent = $state<Task[]>([]);
+  const past = olderTasks();
+  const talks = $derived.by(() => {
+    const who = signedIn()?.username;
+    return together(recent, past.rows).filter((x) => x.kind === "ask" && !x.parent && x.requester.kind === "Human" && x.requester.name === who).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt));
+  });
   let titles = $state(new Map<string, string>());
   let listFailed = $state<unknown>(null);
   async function readTalks() {
     try {
       const [t, a] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET(onlyOwn() ? "/v0/me/apps" : "/v0/apps").then(must)]);
-      const who = signedIn()?.username;
-      talks = t.filter((x) => x.kind === "ask" && !x.parent && x.requester.kind === "Human" && x.requester.name === who).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt));
+      recent = t;
       titles = new Map(a.map((x) => [x.name, x.title || x.name]));
       listFailed = null;
     } catch (e) {
@@ -201,7 +206,8 @@
       </header>
       {#if list}
         <div class="past">
-          {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} onpick={resume} />{/if}
+          {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} older={past} onpick={resume} />{/if}
+          {#if past.failed}<Failure error={past.failed} doing="reading what is older" onretry={past.more} />{/if}
           {#if admin}<p class="all"><a class="lk" href="/agents" onclick={() => (open = false)}>Everything the agents did ›</a></p>{/if}
         </div>
       {:else}

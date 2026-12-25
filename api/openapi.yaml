@@ -5336,10 +5336,11 @@ paths:
     get:
       operationId: listTasks
       x-assistant: true
-      description: "The agents' tasks, newest first; app narrows them to one app's. Who is no admin gets their own conversations (E-892). An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
+      description: "The agents' tasks, newest first; app narrows them to one app's. Who is no admin gets their own conversations (E-892). An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537). It holds the last month and what still counts of before; before goes back further."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
+        - {$ref: "#/components/parameters/before"}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6444,9 +6445,10 @@ paths:
       operationId: listChanges
       x-assistant: true
       x-agent: true
-      description: "The change log, newest first: proposed and finished changes with risk and outcome. An ended change is listed without what only getChange shows: of the manifest an install or update wrote whole (patch, replace) only version and digests, and no output of a command or direct access and no rollback. An agent in an app's task sees only that app's changes, someone without a role in the cell those of their own apps."
+      description: "The change log, newest first: proposed and finished, with risk and outcome. Ended ones are short: a whole manifest as version and digests, no output or rollback; getChange shows all. An agent in an app's task sees only that app's changes, someone without a role their own apps'."
       parameters:
         - {name: app, in: query, schema: {type: string}}
+        - {$ref: "#/components/parameters/before"}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10215,6 +10217,11 @@ components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   parameters:
+    before:
+      name: before
+      in: query
+      description: "Past the last month: 100 made before this time; go on with the last createdAt."
+      schema: {type: string, format: date-time}
     name:
       name: name
       in: path
@@ -14528,7 +14535,8 @@ components:
             by: {type: string}
         withheld: {type: boolean, description: "What the conversation says stays between its person and the agent (E-892): it is private and works for someone else, who has not passed it on (handOver). The caller gets its name, person, app and state, nothing it says."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
-        readOnly: {type: boolean, description: "The task came back from the backup of a lost cell (E-537): its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One that had not ended shows as Failed."}
+        readOnly: {type: boolean, description: "The task is only there to read: it ended more than a month ago (E-1057), or came back from the backup of a lost cell (E-537). Its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One of a lost cell that had not ended shows as Failed."}
+        readOnlyWhy: {type: string, description: "With readOnly: why, in a sentence for the person."}
         createdAt: {type: string, format: date-time}
         startedAt: {type: string, format: date-time, nullable: true}
         finishedAt: {type: string, format: date-time, nullable: true}
