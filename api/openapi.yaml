@@ -15250,6 +15250,7 @@ components:
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
         does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
+        text: {type: string, description: "All the app shows before a yes, word for word, such as the mail that goes out: show it to the person as it stands before they say it."}
         app: {type: string, description: "The app it is about; none for the cell."}
         appTitle: {type: string, description: "What people call the app; only for kind app."}
         uid: {type: string, description: "The app's own name for it, the same as long as it is the same matter; only for kind app."}
@@ -15276,6 +15277,7 @@ components:
       properties:
         says: {type: string, description: "What the step does, in the platform's words."}
         means: {type: string, description: "What follows from it that nothing takes back."}
+        text: {type: string, description: "All the app shows about it before a yes, word for word, such as the mail that goes out."}
     InboxCall:
       type: object
       additionalProperties: false

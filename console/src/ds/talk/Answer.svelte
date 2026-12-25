@@ -24,12 +24,13 @@
   import ModelRoom from "../../lib/ui/ModelRoom.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
+  import Asked from "./Asked.svelte";
   import Blocks from "./Blocks.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
-  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, stepSays, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -337,12 +338,14 @@
       {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
       {#if one}
         {#if one.why}<p class="why">{@render words(one.why)}</p>{/if}
+        {#if stepText(one)}<Asked text={stepText(one)} />{/if}
         {@render offer(p, one, 0)}
       {:else}
         <ol class="tk-plan">
           {#each planSteps(p) as st, i (i)}
             <li>
               <span>{@render words(stepSays(st))}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
+              {#if stepText(st)}<Asked text={stepText(st)} />{/if}
               {@render offer(p, st, i)}
             </li>
           {/each}
