@@ -844,7 +844,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 		"AppSpec.CommandRules", // only an admin's yes on a command sets them, never a manifest (E-531)
 		"AppSpec.Rules",        // only setReachRules sets them, never a manifest, at its own risk (E-545)
 		"AppSpec.Paused",       // it only stops the app, an admin's change sets it (E-569)
-		"AppSpec.Title", "AppSpec.UsedFor", "AppSpec.Words", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
+		"AppSpec.Title", "AppSpec.UsedFor", "AppSpec.Words", "AppSpec.Sealed", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
 		"Access.Port", "Access.Service", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
 		"Access.Limits", // it only holds the app back (E-541)
 	}

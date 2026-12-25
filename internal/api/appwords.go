@@ -62,6 +62,12 @@ func (w appWords) of(a *cellv1.App) map[string]cellv1.Words {
 	return nil
 }
 
+// sealed tells whether what a person keeps only for themselves in a is locked
+// with a key only they have: as its manifest says, or its entry's by now.
+func (w appWords) sealed(a *cellv1.App) bool {
+	return a.Spec.Sealed || slices.ContainsFunc(w, func(e cellv1.App) bool { return e.Spec.Sealed && sameSource(&e.Spec, &a.Spec) })
+}
+
 // usedFor is the short word for what a is for, in lang.
 func (w appWords) usedFor(a *cellv1.App, lang string) string {
 	return cmp.Or(w.of(a)[lang].UsedFor, a.Spec.UsedFor)

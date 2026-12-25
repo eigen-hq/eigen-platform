@@ -24,6 +24,7 @@ spec:
   title: Vaultwarden
   usedFor: Passwords
   words: {de: {usedFor: Passwörter, description: Passwörter aufheben.}}
+  sealed: true
   version: "2"
   source: {image: {repository: example/vault}}
   access: {subdomain: vault, port: 80, auth: {mode: oidc}}
@@ -89,6 +90,14 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 	}
 	if got := field(get("admin", "/v0/apps/vault", "de"), "usedFor"); got != "Passwörter" {
 		t.Errorf("the app alone: %v", got)
+	}
+	// What the entry says of the app holds for one installed before it did,
+	// and whatever people call it (E-627).
+	for _, a := range get("admin", "/v0/apps", "de").([]any) {
+		name := field(a, "name").(string)
+		if sealed := field(a, "sealed") == true; sealed != (name != "times") || sealed != (field(get("admin", "/v0/apps/"+name, "de"), "sealed") == true) {
+			t.Errorf("%s: sealed %v", name, sealed)
+		}
 	}
 	for _, path := range []string{"/v0/catalog", "/v0/catalog/vault"} {
 		got := get("admin", path, "de")

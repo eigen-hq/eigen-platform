@@ -96,6 +96,11 @@ type AppSpec struct {
 	// for every language, so their word drops these.
 	// +kubebuilder:validation:MaxProperties=16
 	Words map[string]Words `json:"words,omitempty"`
+	// Sealed says that what a person keeps only for themselves in the app is
+	// locked with a key only they have, as in a password vault: once they
+	// are gone nobody opens it, the app's admins and the platform included.
+	// Whoever sees someone off reads it in time (E-627).
+	Sealed bool `json:"sealed,omitempty"`
 	// Version of the app; templates see it as {{ .app.version }}.
 	// +kubebuilder:validation:MinLength=1
 	Version string `json:"version"`

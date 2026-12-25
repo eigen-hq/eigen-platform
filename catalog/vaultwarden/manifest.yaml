@@ -25,6 +25,8 @@ spec:
     de:
       usedFor: Passwörter
       description: Die Passwörter der Firma an einem sicheren Ort, geteilt mit den richtigen Leuten. Geht mit den Bitwarden-Apps für Browser, Telefon und Computer.
+  # The master password is the key of a person's own vault, and only they know it.
+  sealed: true
   version: "1.37.5"
   autoUpdate: true
   digests:

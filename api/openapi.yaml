@@ -216,7 +216,7 @@ paths:
       x-agent: true
       description: "The cell's apps with phase and conditions."
       parameters:
-        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job (E-464), and every app with those words in its title or name (E-845) or in what it is for (E-1135). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job, and every app with those words in its title, its name or what it is for. None found: it may be called otherwise, so look through all before you say it is not there. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3360,6 +3360,9 @@ paths:
         `POST /v0/users/{name}/unlock` restores them (without the passwords
         that ended), and their username cannot be taken. A second removal
         keeps the first date. With `now=true` the account is deleted at once.
+        What only they can open in an app stays closed for everyone, in one with `sealed`
+        (`listApps`) for good: say so first, and offer a day (`setLeave`) while they still have
+        something to share.
         Their mailbox stays, with its mail, unless `mailbox` takes it along
         or `DELETE /v0/users/{name}/mailbox` removes it. A token already checked keeps
         working until the API's short cache of it runs out. Admins cannot
@@ -3504,7 +3507,9 @@ paths:
         Someone leaves the company: sets or moves their last day and the time
         (E-627). At that moment the platform itself does what `removeUser` does: their access
         closes at once, their computers lock, their own apps go, the account is deleted 20 days
-        later, and until then `unlockUser` brings them back. `mailbox` says
+        later, and until then `unlockUser` brings them back. What only they can open in an app
+        stays closed for everyone then, in one with `sealed` (`listApps`) for good: say so first, so
+        that they share it in time. `mailbox` says
         what becomes of their mail. A cell that is off at the time does it
         when it is back. The admins are told what was done, or what did not
         work; the platform goes on trying until it is done. Until then the
@@ -10854,6 +10859,7 @@ components:
               call: {type: boolean, description: "A rule for calls inside the app, of its API or its tools (E-608), not for commands."}
         title: {type: string}
         usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. The catalog's word comes in the language the call asks for (Accept-Language), else the caller's (E-1135). An admin chooses the company's own with PATCH /v0/apps/{name} and patch {usedFor}: it is the same in every language, unless the patch has it in others too, such as {usedFor: Vault, words: {de: {usedFor: Tresor}}}."}
+        sealed: {type: boolean, description: "What a person keeps only for themselves in it is locked with a key only they have, as in a password vault: once they are gone, nobody opens it any more, admins included. Say so before somebody leaves, so that they share in time what the company needs (E-627)."}
         version: {type: string, description: Version the manifest asks for.}
         digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
         runningVersion: {type: string, description: Version of the last passed health check.}

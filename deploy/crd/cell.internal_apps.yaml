@@ -1915,6 +1915,13 @@ spec:
                     type: array
                     x-kubernetes-list-type: set
                 type: object
+              sealed:
+                description: |-
+                  Sealed says that what a person keeps only for themselves in the app is
+                  locked with a key only they have, as in a password vault: once they
+                  are gone nobody opens it, the app's admins and the platform included.
+                  Whoever sees someone off reads it in time (E-627).
+                type: boolean
               secondCopy:
                 description: |-
                   SecondCopy keeps a second copy of each of the app's volumes, its

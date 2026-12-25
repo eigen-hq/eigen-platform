@@ -536,6 +536,8 @@ export function cell(now: number, domain: string): Cell {
   // The short word for what each app is for (E-562).
   const usedFor: Record<string, string> = { crm: "Customers and sales", hr: "People and working time", nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices, expenses and projects", listmonk: "Newsletters", penpot: "Design", erpnext: "Stock and books", service: "Customer service" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
+  // A vault opens with the password of its person alone (E-627).
+  for (const x of apps) if (x.name === "vaultwarden") x.sealed = true;
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
     const open = phase === "WaitingForApproval" || phase === "Running" || phase === "Pending";

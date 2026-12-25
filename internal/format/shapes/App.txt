@@ -264,6 +264,7 @@ spec.safeConfig.env array
 spec.safeConfig.env[] string
 spec.safeConfig.files array
 spec.safeConfig.files[] string
+spec.sealed boolean
 spec.secondCopy boolean
 spec.source object required
 spec.source.helm object

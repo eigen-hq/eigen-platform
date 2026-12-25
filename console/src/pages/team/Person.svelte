@@ -8,6 +8,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
+  import { andList } from "../../lib/deploy";
   import { AGENTS, appsOf, firstName, GUESTS, letsIn, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, uninvited, untilWords, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
@@ -35,6 +36,8 @@
   // A group opens its apps to someone from outside, too: shown where they are in one, to take back.
   const groups = $derived(teamsOf(d.groups).filter((g) => !u.guest || u.groups.includes(g.name)));
   const opens = $derived(appsOf(u, d.apps, d.groups));
+  // Where nobody opens their own part after them (E-627): said while they can still share it.
+  const sealed = $derived(opens.filter((a) => a.sealed).map((a) => a.usedFor || a.title || a.name));
   const named = $derived(u.apps ?? []);
   const may = $derived([...d.apps.filter((a) => named.includes(a.name)), ...letsIn(d.apps).filter((a) => !named.includes(a.name)).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name))]);
   const self = $derived(u.username === me);
@@ -268,7 +271,7 @@
     {#if !u.deleteAt && !u.guest}
       <div class="date">
         <span class="ki"><Icon name="clock" size={20} /></span>
-        <span><b>{first} leaves {whenAt(u.leave.at)}</b><small>{[u.leave.mailbox === "shared" ? `${called(u.leave.reader)} reads the mail on` : u.leave.mailbox === "goes" ? "The mailbox goes too" : "", `set by ${u.leave.by === me ? "you" : called(u.leave.by)}`].filter(Boolean).join(", ")}</small></span>
+        <span><b>{first} leaves {whenAt(u.leave.at)}</b><small>{[u.leave.mailbox === "shared" ? `${called(u.leave.reader)} reads the mail on` : u.leave.mailbox === "goes" ? "The mailbox goes too" : "", `set by ${u.leave.by === me ? "you" : called(u.leave.by)}`].filter(Boolean).join(", ")}</small>{#if sealed.length}<small>Until then {first} can still share what only {first} opens in {andList(sealed)}. Afterwards nobody can.</small>{/if}</span>
         {#if admin && !self}<span class="acts"><button class="b sm" disabled={!!busy} onclick={() => (leaving = true)}>Move</button><button class="b sm" disabled={!!busy} onclick={stays}>{first} stays</button></span>{/if}
       </div>
     {/if}
