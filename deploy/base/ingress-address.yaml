@@ -45,6 +45,13 @@ spec:
             entryPoint: {to: websecure, scheme: https, permanent: true, priority: 1}
       websecure:
         asDefault: true
+        # An upload has as long as it needs, up to 6 hours (E-1242): Traefik's
+        # own limit cuts off whatever takes longer than a minute to send, a
+        # video on a home line among it. When Traefik is to stop, what runs has
+        # 5 minutes, and the way to it is changed first.
+        transport:
+          respondingTimeouts: {readTimeout: 6h}
+          lifeCycle: {requestAcceptGraceTimeout: 5s, graceTimeOut: 5m}
         http:
           middlewares: [kube-system-cell-flood-guard@kubernetescrd, kube-system-cell-crowdsec@kubernetescrd]
     # The bouncer's code comes as an image volume, pinned like any image:
@@ -58,6 +65,7 @@ spec:
           type: localPath
           volumeName: crowdsec-bouncer-plugin
     deployment:
+      terminationGracePeriodSeconds: 320
       additionalVolumes:
         - name: crowdsec-bouncer-plugin
           image:

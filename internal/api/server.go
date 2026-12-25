@@ -462,6 +462,9 @@ type Server struct {
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
 	firstAccount  sync.Mutex
 	meta          atomic.Pointer[metadata]
+	// Ending ends once this pod is to stop: what streams then ends with it
+	// (following), what else runs has minutes to finish. nil: never.
+	Ending context.Context
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool

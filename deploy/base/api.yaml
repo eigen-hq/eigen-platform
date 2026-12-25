@@ -949,6 +949,10 @@ spec:
       labels:
         app.kubernetes.io/name: cell-api
     spec:
+      # What runs when the pod is to stop finishes, five minutes at most: an
+      # upload, a download, an answer somebody waits for (E-1242). What only
+      # shows what comes ends at once.
+      terminationGracePeriodSeconds: 320
       priorityClassName: system-cluster-critical
       serviceAccountName: cell-api
       # One pod per machine (E-621), where a machine has room: one without
@@ -1045,7 +1049,8 @@ spec:
             httpGet: {path: /healthz, port: http}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)
           # Keep serving while the ingress stops sending requests to this
-          # pod; without it, a rollout drops requests.
+          # pod; without it, a rollout drops requests. The process then gives
+          # what runs 5 minutes (E-1242).
           lifecycle:
             preStop:
               sleep: {seconds: 5}
