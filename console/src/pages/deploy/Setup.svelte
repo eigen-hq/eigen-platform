@@ -18,6 +18,7 @@
   import type { Taken } from "./install.svelte";
   import { blockMark, draftThings, SHORT } from "./kit";
   import { ic, titled } from "./words";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type Start = components["schemas"]["DeployStartRequest"];
   let {
@@ -107,7 +108,7 @@
   }
 </script>
 
-<section class="dsec" aria-label={current ? "Change what I prepared" : "Set it up"}>
+<section class="dsec" aria-label={current ? "Change what I prepared" : "Set it up"}><Fence>
   <form onsubmit={submit}>
     <Kit title={titled(appName) || "?"} {logo} address="{appName || '…'}.{cell}" people={who.map((u) => u.name || u.username)} who={personal ? "Only you" : into.join(", ") || "Everyone"} open={!personal && draft.login === "none"} {things} copied={things.length > 0 && !personal} />
 
@@ -154,7 +155,7 @@
       {#if personal && draft.blocks.models.use && mine?.limit}<p class="note">{money(mine.spent, mine.currency)} of your {money(mine.limit, mine.currency)} for AI used this month</p>{/if}
     </fieldset>
 
-    {#if problems.length}<ul class="pr">{#each problems as p (p)}<li>{p}</li>{/each}</ul>{/if}
+    {#if problems.length}<ul class="pr">{#each problems as p}<li>{p}</li>{/each}</ul>{/if}
     <div class="go">
       <button type="submit" class="b p" disabled={busy || (!same && (!appName || !!nameProblem || isTaken || problems.length > 0))}>{same && oncancel ? "Keep it as it is" : current ? "Prepare it again" : personal ? "Install it for me" : "Prepare it"}</button>
       {#if oncancel && !same}<button type="button" class="b" onclick={oncancel}>Cancel</button>{/if}
@@ -162,7 +163,7 @@
       <span>{personal ? "Runs at once, only you open it" : "You look at it before it runs"}</span>
     </div>
   </form>
-</section>
+</Fence></section>
 
 {#if details}<Details bind:draft bind:port {personal} {cell} found={d.detected?.port} onclose={() => (details = false)} />{/if}
 

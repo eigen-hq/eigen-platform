@@ -154,7 +154,7 @@
     {#if d.apps.length || d.failed.length}
       <h3 class="sh">From the company</h3>
       {#if d.apps.length}<ul class="apps">{#each d.apps as a (a.id)}<li class={a.state}><AppIcon title={a.name} mark={mark(appKeys(a))} size={36} /><span><b>{a.name}</b><small>{a.state === "there" ? "Is there" : a.state === "coming" ? "On its way" : "Did not install, tries again"}</small></span></li>{/each}</ul>{/if}
-      {#each d.failed as f (f)}<Row title="It could not {f}" note="It tries again by itself. Ask below if it stays like this." icon="wrench" />{/each}
+      {#each d.failed as f}<Row title="It could not {f}" note="It tries again by itself. Ask below if it stays like this." icon="wrench" />{/each}
     {/if}
   {/if}
 

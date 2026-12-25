@@ -28,6 +28,7 @@
   import { backedUp, broughtAs, copyable, quoted, restorable, when } from "./backups";
   import CopyRoom from "./CopyRoom.svelte";
   import { waits } from "./shared";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -250,7 +251,7 @@
   {@render failure(`undo:${r.change}`)}
 {/snippet}
 
-<section class="dsec wide" id="back">
+<section class="dsec wide" id="back"><Fence>
   <div class="ch"><span class="ct"><Icon name="undo" /><h2>Bring something back</h2></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
   <ol>
     <Step n={1} state={kind && (kind === "all" || app) ? "done" : "now"} title={kind === "all" ? "Everything" : app ? `${kind === "file" ? "Files from" : "The app"} ${called(app)}` : "What is missing?"}>
@@ -353,7 +354,7 @@
     {/if}
   </ol>
   {#if kind === "all"}<p class="q new">Is another cell to come here, or was one lost? <button class="lk" onclick={onmove}>Move or bring a cell here</button></p>{/if}
-</section>
+</Fence></section>
 
 <style>
   ol {

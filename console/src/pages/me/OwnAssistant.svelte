@@ -19,6 +19,7 @@
   import Copy from "../guide/Copy.svelte";
   import Day from "./Day.svelte";
   import MailAddress from "./MailAddress.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type Mine = components["schemas"]["MyAssistant"];
   let { admin, mine = $bindable() }: { admin: boolean; /** What the API says of it, for the page's picture too. */ mine: Mine | null } = $props();
@@ -158,7 +159,7 @@
 
 {#snippet tell()}<button class="b p" disabled={!!busy} onclick={askMail}><Icon name="mail" size={14} />{busy === "mail" ? "One moment …" : "Say where you read mail"}</button>{/snippet}
 
-<section class="dsec own" class:offer={mine?.state === "off"} id="own">
+<section class="dsec own" class:offer={mine?.state === "off"} id="own"><Fence>
   {#if !mine}
     {#if lost}<Failure error={lost} doing="reading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
   {:else}
@@ -192,7 +193,7 @@
         {#if mine.address && mine.state !== "removing" && mine.state !== "noAddress"}
           <div class="addr"><Copy value={mine.address} box label="Its address" /></div>
           {#if mine.state === "running"}
-            <div class="asks">{#each asks as [subject, body] (subject)}<a href={mailto(subject, body)}><Icon name="mail" size={14} />{subject}</a>{/each}</div>
+            <div class="asks">{#each asks as [subject, body]}<a href={mailto(subject, body)}><Icon name="mail" size={14} />{subject}</a>{/each}</div>
             <div class="pact"><a class="b p" href="mailto:{mine.address}"><Icon name="mail" size={14} />Write to it</a></div>
           {/if}
         {/if}
@@ -253,7 +254,7 @@
       {/if}
     {/if}
   {/if}
-</section>
+</Fence></section>
 
 {#if mail}<Sheet title="Where I write you" icon="mail" wide onclose={() => ((mail = null), load())}><MailAddress v={mail} {admin} warned={false} channels={0} onchange={(v) => (mail = v)} /></Sheet>{/if}
 

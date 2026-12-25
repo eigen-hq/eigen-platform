@@ -30,6 +30,7 @@
   import DeviceSheet from "./DeviceSheet.svelte";
   import { appKeys, day, head, inviteMail, joinOf, lenses, mailTo, noteOf, partsOf, PRIVATE, PROMISE, signs, speaks, titleOf, toCome, type Code, type Device, type Devices, type Lens } from "./devices";
   import { mark } from "../../lib/logos";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { role, admin, me }: PageProps = $props();
   const mine = $derived(role !== "admin" && role !== "auditor");
@@ -157,7 +158,7 @@
 {#snippet never()}
   <div class="never">
     <span class="cap">Never leaves the computer</span>
-    <ul>{#each PRIVATE as p (p.label)}<li><span class="no"><Icon name={p.icon} size={16} /></span>{p.label}</li>{/each}</ul>
+    <ul>{#each PRIVATE as p}<li><span class="no"><Icon name={p.icon} size={16} /></span>{p.label}</li>{/each}</ul>
   </div>
 {/snippet}
 
@@ -173,7 +174,7 @@
     <Offers {offers} about="Devices" />
 
     {#if !d.enabled || !d.devices.length}
-      <section class="dsec wide hero">
+      <section class="dsec wide hero"><Fence>
         <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells once it joined" />
         <div class="go">
           {#if d.enabled}
@@ -192,12 +193,12 @@
             <ul>{#each SYSTEMS as s (s)}<li><AppIcon title={s} mark={mark([s.toLowerCase()])} size={28} />{s}</li>{/each}</ul>
           </div>
         </div>
-      </section>
+      </Fence></section>
     {/if}
 
     {#if mine && d.enabled}
       {#each sorted as x (x.id)}
-        <section class="dsec wide own">
+        <section class="dsec wide own"><Fence>
           <div class="oh"><b>{x.state === "waiting" ? "Your new computer" : titleOf(x)}</b><span class="lks">{#if x.state !== "waiting" && x.state !== "lost" && x.state !== "erased"}<button type="button" class="lk" onclick={() => open(x.id, true)}>Lost it?</button>{/if}<button type="button" class="lk" onclick={() => open(x.id)}>{x.issues.length || x.state === "lost" ? "What to do ›" : "Open ›"}</button></span></div>
           {#if x.state === "waiting"}<div class="wait"><Laptop state="waiting" size={200} /><small>It joined. Its first word comes within a minute.</small></div>
           {:else if x.state === "lost" || x.state === "erased"}<div class="wait"><Laptop state={x.state} size={200} /><small>{noteOf(x, ago)}</small></div>
@@ -206,11 +207,11 @@
             <Anatomy state={x.state} os={x.os} parts={partsOf(x, ago)} label="What {titleOf(x)} told" />
             {#if x.apps.length}<div class="got"><span class="cap">From your company</span><ul>{#each x.apps as a (a.id)}<li><AppIcon title={a.name} mark={mark(appKeys(a))} size={28} />{a.name}{#if a.state !== "there"}<small>{a.state === "coming" ? "on its way" : "did not install yet"}</small>{/if}</li>{/each}</ul></div>{/if}
           {/if}
-        </section>
+        </Fence></section>
       {/each}
       {#if d.devices.length}<div class="more"><button type="button" class="b" onclick={add}><Icon name="plus" size={14} />Add another computer</button></div>{/if}
     {:else if d.enabled || d.devices.length}
-      <section class="dsec wide" class:still={!d.enabled} aria-label="Everyone's computers">
+      <section class="dsec wide" class:still={!d.enabled} aria-label="Everyone's computers"><Fence>
         {#if d.devices.length}
           <div class="lens" role="group" aria-label="Show whose computer is">
             {#each asked as a (a.key)}
@@ -244,16 +245,16 @@
         {#if d.enabled && admin && invited.length > 1 && d.devices.length}
           <div class="all"><a class="b" href={inviteMail(invited.map((u) => u.email!), link)}><Icon name="mail" size={14} />Invite the {invited.length} without one</a></div>
         {/if}
-      </section>
+      </Fence></section>
     {/if}
 
     {#if d.enabled && !mine}<DeviceSetup bind:d {admin} {groups} />{/if}
 
     {#if d.enabled && d.devices.length}
-      <section class="dsec wide strip">
+      <section class="dsec wide strip"><Fence>
         {@render never()}
         <button type="button" class="lk" onclick={() => (words = true)}>What a computer tells and does ›</button>
-      </section>
+      </Fence></section>
     {/if}
     {#if d.enabled || d.devices.length}
       <AskBand title={mine ? "Something wrong with your computer?" : "Something about a computer?"} placeholder={mine ? "My disk is full" : "Whose computer is not encrypted?"} about="Devices" suggest={mine ? ["How do I install updates?", "What does encrypted mean?"] : ["A laptop was stolen", "Put Firefox on everyone's computer", "How do I encrypt a laptop?"]} />
@@ -271,10 +272,10 @@
   <Sheet title="What a computer tells and does" icon="eye" mid onclose={() => (words = false)}>
     <Anatomy state="good" face parts={PROMISE} first="encryption" label="What a computer tells" />
     <h3 class="sh">What it tells</h3>
-    <dl class="tells">{#each d.reports as r (r.what)}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
+    <dl class="tells">{#each d.reports as r}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
     <p class="small">Once a minute, this and whether it did what follows. Nothing else.</p>
     <h3 class="sh">What the company can do on it</h3>
-    <dl class="tells">{#each d.acts as r (r.what)}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
+    <dl class="tells">{#each d.acts as r}<div><dt>{r.what}</dt><dd>{r.why}</dd></div>{/each}</dl>
     <p class="small">For this its program runs with full rights on the computer. It does nothing beyond this list.</p>
     {#if admin && d.enabled}
       <h3 class="sh">Stop it</h3>

@@ -23,7 +23,7 @@
 <div class="tr">
   <ol>
     {#if more > 0}<li class="more"><i></i><span>{more} more {more === 1 ? "step" : "steps"} before</span></li>{/if}
-    {#each last as d (d)}<li class="did"><i><Icon name="check" size={11} /></i><span>{d}</span></li>{/each}
+    {#each last as d}<li class="did"><i><Icon name="check" size={11} /></i><span>{d}</span></li>{/each}
     <li class="now"><i></i>{#key trail.now}<span class="agentv" role="status">{trail.now}</span>{/key}{#if took}<time>{took}</time>{/if}</li>
   </ol>
   {#if onstop}<button type="button" class="b sm" disabled={stopping} onclick={onstop}>{stopping ? "Stopping" : "Stop"}</button>{/if}

@@ -75,7 +75,7 @@
     <div class="bh"><span class="cap2">Back to</span><Seg bind:value={range} options={[["1", "A day"], ["7", "A week"], ["0", "All"]]} label="How far the line goes back" /></div>
     <TimeLine bind:value={at} {from} to={last} {spans} format={when} label="The minute {title} goes back to" />
     <div class="sg">
-      {#each quick as m (m.label)}<button type="button" class="b" class:on={m.at === at} aria-pressed={m.at === at} onclick={() => pick(m.at)}>{m.label}</button>{/each}
+      {#each quick as m}<button type="button" class="b" class:on={m.at === at} aria-pressed={m.at === at} onclick={() => pick(m.at)}>{m.label}</button>{/each}
       {#if exact}
         <input class="in" type="datetime-local" value={fieldTime(at)} min={fieldTime(first)} max={fieldTime(last)} aria-label="The exact minute" onchange={(e) => e.currentTarget.value && pick(Date.parse(e.currentTarget.value))} />
       {:else}<button type="button" class="b" onclick={() => (exact = true)}>The exact minute</button>{/if}

@@ -42,7 +42,7 @@
     <button type="button" onclick={b.open}>
       {#if b.home}<span class="home"><Icon name="home" size={20} /></span>{:else}<AppIcon title={pretty(b.model)} mark={mark(modelLogo(b.model))} size={40} />{/if}
       <b>{pretty(b.model)}</b>
-      <span class="js">{#each b.jobs as j (j.title)}<span class:waits={j.waits}><Icon name={j.icon} size={14} />{j.title}</span>{/each}</span>
+      <span class="js">{#each b.jobs as j}<span class:waits={j.waits}><Icon name={j.icon} size={14} />{j.title}</span>{/each}</span>
     </button>
   {/each}
 </div>

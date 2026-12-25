@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import type { Mark } from "../../lib/logos";
   import type { IconName } from "@cell/ui/icons";
+  import Fence from "./Fence.svelte";
   export type Stop = {
     key: string;
     title: string;
@@ -48,7 +49,7 @@
   } = $props();
 </script>
 
-<section class="dsec wide fi" class:tall={!!picture}>
+<section class="dsec wide fi" class:tall={!!picture}><Fence>
   <div class="stage" role="img" aria-label={label}>
     {#if picture}{@render picture()}
     {:else if stops}
@@ -58,7 +59,7 @@
           <div class="stop" class:empty={s.empty} style:--i={i}>
             <span class="o" data-at={s.key} class:pile={(s.marks?.length ?? 0) > 1}>
               {#if s.agent}<Mascot mood="happy" size={44} />
-              {:else if s.marks}{#each s.marks as m, j (m.title)}<span class="t" style:--j={j}><AppIcon title={m.title} mark={m.mark} size={44} /></span>{/each}
+              {:else if s.marks}{#each s.marks as m, j}<span class="t" style:--j={j}><AppIcon title={m.title} mark={m.mark} size={44} /></span>{/each}
               {:else if s.icon}<Icon name={s.icon} size={30} />{/if}
             </span>
             <span class="w"><b>{s.title}</b>{#if s.note}<small>{s.note}</small>{/if}</span>
@@ -72,7 +73,7 @@
     <p>{why}</p>
     {@render children?.()}
   </div>
-</section>
+</Fence></section>
 
 <style>
   .fi {

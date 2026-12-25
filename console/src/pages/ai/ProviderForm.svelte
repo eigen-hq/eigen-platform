@@ -225,7 +225,7 @@
             <select bind:value={f.model} onchange={changeUsual} required>
               {#if !f.model}<option value="" disabled>Choose a model</option>{/if}
               {#if f.model && !list.some((m) => m.name === f.model)}<option value={f.model}>{pretty(f.model)}</option>{/if}
-              {#each list as m (m.name)}<option value={m.name}>{pretty(m.name)}</option>{/each}
+              {#each list as m}<option value={m.name}>{pretty(m.name)}</option>{/each}
             </select>
           {:else}
             <input bind:value={f.model} required autocomplete="off" spellcheck="false" />
@@ -240,7 +240,7 @@
             <select bind:value={f.fast} onchange={() => (picked = true)}>
               <option value="">The same one</option>
               {#if f.fast && !list.some((m) => m.name === f.fast)}<option value={f.fast}>{pretty(f.fast)}</option>{/if}
-              {#each list.filter((m) => m.name !== f.model) as m (m.name)}<option value={m.name}>{pretty(m.name)}{#if m.name === suggested}{" "}(suggested){/if}</option>{/each}
+              {#each list.filter((m) => m.name !== f.model) as m}<option value={m.name}>{pretty(m.name)}{#if m.name === suggested}{" "}(suggested){/if}</option>{/each}
             </select>
           {:else}
             <input bind:value={f.fast} placeholder="the same one" autocomplete="off" spellcheck="false" />

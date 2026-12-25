@@ -23,6 +23,7 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import ProofRing from "../../ds/viz/ProofRing.svelte";
   import type { PageProps } from "../page";
+  import Fence from "../../ds/page/Fence.svelte";
 
   // Admins only (the router): nothing here differs by role.
   let {}: PageProps = $props();
@@ -95,7 +96,7 @@
 
 {#if got || !failed}
   <div class="dwrap dtop">
-    <section class="dsec proof" aria-busy={reading}>
+    <section class="dsec proof" aria-busy={reading}><Fence>
       <div class="ch">
         <span class="ct"><Icon name="shield" /><h2>What you can prove</h2></span>
         <Seg bind:value={span} options={SPANS} label="Period" />
@@ -136,7 +137,7 @@
         {/if}
         {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
       {/if}
-    </section>
+    </Fence></section>
   </div>
 {/if}
 
@@ -144,7 +145,7 @@
   {#if gaps.length}
     <Section icon="tools" title="Before you hand it over" statement={gaps.length === 1 ? "One thing your auditor will ask about" : `${Word(gaps.length)} things your auditor will ask about`} wide>
       {#snippet link()}{#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence", false)}>{gaps.length === 1 ? "Fix it with me" : "Fix them with me"}</button>{/if}{/snippet}
-      {#each all ? gaps : gaps.slice(0, FEW) as g (g.part.key + g.text)}
+      {#each all ? gaps : gaps.slice(0, FEW) as g}
         <Row icon={ICONS[g.part.key]} title={g.text} note={g.part.title}>
           {#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}
         </Row>
@@ -160,11 +161,11 @@
     <Sheet title={sel.title} icon={ICONS[sel.key]} about="Audit evidence: {sel.title}" onclose={() => (picked = "")}>
       <p class="holds"><Icon name={sel.holds === "period" ? "log" : "eye"} size={14} />{sel.holds === "period" ? `Covers ${words}.` : "Shows how it stands now, with the changes of the period."}</p>
       <div class="facts">
-        {#each sel.facts as f (f.label)}<div class:nil={!f.count}><strong>{f.count}</strong><small>{labelFor(f)}</small></div>{/each}
+        {#each sel.facts as f}<div class:nil={!f.count}><strong>{f.count}</strong><small>{labelFor(f)}</small></div>{/each}
       </div>
       {#if sel.gaps.length}
         <div class="pcard">
-          {#each sel.gaps as g (g.text)}<Row icon="warn" title={g.text}>{#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}</Row>{/each}
+          {#each sel.gaps as g}<Row icon="warn" title={g.text}>{#snippet trail()}<a class="b" href={g.page}>Look at it</a>{/snippet}</Row>{/each}
         </div>
       {:else if sel.state === "missing"}
         <p class="sh-p">Nothing to fix here: the platform cannot record it yet. Tell your auditor how you cover it today.</p>

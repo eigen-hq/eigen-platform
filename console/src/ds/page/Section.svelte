@@ -5,6 +5,7 @@
   import type { IconName } from "@cell/ui/icons";
   import Icon from "@cell/ui/Icon.svelte";
   import Gloss from "./Gloss.svelte";
+  import Fence from "./Fence.svelte";
 
   let {
     icon,
@@ -33,5 +34,5 @@
 <section class="dsec" class:wide class:need>
   <div class="ch"><span class="ct"><Icon name={icon} /><h2>{title}</h2></span>{@render link?.()}</div>
   <div class="ds-b"><b>{statement}</b>{#if caption}<span><Gloss text={caption} /></span>{/if}</div>
-  {@render children?.()}
+  <Fence>{@render children?.()}</Fence>
 </section>

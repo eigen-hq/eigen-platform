@@ -60,7 +60,7 @@
 {#if s.app?.url}
   <h3 class="ax-h">What one visitor may do</h3>
   <div class="ax-card">
-    {#each limits as l (l.path)}
+    {#each limits as l}
       <Row icon="sliders" title={limitWords(l)} note="{l.path === '/' ? 'In the whole app' : `Under ${l.path}`}{l.why ? `: ${l.why}` : ''}">{#snippet trail()}{#if s.admin}<button class="lk" onclick={() => (limits = limits.filter((x) => x !== l))}>Take away</button>{/if}{/snippet}</Row>
     {:else}<Row icon="sliders" title="As much as they like" />{/each}
   </div>

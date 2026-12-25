@@ -343,14 +343,14 @@
           {:else}
             {#each mailStates(s) as m (m.key)}
               <Row icon={m.tone === "ok" ? "check" : m.tone === "warn" ? "warn" : "info"} title={MAIL[m.key] ?? (m.key.startsWith("list-") ? "Blocklist" : "Mail")} note={m.text}>
-                {#snippet trail()}{#each m.links ?? [] as l (l.href)}<a class="lk" href={l.href} target="_blank" rel="noreferrer">{l.label}</a>{/each}{/snippet}
+                {#snippet trail()}{#each m.links ?? [] as l}<a class="lk" href={l.href} target="_blank" rel="noreferrer">{l.label}</a>{/each}{/snippet}
               </Row>
             {/each}
           {/if}
           {@const recs = rawOpen ?? (prefs.tech || (g.preview && open > 0))}
           <div class="pline0 er"><span class="cap2">{plural(s.records.length, "DNS record")}</span>{@render more("the records", recs)}</div>
           {#if recs}
-            {#each s.records as x (x.type + x.name)}
+            {#each s.records as x}
               <Row icon={x.set ? "check" : x.unknown ? "info" : "warn"} title="{x.type} {x.name}" note={x.value}>
                 {#snippet trail()}{#if x.set}<Ok text="set" />{:else}<span class="zs {x.unknown ? 'off' : 'warn'}"><i></i>{x.unknown ? "not checked" : "missing"}</span>{/if}{/snippet}
               </Row>

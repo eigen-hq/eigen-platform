@@ -26,6 +26,7 @@
   import Decide from "./Decide.svelte";
   import { turn } from "./turn";
   import Turn from "./Turn.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   let {
@@ -133,7 +134,7 @@
 {/if}
 
 <div class="dgrid top">
-  <section class="dsec wide">
+  <section class="dsec wide"><Fence>
     <div class="ch"><span class="ct"><Icon name="log" /><h2>{open(c) ? "What changes" : "What changed"}</h2></span><span class="pc">{when}</span></div>
     <div class="ds-b"><b>{stands}</b>{#if open(c)}<span>{safety(c)}.</span>{/if}</div>
     <Turn change={c} turn={turned} title={name} {app} />
@@ -141,7 +142,7 @@
       {#if !mistake}<p class="why">{sentence(c.message)}</p>{/if}
       <Failure error={quoted(`${named(c, name)}: this change did not work out.`, c.message)} doing="the {c.action} of {name}, change {c.name}" />
     {/if}
-  </section>
+  </Fence></section>
 
   <AskBand title="Questions about this change?" placeholder="What do you want to know?" about={named(c, name)} suggest={["Why did this change run?", roomOnly(c) ? "How long will the room last now?" : "What happens if I take it back?"]} />
 

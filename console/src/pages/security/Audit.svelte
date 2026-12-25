@@ -32,6 +32,7 @@
   import ActionSheet from "./ActionSheet.svelte";
   import DayStory from "./DayStory.svelte";
   import type { PageProps } from "../page";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { admin }: PageProps = $props();
 
@@ -266,7 +267,7 @@
   </form>
 
   {#if rows}
-    <section class="dsec">
+    <section class="dsec"><Fence>
       <div class="ch">
         <span class="ct"><Icon name="log" /><h2>Who did what</h2></span>
         <Seg label="Period" options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} bind:value={() => days, (v) => ((days = v), (span = null))} />
@@ -287,7 +288,7 @@
           {/each}
         </div>
       {/if}
-    </section>
+    </Fence></section>
   {/if}
 </div>
 
@@ -295,14 +296,14 @@
 
 {#if rows}
   <div class="dh at" bind:this={answer}>
-    <span class="ct"><Icon name="log" /><h2>{narrowed ? plural(shown.length, "action") : "Day by day"}</h2>{#each chips as c (c.text)}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
+    <span class="ct"><Icon name="log" /><h2>{narrowed ? plural(shown.length, "action") : "Day by day"}</h2>{#each chips as c}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
     <span class="dh-r">{#if chips.length > 1}<button class="lk" onclick={clear}>Show everything</button>{/if}<button class="lk" onclick={exportCsv} disabled={!rows.length || exporting}>{exporting ? "Exporting …" : "Export as a table"}</button></span>
   </div>
   {#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
   <div class="dwrap col">
     {#if shown.length}<DayStory actions={shown} {row} {nameOf} word={inWords} {appOf} {titles} onopen={(a) => (open = a)} />
     {:else}
-      <section class="dsec"><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></section>
+      <section class="dsec"><Fence><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></Fence></section>
     {/if}
     {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Reading …" : "Show older"}</button></div>{/if}
     {#if failed}<Failure error={failed} doing="reading older actions" onretry={loadMore} />{/if}

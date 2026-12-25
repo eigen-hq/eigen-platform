@@ -40,6 +40,7 @@
   import UpdateWindow from "./UpdateWindow.svelte";
   import WhoDecides from "./WhoDecides.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { admin }: PageProps = $props();
   type S = components["schemas"];
@@ -259,7 +260,7 @@
 
 {#if loaded}
   <div class="dwrap top">
-    <section class="dsec">
+    <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="up" /><h2>This week</h2></span></div>
       {#if lost.changes}
         <div class="ds-b"><b>I could not read the updates</b></div>
@@ -269,7 +270,7 @@
         {#if sel}{#key sel.id}<div class="sel">{@render detail(sel)}</div>{/key}{/if}
       {/if}
       {#if !lost.changes && (lost.apps || lost.plans)}<Failure error={lost.apps ?? lost.plans} doing="reading which apps are behind the catalog" onretry={() => load()} />{/if}
-    </section>
+    </Fence></section>
   </div>
 
   <div class="dgrid">

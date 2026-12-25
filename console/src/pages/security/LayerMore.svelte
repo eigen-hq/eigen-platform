@@ -89,7 +89,7 @@
   {:else if key === "edge" && protection}
     {@const t = edgeToday(protection)}
     {#each open as g (g.key)}<p class="gap"><b>{g.what}</b> {g.risk}</p>{/each}
-    {#each t.unknown as w (w)}<p>{w}</p>{/each}
+    {#each t.unknown as w}<p>{w}</p>{/each}
     <div class="acts">
       <button type="button" class="b" class:p={admin && open.length} onclick={onguards}>{admin && open.length ? "Close the gate" : "The gates"}</button>
       <button type="button" class="b" onclick={onkept}>{t.banned ? `${plural(t.banned, "address", "addresses")} kept out now` : "Who is kept out"}</button>

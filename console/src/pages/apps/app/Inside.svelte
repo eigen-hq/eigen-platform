@@ -15,6 +15,7 @@
   import { plain } from "./Events.svelte";
   import type { AppPage } from "./page.svelte";
   import Sure from "./Sure.svelte";
+  import Fence from "../../../ds/page/Fence.svelte";
 
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
@@ -52,7 +53,7 @@
 {#if !shown}
   <div class="dlast"><span>What runs in it</span><button class="lk" aria-expanded="false" onclick={() => (open = true)}>Show for technicians</button></div>
 {:else}
-  <section class="dsec wide" aria-label="For technicians">
+  <section class="dsec wide" aria-label="For technicians"><Fence>
     <div class="ch"><span class="ct"><Icon name="server" /><h2>For technicians</h2></span><button class="lk" aria-expanded="true" onclick={() => (open = false)}>Hide technical detail</button></div>
     {#if s.admin}
       <div class="ds-b"><b>{all.length ? `${plural(all.length, "container")}${total ? `, ${mb(total)} of memory` : ""}` : s.paused ? "Nothing runs while it is paused" : "Nothing runs right now"}</b></div>
@@ -69,11 +70,11 @@
         </div>
       {/if}
       {#if s.events.length}
-        <div class="lg">{#each s.events.slice(0, 4) as e (e.object + e.reason + e.last)}<span class:w={e.type === "Warning"}><time datetime={e.last}>{clock24(e.last)}</time>{e.message}</span>{/each}</div>
+        <div class="lg">{#each s.events.slice(0, 4) as e}<span class:w={e.type === "Warning"}><time datetime={e.last}>{clock24(e.last)}</time>{e.message}</span>{/each}</div>
       {/if}
     {:else}<div class="ds-b"><b>What the cell knows of it</b></div>{/if}
     <div class="ts">
-      {#each tiles as t (t.title)}
+      {#each tiles as t}
         {#snippet inner()}<Icon name={t.icon} /><span><b>{t.title}</b><small>{t.note}</small></span>{/snippet}
         {#if t.href}<a class="t" href={t.href}>{@render inner()}</a>{:else}<button type="button" class="t" disabled={!t.go} onclick={t.go}>{@render inner()}</button>{/if}
       {/each}
@@ -92,7 +93,7 @@
       {/each}
     {/if}
     <div class="ap-t">{#each facts as [l, v] (l)}<div><span>{l}</span><b>{v}</b></div>{/each}</div>
-  </section>
+  </Fence></section>
 {/if}
 
 <style>

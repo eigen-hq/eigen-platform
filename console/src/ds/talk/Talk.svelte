@@ -624,7 +624,7 @@
     <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>{!ask.duty ? "I can help here as soon as I have an AI model to think with." : ask.duty === signedIn()?.username ? "Your own assistant does my work here. Ask it in its own window: it sees everything I would." : `The assistant of ${ask.duty} does my work here. To ask me on this page too, I need an AI of my own.`}</p><a class="b p" href={ask.duty && ask.duty === signedIn()?.username ? "/assistant" : "/ai"}>{!ask.duty ? "Give me one" : ask.duty === signedIn()?.username ? "Your assistant" : "Give me one"}</a></div>
   {:else}
   {#if ideas.length}
-    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i (s)}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
+    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
 
   {#if after && !task && !pending}{@render after()}{/if}

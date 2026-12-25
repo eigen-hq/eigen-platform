@@ -63,7 +63,7 @@
       {#each shown as f (f.id)}
         <button type="button" class="f" data-at={f.id} onclick={onfriend}><AppIcon title={f.title} mark={f.mark} size={44} /><span><b>{f.title}</b><small>{f.note}</small></span></button>
       {:else}
-        <button type="button" class="f none" data-at="none" onclick={onconnect}><span class="gs">{#each ghosts as g (g.title)}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours ›</b></span></button>
+        <button type="button" class="f none" data-at="none" onclick={onconnect}><span class="gs">{#each ghosts as g}<AppIcon title={g.title} mark={g.mark} size={36} />{/each}</span><span><b>Connect yours ›</b></span></button>
       {/each}
       {#if friends.length > shown.length}<button type="button" class="f rest" data-at="rest" onclick={onfriend}><span><b>{friends.length - shown.length} more ›</b></span></button>{/if}
     </div>
