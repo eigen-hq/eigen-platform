@@ -30,9 +30,10 @@ import (
 // toolsPath is where the gateway finds them.
 const toolsPath = "/v0/mcp"
 
-// toolVersions are the versions of MCP this speaks, the newest first: both
-// ask for a list of tools and for a call of one in the same words.
-var toolVersions = []string{"2025-11-25", "2025-06-18"}
+// toolVersions are the versions of MCP this speaks, the newest first: all ask
+// for a list of tools and for a call of one in the same words. The newest says
+// its version with each request (E-1204), the others greet first.
+var toolVersions = []string{mcpVersions[0], "2025-11-25", "2025-06-18"}
 
 // maxToolAnswer caps what one call hands an assistant.
 const maxToolAnswer = 30000
@@ -41,7 +42,7 @@ const maxToolAnswer = 30000
 type assistantTool struct {
 	op *callable
 	// fits refuses what is no read, for a look; nil for every other.
-	fits func(p planOperation) error
+	fits func(ctx context.Context, s *Server, c *Caller, p planOperation) error
 	// in is where each argument goes.
 	in map[string]place
 	// view is the tool as tools/list answers it.
@@ -156,7 +157,7 @@ type look struct {
 	// without are the arguments that only a change has.
 	without []string
 	// fits refuses a call that does more than read.
-	fits func(p planOperation) error
+	fits func(ctx context.Context, s *Server, c *Caller, p planOperation) error
 }
 
 // looks are they, by the operation that also changes.
@@ -164,7 +165,7 @@ var looks = map[string]look{
 	"callOperation": {
 		name: "readOperation", title: "Look something up", without: []string{"enter", "confirmed", "file"},
 		says: "Calls an operation that findOperation marks with reads, with the same arguments as callOperation. It changes nothing: do it without asking first.",
-		fits: func(p planOperation) error {
+		fits: func(_ context.Context, _ *Server, _ *Caller, p planOperation) error {
 			op, err := callableOf(p.Path["operation"])
 			if err == nil && (!op.reads() || op.ForPerson) {
 				err = moreThanReads(op.ID, "callOperation")
@@ -175,14 +176,32 @@ var looks = map[string]look{
 	"callAppApi": {
 		name: "readAppApi", title: "Look something up in an app",
 		says: "Reads from an app's own API as the person, with their rights there: a GET or HEAD from findAppApi. It changes nothing: do it without asking first.",
-		fits: func(p planOperation) error {
+		fits: func(_ context.Context, _ *Server, _ *Caller, p planOperation) error {
 			if m := string(p.Body["method"]); m != `"GET"` && m != `"HEAD"` {
 				return moreThanReads(p.Path["name"]+" "+m, "callAppApi")
 			}
 			return nil
 		},
 	},
+	callTool: {
+		name: "readAppTool", title: "Look something up with an app's tool",
+		says: "Looks something up in one of their apps with that app's own tool, as the person: name is the app, tool one of the names below. It changes nothing: do it without asking first. findOperation with operation \"app tool\" says what a tool takes, and so does a call with the wrong arguments. These look something up:",
+		fits: func(ctx context.Context, s *Server, c *Caller, p planOperation) error {
+			app, err := s.app(ctx, p.Path["name"])
+			if err != nil {
+				return err
+			}
+			t, err := s.toolOf(ctx, app, whom{ID: c.ID, Username: c.Username, Token: c.Token}, p.Path["tool"])
+			if err == nil && !t.reads() {
+				err = moreThanReads(app.Name+" "+t.name, callTool)
+			}
+			return err
+		},
+	},
 }
+
+// callTool is the operation that calls an app's tool.
+const callTool = "callAppTool"
 
 func moreThanReads(what, call string) error {
 	return &Error{Status: http.StatusBadRequest, Code: "no-read", Msg: "This does more than look something up",
@@ -220,6 +239,10 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 		case "path":
 			p.Path[at.name], err = asText(raw)
 		case "query":
+			var several []string // "several with commas", as some models write that
+			if json.Unmarshal(raw, &several) == nil {
+				raw, _ = json.Marshal(strings.Join(several, ","))
+			}
 			p.Query[at.name], err = asText(raw)
 		case "body":
 			p.Body[at.name] = raw
@@ -234,10 +257,21 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 	needs, _ := t.view.InputSchema["required"].([]string)
 	for _, name := range needs {
 		if at := t.in[name]; p.Path[at.name] == "" && p.Query[at.name] == "" && p.Body[at.name] == nil {
-			return p, errorf(http.StatusBadRequest, "The argument %s is missing | %s needs it. Nothing was done. | Call it again with it.", name, t.view.Name)
+			return p, errorf(http.StatusBadRequest, "The argument %s is missing | %s needs it%s. Nothing was done. | Call it again with it.", name, t.view.Name, t.about(name))
 		}
 	}
 	return p, t.op.check(p, nil)
+}
+
+// about is what the argument name is, in brackets.
+func (t assistantTool) about(name string) string {
+	fields, _ := t.view.InputSchema["properties"].(map[string]any)
+	field, _ := fields[name].(map[string]any)
+	says, _ := field["description"].(string)
+	if says == "" {
+		return ""
+	}
+	return " (" + strings.TrimSuffix(modeltext.Start(says, 200), ".") + ")"
 }
 
 // asText is an argument that goes into an address, which a model may write
@@ -256,18 +290,81 @@ type toolRequest struct {
 	Params  json.RawMessage `json:"params"`
 }
 
+// complete is a result as MCP 2026-07-28 wants it: it says that nothing is
+// still to come. What an app answered may say so itself.
+func complete(result any) any {
+	switch of := result.(type) {
+	case map[string]any:
+		of["resultType"] = "complete"
+	case json.RawMessage:
+		out := map[string]json.RawMessage{}
+		if json.Unmarshal(of, &out) == nil && out["resultType"] == nil {
+			out["resultType"] = json.RawMessage(`"complete"`)
+			return out
+		}
+	}
+	return result
+}
+
+// The errors of MCP 2026-07-28 for a request that contradicts its own headers,
+// and for one of a version this does not speak.
+const (
+	mcpMismatch  = -32020
+	mcpNoVersion = -32022
+)
+
+// modern is the version a request itself names, as MCP 2026-07-28 and later
+// do; "" for one of a session.
+func (in *toolRequest) modern() string {
+	var p struct {
+		Meta struct {
+			Version string `json:"io.modelcontextprotocol/protocolVersion"`
+		} `json:"_meta"`
+	}
+	_ = json.Unmarshal(in.Params, &p)
+	return p.Meta.Version
+}
+
+// versionFits refuses a request of a version this does not speak, and one
+// whose headers, which anything on the way goes by, say something else.
+func versionFits(r *http.Request, in toolRequest) error {
+	v := in.modern()
+	if v == "" {
+		return nil
+	}
+	if !slices.Contains(toolVersions, v) {
+		data, err := json.Marshal(map[string]any{"supported": toolVersions, "requested": v})
+		return cmp.Or[error](err, &rpcError{Code: mcpNoVersion, Message: "this speaks no version " + v + " of MCP", Data: data})
+	}
+	if h := r.Header.Get("Mcp-Method"); h != "" && h != in.Method {
+		return rpcErr(mcpMismatch, "Mcp-Method says %q, the request %q", h, in.Method)
+	}
+	return nil
+}
+
 // serveTools is the API as an MCP server for the assistant of c. Each
 // request stands alone, as at the gateway.
 func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var in toolRequest
 	answer := func(result any, err error) error {
-		out := map[string]any{"jsonrpc": "2.0", "id": in.ID}
+		out, code := map[string]any{"jsonrpc": "2.0", "id": in.ID}, http.StatusOK
 		if err != nil {
-			out["error"] = s.rpcOf(r, err)
+			e := s.rpcOf(r, err)
+			out["error"] = e
+			switch {
+			case in.modern() == "":
+			case e.Code == mcpNoVersion || e.Code == mcpMismatch:
+				code = http.StatusBadRequest
+			case e.Code == rpcNoMethod:
+				code = http.StatusNotFound
+			}
 		} else {
 			out["result"] = result
+			if in.modern() != "" {
+				out["result"] = complete(result)
+			}
 		}
-		writeJSON(w, http.StatusOK, out)
+		writeJSON(w, code, out)
 		return nil
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxCallBody)).Decode(&in); err != nil {
@@ -281,22 +378,18 @@ func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 		w.WriteHeader(http.StatusAccepted)
 		return nil
 	}
+	if err := versionFits(r, in); err != nil {
+		return answer(nil, err)
+	}
 	switch in.Method {
-	case "initialize":
-		hello, err := s.toolsHello(r.Context(), c, in.Params)
+	case "initialize", "server/discover":
+		hello, err := s.toolsHello(r.Context(), c, in)
 		return answer(hello, err)
 	case "ping":
 		return answer(map[string]any{}, nil)
 	case "tools/list":
-		tools, err := s.toolsOfPerson(r.Context(), c)
-		if err != nil {
-			return answer(nil, err)
-		}
-		views := make([]toolView, len(tools))
-		for i, t := range tools {
-			views[i] = t.view
-		}
-		return answer(map[string]any{"tools": views}, nil)
+		tools, err := s.toolsOfAssistant(r.Context(), c)
+		return answer(map[string]any{"tools": tools, "ttlMs": offersKept.Milliseconds(), "cacheScope": "private"}, err)
 	case "tools/call":
 		var p struct {
 			Name      string          `json:"name"`
@@ -310,6 +403,13 @@ func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return answer(nil, err)
 		}
 		i := slices.IndexFunc(tools, func(t assistantTool) bool { return t.view.Name == p.Name })
+		if app, tool, ok := strings.Cut(p.Name, "_"); i < 0 && ok {
+			// An app's tool, whether it is in the assistant's list now or not:
+			// some keep the list they got.
+			call := tools[slices.IndexFunc(tools, func(t assistantTool) bool { return t.view.Name == callTool })]
+			return answer(s.makeCall(r, c, call, planOperation{Operation: callTool, Path: strs{"name": app, "tool": tool},
+				Body: map[string]json.RawMessage{"arguments": orObject(p.Arguments)}}), nil)
+		}
 		if i < 0 {
 			// It goes on by itself: what has no tool of its own goes through
 			// callOperation.
@@ -322,16 +422,22 @@ func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 }
 
 // callTool makes the call a tool stands for, with every check of a direct one.
-func (s *Server) callTool(r *http.Request, c *Caller, t assistantTool, args json.RawMessage) map[string]any {
+func (s *Server) callTool(r *http.Request, c *Caller, t assistantTool, args json.RawMessage) any {
 	p, err := t.call(args)
 	if err != nil {
 		return s.refusal(r, err)
 	}
 	if t.fits != nil {
-		if err := t.fits(p); err != nil {
+		if err := t.fits(r.Context(), s, c, p); err != nil {
 			return s.refusal(r, err)
 		}
 	}
+	return s.makeCall(r, c, t, p)
+}
+
+// makeCall is the call of t's operation. What an app's tool answers goes on as
+// it is, pictures and files with it.
+func (s *Server) makeCall(r *http.Request, c *Caller, t assistantTool, p planOperation) any {
 	rt, err := s.routeFor(t.op)
 	if err != nil {
 		return s.refusal(r, err)
@@ -344,13 +450,16 @@ func (s *Server) callTool(r *http.Request, c *Caller, t assistantTool, args json
 	inner.Header.Del("Content-Length")
 	rec := httptest.NewRecorder()
 	s.wrap(rt)(rec, inner)
-	return asTold(rec.Code, inner.URL.RequestURI(), rec.Body.Bytes())
+	if t.op.ID == callTool && rec.Code == http.StatusOK {
+		return json.RawMessage(rec.Body.Bytes())
+	}
+	return asTold(rec.Code, inner.Method, inner.URL.RequestURI(), rec.Body.Bytes())
 }
 
 // asTold is an answer of the API as an assistant reads it. A refusal says that
 // it is one: it holds what to do next, and the assistant goes on from there.
-func asTold(code int, path string, body []byte) map[string]any {
-	text := apidoc.Told(path, bytes.TrimSpace(body), maxToolAnswer)
+func asTold(code int, method, path string, body []byte) map[string]any {
+	text := apidoc.Told(method, path, bytes.TrimSpace(body), maxToolAnswer)
 	if text == "" {
 		text = "Done."
 	}
@@ -365,7 +474,61 @@ func asTold(code int, path string, body []byte) map[string]any {
 func (s *Server) refusal(r *http.Request, err error) map[string]any {
 	rec := httptest.NewRecorder()
 	s.fail(rec, r, err)
-	return asTold(rec.Code, "", rec.Body.Bytes())
+	return asTold(rec.Code, "", "", rec.Body.Bytes())
+}
+
+// toolsOfAssistant are all the tools the assistant of c gets: the platform's,
+// and those of the apps while they are few (E-1204).
+func (s *Server) toolsOfAssistant(ctx context.Context, c *Caller) ([]any, error) {
+	tools, err := s.toolsOfPerson(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	offers, own, err := s.offersToAssistant(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	out := []any{}
+	for _, t := range tools {
+		if t.op.ID == callTool {
+			if own {
+				continue
+			}
+			for _, app := range namesOf(offers) {
+				if names := map[bool]string{true: app.Reads, false: app.Does}[t.fits != nil]; names != "" {
+					t.view.Description += fmt.Sprintf("\n%s (%s): %s.", app.App, app.Title, names)
+				}
+			}
+		}
+		out = append(out, t.view)
+	}
+	if own {
+		for _, o := range offers {
+			for i := range o.tools {
+				out = append(out, o.tools[i].view(o.app.Name))
+			}
+		}
+	}
+	return out, nil
+}
+
+// offersToAssistant is what the apps offer the assistant of c, and whether it
+// gets their tools as its own. Someone from outside always does: they came for
+// single apps, and look for nothing else.
+func (s *Server) offersToAssistant(ctx context.Context, c *Caller) (offers []appOffer, own bool, err error) {
+	if c.Support != "" {
+		return nil, true, nil
+	}
+	offers, _, err = s.offersFor(ctx, whom{ID: c.ID, Username: c.Username, Token: c.Token})
+	return offers, asOwn(offers) || isGuest(c.Groups) && c.Role == RoleNone, err
+}
+
+// orObject is arguments that were left out as none.
+func orObject(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 || string(raw) == "null" {
+		return json.RawMessage("{}")
+	}
+	return raw
 }
 
 // toolsOfPerson are the tools c can use: one that always refuses costs an
@@ -426,39 +589,43 @@ func (s *Server) reachOf(ctx context.Context, c *Caller) (func(op *callable) boo
 
 // toolsHello is what an assistant reads before anything else: whom it works
 // for, where, and how work is done here.
-func (s *Server) toolsHello(ctx context.Context, c *Caller, params json.RawMessage) (any, error) {
+func (s *Server) toolsHello(ctx context.Context, c *Caller, req toolRequest) (any, error) {
 	var in struct {
 		Version string `json:"protocolVersion"`
 	}
-	if err := json.Unmarshal(params, &in); err != nil {
+	if err := json.Unmarshal(req.Params, &in); len(req.Params) > 0 && err != nil {
 		return nil, rpcErr(rpcInvalidParams, "params: %v", err)
 	}
-	if !slices.Contains(toolVersions, in.Version) {
-		in.Version = toolVersions[0]
+	if !slices.Contains(toolVersions[1:], in.Version) {
+		in.Version = toolVersions[1]
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
 		return nil, err
 	}
-	says, err := s.toolsBrief(ctx, c)
+	company, err := cell.ReadCompany(ctx, s.Kube)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{
-		"protocolVersion": in.Version,
-		"capabilities":    map[string]any{"tools": map[string]any{}},
-		"serverInfo":      map[string]any{"name": "cell-api", "version": cmp.Or(cfg.Release, "0")},
-		"instructions":    says,
-	}, nil
+	company = strings.Join(strings.Fields(company), " ")
+	says, err := s.toolsBrief(ctx, c, company)
+	if err != nil {
+		return nil, err
+	}
+	who := map[string]any{"name": "cell", "title": cmp.Or(company, cfg.Domain), "version": cmp.Or(cfg.Release, "0")}
+	out := map[string]any{"capabilities": map[string]any{"tools": map[string]any{}}, "instructions": says}
+	if req.Method == "initialize" {
+		out["protocolVersion"], out["serverInfo"] = in.Version, who
+	} else {
+		out["supportedVersions"], out["_meta"] = toolVersions, map[string]any{"io.modelcontextprotocol/serverInfo": who}
+		out["ttlMs"], out["cacheScope"] = offersKept.Milliseconds(), "private"
+	}
+	return out, nil
 }
 
 // toolsBrief says whom an assistant works for and how work is done here: the
 // few things no tool can tell it at the moment it needs them.
-func (s *Server) toolsBrief(ctx context.Context, c *Caller) (string, error) {
-	company, err := cell.ReadCompany(ctx, s.Kube)
-	if err != nil {
-		return "", err
-	}
+func (s *Server) toolsBrief(ctx context.Context, c *Caller, company string) (string, error) {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
 		return "", identityError(err)
@@ -468,7 +635,7 @@ func (s *Server) toolsBrief(ctx context.Context, c *Caller) (string, error) {
 		u = users[i]
 	}
 	oneLine := func(s string) string { return strings.Join(strings.Fields(s), " ") }
-	name, at := oneLine(cmp.Or(u.Name, u.Username)), oneLine(cmp.Or(company, "this company"))
+	name, at := oneLine(cmp.Or(u.Name, u.Username)), cmp.Or(company, "this company")
 	var b strings.Builder
 	switch {
 	case isGuest(c.Groups) && c.Role == RoleNone:
@@ -489,13 +656,38 @@ func (s *Server) toolsBrief(ctx context.Context, c *Caller) (string, error) {
 		b.WriteString(" They want technical terms, versions and log lines as they are.")
 	}
 	b.WriteString("\n\n" + howWorkGoes)
+	offers, own, err := s.offersToAssistant(ctx, c)
+	if err != nil {
+		return "", err
+	}
+	if len(offers) == 0 {
+		return b.String(), nil
+	}
+	if own {
+		b.WriteString("\n\nThe tools whose names start with an app's name work inside that app. What each app says about it:\n")
+	} else {
+		b.WriteString("\n\nWhat their apps can do is listed by name in readAppTool, which looks something up, and callAppTool, which does something. The apps:\n")
+	}
+	for _, o := range offers {
+		most := maxHowFound
+		if own {
+			most = maxHow
+		}
+		fmt.Fprintf(&b, "\n[%s] %s", o.app.Name, oneLine(titleOf(o.app)))
+		if use := oneLine(o.app.Spec.UsedFor); use != "" {
+			b.WriteString(", " + use)
+		}
+		if o.how != "" {
+			b.WriteString(": " + modeltext.Start(o.how, most))
+		}
+	}
 	return b.String(), nil
 }
 
 const howWorkGoes = `Do things for them instead of explaining where to click. Everything they can do here you can do, with their rights and in their name.
 
 - What has no tool of its own: findOperation with a few English words of the job, then readOperation to look or callOperation to change. Do that before you say something is not possible.
-- The tools whose names start with an app's name work inside that app. findAppApi and callAppApi reach the apps without such tools.
+- Work inside an app goes with that app's own tools. findAppApi and callAppApi reach the apps that have none.
 - What they ask for is their yes. What cannot be undone or costs money you tell them first and do once they said yes to exactly that.
 - Passwords and keys never go through you. An answer that holds a link for them means that only they can finish it: give them the link.
 - In a failure, detail says why and next is the way on. Take it, and tell them only what they need to know.

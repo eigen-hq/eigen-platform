@@ -38,8 +38,8 @@ type Traffic interface {
 // sourcePerson is a person's own assistant, by their username.
 const sourcePerson = "person/"
 
-// meterTraffic records the calls through the ingress and the tool calls
-// through the MCP gateway since the last read, from their access logs in the
+// meterTraffic records the calls through the ingress and the apps' calls of
+// other apps' tools through the MCP gateway since the last read, from their access logs in the
 // log store, and the connections to each database apps share as they are now
 // (E-530). Each log is read on from where its last recorded read ended, so
 // lines logged while the API was down count then, as long as the store holds
@@ -83,6 +83,17 @@ func (s *Server) meterTraffic(ctx context.Context, since map[string]time.Time) e
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// usedTool notes that c's assistant called a tool of app: the gateway's log
+// holds the API's calls without the person they are for (E-1204).
+func (s *Server) usedTool(ctx context.Context, c *Caller, app string) {
+	if c.Via != ViaAssistant || s.Traffic == nil {
+		return
+	}
+	if err := s.Traffic.RecordTraffic(ctx, []store.Traffic{{Hour: s.now(), Source: sourcePerson + c.Username, Target: sourceApp + app, Kind: store.TrafficTools, N: 1}}); err != nil {
+		s.log().Warn("a call of a tool is not counted", "app", app, "err", err)
+	}
 }
 
 // sizesRead keys when the meter last read the databases' sizes.
@@ -197,19 +208,13 @@ func (s *Server) meterLog(ctx context.Context, kind string, since, end time.Time
 		for _, a := range apps.Items {
 			installed[a.Name] = true
 		}
-		// An app's own log line can pose as the gateway's (E-317): only an
-		// installed app and a name of an account count, so no other words
-		// reach people and agents. The platform API's tools are no app's.
-		// A token an app's client holds is that app's call for a person
-		// (E-529); an assistant's client is never named as an app.
+		// The token an app's client holds makes the call that app's, for a
+		// person (E-529). An app's own log line can pose as the gateway's
+		// (E-317): only installed apps count, so no other words reach people
+		// and agents. What an assistant calls the API counts (usedTool).
 		for _, c := range counts {
-			app, user, by := c.By["mcp.target"], c.By["cell.user"], c.By["cell.client"]
-			switch {
-			case !installed[app]:
-			case installed[by]:
+			if app, by := c.By["mcp.target"], c.By["cell.client"]; installed[app] && installed[by] {
 				add(sourceApp+by, sourceApp+app, c.N)
-			case username.MatchString(user):
-				add(sourcePerson+user, sourceApp+app, c.N)
 			}
 		}
 	}
@@ -223,9 +228,6 @@ func (s *Server) meterLog(ctx context.Context, kind string, since, end time.Time
 
 // logsKeep is how long the log store keeps lines (deploy/base/logs.yaml).
 const logsKeep = 7 * 24 * time.Hour
-
-// username is an account's name as the identity keeps it.
-var username = regexp.MustCompile(`^[a-z0-9][a-z0-9._@-]{0,254}$`)
 
 // foldTraffic sums ts per hour, source, target and kind: two addresses
 // can be one app's, and the connections of both are open at once.

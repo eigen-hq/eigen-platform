@@ -407,11 +407,11 @@ func TestLive(t *testing.T) {
 	}
 	// Someone's own assistants: none, one they agreed to, none after they
 	// signed it out; an account that is gone has none.
-	must(c.EnsureAssistants(ctx, "gw-"+s, "not a secret"))
+	must(c.EnsureAssistants(ctx, "not a secret"))
 	assistant, name, err := c.RegisterAssistant(ctx, "Claude", []string{"https://assistant.example.test/cb"})
 	must(err)
 	t.Cleanup(func() {
-		for _, id := range []string{assistant, "gw-" + s} {
+		for _, id := range []string{assistant, GatewayClient} {
 			if id, err := c.clientID(ctx, id); err == nil && id != "" {
 				_ = c.deleteGone(ctx, "clients/"+id)
 			}
@@ -440,9 +440,9 @@ func TestLive(t *testing.T) {
 	// The gateway turns their token into one of the app a tool belongs to:
 	// for that app alone, with the person's groups, by which an app knows
 	// what they may do there (E-1070).
-	must(c.GatewayAudiences(ctx, "gw-"+s, []string{app}))
-	of := exchange(t, base, "gw-"+s, "not a secret", token, app)
-	if aud, _ := of["aud"].(string); aud != app || of["azp"] != "gw-"+s || of["sub"] != pu.ID {
+	must(c.ActInApps(ctx, []string{app}))
+	of := exchange(t, base, GatewayClient, "not a secret", token, app)
+	if aud, _ := of["aud"].(string); aud != app || of["azp"] != GatewayClient || of["sub"] != pu.ID {
 		t.Fatalf("the token for %s: %v", app, of)
 	}
 	if got, _ := of["groups"].([]any); !slices.Contains(got, any(team)) {

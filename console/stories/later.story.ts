@@ -52,7 +52,7 @@ story("C1", async ({ must, as, browser, undo }) => {
   await his.goto(app("passwords"));
   await expect(his.getByText(`Signed in as ${tom.name}`)).toBeVisible();
   const assistant = await connectAssistant(his);
-  expect((await assistant.call("cell-api_whoami")).said).toContain(tom.id);
+  expect((await assistant.call("whoami")).said).toContain(tom.id);
 
   // Anna says it once.
   await hers.goto("/team");
@@ -68,7 +68,7 @@ story("C1", async ({ must, as, browser, undo }) => {
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
-    await expect(assistant.call("cell-api_whoami")).rejects.toThrow("signed-out");
+    await expect(assistant.call("whoami")).rejects.toThrow("signed-out");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
     const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");

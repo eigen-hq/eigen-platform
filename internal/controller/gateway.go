@@ -1,14 +1,12 @@
 package controller
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
-	corev1 "k8s.io/api/core/v1"
 	corev1ac "k8s.io/client-go/applyconfigurations/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -27,14 +25,12 @@ const (
 	// GatewayConfig is the ConfigMap (in the system namespace) the MCP
 	// gateway reads its configuration from.
 	GatewayConfig = "cell-mcp"
-	// GatewayClient is the audience of the gateway's tokens: every
-	// assistant's own client puts it in its tokens (E-430).
-	GatewayClient = "cell-mcp"
-	// apiTarget names the platform API among the gateway's targets. No
-	// app is called that: app names never start with "cell-".
+	// apiTarget names the platform API at the gateway.
 	apiTarget = "cell-api"
 	// apiTools is where the platform API serves its tools (E-1200).
 	apiTools = "http://cell-api." + cell.SystemNamespace + ".svc.cluster.local:80/v0/mcp"
+	// appToolsWay is where apps reach the tools of other apps (E-529).
+	appToolsWay = "/mcp/apps"
 	// GatewaySecret holds the secret of the gateway's client (key
 	// client-secret), with which it exchanges a person's token (E-445);
 	// the gateway reads it as a file.
@@ -43,18 +39,15 @@ const (
 )
 
 // GatewayReconciler writes the configuration of the MCP gateway
-// (agentgateway): one target per app with an MCP endpoint, open to the
-// accounts that may use the app. The gateway reloads the file when it
-// changes.
+// (agentgateway): people's assistants at the platform API, and the tools of
+// each app for the apps that may use them. The gateway reloads the file when
+// it changes.
 type GatewayReconciler struct {
 	client.Client
-	// Identity lets the gateway's client exchange tokens for the apps
-	// with their own login (E-445).
+	// Identity lets agents and assistants act in the apps with their own
+	// login as the person they work for (E-445, E-535).
 	Identity interface {
-		GatewayAudiences(ctx context.Context, gateway string, apps []string) error
-		// PlatformApps lets the platform act in these apps as a person
-		// (E-535).
-		PlatformApps(ctx context.Context, apps []string) error
+		ActInApps(ctx context.Context, apps []string) error
 	}
 	// SystemCAs are the public roots of the operator image. The gateway
 	// trusts them and the cell CA when it reads the identity's metadata
@@ -71,11 +64,7 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	if err := r.List(ctx, &apps); err != nil {
 		return ctrl.Result{}, err
 	}
-	company, err := cell.ReadCompany(ctx, r)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
-	conf, err := gatewayConfig(cfg, company, apps.Items)
+	conf, err := gatewayConfig(cfg, apps.Items)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -92,23 +81,16 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	}
 	// After the configuration: the gateway's client may not be there yet
 	// while the identity starts, and the other tools need not wait for it.
-	var exchange, own []string
-	for i := range apps.Items {
-		a := &apps.Items[i]
-		if exchanged(a) {
-			exchange = append(exchange, a.Name)
-		}
+	var own []string
+	for _, a := range apps.Items {
 		if a.Spec.Access.Auth.Mode == "oidc" && a.DeletionTimestamp.IsZero() {
 			own = append(own, a.Name)
 		}
 	}
-	if err := r.Identity.GatewayAudiences(ctx, GatewayClient, exchange); err != nil {
-		return ctrl.Result{}, fmt.Errorf("gateway audiences: %w", err)
-	}
-	// Agents and assistants work in every app with its own sign-in as the
-	// person they work for, MCP or not (E-535).
-	if err := r.Identity.PlatformApps(ctx, own); err != nil {
-		return ctrl.Result{}, fmt.Errorf("platform audiences: %w", err)
+	// Every app with its own sign-in, MCP or not: the API reaches the others'
+	// own API (E-535).
+	if err := r.Identity.ActInApps(ctx, own); err != nil {
+		return ctrl.Result{}, fmt.Errorf("the tokens for apps: %w", err)
 	}
 	return ctrl.Result{}, nil
 }
@@ -123,18 +105,22 @@ func (r *GatewayReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("gateway").
 		Watches(&cellv1.App{}, one).
-		// The company's name.
-		Watches(&corev1.ConfigMap{}, one, named(cell.Company)).
 		WatchesRawSource(crsource.Channel(start, one)).
 		Complete(r)
 }
 
-// gatewayConfig renders the gateway's configuration. Tokens must come from
-// the identity for the gateway's client; each target is open to the
-// accounts with the app's access role (if it has none, to everyone who works
-// here and to those from outside who were let in, E-939), the rule the app's
-// login follows. Tool names start with the app's name.
-func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, error) {
+// gatewayConfig renders the gateway's configuration: three ways in, each with
+// its own tools. Tokens must come from the identity for the gateway's client.
+//
+//   - /mcp is for a person's own assistant: the platform API alone, which also
+//     hands it what the apps offer (E-1204).
+//   - /mcp/apps is for the apps that use other apps' tools for people (E-529):
+//     one target per app, open to the accounts with that app's access role (if
+//     it has none, to everyone who works here and to those from outside who
+//     were let in, E-939), the rule the app's login follows. Tool names start
+//     with the app's name.
+//   - The listener agents is for the API alone, one route per app.
+func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	apps = slices.Clone(apps)
 	slices.SortFunc(apps, func(a, b cellv1.App) int { return strings.Compare(a.Name, b.Name) })
 	targets := []any{}
@@ -142,13 +128,13 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 	// The listener for the API: one route per app. The API names the
 	// person in the username header after checking their rights; only the
 	// API reaches it (E-143).
-	agents := []any{}
+	routes := []any{}
 	// Agents reach tools only through the API, which acts for the task's
 	// requester: their own tokens get none here. An agent's token always
 	// names its group; the identity leaves the claim out for an account
 	// without groups.
 	notAgent := "!(has(jwt.groups) && " + strconv.Quote(cell.AgentGroup) + " in jwt.groups)"
-	notApp, grants := appGrants(apps)
+	anApp, grants := appGrants(apps)
 	for _, app := range apps {
 		if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" || !app.DeletionTimestamp.IsZero() {
 			continue
@@ -164,17 +150,15 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 		// header and, for an app with its own sign-in, sends a token or key
 		// of theirs meant for that app alone (E-535). Only the API reaches
 		// it, so the header goes on to the app.
-		agents = append(agents, map[string]any{
+		routes = append(routes, map[string]any{
 			"gateways": []string{"agents"},
 			"matches":  []any{map[string]any{"path": map[string]any{"exact": "/apps/" + app.Name + "/mcp"}}},
 			"backends": []any{map[string]any{"mcp": map[string]any{"statefulMode": "stateless", "prefixMode": "conditional",
 				"targets": []any{map[string]any{"name": app.Name, "mcp": map[string]any{"host": app.Status.MCPEndpoint}}}}}},
 		})
-		if app.Spec.Access.Auth.AdminKey != nil {
+		if app.Spec.Access.Auth.AdminKey != nil || len(grants[app.Name]) == 0 {
 			// Its tools take the key of its admin, which the gateway does not
-			// hold: people's assistants reach the app through the API's
-			// findAppApi and callAppApi instead (E-596), so their tool list
-			// names no tools that always refuse.
+			// hold (E-596), or no app uses them.
 			continue
 		}
 		if exchanged(&app) {
@@ -189,7 +173,7 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 				"policies": map[string]any{"backendAuth": map[string]any{"oauthTokenExchange": map[string]any{
 					"host":         keycloakHost,
 					"path":         "/realms/" + keycloak.Realm + "/protocol/openid-connect/token",
-					"clientAuth":   map[string]any{"clientId": GatewayClient, "clientSecret": map[string]any{"file": gatewaySecretFile}, "method": "clientSecretBasic"},
+					"clientAuth":   map[string]any{"clientId": keycloak.GatewayClient, "clientSecret": map[string]any{"file": gatewaySecretFile}, "method": "clientSecretBasic"},
 					"audiences":    []string{app.Name},
 					"subjectToken": map[string]any{"source": map[string]any{"expression": "jwt.rawToken.unredacted()"}},
 				}}},
@@ -210,22 +194,11 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 			rule += " && (!(has(jwt.groups) && " + strconv.Quote(cell.GuestGroup) + " in jwt.groups) || " +
 				"has(jwt.realm_access) && " + strconv.Quote(keycloak.GuestOf+app.Name) + " in jwt.realm_access.roles)"
 		}
-		// An app's token reaches only the apps it was granted, for the
-		// people in the grant's groups (E-529).
-		rule += " && (" + strings.Join(append([]string{notApp}, grants[app.Name]...), " || ") + ")"
+		// Only the apps it was granted, for the people in the grant's groups
+		// (E-529).
+		rule += " && " + anApp + " && (" + strings.Join(grants[app.Name], " || ") + ")"
 		rules = append(rules, rule)
 	}
-	// The platform API as tools for a person's own assistant (E-142,
-	// E-1200): it answers with the person's token, so each gets the tools
-	// they can use, and checks every call as any other.
-	targets = append(targets, map[string]any{
-		"name":     apiTarget,
-		"mcp":      map[string]any{"host": apiTools},
-		"policies": map[string]any{"backendAuth": map[string]any{"passthrough": map[string]any{}}},
-	})
-	// An app calls the API directly, for the operations its manifest
-	// names (E-445), never through the gateway.
-	rules = append(rules, "mcp.tool.target == "+strconv.Quote(apiTarget)+" && "+notAgent+" && "+notApp)
 	// The gateway passes the client's headers on to the app. Apps behind
 	// the login proxy may trust its headers, so the gateway sets them from
 	// the token: the username, the rest removed, in each spelling an app may
@@ -246,31 +219,21 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 		// Each request a JSON line, which the log store splits into fields;
 		// the line of a call with a person's token names them and the
 		// client that asked, an assistant's or an app's (E-529), so the API
-		// counts the tool calls of each person's assistant and each app per
-		// app (E-530).
+		// counts what each app uses of the others (E-530).
 		// No arguments or results: the line says which tool, not what.
 		"config":           map[string]any{"logging": map[string]any{"format": "json"}},
 		"frontendPolicies": map[string]any{"accessLog": map[string]any{"add": map[string]any{"cell.user": "jwt.preferred_username", "cell.client": "jwt.azp"}}},
 		"gateways":         map[string]any{"default": map[string]any{"port": 3000}, "agents": map[string]any{"port": cell.AppToolsPort}},
-		"routes": append([]any{map[string]any{
+	}
+	// way is a way in with a person's token: the paths it takes, what it
+	// reaches and who reaches it.
+	way := func(paths []any, backend map[string]any, rules []string) map[string]any {
+		// Each request stands alone, so a gateway restart loses nothing.
+		backend["statefulMode"] = "stateless"
+		return map[string]any{
 			"gateways": []string{"default"},
-			// The OAuth metadata lets an MCP client (Claude, ...) find the
-			// cell's login on its own (E-140).
-			"matches": []any{
-				map[string]any{"path": map[string]any{"exact": "/mcp"}},
-				map[string]any{"path": map[string]any{"pathPrefix": "/.well-known/oauth-protected-resource"}},
-				map[string]any{"path": map[string]any{"pathPrefix": "/.well-known/oauth-authorization-server"}},
-			},
-			"backends": []any{map[string]any{"mcp": map[string]any{
-				// Each request stands alone, so a gateway restart loses nothing;
-				// an app that is down drops out instead of failing the rest.
-				"statefulMode": "stateless",
-				"failureMode":  "failOpen",
-				// Tool names keep their app prefix however many apps there are.
-				"prefixMode": "always",
-				"targets":    targets,
-				"server":     gatewaySelf(cfg, company),
-			}}},
+			"matches":  paths,
+			"backends": []any{map[string]any{"mcp": backend}},
 			"policies": map[string]any{
 				// The login check: every request needs a valid token from
 				// the identity for the gateway, whose answer tells the
@@ -291,10 +254,10 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 				"mcpAuthentication": map[string]any{
 					"mode":      "strict",
 					"issuer":    issuer,
-					"audiences": []string{GatewayClient},
+					"audiences": []string{keycloak.GatewayClient},
 					"jwks":      jwks,
 					"provider":  map[string]any{"keycloak": map[string]any{}},
-					"clientId":  GatewayClient,
+					"clientId":  keycloak.GatewayClient,
 					"resourceMetadata": map[string]any{
 						"resource":               "https://" + cfg.Host("mcp") + "/mcp",
 						"authorizationServers":   []string{issuer},
@@ -308,31 +271,48 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 				}},
 				"mcpAuthorization": map[string]any{"rules": rules},
 			},
-		}}, agents...),
+		}
 	}
+	at := func(kind, path string) any { return map[string]any{"path": map[string]any{kind: path}} }
+	routes = append(routes, way([]any{at("exact", "/mcp"),
+		// The OAuth metadata lets an MCP client (Claude, ...) find the cell's
+		// login on its own (E-140).
+		at("pathPrefix", "/.well-known/oauth-protected-resource"), at("pathPrefix", "/.well-known/oauth-authorization-server"),
+	}, map[string]any{
+		// The API answers with the person's token, so each gets the tools
+		// they can use, and checks every call as any other (E-142, E-1200).
+		// The tools keep the names it gives them.
+		"prefixMode": "conditional",
+		"targets": []any{map[string]any{
+			"name":     apiTarget,
+			"mcp":      map[string]any{"host": apiTools},
+			"policies": map[string]any{"backendAuth": map[string]any{"passthrough": map[string]any{}}},
+		}},
+		// An app calls the API directly, for the operations its manifest names
+		// (E-445), never through the gateway.
+	}, []string{notAgent + " && !(" + anApp + ")"}))
+	if len(targets) > 0 {
+		routes = append(routes, way([]any{at("exact", appToolsWay)}, map[string]any{
+			// An app that is down drops out instead of failing the rest.
+			"failureMode": "failOpen",
+			// Tool names keep their app prefix however many apps there are.
+			"prefixMode": "always",
+			"targets":    targets,
+		}, rules))
+	}
+	conf["routes"] = routes
 	out, err := yaml.Marshal(conf)
 	return string(out), err
 }
 
-// gatewaySelf is what an assistant's program reads of the cell before its
-// first tool: whose it is, and what the names of the tools say. $ would start
-// a variable in the gateway's configuration.
-func gatewaySelf(cfg cell.Config, company string) map[string]any {
-	whose := cmp.Or(strings.ReplaceAll(strings.Join(strings.Fields(company), " "), "$", ""), cfg.Domain)
-	return map[string]any{
-		"name": "cell", "title": whose, "version": cmp.Or(cfg.Release, "0"),
-		"instructions": "The software " + whose + " works with. The name of a tool starts with the app it belongs to; " + apiTarget + " is the platform that runs them all, and the way to everything else.",
-	}
-}
-
 // appGrants reads which apps use which other apps' tools for people
-// (E-529). notApp holds for a token that is no app's: an app gets one for
+// (E-529). anApp holds for a token of an app: an app gets one for
 // the gateway only through the scope keycloak.AppToolsScope, which the
 // token names, so the token tells, also of an app that is gone. grants
 // holds, per app whose tools are used, a rule for each app that uses
 // them: its client, and the person in one of the grant's groups (by path,
 // so a department's teams count) unless it names none.
-func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
+func appGrants(apps []cellv1.App) (anApp string, grants map[string][]string) {
 	grants = map[string][]string{}
 	for _, a := range apps {
 		if !a.DeletionTimestamp.IsZero() {
@@ -356,7 +336,7 @@ func appGrants(apps []cellv1.App) (notApp string, grants map[string][]string) {
 			grants[t.App] = append(grants[t.App], "("+rule+")")
 		}
 	}
-	return "!(has(jwt.scope) && (\" \" + jwt.scope + \" \").contains(" + strconv.Quote(" "+keycloak.AppToolsScope+" ") + "))", grants
+	return "has(jwt.scope) && (\" \" + jwt.scope + \" \").contains(" + strconv.Quote(" "+keycloak.AppToolsScope+" ") + ")", grants
 }
 
 // keycloakHost is the identity inside the cell. Its tokens name the public

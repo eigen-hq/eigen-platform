@@ -416,14 +416,25 @@ func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (st
 		return "", err
 	}
 	call := toolCall(t.Tool, t.Arguments)
-	if c.Role == RoleAgent {
-		// What the app says of the tool decides whether calls like it
-		// may ever run by themselves; a list that does not come offers
-		// no rule.
-		if p, err := s.personOf(ctx, c); err == nil {
-			if m, err := s.markOf(ctx, app, p, call); err == nil {
-				st.Offer = s.offer(ctx, c, app, call, m)
+	if p, err := s.personOf(ctx, c); err == nil {
+		// A name or an argument the app does not have fails now, not after
+		// somebody's yes. While the app does not say what it has, nobody
+		// knows: then there is no rule to offer either.
+		tool, err := s.toolOf(ctx, app, p, t.Tool)
+		var e *Error
+		switch {
+		case err == nil:
+			t.Tool = tool.name
+			if err := tool.fits(app, t.Arguments); err != nil {
+				return "", err
 			}
+			call.Tool = tool.name
+			if c.Role == RoleAgent {
+				st.Offer = s.offer(ctx, c, app, call, tool.mark)
+			}
+			return toolSays(app, tool, call), nil
+		case errors.As(err, &e) && e.Code == "no-tool":
+			return "", err
 		}
 	}
 	return callSays(app, call), nil

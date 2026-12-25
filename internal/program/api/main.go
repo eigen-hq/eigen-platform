@@ -260,7 +260,7 @@ func (s *setup) open(ctx context.Context) (err error) {
 	s.platform.ModelsHost, s.platform.Domain = s.cell.Host(cell.ModelsSubdomain), s.cell.Domain
 	s.authOrigin, s.consoleURL = "https://"+s.cell.Host("auth"), "https://"+s.cell.Host("console")+"/"
 	s.authURL = env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
-	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret,
+	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret, Gateway: os.Getenv("GATEWAY_CLIENT_SECRET"),
 		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
 	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
 	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)

@@ -10,6 +10,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // Every catalog entry's source renders with the values the operator hands
@@ -39,7 +40,7 @@ func TestCatalogRenders(t *testing.T) {
 			"secrets":  secrets,
 			"database": map[string]any{"host": "db", "port": "5432", "name": "d", "user": "u", "secretName": "s", "scheme": "postgresql"},
 			"bucket":   map[string]any{"url": bucketURL, "host": bucketHost, "port": "3900", "name": "b", "region": "us-east-1", "secretName": bucketSecret, "publicUrl": "https://s3.cell.test"},
-			"auth": map[string]any{"issuer": "i", "discoveryUrl": "d", "authorizeUrl": "a", "tokenUrl": "t", "userinfoUrl": "u", "clientId": "c", "gatewayClientId": GatewayClient, "secretName": oidcSecret,
+			"auth": map[string]any{"issuer": "i", "discoveryUrl": "d", "authorizeUrl": "a", "tokenUrl": "t", "userinfoUrl": "u", "clientId": "c", "gatewayClientId": keycloak.GatewayClient, "secretName": oidcSecret,
 				"platformApi": map[string]any{"url": "https://api.cell.test", "audience": "a", "scope": "s"}, "appTools": map[string]any{"url": "", "scope": ""}},
 			"cache":  map[string]any{"host": "cache", "port": "6379", "secretName": "cache"},
 			"mail":   map[string]any{"host": "mail", "port": "465", "imapHost": "mail.cell.test", "imapPort": "993", "username": "x@cell.test", "from": "x@cell.test", "secretName": "mail"},

@@ -96,7 +96,8 @@ func TestToolsOfPerson(t *testing.T) {
 	check("staff who may start own apps", "none", deploys, 28000)
 
 	admin, size := h.toolsOf("assistant")
-	if all, err := assistantTools(); err != nil || len(admin) != len(all) || len(all) > 50 || size > 41000 {
+	// No app here has tools of its own, so there is nothing to call them with.
+	if all, err := assistantTools(); err != nil || len(admin) != len(all)-2 || len(all) > 52 || size > 41000 {
 		t.Errorf("an admin: %d of %d tools in %d bytes: %v", len(admin), len(all), size, err)
 	}
 
@@ -156,7 +157,7 @@ func TestToolCalls(t *testing.T) {
 		{"assistant", "callOperation", map[string]any{"operation": "purgeNote", "path": map[string]any{"id": 7}}, true, []string{"say yes"}},
 		{"assistant", "callOperation", map[string]any{"operation": "serveTools"}, true, []string{"no AI"}},
 		// Not in this person's list, and refused all the same.
-		{"none", "listNodes", nil, true, []string{"cannot open this"}},
+		{"none", "listNodes", nil, true, []string{"those who run the IT", "createTask"}},
 		{"none", "createTask", map[string]any{"kind": "ask", "input": "The wiki is slow"}, false, []string{`"name":`}},
 		{"guest:gwen", "createTask", map[string]any{"kind": "ask", "input": "The wiki is slow"}, true, nil},
 	} {
@@ -213,7 +214,7 @@ func TestToolsHello(t *testing.T) {
 			t.Errorf("%s: %d bytes, read with every conversation", token, len(says))
 		}
 	}
-	for asked, want := range map[string]string{"2025-06-18": "2025-06-18", "2025-11-25": "2025-11-25", "2031-01-01": toolVersions[0], "": toolVersions[0]} {
+	for asked, want := range map[string]string{"2025-06-18": "2025-06-18", "2025-11-25": "2025-11-25", "2031-01-01": "2025-11-25", "": "2025-11-25"} {
 		if got := field(hello("none", asked), "protocolVersion"); got != want {
 			t.Errorf("version %q: %v, want %s", asked, got, want)
 		}
@@ -222,10 +223,37 @@ func TestToolsHello(t *testing.T) {
 	if code, body := h.do("POST", toolsPath, "none", map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"}); code != 202 {
 		t.Errorf("a notification: %d %v", code, body)
 	}
-	if _, body := h.do("POST", toolsPath, "none", map[string]any{"jsonrpc": "2.0", "id": 1, "method": "server/discover"}); field(body, "error", "code") != float64(rpcNoMethod) {
-		t.Errorf("an unknown method: %v", body)
+	if code, body := h.do("POST", toolsPath, "none", map[string]any{"jsonrpc": "2.0", "id": 1, "method": "sampling/ask"}); code != 200 || field(body, "error", "code") != float64(rpcNoMethod) {
+		t.Errorf("an unknown method: %d %v", code, body)
 	}
 	if code, _ := h.do("POST", toolsPath, "", map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}); code != 401 {
 		t.Errorf("without a token: %d", code)
+	}
+
+	// MCP 2026-07-28 has no greeting: each request says its version, and an
+	// answer that it is whole.
+	ask := func(method, version string, params map[string]any) (int, any) {
+		if params == nil {
+			params = map[string]any{}
+		}
+		params["_meta"] = map[string]any{"io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientInfo": map[string]any{"name": "x", "version": "1"}, "io.modelcontextprotocol/clientCapabilities": map[string]any{}}
+		return h.do("POST", toolsPath, "none", map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+	}
+	code, body := ask("server/discover", toolVersions[0], nil)
+	if says, _ := field(body, "result", "instructions").(string); code != 200 || field(body, "result", "resultType") != "complete" || field(nth(field(body, "result", "supportedVersions"), 0)) != toolVersions[0] ||
+		field(body, "result", "_meta", "io.modelcontextprotocol/serverInfo", "title") != "Müller Bau" || field(body, "result", "cacheScope") != "private" || !strings.Contains(says, "Lea Wolf") {
+		t.Errorf("discover: %d %v", code, body)
+	}
+	if code, body := ask("tools/call", toolVersions[0], map[string]any{"name": "whoami", "arguments": map[string]any{}}); code != 200 || field(body, "result", "resultType") != "complete" || field(body, "result", "content") == nil {
+		t.Errorf("a call: %d %v", code, body)
+	}
+	if code, body := ask("tools/list", toolVersions[0], nil); code != 200 || field(body, "result", "resultType") != "complete" || field(body, "result", "ttlMs") == nil {
+		t.Errorf("the list: %d %v", code, body)
+	}
+	if code, body := ask("tools/list", "2031-01-01", nil); code != 400 || field(body, "error", "code") != float64(mcpNoVersion) || field(nth(field(body, "error", "data", "supported"), 0)) != toolVersions[0] {
+		t.Errorf("a version nobody knows yet: %d %v", code, body)
+	}
+	if code, body := ask("sampling/ask", toolVersions[0], nil); code != 404 || field(body, "error", "code") != float64(rpcNoMethod) {
+		t.Errorf("an unknown method: %d %v", code, body)
 	}
 }

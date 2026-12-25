@@ -969,6 +969,13 @@ spec:
                 secretKeyRef:
                   name: identity-platform
                   key: token
+            # The MCP gateway's client, whose tokens apps take: with it the API
+            # acts in them as the person an agent works for (E-1203).
+            - name: GATEWAY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cell-mcp-client
+                  key: client-secret
             # The platform database (E-98), from the database operator.
             - name: CELL_DB_URI
               valueFrom:

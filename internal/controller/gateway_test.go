@@ -2,7 +2,6 @@ package controller
 
 import (
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -16,8 +15,9 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// The gateway offers an app's tools to the accounts that may use the
-// app, and to no one else, whatever its groups are called.
+// People's assistants reach the platform API at the gateway, and an app the
+// tools of the apps it may use, for the accounts that may open those and no
+// one else, whatever the groups are called.
 func TestGatewayConfig(t *testing.T) {
 	mcpApp := func(name, endpoint string, groups ...string) cellv1.App {
 		a := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}}
@@ -49,7 +49,7 @@ func TestGatewayConfig(t *testing.T) {
 		mcpApp("pending", ""), // not up yet
 		leaving, plain,
 	}
-	out, err := gatewayConfig(cell.Config{Domain: "cell.test", Release: "v0.7.0"}, "Müller\nBau $1", apps)
+	out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, apps)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,6 @@ func TestGatewayConfig(t *testing.T) {
 			Backends []struct {
 				MCP struct {
 					StatefulMode, FailureMode, PrefixMode string
-					Server                                struct{ Name, Version, Title, Instructions string }
 					Targets                               []struct {
 						Name string
 						MCP  struct{ Host string }
@@ -125,24 +124,15 @@ func TestGatewayConfig(t *testing.T) {
 	if conf.Config.Logging.Format != "json" || conf.FrontendPolicies.AccessLog.Add["cell.user"] != "jwt.preferred_username" || conf.FrontendPolicies.AccessLog.Add["cell.client"] != "jwt.azp" {
 		t.Errorf("access log: %s", out)
 	}
-	if len(conf.Routes) != 3 || len(conf.Routes[0].Backends) != 1 || conf.Gateways["default"].Port != 3000 ||
-		!slices.Equal(conf.Routes[0].Gateways, []string{"default"}) {
+	if len(conf.Routes) != 4 || conf.Gateways["default"].Port != 3000 {
 		t.Fatalf("routes: %s", out)
-	}
-	// The MCP endpoint and the OAuth metadata a client finds the login by.
-	var paths []string
-	for _, m := range conf.Routes[0].Matches {
-		paths = append(paths, m.Path.Exact+m.Path.PathPrefix)
-	}
-	if !slices.Equal(paths, []string{"/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server"}) {
-		t.Errorf("matches: %v", paths)
 	}
 	// The listener for the API: one route per app, without the token checks.
 	if conf.Gateways["agents"].Port != cell.AppToolsPort {
 		t.Errorf("gateways: %v", conf.Gateways)
 	}
 	for i, app := range []string{"journal", "notes"} {
-		r := conf.Routes[i+1]
+		r := conf.Routes[i]
 		if !slices.Equal(r.Gateways, []string{"agents"}) || r.Matches[0].Path.Exact != "/apps/"+app+"/mcp" ||
 			len(r.Backends[0].MCP.Targets) != 1 || r.Backends[0].MCP.Targets[0].Name != app || r.Policies.MCPAuthentication.Mode != "" ||
 			r.Backends[0].MCP.StatefulMode != "stateless" || r.Backends[0].MCP.PrefixMode != "conditional" {
@@ -154,14 +144,39 @@ func TestGatewayConfig(t *testing.T) {
 			t.Errorf("agents' target %s: %+v", app, pol)
 		}
 	}
-	route := conf.Routes[0]
-	backend := route.Backends[0].MCP
-	var targets []string
-	for _, tg := range backend.Targets {
-		targets = append(targets, tg.Name+"="+tg.MCP.Host)
-		// Only the API gets the person's token back.
-		if (tg.Pol.BackendAuth.Passthrough != nil) != (tg.Name == "cell-api") {
-			t.Errorf("target %s passes the token: %v", tg.Name, tg.Pol.BackendAuth.Passthrough != nil)
+	// A person's assistant gets one server, the API, with the names it gives
+	// its tools (E-1204), and the OAuth metadata to find the login by. The
+	// apps' own way in has a target per app that another one uses.
+	theirs, between := conf.Routes[2], conf.Routes[3]
+	for i, r := range []*struct {
+		paths, targets []string
+		prefix, fail   string
+	}{
+		{[]string{"/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server"},
+			[]string{"cell-api=http://cell-api.cell-system.svc.cluster.local:80/v0/mcp"}, "conditional", ""},
+		{[]string{"/mcp/apps"}, []string{"journal=http://journal.app-journal.svc.cluster.local:5230/mcp", "notes=http://notes.app-notes.svc.cluster.local:5230/mcp"}, "always", "failOpen"},
+	} {
+		got := conf.Routes[2+i]
+		var paths, targets []string
+		for _, m := range got.Matches {
+			paths = append(paths, m.Path.Exact+m.Path.PathPrefix)
+		}
+		b := got.Backends[0].MCP
+		for _, tg := range b.Targets {
+			targets = append(targets, tg.Name+"="+tg.MCP.Host)
+		}
+		if !slices.Equal(got.Gateways, []string{"default"}) || !slices.Equal(paths, r.paths) || !slices.Equal(targets, r.targets) ||
+			b.StatefulMode != "stateless" || b.PrefixMode != r.prefix || b.FailureMode != r.fail {
+			t.Errorf("way in %v to %v: %+v", paths, targets, b)
+		}
+	}
+	// The API gets the person's token back, no app does.
+	if theirs.Backends[0].MCP.Targets[0].Pol.BackendAuth.Passthrough == nil {
+		t.Error("the API does not get the person's token")
+	}
+	for _, tg := range between.Backends[0].MCP.Targets {
+		if tg.Pol.BackendAuth.Passthrough != nil {
+			t.Errorf("target %s gets the token", tg.Name)
 		}
 		// notes checks a token of its own: the gateway's client exchanges
 		// the person's for one whose aud is notes alone (E-445).
@@ -178,43 +193,31 @@ func TestGatewayConfig(t *testing.T) {
 		if tg.Pol.BackendAuth.OAuthTokenExchange != nil {
 			t.Errorf("target %s exchanges the token", tg.Name)
 		}
-		if tg.Name != "cell-api" && !slices.Equal(tg.Pol.RequestHeaderModifier.Remove, []string{"authorization"}) {
+		if !slices.Equal(tg.Pol.RequestHeaderModifier.Remove, []string{"authorization"}) {
 			t.Errorf("target %s keeps the token: %+v", tg.Name, tg.Pol)
 		}
 	}
-	want := []string{
-		"journal=http://journal.app-journal.svc.cluster.local:5230/mcp", "notes=http://notes.app-notes.svc.cluster.local:5230/mcp",
-		"cell-api=http://cell-api.cell-system.svc.cluster.local:80/v0/mcp",
-	}
-	if !slices.Equal(targets, want) {
-		t.Errorf("targets %v, want %v", targets, want)
-	}
-	if backend.StatefulMode != "stateless" || backend.FailureMode != "failOpen" || backend.PrefixMode != "always" {
-		t.Errorf("backend modes: %+v", backend)
-	}
-	// Whose cell it is, before the first tool; $ would be a variable of the
-	// gateway's.
-	if v := backend.Server; v.Name != "cell" || v.Version != "v0.7.0" || v.Title != "Müller Bau 1" || !strings.Contains(v.Instructions, "Müller Bau 1") || strings.Contains(v.Instructions, "$") {
-		t.Errorf("server: %+v", v)
-	}
 	issuer, jwks := "https://auth.cell.test/realms/cell", "http://keycloak.cell-system.svc.cluster.local:8080/realms/cell/protocol/openid-connect/certs"
-	// The login check is the route's only token check: the gateway turns
-	// it into a jwtAuth, which a jwtAuth of the route's own would replace
-	// (the strict decode above refuses one).
-	login := route.Policies.MCPAuthentication
-	if login.Mode != "strict" || login.Issuer != issuer || !slices.Equal(login.Audiences, []string{"cell-mcp"}) || login.JWKS.URL != jwks ||
-		login.Provider.Keycloak == nil || login.ClientID != "cell-mcp" || login.ResourceMetadata.Resource != "https://mcp.cell.test/mcp" ||
-		!slices.Equal(login.ResourceMetadata.AuthorizationServers, []string{issuer}) ||
-		!slices.Contains(login.ResourceMetadata.ScopesSupported, "profile") {
-		t.Errorf("mcpAuthentication: %+v", login)
-	}
+	for _, route := range []int{2, 3} {
+		route := conf.Routes[route]
+		// The login check is the route's only token check: the gateway turns
+		// it into a jwtAuth, which a jwtAuth of the route's own would replace
+		// (the strict decode above refuses one).
+		login := route.Policies.MCPAuthentication
+		if login.Mode != "strict" || login.Issuer != issuer || !slices.Equal(login.Audiences, []string{"cell-mcp"}) || login.JWKS.URL != jwks ||
+			login.Provider.Keycloak == nil || login.ClientID != "cell-mcp" || login.ResourceMetadata.Resource != "https://mcp.cell.test/mcp" ||
+			!slices.Equal(login.ResourceMetadata.AuthorizationServers, []string{issuer}) ||
+			!slices.Contains(login.ResourceMetadata.ScopesSupported, "profile") {
+			t.Errorf("mcpAuthentication: %+v", login)
+		}
 
-	// Headers of the login proxy come from the token, never the client.
-	tr := route.Policies.Transformations.Request
-	if len(tr.Set) != 1 || tr.Set["x-auth-request-preferred-username"] != "jwt.preferred_username" ||
-		slices.Contains(tr.Remove, "x-auth-request-preferred-username") || !slices.Contains(tr.Remove, "x-auth-request-user") ||
-		!slices.Contains(tr.Remove, "x_auth_request_preferred_username") || !slices.Contains(tr.Remove, "x_auth_request_groups") {
-		t.Errorf("transformations: %+v", tr)
+		// Headers of the login proxy come from the token, never the client.
+		tr := route.Policies.Transformations.Request
+		if len(tr.Set) != 1 || tr.Set["x-auth-request-preferred-username"] != "jwt.preferred_username" ||
+			slices.Contains(tr.Remove, "x-auth-request-preferred-username") || !slices.Contains(tr.Remove, "x-auth-request-user") ||
+			!slices.Contains(tr.Remove, "x_auth_request_preferred_username") || !slices.Contains(tr.Remove, "x_auth_request_groups") {
+			t.Errorf("transformations: %+v", tr)
+		}
 	}
 
 	// The rules as the gateway runs them: any rule that holds allows.
@@ -223,7 +226,11 @@ func TestGatewayConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	allowed := func(target string, claims map[string]any) bool {
-		for _, rule := range route.Policies.MCPAuthorization.Rules {
+		rules := between.Policies.MCPAuthorization.Rules
+		if target == "cell-api" {
+			rules = theirs.Policies.MCPAuthorization.Rules
+		}
+		for _, rule := range rules {
 			ast, iss := env.Compile(rule)
 			if iss.Err() != nil {
 				t.Fatalf("rule %q: %v", rule, iss.Err())
@@ -249,27 +256,17 @@ func TestGatewayConfig(t *testing.T) {
 		claims map[string]any
 		want   bool
 	}{
-		{"notes", map[string]any{"groups": []any{}}, true},
-		// No groups claim: an account without groups. An agent's token
-		// always names its group.
-		{"notes", map[string]any{}, true},
+		// A person's own token does not come this way: their assistant asks
+		// the API, which knows what they may do in which app (E-1204).
+		{"notes", map[string]any{"groups": []any{}}, false},
+		{"journal", map[string]any{"azp": "cell-assistant-x", "scope": "openid profile", "resource_access": access("journal")}, false},
 		// Someone from outside: only the apps they were let in to (E-939), on
 		// whatever way they come.
-		{"notes", map[string]any{"groups": []any{cell.GuestGroup}}, false},
 		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{cell.GuestGroup}, "realm_access": realm("cell-guest", "guest-of-board")}, false},
 		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{cell.GuestGroup}, "realm_access": realm("cell-guest", "guest-of-board", "guest-of-notes")}, true},
 		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{"team"}, "realm_access": realm("offline_access")}, true},
-		// An app open to some: their tokens carry its access role.
-		{"journal", map[string]any{"groups": []any{}, "resource_access": access("journal")}, true},
-		{"journal", map[string]any{"groups": []any{hostile}}, false},
-		{"journal", map[string]any{"groups": []any{"team"}, "resource_access": access("notes")}, false},
-		{"journal", map[string]any{"groups": []any{}}, false},
-		{"journal", map[string]any{"resource_access": access("journal")}, true},
-		{"pending", map[string]any{"groups": []any{"team"}}, false},
-		{"plain", map[string]any{"groups": []any{"team"}}, false},
 		// An agent's own token: its tools are the API's (E-143).
-		{"notes", map[string]any{"groups": []any{cell.AgentGroup}}, false},
-		{"journal", map[string]any{"groups": []any{cell.AgentGroup}, "resource_access": access("journal")}, false},
+		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{cell.AgentGroup}}, false},
 		// The API's tools: any person, no agent; the API checks the rest.
 		{"cell-api", map[string]any{"groups": []any{}}, true},
 		{"cell-api", map[string]any{}, true},
@@ -280,7 +277,9 @@ func TestGatewayConfig(t *testing.T) {
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team/inside"}, "resource_access": access("journal")}, true},
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/steam", "/other/team-x"}, "resource_access": access("journal")}, false},
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "resource_access": access("journal")}, false},
+		// journal is open to some alone: their tokens carry its access role.
 		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}}, false},
+		{"journal", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}, "groups": []any{"team", hostile}, "resource_access": access("notes")}, false},
 		{"notes", map[string]any{"azp": "invoice", "scope": app, "cell_groups": []any{"/team"}}, false},
 		{"notes", map[string]any{"azp": "board", "scope": app}, true},
 		{"journal", map[string]any{"azp": "board", "scope": app, "cell_groups": []any{"/team"}, "resource_access": access("journal")}, false},
@@ -292,8 +291,6 @@ func TestGatewayConfig(t *testing.T) {
 		// An app that is leaving, or gone, is still an app.
 		{"notes", map[string]any{"azp": "leaving", "scope": app}, false},
 		{"notes", map[string]any{"azp": "gone", "scope": "profile " + keycloak.AppToolsScope}, false},
-		// An assistant, as before.
-		{"journal", map[string]any{"azp": "cell-assistant-x", "scope": "openid profile", "resource_access": access("journal")}, true},
 		{"cell-api", map[string]any{"azp": "cell-assistant-x", "scope": "openid cell-app-toolsx"}, true},
 	} {
 		if got := allowed(c.target, c.claims); got != c.want {
@@ -302,9 +299,9 @@ func TestGatewayConfig(t *testing.T) {
 	}
 }
 
-// An app whose tools take the key of its admin is not in people's tool
-// list, which has no key for it; the API's listener still reaches it
-// (E-596).
+// An app whose tools take the key of its admin is not among the tools for
+// other apps, since the gateway has no key for it; the API's listener still
+// reaches it (E-596).
 func TestGatewayLeavesKeyAppsToTheAPI(t *testing.T) {
 	// Its own login, or the cell's in front of an API that takes only its
 	// own keys (E-610): no token of the person goes to it.
@@ -314,7 +311,9 @@ func TestGatewayLeavesKeyAppsToTheAPI(t *testing.T) {
 			app.Spec.MCP = &cellv1.MCP{Path: "/mcp"}
 			app.Spec.Access.Auth = cellv1.Auth{Mode: mode, AdminKey: &cellv1.AdminKey{Scheme: "Bearer"}}
 			app.Status.MCPEndpoint = "http://insights.app-insights.svc.cluster.local:3000/mcp"
-			out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, "", []cellv1.App{app})
+			user := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}}
+			user.Spec.Access.AppTools = []cellv1.AppTools{{App: "insights"}}
+			out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, []cellv1.App{app, user})
 			if err != nil {
 				t.Fatal(err)
 			}
