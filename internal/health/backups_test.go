@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +14,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
-	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -104,6 +105,37 @@ func TestBackupWarnings(t *testing.T) {
 		}
 		if r.Hold != (name == "running" || name == "justfailed") {
 			t.Errorf("%s holds: %v", name, r.Hold)
+		}
+	}
+
+	// What people change does not arrive though the target answers (E-1050):
+	// one warning for all of them. Not for a stall within the hour, one the
+	// target has not been checked since, or one that is paused.
+	db := func(app string, since time.Duration) client.Object {
+		u := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": "db", "namespace": "app-" + app},
+			"spec": map[string]any{"plugins": []any{map[string]any{}}},
+			"status": map[string]any{"conditions": []any{map[string]any{"type": "ContinuousArchiving", "status": "False", "message": "exit code 1",
+				"lastTransitionTime": ago(since).UTC().Format(time.RFC3339)}}}}}
+		return u
+	}
+	paused := db("late", 3*time.Hour).(*unstructured.Unstructured)
+	paused.Object["spec"] = map[string]any{}
+	where := cell.DescribeBackupTarget(objs[0].(*corev1.Secret).Data).Where
+	for state, want := range map[string]string{cell.CheckPassed: "What people changed in failed, fine since 2026-12-05 09:00 UTC is not saved outside the cell. Details: exit code 1", cell.CheckFailed: ""} {
+		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Where: where, Recheck: &cell.BackupCheck{State: state, Target: where, At: ago(100 * time.Minute).Time}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		logs := fake.NewClientBuilder().WithScheme(s).WithObjects(append(objs, db("fine", 2*time.Hour), db("failed", 3*time.Hour), db("fresh", 50*time.Minute), db("none", 90*time.Minute), paused,
+			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, Data: map[string]string{cell.BackupTargetStatusKey: string(raw)}})...).Build()
+		detail := ""
+		for _, r := range checkBackups(context.Background(), logs, now) {
+			if r.ID == "backup/log" && r.Notify && r.Severity == Warn {
+				detail = r.Detail
+			}
+		}
+		if !strings.HasSuffix(detail, want) || (detail == "") != (want == "") {
+			t.Errorf("the target's check %s: %q", state, detail)
 		}
 	}
 
@@ -245,7 +277,7 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 		Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3"), "root": []byte("bkt/cell")}}
 	where := cell.DescribeBackupTarget(secret.Data).Where
 	status := func(target string) *corev1.ConfigMap {
-		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Recheck: &cell.BackupCheck{State: cell.CheckFailed, Message: "AccessDenied", Target: target}})
+		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Recheck: &cell.BackupCheck{State: cell.CheckFailed, Message: "It takes nothing. Details: AccessDenied", Target: target}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -253,8 +285,31 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 			Data: map[string]string{cell.BackupTargetStatusKey: string(raw)}}
 	}
 	r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status(where)).Build())
-	if r.Severity != Warn || !r.Notify || r.Grace != 15*time.Minute || !strings.Contains(r.Detail, "AccessDenied") {
+	if r.Severity != Warn || !r.Notify || r.Grace != 15*time.Minute || r.Detail != "the hourly check failed: It takes nothing. No new backup is made until it works again. Details: AccessDenied" {
 		t.Errorf("failed recheck: %+v", r)
+	}
+	// It says since when nothing new is saved, and what paused for it (E-1050).
+	s := runtime.NewScheme()
+	if err := cellv1.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	if err := clientgoscheme.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	objs := []client.Object{secret, status(where), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Title: "Wiki"}}}
+	for i, phase := range []cellv1.RunPhase{cellv1.RunCompleted, cellv1.RunCompleted, cellv1.RunFailed} {
+		objs = append(objs, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "b-" + string(phase) + strconv.Itoa(i)},
+			Status: cellv1.BackupStatus{Phase: phase, CompletedAt: new(metav1.Date(2026, 12, 20+i, 3, 0, 0, 0, time.UTC))}})
+	}
+	for ns, name := range map[string]string{"app-wiki": "db", cell.SystemNamespace: "identity-db"} {
+		objs = append(objs, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster",
+			"metadata": map[string]any{"name": name, "namespace": ns, "annotations": map[string]any{cell.ArchivePaused: "2026-12-23T01:00:00Z"}}}})
+	}
+	r = CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithScheme(s).WithObjects(objs...).Build())
+	for _, want := range []string{"the newest is from 2026-12-21 03:00 UTC. To keep running", "each change in Wiki and the accounts for it"} {
+		if !strings.Contains(r.Detail, want) {
+			t.Errorf("%q lacks %q", r.Detail, want)
+		}
 	}
 	if r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status("elsewhere")).Build()); r.Severity != OK {
 		t.Errorf("recheck of another target: %+v", r)
@@ -312,9 +367,19 @@ func TestCheckArchive(t *testing.T) {
 		"a later one failed": {check(held, archives, is("LastBackupSucceeded", "False", "full")), Warn, "the last base backup of the accounts and passwords failed: full"},
 		"no archive":         {check(held, is("ContinuousArchiving", "False", "denied")), Warn, "do not reach the backup target: denied"},
 	} {
-		if c.got.Severity != c.sev || !strings.Contains(c.got.Detail, c.detail) {
+		if c.got.Severity != c.sev || !strings.Contains(c.got.Detail, c.detail) || c.got.Notify != (c.sev == Warn) {
 			t.Errorf("%s: %+v", name, c.got)
 		}
+	}
+	// One without an archive has no target yet, or paused (E-1050).
+	db := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": "identity-db", "namespace": cell.SystemNamespace}}}
+	if rs := checkAccountsBackup(context.Background(), fake.NewClientBuilder().WithObjects(db).Build()); len(rs) != 0 {
+		t.Errorf("without a target: %+v", rs)
+	}
+	db.SetAnnotations(map[string]string{cell.ArchivePaused: "2026-12-23T01:00:00Z"})
+	if rs := checkAccountsBackup(context.Background(), fake.NewClientBuilder().WithObjects(db).Build()); len(rs) != 1 || rs[0].Severity != Warn || !rs[0].Notify ||
+		!strings.Contains(rs[0].Detail, "the accounts and passwords are not saved outside the cell since 2026-12-23 01:00 UTC") {
+		t.Errorf("paused: %+v", rs)
 	}
 }
 

@@ -10,7 +10,7 @@ export { what } from "./finding";
 export type Health = components["schemas"]["CellHealth"];
 
 /** The warnings no rule solves, which go to the ops agent (E-260, E-460). */
-const defaults = ["oom", "restarts", "memory", "evicted", "pressure", "cert", "disk", "volume", "backup", "backup-target", "names-address", "restore-test", "capacity", "mail", "vulns", "vuln-db"];
+const defaults = ["oom", "restarts", "memory", "evicted", "pressure", "cert", "disk", "volume", "backup", "backup-target", "platform-db-backup", "identity-db-backup", "names-address", "restore-test", "capacity", "mail", "vulns", "vuln-db"];
 export const isDefaultWarning = (f: Finding) => f.severity === "warn" && defaults.includes(f.id.split("/", 1)[0] ?? "");
 
 /** The findings about one machine. */

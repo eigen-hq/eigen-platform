@@ -31,6 +31,7 @@ const names: Record<string, string> = {
   "files/room": "The room for files is nearly used up",
   "backup/mail": "The mailboxes have no working backup",
   "backup/names": "The naming service's addresses have no working backup",
+  "backup/log": "Changes in some apps do not reach the backup target",
 };
 
 // The parts of the platform by their namespace, as people know them.

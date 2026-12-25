@@ -585,10 +585,16 @@ func checkAccountsBackup(ctx context.Context, rd client.Reader) []Result {
 // the changes since reach it.
 func checkArchive(ctx context.Context, rd client.Reader, u *unstructured.Unstructured, id, what string) []Result {
 	plugins, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins")
-	if len(plugins) == 0 {
-		return nil // no backup target yet: CheckBackupTarget says so
-	}
 	r := Result{ID: id, Layer: Platform, Component: u.GetName(), Severity: OK, Detail: what + " are archived", Grace: time.Hour}
+	if len(plugins) == 0 {
+		paused := cell.PausedAt(u)
+		if paused.IsZero() {
+			return nil // no backup target yet: CheckBackupTarget says so
+		}
+		r.Severity, r.Notify = Warn, true
+		r.Detail = what + " are not saved outside the cell since " + paused.UTC().Format(cell.Stamp) + ": the backup target took nothing, and what waited for it filled the database's room. It goes on by itself once the target passes its check"
+		return []Result{r}
+	}
 	archiver, _ := plugins[0].(map[string]any)
 	archive, _, _ := unstructured.NestedString(archiver, "parameters", "serverName")
 	store := &unstructured.Unstructured{}
@@ -609,6 +615,7 @@ func checkArchive(ctx context.Context, rd client.Reader, u *unstructured.Unstruc
 	case last == "False":
 		r.Severity, r.Detail = Warn, "the last base backup of "+what+" failed: "+failed
 	}
+	r.Notify = r.Severity == Warn
 	return []Result{r}
 }
 
@@ -710,22 +717,105 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 	r.Severity, r.Detail = OK, t.Where
 	// The operator checks the target in use every hour (E-262). A failed
 	// check is checked again within minutes: one failure alone mails nobody.
-	var cm corev1.ConfigMap
-	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, &cm); client.IgnoreNotFound(err) != nil {
+	st, err := cell.ReadBackupTarget(ctx, rd)
+	if err != nil {
 		r.Severity, r.Detail = Fail, err.Error()
 		return r
 	}
-	var st cell.BackupTarget
-	if raw := cm.Data[cell.BackupTargetStatusKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &st); err != nil {
-			r.Severity, r.Detail = Fail, "backup target status: "+err.Error()
-			return r
+	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == t.Where {
+		why, raw, _ := strings.Cut(c.Message, cell.CauseDetails)
+		r.Severity, r.Notify, r.Grace = Warn, true, 15*time.Minute
+		r.Detail = "the hourly check failed: " + strings.TrimSuffix(why, ".") + ". " + withoutTarget(ctx, rd)
+		if raw != "" {
+			r.Detail += cell.CauseDetails + raw
 		}
 	}
-	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == t.Where {
-		r.Severity, r.Detail, r.Notify, r.Grace = Warn, "the hourly check failed: "+c.Message, true, 15*time.Minute
-	}
 	return r
+}
+
+// withoutTarget says what a backup target that fails means for the cell now:
+// since when nothing new is saved, and whose database paused its archive to
+// keep running (E-1050). What cannot be read stays out.
+func withoutTarget(ctx context.Context, rd client.Reader) string {
+	var backups cellv1.BackupList
+	var apps cellv1.AppList
+	_, _ = rd.List(ctx, &backups), rd.List(ctx, &apps)
+	var newest time.Time
+	for _, b := range backups.Items {
+		if at := b.Status.CompletedAt; b.Status.Phase == cellv1.RunCompleted && at != nil && at.After(newest) {
+			newest = at.Time
+		}
+	}
+	says := "No new backup is made until it works again"
+	if !newest.IsZero() {
+		says += "; the newest is from " + newest.UTC().Format(cell.Stamp)
+	}
+	var paused []string
+	for _, db := range databases(ctx, rd) {
+		if !cell.PausedAt(&db).IsZero() {
+			paused = append(paused, databaseOf(&db, apps.Items))
+		}
+	}
+	if len(paused) == 0 {
+		return says + "."
+	}
+	names := cell.AndList(paused)
+	if len(paused) > 3 {
+		names = summary(paused)
+	}
+	return says + ". To keep running, the cell no longer collects each change in " + names +
+		" for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself."
+}
+
+// databases are the clusters of the cell's PostgreSQL databases, none while
+// they cannot be read.
+func databases(ctx context.Context, rd client.Reader) []unstructured.Unstructured {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "ClusterList"})
+	_ = rd.List(ctx, list)
+	return list.Items
+}
+
+// databaseOf names a database by what it is of.
+func databaseOf(db *unstructured.Unstructured, apps []cellv1.App) string {
+	name, ok := strings.CutPrefix(db.GetNamespace(), "app-")
+	if !ok {
+		if db.GetName() == "identity-db" {
+			return "the accounts"
+		}
+		return "the platform itself"
+	}
+	for _, a := range apps {
+		if a.Name == name {
+			return cmp.Or(a.Spec.Title, name)
+		}
+	}
+	return name
+}
+
+// checkLogs warns when what people change in apps does not reach the backup
+// target though that answers (E-1050): one warning for all of them, as they
+// share the way there. While the target fails, its own warning says so.
+func checkLogs(ctx context.Context, rd client.Reader, apps []cellv1.App, st cell.BackupTarget, now time.Time) []Result {
+	var of []string
+	var first time.Time
+	raw := ""
+	for _, db := range databases(ctx, rd) {
+		since := cell.StalledSince(&db)
+		if since.IsZero() || !strings.HasPrefix(db.GetNamespace(), "app-") || now.Sub(since) < cell.StalledAfter || !st.Answered(since) {
+			continue
+		}
+		of = append(of, databaseOf(&db, apps))
+		if first.IsZero() || since.Before(first) {
+			first = since
+			_, raw = condition(&db, "ContinuousArchiving")
+		}
+	}
+	if len(of) == 0 {
+		return nil
+	}
+	return []Result{{ID: "backup/log", Layer: Platform, Component: "backups", Severity: Warn, Notify: true,
+		Detail: "the backup target answers, but not everything arrives: What people changed in " + summary(of) + " since " + first.UTC().Format(cell.Stamp) + " is not saved outside the cell." + cell.CauseDetails + raw}}
 }
 
 // checkBackups warns of each app whose scheduled backup did not come in
@@ -742,13 +832,9 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 	// While a target is checked and switched, the apps' first backups on
 	// it are still to come (they start before the check ends): what is
 	// open stays, nothing opens.
-	var cm corev1.ConfigMap
-	if err == nil {
-		err = client.IgnoreNotFound(rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, &cm))
-	}
 	var st cell.BackupTarget
-	if raw := cm.Data[cell.BackupTargetStatusKey]; err == nil && raw != "" {
-		err = json.Unmarshal([]byte(raw), &st)
+	if err == nil {
+		st, err = cell.ReadBackupTarget(ctx, rd)
 	}
 	if err == nil && st.Check != nil && st.Check.State == cell.CheckRunning {
 		return []Result{{ID: "backups", Layer: Platform, Component: "backups", Severity: OK, Detail: "the backup target changes", Keep: []string{"backup/"}}}
@@ -760,7 +846,7 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 		return []Result{{ID: "backups", Layer: Platform, Component: "backups", Severity: Warn, Detail: "reading the backups: " + err.Error(),
 			Keep: []string{"backup/"}}}
 	}
-	out := checkPlaces(st, now)
+	out := append(checkPlaces(st, now), checkLogs(ctx, rd, apps.Items, st, now)...)
 	for i := range apps.Items {
 		a := &apps.Items[i]
 		interval := cellv1.BackupInterval(a.Spec.Backup.Schedule)
@@ -806,7 +892,7 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 // a day (E-570): the cell holds fewer copies than the admin set. While
 // the target fails its check, its own warning says why none is copied.
 func checkPlaces(st cell.BackupTarget, now time.Time) []Result {
-	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == st.Where {
+	if st.Fails() {
 		return nil
 	}
 	var out []Result

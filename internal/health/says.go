@@ -204,6 +204,8 @@ func Headline(r Result) string {
 		return "The mailboxes have no working backup"
 	case "backup/names":
 		return "The naming service's addresses have no working backup"
+	case "backup/log":
+		return "Changes in some apps do not reach the backup target"
 	case "names-address":
 		return "The naming service does not take the cell's address"
 	case "names/held":
@@ -322,7 +324,7 @@ func Matters(id string) string {
 		return "It still runs. Once its room is full it cannot save anything new, and it may stop."
 	case "disk", "files":
 		return "Once it is full, apps cannot save anything new."
-	case "backup", "backup-target":
+	case "backup", "backup-target", "platform-db-backup", "identity-db-backup":
 		return "Nothing is lost now. But if something broke today, the newest data could not be brought back."
 	case "restore-test":
 		return "The cell tries out backups to be sure of them. This one is there, but do not rely on it yet."
