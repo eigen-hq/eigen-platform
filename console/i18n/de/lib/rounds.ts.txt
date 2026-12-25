@@ -20,7 +20,7 @@ I look after everything when you ask me to
   Ich sehe nach dem Rechten, wenn du es sagst
 
 The next time ${whenAt(r.next, now)}. A warning never waits for it.
-  Das nächste Mal ${whenAt(r.next, now)} Uhr. Um Warnungen kümmere ich mich immer sofort.
+  Das nächste Mal ${whenAt(r.next, now).replace(/^(?=\w+\.)/, "am ").replace(/ (?=\d\d:)/, " um ")} Uhr. Um Warnungen kümmere ich mich immer sofort.
 
 Warnings I handle at once in any case.
   Um Warnungen kümmere ich mich trotzdem sofort.

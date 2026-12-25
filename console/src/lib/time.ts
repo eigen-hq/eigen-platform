@@ -11,7 +11,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   const d = new Date(iso);
   const s = Math.round((now - d.getTime()) / 1000);
   if (s < 45) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 59.5 * 60) return `${Math.round(s / 60)} min ago`;
   if (s < 6 * 3600) return `${Math.round(s / 3600)} h ago`;
   const today = new Date(now).toDateString();
   if (d.toDateString() === today) return `today ${clock(d)}`;

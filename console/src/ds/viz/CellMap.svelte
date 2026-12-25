@@ -40,6 +40,8 @@
   // The point at an app's tile in words, for whoever cannot see its color.
   const STATE: Record<string, string> = { need: ", needs you", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
   const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  // Names under the services that would touch their neighbours stand in two rows.
+  const crowded = (half: number) => half < 26 || m.services.some((s) => s.title.length * 5.6 > half * 2);
   // Of facts with commas between them, the first ones that fit.
   const facts = (s: string, n: number) => {
     while (s.length > n && s.includes(", ")) s = s.slice(0, s.lastIndexOf(", "));
@@ -217,7 +219,7 @@
         <rect class="hit" width={x * 2} height="80" />
         <rect class="ib" x={x - 21} y="4" width="42" height="42" rx="21" />
         {@render icon(ICON[s.key]!, x - 11, 14)}
-        <text class="sub" text-anchor="middle" {x} y={x < 26 && i % 2 ? 76 : 63}>{s.title}</text>
+        <text class="sub" text-anchor="middle" {x} y={crowded(x) && i % 2 ? 76 : 63}>{s.title}</text>
       {:else}
       <rect class="card" width={SW} height={SH} rx="22" />
       <rect class="ib" x="14" y="14" width="36" height="36" rx="18" />

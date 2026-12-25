@@ -14,7 +14,7 @@ It stopped answering ${ago(m.since)}.
   Er antwortet nicht mehr, zuletzt ${ago(m.since)}.
 
 Running since ${ago(m.since)}, without a break.
-  Läuft ohne Unterbrechung, gestartet ${ago(m.since)}.
+  Läuft ohne Unterbrechung, gestartet ${ago(m.since).replace(/^(?=\d)/, "am ")}.
 
 ${decimal(m.cpuUsed)} of ${plural(m.cpu, "core")}
   ${decimal(m.cpuUsed)} von ${plural(m.cpu, "Kern|Kernen")}

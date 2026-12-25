@@ -56,7 +56,7 @@ Look at the last 90 days
   Die letzten 90 Tage ansehen
 
 What did Jonas change last week?
-  Was hat Jonas letzte Woche geändert?
+  Was hat Jonas geändert?
 
 Ask the log who did what
   Das Protokoll fragen, wer was getan hat

@@ -1,6 +1,3 @@
-No limit
-  Kein Limit
-
 {label}: less
   {label}: weniger
 

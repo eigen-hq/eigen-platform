@@ -5,7 +5,7 @@ ${agents.length ? "," : " and"} ${guests.length} from outside
   ${agents.length ? "," : " und"} ${guests.length} von außen
 
 and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}
-  und ${agents.length === 1 ? "ein Agent" : `${agents.length} Agenten`}
+  und ${agents.length === 1 ? "1 Agent" : `${agents.length} Agenten`}
 
 not set up yet
   noch nicht eingerichtet

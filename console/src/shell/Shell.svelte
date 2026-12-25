@@ -351,7 +351,7 @@
   /* Where an area's tabs need the room, search gives its own: first the keys, then its word. */
   .srch {
     container: srch / inline-size;
-    flex: 0 1000 176px;
+    flex: 0 100000 176px;
     display: flex;
     align-items: center;
     justify-content: center;

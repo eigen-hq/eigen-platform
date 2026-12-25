@@ -71,7 +71,7 @@ leave not complete
   Austritt unvollständig
 
 leaves ${whenAt(leave.at, now)}
-  geht ${whenAt(leave.at, now)} Uhr
+  geht ${whenAt(leave.at, now).replace(/^\w+\. /, "am ")}
 
 removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}
   entfernt, wird am ${new Date(u.deleteAt).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} gelöscht

@@ -393,6 +393,9 @@
   .gt:has(:global(.msg)) {
     grid-column: 1 / -1;
   }
+  .gt > :global(.msg) {
+    justify-self: stretch;
+  }
   .gi {
     display: flex;
     align-items: center;

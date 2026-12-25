@@ -62,7 +62,7 @@ finished ${ago(x.completed)}
   exportiert ${ago(x.completed)}
 
 started ${ago(x.started)}
-  gestartet ${ago(x.started)}
+  gestartet ${ago(x.started).replace(/^(?=\d)/, "am ")}
 
 , on schedule
   , nach Plan

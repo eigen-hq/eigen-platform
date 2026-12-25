@@ -279,6 +279,7 @@
   }
   .kinds button {
     display: grid;
+    align-content: start;
     justify-items: center;
     gap: 2px;
     padding: 14px 8px 12px;
