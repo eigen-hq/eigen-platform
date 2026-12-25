@@ -160,6 +160,14 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 			return time.Minute, nil
 		}
 	}
+	// Set up for the first time, it opens its ports with its next start
+	// (E-1124); by its liveness check alone that comes minutes later.
+	if at := own.Data[cell.OwnMailSetUp]; !paused && at != "" && d.Spec.Template.Annotations[cell.MailSetUp] != at {
+		ctrl.LoggerFrom(ctx).Info("restarting the mail server: it is set up now")
+		if err := patchService(ctx, r.Client, d.Name, fmt.Sprintf(`{"spec":{"template":{"metadata":{"annotations":{%q:%q}}}}}`, cell.MailSetUp, at)); err != nil {
+			return 0, err
+		}
+	}
 	used, until, err := r.mailUsed(ctx, apps, own.Data, paused, now)
 	if err != nil {
 		return 0, err

@@ -134,6 +134,9 @@ func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec m
 	}
 	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
 		spec["resources"] = wantRes // nil removes them
+		// Other memory restarts the database anyway: one of before E-1123
+		// takes the quicker check along.
+		spec["probes"] = want["probes"]
 	}
 	// None restarts the database: it reads its settings anew, takes the
 	// lease's times with its next start, and reads how long to wait when it

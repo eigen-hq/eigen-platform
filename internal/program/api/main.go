@@ -339,7 +339,7 @@ func (s *setup) mailServer(ctx context.Context, mail *stalwart.Client) error {
 	if err := s.platform.SyncMailboxes(ctx, s.identity); err != nil {
 		return fmt.Errorf("mailbox role: %w", err)
 	}
-	return nil
+	return s.platform.MailSetUp(ctx)
 }
 
 // signIn makes the API, the console and the start page clients of the cell's

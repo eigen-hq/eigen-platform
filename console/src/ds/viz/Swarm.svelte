@@ -67,7 +67,7 @@
         ctx.drawImage(dots[p.i]!, p.x - z / 2, p.y - z / 2, z, z);
       }
       ctx.globalAlpha = 1;
-    });
+    }, 20);
     const sized = new ResizeObserver(() => (measure(), drawn?.kick()));
     sized.observe(host!);
     return () => (drawn?.stop(), at.stop(), sized.disconnect());

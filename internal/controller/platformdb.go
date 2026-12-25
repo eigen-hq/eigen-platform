@@ -234,7 +234,7 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 		}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
-	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease"} {
+	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease", "probes"} {
 		if !hasAll(cur[k], want[k]) {
 			spec[k] = want[k]
 		}
@@ -519,6 +519,7 @@ func platformSpec(machines int) map[string]any {
 	return map[string]any{
 		"instances":    instances,
 		"primaryLease": primaryLease(instances),
+		"probes":       databaseProbes(),
 		"imageName":    PlatformPostgresImage,
 		"storage":      map[string]any{"size": "2Gi"},
 		// A restart in place does not wait for the API's pooled
@@ -560,6 +561,7 @@ func identitySpec(int) map[string]any {
 	return map[string]any{
 		"instances":    int64(1),
 		"primaryLease": primaryLease(1),
+		"probes":       databaseProbes(),
 		"imageName":    PlatformPostgresImage,
 		"storage":      map[string]any{"size": "2Gi"},
 		// Keycloak's pooled connections never end by themselves either.
@@ -582,6 +584,13 @@ func primaryLease(instances int64) map[string]any {
 		return map[string]any{"leaseDurationSeconds": int64(15), "renewDeadlineSeconds": int64(10), "retryPeriodSeconds": int64(2)}
 	}
 	return map[string]any{"leaseDurationSeconds": int64(60), "renewDeadlineSeconds": int64(40), "retryPeriodSeconds": int64(10)}
+}
+
+// databaseProbes has the kubelet ask a database that starts every second
+// whether it is there, not every ten (E-1123): it is up after one or two.
+// CloudNativePG gives it an hour for that whatever the period.
+func databaseProbes() map[string]any {
+	return map[string]any{"startup": map[string]any{"periodSeconds": int64(1)}}
 }
 
 // platformAPI is the platform API's Deployment.

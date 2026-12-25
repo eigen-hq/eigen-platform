@@ -37,6 +37,7 @@ spec:
             # Prometheus: tokens per account, read by the API.
             - name: metrics
               containerPort: 15020
+          startupProbe: {httpGet: {path: /healthz/ready, port: ready}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /healthz/ready, port: ready}
           volumeMounts:

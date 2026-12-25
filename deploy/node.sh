@@ -154,6 +154,11 @@ if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-ag
   [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs $min_text. Choose a machine with a bigger disk, or free space"
 fi
 
+k3s_current() { [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" = "$K3S_VERSION" ]; }
+# The largest files the next step needs come while the packages install.
+k3s_current || ahead /k3s-io/k3s/
+[ -d "/usr/local/lib/cell-sandbox/$GVISOR_VERSION" ] || ahead /gvisor/
+
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
 packages=(curl nftables bzip2 openssl)
@@ -277,7 +282,13 @@ if [ "$role" = server ]; then
   # No ServiceLB: it takes 80 and 443 on every address of every machine;
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
-  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  # No Gateway API: nothing here speaks it, and its kinds alone cost the API
+  # server 40 MB (E-1121). Beside Longhorn nothing asks for k3s's simple
+  # volumes in a folder of the machine; they stay where one lies.
+  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n  - gateway-api-crd\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  if [ "$CELL_STORAGE" = longhorn ] && [ -z "$(ls -A /var/lib/rancher/k3s/storage 2>/dev/null)" ]; then
+    want+=$'\n  - local-storage'
+  fi
   [ -z "${OPERATOR_IMAGE_TAR:-}" ] || want+=$'\nembedded-registry: true'
   [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\ncluster-dns: 10.43.0.10\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
@@ -542,7 +553,7 @@ if [ "$role" = server ]; then
   put /etc/systemd/system/k3s.service.d/50-cell-memory.conf "$(printf '[Service]\nEnvironment=GOGC=50')"
   [ "$reload" = 0 ] || { systemctl daemon-reload && changed=1; }
 fi
-if [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" != "$K3S_VERSION" ] || ! systemctl is-enabled -q "$service" 2>/dev/null; then
+if ! k3s_current || ! systemctl is-enabled -q "$service" 2>/dev/null; then
   progress "downloading and starting k3s"
   [ "$role" = server ] || export K3S_URL="https://$CELL_JOIN_SERVER:6443" K3S_TOKEN="$CELL_JOIN_TOKEN"
   install_k3s "$role" /usr/local/bin

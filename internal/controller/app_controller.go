@@ -657,6 +657,7 @@ func serverApply(ctx context.Context, c client.Client, objs ...client.Object) ([
 	for _, o := range objs {
 		u, ok := o.(*unstructured.Unstructured)
 		if !ok {
+			askOften(o)
 			m, err := runtime.DefaultUnstructuredConverter.ToUnstructured(o)
 			if err != nil {
 				return nil, err

@@ -91,7 +91,7 @@
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
       }
-    });
+    }, 20);
     return () => drawn?.stop();
   });
   $effect(() => (void value, void runs, drawn?.kick()));

@@ -50,11 +50,15 @@ const OwnMailPaused = "pausedSince"
 // ConfigMap OwnMail: OwnMailAsleep, the operator's, is the memory in bytes
 // the server takes once it starts, there while it is stopped;
 // OwnMailWanted, the API's, is when somebody last asked for it (RFC 3339),
-// which counts as use for OwnMailWish.
+// which counts as use for OwnMailWish. OwnMailSetUp, the API's, is when it
+// had set up a server that has to start once more to open its ports: the
+// operator restarts it, and notes the time on its pods (E-1124).
 const (
 	OwnMailAsleep = "asleep"
 	OwnMailWanted = "wantedAt"
 	OwnMailWish   = 30 * time.Minute
+	OwnMailSetUp  = "setUpAt"
+	MailSetUp     = "cell.internal/set-up-at"
 )
 
 // MailAwake is the annotation of the own mail server's Deployment with when

@@ -666,6 +666,7 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	spec := map[string]any{
 		"instances":    int64(1),
 		"primaryLease": primaryLease(1),
+		"probes":       databaseProbes(),
 		// It stops at once: an app's pooled connections never end by
 		// themselves, and until they do nobody gets a new one (E-1023).
 		"smartShutdownTimeout": int64(0),

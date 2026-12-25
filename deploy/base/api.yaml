@@ -1013,8 +1013,11 @@ spec:
             # own, since any path of the app's address leads to it.
             - name: door
               containerPort: 8082
+          # Asked often, so that it is back a moment after a start (E-1123).
           readinessProbe:
             httpGet: {path: /readyz, port: http}
+            periodSeconds: 2
+            failureThreshold: 15
           livenessProbe:
             httpGet: {path: /healthz, port: http}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)
