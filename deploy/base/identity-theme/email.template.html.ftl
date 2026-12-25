@@ -9,6 +9,7 @@
 <!doctype html>
 <html lang="${locale.language}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark">
+<title>${title}</title>
 <style>@media (prefers-color-scheme:dark){.paper{background:#0e0f11!important;color:#f1f2f4!important}.sheet{background:#1b1c1f!important}.quiet{color:#a4a5a8!important}.lines{border-color:#33343a!important}.go{background:#f1f2f4!important;color:#121317!important}.at{color:#f1f2f4!important}}</style></head>
 <body class="paper" style="margin:0;padding:32px 16px;background:#f1f2f5;font:16px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#121317">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
