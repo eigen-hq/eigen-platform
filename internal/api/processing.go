@@ -380,7 +380,7 @@ func (s *Server) setProcessing(w http.ResponseWriter, r *http.Request, c *Caller
 	put := func(key, text string) error {
 		text = strings.TrimSpace(text)
 		if utf8.RuneCountInString(text) > 500 {
-			return errorf(http.StatusBadRequest, "This is too long for the record | Each answer has room for 500 characters. | Say it in a sentence or two.")
+			return errorf(http.StatusBadRequest, "This is too long for the record | The record takes short answers, a few lines each. | Say it in a sentence or two. | raw: more than 500 characters")
 		}
 		set[key] = &text
 		if text == "" {
@@ -408,7 +408,7 @@ func (s *Server) setProcessing(w http.ResponseWriter, r *http.Request, c *Caller
 			said.Says = "agent"
 		}
 		if max(utf8.RuneCountInString(said.Purpose), utf8.RuneCountInString(said.People), utf8.RuneCountInString(said.Data), utf8.RuneCountInString(said.Keeps)) > 500 {
-			return errorf(http.StatusBadRequest, "This is too long for the record | Each answer has room for 500 characters. | Say it in a sentence or two.")
+			return errorf(http.StatusBadRequest, "This is too long for the record | The record takes short answers, a few lines each. | Say it in a sentence or two. | raw: more than 500 characters")
 		}
 		affects(r.Context(), "app/"+app.Name)
 		if said.Purpose+said.People+said.Data+said.Keeps == "" {

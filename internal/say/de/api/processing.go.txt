@@ -183,8 +183,8 @@ Who looks after data protection at your company?
 This is too long for the record
   Das ist zu lang für das Verzeichnis
 
-Each answer has room for 500 characters.
-  Jede Antwort darf 500 Zeichen lang sein.
+The record takes short answers, a few lines each.
+  Das Verzeichnis nimmt kurze Antworten, je ein paar Zeilen.
 
 Say it in a sentence or two.
   Sag es in ein oder zwei Sätzen.
