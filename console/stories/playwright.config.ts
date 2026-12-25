@@ -26,6 +26,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     contextOptions: { reducedMotion: "reduce" },
     actionTimeout: slow * 15_000,
+    navigationTimeout: slow * 60_000,
     trace: "retain-on-failure",
     // A computer that has another build of the browser uses that one.
     launchOptions: { executablePath: existsSync(chromium.executablePath()) ? undefined : "/opt/pw-browsers/chromium" },
