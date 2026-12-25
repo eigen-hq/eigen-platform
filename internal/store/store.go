@@ -30,8 +30,11 @@ var ErrGap = errors.New("gap in the transcript")
 
 // DB is the platform database.
 type DB struct {
-	pool  *pgxpool.Pool
-	mu    sync.Mutex
+	pool *pgxpool.Pool
+	mu   sync.Mutex
+	// turn holds who brings the schema up to date, one at a time: a channel,
+	// so nobody waits longer for their turn than they have time (E-1244).
+	turn  chan struct{}
 	ready bool
 	// Console is the console's address, https://console.<domain>, as an
 	// entry that names another by its page holds it (E-466).
@@ -57,8 +60,10 @@ func Open(ctx context.Context, uri string) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &DB{pool: pool}, nil
+	return newDB(pool), nil
 }
+
+func newDB(pool *pgxpool.Pool) *DB { return &DB{pool: pool, turn: make(chan struct{}, 1)} }
 
 func (d *DB) Close() { d.pool.Close() }
 
@@ -398,8 +403,12 @@ const usableFrom = 26
 // migrate brings the schema up to date on first use; the lock keeps two
 // API processes from migrating at once.
 func (d *DB) migrate(ctx context.Context) error {
-	d.mu.Lock()
-	defer d.mu.Unlock()
+	select {
+	case d.turn <- struct{}{}:
+	case <-ctx.Done():
+		return fmt.Errorf("platform database: %w", ctx.Err())
+	}
+	defer func() { <-d.turn }()
 	if d.ready {
 		return nil
 	}

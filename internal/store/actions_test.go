@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"slices"
 	"testing"
 	"time"
@@ -23,6 +24,42 @@ func TestMemoryActions(t *testing.T) { testActions(t, &Memory{}) }
 
 func TestDBActions(t *testing.T) { testActions(t, testDB(t)) }
 
+// A database that takes the call and stays silent: what somebody wants to do is
+// refused after a moment, also behind a pass that has all the time (E-1244).
+func TestSilentDatabase(t *testing.T) {
+	silent, err := net.Listen("tcp", "127.0.0.1:0") // the kernel takes the call
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = silent.Close() }()
+	db, err := Open(t.Context(), "postgres://cell@"+silent.Addr().String()+"/cell?sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	startLimit = 200 * time.Millisecond
+	defer func() { startLimit = 10 * time.Second }()
+	pass, stop := context.WithCancel(t.Context())
+	passed := make(chan error, 1)
+	go func() { passed <- db.EndCutOff(pass) }()
+	defer func() { stop(); <-passed }()
+	for len(db.turn) == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	clicked := make(chan error, 1)
+	go func() {
+		_, err := db.StartAction(t.Context(), Action{ActorKind: ByPerson, Actor: "ann", Action: "restartApp"})
+		clicked <- err
+	}()
+	select {
+	case err := <-clicked:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("a silent database: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("still waiting for a database that says nothing")
+	}
+}
+
 // What an API process was doing when it went is ended by another one, once
 // nobody spoke for it for a while; what still runs stays open, or opens again,
 // also after the database was away, and an end it did not take is written
@@ -37,7 +74,7 @@ func TestDBCutOff(t *testing.T) {
 		}
 		return id
 	}
-	there, gone := &DB{pool: here.pool}, &DB{pool: here.pool}
+	there, gone := newDB(here.pool), newDB(here.pool)
 	runs, late, slow := start(here, "runs", "app/wiki"), start(here, "late", "app/wiki"), start(there, "slow", "app/wiki")
 	unheard, never := start(there, "unheard", "app/wiki"), start(here, "never")
 	lost, fresh := start(gone, "lost"), start(gone, "fresh")
