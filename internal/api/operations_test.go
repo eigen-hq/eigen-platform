@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/shoutrrr/pkg/types"
+	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -20,6 +21,7 @@ import (
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -32,7 +34,7 @@ import (
 var closedToAI = []string{
 	"claimTask", "finishTask", "appendTaskItems", "postTaskProgress", "requestRight", "createTodo", "checkTodo", "createPromise", "reportProblem",
 	"prepareRequest", "sortAlert", "events", "streamTask", "transcribe", "speak", "finishAssistantSignin", "finishMyHandoff",
-	"startExportDownload",
+	"startExportDownload", "serveTools",
 }
 
 // secret is a field that looks like one.
@@ -142,7 +144,8 @@ func walkFields(doc map[string]any, schema map[string]any, at string, depth int,
 // A person's assistant finds and calls whatever the person may do; what
 // needs their yes or their hand waits for exactly that (E-710).
 func TestAssistantDoesEverything(t *testing.T) {
-	h := newHarness(t, installed("notes", "oidc"))
+	h := newHarness(t, installed("notes", "oidc"),
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}})
 	h.server.Domain = "cell.test"
 	mem := &store.Memory{}
 	h.server.Actions = mem
@@ -166,7 +169,7 @@ func TestAssistantDoesEverything(t *testing.T) {
 			t.Errorf("%q: %d %v, want %s", words, code, ids, want)
 		}
 	}
-	if code, body := h.do("GET", "/v0/operations?operation=createUser", "viewer", nil); code != 200 || !strings.Contains(fmt.Sprint(field(nth(field(body, "found"), 0), "closed")), "needs role admin") {
+	if code, body := h.do("GET", "/v0/operations?operation=createUser", "viewer", nil); code != 200 || field(nth(field(body, "found"), 0), "closed") != notTheirs || field(nth(field(body, "next"), 0), "operation") != "createTask" {
 		t.Errorf("one a viewer may not call: %d %v", code, body)
 	}
 	if code, body := h.do("GET", "/v0/operations", "assistant", nil); code != 200 || len(field(body, "areas").(map[string]any)) < 20 {

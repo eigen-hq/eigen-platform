@@ -287,7 +287,7 @@
     height: 36px;
     padding: 0 12px;
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;

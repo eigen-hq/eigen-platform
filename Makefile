@@ -87,7 +87,7 @@ test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [
 
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
-	CATALOG_MALWARE=$(BIN)/malware CATALOG_ARCH=$(CATALOG_ARCH) go test -count=1 -v -timeout 3h -run TestCatalogBringsNoMalware ./cmd/source
+	CATALOG_MALWARE=$(BIN)/malware CATALOG_ARCH=$(CATALOG_ARCH) go test -count=1 -v -timeout 3h -run TestCatalogBringsNoMalware ./internal/program/source
 
 # Measured one after the other, with nothing else running; the report comes last and fails on a broken limit.
 PERF := $(CURDIR)/.perf
@@ -150,15 +150,18 @@ mail-image: ## Build the mail server image (Stalwart without its enterprise code
 
 # Tags of the push; the workflow adds main or the release tag.
 PLATFORM_TAGS ?= $(shell git rev-parse HEAD)
+PLATFORMS ?= linux/amd64,linux/arm64
 
 platform-image: ## Build the platform image for amd64 and arm64 and push it as PLATFORM_IMAGE:<commit> (E-216); the workflow runs it on main and release tags
 	docker buildx inspect cell-build >/dev/null 2>&1 || docker buildx create --name cell-build --driver docker-container >/dev/null
-	docker buildx build --builder cell-build --platform linux/amd64,linux/arm64 --target operator $(foreach t,$(PLATFORM_TAGS),-t $(PLATFORM_IMAGE):$(t)) --push .
+	@# Packed as small as it gets, and with one time for every file: a layer whose content did not change stays the same, and an update downloads only the others (E-1111).
+	docker buildx build --builder cell-build --platform $(PLATFORMS) --target operator $(foreach t,$(PLATFORM_TAGS),-t $(PLATFORM_IMAGE):$(t)) --build-arg SOURCE_DATE_EPOCH=1767225600 \
+		--output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=19,force-compression=true,rewrite-timestamp=true .
 
 db-test: ## Platform database queries against a throwaway Postgres (Docker)
 	@docker rm -f cell-db-test >/dev/null 2>&1 || true
-	@# The image and locale the cell runs, for its vector extension; it brings no start script.
-	docker run -d --rm --name cell-db-test --tmpfs /tmp:mode=1777 -p 127.0.0.1:55432:5432 --entrypoint bash $$(grep '^ghcr.io/cloudnative-pg/postgresql:' deploy/images.lock) -ec \
+	@# The locale the cell runs, and the image that has the vector extension in it; it brings no start script.
+	docker run -d --rm --name cell-db-test --tmpfs /tmp:mode=1777 -p 127.0.0.1:55432:5432 --entrypoint bash $$(grep '^ghcr.io/cloudnative-pg/postgresql:.*-standard-' deploy/images.lock) -ec \
 		'cd /usr/lib/postgresql/*/bin; echo throwaway >/tmp/pw; ./initdb -D /tmp/d -U postgres --pwfile=/tmp/pw -E UTF8 --locale=C; echo "host all all all scram-sha-256" >>/tmp/d/pg_hba.conf; exec ./postgres -D /tmp/d -c listen_addresses="*" -c unix_socket_directories=/tmp' >/dev/null
 	@trap 'docker rm -f cell-db-test >/dev/null' EXIT; \
 	until docker exec cell-db-test pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done; \

@@ -31,7 +31,7 @@
 </script>
 
 <section class="dsec" class:wide class:need>
-  <div class="ch"><span class="ct"><Icon name={icon} /><span>{title}</span></span>{@render link?.()}</div>
+  <div class="ch"><span class="ct"><Icon name={icon} /><h2>{title}</h2></span>{@render link?.()}</div>
   <div class="ds-b"><b>{statement}</b>{#if caption}<span><Gloss text={caption} /></span>{/if}</div>
   {@render children?.()}
 </section>

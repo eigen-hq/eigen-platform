@@ -66,7 +66,8 @@ func supportMay(role string, rt route) bool {
 	if rt.method == http.MethodGet && (rt.role != RoleNone && rank[rt.role] <= rank[RoleViewer] || supportReads[call] || call == "GET /v0/whoami") {
 		return true
 	}
-	return writes[call]
+	// Its assistant's tools: each call of one asks here again.
+	return writes[call] || call == "POST "+toolsPath
 }
 
 // asSupport is c with the role its grant gives now: a copy, as the

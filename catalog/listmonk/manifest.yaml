@@ -59,25 +59,31 @@ spec:
             exec ./listmonk
         - path: /cell/settings.sh
           content: |
-            # Answers listmonk's call at each start.
-            psql -v ON_ERROR_STOP=1 -q -f /cell/settings.sql >&2 && echo "cell: ready"
+            # At each start listmonk calls until it hears "ready". The first call
+            # says that its tables are there; then the settings are written. The
+            # call only passes a word: no shell hangs on it, which the cell's
+            # sensor takes for a break-in, rightly (E-1191).
+            trap 'exit 0' TERM
+            say() { echo "cell: $1" | nc -l -s 127.0.0.1 -p 9001 >/dev/null & wait $!; }
+            while :; do
+              say writing
+              psql -v ON_ERROR_STOP=1 -v door="$(cat /cell/door.js)" -q -f /cell/settings.sql && say ready
+            done
         - path: /cell/settings.sql
           content: |
-            \set url `echo "$CELL_URL"`
-            \set issuer `echo "$CELL_ISSUER"`
-            \set client `echo "$CELL_CLIENT_ID"`
-            \set secret `echo "$CELL_CLIENT_SECRET"`
-            \set company `echo "$CELL_COMPANY"`
-            \set mailhost `echo "$CELL_MAIL_HOST"`
-            \set mailport `echo "$CELL_MAIL_PORT"`
-            \set mailfrom `echo "$CELL_MAIL_FROM"`
-            \set mailuser `echo "$CELL_MAIL_USER"`
-            \set mailpass `echo "$CELL_MAIL_PASSWORD"`
-            \set login `echo "$CELL_FIRST_LOGIN"`
-            \set email `echo "$CELL_FIRST_EMAIL"`
-            -- Its door has one button for the cell's account: this presses it.
-            -- Once in ten seconds, so a refusal stays to be read.
-            \set door `cat /cell/door.js`
+            \set mailpass ''
+            \getenv url CELL_URL
+            \getenv issuer CELL_ISSUER
+            \getenv client CELL_CLIENT_ID
+            \getenv secret CELL_CLIENT_SECRET
+            \getenv company CELL_COMPANY
+            \getenv mailhost CELL_MAIL_HOST
+            \getenv mailport CELL_MAIL_PORT
+            \getenv mailfrom CELL_MAIL_FROM
+            \getenv mailuser CELL_MAIL_USER
+            \getenv mailpass CELL_MAIL_PASSWORD
+            \getenv login CELL_FIRST_LOGIN
+            \getenv email CELL_FIRST_EMAIL
             BEGIN;
             -- listmonk knows its admins by the role with id 1.
             INSERT INTO roles (id, type, name, permissions)
@@ -101,6 +107,8 @@ spec:
                 'client_id', :'client'::text, 'client_secret', :'secret'::text, 'auto_create_users', true,
                 'default_user_role_id', (SELECT id FROM roles WHERE type = 'user' AND name = 'Newsletter team'), 'default_list_role_id', NULL));
             UPDATE settings s SET value = w.value, updated_at = now() FROM wanted w WHERE s.key = w.key AND s.value IS DISTINCT FROM w.value;
+            -- Its door has one button for the cell's account: this presses it.
+            -- Once in ten seconds, so a refusal stays to be read.
             UPDATE settings SET value = to_jsonb(:'door'::text), updated_at = now()
               WHERE key = 'appearance.public.custom_js' AND (value = '""' OR value::text LIKE '%cell-door%' AND value IS DISTINCT FROM to_jsonb(:'door'::text));
             -- What a person set later, such as a sending service, stays.
@@ -129,7 +137,7 @@ spec:
         - name: settings
           repository: docker.io/library/postgres
           tag: 18.4-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
-          command: [nc, -lk, -s, 127.0.0.1, -p, "9001", -e, sh, /cell/settings.sh]
+          command: [sh, /cell/settings.sh]
           env:
             - name: PGHOST
               value: "{{ .database.host }}"

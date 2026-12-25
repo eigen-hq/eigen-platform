@@ -250,9 +250,10 @@ fi
 
 step "Kubernetes (k3s ${K3S_VERSION%%+*})"
 # The machines talk on their node addresses only, in one network (E-57):
-# pod traffic through WireGuard, images between machines through the embedded mirror, the
-# platform's own under registry.cell.internal (E-42), the apps the cell builds
-# under apps.cell.internal (E-188).
+# pod traffic through WireGuard, the apps the cell builds from its own registry
+# under apps.cell.internal (E-188). A platform image that came as an archive is
+# in no registry: k3s' mirror hands it to the other machines (E-42), and only
+# then runs (E-1115).
 mkdir -p /etc/rancher/k3s
 # With IPv6, pods get addresses from fd42::/56 and services from
 # fd43::/112, the IPv6 twins of k3s's defaults (cellv1.CellRanges), and
@@ -268,7 +269,8 @@ if [ "$role" = server ]; then
   # No ServiceLB: it takes 80 and 443 on every address of every machine;
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
-  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\nembedded-registry: true\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  [ -z "${OPERATOR_IMAGE_TAR:-}" ] || want+=$'\nembedded-registry: true'
   [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\ncluster-dns: 10.43.0.10\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
   want=$(printf 'node-ip: %s\nflannel-iface: %s\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
@@ -346,11 +348,10 @@ apparmor_script() {
 # k3s starts. One that fails leaves k3s to start all the same.
 apparmor_unit() { printf '[Unit]\nDescription=Names k3s'"'"' runc for AppArmor before k3s starts\nAfter=apparmor.service\nBefore=k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/cell-apparmor\n\n[Install]\nWantedBy=multi-user.target\n'; }
 k3s_apparmor /etc/apparmor.d
-# The machines share the images of these registries (Spegel, E-42); ghcr.io
-# holds the platform image (E-216). Apps the cell builds come from its own
-# registry at a fixed address (deploy/base/build.yaml, A-28), in plain HTTP
-# inside the cell.
-mirrors=$(printf 'mirrors:\n  ghcr.io:\n  registry.cell.internal:\n  apps.cell.internal:\n    endpoint:\n      - http://10.43.0.50:5000\n')
+# A platform image that came as an archive comes from another machine (E-42).
+# Apps the cell builds come from its own registry at a fixed address
+# (deploy/base/build.yaml, A-28), in plain HTTP inside the cell.
+mirrors=$(printf 'mirrors:\n  registry.cell.internal:\n  apps.cell.internal:\n    endpoint:\n      - http://10.43.0.50:5000\n')
 if [ "$(cat /etc/rancher/k3s/registries.yaml 2>/dev/null)" != "$mirrors" ]; then
   printf '%s\n' "$mirrors" >/etc/rancher/k3s/registries.yaml
   changed=1
@@ -468,6 +469,16 @@ if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
   sandbox_runtime "$sandbox" >"$runtimes"
   changed=1
 fi
+# An image's layers lie on the disk once, unpacked: containerd would keep them
+# packed too, which is half as much again. It also asks every container each
+# second for its processor time, for a statistic the kubelet does not read
+# (E-1115).
+frugal=${runtimes%/*}/cell-frugal.toml unpack=
+frugal_containerd() { printf "version = 3\n\n[plugins.'io.containerd.cri.v1.images']\n  discard_unpacked_layers = true\n\n[plugins.'io.containerd.cri.v1.runtime']\n  stats_collect_period = '1m'\n"; }
+if [ "$(cat "$frugal" 2>/dev/null)" != "$(frugal_containerd)" ]; then
+  frugal_containerd >"$frugal"
+  changed=1 unpack=1
+fi
 sweep_sandboxes "$sandboxes" "$sandbox"
 # keep_datastore <k3s data dir> <version> keeps the cluster's state as the
 # k3s of that version leaves it, one copy beside it, before a newer one takes
@@ -529,6 +540,9 @@ if [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" != "$K3S_VERSION" ] 
   install_k3s "$role" /usr/local/bin
 elif [ "$changed" = 1 ]; then
   systemctl restart "$service"
+  # The packed layers a machine of before still has go too, unless another
+  # machine may want them.
+  if [ -n "$unpack" ] && [ -z "${OPERATOR_IMAGE_TAR:-}" ]; then k3s ctr -n k8s.io content prune references --async >/dev/null || true; fi
 fi
 
 # The machine's watchdog (E-212): cell-watchdog.timer runs watchdog_run

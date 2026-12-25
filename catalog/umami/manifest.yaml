@@ -102,8 +102,8 @@ spec:
             #    key. Umami never starts while an account still has its
             #    well-known default password: it takes every visitor, so
             #    anyone could sign in with it.
-            # 3. signin.js starts upstream's own start and stands in front of
-            #    it with the cell's sign-in.
+            # 3. signin.js starts Umami's server and stands in front of it with
+            #    the cell's sign-in.
             set -u
             geo=/app/cell-geo
             release=https://github.com/sapics/ip-location-db/releases/download
@@ -127,12 +127,29 @@ spec:
             TWO_FACTOR_ENCRYPTION_KEY=$(printf %s "$CELL_TWO_FACTOR" | sha256sum | cut -d' ' -f1)
             export TWO_FACTOR_ENCRYPTION_KEY
             export PATH="$PWD/node_modules/.bin:$PATH"
-            if ! node scripts/check-db.js || ! node /cell/setup.js; then
+            # What upstream's start-docker.sh does, without the shells that node
+            # starts for it: the cell's sensor reports them (E-1191).
+            export NODE_OPTIONS="--require /cell/prisma.js"
+            export SKIP_DB_MIGRATION=1
+            if ! node node_modules/prisma/build/index.js migrate deploy || ! node scripts/check-db.js || ! node /cell/setup.js; then
               echo "cell: Umami stays stopped until its admin has the cell's password; trying again in 30 s" >&2
               sleep 30
               exit 1
             fi
+            node scripts/update-tracker.js
             exec node /cell/signin.js
+        # Prisma asks a shell twice at each start which machine and which OpenSSL
+        # this is. The cell's sensor reports such shells (E-1191), so node answers.
+        - path: /cell/prisma.js
+          content: |
+            const child = require("node:child_process");
+            const { exec } = child;
+            const known = { "uname -m": () => require("node:os").machine(), "ldconfig -p": () => require("node:fs").readdirSync("/usr/lib").find((f) => /^libssl\.so\.[1-9]/.test(f)) };
+            child.exec = Object.assign(function (command, ...rest) {
+              const answer = Object.entries(known).find(([ask]) => String(command).startsWith(ask))?.[1]();
+              if (!answer) return exec.call(this, command, ...rest);
+              process.nextTick(rest.at(-1), null, { stdout: answer, stderr: "" });
+            }, exec);
         - path: /cell/setup.js
           content: |
             // The cell's setup of Umami (E-596), at each start before its
@@ -205,7 +222,7 @@ spec:
             const umami = `http://127.0.0.1:${inner}`;
             const { CELL_ISSUER: issuer, CELL_CLIENT_ID: clientId, CELL_CLIENT_SECRET: clientSecret } = process.env;
 
-            const app = spawn("sh", ["scripts/start-docker.sh"], { stdio: "inherit", env: { ...process.env, PORT: String(inner) } });
+            const app = spawn("node", ["server.js"], { stdio: "inherit", env: { ...process.env, PORT: String(inner), HOSTNAME: "0.0.0.0" } });
             app.on("exit", (code) => process.exit(code ?? 1));
             for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => app.kill(sig));
 

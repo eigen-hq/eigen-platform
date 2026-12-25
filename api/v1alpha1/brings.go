@@ -2,7 +2,6 @@ package v1alpha1
 
 import (
 	"encoding/json"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -29,6 +28,11 @@ var ownKeys = []string{"owner", "copyOf", "assistant", "title", "usedFor", "vers
 // The app's own additions stay, room only grows, and nothing goes: a setting
 // the catalog dropped does no harm. What would move the app's data is left to
 // a person altogether.
+//
+// Either of them leaves an app the operator can run (Unfilled, E-1171). An
+// entry whose settings read what this app does not have, such as the cell's
+// sign-in in one installed without it, is for an app set up otherwise: it
+// brings nothing at all.
 func Brings(app, entry *App, kept []string) (itself, asks json.RawMessage, err error) {
 	kept = slices.Concat(kept, app.Chosen(), ownKeys)
 	if app.Spec.Access.Auth.Mode != entry.Spec.Access.Auth.Mode {
@@ -43,6 +47,7 @@ func Brings(app, entry *App, kept []string) (itself, asks json.RawMessage, err e
 		return nil, nil, err
 	}
 	full, _ := brought(cur, want, "", kept).(map[string]any)
+	leaveOff(full, cur, kept)
 
 	// Each part is judged alone, so one that waits holds up no other.
 	var takes, waits [][]string
@@ -70,18 +75,24 @@ func Brings(app, entry *App, kept []string) (itself, asks json.RawMessage, err e
 			}
 		}
 	}
-	// Settings that read what the app waits for would stop it: they wait too.
-	if i := slices.IndexFunc(takes, func(at []string) bool { return at[0] == "source" }); i >= 0 {
-		text, err := json.Marshal(full["source"])
-		if err != nil {
-			return nil, nil, err
+	runs := func(parts [][]string) bool {
+		next, _, err := withParts(cur, full, parts...)
+		return err == nil && (&App{Spec: next}).Unfilled() == ""
+	}
+	if !runs(takes) {
+		// Settings that read what the app waits for would stop it: they wait
+		// too.
+		settings := func(at []string) bool { return at[0] == "source" }
+		if i := slices.IndexFunc(takes, settings); i >= 0 && len(waits) > 0 {
+			waits, takes = append(waits, takes[i]), slices.Delete(takes, i, i+1)
 		}
-		if slices.ContainsFunc(waits, func(at []string) bool {
-			return at[0] == "needs" && regexp.MustCompile(`\{\{[^}]*\.`+regexp.QuoteMeta(at[1])+`\b`).Match(text)
-		}) {
-			waits = append(waits, takes[i])
-			takes = slices.Delete(takes, i, i+1)
+		if !runs(takes) || !runs(slices.Concat(takes, waits)) {
+			return nil, nil, nil
 		}
+	}
+	if !runs(waits) {
+		// Asked for before the rest came: the yes brings that too.
+		waits = append(waits, takes...)
 	}
 	patch := func(parts [][]string) (json.RawMessage, error) {
 		if len(parts) == 0 {
@@ -98,6 +109,56 @@ func Brings(app, entry *App, kept []string) (itself, asks json.RawMessage, err e
 	}
 	asks, err = patch(waits)
 	return itself, asks, err
+}
+
+// leaveOff takes the variables out of full, what an app is to become, that it
+// does not have yet and that read a need a person switched off: they stay off
+// with it, as when the person did it (DeploySetup).
+func leaveOff(full, cur map[string]any, kept []string) {
+	var next App
+	if raw, err := json.Marshal(full); err != nil || json.Unmarshal(raw, &next.Spec) != nil {
+		return // read before and after: it always reads
+	}
+	values := next.Values()
+	image := func(spec map[string]any) map[string]any {
+		m, _ := part(spec, []string{"source", "image"}).(map[string]any)
+		return m
+	}
+	clean := func(of, was map[string]any) {
+		env, _ := of["env"].([]any)
+		old, _ := was["env"].([]any)
+		had := itemNames(old)
+		names := itemNames(env)
+		var left []any
+		for i, e := range env {
+			p := unfilled(e, values)
+			need, _, _ := strings.Cut(strings.TrimPrefix(p, "."), ".")
+			if p == "" || names == nil || slices.Contains(had, names[i]) || !stays(kept, "needs."+need, true) {
+				left = append(left, e)
+			}
+		}
+		if len(left) < len(env) {
+			of["env"] = left
+		}
+	}
+	img, was := image(full), image(cur)
+	if img == nil {
+		return
+	}
+	clean(img, was)
+	more, _ := img["containers"].([]any)
+	before, _ := was["containers"].([]any)
+	names, had := itemNames(more), itemNames(before)
+	for i, c := range more {
+		c, _ := c.(map[string]any)
+		var old map[string]any
+		if names != nil {
+			if j := slices.Index(had, names[i]); j >= 0 {
+				old, _ = before[j].(map[string]any)
+			}
+		}
+		clean(c, old)
+	}
 }
 
 // Opens tells whether next gives the app, or anyone through it, something

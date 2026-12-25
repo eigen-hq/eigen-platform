@@ -124,6 +124,9 @@ type AppReconciler struct {
 	RcloneImage string
 	// Probe checks an app's health endpoint; nil means HTTP GET.
 	Probe func(ctx context.Context, url, host string) error
+	// Gathered is told what each app's placeholders are filled with, for the
+	// tests: App.Unfilled says it beforehand (E-1171).
+	Gathered func(app *cellv1.App, values map[string]any)
 	// LookupHost resolves an app's own domain; nil means the system's
 	// resolver.
 	LookupHost func(ctx context.Context, host string) ([]string, error)

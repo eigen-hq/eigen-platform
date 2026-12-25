@@ -218,7 +218,7 @@
 
   <div class="dwrap top">
     <section class="dsec">
-      <div class="ch"><span class="ct"><Icon name="home" /><span>Your cell's edge</span></span><span class="cap2">{reachWords[b.reach]}</span></div>
+      <div class="ch"><span class="ct"><Icon name="home" /><h2>Your cell's edge</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
       <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
       {#if lit}
         <div class="strip">
@@ -291,11 +291,11 @@
   {:else if shown === "out:internet" && net}
     <Sheet title="The internet" icon="net" wide onclose={close}>
       {#each net.apps as a (a.name)}
-        <div class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · cut off"}</div>
+        <h3 class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · cut off"}</h3>
         <Hosts hosts={a.hosts} from={b.lookups.from} />
       {/each}
       {#each b.platform.filter((p) => p.hosts.length) as part (part.part)}
-        <div class="lg-d">{PART[part.part] ?? part.part} · the platform itself</div>
+        <h3 class="lg-d">{PART[part.part] ?? part.part} · the platform itself</h3>
         <Hosts hosts={part.hosts} from={b.lookups.from} />
       {/each}
       <p class="small">An app that connects by address alone is not seen.</p>

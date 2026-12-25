@@ -243,6 +243,7 @@ export const TOLD: Record<string, string> = {
   signOutAssistants: "alle eigenen Assistenten abmelden",
   signOutAssistant: "einen eigenen Assistenten abmelden",
   registerAssistant: "einen Assistenten anmelden",
+  serveTools: "einem Assistenten seine Werkzeuge geben",
   callOperation: "die Plattform[ für {on}] nutzen",
 
   // KI-Modelle, Datenbanken und Wissen.

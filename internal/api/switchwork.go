@@ -21,7 +21,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/switchover"
 )
 
-// What the mover (cmd/mover) gets from the platform (E-960): what to copy,
+// What the mover (internal/program/mover) gets from the platform (E-960): what to copy,
 // and the way into people's apps. It holds the access at the old provider
 // and the mail server's key, but no sign-in of anyone's: the platform signs
 // each of its requests to an app as the person it is for.

@@ -488,6 +488,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/first-account", "", s.getFirstAccount},
 		{"POST", "/v0/first-account", "", s.makeFirstAccount},
 		{"GET", "/v0/whoami", RoleNone, s.whoami},
+		{"POST", toolsPath, RoleNone, s.serveTools},
 		{"GET", "/v0/catalog", RoleViewer, s.listCatalog},
 		{"GET", "/v0/catalog/{name}", RoleViewer, s.getCatalogEntry},
 		{"GET", "/v0/apps", RoleViewer, s.listApps},
@@ -1209,8 +1210,9 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		return err
 	}
 	// A support account without a running grant calls nothing but whoami
-	// (E-405), not even what is open to everyone signed in.
-	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"
+	// (E-405), not even what is open to everyone signed in; its assistant
+	// finds that one tool.
+	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami" && call != "POST "+toolsPath
 	got, ok := rank[c.Role]
 	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || c.Role == RoleAgent && agentTool(call) || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt) || s.ownTaskMay(r, c, rt)) {
 		return nil

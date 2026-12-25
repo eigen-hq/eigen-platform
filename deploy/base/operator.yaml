@@ -666,7 +666,12 @@ spec:
               value: rclone/rclone:${RCLONE_VERSION}
             # Operand of every app database (CloudNativePG would pick its own default).
             - name: POSTGRES_IMAGE
-              value: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}
+              value: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}-standard-trixie
+            # The platform's own databases, and what cell-db gets beside it (E-1113).
+            - name: PLATFORM_POSTGRES_IMAGE
+              value: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}-minimal-trixie
+            - name: PGVECTOR_IMAGE
+              value: ghcr.io/cloudnative-pg/pgvector:${PGVECTOR_VERSION}
             # The cache of every app that declares needs.cache.
             - name: VALKEY_IMAGE
               value: valkey/valkey:${VALKEY_VERSION}

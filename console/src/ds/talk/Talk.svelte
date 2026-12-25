@@ -27,6 +27,7 @@
   import Files from "../../lib/ui/Files.svelte";
   import type { Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
+  import Seg from "../page/Seg.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
@@ -538,11 +539,7 @@
       {#if opt}
         <div class="tk-opt">
           {#if !task}
-            <span class="seg2" role="radiogroup" aria-label="How thoroughly">
-              {#each [["low", "Quick"], ["medium", "Normal"], ["high", "Thorough"]] as [v, label] (v)}
-                <span role="radio" tabindex="0" aria-checked={depth === v} class:on={depth === v} onclick={() => (depth = v as typeof depth)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (depth = v as typeof depth)}>{label}</span>
-              {/each}
-            </span>
+            <Seg label="How thoroughly" options={[["low", "Quick"], ["medium", "Normal"], ["high", "Thorough"]]} bind:value={depth} />
             {#if fast || (models?.length ?? 0) > 1}
               <select class="tk-sel" aria-label="Model for this task" bind:value={model}>
                 <option value="">Usual model</option>

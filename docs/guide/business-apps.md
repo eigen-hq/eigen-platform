@@ -76,6 +76,8 @@ What people add belongs to them; to share a paper, open it and set who may see i
 1. Open `https://sign.{{domain}}`, upload the contract, add who signs and where, and send it.
 2. They get a mail, sign in the browser without an account, and you both get the signed copy.
 
+You stand in your company's area: everyone who opens Documenso sees the documents and templates in it, so a template made once is there for all. For a contract not everybody should read, such as an employment contract, press your company's name at the top right, choose "Personal Organisation" and then "Personal Team", and upload it there: only you see it.
+
 Each document is sealed with a certificate the cell made in your company's name. That is a simple electronic signature with proof of who opened and signed it when. A few contracts, such as some terminations or guarantees, need more by law: ask your lawyer for those.
 
 ## Newsletters: listmonk

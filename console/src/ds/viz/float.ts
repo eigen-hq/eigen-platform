@@ -5,10 +5,12 @@ export type Body = { key: string; size: number; /** It lies on the ground. */ su
 export type Place = { key: string; /** The bubble's radius. */ r: number; /** Its name stands in it, under it, or only on hover. */ name: "in" | "under" | ""; /** Its middle, and half of what it takes with its name. */ x: number; y: number; hw: number; hh: number };
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
-const UNDER = 32, WIDE = 46, GAP = 8;
+// What a name under its bubble takes, and how far it stays from the walls. On
+// the ground it has room to grow, or the ground and the walls cut it (WCAG 1.4.12).
+const NAME = { high: 32, wall: 50 }, SUNK = { high: 36, wall: 54 }, WIDE = 46, GAP = 8;
 
-/** Places the bodies in a vessel w wide and h high, filled up to level with used; keep holds the words they leave free. */
-export function float(bodies: Body[], used: number, w: number, h: number, level: number, keep: Rect[] = []): Place[] {
+/** Places the bodies in a vessel w wide and h high, filled up to level with used; keep holds the words they leave free, text says how much larger than usual the person's letters are. */
+export function float(bodies: Body[], used: number, w: number, h: number, level: number, keep: Rect[] = [], text = 1): Place[] {
   const list = bodies.filter((b) => b.size > 0).sort((a, b) => b.size - a.size);
   if (!list.length || !used || w <= 0) return [];
   const sunk = new Set(list.filter((b) => b.sunk).map((b) => b.key));
@@ -18,14 +20,15 @@ export function float(bodies: Body[], used: number, w: number, h: number, level:
   const radii = list.map((b) => Math.max(13, fair(b) * k));
   const from = w > 620 ? Math.max(0, ...keep.map((r) => r.x1)) : 0, top = h - level;
   const clamp = (p: Place) => {
-    p.x = Math.max(p.hw + 4, Math.min(w - p.hw - 4, p.x));
+    const wall = Math.max(p.hw + 4, p.name === "under" ? (sunk.has(p.key) ? SUNK : NAME).wall * text : 0);
+    p.x = Math.max(wall, Math.min(w - wall, p.x));
     p.y = Math.min(h - p.hh - 6, Math.max(top + p.hh + 8, p.y));
   };
   // Lays them out with the first n named, and says whether all lie apart; each start is another wave, every second one in the other order.
   const lay = (n: number, start: number): { out: Place[]; apart: boolean } => {
     const out = list.map((b, i): Place => {
-      const r = radii[i]!, name = r >= 44 ? "in" : i < n ? "under" : "";
-      return { key: b.key, r, name, x: 0, y: 0, hw: name === "under" ? Math.max(r, WIDE) : r, hh: name === "under" ? r + UNDER / 2 : r };
+      const r = radii[i]!, name = r >= 44 * text ? "in" : i < n ? "under" : "", own = b.sunk ? SUNK : NAME;
+      return { key: b.key, r, name, x: 0, y: 0, hw: name === "under" ? Math.max(r, WIDE * text) : r, hh: name === "under" ? r + (own.high * text) / 2 : r };
     });
     // More than the liquid holds: no need to try.
     if (n && out.reduce((s, p) => s + 4 * p.hw * p.hh, 0) > w * Math.max(level, 80) * 0.85) return { out, apart: false };

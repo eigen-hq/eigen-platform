@@ -398,7 +398,7 @@ func TestLimitSaysWhen(t *testing.T) {
 		{"2026-12-07T10:00:00Z", "2026-12-08 18:00 UTC", 9}, // 32 hours at most
 		{"", "2026-12-07 15:25 UTC", 1},
 	} {
-		ok, msg, err := (&AppReconciler{}).issued(context.Background(), cert(c.failed, c.tries))
+		ok, msg, err := (&AppReconciler{}).issued(context.Background(), &cellv1.App{}, cert(c.failed, c.tries))
 		if ok || err != nil || !strings.Contains(msg, "Nothing is wrong with the app or the cell") || !strings.HasSuffix(msg, c.want) || strings.Contains(msg, "429") {
 			t.Errorf("failed %s, try %d: %v %v %q, want %s", c.failed, c.tries, ok, err, msg, c.want)
 		}
@@ -657,6 +657,12 @@ func TestChallengeReason(t *testing.T) {
 	c = &challenges{rd: k8s, ns: "app-chal", now: time.Now().Add(stuckAfter + time.Minute)}
 	if got, err := c.reason(ctx, "stuck.example.com"); err != nil || !strings.Contains(got, "404") {
 		t.Errorf("a stuck challenge: %q, %v", got, err)
+	}
+	for cutOff, want := range map[bool]string{false: "open port 80", true: "cut the app off"} {
+		c.cutOff = cutOff
+		if msg, _, err := notIssued(ctx, certificate(&cellv1.App{}, "stuck", []string{"stuck.example.com"}), c); err != nil || !strings.Contains(msg, want) {
+			t.Errorf("stuck, cut off %t: %q, %v", cutOff, msg, err)
+		}
 	}
 	if got, _ := c.reason(ctx, "other.example.com"); got != "" {
 		t.Errorf("another name: %q", got)

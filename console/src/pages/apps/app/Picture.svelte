@@ -108,7 +108,7 @@
 {/snippet}
 
 <section class="dsec">
-  <div class="ch"><span class="ct"><Icon name="map" /><span>What belongs to it</span></span>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
+  <div class="ch"><span class="ct"><Icon name="map" /><h2>What belongs to it</h2></span>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
   <div class="ds-b"><b>{says}</b></div>
 
   <div class="pic">

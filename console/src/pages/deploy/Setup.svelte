@@ -126,15 +126,15 @@
       <legend>Who it is for</legend>
       <div class="who">
         <button type="button" class:on={!personal && !into.length} aria-pressed={!personal && !into.length} onclick={() => ((mode = "company"), (into = []))}>
-          <span class="fs">{#each people.slice(0, 3) as u (u.username)}<i>{initials(u.name || u.username)}</i>{/each}</span><b>Everyone</b>
+          <span class="fs">{#each people.slice(0, 3) as u (u.username)}<i data-i={initials(u.name || u.username)}></i>{/each}</span><b>Everyone</b>
         </button>
         {#each ordered(groups).filter((g) => people.some((u) => u.groups.includes(g.name))) as g (g.name)}
           {@const on = !personal && into.includes(g.name)}
           <button type="button" class:on aria-pressed={on} onclick={() => flip(g.name)}>
-            <span class="fs">{#each people.filter((u) => u.groups.includes(g.name)).slice(0, 3) as u (u.username)}<i>{initials(u.name || u.username)}</i>{/each}</span><b>{g.title}</b>
+            <span class="fs">{#each people.filter((u) => u.groups.includes(g.name)).slice(0, 3) as u (u.username)}<i data-i={initials(u.name || u.username)}></i>{/each}</span><b>{g.title}</b>
           </button>
         {/each}
-        <button type="button" class:on={personal} aria-pressed={personal} onclick={() => (mode = "personal")}><span class="fs"><i>{initials(people.find((u) => u.username === me)?.name || me)}</i></span><b>Just me</b></button>
+        <button type="button" class:on={personal} aria-pressed={personal} onclick={() => (mode = "personal")}><span class="fs"><i data-i={initials(people.find((u) => u.username === me)?.name || me)}></i></span><b>Just me</b></button>
       </div>
     </fieldset>
 
@@ -199,6 +199,7 @@
     background: var(--bg-page);
     font-size: var(--t-title);
     letter-spacing: var(--tr-s);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .addr:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);

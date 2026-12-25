@@ -162,6 +162,7 @@ func TestMain(m *testing.M) {
 			}
 			return errors.New("connection refused")
 		},
+		Gathered: gathered,
 		LookupHost: func(_ context.Context, host string) ([]string, error) {
 			if addrs, ok := dns.Load(host); ok {
 				return addrs.([]string), nil
@@ -218,9 +219,44 @@ func TestMain(m *testing.M) {
 	}
 	go runKeysPods(ctx)
 	code := m.Run()
+	misfilled.Range(func(what, app any) bool {
+		fmt.Fprintf(os.Stderr, "fatal error: App.Values (api/v1alpha1/values.go) says otherwise than the operator: %s, app %s\n", what, app)
+		code = 1
+		return true
+	})
 	cancel()
 	_ = env.Stop()
 	os.Exit(code)
+}
+
+// misfilled is where the placeholders the operator had a value for were not
+// those App.Unfilled goes by, over all tests: what differs -> an app.
+var misfilled sync.Map
+
+// gathered holds the two against each other (E-1171).
+func gathered(app *cellv1.App, values map[string]any) {
+	if app.Spec.CopyOf != nil {
+		return // it has empty values for what its original has
+	}
+	has := map[string]any{} // as plain maps: the operator's are of several types
+	if raw, err := json.Marshal(values); err != nil || json.Unmarshal(raw, &has) != nil {
+		misfilled.Store("the operator's values do not read", app.Name)
+	}
+	var lacks func(at string, m, other map[string]any, who string)
+	lacks = func(at string, m, other map[string]any, who string) {
+		for k, v := range m {
+			w, ok := other[k]
+			if !ok {
+				misfilled.Store(who+at+"."+k, app.Name)
+			}
+			sub, is := v.(map[string]any)
+			if deeper, _ := w.(map[string]any); ok && is {
+				lacks(at+"."+k, sub, deeper, who)
+			}
+		}
+	}
+	lacks("", has, app.Values(), "the operator alone has ")
+	lacks("", app.Values(), has, "the operator does not have ")
 }
 
 // runKeysPods plays the Job controller and the kubelet for the pods a

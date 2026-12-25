@@ -37,6 +37,8 @@
     const [r, g, b] = [0, 2, 4].map((i) => parseInt(k.hex.slice(i, i + 2), 16) / 255);
     return Math.max(r!, g!, b!) - Math.min(r!, g!, b!) < 0.15 ? "" : tint(app);
   };
+  // The point at an app's tile in words, for whoever cannot see its color.
+  const STATE: Record<string, string> = { need: ", needs you", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
   const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
   // Under a tile, what the app is for, as people say it; its name where two share a word.
   const label = $derived.by(() => {
@@ -134,7 +136,7 @@
     <rect class="lt" {x} {y} width={size} height={size} rx={size * 0.26} style:fill={k && "hex" in k ? `#${k.hex}` : "var(--white)"} />
     {#if k && "path" in k}<svg x={x + size * 0.21} y={y + size * 0.21} width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
     {:else if k && "url" in k}<image href={k.url} x={x + size * 0.18} y={y + size * 0.18} width={size * 0.64} height={size * 0.64} />
-    {:else}<text class="one" text-anchor="middle" x={x + size / 2} y={y + size * 0.68}>{title.slice(0, 1).toUpperCase()}</text>{/if}
+    {:else}<text class="one" aria-hidden="true" text-anchor="middle" x={x + size / 2} y={y + size * 0.68}>{title.slice(0, 1).toUpperCase()}</text>{/if}
   </g>
 {/snippet}
 
@@ -182,22 +184,22 @@
     </g>
   {/each}
 
-  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="Sign-in {gate}" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
+  <g class="node gate" class:hi={lit?.has("login")} role="button" tabindex="0" aria-label="Sign-in {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} open without it` : ''}" aria-pressed={sel === "login"} {...hover("login")} {...twice("login")} onclick={() => tap("login")} onkeydown={(e) => key(e, "login")}>
     <rect x={gx} y={m.gate.y - 20} width={m.frame.x * 2 + m.frame.w - gx * 2} height="40" rx="20" />
     {@render icon("login", gx + 14, m.gate.y - 11, 22)}
     <text class="lab" x={gx + 46} y={m.gate.y + 5}>Sign-in</text>{" "}
-    <text class="sub" x={gx + 116} y={m.gate.y + 5}>{gate}</text>
+    <text class="sub" x={gx + 116} y={m.gate.y + 5}>{gate}</text>{" "}
     {#if m.gate.open && !m.tall}<text class="sub warn" x={m.frame.x + m.frame.w - 36} y={m.gate.y + 5} text-anchor="end">{m.gate.open} open without it</text>{/if}
   </g>
 
   {#each m.apps as a (a.name)}
     {@const k = markOf(a.name)}
     {@const st = stateOf(a.name)}
-    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label={label(a) === a.title ? a.title : `${label(a)}, ${a.title}`} aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
+    <g class="node app" class:down={down.has(a.name)} class:hi={lit?.has(a.name)} transform="translate({a.x.toFixed(1)} {a.y})" role="button" tabindex="0" aria-label="{label(a) === a.title ? a.title : `${label(a)}, ${a.title}`}{STATE[st] ?? ''}" aria-pressed={sel === a.name} {...hover(a.name)} {...twice(a.name)} onclick={() => tap(a.name)} onkeydown={(e) => key(e, a.name)}>
       <rect class="at" x="-25" y="-25" width="50" height="50" rx="15" style:fill={k && "url" in k ? "var(--white)" : tint(a.name)} />
       {#if k && "path" in k}<svg x="-12" y="-12" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d={k.path} class="lg" /></svg>
       {:else if k && "url" in k}<image href={k.url} x="-14" y="-14" width="28" height="28" />
-      {:else}<text class="ini" text-anchor="middle" y="5">{a.title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
+      {:else}<text class="ini" aria-hidden="true" text-anchor="middle" y="5">{a.title.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</text>{/if}
       {#if st}<circle class="st {st}" cx="20" cy="-20" r="6" />{/if}
       <text class="sub" text-anchor="middle" y="44">{short(label(a), 14)}</text>
     </g>
@@ -274,7 +276,7 @@
     stroke-linejoin: round;
   }
   .sub.warn {
-    fill: var(--warn);
+    fill: var(--warn-ink);
   }
   .met {
     font-size: var(--t-sm);

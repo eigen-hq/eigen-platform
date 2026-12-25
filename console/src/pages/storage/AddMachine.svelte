@@ -13,6 +13,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Step from "../../ds/page/Step.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   type S = components["schemas"];
   let { cap, join = $bindable(), joined, onclose, onshow }: { cap?: S["Capacity"]; join: S["Join"] | null; /** The machine that came in with this key. */ joined?: S["Node"]; onclose: () => void; onshow: (name: string) => void } = $props();
@@ -34,7 +35,7 @@
   let copied = $state("");
   async function copy(text: string, what: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      await toClipboard(text);
       copied = what;
     } catch {
       copied = `${what}-failed`;

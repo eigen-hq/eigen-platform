@@ -27,10 +27,9 @@ runs:
         digest() { docker buildx imagetools inspect "$1" 2>/dev/null | awk '/^Digest:/ {print $2}'; }
         if [ "$BUILD" = true ] && [ -z "$(digest "$image:$commit")" ]; then
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -q --target operator -t "$image:try-$commit" .
           # The registry at times loses a layer of a push ("unknown blob").
           for try in 1 2 3; do
-            ! docker push -q "$image:try-$commit" || break
+            ! make platform-image PLATFORMS=linux/amd64 PLATFORM_TAGS="try-$commit" || break
             [ "$try" -lt 3 ] || exit 1
             sleep 20
           done

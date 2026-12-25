@@ -44,6 +44,9 @@
   button {
     cursor: pointer;
   }
+  input {
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
   .on {
     background: var(--ink);
     color: var(--bg-page);

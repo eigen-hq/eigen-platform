@@ -2,12 +2,13 @@
   // A credential shown once (a one-time password, an app password, a
   // client secret): the value to copy, and what it is for.
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { label, value, note = "" }: { label: string; value: string; note?: string } = $props();
   let copied = $state<boolean>();
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await toClipboard(value);
       copied = true;
     } catch {
       copied = false; // the value stays selectable

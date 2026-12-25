@@ -11,6 +11,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { machineName, plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { toClipboard } from "../../lib/clipboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Row from "../../ds/page/Row.svelte";
@@ -68,7 +69,7 @@
   let copied = $state("");
   async function copy(text: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      await toClipboard(text);
       copied = text;
     } catch {
       copied = `failed:${text}`;

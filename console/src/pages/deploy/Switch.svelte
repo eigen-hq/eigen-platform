@@ -13,7 +13,7 @@
     border: 0;
     border-radius: var(--r-pill);
     padding: 2px;
-    background: var(--hl3, var(--line));
+    background: var(--edge);
     cursor: pointer;
     transition: background var(--d1) var(--ease);
   }

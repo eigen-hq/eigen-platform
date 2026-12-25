@@ -30,7 +30,7 @@ import (
 // applies itself and what waits for a person.
 
 // Desk is the agents' harness for a mind from outside: internal/agent's
-// (that package's tests run this one, so cmd/api brings the two together).
+// (that package's tests run this one, so internal/program/api brings the two together).
 type Desk interface {
 	// Sit claims task name for the agent of account, whose calls go through
 	// as, and answers what to do and how; taken says someone else has it.

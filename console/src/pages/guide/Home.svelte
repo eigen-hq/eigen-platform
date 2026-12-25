@@ -55,7 +55,7 @@
 {/if}
 
 {#if todo}
-  <div class="dh"><span class="ct"><Icon name="todo" /><span>Set up your cell</span></span><a class="lk" href="/setup">{count ? "Go on with it" : "Start it"} ›</a></div>
+  <div class="dh"><span class="ct"><Icon name="todo" /><h2>Set up your cell</h2></span><a class="lk" href="/setup">{count ? "Go on with it" : "Start it"} ›</a></div>
   <div class="dwrap">
     <section class="dsec">
       <div class="ds-b first">
@@ -80,14 +80,14 @@
   </div>
 {/if}
 
-<div class="dh"><span class="ct"><Icon name="spark" /><span>{admin ? "What people come back for" : "For you"}</span></span></div>
+<div class="dh"><span class="ct"><Icon name="spark" /><h2>{admin ? "What people come back for" : "For you"}</h2></span></div>
 <div class="dwrap">
   <nav class="often" aria-label={admin ? "What people come back for" : "For you"}>
     {#each common as s (s.slug)}<a href="/guide/{s.slug}"><span class="o"><Icon name={icon(s.icon)} size={18} /></span><b>{s.title}</b></a>{/each}
   </nav>
 </div>
 
-<div class="dh"><span class="ct"><Icon name="book" /><span>Every topic</span></span>{#if admin}<button type="button" class="lk" onclick={onsearch}>Search {guide.sections.length} pages ›</button>{:else}<span class="dh-n">{guide.sections.length} pages</span>{/if}</div>
+<div class="dh"><span class="ct"><Icon name="book" /><h2>Every topic</h2></span>{#if admin}<button type="button" class="lk" onclick={onsearch}>Search {guide.sections.length} pages ›</button>{:else}<span class="dh-n">{guide.sections.length} pages</span>{/if}</div>
 <div class="dwrap topics">
   {#each topics as t (t.area)}
     <section class="dsec topic">
@@ -96,7 +96,7 @@
       <ul>
         {#each t.list.slice(0, t.list.length > FEW + 1 ? FEW : FEW + 1) as s (s.slug)}<li><a href="/guide/{s.slug}">{s.title}<Icon name="caret" size={12} /></a></li>{/each}
       </ul>
-      {#if t.list.length > FEW + 1}<button type="button" class="lk" onclick={() => (open = t.area)}>{t.list.length - FEW} more ›</button>{/if}
+      {#if t.list.length > FEW + 1}<button type="button" class="lk" aria-label="{t.list.length - FEW} more: {t.area}" onclick={() => (open = t.area)}>{t.list.length - FEW} more ›</button>{/if}
     </section>
   {/each}
 </div>

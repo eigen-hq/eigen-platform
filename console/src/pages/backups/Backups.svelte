@@ -271,7 +271,7 @@
     <Offers {offers} about="Backups" />
 
     <section class="dsec wide">
-      <div class="ch"><span class="ct"><Icon name="server" /><span>Copies</span></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
+      <div class="ch"><span class="ct"><Icon name="server" /><h2>Copies</h2></span><button class="lk" onclick={() => (sheet = "all")}>Every backup and setting ›</button></div>
       <div class="ds-b"><b>{cop.statement}</b>{#if cop.caption}<span>{cop.caption}</span>{/if}</div>
       <CopiesPicture
         apps={d.apps.filter(backedUp).map((a) => ({ name: a.name, title: a.title || a.name, mark: logo(a), need: gaps.some((g) => g.app === a.name), twice: a.data?.secondCopy === "On" })).sort((x, y) => Number(y.need) - Number(x.need))}

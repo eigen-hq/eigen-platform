@@ -193,7 +193,7 @@
     /* The words stay where they stood before the field came. */
     margin-left: -13px;
     padding: 0 12px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-md);
     background: var(--surface);
   }

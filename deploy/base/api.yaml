@@ -772,6 +772,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-settings-backup, cell-models-status, cell-models-offered, cell-models-room, cell-malware, cell-vulns, cell-scan-status, cell-extras-status, cell-mail-dns, cell-mail-health, cell-mail-backup, cell-budget, cell-mailboxes, cell-shared-mailboxes, cell-health, cell-machines, cell-machines-gone, cell-model-keys, cell-metrics-targets, cell-database-clients, cell-releases, cell-config]
     verbs: [get]
+  # Whether the mail server woke up, without asking again and again (E-1122).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-mail-dns]
+    verbs: [watch]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [cell-budget, cell-mailboxes, cell-shared-mailboxes, cell-machines, cell-machines-gone, cell-model-keys, cell-mail-dns, cell-database-clients]

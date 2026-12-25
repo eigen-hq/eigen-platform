@@ -193,7 +193,7 @@
     </section>
   </div>
 
-  <div class="dh" id="connect"><span class="ct"><Icon name="chat" /><span>{n ? "Connect another one" : "Connect the one you use"}</span></span></div>
+  <div class="dh" id="connect"><span class="ct"><Icon name="chat" /><h2>{n ? "Connect another one" : "Connect the one you use"}</h2></span></div>
   <div class="dwrap">
     <section class="dsec path" class:one={n > 0 && !pick}>
       <div>
@@ -206,10 +206,10 @@
     </section>
   </div>
 
-  <div class="dh"><span class="ct"><Icon name="mail" /><span>One of your own, in the cell</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="mail" /><h2>One of your own, in the cell</h2></span></div>
   <div class="dwrap"><OwnAssistant {admin} bind:mine={own} /></div>
 
-  <div class="dh"><span class="ct"><Icon name="sec" /><span>In your hands</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="sec" /><h2>In your hands</h2></span></div>
   <div class="dgrid">
     <May {admin} />
 

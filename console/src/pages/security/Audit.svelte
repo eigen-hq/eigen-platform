@@ -263,7 +263,7 @@
   {#if rows}
     <section class="dsec">
       <div class="ch">
-        <span class="ct"><Icon name="log" /><span>Who did what</span></span>
+        <span class="ct"><Icon name="log" /><h2>Who did what</h2></span>
         <Seg label="Period" options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]} bind:value={() => days, (v) => ((days = v), (span = null))} />
       </div>
       {#if card.length}
@@ -290,7 +290,7 @@
 
 {#if rows}
   <div class="dh at" bind:this={answer}>
-    <span class="ct"><Icon name="log" /><span>{narrowed ? plural(shown.length, "action") : "Day by day"}</span>{#each chips as c (c.text)}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
+    <span class="ct"><Icon name="log" /><h2>{narrowed ? plural(shown.length, "action") : "Day by day"}</h2>{#each chips as c (c.text)}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
     <span class="dh-r">{#if chips.length > 1}<button class="lk" onclick={clear}>Show everything</button>{/if}<button class="lk" onclick={exportCsv} disabled={!rows.length || exporting}>{exporting ? "Exporting …" : "Export as a table"}</button></span>
   </div>
   {#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
@@ -324,6 +324,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 12px;
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find > .b {
     display: inline-flex;

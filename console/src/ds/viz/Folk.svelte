@@ -16,7 +16,7 @@
 
 {#snippet face(w: Who)}
   <span class="fc {w.tone ?? ''}" class:dim={w.dim} class:sq={w.kind === "app"}>
-    {#if w.kind === "app"}<AppIcon title={w.name} mark={w.mark} size={40} />{:else if w.kind === "agent"}<Mascot size={40} ring />{:else}<i>{initials(w.name)}</i>{/if}
+    {#if w.kind === "app"}<AppIcon title={w.name} mark={w.mark} size={40} />{:else if w.kind === "agent"}<Mascot size={40} ring />{:else}<i data-i={initials(w.name)}></i>{/if}
   </span>
   <b>{w.kind ? w.name : w.name.split(/\s+/)[0]}</b>
   {#if w.note}<small>{w.note}</small>{/if}

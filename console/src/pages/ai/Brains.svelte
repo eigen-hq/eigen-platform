@@ -164,7 +164,7 @@
       {#each models?.providers ?? [] as p, i (p.name)}
         {@const s = p.provider !== "cell" ? fastFor(p) : undefined}
         {#if i}<div class="then"><Thread down state="rest" /><span>if it fails</span></div>{/if}
-        <article class="pcard br">
+        <article class="pcard br" aria-label={host(p)}>
           <div class="h">
             {#if p.provider === "cell"}<span class="home"><Icon name="home" size={22} /></span>{:else}<AppIcon title={host(p)} mark={mark(hostLogo(p))} size={44} />{/if}
             <span class="n"><b>{host(p)}</b>{#if i === 0 && models!.providers.length > 1}<small>Answers first</small>{/if}</span>

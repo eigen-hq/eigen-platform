@@ -304,7 +304,7 @@
     {:else}
     <section class="dsec wide">
       <div class="ch bar">
-        <span class="ct"><Icon name="apps" /><span>{plural(apps.length, "app")}{#if map && apps.length > 1}, most used first{/if}</span></span>
+        <span class="ct"><Icon name="apps" /><h2>{plural(apps.length, "app")}{#if map && apps.length > 1}, most used first{/if}</h2></span>
         <span class="br">
           {#if apps.length > 6}<label class="find"><Icon name="search" size={14} /><input type="search" bind:value={find} placeholder="Find an app" aria-label="Find an app by its name or what it is for" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === "Enter" && found[0] && props.onnavigate(`/apps/${encodeURIComponent(found[0].name)}`)} /></label>{/if}
           {#if apps.length}<Seg bind:value={view} options={[["cards", "Icons"], ["list", "List"]]} label="Show as" />{/if}
@@ -412,6 +412,7 @@
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);
