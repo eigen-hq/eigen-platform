@@ -7,6 +7,9 @@
 <#assign wrong = (message?has_content && message.type = "error") || pageId = "error" || pageId = "login-page-expired">
 <#-- The link to a new password is out (E-933): the sign-in page says so and nothing else. -->
 <#assign sent = pageId = "login" && message?has_content && message.type = "success">
+<#assign heading><#if pageId = "login-otp">${msg("cellOneMore")}<#elseif sent>${msg("cellLookAtMail")}<#else><#nested "header"></#if></#assign>
+<#-- The company's name once it has one (E-1130), else the cell's domain. -->
+<#assign place = kcSanitize(realm.displayNameHtml!realm.name)>
 <!DOCTYPE html>
 <html class="${properties.kcHtmlClass!}" lang="${lang}">
 <head>
@@ -14,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="dark light">
-    <title>${title!} - ${realm.displayName!realm.name}</title>
+    <title><#if pageId = "login" && !sent>${msg("doLogIn")}<#else>${heading?markup_string?replace("<[^>]*>", "", "r")?trim?no_esc}</#if> - ${place?no_esc}</title>
     <script>
         // The tone the person chose in the console (it leaves it in this cookie), else the console's own: dark.
         (function (m) {
@@ -50,10 +53,10 @@
 <canvas class="light" aria-hidden="true" data-mood="<#if wrong>sorry<#elseif pageId = "info" || sent>happy<#elseif pageId = "login" || pageId = "logout-confirm" || pageId = "login-update-password">awake<#else>ask</#if>"></canvas>
 <div class="brand">
     <svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor" aria-hidden="true"><rect width="18" height="8" rx="1"/><path d="M0 11a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z"/><path d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/></svg>
-    <span>${realm.displayName!realm.name}</span>
+    <span>${place?no_esc}</span>
 </div>
 <main class="shell">
-    <h1 id="kc-page-title"><#if pageId = "login-otp">${msg("cellOneMore")}<#elseif sent>${msg("cellLookAtMail")}<#else><#nested "header"></#if></h1>
+    <h1 id="kc-page-title">${heading}</h1>
     <#if pageId = "login" && !sent>
     <script>
         (function (h) {
@@ -112,6 +115,29 @@
         </script>
         </#if>
 
+        <#-- Who just chose a password signs in with it next (E-1130): the
+             browser keeps it with their name, and the sign-in page, in the
+             same tab, knows the name already. -->
+        <#if pageId = "login-update-password" && username?has_content>
+        <script>
+            (function (form) {
+                var name = document.createElement("input");
+                name.type = "text"; name.autocomplete = "username"; name.value = <#outputformat "JavaScript">${username?c}</#outputformat>; name.hidden = true;
+                form.prepend(name);
+                form.addEventListener("submit", function () { sessionStorage.setItem("cell-name", name.value); });
+            })(document.getElementById("kc-passwd-update-form"));
+        </script>
+        <#elseif pageId = "login" && !wrong && !sent>
+        <script>
+            (function (known, name, password) {
+                sessionStorage.removeItem("cell-name");
+                if (!known || !name || !password || name.value) return;
+                name.value = known;
+                password.focus();
+            })(sessionStorage.getItem("cell-name"), document.getElementById("username"), document.getElementById("password"));
+        </script>
+        </#if>
+
         <#if auth?has_content && auth.showTryAnotherWayLink()>
             <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post">
                 <input type="hidden" name="tryAnotherWay" value="on">
@@ -126,6 +152,12 @@
         </#if>
     </section>
     <#if pageId = "login" && !sent || pageId = "login-otp" || wrong><p class="foot">${msg("cellFoot")}</p></#if>
+    <#-- The page speaks the browser's language or, once known, the person's; who reads another picks it here (E-1130). -->
+    <#if realm.internationalizationEnabled && locale.supported?size gt 1>
+    <nav class="tongues" aria-label="${msg("languages")}">
+        <#list locale.supported as l><#if l.languageTag != locale.currentLanguageTag><a href="${l.url}" lang="${l.languageTag}" hreflang="${l.languageTag}">${l.label}</a></#if></#list>
+    </nav>
+    </#if>
 </main>
 <script type="module" src="${url.resourcesPath}/js/light.js?v=${properties.cellVersion}"></script>
 </body>

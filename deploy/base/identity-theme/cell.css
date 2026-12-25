@@ -153,6 +153,11 @@ h1 p {
   color: var(--mute);
   font-size: 14px;
 }
+/* The same page in another language. */
+.tongues a {
+  color: var(--mute);
+  font-size: 14px;
+}
 
 /* Fields. */
 .field {

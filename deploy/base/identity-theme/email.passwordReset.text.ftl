@@ -1,11 +1,11 @@
 <#ftl output_format="plainText">
-Someone asked for a new password for your account at ${realmName}. If it was you, open the link below and choose one, then sign in with it.
+${msg("cellNewPasswordAt", realmName)}
 
 ${link}
 
-Username: ${user.username}
-Sign in at: ${(user.attributes["cell-home"])!("https://console." + realmName)}
+${msg("cellUsername")}: ${user.username}
+${msg("cellSignInAt")}: ${(user.attributes["cell-home"])!("https://console." + realmName)}
 
-The link works once and is valid for ${linkExpirationFormatter(linkExpiration)}. Do not pass it on.
+${msg("cellLinkOnce", linkExpirationFormatter(linkExpiration))}
 
-It was not you? Then do nothing: your password stays as it is. If it happens again, tell an admin of your company.
+${msg("cellNotYou")}

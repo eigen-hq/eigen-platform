@@ -568,19 +568,20 @@ fi
 # where the API keeps how far each one is.
 [ -z "${CELL_BOOKING_TOKEN:-}" ] || data_manifest cell-system cell-hosting bookingToken="$CELL_BOOKING_TOKEN" | apply_secret >/dev/null
 keep_config cell-bookings
-# The company's name for its apps, unless an admin set one already (E-544).
-company_name
+# The company's name and language, unless an admin set them already (E-544, E-1130).
+company
 
 step "Identity (Keycloak $KEYCLOAK_VERSION)"
 # The login pages and mails in the console's look; server-side apply keeps
 # the font out of the size-limited last-applied annotation. The mails'
-# subjects name the cell.
-theme=() subjects=email.messages_en.properties
-for f in "$BASE_DIR"/identity-theme/*; do [ "${f##*/}" = "$subjects" ] || theme+=("$f"); done
-kubectl -n cell-system create configmap identity-theme "${theme[@]/#/--from-file=}" \
-  --from-file="$subjects"=<(render "identity-theme/$subjects") --dry-run=client -o yaml |
+# words, in each language, name the cell.
+theme=$(mktemp -d)
+cp "$BASE_DIR"/identity-theme/* "$theme"
+for f in "$theme"/email.messages_*; do render "identity-theme/${f##*/}" >"$f"; done
+kubectl -n cell-system create configmap identity-theme --from-file="$theme" --dry-run=client -o yaml |
   kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
-IDENTITY_THEME_SUM=$( (cat "${theme[@]}" && render "identity-theme/$subjects") | shasum | cut -c1-12)
+IDENTITY_THEME_SUM=$(cat "$theme"/* | shasum | cut -c1-12)
+rm -rf "$theme"
 export IDENTITY_THEME_SUM
 retry apply identity.yaml
 progress "starting its database"
