@@ -221,12 +221,15 @@ func (s *setup) open(ctx context.Context) (err error) {
 	// What every API pod reads alike, and the words they tell each other
 	// (E-620).
 	s.platform.Shared = s.db
-	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
 	s.db.Console = "https://" + s.cell.Host("console")
 	s.platform.ModelsHost, s.platform.Domain = s.cell.Host(cell.ModelsSubdomain), s.cell.Domain
 	s.authOrigin, s.consoleURL = "https://"+s.cell.Host("auth"), "https://"+s.cell.Host("console")+"/"
 	s.authURL = env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
-	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
+	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret,
+		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
+	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
+	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
+	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock, OnAccounts: s.platform.AccountsChanged}
 	files, err := page("START_DIR", "start page")
 	if err != nil || files == nil {
 		return err
@@ -365,8 +368,6 @@ func (s *setup) mesh(ctx context.Context) error {
 // wire hands the API what it works with.
 func (s *setup) wire(cfg *rest.Config) error {
 	issuer := keycloak.Issuer(s.authOrigin)
-	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret,
-		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
 	files, err := page("CONSOLE_DIR", "console")
 	if err != nil {
 		return err
@@ -378,7 +379,7 @@ func (s *setup) wire(cfg *rest.Config) error {
 	if p.Join, err = joining(cfg, s.cell); err != nil {
 		return err
 	}
-	p.Identity, p.Authenticate, p.Exchange = s.identity, tokens.Check, tokens
+	p.Identity = s.identity
 	p.Login = &cellapi.Login{
 		Issuer:                issuer,
 		AuthorizationEndpoint: issuer + "/protocol/openid-connect/auth",

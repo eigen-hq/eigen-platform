@@ -19,7 +19,10 @@ info:
     `https://auth.<cell domain>/realms/cell/protocol/openid-connect/token`
     with `grant_type=password`, `client_id=cell-api`, `username`,
     `password` and `scope=openid`. The console logs in with its own client
-    (`GET /v0/login`); its tokens are valid here too.
+    (`GET /v0/login`); its tokens are valid here too. While the identity
+    does not answer, a call the API cannot check gets 503 `sign-in-away`
+    with Retry-After instead of 401: the token may be good, nothing of the
+    call was done, and the same call works once the identity is back.
 
     Roles come from identity groups: members of `cell-admins` may do
     everything, members of `cell-agents` work through the tools of their

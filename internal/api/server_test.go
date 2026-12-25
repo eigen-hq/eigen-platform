@@ -1961,3 +1961,71 @@ func TestTokens(t *testing.T) {
 		t.Errorf("introspection with a wrong secret: %v", err)
 	}
 }
+
+// An identity that is away signs nobody out (E-1056): the last check of a
+// token stands until the token itself ends, at most ten minutes, and never
+// for one the identity refused or once an account changed here. Everyone
+// else hears that the sign-in is away, not that theirs ran out.
+func TestSignInAway(t *testing.T) {
+	away, hangs, revoked := false, make(chan struct{}), false
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	exp := now.Add(time.Hour)
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if away {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if r.PostFormValue("token") == "slow" {
+			<-hangs
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": !revoked, "typ": "Bearer", "sub": "u1", "preferred_username": "admin-user", "groups": []string{GroupAdmins}, "azp": "cell-console", "exp": exp.Unix(), "aud": "cell-platform"})
+	}))
+	defer identity.Close()
+	defer close(hangs)
+	tokens := &Tokens{Introspect: identity.URL, ClientIDs: []string{"cell-console"}, HTTP: identity.Client(), TTL: 30 * time.Second, Now: func() time.Time { return now }}
+	h := newHarness(t)
+	h.server.Authenticate, h.server.Forget = tokens.Check, tokens.Forget
+	who := func(what, token string, want int) any {
+		t.Helper()
+		code, body := h.do("GET", "/v0/whoami", token, nil)
+		if code != want {
+			t.Fatalf("%s: %d %v, want %d", what, code, body, want)
+		}
+		return body
+	}
+	who("signed in", "a", 200)
+	away, now = true, now.Add(5*time.Minute)
+	who("away for five minutes", "a", 200)
+	if body := who("never checked before", "b", 503); field(body, "code") != codeSignInAway {
+		t.Errorf("a new caller while the identity is away: %v", body)
+	}
+	now = now.Add(5 * time.Minute)
+	who("away for ten minutes", "a", 503)
+	away = false
+	who("back", "a", 200)
+
+	// A lock, a removal or other groups, set through the API, count at once.
+	away = true
+	h.server.AccountsChanged()
+	who("an account changed since", "a", 503)
+
+	// A token the identity refused stays refused when it goes away.
+	away = false
+	who("checked again", "a", 200)
+	revoked, now = true, now.Add(time.Minute)
+	who("revoked", "a", 401)
+	away = true
+	who("revoked, then away", "a", 503)
+
+	// Nor does a check outlive its token.
+	away, revoked, exp = false, false, now.Add(time.Minute)
+	who("a token of a minute", "short", 200)
+	away, now = true, now.Add(2*time.Minute)
+	who("ended while the identity is away", "short", 503)
+
+	// An identity that hangs holds nobody up whose check stands.
+	away, exp = false, now.Add(time.Hour)
+	key := sha256.Sum256([]byte("slow"))
+	tokens.cache[key] = cachedCaller{caller: Caller{Username: "admin-user", Role: RoleAdmin, Groups: []string{}}, stands: now.Add(time.Minute)}
+	who("hanging", "slow", 200)
+}

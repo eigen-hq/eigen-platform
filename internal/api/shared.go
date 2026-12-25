@@ -86,6 +86,9 @@ const (
 	toldRequests = "requests"
 	// toldMeaning: an admin chose another model for the search.
 	toldMeaning = "meaning"
+	// toldAccounts: an account or a group changed, so no earlier check of a
+	// token counts (E-1056).
+	toldAccounts = "accounts"
 )
 
 // Heard takes what an API pod told.
@@ -125,7 +128,19 @@ func (s *Server) Heard(msg string) {
 		case s.meaningWake() <- struct{}{}:
 		default:
 		}
+	case toldAccounts:
+		if s.Forget != nil {
+			s.Forget()
+		}
 	}
+}
+
+// AccountsChanged has every API pod check each token anew: someone may be
+// locked, gone or in other groups now. This pod does at once, whether the
+// words get through or not.
+func (s *Server) AccountsChanged() {
+	s.Heard(toldAccounts)
+	go s.tellPods(context.Background(), toldAccounts)
 }
 
 // Lost is told that words may have gone missing: the open streams end,

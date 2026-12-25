@@ -62,6 +62,10 @@ type Client struct {
 	eventsOn bool
 	selfID   string
 
+	// OnAccounts hears of a change this process made to who may do what:
+	// an account, a group, a client that went. nil tells nobody.
+	OnAccounts func()
+
 	// asked is what several parts of one page read now, together; writes
 	// are the changes this process made in the identity (now).
 	asked  singleflight.Group
@@ -106,6 +110,10 @@ func (c *Client) lock(ctx context.Context, name string) (func(), error) {
 	return mu.Unlock, nil
 }
 
+// ErrAway: the identity does not answer now (it restarts, or its database is
+// away). It says nothing about whoever or whatever was asked for.
+var ErrAway = errors.New("the identity does not answer")
+
 // Error is a non-2xx answer of the API.
 type Error struct {
 	Method, Path string
@@ -116,6 +124,8 @@ type Error struct {
 func (e *Error) Error() string {
 	return fmt.Sprintf("keycloak %s %s: HTTP %d: %s", e.Method, e.Path, e.Status, e.Body)
 }
+
+func (e *Error) Is(target error) bool { return target == ErrAway && e.Status >= 500 }
 
 // Issuer is the realm's issuer under base, e.g. https://auth.example.com/realms/cell.
 func Issuer(base string) string { return strings.TrimSuffix(base, "/") + "/realms/" + Realm }
@@ -143,7 +153,7 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -188,16 +198,16 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any) (ht
 	req.Header.Set("Content-Type", "application/json")
 	if method != http.MethodGet {
 		// Also when it fails: it may have changed something.
-		defer c.writes.Add(1)
+		defer c.wrote(method, path)
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	if resp.StatusCode/100 != 2 {
 		return nil, &Error{Method: method, Path: path, Status: resp.StatusCode, Body: string(raw)}
@@ -208,6 +218,15 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any) (ht
 		}
 	}
 	return resp.Header, nil
+}
+
+// wrote notes a change made at path.
+func (c *Client) wrote(method, path string) {
+	c.writes.Add(1)
+	who := strings.HasPrefix(path, "users/") || strings.HasPrefix(path, "groups/") || method == http.MethodDelete && strings.HasPrefix(path, "clients/")
+	if who && c.OnAccounts != nil {
+		c.OnAccounts()
+	}
 }
 
 // create posts a new object and returns its id from the Location header.

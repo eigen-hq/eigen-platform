@@ -249,8 +249,11 @@ type Server struct {
 	// GuestGate is set once the identity keeps people from outside to the
 	// apps they were let in to; no one is from outside before (E-939).
 	GuestGate atomic.Bool
-	// Authenticate turns a bearer token into a caller.
+	// Authenticate turns a bearer token into a caller, or answers
+	// keycloak.ErrAway when nobody can tell now; Forget drops what it
+	// remembers of the tokens (nil: nothing).
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
+	Forget       func()
 	// Locks hold a change's lock across every API process (E-537); nil
 	// holds it in this one (tests).
 	Locks Locks
@@ -997,7 +1000,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 					return
 				}
-				if c, err = s.Authenticate(r.Context(), token); err != nil {
+				if c, err = s.Authenticate(r.Context(), token); errors.Is(err, keycloak.ErrAway) {
+					writeError(w, signInAway(err))
+					return
+				} else if err != nil {
 					writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
 					return
 				}
@@ -1226,7 +1232,11 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-		apiErr = unexpected(err)
+		if apiErr = unexpected(err); errors.Is(err, keycloak.ErrAway) {
+			if apiErr = signInAway(err); r.Method != http.MethodGet {
+				apiErr.Code = "" // it had begun, so it is not repeated blindly
+			}
+		}
 	}
 	writeError(w, apiErr)
 }
