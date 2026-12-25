@@ -45,3 +45,6 @@ See what waits.
 
 The cell could not set {#failed} of the records
   {failed|1=Ein Eintrag ließ|{failed} Einträge ließen} sich nicht setzen
+
+done; {#waiting} records wait for a person's choice, read getDNS
+  erledigt. {waiting|0=Zu entscheiden ist nichts mehr|1=Bei einem Eintrag muss noch ein Mensch entscheiden|Bei {waiting} Einträgen muss noch ein Mensch entscheiden} (getDNS)

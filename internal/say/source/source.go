@@ -55,12 +55,13 @@ type Tree struct {
 }
 
 // gift is one thing a variable gets: an expression, the nth value of a call,
-// or the argument at a place of a call.
+// the argument at a place of a call, or what another variable gets.
 type gift struct {
 	x    ast.Expr
 	nth  int
 	call *ast.CallExpr
 	at   int
+	of   *types.Var
 }
 
 type byPath func(string) (*types.Package, error)
@@ -253,7 +254,56 @@ func (t *Tree) read(n ast.Node, in *types.Signature) {
 func (t *Tree) give(v *types.Var, g gift) {
 	if v != nil {
 		t.given[v] = append(t.given[v], g)
+		t.pass(v.Type(), g.x)
 	}
+}
+
+// pass ties a function handed on as a value to the type it is then called
+// by: it gets what such a call gives, and the call answers what it returns.
+func (t *Tree) pass(to types.Type, x ast.Expr) {
+	as, ok := to.Underlying().(*types.Signature)
+	if !ok || x == nil {
+		return
+	}
+	own := t.function(x)
+	if own == nil || own == as || own.Params().Len() != as.Params().Len() || own.Results().Len() != as.Results().Len() {
+		return
+	}
+	for i := range as.Params().Len() {
+		if isString(as.Params().At(i).Type()) {
+			t.given[own.Params().At(i)] = append(t.given[own.Params().At(i)], gift{of: as.Params().At(i)})
+		}
+	}
+	for i := range as.Results().Len() {
+		if isString(as.Results().At(i).Type()) {
+			t.given[as.Results().At(i)] = append(t.given[as.Results().At(i)], gift{of: own.Results().At(i)})
+		}
+	}
+}
+
+func isString(x types.Type) bool {
+	b, ok := x.Underlying().(*types.Basic)
+	return ok && b.Info()&types.IsString != 0
+}
+
+// function is the signature of the function an expression names or holds.
+func (t *Tree) function(x ast.Expr) *types.Signature {
+	x = ast.Unparen(x)
+	var o types.Object
+	switch x := x.(type) {
+	case *ast.Ident:
+		o = t.info.Uses[x]
+	case *ast.SelectorExpr:
+		o = t.info.Uses[x.Sel]
+	}
+	if f, ok := o.(*types.Func); ok {
+		return f.Origin().Signature()
+	}
+	if t.info.TypeOf(x) == nil {
+		return nil
+	}
+	s, _ := t.info.TypeOf(x).Underlying().(*types.Signature)
+	return s
 }
 
 // below is the variable that stands for an annotation: what one part writes
@@ -373,7 +423,7 @@ func (t *Tree) callee(c *ast.CallExpr) (*types.Func, *types.Signature) {
 	if at := t.info.Types[c.Fun]; at.IsType() || at.IsBuiltin() {
 		return nil, nil
 	}
-	s, _ := t.info.TypeOf(c.Fun).(*types.Signature)
+	s, _ := under(t.info.TypeOf(c.Fun)).(*types.Signature)
 	return nil, s
 }
 
@@ -549,6 +599,10 @@ func (c *call) gives(v *types.Var) ([]gift, bool) {
 }
 
 func (w *walk) gift(g gift, in *call) {
+	if g.of != nil {
+		w.variable(g.of, nil)
+		return
+	}
 	var by filled
 	if g.call != nil && w.formats(g.call, g.at) {
 		by = filled{g.call, g.at, in}
@@ -639,7 +693,7 @@ func (w *walk) through(v *types.Var, in *call, by filled) {
 		}
 	}
 	for _, g := range gifts {
-		if g.call != nil && w.formats(g.call, g.at) || g.nth > 0 {
+		if g.call != nil && w.formats(g.call, g.at) || g.nth > 0 || g.of != nil {
 			w.gift(g, up)
 		} else {
 			w.value(g.x, up, by)
@@ -682,6 +736,11 @@ func (w *walk) result(c *ast.CallExpr, nth int, in *call, by filled) {
 	}
 	if body := w.bodies[s]; body != nil && nth < s.Results().Len() {
 		w.variable(s.Results().At(nth), w.enter(c, s, body, in))
+		return
+	}
+	if f == nil && nth < s.Results().Len() {
+		// A function in a variable: whichever it can be.
+		w.variable(s.Results().At(nth), nil)
 		return
 	}
 	if f == nil || f.Pkg() == nil {

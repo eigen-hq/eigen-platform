@@ -57,7 +57,7 @@ See on its page whether an update waits.
 {titleOf} could not do this
   {titleOf} konnte das nicht tun
 
-// {message}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {message}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 The app itself said no: {~message}
   Die App selbst hat Nein gesagt: {message}
 

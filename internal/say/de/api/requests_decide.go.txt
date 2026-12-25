@@ -164,7 +164,7 @@ Is built from {url}
 What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.
   Was sie braucht, zeigt sich beim Vorbereiten. Geht das über die App selbst hinaus, wirst du dann gefragt.
 
-// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {summary}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
 The platform could not read it: {~summary}
   Die Plattform konnte es nicht lesen: {summary}
 

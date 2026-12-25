@@ -92,8 +92,7 @@ keys
 restoring volumes
   die Dateien der App werden zurückgeholt
 
-// {error}: …
-the app's keys, trying again: {~error}
+the app's keys, trying again: {error}
   die Schlüssel der App, noch ein Versuch: {error}
 
 // {why}: …

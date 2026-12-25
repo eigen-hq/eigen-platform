@@ -27,3 +27,10 @@ a copy needs {~gib}; no machine takes new copies now
 // {left}: …
 a copy needs {~gib}; the most a machine has free is {~left} ({at})
   eine Kopie braucht {gib} Arbeitsspeicher, am meisten frei hat {at} mit {left}
+
+the model {model} is saved; apps and agents reach it by that name once a copy answers, after its file is downloaded
+  das Modell {model} ist gespeichert. Apps und Agenten erreichen es unter diesem Namen, sobald seine Datei heruntergeladen ist und es antwortet
+
+// {gib}: …
+{#fit} of its {#replicas} copies fit on the machines now, the others wait until one has {~gib} free
+  von {replicas} Kopien {fit|0=passt im Moment keine|1=passt im Moment eine|passen im Moment {fit}} auf die Server, die anderen warten, bis auf einem {gib} frei sind

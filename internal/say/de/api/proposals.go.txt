@@ -1,3 +1,9 @@
+the mail server is set
+  der Mailserver ist eingetragen
+
+the model provider is saved; the model gateway takes it up shortly; a new one comes last in the order and serves only while the ones before fail, until an admin moves it
+  der KI-Anbieter ist gespeichert und gleich im Einsatz. Ein neuer steht am Ende der Reihenfolge und springt nur ein, wenn die davor ausfallen, bis ein Admin ihn weiter nach vorn holt
+
 The place for backups takes long to answer
   Der Ort für die Backups antwortet noch nicht
 
@@ -13,8 +19,24 @@ The cell tried it and did not get through. Check address, folder and keys.
 Backups cannot go there yet
   Dorthin können die Backups noch nicht
 
+// {message}:  | raw:  | This check could not start. Try again. | the check passed;  | …
+the backup target's check passed; {~message}
+  der Ort für die Backups hat die Prüfung bestanden. {message}
+
+the check passed;
+  die Prüfung ist bestanden.
+
+the backup target is set: its check passed
+  der Ort für die Backups ist eingetragen und geprüft
+
+the mailboxes and the cell's sender are on @{domain} now; read getMail to check its records
+  die Postfächer und der Absender der Plattform laufen jetzt über @{domain}. Ob die Einträge der Domain stimmen, steht unter Mail (getMail)
+
 It leads to the repository or the image of the app.
   Er führt zum Repository oder zum Image der App.
+
+deploy {name} reads it and prepares the app; the person installs it from its page, /deploys/{name2}
+  die Plattform liest {name} und bereitet die App vor. Installiert wird sie auf ihrer Seite, /deploys/{name2}
 
 proposed; a person approves it in task {name}
   vorgeschlagen; jemand sagt in der Aufgabe {name} Ja oder Nein dazu
@@ -79,7 +101,7 @@ sent {operation} of step {#step} out of the cell, which cannot undo it
 it failed and may have run
   es hat nicht geklappt, ist aber vielleicht trotzdem gelaufen
 
-// {done}: …
+// {done}: The platform is up to date. | the cell's protection is set | the mail server is set | the plan ran as follows: | …
 Approved your proposal of step {#step}: {~done}.
   =
 
@@ -93,7 +115,7 @@ its outcome is not kept: {error}
   das Ergebnis ist nicht gespeichert: {error}
 
 // {detail}: ; it failed and may have run | …
-// {why}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {why}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 {~detail}; the agent hears of it with a person's reply: {~why}
   {detail}; der Agent erfährt es mit der nächsten Antwort einer Person: {why}
 

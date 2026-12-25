@@ -1,3 +1,40 @@
+This does not work with the mail server. Only bringing it back from a backup does.
+  Das geht mit dem Mailserver nicht. Er lässt sich nur aus einem Backup zurückholen.
+
+// {copyName}: none
+{~copyName} is no copy of the mail server
+  {copyName} ist kein Backup des Mailservers
+
+stopping the mail server
+  der Mailserver wird angehalten
+
+This cell sends its mail through another server. So there is none to bring back.
+  Mails laufen hier über einen anderen Server. Zum Zurückholen gibt es deshalb keinen.
+
+stopping the mail server to roll back
+  der Mailserver wird für den Weg zurück angehalten
+
+putting the store from before the restore back
+  der Stand von vor dem Zurückholen kommt wieder an seinen Platz
+
+Going back did not work. The mail server starts with what it has now.
+  Der Weg zurück hat nicht geklappt. Der Mailserver startet mit dem, was er jetzt hat.
+
+The mail did not come back from this copy. The mail server runs as before.
+  Aus diesem Backup kamen die Mails nicht zurück. Der Mailserver läuft wie vorher.
+
+// {copyName}: none
+the mail server did not become ready on {~copyName} within {@mailHealthWait}; it runs on its store from before the restore
+  mit {copyName} lief der Mailserver auch nach {mailHealthWait} nicht. Er läuft wieder mit seinem Stand von vorher
+
 // {copyName}: none
 starting the mail server on {~copyName}
   der Mailserver startet mit der Kopie {copyName}
+
+// {copyName}: none
+the mail server runs on {~copyName}; it opens to mail apps once the platform revoked again the mail passwords of people who are not active
+  der Mailserver läuft mit {copyName}. Mailprogramme kommen wieder hinein, sobald die Plattform die Mail-Passwörter aller ohne aktives Konto erneut gesperrt hat
+
+// {copyName}: none
+waiting for the mail server to become ready on {~copyName}
+  wartet, bis der Mailserver mit {copyName} läuft

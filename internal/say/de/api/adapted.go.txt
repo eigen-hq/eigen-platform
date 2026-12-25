@@ -52,7 +52,7 @@ Your changed copy is built and waits for your yes.
 The last run was stopped.
   Der letzte Durchlauf wurde gestoppt.
 
-// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {summary}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
 The last run ended: {~summary}
   So endete der letzte Durchlauf: {summary}
 

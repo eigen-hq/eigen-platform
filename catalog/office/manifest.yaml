@@ -146,9 +146,9 @@ spec:
         without: No generated pictures
     # Sender reaches people's mailboxes at other providers (IMAP, SMTP submission).
     outbound:
-      - { port: 993, purpose: IMAP of people's mail providers }
-      - { port: 465, purpose: SMTP of people's mail providers }
-      - { port: 587, purpose: SMTP submission of people's mail providers }
+      - { port: 993, purpose: Mail (IMAP) }
+      - { port: 465, purpose: Mail (SMTP) }
+      - { port: 587, purpose: Mail (SMTP) }
   firstSignIn:
     way: cell
   provisioning:
