@@ -49,7 +49,7 @@ type GatewayReconciler struct {
 	// Identity lets agents and assistants act in the apps with their own
 	// login as the person they work for (E-445, E-535).
 	Identity interface {
-		ActInApps(ctx context.Context, apps []string) error
+		ActInApps(ctx context.Context, apps, waits []string) error
 		TrustPlatform(ctx context.Context, keys string) error
 	}
 	// SystemCAs are the public roots of the operator image. The gateway
@@ -84,15 +84,18 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	}
 	// After the configuration: the gateway's client may not be there yet
 	// while the identity starts, and the other tools need not wait for it.
-	var own []string
+	var own, waits []string
 	for _, a := range apps.Items {
 		if a.Spec.Access.Auth.Mode == "oidc" && a.DeletionTimestamp.IsZero() {
 			own = append(own, a.Name)
+			if a.Spec.MCP != nil && a.Spec.MCP.Waiting != "" && a.Spec.CopyOf == nil {
+				waits = append(waits, a.Name)
+			}
 		}
 	}
 	// Every app with its own sign-in, MCP or not: the API reaches the others'
 	// own API (E-535).
-	if err := r.Identity.ActInApps(ctx, own); err != nil {
+	if err := r.Identity.ActInApps(ctx, own, waits); err != nil {
 		return ctrl.Result{}, fmt.Errorf("the tokens for apps: %w", err)
 	}
 	if err := r.Identity.TrustPlatform(ctx, behalfKeys); err != nil {
