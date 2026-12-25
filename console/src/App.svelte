@@ -106,7 +106,7 @@
       const worst = (a: "warn" | "bad" | undefined, b: "warn" | "bad" | undefined) => (a === "bad" || b === "bad" ? "bad" : a ?? b);
       const next: Record<string, "warn" | "bad" | undefined> = {
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
-        "/ai": waits("question", "proposal", "right", "todo") ? "bad" : busy.length ? "warn" : undefined,
+        "/ai": waits("question", "proposal", "right", "todo", "budget") ? "bad" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "bad" : undefined,
         "/security": waits("alert", "attack") ? "bad" : undefined,
         "/addresses": waits("hold") ? "bad" : waits("pause") ? "warn" : undefined,

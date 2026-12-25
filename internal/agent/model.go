@@ -690,9 +690,26 @@ func stoppedByModel(err error) string {
 	return platform.Failure{What: "The agent stopped", Why: "the model did not answer", Next: "Reply to let it try again; if this keeps happening, check the model provider on the AI page, under Models and budgets", Raw: why}.String()
 }
 
+// noMoney is why the budget lets no model call through. The task waits for the
+// next month, or until somebody raises it (E-1037).
+type noMoney string
+
+func (m noMoney) Error() string { return string(m) }
+
+func (m noMoney) answer() answer {
+	a := failed(platform.Failure{What: "The agent stopped before an answer", Why: string(m),
+		Next: "An admin can raise it on the AI page, under Models and budgets; then reply to let it go on"}.String())
+	a.Again = &later{Reason: cellv1.WaitBudget}
+	return a
+}
+
 // noAnswer ends a run whose model did not answer; its task waits, unless
 // waiting does not help (E-1055).
 func noAnswer(err error) answer {
+	var m noMoney
+	if errors.As(err, &m) {
+		return m.answer()
+	}
 	a := failed(stoppedByModel(err))
 	if t := troubleOf(err); t.reason != "" {
 		a.Again = &later{Reason: t.reason, After: int(max(t.after, 0).Seconds())}

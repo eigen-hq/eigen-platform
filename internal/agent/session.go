@@ -83,7 +83,9 @@ func (s *session) begin(ctx context.Context) error {
 	// A retry asks as a next call does.
 	s.model.Wait = func(ctx context.Context) (string, error) {
 		why, v, err := s.a.ready(ctx, s.t.Name, s.long)
-		if err == nil && why != "" {
+		if err == nil && v.BudgetReached != "" {
+			err = noMoney(why)
+		} else if err == nil && why != "" {
 			err = errors.New(why)
 		}
 		name, bill, _ := v.call(s.a.Model.Name, s.long)
@@ -275,11 +277,10 @@ func (s *session) ready(ctx context.Context) (fits int, small bool, end *answer)
 	// The gateway routes a model of the agent's own to the provider (E-201).
 	s.model.Name, s.billed, fits = v.call(s.a.Model.Name, s.long)
 	if why != "" {
-		f := platform.Failure{What: "The agent stopped before an answer", Why: why}
 		if v.BudgetReached != "" {
-			f.Next = "An admin can raise it on the AI page, under Models and budgets; then reply to let it go on"
+			return 0, false, over(noMoney(why).answer())
 		}
-		return 0, false, over(failed(f.String()))
+		return 0, false, over(failed(platform.Failure{What: "The agent stopped before an answer", Why: why}.String()))
 	}
 	return fits, v.Context > 0, nil
 }

@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
 import { slide } from "./keys.ts";
-import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, mailsTo, modelSays, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -167,6 +167,52 @@ story("C3", async ({ must, as, undo }) => {
   await must("It offers the next machine, with its price.", async () => {
     await expect(page.getByText("€39.00 a month")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open your plan" })).toHaveAttribute("href", "https://plan.provider.example");
+  });
+});
+
+story("C9", async ({ must, as, undo }) => {
+  const page = await as(anna), hers = await as(lea);
+  type Budget = { monthly: number; spent: { all: number } };
+  const budget = () => ask<Budget>(page, "GET", "/v0/models/budget");
+  const told = async () => (await mailsTo(anna)).filter((m) => m.subject === "An AI budget is used up").length;
+  const { monthly, spent } = await budget();
+  undo(() => ask(page, "PUT", "/v0/models/budget", { monthly }));
+  // Anna's last question of the month costs more than what is left.
+  await ask(page, "PUT", "/v0/models/budget", { monthly: Math.floor(spent.all) + 1 });
+  const [dear, later] = ["Compare all the offers for scaffolding we ever got", "Wie viele Urlaubstage darf ich ins nächste Jahr mitnehmen?"];
+  await modelSays(dear, { text: "The one from March was the best.", tokens: 70_000 });
+  await modelSays(later, { text: "Fünf Tage, und nur bis Ende März." });
+  const before = await told();
+  await page.goto("/team");
+  await page.getByRole("textbox", { name: "Message to the agent" }).fill(dear);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("The one from March was the best.").first()).toBeVisible({ timeout: 30_000 });
+
+  await hers.goto(start("/"));
+  await hers.getByRole("combobox").pressSequentially(later);
+  await hers.getByRole("option", { name: /Fragen$/ }).click();
+  const main = page.locator("main"), task = () => ask<{ name: string; input: string; phase: string; waits?: { reason: string } }[]>(page, "GET", "/v0/tasks").then((all) => all.find((t) => t.input === later));
+  await must("The agents pause and say so, and everything else goes on.", async () => {
+    await expect.poll(async () => (await task())?.waits?.reason, { timeout: 60_000 }).toBe("budget");
+    await page.goto("/ai");
+    await expect(main).toContainText("The agents' budget is used up.");
+    await expect(main).toContainText("Your apps keep running.");
+    await hers.goto(app("passwords"));
+    await expect(hers.getByText(`Signed in as ${lea.name}`)).toBeVisible();
+  });
+  await must("Anna hears of it once, with the budget that would last, and one press raises it.", async () => {
+    await expect.poll(told).toBe(before + 1);
+    await page.goto("/");
+    const card = page.getByRole("group", { name: "The AI budget for this month is used up" });
+    await expect(card).toContainText(`${lea.name} waits for an answer`);
+    await card.getByRole("button", { name: /^Raise it to \d+ USD a month$/ }).click();
+    await expect(main).toContainText("Done. The agents go on where they were.");
+    expect((await budget()).monthly).toBeGreaterThan(spent.all + 2);
+  });
+  await must("Lea's question was not lost: she gets her answer without asking again.", async () => {
+    await hers.goto(start("/"));
+    await hers.getByRole("button", { name: `Fertig: ${later}` }).click({ timeout: 60_000 });
+    await expect(hers.locator("main").getByText("Fünf Tage, und nur bis Ende März.")).toBeVisible();
   });
 });
 
