@@ -313,46 +313,62 @@ func entryError(err error) error {
 }
 
 func (s *Server) searchContext(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	ix, err := s.contextIndex()
+	text, app, limit, err := searchOf(r, 500, 10)
 	if err != nil {
 		return err
 	}
+	es, err := s.knows(r.Context(), c, text, app, limit)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, es)
+	return nil
+}
+
+// searchOf is what a request searches for: at most most characters, in which
+// app, and how many, usual of them unless it says.
+func searchOf(r *http.Request, most, usual int) (text, app string, limit int, err error) {
 	in := r.URL.Query()
-	text, app := in.Get("q"), in.Get("app")
-	if utf8.RuneCountInString(text) > 500 || !utf8.ValidString(text) {
-		return errorf(http.StatusBadRequest, "q: at most 500 characters of UTF-8")
+	text, app, limit = strings.TrimSpace(in.Get("q")), in.Get("app"), usual
+	if utf8.RuneCountInString(text) > most || !utf8.ValidString(text) {
+		return "", "", 0, errorf(http.StatusBadRequest, "q: at most %d characters of UTF-8", most)
 	}
 	if app != "" && !appName.MatchString(app) {
-		return errorf(http.StatusBadRequest, "app %q is no app name", app)
+		return "", "", 0, errorf(http.StatusBadRequest, "app %q is no app name", app)
 	}
-	limit := 10
 	if v := in.Get("limit"); v != "" {
 		if limit, err = strconv.Atoi(v); err != nil || limit < 1 || limit > 20 {
-			return errorf(http.StatusBadRequest, "limit: 1 to 20")
+			return "", "", 0, errorf(http.StatusBadRequest, "limit: 1 to 20")
 		}
 	}
-	q, as, err := s.reader(r.Context(), c)
+	return text, app, limit, nil
+}
+
+// knows is what of the company's knowledge c may read and text finds, or only
+// what is about app.
+func (s *Server) knows(ctx context.Context, c *Caller, text, app string, limit int) ([]store.ContextEntry, error) {
+	ix, err := s.contextIndex()
 	if err != nil {
-		return err
+		return nil, err
+	}
+	q, as, err := s.reader(ctx, c)
+	if err != nil {
+		return nil, err
 	}
 	q.Text, q.App, q.NoBody = strings.TrimSpace(text), app, true
-	q.Meaning = s.means(r.Context(), q.Text)
-	es, err := s.readableEntries(r.Context(), ix, q, as, limit)
+	q.Meaning = s.means(ctx, q.Text)
+	es, err := s.readableEntries(ctx, ix, q, as, limit)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	es = q.Nearest(es)
 	for i := range es {
 		es[i].Mine = mine(es[i], c)
 	}
-	if err := s.name(r.Context(), es); err != nil {
-		return err
+	if err := s.name(ctx, es); err != nil {
+		return nil, err
 	}
-	if err := s.readPrivate(r.Context(), c, es); err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, es)
-	return nil
+	return es, s.readPrivate(ctx, c, es)
 }
 
 func (s *Server) getContextEntry(w http.ResponseWriter, r *http.Request, c *Caller) error {

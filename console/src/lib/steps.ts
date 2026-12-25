@@ -173,6 +173,7 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
 
   findOperation: "the best way to do it",
   getGuide: "the guide",
+  searchEverything: "your apps and what we know",
   searchContext: "what I know about it",
   getContextEntry: "what I know about it",
   getSimilarContext: "what belongs to it",

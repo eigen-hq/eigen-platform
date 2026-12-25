@@ -28,7 +28,9 @@ Type in the search box. A moment after your last key, the space flies to what ma
 
 Ask in your own words and your own language. Search for a word or two, and first come the entries that have them; under **Means something similar** follow those that say the same in other words or another language: "umbrella" also finds "What to take along when it rains". A word is found inside a longer one and in another ending, too: "Pumpe" finds "Zahnradpumpen", "übergabe" finds "Schlüsselübergabe". Ask a whole question, such as "what to do on sick leave", and the entries that answer it best come first. The list is short: what is only loosely about it is left out, and if nothing fits, you see nothing. An order number or a name finds exactly that.
 
-Your own assistant and the apps that search Knowledge find things the same way.
+Above the entries stands what your apps have about it at this moment, under **In your apps right now**: the customer, their open invoice, a question they asked. Each app shows only what you may see there, and a press opens it in the app. An app that does not answer is named. Apps whose tools the platform cannot search are not asked.
+
+Your own assistant finds both the same way, and so does an agent you ask.
 
 What a colleague wrote in an app that is in Knowledge is found here too, with **Open in** as the way to it. You need not know which app it is in, nor have opened that app before.
 

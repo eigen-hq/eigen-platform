@@ -11,6 +11,7 @@
     title,
     note = "",
     href,
+    away = false,
     trail,
     off = false,
   }: {
@@ -21,6 +22,8 @@
     note?: string;
     /** The whole row leads there. */
     href?: string;
+    /** It leads out of the console, into an app: that opens beside it. */
+    away?: boolean;
     trail?: Snippet;
     /** Dimmed: paused, gone, not in use. */
     off?: boolean;
@@ -34,7 +37,7 @@
 {/snippet}
 
 {#if href}
-  <a class="prow sr" class:off {href}>{@render body()}</a>
+  <a class="prow sr" class:off {href} target={away ? "_blank" : undefined} rel={away ? "noreferrer" : undefined}>{@render body()}</a>
 {:else}
   <!-- What stands on the right (Change, Remove, a switch) is about this row: whoever hears it hears the row's title with it. -->
   <div class="prow" class:off role={trail ? "group" : undefined} aria-label={trail ? title : undefined}>{@render body()}</div>

@@ -40,7 +40,7 @@ func TestOperations(t *testing.T) {
 		"installApp", "judgeRoom", "keepBackup", "listAllBackups", "listAppFiles", "listAppTools", "listApps", "listBackupGaps", "listBackups", "listBans", "listBookings", "listCatalog", "listCellModels", "listCertificates", "listChanges",
 		"listDatabases", "listDeployFiles", "listDevices", "listExtras", "listGroups", "listInbox", "listMCPServers", "listMCPTools", "listMailSenders", "listMyApps", "listNodes", "listPlaces", "listPods", "listRemoteAgents", "listTodos",
 		"listUsers", "moveOutPlan", "nodeUsage", "prepareRequest", "queryAppData", "readAppFile", "readAppHelp", "readWebPage", "removalPlan", "removeApp", "removeLeftover", "replaceDeployPackages", "reportProblem", "requestRight", "restartApp", "restoreApp",
-		"restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "sendRemoteMessage", "setAppBandwidth", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords",
+		"restoreDatabase", "runAppCommand", "runAppSql", "runPlan", "searchContext", "searchEverything", "sendRemoteMessage", "setAppBandwidth", "setAppSetup", "setAppTools", "setBackupTarget", "setCellModel", "setDNSRecords",
 		"setDNSZone", "setDeployCapabilities", "setDeployManifest", "setLeave", "setMail", "setMailDomain", "setModels", "setMyAppKey", "setPlace", "setPlatformUpdate", "setProtection", "setReach", "setReachRules", "setRouteLimits", "setSenderLimit", "setUnderAttack",
 		"sortAlert", "trends", "updateApp", "updateNote", "webSearch",
 	}

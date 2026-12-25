@@ -583,6 +583,127 @@ func TestDeployUnknownAndFailedBuildGoToPacker(t *testing.T) {
 	}
 }
 
+// A build that made room for an app, or went with the machine's power, did
+// not fail: it begins anew by itself once its BuildKit is gone, and after
+// three times it says why (E-1245). What fails by itself still fails.
+func TestBuildMakesRoom(t *testing.T) {
+	ctx := context.Background()
+	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-m"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git"}, Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "web"}},
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: &cellv1.DeploySource{Artifact: "x"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile"}}}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(d).WithStatusSubresource(d).Build()
+	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform"}}
+	pass := func() *cellv1.Deploy {
+		t.Helper()
+		_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(d)})
+		var got cellv1.Deploy
+		if err := errors.Join(err, c.Get(ctx, client.ObjectKeyFromObject(d), &got)); err != nil {
+			t.Fatal(err)
+		}
+		return &got
+	}
+	daemon := client.ObjectKey{Namespace: buildNamespace, Name: "deploy-m-buildkitd"}
+	job := client.ObjectKey{Namespace: buildNamespace, Name: "deploy-m-build"}
+	begins := func() batchv1.Job {
+		t.Helper()
+		pass()
+		pass()
+		var j batchv1.Job
+		if err := errors.Join(c.Get(ctx, daemon, &corev1.Pod{}), c.Get(ctx, job, &j)); err != nil {
+			t.Fatalf("the build does not begin: %v", err)
+		}
+		return j
+	}
+	anew := func(times int32) {
+		t.Helper()
+		got := pass()
+		if got.Status.Stage != cellv1.DeployBuild || got.Status.CutOff != times || got.Status.Task != "" || !strings.HasPrefix(got.Status.Summary, "The platform builds") {
+			t.Errorf("a build that made room: %+v", got.Status)
+		}
+		if err := c.Get(ctx, job, &batchv1.Job{}); !apierrors.IsNotFound(err) {
+			t.Errorf("its Job stays: %v", err)
+		}
+		_ = c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-m-build-pod"}})
+	}
+
+	// The scheduler took the BuildKit's room: it is gone, and its Job says
+	// that nothing answers. A Job of its own pod goes on by itself.
+	if p := begins().Spec.PodFailurePolicy; p == nil || len(p.Rules) != 1 || p.Rules[0].Action != batchv1.PodFailurePolicyActionIgnore {
+		t.Errorf("the Job fails when its pod makes room: %+v", p)
+	}
+	failBuild(t, c, "deploy-m-build", "connection refused")
+	if err := c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: daemon.Namespace, Name: daemon.Name}}); err != nil {
+		t.Fatal(err)
+	}
+	anew(1)
+
+	// It is still ending: nothing starts on it, and it counts once.
+	begins()
+	var ending corev1.Pod
+	if err := c.Get(ctx, daemon, &ending); err != nil {
+		t.Fatal(err)
+	}
+	ending.Finalizers = []string{"test/ends"}
+	if err := errors.Join(c.Update(ctx, &ending), c.Delete(ctx, &ending)); err != nil {
+		t.Fatal(err)
+	}
+	anew(2)
+	anew(2)
+	if err := c.Get(ctx, daemon, &ending); err != nil {
+		t.Fatal(err)
+	}
+	ending.Finalizers = nil
+	if err := c.Update(ctx, &ending); err != nil {
+		t.Fatal(err)
+	}
+
+	// The power went: containerd knows only that the containers are gone.
+	lost := func() {
+		t.Helper()
+		begins()
+		failBuild(t, c, "deploy-m-build", "")
+		var pod corev1.Pod
+		if err := c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: "deploy-m-build-pod"}, &pod); err != nil {
+			t.Fatal(err)
+		}
+		pod.Status.InitContainerStatuses[0].State.Terminated = &corev1.ContainerStateTerminated{ExitCode: 255, Reason: "Unknown"}
+		if err := c.Status().Update(ctx, &pod); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lost()
+	anew(3)
+	lost()
+	if got := pass(); got.Status.Stage != cellv1.DeployFailed || !strings.HasPrefix(got.Status.Summary, "It was stopped three times") {
+		t.Errorf("stopped too often: %+v", got.Status)
+	}
+	if err := c.Get(ctx, daemon, &corev1.Pod{}); !apierrors.IsNotFound(err) {
+		t.Errorf("its BuildKit stays: %v", err)
+	}
+
+	// A build that takes more than it may fails, and says that it did.
+	if err := c.Get(ctx, client.ObjectKeyFromObject(d), d); err != nil {
+		t.Fatal(err)
+	}
+	_ = c.Delete(ctx, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-m-build-pod"}})
+	d.Status.Stage, d.Status.CutOff = cellv1.DeployBuild, 0
+	if err := c.Status().Update(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	begins()
+	failBuild(t, c, "deploy-m-build", "connection reset")
+	var full corev1.Pod
+	if err := c.Get(ctx, daemon, &full); err != nil {
+		t.Fatal(err)
+	}
+	full.Status.ContainerStatuses = []corev1.ContainerStatus{{Name: "buildkit", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}
+	if err := c.Status().Update(ctx, &full); err != nil {
+		t.Fatal(err)
+	}
+	if got := pass(); got.Status.Stage != cellv1.DeployFailed || got.Status.CutOff != 0 || !strings.Contains(got.Status.Summary, "The build ran out of memory: it may take 4 GB.") {
+		t.Errorf("a build out of memory: %+v", got.Status)
+	}
+}
+
 // failBuild ends a Job as failed, its build container with message.
 func failBuild(t *testing.T, c client.Client, name, message string) {
 	ctx := context.Background()
