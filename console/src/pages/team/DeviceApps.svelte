@@ -124,6 +124,7 @@
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find:focus-within {
     outline: 2px solid var(--focus);

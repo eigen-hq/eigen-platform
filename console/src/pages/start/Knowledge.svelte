@@ -300,7 +300,7 @@
       </div>
       {#if open}
         <aside class="dsec entry" aria-label="The entry">
-          <div class="ch"><span class="ct"><Icon name="know" /><span>Entry</span></span><a class="lk" href="/knowledge" aria-label="Close the entry"><Icon name="x" size={14} /></a></div>
+          <div class="ch"><span class="ct"><Icon name="know" /><h2>Entry</h2></span><a class="lk" href="/knowledge" aria-label="Close the entry"><Icon name="x" size={14} /></a></div>
           {#if connecting}
             <div class="connect">
               <label class="find"><Icon name="search" size={15} /><input type="search" bind:value={wanted} placeholder="Title of the other entry" aria-label="Title of the other entry" /></label>
@@ -331,10 +331,10 @@
         </aside>
       {:else if hits}
         <aside class="dsec entry" aria-label="Found">
-          <div class="ch"><span class="ct"><Icon name="search" /><span>Found</span></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
+          <div class="ch"><span class="ct"><Icon name="search" /><h2>Found</h2></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
           <div class="ds-b first" role="status"><b>{told}</b></div>
           {#each hits as e, i (e.id)}
-            {#if e.similar && i > 0 && !hits[i - 1]?.similar}<div class="lg-d">Means something similar</div>{/if}
+            {#if e.similar && i > 0 && !hits[i - 1]?.similar}<h3 class="lg-d">Means something similar</h3>{/if}
             <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
               {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
             </Row>
@@ -412,6 +412,7 @@
     border-radius: var(--r-pill);
     background: var(--surface);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find input {
     flex: 1;

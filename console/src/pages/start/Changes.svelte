@@ -289,7 +289,7 @@
   {:else}
     <span class="ld app">
       {#if c.app === "cell-mail"}<span class="mt neu"><Icon name="mail" /></span>{:else}<AppIcon title={title(c.app)} mark={mark(logoKeys(byName.get(c.app) ?? { name: c.app }))} size={32} />{/if}
-      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}{initials(personName(c.requester.name))}{/if}</span>
+      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}<i data-i={initials(personName(c.requester.name))}></i>{/if}</span>
     </span>
   {/if}
 {/snippet}
@@ -303,7 +303,7 @@
   {@const o = oops(c, changes ?? [], tasks, title(c.app))}
   {@const s = said[c.name]}
   {@const st = status(c)}
-  <div class="prow" class:sorry={!!o}>
+  <div class="prow" class:sorry={!!o} role="group" aria-label={o ? o.says : named(c, title(c.app))}>
     {@render lead(c, !!o)}
     <a class="nm" href="/changes/{encodeURIComponent(c.name)}">
       {o ? o.says : named(c, title(c.app))}
@@ -340,7 +340,7 @@
 
 {#snippet day_(g: { key: string; day: string; items: Entry[] })}
   {@const all = opened.includes(g.key) || g.items.length <= SHOWN + 1}
-  <div class="lg-d">{g.day}</div>
+  <h3 class="lg-d">{g.day}</h3>
   {#each all ? g.items : g.items.slice(0, SHOWN) as c (c.name)}{#if isNote(c)}{@render note(c)}{:else}{@render row(c)}{/if}{/each}
   {#if !all}
     {@const rest = g.items.slice(SHOWN)}
@@ -376,7 +376,7 @@
   {#if changes}
     <div class="dgrid of"><Offers {offers} about="Changes" /></div>
     <div class="dh">
-      <span class="ct"><Icon name="log" /><span>This week</span></span>
+      <span class="ct"><Icon name="log" /><h2>This week</h2></span>
       <span class="dh-r">
         <Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />
         <button class="b" onclick={exportCsv}>Export as a record</button>
@@ -394,7 +394,7 @@
         <div class="rail">
           {#if showPlan && shownPlans.length}
             {@const few = picked === "plan" || full7 || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
-            <div class="lg-d">Planned</div>
+            <h3 class="lg-d">Planned</h3>
             {#each few as p (p.key)}{@render plan_(p)}{/each}
             {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
           {/if}

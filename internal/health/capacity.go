@@ -24,7 +24,7 @@ const (
 	// Busy is the share of memory or processor the cell may need at its
 	// peak before it should grow: the rest absorbs a spike and a move.
 	Busy = 0.8
-	// roomFull is Longhorn's line; a disk that passes it within roomDays
+	// roomFull is the cell's line (Disks); a disk that passes it within roomDays
 	// days, or is past roomBusy now, should grow.
 	roomFull, roomBusy, roomDays = 0.75, 0.65, 30.0
 )

@@ -60,7 +60,7 @@
 {/if}
 
 {#if missed.length}
-  <div class="lg-d">What did not help</div>
+  <h3 class="lg-d">What did not help</h3>
   {#each missed as m (m.task)}
     <a class="ms" href="/agents/{encodeURIComponent(m.task)}">
       <span class="tx"><b>{name(m)}</b><small>{said(m)}</small></span>

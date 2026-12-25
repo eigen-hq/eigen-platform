@@ -29,7 +29,7 @@
 <div class="pc" role="group" aria-label={label} style:--n={cols.length} class:dense={cols.length > 14}>
   {#each rows as r, i (r.key)}
     <button type="button" class="who" class:on={who === r.key} class:dim={!!who && who !== r.key} aria-pressed={who === r.key} onclick={() => onpick(who === r.key ? "" : r.key, col)}>
-      {#if r.kind === "agent"}<Mascot mood="neutral" size={28} />{:else if r.icon}<span class="f"><Icon name={r.icon} size={15} /></span>{:else}<span class="f">{initials(r.name)}</span>{/if}
+      {#if r.kind === "agent"}<Mascot mood="neutral" size={28} />{:else if r.icon}<span class="f"><Icon name={r.icon} size={15} /></span>{:else}<span class="f" data-i={initials(r.name)}></span>{/if}
       <span class="nm">{r.name}</span>
     </button>
     {#each r.n as n, c (c)}

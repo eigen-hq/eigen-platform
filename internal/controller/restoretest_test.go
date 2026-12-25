@@ -20,7 +20,7 @@ import (
 )
 
 // Each app's newest backup comes back as a copy once a week, one at a
-// time and only while the copy fits below Longhorn's line, also with a
+// time and only while the copy fits below the cell's line, also with a
 // disk warning open; the result goes to the app and the copy goes (E-275).
 func TestRestoreTester(t *testing.T) {
 	ctx := context.Background()

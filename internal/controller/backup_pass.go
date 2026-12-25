@@ -247,6 +247,22 @@ func (p *backupPass) copyDatabase(ctx context.Context) (ctrl.Result, error) {
 	if err := p.Get(ctx, client.ObjectKey{Namespace: p.ns, Name: dbCluster}, cluster); err != nil {
 		return ctrl.Result{}, err
 	}
+	// Neither waits here (E-1050): the change that gives a database its room
+	// waits for this backup, and a paused archive for the target.
+	what := "The backup of " + cmp.Or(p.app.Spec.Title, p.app.Name) + " did not run"
+	if cell.RanFull(cluster) {
+		return p.fail(ctx, cell.Failure{What: what, Why: "its database ran out of room and stopped",
+			State: "It gets more room and starts again by itself", Next: "The next backup follows once it runs"}.String())
+	}
+	if paused := cell.PausedAt(cluster); !paused.IsZero() {
+		state, err := p.lastGood(ctx, p.app)
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return p.fail(ctx, cell.Failure{What: what,
+			Why:   "the backup target took nothing, so on " + paused.UTC().Format(cell.Stamp) + " its database stopped collecting changes for it, to stay within its room",
+			State: state, Next: "You need not do anything here: the backups go on by themselves once the target passes its check"}.String())
+	}
 	// The App reconciler is enabling archiving, or the database has yet
 	// to restart with it.
 	sn := serverName(cluster)
@@ -485,13 +501,16 @@ func (p *backupPass) copied(ctx context.Context, job *batchv1.Job, out string, j
 	if p.b.Status.Bucket {
 		msg += " and the bucket"
 	}
+	left := pruneErr
 	switch {
-	case pruneErr != "":
-		msg += "; prune failed: " + pruneErr
+	case left != "":
 	case hit != nil:
-		msg += "; the cleanup stopped: " + hit.Why
+		left = hit.Why
 	case jobErr != nil:
-		msg += "; the prune did not finish (job " + job.Name + " failed)"
+		left = "job " + job.Name + " failed"
+	}
+	if left != "" {
+		msg += "; copies past their time were not all cleaned up, a later backup goes on with it" + cell.CauseDetails + left
 	}
 	return p.end(ctx, cellv1.RunCompleted, msg)
 }

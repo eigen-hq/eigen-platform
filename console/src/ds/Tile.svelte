@@ -68,14 +68,15 @@
   onpointermove={light}
 >
   <div class="ch">
-    <button type="button" class="ct open" aria-label="{title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Open the details"><Icon name={icon} /><span>{title}</span></button>
+    <h2><button type="button" class="ct open" aria-label="{title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Open the details"><Icon name={icon} /><span>{title}</span></button></h2>
     <span class="rt">
       {#if flag}<span class="flag {look}"><i></i><span class:vh={kind !== "apps"}>{flag}</span></span>{/if}
       {@render corner?.()}
       {#if !flag && !corner}<span class="go"><Icon name="go" size={14} /></span>{/if}
     </span>
   </div>
-  <div class="cb">
+  <!-- The title says it, once is enough to hear. -->
+  <div class="cb" aria-hidden="true">
     <div class={sentence ? "chs" : "chero"}>{#if sentence}{hero}{:else}<Num text={hero} />{/if}{#if unit}<i>{unit}</i>{/if}</div>
     <div class="ccap {tone ?? ''}" class:agentv={tone === "agent"}>{caption}</div>
   </div>
@@ -111,6 +112,11 @@
   .cw:hover,
   .cw:has(.open:focus-visible) {
     --vk: var(--vhov, 0%);
+  }
+  h2 {
+    display: flex;
+    min-width: 0;
+    font: inherit;
   }
   .open {
     border: 0;
@@ -243,6 +249,10 @@
     margin-top: var(--s4);
   }
   .chero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.2em;
     font-size: var(--t-num);
     font-weight: 600;
     letter-spacing: var(--tr-d);
@@ -255,7 +265,6 @@
     font-weight: 500;
     letter-spacing: var(--tr-s);
     color: var(--mute);
-    margin-left: 0.4em;
     white-space: nowrap;
   }
   .chs {

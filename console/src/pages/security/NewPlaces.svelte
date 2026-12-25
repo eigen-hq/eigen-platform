@@ -46,7 +46,7 @@
     {/each}
     {#each fresh as { a, hosts } (a.name)}
       {@const m = mark(hostLogo(hosts[0]!))}
-      <div class="way">
+      <div class="way" role="group" aria-label="{a.title}: {hosts[0]}">
         {@render logo(a.name, a.title)}
         <span class="ln"><Chain links={["warn"]} gap={2} /></span>
         <span class="to">{#if m}<AppIcon title={hosts[0]!} mark={m} size={18} />{:else}<Icon name="globe" size={18} />{/if}</span>

@@ -71,6 +71,14 @@ func TestRestoreDatabase(t *testing.T) {
 			t.Errorf("%s: %d %v", at, code, body)
 		}
 	}
+	// One that paused (E-1050) reaches its newest base backup, not now.
+	paused := databaseApps()[0]
+	paused.Status.Archives[1].Paused = &metav1.Time{Time: time.Date(2026, 11, 14, 0, 0, 0, 0, time.UTC)}
+	code, body = newHarness(t, paused, baseBackup("notes-3", "crypt-b", nov(12, 3, 0)), baseBackup("notes-4", "crypt-b", nov(13, 3, 0))).
+		do("POST", "/v0/apps/notes/database/restore", "admin", map[string]any{"at": "2026-11-15T14:04:30Z"})
+	if code != 409 || !strings.Contains(field(body, "detail").(string), "2026-11-12 03:00 UTC to 2026-11-13 03:00 UTC:") {
+		t.Errorf("paused: %d %v", code, body)
+	}
 	for _, req := range []map[string]any{{"at": "2026-11-20T00:00:00Z"}, {}} {
 		if code, _ = h.do("POST", "/v0/apps/notes/database/restore", "admin", req); code != 400 {
 			t.Errorf("%v: %d", req, code)

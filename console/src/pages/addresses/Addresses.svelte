@@ -42,6 +42,7 @@
   import OwnName from "./names/OwnName.svelte";
   import Way from "./names/Way.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -175,7 +176,7 @@
   let copied = $state("");
   const copy = (v: string) =>
     doing.act("copy", async () => {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = v;
       setTimeout(() => (copied = ""), 1600);
       return "";
@@ -267,7 +268,7 @@
     {@const way = wayOf(a, c)}
     <div class="dwrap top">
       <section class="dsec">
-        <div class="ch"><span class="ct"><Icon name="globe" /><span>From the browser to the app</span></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
+        <div class="ch"><span class="ct"><Icon name="globe" /><h2>From the browser to the app</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
         <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
         {#key a.key}<Way {a} cert={c} />{/key}
         <div class="dock">

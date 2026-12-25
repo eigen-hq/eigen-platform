@@ -248,7 +248,7 @@
 {/snippet}
 
 <section class="dsec wide" id="back">
-  <div class="ch"><span class="ct"><Icon name="undo" /><span>Bring something back</span></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
+  <div class="ch"><span class="ct"><Icon name="undo" /><h2>Bring something back</h2></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
   <ol>
     <Step n={1} state={kind && (kind === "all" || app) ? "done" : "now"} title={kind === "all" ? "Everything" : app ? `${kind === "file" ? "A file from" : "The app"} ${called(app)}` : "What is missing?"}>
       {#if !kind || (kind !== "all" && !app)}

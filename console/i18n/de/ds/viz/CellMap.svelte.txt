@@ -7,8 +7,23 @@ Map of the cell: the world, the sign-in, {m.apps.length} apps and the services t
 Your cell
   Deine Plattform
 
-Sign-in {gate}
-  Anmeldung: {gate}
+Sign-in {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} open without it` : ''}
+  Anmeldung: {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} ohne Anmeldung offen` : ''}
+
+, needs you
+  , braucht dich
+
+, being repaired
+  , wird gerade repariert
+
+, updating
+  , bekommt gerade ein Update
+
+, being set up
+  , wird gerade eingerichtet
+
+, paused
+  , pausiert
 
 {m.gate.open} open without it
   {m.gate.open} ohne Anmeldung offen

@@ -228,6 +228,17 @@ func (p *restorePass) begin(ctx context.Context) (ctrl.Result, error) {
 	if !ok {
 		return p.waits(ctx, "waiting for "+current)
 	}
+	// The cell's own try goes only over data no restore brought back since:
+	// somebody may have been quicker (E-1051).
+	if p.rs.Labels[labelAgain] != "" {
+		var restores cellv1.RestoreList
+		if err := apiReader(p.Reader, p).List(ctx, &restores); err != nil {
+			return ctrl.Result{}, err
+		}
+		if len(brokenRestores(restores.Items, p.app)) == 0 {
+			return p.complete(ctx, "nothing was brought back: "+cmp.Or(p.app.Spec.Title, p.app.Name)+" has its data again already")
+		}
+	}
 	p.rs.Status.Phase, p.rs.Status.StartedAt, p.rs.Status.AppUID = cellv1.RunRunning, ptr(metav1.NewTime(p.now())), string(p.app.UID)
 	return p.next(ctx, stepLookup, "finding the backup")
 }

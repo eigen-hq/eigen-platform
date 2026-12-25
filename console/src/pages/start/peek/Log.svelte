@@ -30,7 +30,7 @@
   {#each latest as c (c.name)}
     {@const bad = c.phase === "Failed" || c.phase === "RolledBack"}
     <a href="/changes/{encodeURIComponent(c.name)}">
-      {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} ring /></span>{:else}<span class="who">{initials(personName(c.requester.name))}</span>{/if}
+      {#if agent(c)}<span class="lead"><Mascot mood={bad ? "sorry" : "happy"} size={28} ring /></span>{:else}<span class="who" data-i={initials(personName(c.requester.name))}></span>{/if}
       <span class="tx">{named(c, title(c.app))}<small>{note(c)}</small></span>
       <time datetime={c.createdAt}>{when(c.createdAt)}</time>
     </a>

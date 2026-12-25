@@ -38,7 +38,7 @@
   const send = () => q.trim() && ask.open(`We need: ${q.trim()}. Which app fits us, and why?`, "Catalog", true);
 </script>
 
-<section class="dsec wide find" class:on={q.trim()}>
+<search class="dsec wide find" class:on={q.trim()}>
   <form onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={hits?.length ? "happy" : q.trim() ? "think" : "listen"} size={44} ring={!!q.trim()} />
     <input bind:value={q} aria-label="What do you need?" placeholder="What do you need?" autocomplete="off" maxlength="200" />
@@ -64,13 +64,14 @@
       <p class="none"><b>Not on the shelf.</b>{#if ask.can}<button type="button" class="b p" onclick={send}>Find one for us</button>{/if}</p>
     {/if}
   </div>
-</section>
+</search>
 
 <style>
   .find {
     display: grid;
     gap: var(--s4);
     padding: var(--s5);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   form {
     display: grid;

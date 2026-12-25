@@ -221,7 +221,7 @@
     height: 30px;
     padding: 0 12px;
     border-radius: var(--r-pill);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--surface);
     color: var(--ink);
     font: inherit;

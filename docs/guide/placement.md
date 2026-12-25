@@ -46,7 +46,7 @@ Result: the state shows Copying, then On. The data takes twice the disk, and wri
 - The move waits a long time: an admin or manager has not decided yet. Overview shows it as waiting.
 - An app is stuck waiting after a move: no ready machine it may run on has room. The top of Machines says whether the room is enough, and which machine to add.
 - A move is refused: it would leave the app nowhere to go, or no machine for two copies when it keeps a second copy. The reason shows.
-- The second copy shows Waiting for a machine: fewer than two machines the app may run on. Add one, and the copy starts by itself.
+- The second copy shows Waiting for a machine: fewer than two machines the app may run on, or the disk of the other one would be more than 75 percent full with it. Add a machine or free some of its disk, and the copy starts by itself.
 
 ## Details
 

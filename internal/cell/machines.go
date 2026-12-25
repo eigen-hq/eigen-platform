@@ -89,6 +89,12 @@ const (
 	PlannedAnnotation      = "cell.internal/planned"
 )
 
+// SystemAnnotation is what a machine's watchdog says of the machine's own
+// system (E-1053): "<updates> <since>", whether it installs security updates by
+// itself (on, off or unknown) and since when one waits for a restart (unix
+// seconds, 0 for none).
+const SystemAnnotation = "cell.internal/system"
+
 // Planned work holds the healing only this long: a mark not renewed (a
 // machine that does not come back from its reboot), or a package manager
 // at work for longer (an upgrade left at a prompt), counts no more.

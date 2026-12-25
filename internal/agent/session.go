@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"net/url"
 	"strings"
 
@@ -303,12 +302,12 @@ func (s *session) ask(ctx context.Context, see []tool, fits int) (reply message,
 	used, err := complete()
 	// A reply, and a run taken up again after a restart, go on under the
 	// system prompt and tools of now: other notes, other instructions,
-	// another release. Claude refuses reasoning made under another one
-	// (preserved thinking), while older Claude models need a tool call's
-	// reasoning back: the first call sends it, and on a refusal the run
-	// goes on without any, which is allowed, and keeps it out.
-	var refused *statusError
-	if (first || s.retooled) && errors.As(err, &refused) && refused.Code == http.StatusBadRequest && unreason(s.msgs) {
+	// another release. Claude refuses reasoning made under another one, or
+	// before outputs trimmed since (preserved thinking), while older Claude
+	// models need a tool call's reasoning back: the first call sends it, and
+	// on a refusal the run goes on without any, which is allowed, and keeps
+	// it out.
+	if (first || s.retooled || size(s.msgs) > fits) && refused(err) && unreason(s.msgs) {
 		if s.model.Name, err = s.model.Wait(ctx); err == nil {
 			used, err = complete()
 		}

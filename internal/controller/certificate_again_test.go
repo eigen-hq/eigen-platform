@@ -124,4 +124,8 @@ func TestAskAgainForCertificate(t *testing.T) {
 	if err != nil || !strings.Contains(msg, "blocks port 80; the cell tries again by itself on 2026-12-24 14:09 UTC") || !strings.Contains(detail, "likely firewall problem") {
 		t.Errorf("%q (%s), %v", msg, detail, err)
 	}
+	// An app that is cut off passes no check: its port is not the cause.
+	if msg, _, err := notIssued(ctx, cert, &challenges{rd: k8s, ns: "app-again", now: failed, cutOff: true}); err != nil || !strings.Contains(msg, "cut the app off") {
+		t.Errorf("cut off: %q, %v", msg, err)
+	}
 }

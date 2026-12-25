@@ -144,6 +144,7 @@ PersistentVolumeClaim/cell-system/mail-store name
 PodDisruptionBudget/cell-system/cell-api name
 PriorityClass/-/cell-background name
 PriorityClass/-/cell-platform name
+RecurringJob/longhorn-system/cell-trim name
 Role/cell-build/cell-api-git-access name
 Role/cell-build/cell-operator name
 Role/cell-credentials/cell-api-credentials name

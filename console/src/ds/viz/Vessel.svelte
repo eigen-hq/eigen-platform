@@ -23,7 +23,7 @@
     /** What stands in the air above it. */ children?: Snippet;
   } = $props();
 
-  let host = $state<HTMLElement>(), w = $state(0), air = $state({ w: 0, h: 0 }), ground = $state({ w: 0, h: 0 });
+  let host = $state<HTMLElement>(), w = $state(0), /** Ten rem: larger once the person's letters are. */ ten = $state(160), air = $state({ w: 0, h: 0 }), ground = $state({ w: 0, h: 0 });
   const level = $derived((Math.min(100, Math.max(0, pct)) / 100) * (height - 8));
   // The words stand in the air, or under the surface where the air is too low for them.
   const high = $derived(height - level < air.h ? height - level + 6 : 0);
@@ -31,7 +31,7 @@
     w ? float(items.map((i) => ({ key: i.key, size: i.size, sunk: i.spare })), used, w, height, level, [
       ...(children ? [{ x0: 0, y0: high, x1: air.w + 12, y1: high + air.h }] : []),
       ...(rest ? [{ x0: 0, y0: height - ground.h - 6, x1: ground.w + 12, y1: height }] : []),
-    ]) : [],
+    ], ten / 160) : [],
   );
   const shown = $derived(places.map((p) => ({ ...p, item: items.find((i) => i.key === p.key)! })));
   const els: Record<string, HTMLElement | undefined> = $state({});
@@ -79,6 +79,7 @@
 </script>
 
 <div class="vs" class:bad bind:this={host} bind:clientWidth={w} style:height="{height}px">
+  <i class="ten" bind:offsetWidth={ten}></i>
   {#if host}<Tank {pct} {bad} {label} {height} area={host} />{/if}
   {#if children}<div class="air" style:top="{high}px" bind:clientWidth={air.w} bind:clientHeight={air.h}>{@render children()}</div>{/if}
   <div class="all" role={onopen ? "group" : undefined} aria-label={onopen ? label : undefined} aria-hidden={onopen ? undefined : "true"}>
@@ -113,6 +114,11 @@
     position: relative;
     overflow: hidden;
     border-radius: 0 0 var(--r-md) var(--r-md);
+  }
+  .ten {
+    position: absolute;
+    width: 10rem;
+    visibility: hidden;
   }
   .all {
     position: absolute;

@@ -64,7 +64,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	p := &changePass{ChangeReconciler: r, cr: &cr, holder: "ChangeRequest/" + cr.Name, lockUser: "change/" + cr.Name}
 	res, err := steps(ctx, p.leave, p.ended, p.mail, p.load, p.fence, p.begin, p.resume,
-		p.rollbackPoint, p.backUp, p.act, p.snapshot, p.apply, p.check, p.rollBack)
+		p.pull, p.rollbackPoint, p.backUp, p.act, p.snapshot, p.apply, p.check, p.rollBack)
 	if errors.Is(err, errNext) {
 		return ctrl.Result{RequeueAfter: changeWait}, nil
 	}
@@ -737,11 +737,12 @@ func (p *changePass) rollBack(ctx context.Context) (ctrl.Result, error) {
 		}
 		return p.end(ctx, cellv1.RunFailed, strings.Replace(p.cr.Status.Message, rollingBack, "The previous version is back, and the app moves off "+machine+", which is gone.", 1))
 	}
-	// Without a restore the previous spec may not run on what the change
-	// left: after Flux's grace and its window, as a change gets them
-	// (healthFrom), the change ends, so a person can restore.
-	if p.cr.Status.Restore == "none" && p.cr.Status.HealthFrom != nil && p.now().Sub(p.cr.Status.HealthFrom.Time) >= fluxGrace+healthDeadline(p.app, p.app.Generation) {
-		return p.end(ctx, cellv1.RunFailed, notHealthyEither(p.cr.Status.Message))
+	// The previous spec may not run either, on what the change left or on the
+	// data it got back: after Flux's grace and its window, as a change gets
+	// them (healthFrom), the change ends and lets go of the app, so an agent
+	// or a person can go on.
+	if p.cr.Status.HealthFrom != nil && p.now().Sub(p.cr.Status.HealthFrom.Time) >= fluxGrace+healthDeadline(p.app, p.app.Generation) {
+		return p.end(ctx, cellv1.RunFailed, notHealthyEither(p.cr.Status.Message, p.cr.Status.Restore != "none"))
 	}
 	return ctrl.Result{}, errNext
 }
@@ -760,6 +761,8 @@ func (p *changePass) restoreData(ctx context.Context) (ctrl.Result, error) {
 	}
 	switch rs.Status.Phase {
 	case cellv1.RunCompleted:
+		// The previous spec's health window starts with its data.
+		p.cr.Status.HealthFrom = rs.Status.CompletedAt
 	case cellv1.RunFailed:
 		// A restore that failed at its start has put the data back.
 		msg := "Putting the data from before back failed too: " + rs.Status.Message + "."

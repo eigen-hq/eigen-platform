@@ -24,9 +24,9 @@
 
 <Section icon="palette" title="How the console looks" wide statement={theme.preset ? `${LOOKS[theme.preset] ?? theme.preset}, ${TONES[theme.mode]}` : "A look of your own"}>
   {#snippet link()}<button class="lk" onclick={() => (look.open = true)}>Adjust everything ›</button>{/snippet}
-  <div class="looks" role="radiogroup" aria-label="Look">
+  <div class="looks" role="group" aria-label="Look">
     {#each previews as p (p.name)}
-      <button type="button" role="radio" aria-checked={theme.preset === p.name} class:on={theme.preset === p.name} title={PRESETS[p.name]!.says} onclick={() => theme.pick(p.name)}>
+      <button type="button" aria-pressed={theme.preset === p.name} class:on={theme.preset === p.name} title={PRESETS[p.name]!.says} onclick={() => theme.pick(p.name)}>
         <span class="mini" {@attach wear(p.vars)} aria-hidden="true">
           <i class="bar"><i></i><i></i><i></i></i>
           <i class="page"><i class="sky"></i><i class="line"></i><i class="cards"><i><i class="grad"></i></i><i><i class="col h1"></i><i class="col h2"></i><i class="col h3"></i></i></i><i class="link"></i></i>
