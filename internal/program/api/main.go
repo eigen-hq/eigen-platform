@@ -39,7 +39,6 @@ import (
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
-	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/internal/store"

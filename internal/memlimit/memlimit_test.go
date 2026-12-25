@@ -24,13 +24,15 @@ func TestPrograms(t *testing.T) {
 	if build == nil {
 		t.Fatal("the Dockerfile's build of the programs not found")
 	}
+	// internal/program, which starts what a binary holds, imports it for all.
+	keeps := regexp.MustCompile(`"github.com/eigen-hq/eigen-platform/internal/(program|memlimit)"`)
 	for _, dir := range strings.Fields(build[1]) {
 		main, err := os.ReadFile(filepath.Join("../..", dir, "main.go"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(main), `_ "github.com/eigen-hq/eigen-platform/internal/memlimit"`) {
-			t.Errorf("%s does not import internal/memlimit: the kernel ends it at its limit", dir)
+		if !keeps.Match(main) {
+			t.Errorf("%s imports neither internal/program nor internal/memlimit: the kernel ends it at its limit", dir)
 		}
 	}
 }

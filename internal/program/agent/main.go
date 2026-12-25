@@ -13,7 +13,6 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/agent"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
-	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 )
 
 // patience is how long a call waits for the platform or a provider that is

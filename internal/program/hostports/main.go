@@ -24,7 +24,6 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/hostports"
-	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 )
 
 func Main() {

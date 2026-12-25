@@ -1,5 +1,5 @@
 // Package memlimit keeps a program of ours inside its container's memory
-// limit: imported by its main, it has Go collect garbage as the program
+// limit: imported by internal/program or by its main, it has Go collect garbage as the program
 // nears the limit, before the kernel ends it there. Below that nothing
 // changes.
 package memlimit
