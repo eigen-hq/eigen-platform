@@ -151,10 +151,10 @@ Your role still applies: only admins bring in apps for the company. Without a ro
 
 Your apps' tools are its own while they are few (`notes_find_note`). When there are many it knows them by name, looks things up with one tool and does things with another (`callAppTool`). Called the wrong way, they say what is right, and nothing happens.
 
-Of the platform it gets what your role reaches: about 25 tools for everyone who works here, about 50 for an admin, two for someone let in from outside. What is used most has a tool of its own:
+Of the platform it gets what your role reaches: about 25 tools for everyone who works here, about 50 for an admin, three for someone let in from outside. What is used most has a tool of its own:
 
 - Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices" or with a word of their title), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
-- Decide: `listInbox` lists everything that waits for you, with the calls that answer it (Guide: Decide what waits for you).
+- Decide: `listInbox` lists all that waits for you, here and in your apps, with the calls that answer it (Guide: Decide what waits for you).
 - Search Knowledge: `searchContext`, `getContextEntry`. Look into an app: `describeAppData`, `queryAppData`.
 - Ask the cell's agents: `createTask`, `getTask`, `listTasks`, `replyTask`, `stopTask`.
 - Ask for software or access: `findSoftware`, `createMyRequest`, `listMyRequests`.
