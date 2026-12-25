@@ -237,6 +237,7 @@ ValidatingAdmissionPolicy/-/cell-api-dry-run name
 ValidatingAdmissionPolicy/-/cell-api-history name
 ValidatingAdmissionPolicy/-/cell-api-join-keys name
 ValidatingAdmissionPolicy/-/cell-change-approval name
+ValidatingAdmissionPolicy/-/cell-chart-fence name
 ValidatingAdmissionPolicy/-/cell-deploy-spec name
 ValidatingAdmissionPolicy/-/cell-external-ips name
 ValidatingAdmissionPolicy/-/cell-operator-join-keys name
@@ -248,6 +249,7 @@ ValidatingAdmissionPolicyBinding/-/cell-api-dry-run name
 ValidatingAdmissionPolicyBinding/-/cell-api-history name
 ValidatingAdmissionPolicyBinding/-/cell-api-join-keys name
 ValidatingAdmissionPolicyBinding/-/cell-change-approval name
+ValidatingAdmissionPolicyBinding/-/cell-chart-fence name
 ValidatingAdmissionPolicyBinding/-/cell-deploy-spec name
 ValidatingAdmissionPolicyBinding/-/cell-external-ips name
 ValidatingAdmissionPolicyBinding/-/cell-operator-join-keys name
