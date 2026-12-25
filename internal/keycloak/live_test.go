@@ -1095,9 +1095,17 @@ func TestLiveStaying(t *testing.T) {
 	}
 	works := func(k tokens) (access, renews bool) {
 		t.Helper()
-		var is struct{ Active bool }
+		var is struct {
+			Active   bool
+			Session  string  `json:"sid"`
+			SignedIn float64 `json:"auth_time"`
+		}
 		if at := ask("token/introspect", url.Values{"token": {k.Access}}, &is); at != http.StatusOK {
 			t.Fatalf("introspection: %d", at)
+		}
+		// What the API tells a browser and an old sign-in by (E-1142).
+		if is.Active && (is.Session != claimsOf(t, k.Access)["sid"] || is.Session == "" || is.SignedIn != signedIn(k.Access)) {
+			t.Errorf("the introspection says %+v", is)
 		}
 		var next tokens
 		at := ask("token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {k.Refresh}}, &next)
@@ -1119,6 +1127,25 @@ func TestLiveStaying(t *testing.T) {
 	if _, asked := opens(close(), false, nil); !asked {
 		t.Error("without the tick the browser is let in after it was closed")
 	}
+
+	// Before what does lasting harm they sign in once more (E-1142): in the same
+	// session, which lasts as long as before and tells the new time.
+	jar, close = closed()
+	first, _ := opens(jar, true, nil)
+	time.Sleep(2 * time.Second)
+	if _, asked := opens(close(), false, url.Values{"max_age": {"3300"}}); asked {
+		t.Error("asked again after two seconds, where an hour is fine")
+	}
+	once, asked := opens(close(), false, url.Values{"max_age": {"1"}})
+	if !asked || signedIn(once.Access) <= signedIn(first.Access) || claimsOf(t, once.Access)["sid"] != claimsOf(t, first.Access)["sid"] || once.Lasts != first.Lasts {
+		t.Errorf("asked once more %v: %v, %v", asked, claimsOf(t, first.Access), claimsOf(t, once.Access))
+	}
+	// Another program of the same browser hears of it with its next token.
+	if later, asked := opens(close(), false, nil); asked || signedIn(later.Access) != signedIn(once.Access) {
+		t.Errorf("after that, asked %v, signed in at %v", asked, signedIn(later.Access))
+	}
+	_, err = c.EndSessions(ctx, name)
+	must(err)
 
 	week := func() error {
 		if n, err := c.EndStays(ctx, name, time.Now().Add(-LongestSession)); err != nil || n != 0 {

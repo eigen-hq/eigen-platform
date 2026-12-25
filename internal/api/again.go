@@ -144,6 +144,15 @@ func (s *Server) changeWithin(spec cellv1.ChangeRequestSpec, app *cellv1.App) (t
 	return 0, nil
 }
 
+// recentForRoute is recent for a call of rt.
+func (s *Server) recentForRoute(ctx context.Context, c *Caller, rt route) error {
+	within, err := routeWithin(rt)
+	if err != nil {
+		return err
+	}
+	return s.recent(ctx, c, within)
+}
+
 // recentFor is recent for change spec, which c makes or says yes to.
 func (s *Server) recentFor(ctx context.Context, c *Caller, spec cellv1.ChangeRequestSpec) error {
 	app, err := s.appNow(ctx, spec.App)

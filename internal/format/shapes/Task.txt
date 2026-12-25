@@ -205,6 +205,8 @@ status.runs[].phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Run
 status.runs[].result string
 status.runs[].stopped boolean
 status.said array
+status.saidAfter array
+status.saidAfter[] integer
 status.saidBy object
 status.saidBy.id string
 status.saidBy.kind string enum=Agent|Human|Operator required
