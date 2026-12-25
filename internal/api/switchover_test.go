@@ -551,6 +551,21 @@ func TestMoveWaitsForItsApp(t *testing.T) {
 	}
 }
 
+// A cell without a mail server of its own: the mail that stays where it is takes
+// no room.
+func TestMoveWithoutMail(t *testing.T) {
+	m := movingOver(t)
+	m.server.Mailboxes = nil
+	m.starts()
+	v, err := m.server.lastSwitch(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hasMail(v) || v.mailRoom() != 0 || v.fileRoom() == 0 {
+		t.Errorf("mail comes along: %v, room for %d bytes of it, %d of files", hasMail(v), v.mailRoom(), v.fileRoom())
+	}
+}
+
 // Whoever has an account here already keeps it, and a name somebody else has
 // goes to nobody new.
 func TestMoveMeetsPeople(t *testing.T) {

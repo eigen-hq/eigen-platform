@@ -648,7 +648,7 @@ func (s *Server) runMover(ctx context.Context, v *switchRun) error {
 func (v *switchRun) mailRoom() int64 {
 	var n int64
 	for _, p := range v.People {
-		if p.Take {
+		if p.Take && v.mails(&p) {
 			n += p.MailBytes
 		}
 	}
