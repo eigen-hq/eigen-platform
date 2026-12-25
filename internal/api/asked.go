@@ -18,6 +18,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -354,9 +355,50 @@ func (s *Server) orAsked(rt route, propose func(http.ResponseWriter, *http.Reque
 				return propose(w, r, c)
 			}
 		}
+		to, err := s.newAddresses(r, rt.method+" "+rt.path, raw)
+		if err != nil {
+			return err
+		}
+		if named, err := s.namesAll(r.Context(), q, to); err != nil {
+			return err
+		} else if !named {
+			return propose(w, r, c)
+		}
 		actionDetail(r.Context(), q.says())
 		return rt.handle(w, r.WithContext(s.asAsked(r.Context())), q.person())
 	}
+}
+
+// newAddresses are the addresses setting route takes something from, or lets
+// in, that it did not have before: the name of a model or a place is no yes
+// to them (E-862).
+func (s *Server) newAddresses(r *http.Request, route string, body []byte) ([]string, error) {
+	var out []string
+	switch route {
+	case "PUT /v0/models/cell/{name}":
+		var q struct{ File string }
+		var m cellv1.Model
+		_ = json.Unmarshal(body, &q)
+		if err := s.Kube.Get(r.Context(), client.ObjectKey{Name: r.PathValue("name")}, &m); client.IgnoreNotFound(err) != nil {
+			return nil, err
+		}
+		if q.File != m.Spec.File {
+			out = append(out, q.File)
+		}
+	case "PUT /v0/places/{place}":
+		var q placeRequest
+		_ = json.Unmarshal(body, &q)
+		places, err := s.places(r.Context())
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range q.Addresses {
+			if !slices.ContainsFunc(places, func(p cell.Place) bool { return p.Name == r.PathValue("place") && slices.Contains(p.Addresses, a) }) {
+				out = append(out, strings.TrimSuffix(strings.TrimSuffix(a, "/32"), "/128"))
+			}
+		}
+	}
+	return out, nil
 }
 
 // says is the request for the record.
