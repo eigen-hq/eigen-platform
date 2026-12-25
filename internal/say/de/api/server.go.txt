@@ -13,9 +13,6 @@ You are not signed in
 The cell does not know who asks.
   Die Plattform weiß nicht, wer fragt.
 
-Sign in.
-  Melde dich an.
-
 // {username}: the installation
 {~username} may not do this as support
   {username|the installation=Die Installation|{username}} darf das als Support nicht

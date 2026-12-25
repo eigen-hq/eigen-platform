@@ -247,6 +247,9 @@ Empty takes it away.
 Still signed in
   Noch angemeldet
 
+, stays signed in
+  , bleibt angemeldet
+
 reading where {first} is signed in
   das Laden der Anmeldungen von {first}
 
@@ -352,8 +355,8 @@ by ${u.invite.by}
 Signed in ${i + 1}
   Anmeldung ${i + 1}
 
-from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}: ${opened(s).join(", ") || "nothing yet"}
-  von ${s.address}, seit ${new Date(s.started).toLocaleString("de-DE")}, zuletzt ${ago(s.lastSeen)}: ${opened(s).join(", ") || "noch nichts"}
+from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}${s.stays ? ", stays signed in" : ""}: ${opened(s).join(", ") || "nothing yet"}
+  von ${s.address}, seit ${new Date(s.started).toLocaleString("de-DE")}, zuletzt ${ago(s.lastSeen)}${s.stays ? ", bleibt angemeldet" : ""}: ${opened(s).join(", ") || "noch nichts"}
 
 [door] on
   am

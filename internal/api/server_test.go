@@ -62,6 +62,8 @@ type fakeIdentity struct {
 	replaced []string // passwords ended by replacePassword
 	// ended are those whose sessions ended, signedOut whose assistants did.
 	ended, signedOut []string
+	// stays are when each person's sign-ins began that last (E-1141).
+	stays map[string][]time.Time
 	// docs are the clients made from assistants' documents (E-438).
 	docs   map[string]keycloak.Document
 	mu     sync.Mutex
@@ -109,7 +111,7 @@ type fakeIdentity struct {
 }
 
 func newFakeIdentity() *fakeIdentity {
-	return &fakeIdentity{users: map[string]keycloak.User{}, groups: map[string][]string{GroupAdmins: {"admin"}}, structure: map[string]keycloak.Group{}, policy: keycloak.LoginPolicy{PasswordMinLength: 12}}
+	return &fakeIdentity{users: map[string]keycloak.User{}, stays: map[string][]time.Time{}, groups: map[string][]string{GroupAdmins: {"admin"}}, structure: map[string]keycloak.Group{}, policy: keycloak.LoginPolicy{PasswordMinLength: 12}}
 }
 
 func (f *fakeIdentity) KnowPerson(_ context.Context, id string) error {

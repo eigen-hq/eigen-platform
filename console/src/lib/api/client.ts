@@ -46,6 +46,8 @@ const auth: Middleware = {
       ended(why);
       throw why;
     }
+    // Signed in too long ago for what they may do (E-1141): that sign-in is over, and the identity asks for the password.
+    if (body.code === "sign-in-again") return signIn();
     // A token from a login a moment ago: another login would loop.
     if (justSignedIn()) {
       throw new LoginError(`The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}`);

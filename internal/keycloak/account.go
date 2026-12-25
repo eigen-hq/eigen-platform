@@ -140,9 +140,11 @@ func (c *Client) SetLeave(ctx context.Context, username string, l *Leave) (User,
 }
 
 type session struct {
+	ID         string            `json:"id"`
 	IPAddress  string            `json:"ipAddress"`
 	Start      int64             `json:"start"`
 	LastAccess int64             `json:"lastAccess"`
+	RememberMe bool              `json:"rememberMe"`
 	Clients    map[string]string `json:"clients"`
 }
 
@@ -152,7 +154,9 @@ type Session struct {
 	Address  string
 	Started  time.Time
 	LastSeen time.Time
-	Clients  []string
+	// Stays: they ticked to stay signed in on this device (E-1141).
+	Stays   bool
+	Clients []string
 }
 
 // Sessions are a person's open sign-ins with the identity, newest use first.
@@ -168,7 +172,7 @@ func (c *Client) Sessions(ctx context.Context, username string) ([]Session, erro
 	out := make([]Session, 0, len(ss))
 	for _, s := range ss {
 		cs := slices.Sorted(maps.Values(s.Clients))
-		out = append(out, Session{Address: s.IPAddress, Started: time.UnixMilli(s.Start).UTC(), LastSeen: time.UnixMilli(s.LastAccess).UTC(), Clients: cs})
+		out = append(out, Session{Address: s.IPAddress, Started: time.UnixMilli(s.Start).UTC(), LastSeen: time.UnixMilli(s.LastAccess).UTC(), Stays: s.RememberMe, Clients: cs})
 	}
 	slices.SortFunc(out, func(a, b Session) int { return b.LastSeen.Compare(a.LastSeen) })
 	return out, nil

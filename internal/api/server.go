@@ -86,6 +86,9 @@ type Caller struct {
 	Language string `json:"language,omitempty"`
 	// Checked is when the identity last vouched for the login; zero when not known.
 	Checked time.Time `json:"-"`
+	// SignedIn is when they last typed their password (auth_time); a renewal
+	// of the token keeps it (E-1141). Zero for an account that has none.
+	SignedIn time.Time `json:"-"`
 	// Token is the bearer token of the request, which the platform
 	// exchanges for one of an app when it acts there as the caller (E-535).
 	Token string `json:"-"`
@@ -154,6 +157,7 @@ type Identity interface {
 	SetLeave(ctx context.Context, username string, l *keycloak.Leave) (keycloak.User, error)
 	EndSessions(ctx context.Context, username string) (int, error)
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
+	EndStays(ctx context.Context, username string, before time.Time) (int, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
 	CredentialsOf(ctx context.Context, username string) (keycloak.Credentials, error)
 	RemoveFactor(ctx context.Context, username, id string) error
@@ -1073,6 +1077,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					s.fail(w, r, err)
 					return
 				}
+				if err := s.tooLong(r.Context(), c); err != nil {
+					s.fail(w, r, err)
+					return
+				}
 			}
 			forWhom(w, c)
 			if err := s.roleMay(r, c, rt); err != nil {
@@ -1361,6 +1369,9 @@ type Error struct {
 	Raw string
 	// Retry is how long a refused caller waits (Retry-After); 0 for none.
 	Retry time.Duration
+	// SignedInFor is how long ago the person may have signed in for this, on
+	// sign-in-again (max_age of RFC 9470).
+	SignedInFor time.Duration
 	// Ways are what makes room, on no-room (E-791).
 	Ways []roomWay
 }
@@ -1513,6 +1524,9 @@ type errorBody struct {
 func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
+	}
+	if e.SignedInFor > 0 {
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer error="insufficient_user_authentication", max_age="%.0f"`, e.SignedInFor.Seconds()))
 	}
 	b := errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways}
 	lang := saysIn(w)

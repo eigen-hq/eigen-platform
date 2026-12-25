@@ -1033,9 +1033,11 @@ type sessionView struct {
 	Address  string    `json:"address"`
 	Started  time.Time `json:"started"`
 	LastSeen time.Time `json:"lastSeen"`
-	Console  bool      `json:"console"`
-	Start    bool      `json:"start"`
-	Apps     []string  `json:"apps"`
+	// Stays: they ticked to stay signed in on this device (E-1141).
+	Stays   bool     `json:"stays"`
+	Console bool     `json:"console"`
+	Start   bool     `json:"start"`
+	Apps    []string `json:"apps"`
 }
 
 func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -1049,7 +1051,7 @@ func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller)
 	}
 	out := make([]sessionView, 0, len(ss))
 	for _, x := range ss {
-		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Apps: []string{}}
+		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Stays: x.Stays, Apps: []string{}}
 		for _, c := range x.Clients {
 			switch {
 			case c == keycloak.ConsoleClient:

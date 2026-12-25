@@ -11831,7 +11831,7 @@ components:
       required: [error, code]
       properties:
         error: {type: string, description: "The headline: what failed, with its subject, in one sentence."}
-        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. A 401 with account-closed, account-locked or guest-closed is an account that signs in no more: say so and stop asking, a new sign-in would be refused. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
+        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. A 401 with account-closed, account-locked or guest-closed is an account that signs in no more: say so and stop asking, a new sign-in would be refused. A 401 with sign-in-again wants a sign-in no older than the seconds in max_age of its WWW-Authenticate (RFC 9470): have the person sign in with that max_age, then make the call again. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
         detail: {type: string, description: The cause in plain words.}
         next:
           type: array
@@ -16012,11 +16012,12 @@ components:
     Session:
       type: object
       additionalProperties: false
-      required: [address, started, lastSeen, console, start, apps]
+      required: [address, started, lastSeen, stays, console, start, apps]
       properties:
         address: {type: string, description: The network address the sign-in came from.}
         started: {type: string, format: date-time}
         lastSeen: {type: string, format: date-time}
+        stays: {type: boolean, description: "They ticked to stay signed in on this device: it lasts for 30 days after they last came by, 90 at most, and 7 for who has a role in the platform (E-1141). Without the tick it ends after 12 hours without use, 7 days at most."}
         console: {type: boolean, description: It opened the console.}
         start: {type: boolean, description: "It opened the start page (E-981)."}
         apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}

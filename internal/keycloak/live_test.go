@@ -949,3 +949,283 @@ func TestLiveRecordEnds(t *testing.T) {
 	}
 	set(adminEventsKeptIs)
 }
+
+// TestLiveStaying: who ticks to stay signed in is not asked again after the
+// browser was closed, and is after all that ends a sign-in: signed out
+// everywhere, a lock, a new password, one they chose after forgetting theirs,
+// the week of who has a role. A renewal says when they last typed their
+// password, not when it was renewed (E-1141). It runs as TestLive does.
+func TestLiveStaying(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient, ConsoleURL: "https://console.example.test/"}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	realm := func() (r map[string]any) {
+		t.Helper()
+		must(c.do(ctx, http.MethodGet, "", nil, &r))
+		return r
+	}
+	// A cell from before gets it, and nothing else of the realm changes.
+	must(c.do(ctx, http.MethodPut, "", stayRealm{}, nil))
+	before := realm()
+	for range 2 {
+		must(c.EnsureStaying(ctx))
+	}
+	after := realm()
+	if after["rememberMe"] != true || after["ssoSessionIdleTimeoutRememberMe"] != StaysUnused.Seconds() || after["ssoSessionMaxLifespanRememberMe"] != LongestStay.Seconds() {
+		t.Fatalf("the realm offers %v for %v and %v", after["rememberMe"], after["ssoSessionIdleTimeoutRememberMe"], after["ssoSessionMaxLifespanRememberMe"])
+	}
+	for _, k := range []string{"rememberMe", "ssoSessionIdleTimeoutRememberMe", "ssoSessionMaxLifespanRememberMe"} {
+		delete(before, k)
+		delete(after, k)
+	}
+	if !reflect.DeepEqual(before, after) {
+		t.Errorf("more of the realm changed:\n%v\n%v", before, after)
+	}
+
+	policy, err := c.LoginPolicy(ctx)
+	must(err)
+	t.Cleanup(func() { _, _ = c.SetLoginPolicy(ctx, policy) })
+	_, err = c.SetLoginPolicy(ctx, LoginPolicy{PasswordMinLength: policy.PasswordMinLength})
+	must(err)
+
+	s := strings.ToLower(rand.Text()[:6])
+	app, name := "stay-"+s, "s-"+s
+	const secret, back, password = "a secret of the app", "https://stay.example.test/cb", "a long enough password"
+	t.Cleanup(func() { _, _ = c.Delete(ctx, app), c.RemoveUser(ctx, name) })
+	must(c.EnsureOIDC(ctx, OIDC{Slug: app, Title: app, LaunchURL: "https://stay.example.test", ClientSecret: secret, RedirectURIs: []string{back}, API: true}))
+	_, err = c.CreateUser(ctx, User{Username: name, Name: "Some One", Email: name + "@example.test"}, "")
+	must(err)
+	u, err := c.user(ctx, name)
+	must(err)
+	must(c.setPassword(ctx, u.ID, password, false))
+
+	type tokens struct {
+		Access  string `json:"access_token"`
+		Refresh string `json:"refresh_token"`
+		Lasts   int    `json:"refresh_expires_in"`
+	}
+	ask := func(path string, form url.Values, into any) int {
+		t.Helper()
+		if form.Set("client_id", app); path == "token/introspect" { // as the API does
+			form.Set("client_id", PlatformClient)
+		}
+		form.Set("client_secret", map[bool]string{true: secret, false: c.ClientSecret}[form.Get("client_id") == app])
+		resp, err := http.PostForm(Issuer(base)+"/protocol/openid-connect/"+path, form)
+		must(err)
+		defer func() { _ = resp.Body.Close() }()
+		_ = json.NewDecoder(resp.Body).Decode(into)
+		return resp.StatusCode
+	}
+	action := regexp.MustCompile(`action="([^"]+)"`)
+	browser := func(jar http.CookieJar) *http.Client {
+		return &http.Client{Jar: jar, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
+			if strings.HasSuffix(r.URL.Host, ".example.test") {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		}}
+	}
+	read := func(resp *http.Response, err error) (code, page string) {
+		t.Helper()
+		must(err)
+		defer func() { _ = resp.Body.Close() }()
+		raw, _ := io.ReadAll(resp.Body)
+		if at, err := resp.Location(); err == nil {
+			code = at.Query().Get("code")
+		}
+		return code, string(raw)
+	}
+	// goes is a browser with these cookies on its way to the app: it has a code
+	// right away, or meets the page.
+	goes := func(jar http.CookieJar, more url.Values) (code, page string) {
+		t.Helper()
+		q := url.Values{"client_id": {app}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {back}}
+		maps.Copy(q, more)
+		return read(browser(jar).Get(Issuer(base) + "/protocol/openid-connect/auth?" + q.Encode()))
+	}
+	// opens types the password where it is asked, and says whether it was.
+	opens := func(jar http.CookieJar, stay bool, more url.Values) (got tokens, asked bool) {
+		t.Helper()
+		b := browser(jar)
+		code, page := goes(jar, more)
+		if code == "" {
+			asked = true
+			m := action.FindStringSubmatch(page)
+			if m == nil {
+				t.Fatalf("no form on %.2000s", page)
+			}
+			if more == nil && !strings.Contains(page, `name="rememberMe"`) {
+				t.Fatalf("the page does not offer to stay signed in: %.4000s", page)
+			}
+			form := url.Values{"username": {name}, "password": {password}}
+			if stay {
+				form.Set("rememberMe", "on")
+			}
+			code, page = read(b.PostForm(html.UnescapeString(m[1]), form))
+			// The page after an invite or a forgotten password: a new one of their own.
+			if m := action.FindStringSubmatch(page); code == "" && m != nil && strings.Contains(page, `name="password-new"`) {
+				form := url.Values{"password-new": {password}, "password-confirm": {password}}
+				if strings.Contains(page, `type="hidden" id="logout-sessions" name="logout-sessions" value="on"`) {
+					form.Set("logout-sessions", "on")
+				}
+				code, page = read(b.PostForm(html.UnescapeString(m[1]), form))
+			}
+			if code == "" {
+				t.Fatalf("not let in: %.3000s", page)
+			}
+		}
+		if at := ask("token", url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {back}}, &got); at != http.StatusOK {
+			t.Fatalf("no token for the code: %d", at)
+		}
+		return got, asked
+	}
+	signedIn := func(token string) float64 {
+		t.Helper()
+		at, _ := claimsOf(t, token)["auth_time"].(float64)
+		return at
+	}
+	works := func(k tokens) (access, renews bool) {
+		t.Helper()
+		var is struct{ Active bool }
+		if at := ask("token/introspect", url.Values{"token": {k.Access}}, &is); at != http.StatusOK {
+			t.Fatalf("introspection: %d", at)
+		}
+		var next tokens
+		at := ask("token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {k.Refresh}}, &next)
+		if at == http.StatusOK && signedIn(next.Access) != signedIn(k.Access) {
+			t.Errorf("renewed, they signed in at %v, not at %v", signedIn(next.Access), signedIn(k.Access))
+		}
+		return is.Active, at == http.StatusOK
+	}
+	// closed is the browser after it was closed: what is for this session only is gone.
+	closed := func() (http.CookieJar, func() http.CookieJar) {
+		jar := &lasting{kept: map[string]*http.Cookie{}, all: map[string]*http.Cookie{}}
+		return jar, func() http.CookieJar { jar.all = maps.Clone(jar.kept); return jar }
+	}
+
+	jar, close := closed()
+	if k, asked := opens(jar, false, nil); !asked || k.Lasts > int((13*time.Hour).Seconds()) {
+		t.Errorf("without the tick: asked %v, for %d s", asked, k.Lasts)
+	}
+	if _, asked := opens(close(), false, nil); !asked {
+		t.Error("without the tick the browser is let in after it was closed")
+	}
+
+	week := func() error {
+		if n, err := c.EndStays(ctx, name, time.Now().Add(-LongestSession)); err != nil || n != 0 {
+			t.Errorf("of the last week %d ended, %v", n, err)
+		}
+		n, err := c.EndStays(ctx, name, time.Now().Add(time.Minute))
+		if n != 1 {
+			t.Errorf("%d ended", n)
+		}
+		return err
+	}
+	put := func(change map[string]any) { t.Helper(); must(c.do(ctx, http.MethodPut, "users/"+u.ID, change, nil)) }
+	known := func() error { return c.setPassword(ctx, u.ID, password, false) }
+	for _, end := range []struct {
+		what  string
+		do    func() error
+		after func() error
+	}{
+		{"signed out everywhere", func() error { _, err := c.EndSessions(ctx, name); return err }, nil},
+		{"locked", func() error { _, err := c.LockUser(ctx, name); return err }, func() error { _, err := c.UnlockUser(ctx, name); return err }},
+		{"a password someone knew", func() error { return c.ReplacePassword(ctx, name) }, known},
+		{"a lost phone", func() error {
+			put(map[string]any{"credentials": []any{map[string]any{"type": "otp", "userLabel": "Phone", "createdDate": time.Now().UnixMilli(),
+				"credentialData": `{"subType":"totp","digits":6,"counter":0,"period":30,"algorithm":"HmacSHA1"}`, "secretData": `{"value":"not a secret"}`}}})
+			n, err := c.ResetSecondFactor(ctx, name)
+			if n != 1 {
+				t.Errorf("%d second factors removed", n)
+			}
+			return err
+		}, known},
+		{"a new password after a forgotten one", func() error {
+			put(map[string]any{"requiredActions": []string{"UPDATE_PASSWORD"}})
+			other, _ := closed()
+			opens(other, false, nil)
+			return nil
+		}, nil},
+		{"the week of who has a role", week, nil},
+	} {
+		jar, close := closed()
+		k, asked := opens(jar, true, nil)
+		if !asked || k.Lasts != int(StaysUnused.Seconds()) {
+			t.Fatalf("%s: asked %v, for %d s", end.what, asked, k.Lasts)
+		}
+		again, asked := opens(close(), false, nil)
+		if asked || signedIn(again.Access) != signedIn(k.Access) {
+			t.Fatalf("%s: before, the closed browser is asked %v", end.what, asked)
+		}
+		if a, r := works(again); !a || !r {
+			t.Fatalf("%s: before, the token works %v and renews %v", end.what, a, r)
+		}
+		if open, err := c.Sessions(ctx, name); err != nil || !slices.ContainsFunc(open, func(s Session) bool { return s.Stays }) {
+			t.Errorf("%s: open are %+v, %v", end.what, open, err)
+		}
+		must(end.do())
+		if a, r := works(again); a || r {
+			t.Errorf("%s: the token still works %v and renews %v", end.what, a, r)
+		}
+		if code, _ := goes(jar, nil); code != "" {
+			t.Errorf("%s: the browser is let in without a password", end.what)
+		}
+		if end.after != nil {
+			must(end.after())
+		}
+	}
+
+	// Whoever is asked once more, for something delicate, signed in now, in
+	// the same sign-in, which lasts as before (max_age).
+	jar, _ = closed()
+	k, _ := opens(jar, true, nil)
+	time.Sleep(2 * time.Second)
+	if later, asked := opens(jar, false, url.Values{"max_age": {"3600"}}); asked || signedIn(later.Access) != signedIn(k.Access) {
+		t.Errorf("within the hour they are asked %v", asked)
+	}
+	later, asked := opens(jar, false, url.Values{"max_age": {"1"}})
+	if !asked || signedIn(later.Access) <= signedIn(k.Access) || later.Lasts < int((StaysUnused-time.Hour).Seconds()) || claimsOf(t, later.Access)["sid"] != claimsOf(t, k.Access)["sid"] {
+		t.Errorf("asked again %v, signed in %v after %v, for %d s", asked, signedIn(later.Access), signedIn(k.Access), later.Lasts)
+	}
+}
+
+// lasting is a browser's cookies: kept outlive its window, all do not.
+type lasting struct{ kept, all map[string]*http.Cookie }
+
+func (l *lasting) SetCookies(_ *url.URL, set []*http.Cookie) {
+	for _, k := range set {
+		delete(l.kept, k.Name)
+		if delete(l.all, k.Name); k.MaxAge < 0 || k.Value == "" {
+			continue
+		}
+		if l.all[k.Name] = k; k.MaxAge > 0 || !k.Expires.IsZero() {
+			l.kept[k.Name] = k
+		}
+	}
+}
+
+func (l *lasting) Cookies(*url.URL) []*http.Cookie { return slices.Collect(maps.Values(l.all)) }
+
+// claimsOf reads a token without checking it.
+func claimsOf(t *testing.T, token string) (out map[string]any) {
+	t.Helper()
+	_, rest, _ := strings.Cut(token, ".")
+	body, _, _ := strings.Cut(rest, ".")
+	raw, err := base64.RawURLEncoding.DecodeString(body)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	if err != nil {
+		t.Fatalf("no token: %v", err)
+	}
+	return out
+}

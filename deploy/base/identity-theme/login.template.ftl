@@ -79,6 +79,8 @@
             </div>
         </#if>
 
+        <#-- Someone who stays signed in here is asked now and then all the same (E-1141). -->
+        <#if pageId = "login" && !wrong && !message?has_content && (login.rememberMe)??><p class="rule">${msg("cellNowAndThen")}</p></#if>
         <#if pageId = "login-update-password" && !wrong && (passwordPolicies.length)??><p class="rule">${msg("cellAtLeast", passwordPolicies.length)}</p></#if>
         <#if sent>
         <p class="info">${msg("cellNoMail")}</p>
@@ -149,6 +151,21 @@
                 name.value = known;
                 password.focus();
             })(sessionStorage.getItem("cell-name"), document.getElementById("username"), document.getElementById("password"));
+        </script>
+        </#if>
+
+        <#-- The box says which device it is for (E-1141), and the cursor stands
+             in the first field that is still empty. -->
+        <#if pageId = "login" && !sent>
+        <script>
+            (function (stay, name, password) {
+                if (stay) {
+                    var which = document.createElement("small");
+                    which.textContent = <#outputformat "JavaScript">${msg("cellStayWhere")?c}</#outputformat>;
+                    stay.parentNode.append(which);
+                }
+                if (password && (!name || name.value)) password.focus();
+            })(document.getElementById("rememberMe"), document.getElementById("username"), document.getElementById("password"));
         </script>
         </#if>
 

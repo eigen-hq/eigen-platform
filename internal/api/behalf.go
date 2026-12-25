@@ -218,12 +218,16 @@ func (s *Server) worksHere(ctx context.Context, app *cellv1.App, p whom) (*keycl
 	return u, nil
 }
 
+// goesOnFor is how long the agents work on for a person after they last wrote,
+// however long that person stays signed in (E-1141).
+const goesOnFor = 7 * 24 * time.Hour
+
 // wordUntil is how long word holds, unless it ends before (wordEnds).
 func wordUntil(word *cellv1.TaskWord) time.Time {
 	if word.Via == ViaA2A {
 		return word.At.Add(outsideFor)
 	}
-	return word.At.Add(keycloak.LongestSession)
+	return word.At.Add(goesOnFor)
 }
 
 // wordEnds is when what u said before stopped counting: they were signed out

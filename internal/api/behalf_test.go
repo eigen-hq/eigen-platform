@@ -11,7 +11,6 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -172,17 +171,6 @@ func TestWhoseWordCounts(t *testing.T) {
 	}
 	if w := say(Caller{ID: "uid-lea", Username: "lea", Via: ViaAssistant, Client: "cell-assistant-a"}); w == nil || w.With != "cell-assistant-a" {
 		t.Errorf("through her assistant: %+v", w)
-	}
-}
-
-// How long a word holds is how long someone stays signed in.
-func TestAWordHoldsAsLongAsASession(t *testing.T) {
-	raw, err := os.ReadFile("../../deploy/base/identity.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `"ssoSessionMaxLifespan": ` + big.NewInt(int64(keycloak.LongestSession.Seconds())).String(); !strings.Contains(string(raw), want) {
-		t.Errorf("identity.yaml does not say %s", want)
 	}
 }
 
