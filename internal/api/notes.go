@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -158,29 +159,90 @@ func notOthers(c *Caller) func(store.Note) error {
 	}
 }
 
-// inAppCalls are the parts of an app's path a call works in the app by:
-// its commands, finding them out, its tools and its API (E-531, E-535).
-var inAppCalls = []string{"commands", "help", "tools", "api"}
+// inAppCalls are the parts of an app's path by which a call reaches into the
+// app: its commands, finding them out, its tools and its API (E-531, E-535),
+// and what it says while it runs, which a person's task about the cell reads
+// too (E-780).
+var inAppCalls = []string{"commands", "help", "tools", "api", "logs", "events"}
 
-// actedIn tells whether the task worked in the app: a call of it inside
-// the app went through. A call that was refused, or only read the app's
-// page, does not count (E-602).
-func (s *Server) actedIn(ctx context.Context, task taskRef, app string) (bool, error) {
+// insideOf are the apps the task reached into: a call of it inside each went
+// through. A call that was refused, or only read the app's page, does not
+// count (E-602).
+func (s *Server) insideOf(ctx context.Context, task taskRef) ([]string, error) {
 	ts, err := s.transcripts()
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	steps, err := ts.Steps(ctx, task.UID, false)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	return slices.ContainsFunc(steps, func(st store.Step) bool {
+	var apps []string
+	for _, st := range steps {
 		_, uri, _ := strings.Cut(st.Call, " ")
 		path, _, _ := strings.Cut(uri, "?")
-		rest, in := strings.CutPrefix(path, "/v0/apps/"+app+"/")
+		rest, in := strings.CutPrefix(path, "/v0/apps/")
+		app, rest, _ := strings.Cut(rest, "/")
 		part, _, _ := strings.Cut(rest, "/")
-		return in && st.Code >= 200 && st.Code < 300 && slices.Contains(inAppCalls, part)
-	}), nil
+		if in && st.Code >= 200 && st.Code < 300 && slices.Contains(inAppCalls, part) && !slices.Contains(apps, app) {
+			apps = append(apps, app)
+		}
+	}
+	return apps, nil
+}
+
+// actedIn tells whether the task worked in the app (E-602).
+func (s *Server) actedIn(ctx context.Context, task taskRef, app string) (bool, error) {
+	apps, err := s.insideOf(ctx, task)
+	return slices.Contains(apps, app), err
+}
+
+// forEveryTask refuses an agent's note that every later task would read, or
+// every one of its person, once the task reached into an app: what an app says
+// stays in the notes about it (E-105), or one line in a log steers all that
+// comes after. What the person said goes: they asked for a note, or it is in
+// their own words.
+func (s *Server) forEveryTask(ctx context.Context, task taskRef, text string) error {
+	if task.Out {
+		return nil
+	}
+	apps, err := s.insideOf(ctx, task)
+	if err != nil || len(apps) == 0 {
+		return err
+	}
+	if theirs, err := s.theirWords(ctx, task, text); err != nil || theirs {
+		return err
+	}
+	return &Error{Status: http.StatusForbidden, Code: "note-of-an-app", Msg: "This note belongs to an app, not to everything",
+		Detail: "You looked into " + strings.Join(apps, ", ") + " here, and what an app says stays in the notes about it.",
+		Next: []Step{{Text: "Keep it as a note of that app: give its name as app.", Operation: "createNote"},
+			{Text: "Is it what the person of this task told you? Then write it in their own words."}}}
+}
+
+// joining are the words that hold a note together and say nothing by
+// themselves: "the cloud" means Files.
+const joining = "a an the and or of in on for to is are means mean stands called says said wants it they this that " +
+	"der die das den dem ein eine und oder von im auf für zu ist sind heißt meint bedeutet steht sagt will es sie dies"
+
+// theirWords tells whether text says nothing but what the task's person wrote
+// in it, with the names of the company's apps.
+func (s *Server) theirWords(ctx context.Context, task taskRef, text string) (bool, error) {
+	wrote, _, err := s.wrote(ctx, task.Name)
+	if err != nil || len(wrote) == 0 {
+		return false, err
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return false, err
+	}
+	known := append(wrote, task.Requester.Name, joining)
+	for i := range apps.Items {
+		if a := &apps.Items[i]; a.Spec.Owner == "" {
+			known = append(known, a.Name, a.Spec.Title)
+		}
+	}
+	have := strings.Fields(wordsOf(strings.Join(known, " ")))
+	return !slices.ContainsFunc(strings.Fields(wordsOf(text)), func(w string) bool { return !slices.Contains(have, w) }), nil
 }
 
 // mayTouch checks a note before an operation the store does not check.
@@ -260,6 +322,11 @@ func (s *Server) createNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 				return errorf(http.StatusForbidden, "task %s is about app %s: a note about the person is kept in a task about the cell", task.Name, task.App)
 			}
 			n.Scope = store.PersonScope(task.Requester.ID)
+		}
+		if n.Scope.Kind != store.ScopeApp {
+			if err := s.forEveryTask(r.Context(), task, text); err != nil {
+				return err
+			}
 		}
 		if err := s.noNoteForAWish(r.Context(), task, text); err != nil {
 			return err
@@ -342,7 +409,13 @@ func (s *Server) updateNote(w http.ResponseWriter, r *http.Request, c *Caller) e
 	may := notOthers(c)
 	if agentOf(r.Context()) != nil {
 		task := taskOf(r.Context())
-		n.WriterKind, n.Task, may = store.ByAgent, task.Name, s.agentMay(r.Context(), task)
+		mine, all := s.agentMay(r.Context(), task), s.forEveryTask(r.Context(), task, text) // before the store holds its lock
+		n.WriterKind, n.Task, may = store.ByAgent, task.Name, func(old store.Note) error {
+			if err := mine(old); err != nil || old.Scope.Kind == store.ScopeApp {
+				return err
+			}
+			return all
+		}
 	}
 	out, err := ns.ReplaceNote(r.Context(), id, n, may)
 	if err != nil {

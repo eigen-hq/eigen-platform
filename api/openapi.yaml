@@ -6510,8 +6510,8 @@ paths:
         the cell, for every later task). In a task about the cell, name the
         app (app) when you worked in one: what you learned there, such as the
         command that worked, is a note of that app, which later tasks about it
-        start with; only for an app one of your calls inside it (commands,
-        help, tools, api) went through for, else 403 (E-602). Every later
+        start with; only after a call inside it (commands, help, tools, api,
+        logs, events) went through, else 403 (E-602). Every later
         task starts with the notes. Keep one durable fact per note that a later task cannot
         easily see itself, with its evidence: a cause found, a fix that
         worked, a quirk of the app, what a person told you; never a state
