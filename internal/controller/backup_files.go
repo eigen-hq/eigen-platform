@@ -37,8 +37,9 @@ const (
 // (-), its content (M) or its type (T) changed; added ones did not exist
 // that night. The snapshot's own folders (.cell, .bucket, .database)
 // stay out. At most 2001 lines: the API shows 2000 and says there are more.
-const diffScript = `restic diff --no-lock --json "$FROM" "$TO" > /tmp/diff.json
-grep '"message_type":"change"' /tmp/diff.json | grep -E '"modifier":"[^"]*[-MT]' | grep -v '"path":"/data/\.' | head -n 2001 || :`
+var diffScript = `restic diff --no-lock --json "$FROM" "$TO" > /tmp/diff.json
+grep '"message_type":"change"' /tmp/diff.json | grep -E '"modifier":"[^"]*[-MT]' | grep -v '"path":"/data/\.' | head -n 2001 || :
+echo "` + cellv1.ChangesEnd + `"`
 
 // fileScript brings back $REL of volume $CLAIM from $SNAPSHOT: next to
 // the original as "<name> ($STAMP)<ext>" when that is taken, else where it

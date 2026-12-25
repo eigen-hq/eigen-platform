@@ -186,20 +186,31 @@ func (s *Server) backupChanges(ctx context.Context, b *cellv1.Backup, app *cellv
 		v.State, v.Message = "failed", "The backups could not be compared: "+lines[len(lines)-1]
 		return v, nil
 	}
-	v.State = "listed"
-	v.Files, v.Cut, err = readDiff(stream, b.Status.Claims, app.Spec.MountOf)
-	return v, err
+	files, cut, whole, err := readDiff(stream, b.Status.Claims, app.Spec.MountOf)
+	if err != nil {
+		return v, err
+	}
+	if !whole {
+		v.State, v.Message = "failed", "The backups could not be compared: the list of files did not arrive in full."
+		return v, nil
+	}
+	v.State, v.Files, v.Cut = "listed", files, cut
+	return v, nil
 }
 
 // readDiff reads what the operator's restic diff printed: the files of
 // claims that were removed or whose content or type changed, directories
-// and the snapshot's own folders left out, each where the app sees it.
-func readDiff(r io.Reader, claims []string, mount func(string) string) ([]changedFile, bool, error) {
-	out := []changedFile{}
-	cut := false
+// and the snapshot's own folders left out, each where the app sees it. cut:
+// there are more than it takes; whole: the list was read to its end, or cut.
+func readDiff(r io.Reader, claims []string, mount func(string) string) (out []changedFile, cut, whole bool, err error) {
+	out = []changedFile{}
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
+		if sc.Text() == cellv1.ChangesEnd {
+			whole = true
+			break
+		}
 		var line struct {
 			Type     string `json:"message_type"`
 			Path     string `json:"path"`
@@ -213,7 +224,7 @@ func readDiff(r io.Reader, claims []string, mount func(string) string) ([]change
 			continue
 		}
 		if len(out) == filesShown {
-			cut = true
+			cut, whole = true, true
 			break
 		}
 		f := changedFile{Path: claim + "/" + rel, Shown: claim + "/" + rel, Change: "changed"}
@@ -225,7 +236,7 @@ func readDiff(r io.Reader, claims []string, mount func(string) string) ([]change
 		}
 		out = append(out, f)
 	}
-	return out, cut, sc.Err()
+	return out, cut, whole, sc.Err()
 }
 
 // filePath checks a file of backup b as listed: under one of its volumes,
