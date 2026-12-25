@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -144,6 +145,7 @@ type activity struct {
 	pausedBy  string       // the running restore, if any
 	restoring bool         // a restore waits for the app to be configured again
 	reason    string       // why the app is paused
+	again     string       // follows reason: how often the cell tried the restore again itself, and whether it will
 	// The change whose restore broke the app's data: its task follows it,
 	// or it has not ended yet (E-109); else the change warns IT itself.
 	brokenFollowed bool
@@ -217,6 +219,12 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 	var holding []string
 	var brokenBy *cellv1.Restore
 	for _, rs := range brokenRestores(restores.Items, app) {
+		// The cell's own tries are about the failure before them: the reason
+		// stays, and with it the one task that looks into it.
+		if rs.Labels[labelAgain] != "" && brokenBy != nil {
+			a.again += ". " + rs.Name + " failed the same way and has to go too"
+			continue
+		}
 		holding, brokenBy = append(holding, rs.Name), rs
 	}
 	if rs := brokenBy; !a.paused && !a.restoring && rs != nil {
@@ -227,6 +235,9 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 		}
 		a.reason = fmt.Sprintf("restore %s failed while replacing data (%s); the app stays stopped until a restore succeeds or %s deleted",
 			rs.Name, rs.Status.Message, deleted)
+		if next, _ := wayBack(restores.Items, app); next != nil && app.Spec.CopyOf == nil {
+			a.again += ". The cell tries again by itself within an hour, once the backup target answers"
+		}
 		for i := range changes.Items {
 			cr := &changes.Items[i]
 			if rs.Spec.Change == "" || cr.Name != rs.Spec.Change {
@@ -400,6 +411,11 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 				due = again
 			}
 		}
+		// An archive that starts after a pause restores nothing until it
+		// holds a base backup: that one does not wait for the night (E-1050).
+		if a := app.Status.Archives; len(a) > 1 && a[len(a)-2].Paused != nil && newest.CreationTimestamp.Before(&a[len(a)-1].Since) {
+			reason, due = "first backup after its history was paused", now
+		}
 		if due.After(now) {
 			r.calm.by(app.Name, due)
 			return nil
@@ -462,6 +478,46 @@ func brokenRestores(restores []cellv1.Restore, app *cellv1.App) []*cellv1.Restor
 		}
 	}
 	return holding
+}
+
+// labelAgain marks a restore the cell tries again by itself, and how often it
+// did by then.
+var labelAgain = cellv1.GroupVersion.Group + "/again"
+
+// againMost is how often it does: a backup that does not come back while the
+// target answers needs somebody to look.
+const againMost = 3
+
+// wayBack is the restore to try again for an app that failed ones left
+// stopped (E-1051), and how often it was tried again before: the last one, or
+// its change's rollback, which found no backup and touched nothing when the
+// target was away for it too. None while the app is not held,
+// another restore is on its way, or after againMost; a move goes on when its
+// machine is declared gone again, a move-in from its export.
+func wayBack(restores []cellv1.Restore, app *cellv1.App) (*cellv1.Restore, int) {
+	held := brokenRestores(restores, app)
+	if len(held) == 0 {
+		return nil, 0
+	}
+	last := held[len(held)-1]
+	for i := range restores {
+		rs := &restores[i]
+		if rs.Spec.App != app.Name || rs.CreationTimestamp.Before(&app.CreationTimestamp) {
+			continue
+		}
+		if !finished(rs.Status.Phase) {
+			return nil, 0
+		}
+		follows := rs.Labels[labelAgain] != "" || rs.Spec.Change != "" && rs.Spec.Change == last.Spec.Change
+		if follows && rs.Status.CompletedAt != nil && rs.Status.CompletedAt.After(last.Status.CompletedAt.Time) {
+			last = rs
+		}
+	}
+	tries, _ := strconv.Atoi(last.Labels[labelAgain])
+	if last.Spec.Machine != "" || last.Spec.Export != "" || tries >= againMost {
+		return nil, 0
+	}
+	return last, tries
 }
 
 // renewed is whether running change cr gave a cut off app other images than

@@ -37,7 +37,7 @@ const (
 // (-), its content (M) or its type (T) changed; added ones did not exist
 // that night. The snapshot's own folders (.cell, .bucket, .database)
 // stay out. At most 2001 lines: the API shows 2000 and says there are more.
-const diffScript = `restic diff --json --retry-lock 5m "$FROM" "$TO" > /tmp/diff.json
+const diffScript = `restic diff --no-lock --json "$FROM" "$TO" > /tmp/diff.json
 grep '"message_type":"change"' /tmp/diff.json | grep -E '"modifier":"[^"]*[-MT]' | grep -v '"path":"/data/\.' | head -n 2001 || :`
 
 // fileScript brings back $REL of volume $CLAIM from $SNAPSHOT: next to
@@ -47,7 +47,7 @@ grep '"message_type":"change"' /tmp/diff.json | grep -E '"modifier":"[^"]*[-MT]'
 const fileScript = `tmp="/data/$CLAIM/.cell-restore-$ID"
 trap 'rm -rf "$tmp"' EXIT
 rm -rf "$tmp"
-restic restore --retry-lock 5m "$SNAPSHOT:/data/$CLAIM" --target "$tmp" --include "$INCLUDE" >&2
+restic restore --no-lock "$SNAPSHOT:/data/$CLAIM" --target "$tmp" --include "$INCLUDE" >&2
 if [ ! -f "$tmp/$REL" ]; then echo "the backup holds no file $REL" >&2; exit 3; fi
 dest="/data/$CLAIM/$REL"
 top="$REL"

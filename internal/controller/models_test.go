@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -516,6 +517,31 @@ func TestOpenModel(t *testing.T) {
 // own still works, and its key reaches no other hosted model (E-230,
 // E-447). The speech model and the voice answer only apps that declared
 // speech.
+// The gateway learns of each Claude model the cell names that it takes an
+// effort, not of the older ones that think within a budget, nor of other
+// models (E-1059).
+func TestModelCatalog(t *testing.T) {
+	m := cell.Models{LongContext: cell.LongContext{Model: "main/claude-opus-9"},
+		Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "claude-opus-5-6", Fast: "claude-haiku-4-5"}, {Name: "eu", Provider: cell.ProviderOpenAI, Model: "mistral-large"}}}
+	raw, err := json.Marshal(modelCatalog(m, []modelsKey{
+		{asks: "main/claude-sonnet-5-6"}, {asks: "claude-opus-4-1-20250805"}, {asks: "claude-3-5-sonnet-latest"},
+		{models: []cellv1.AppModel{{Name: "default"}, {Name: "tags", Model: "claude-opus-4-6"}, {Name: "old", Model: "main/claude-sonnet-4-20250514"}}},
+	}))
+	want := `[{"inline":{"providers":{"anthropic":{"models":{`
+	for i, name := range []string{"claude-opus-4-6", "claude-opus-5-6", "claude-opus-9", "claude-sonnet-5-6"} {
+		if i > 0 {
+			want += ","
+		}
+		want += `"` + name + `":{"tags":["adaptive_thinking"]}`
+	}
+	if want += `}}}}}]`; err != nil || string(raw) != want {
+		t.Errorf("%s, %v, want %s", raw, err, want)
+	}
+	if got := modelCatalog(cell.Models{Providers: m.Providers[1:]}, nil); got != nil {
+		t.Errorf("a list without a Claude model: %v", got)
+	}
+}
+
 func TestModelsConfigPinsApps(t *testing.T) {
 	p := cell.Models{Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "m-default", Fast: "m-quick", APIKey: "pk"},
 		{Name: "spare", Provider: cell.ProviderOpenAI, BaseURL: "https://spare.example.com/v1", Model: "m-spare"}}}

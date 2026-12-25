@@ -32,9 +32,13 @@ var actionNouns = map[string]string{"remove": "removal", "isolate": "cut-off", "
 // notHealthyEither ends the message of a rollback whose previous version
 // does not come up either. A certificate holds up both versions alike, so
 // restoring a backup would only risk data: the app opens by itself once
-// its certificate is there.
-func notHealthyEither(msg string) string {
+// its certificate is there. restored: its data from before came back too,
+// so another restore would change nothing.
+func notHealthyEither(msg string, restored bool) string {
 	end := "The previous version is back, but it is not healthy either. Restore the backup from before the change, or ask an agent."
+	if restored {
+		end = "The previous version is back with its data from before, but it is not healthy either. Another restore would bring back the same: ask an agent to find out why."
+	}
 	switch {
 	case strings.Contains(msg, cell.CertNotYet):
 		end = "The previous version is back and opens by itself once its certificate is there: nothing needs to be done."

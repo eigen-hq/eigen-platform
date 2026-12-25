@@ -394,7 +394,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// A restore owns the app's workloads and data until it is done; the
 		// app has to pass its health check again afterwards.
 		app.Status.Phase, app.Status.PausedBy, app.Status.WorkloadGeneration = act.phase, act.pausedBy, 0
-		r.condition(&app, condReady, false, string(act.phase), act.reason)
+		r.condition(&app, condReady, false, string(act.phase), act.reason+act.again)
 		// The next restore waits for the backup credentials and stores to
 		// match the target (backupReady), also those an update added (E-67).
 		if target, err := appTarget(ctx, r, &app, r.now()); err != nil {

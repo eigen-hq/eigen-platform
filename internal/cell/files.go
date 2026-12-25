@@ -48,8 +48,8 @@ type FilesRoom struct {
 }
 
 // Room applies the rule: half of the disk, or what the plan includes, or
-// the admin's own limit; at most 70 % of the disk, below the 75 % at which
-// the storage places nothing new. Whatever the limit, a quarter of the
+// the admin's own limit; at most 70 % of the disk, below the 75 % past which
+// the cell puts nothing new there. Whatever the limit, a quarter of the
 // disk stays free for the system and the databases.
 func (f Files) Room(own int64) FilesRoom {
 	r := FilesRoom{Max: f.DiskSize / 100 * 70}

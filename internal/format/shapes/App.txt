@@ -444,6 +444,7 @@ status.aliases[].state string enum=Issuing|Live|Waiting required
 status.archives array
 status.archives[] object
 status.archives[].name string required
+status.archives[].paused string
 status.archives[].since string required
 status.certificate object
 status.certificate.message string

@@ -26,10 +26,13 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 - After that, the app's schedule decides: daily for most apps, or hourly, weekly or only by hand, as the app's maker set it.
 - The cell also takes a backup before it changes an app with data, such as an update or a restore. So a change can always be undone.
 - A failed backup is tried again 10 minutes later. If that fails too, the ops agent looks into it and the admins get one mail, and the cell tries again every 4 hours until a backup works.
+- A backup that was cut off in the middle, because a machine restarted for example, leaves the copies before it whole, and the next backup goes on without anybody's help.
 
 ## Where the copies go
 
 To a backup target you choose, outside the cell: a storage bucket, a server or a share (Guide: Set where backups go). The cell checks every hour that it can still write there.
+
+If the target stops answering, for example because a bill was not paid, the apps run on and nothing in them is lost. No new copy is made until it works again, and the admins get one mail. Meanwhile each database keeps its changes for the target. When that fills its room, it stops collecting them after an hour, so the app never stands still for it: until the target is back, you can bring that database back to its newest copy, but not to a minute after it. Once the target answers, the cell makes a new copy and goes on by itself.
 
 ## How long they stay
 
@@ -62,7 +65,8 @@ To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cel
 - An app's schedule is `backup.schedule` in its manifest: `daily` (the default), `hourly`, `weekly` or `none`. Changing it is a change of the app.
 - An app whose data could tear in a live copy may declare hooks: commands the cell runs before the copy (an export) and after it. A hook that fails stops the backup, so a copy is never half made; the history shows it.
 - Retention: 7 to 365 days, and 1 to 100 newest copies, for the whole cell (`getBackupSettings`, `setBackupSettings`). Older copies are deleted for good: an app's files with its next backups, at most 23 at a time, its database within 30 minutes. Database backups from before a restore stay.
-- Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. The copy starts like the app on a new cell, with nothing but what the backup holds, its keys included. A test that fails raises a warning.
+- Once a week the cell restores each app's newest backup as a temporary copy, checks that it starts healthy and removes it again. The copy starts like the app on a new cell, with nothing but what the backup holds, its keys included. A test that fails raises a warning, and so does an app that could not be tested for four weeks.
+- The copies of the mailboxes are read back a part at a time: once a week a twentieth of what the target holds, compared with what the cell wrote. Damage raises a warning.
 - Nobody sees the keys in a backup: no page, log or agent shows them, only which parts a backup has (`holds` in `listBackups`: `files`, `database`, `bucket`, `keys`). Keys that belong to the cell, such as its certificates and the key to the backups, are not in an app's backup.
 - The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Bring a lost cell back).
 - `createEmergencySheet` makes the sheet, for an admin only: an agent never reads it, and says where to press instead. `getBackupTarget` tells in `sheet` when one was downloaded and whether it still fits. Each download is in the audit log.

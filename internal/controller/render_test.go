@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -264,6 +265,7 @@ func TestExtraContainers(t *testing.T) {
 			{Name: "worker", Args: []string{"work"}, Env: []corev1.EnvVar{{Name: "B", Value: "2"}, {Name: "A", Value: "3"}, {Name: "SSL_CERT_FILE", Value: "/own"}},
 				Mounts: []cellv1.Mount{{Volume: "data", Path: "/srv"}}},
 			{Name: "web", Repository: "nginx", Tag: "1.29"},
+			{Name: "cache", Repository: "valkey", Tag: "latest@" + d},
 		}}
 	var dep *appsv1.Deployment
 	var svc *corev1.Service
@@ -276,8 +278,15 @@ func TestExtraContainers(t *testing.T) {
 		}
 	}
 	pod := dep.Spec.Template.Spec
-	if len(pod.Containers) != 3 {
+	if len(pod.Containers) != 4 {
 		t.Fatalf("containers: %d", len(pod.Containers))
+	}
+	// What a digest names starts without its registry, "latest" too; the rest
+	// follows its tag (E-1053).
+	for i, want := range []corev1.PullPolicy{corev1.PullIfNotPresent, corev1.PullIfNotPresent, "", corev1.PullIfNotPresent} {
+		if c := pod.Containers[i]; c.ImagePullPolicy != want {
+			t.Errorf("%s (%s) pulls %q, want %q", c.Name, c.Image, c.ImagePullPolicy, want)
+		}
 	}
 	worker, web := pod.Containers[1], pod.Containers[2]
 	if worker.Image != "r/x:1@"+d || worker.Env[0] != (corev1.EnvVar{Name: "A", Value: "3"}) || worker.Env[1].Name != "B" ||
@@ -293,7 +302,7 @@ func TestExtraContainers(t *testing.T) {
 	if slices.ContainsFunc(web.VolumeMounts, func(m corev1.VolumeMount) bool { return m.Name == "vol-data" }) {
 		t.Error("foreign container mounts a volume it did not ask for")
 	}
-	if len(pod.HostAliases) != 1 || pod.HostAliases[0].IP != "127.0.0.1" || !slices.Equal(pod.HostAliases[0].Hostnames, []string{"app", "worker", "web"}) {
+	if len(pod.HostAliases) != 1 || pod.HostAliases[0].IP != "127.0.0.1" || !slices.Equal(pod.HostAliases[0].Hostnames, []string{"app", "worker", "web", "cache"}) {
 		t.Errorf("host aliases: %v", pod.HostAliases)
 	}
 	if req := required(pod); len(req) != 1 || req[0].Key != corev1.LabelArchStable || req[0].Values[0] != "arm64" {
@@ -588,6 +597,12 @@ func TestDatabaseChanges(t *testing.T) {
 	if databaseChanges(cluster, app, spec); len(spec) != 1 || spec["smartShutdownTimeout"] != int64(0) {
 		t.Errorf("a cluster that waits for its connections: %v", spec)
 	}
+	// One from before E-1050 keeps no log for a standby it never gets.
+	cluster, spec = stored(app), map[string]any{}
+	unstructured.RemoveNestedField(cluster.Object, "spec", "postgresql", "parameters")
+	if databaseChanges(cluster, app, spec); len(spec) != 1 || !strings.Contains(fmt.Sprint(spec["postgresql"]), "wal_keep_size:0") {
+		t.Errorf("a cluster that keeps its log for a standby: %v", spec)
+	}
 	cluster, spec = stored(app), map[string]any{}
 	mem := resource.MustParse("1Gi")
 	app.Spec.Needs.Database.Size = resource.MustParse("5Gi")
@@ -751,6 +766,9 @@ func TestPlacement(t *testing.T) {
 	}
 }
 
+// resticCall is a call of restic in a script, up to the line's end.
+var resticCall = regexp.MustCompile(`\brestic (?:snapshots|dump|restore|diff)\b.*`)
+
 // A copy reads its original's backups with keys that only read, writes
 // no WAL archive, keeps the original's database and release names, and
 // reaches only its namespace, DNS and, for its backup jobs, the gateway
@@ -772,8 +790,17 @@ func TestCopyResources(t *testing.T) {
 	for _, e := range job.Spec.Template.Spec.Containers[0].Env {
 		env[e.Name] = e.Value
 	}
-	if env["APP"] != "notes" || env["NO_LOCK"] != "--no-lock" || job.Spec.Template.Labels[componentLabel] != backupClient {
+	if env["APP"] != "notes" || job.Spec.Template.Labels[componentLabel] != backupClient {
 		t.Errorf("restic job: %v %v", env, job.Spec.Template.Labels)
+	}
+	// Whatever only reads a repository writes no lock into it: a copy's key
+	// cannot, and one left behind would stand in the way (E-1051).
+	for _, script := range []string{lookupScript, restoreScript, keysDump, diffScript, fileScript, bucketOldestScript, mailFetchScript} {
+		for _, call := range resticCall.FindAllString(script, -1) {
+			if !strings.Contains(call, " --no-lock") {
+				t.Errorf("a reading job locks the repository: %s", call)
+			}
+		}
 	}
 	for _, j := range []*batchv1.Job{job, barmanJob(app, "barman", "j", "true", nil), purgeJob(app, "rclone", "a")} {
 		if _, ok := j.Spec.Template.Labels[cellv1.LabelApp]; ok {

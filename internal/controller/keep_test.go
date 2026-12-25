@@ -230,7 +230,7 @@ func TestAdoptKeptBackups(t *testing.T) {
 		string(snap)+"\nprune failed: exit 1: no room")
 	reconcile(b.Name)
 	if err := c.Get(ctx, client.ObjectKeyFromObject(b), b); err != nil || b.Status.Phase != cellv1.RunCompleted || b.Status.VolumesSnapshot != "s9" ||
-		b.Status.Message != "0 volumes; prune failed: exit 1: no room" {
+		b.Status.Message != "0 volumes; copies past their time were not all cleaned up, a later backup goes on with it Details: exit 1: no room" {
 		t.Fatalf("backup %+v: %v", b.Status, err)
 	}
 	var old cellv1.Backup

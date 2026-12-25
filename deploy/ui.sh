@@ -110,17 +110,21 @@ ui_notes() {
   : >"$CELL_STEP_FILE.notes"
 }
 
+sum_of() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | awk '{print $1}'; }
+
 # fetch <url> <sha256> prints the file at url once it matches its pin in
 # versions.env (E-65). Otherwise it prints nothing and fails: a pipe after
-# it gets no part of a file that was changed or cut short.
+# it gets no part of a file that was changed or cut short. During an update
+# the file is here already: get.sh had it before the release took its place,
+# so that no outage in the middle stops it, or its way back (E-1052).
 fetch() {
-  local f sum
+  local f sum kept=${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$2
   f=$(mktemp)
-  if ! curl -fsSL --retry 3 -o "$f" "$1"; then
+  if ! { cp "$kept" "$f" 2>/dev/null && [ "$(sum_of "$f")" = "$2" ]; } && ! curl -fsSL --retry 3 -o "$f" "$1"; then
     rm -f "$f"
     die "could not download $1"
   fi
-  sum=$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | awk '{print $1}')
+  sum=$(sum_of "$f")
   if [ "$sum" != "$2" ]; then
     rm -f "$f"
     die "$1 is not the pinned file (sha256 $sum, pinned $2): refusing it"

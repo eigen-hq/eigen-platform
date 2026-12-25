@@ -51,7 +51,7 @@ type disk struct {
 	Held int64
 }
 
-// Room is what is left before Longhorn's 25 % line.
+// Room is what is left while a quarter stays free (health.Disks).
 func (d disk) Room() int64 { return max(0, d.Free-d.Size/4) }
 
 // disks are each machine's Longhorn disks; ok is false on a cell without
