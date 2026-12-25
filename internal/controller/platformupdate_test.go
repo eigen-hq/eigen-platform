@@ -196,7 +196,7 @@ func TestPlatformUpdater(t *testing.T) {
 	if r := until(30 * time.Minute); r != nil {
 		t.Fatalf("again within the hour: %+v", r)
 	}
-	if u := read(); u.State.History[0].State != cell.PlatformNotLoaded || u.Wish.Now != "" || !u.Wish.Hold {
+	if u := read(); u.State.History[0].State != cell.PlatformNotLoaded || !strings.Contains(u.State.History[0].Error, cell.PlatformNoTimer) || u.Wish.Now != "" || !u.Wish.Hold {
 		t.Errorf("a machine that does not answer: %+v, %+v", u.State.History[0], u.Wish)
 	}
 
@@ -245,6 +245,15 @@ func TestPlatformUpdater(t *testing.T) {
 	all = append(all, "v0.7.0")
 	if r := until(24 * time.Hour); r == nil || r.Version != "v0.7.0" {
 		t.Fatalf("an early cell: %+v, %+v", r, read().State)
+	}
+	// It began and hangs: that is said, not that nobody took it up (E-1244).
+	set(cell.PlatformUpdates, "result", js(cell.PlatformUpdateResult{Version: "v0.7.0", From: "v0.6.3", State: cell.PlatformUpdating, At: now}))
+	now = now.Add(4 * time.Hour)
+	if r := until(10 * time.Minute); r != nil || read().State.History[0].Error != cell.PlatformHangs {
+		t.Errorf("an update that hangs: %+v, %+v", r, read().State.History[0])
+	}
+	if r := until(24 * time.Hour); r == nil || r.Version != "v0.7.0" {
+		t.Fatalf("another night: %+v", r)
 	}
 	ends(cell.PlatformUpdated, "")
 

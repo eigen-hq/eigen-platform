@@ -92,8 +92,11 @@ func (p *PlatformUpdater) step(ctx context.Context, cfg cell.Config, u *cell.Pla
 		return nil
 	}
 	if u.Run != nil {
-		remember(st, cell.PlatformUpdateResult{Version: u.Run.Version, From: cfg.Release, State: cell.PlatformNotLoaded, At: now.UTC(),
-			Error: "the first machine did not take it up: " + cell.PlatformNoTimer}, now)
+		why := "the first machine did not take it up: " + cell.PlatformNoTimer
+		if u.Result != nil && u.Result.State == cell.PlatformUpdating {
+			why = cell.PlatformHangs
+		}
+		remember(st, cell.PlatformUpdateResult{Version: u.Run.Version, From: cfg.Release, State: cell.PlatformNotLoaded, At: now.UTC(), Error: why}, now)
 		u.Run, u.Wish.Now = nil, ""
 	}
 	st.Waits = ""

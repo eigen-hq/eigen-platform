@@ -679,7 +679,7 @@ else
 fi
 # The realm's discovery document answers once the realm is imported.
 login_ready() {
-  curl -fsS -o /dev/null "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
+  curl -fsS -o /dev/null --max-time 10 "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
     "https://auth.$CELL_DOMAIN/realms/cell/.well-known/openid-configuration"
 }
 # Keycloak serves the certificate to copies itself (E-318), so it starts
@@ -711,7 +711,7 @@ ptoken=$(secret_value cell-system identity-platform token)
 [ -n "$ptoken" ] || die "secret cell-system/identity-platform has no token"
 platform_ready() {
   printf 'data = "grant_type=client_credentials&client_id=cell-platform&client_secret=%s"\n' "$ptoken" |
-    curl -fsS -o /dev/null -K - "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
+    curl -fsS -o /dev/null --max-time 10 -K - "${cacert[@]}" --resolve "auth.$CELL_DOMAIN:443:$CELL_INGRESS_IP" \
       "https://auth.$CELL_DOMAIN/realms/cell/protocol/openid-connect/token"
 }
 progress "the platform's client"
