@@ -207,11 +207,11 @@
   .free {
     clip-path: none;
     background: none;
-    box-shadow: inset 0 0 0 1px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--edge);
     justify-items: start;
   }
   .free:focus-within {
-    box-shadow: inset 0 0 0 1px var(--hl3);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   textarea {
     width: 100%;

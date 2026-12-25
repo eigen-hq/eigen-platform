@@ -131,7 +131,7 @@ person ask DELETE '/v0/apps/umami-copy?deleteData=true' >/dev/null || fail "the 
 
 log "someone keeps the emergency sheet"
 person ask POST /v0/emergency-sheet >"$work/sheet.html" || fail "there is no emergency sheet"
-sed -n 's/.*<code id="code">\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code"
+sed -n 's/.*<code id="code"[^>]*>\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code"
 [ -s "$work/code" ] || fail "the sheet holds no code"
 echo "its code has $(wc -c <"$work/code") characters"
 

@@ -231,6 +231,7 @@
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find input {
     flex: 1;

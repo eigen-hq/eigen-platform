@@ -78,7 +78,7 @@
           <span class="acts"><button class="b p" disabled={busy === r.id || !saying[r.id]?.trim()}>Decline</button><button type="button" class="b" onclick={() => delete saying[r.id]}>Not now</button></span>
         </form>
       {:else}
-        <span class="acts">
+        <span class="acts" role="group" aria-label="{who(r)}: {r.plan?.title ?? r.title}">
           {#if ready(r)}<button class="b p" disabled={busy === r.id} onclick={() => decide(r, "yes")}>{yes(r.plan)}</button>{:else}<button class="b p" onclick={() => onlook(r)}>{r.plan?.reading ? "Still reading it" : r.plan ? "Pick who gets in" : "Pick what does it"}</button>{/if}
           <button class="b" disabled={busy === r.id} onclick={() => (saying[r.id] = "")}>No</button>
         </span>
@@ -211,7 +211,7 @@
     height: 36px;
     padding: 0 14px;
     border-radius: var(--r-pill);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--surface);
     color: var(--ink);
     font: inherit;

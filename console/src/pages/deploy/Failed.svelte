@@ -144,6 +144,7 @@
     padding: 0 6px 0 18px;
     border-radius: var(--r-pill);
     background: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .own:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);

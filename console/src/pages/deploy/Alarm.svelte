@@ -45,7 +45,7 @@
     border-radius: var(--r-sm);
     background: var(--surface);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--edge);
     font: inherit;
     font-size: var(--t-sm);
     resize: vertical;

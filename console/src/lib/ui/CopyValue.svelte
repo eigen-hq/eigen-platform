@@ -2,13 +2,14 @@
   // A value to copy: an address, a command, a name. Inline in a sentence,
   // or as a box of its own for the one value a step is about.
   import Icon from "./Icon.svelte";
+  import { toClipboard } from "../clipboard";
 
   let { value, box = false, label = "value" }: { value: string; box?: boolean; label?: string } = $props();
   let copied = $state(false);
   let failed = $state(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await toClipboard(value);
       copied = true;
       failed = false;
       setTimeout(() => (copied = false), 1600);

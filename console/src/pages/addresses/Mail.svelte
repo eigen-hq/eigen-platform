@@ -260,7 +260,7 @@
   <div class="dwrap top">
     {#if server && !asleep}
       <section class="dsec">
-        <div class="ch"><span class="ct"><Icon name="mail" /><span>Two weeks of mail</span></span></div>
+        <div class="ch"><span class="ct"><Icon name="mail" /><h2>Two weeks of mail</h2></span></div>
         {#if senders.err}<Failure error={senders.err} onretry={() => load()} />
         {:else if days.length}<MailTide days={days.map((d) => ({ label: utcDay(d.day), received: d.received, spam: d.spam, sent: d.sent, bounced: d.bounced }))} />{/if}
       </section>

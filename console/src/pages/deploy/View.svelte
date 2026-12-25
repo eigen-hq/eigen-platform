@@ -187,7 +187,7 @@
     {#if d.task}
       <section class="dsec work" id="work" aria-label="My work on it">
         {#if talks}
-          <div class="ch"><span class="ct"><Icon name="robot" /><span>My work on it</span></span><a class="lk" href={itemPath("/agents", d.task)}>Open the task ›</a></div>
+          <div class="ch"><span class="ct"><Icon name="robot" /><h2>My work on it</h2></span><a class="lk" href={itemPath("/agents", d.task)}>Open the task ›</a></div>
           {#key d.task}<Talk task={d.task} at="page" />{/key}
         {:else}
           <button type="button" class="wk" aria-expanded="false" onclick={toWork}><Mascot mood={d.stage === "Failed" ? "sorry" : "happy"} size={36} ring /><b>My work on it</b>{#if s.packer?.stepCount}<small>{plural(s.packer.stepCount, "step")}</small>{/if}<span class="lk">Open ›</span></button>
@@ -404,7 +404,7 @@
     border-radius: var(--r-md);
     background: var(--bg-page);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--edge);
     font-family: "Geist Mono Variable", ui-monospace, monospace;
     font-size: var(--t-sm);
     resize: vertical;

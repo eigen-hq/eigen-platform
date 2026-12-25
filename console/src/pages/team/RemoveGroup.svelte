@@ -66,13 +66,13 @@
   {#if !failed}<p class="wait" role="status">Looking at what {g.title} opens …</p>{/if}
 {:else}
   <div class="bye">
-    <span class="face"><i>{initials(g.title)}</i><b>{g.title}</b></span>
+    <span class="face"><i data-i={initials(g.title)}></i><b>{g.title}</b></span>
     <ul>
       <li>
         <span class="wr"></span>
         <span class="it">
           <span class="ap">
-            {#each people.slice(0, 8) as u (u.username)}<i class="fa" title={nameOf(u)}>{initials(nameOf(u))}</i>{:else}<small>Nobody is in it</small>{/each}
+            {#each people.slice(0, 8) as u (u.username)}<i class="fa" role="img" aria-label={nameOf(u)} title={nameOf(u)} data-i={initials(nameOf(u))}></i>{:else}<small>Nobody is in it</small>{/each}
             {#if people.length > 8}<em>+{people.length - 8}</em>{/if}
           </span>
           {#if people.length}<small>Stay in the company, with their accounts</small>{/if}

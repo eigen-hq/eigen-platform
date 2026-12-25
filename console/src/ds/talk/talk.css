@@ -376,7 +376,7 @@
   font-size: var(--t-sm);
   padding: 8px 10px;
   border-radius: var(--r-sm, 8px);
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   background: var(--bg-page);
   color: var(--ink);
 }
@@ -682,7 +682,7 @@
   padding: 4px 4px 4px 8px;
   border-radius: 22px;
   border: 1.5px solid transparent;
-  background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--line), var(--line)) border-box;
+  background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
 }
 .tk-in:focus-within,
 .over .tk-in,
@@ -798,7 +798,7 @@
   padding: 4px;
   background: var(--bg-page);
 }
-.tk-opt .seg2 span {
+.tk-opt .seg2 button {
   padding: 4px 12px;
 }
 .tk-sel {
@@ -811,6 +811,7 @@
   font-size: var(--t-cap);
   padding: 0 12px;
   max-width: 100%;
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 .tk-att {
   display: inline-flex;

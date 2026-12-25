@@ -76,7 +76,7 @@
           <div class="bw">
           {#if p && c.page !== at}
             <a class="bh" href={c.page} aria-label="Open {p.label}">
-              <span class="ct"><Icon name={p.icon} /><span>{p.label}</span></span>
+              <span class="ct"><Icon name={p.icon} /><h2>{p.label}</h2></span>
               <span class="go"><Icon name="go" size={14} /></span>
             </a>
           {/if}

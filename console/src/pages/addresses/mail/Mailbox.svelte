@@ -10,6 +10,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
   import Row from "../../../ds/page/Row.svelte";
+  import { toClipboard } from "../../../lib/clipboard";
 
   let {
     box,
@@ -61,7 +62,7 @@
     });
   const copy = (v: string) =>
     doing.act("copy", async () => {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = true;
       setTimeout(() => (copied = false), 1600);
       return "";
