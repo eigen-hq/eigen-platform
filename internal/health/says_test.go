@@ -54,6 +54,52 @@ func TestSays(t *testing.T) {
 	}
 }
 
+// What lasts is told again once it got worse, and once a week while it puts
+// data or the way to the cell at risk, never more often (E-1054).
+func TestToldAgain(t *testing.T) {
+	now := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	days := func(n int) time.Time { return now.Add(-time.Duration(n) * 24 * time.Hour) }
+	mailed := func(n int) string { return days(n).Format(time.RFC3339) }
+	for _, tc := range []struct {
+		name          string
+		id            string
+		level, told   int
+		warned        string
+		again         time.Time
+		quiet         bool
+		worse, remind bool
+	}{
+		{name: "a week after the mail", id: "cert/app-a/a-tls", warned: mailed(7), remind: true},
+		{name: "within the week", id: "cert/app-a/a-tls", warned: mailed(6)},
+		{name: "a week after the last time", id: "backup-target", warned: mailed(30), again: days(7), remind: true},
+		{name: "told again this week", id: "backup-target", warned: mailed(30), again: days(6)},
+		{name: "its mail was never decided", id: "platform-db-backup", remind: true},
+		{name: "everyone slept", id: "cert/app-a/a-tls", warned: Asleep, remind: true},
+		{name: "everyone slept, told since", id: "cert/app-a/a-tls", warned: Asleep, again: days(1)},
+		{name: "nobody was to hear of it", id: "backup-target", warned: mailed(30), quiet: true},
+		{name: "nothing is lost by waiting", id: "memory/app-a", warned: mailed(30)},
+		{name: "a disk that only fills up", id: "disk/m1", warned: mailed(30)},
+		{name: "a disk past its line", id: "disk/m1", level: 1, told: 1, warned: mailed(30), remind: true},
+		{name: "worse", id: "disk/m1", level: 2, told: 1, warned: mailed(1), worse: true},
+		{name: "worse before the first mail", id: "disk/m1", level: 1, warned: ""},
+		{name: "better again", id: "disk/m1", level: 1, told: 2, warned: mailed(1)},
+	} {
+		f := Finding{Result: Result{ID: tc.id, Severity: Warn, Level: tc.level, Notify: !tc.quiet}, Since: days(40), Told: tc.told, Warned: tc.warned, Again: tc.again}
+		if tc.name == "worse before the first mail" {
+			f.Since = days(0)
+		}
+		if f.GotWorse() != tc.worse || f.Remind(now) != tc.remind {
+			t.Errorf("%s: worse %v, remind %v", tc.name, f.GotWorse(), f.Remind(now))
+		}
+	}
+	// What people were told of outlives a check and a restart.
+	r := Result{ID: "disk/m1", Severity: Warn, Notify: true, Level: 1}
+	st := Track(Status{Checked: now, Findings: []Finding{{Result: r, Since: days(9), Told: 1, Again: days(2)}}}, []Result{r}, now.Add(time.Minute))
+	if f := st.Findings[0]; f.Told != 1 || !f.Again.Equal(days(2)) || !f.Since.Equal(days(9)) {
+		t.Errorf("after a check: %+v", f)
+	}
+}
+
 // What has no finding is said to be fine, so nobody repeats an old problem
 // (E-843); nothing is while nobody checks.
 func TestFine(t *testing.T) {

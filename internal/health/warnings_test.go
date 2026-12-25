@@ -203,10 +203,10 @@ func TestCertificateWarning(t *testing.T) {
 	if r := byID(rs, "cert/app-o/late"); r.Hold || r.Component != "o" || !strings.Contains(r.Detail, "late expires 2026-12-15 12:00 UTC, in 10 days") {
 		t.Errorf("a late one: %+v", r)
 	}
-	if r := byID(rs, "cert/cell-system/held"); !r.Hold || r.Layer != Platform {
+	if r := byID(rs, "cert/cell-system/held"); !r.Hold || r.Layer != Platform || r.Level != 0 {
 		t.Errorf("between the levels: %+v", r)
 	}
-	if r := byID(rs, "cert/app-o/gone"); r.Hold || !strings.HasPrefix(r.Detail, "gone expired") {
+	if r := byID(rs, "cert/app-o/gone"); r.Hold || !strings.HasPrefix(r.Detail, "gone expired") || r.Level != 1 {
 		t.Errorf("an expired one: %+v", r)
 	}
 	// A list that fails keeps the open warnings with their mail marks.
@@ -240,7 +240,7 @@ func TestDiskWarning(t *testing.T) {
 			"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": (100 - used) * gib}}}})
 	}
 	nodes := []corev1.Node{{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Images: []corev1.ContainerImage{{SizeBytes: 10 * gib}, {SizeBytes: 2 * gib}}}}}
-	c := fake.NewClientBuilder().WithObjects(disk("m1", 70), disk("m2", 62), disk("m3", 50),
+	c := fake.NewClientBuilder().WithObjects(disk("m1", 70), disk("m2", 62), disk("m4", 75), disk("m5", 91), disk("m3", 50),
 		obj("Volume", "pvc-1", map[string]any{"status": map[string]any{"actualSize": 20 * gib}}),
 		obj("Volume", "pvc-2", map[string]any{"status": map[string]any{"actualSize": 5 * gib}}),
 		obj("Replica", "pvc-1-r1", map[string]any{"spec": map[string]any{"nodeID": "m1", "volumeName": "pvc-1"}}),
@@ -250,6 +250,9 @@ func TestDiskWarning(t *testing.T) {
 	m1 := byID(rs, "disk/m1")
 	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
+	}
+	if a, b := byID(rs, "disk/m4").Level, byID(rs, "disk/m5").Level; m1.Level != 0 || a != 1 || b != 2 {
+		t.Errorf("levels: %d, %d, %d", m1.Level, a, b)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold {
 		t.Errorf("m2 between the levels: %+v", m2)
@@ -465,12 +468,13 @@ func TestFilesWarning(t *testing.T) {
 		used, volume int64
 		sev          Severity
 		text         string
+		level        int
 		none         bool
 	}{
 		{used: 300 * gb, volume: -1, none: true},
 		{used: 430 * gb, volume: -1, sev: OK},
 		{used: 460 * gb, volume: -1, sev: Warn, text: "give them more room on Storage"},
-		{used: 500 * gb, volume: -1, sev: Warn, text: "nothing more fits"},
+		{used: 500 * gb, volume: -1, sev: Warn, text: "nothing more fits", level: 1},
 	} {
 		status := fmt.Sprintf(`{"diskSize":%d,"diskFree":%d,"machine":"m1","volume":%d,"buckets":{"app-a-abc123":%d}}`, 1000*gb, 450*gb, c.volume, c.used)
 		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.FilesConfig}, Data: map[string]string{cell.FilesStatusKey: status}}
@@ -481,7 +485,7 @@ func TestFilesWarning(t *testing.T) {
 			}
 			continue
 		}
-		if len(got) != 1 || got[0].ID != "files/room" || (c.sev == Warn && (got[0].Severity != Warn || !strings.Contains(got[0].Detail, c.text))) {
+		if len(got) != 1 || got[0].ID != "files/room" || (c.sev == Warn && (got[0].Severity != Warn || !strings.Contains(got[0].Detail, c.text) || got[0].Level != c.level)) {
 			t.Errorf("%d GiB: %+v", c.used/gb, got)
 		}
 	}

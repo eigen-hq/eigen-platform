@@ -64,10 +64,13 @@ const (
 	memoryRaise = 0.9
 	memoryHold  = 0.8
 	// diskRaise and diskHold are the share of a machine's disk in use:
-	// the cell puts nothing new there past 75 % (Disks), image cleanup
-	// starts at 65 % and frees to 55 %.
+	// the cell puts nothing new there past diskLine (Disks), image cleanup
+	// starts at 65 % and frees to 55 %. Past diskLast it is told again: the
+	// machine stops apps at 95 %.
 	diskRaise = 0.65
 	diskHold  = 0.60
+	diskLine  = 0.75
+	diskLast  = 0.90
 	// diskGrace: an image pull overshoots the cleanup line for a few
 	// minutes, the cleanup runs every 5.
 	diskGrace = 15 * time.Minute
@@ -309,8 +312,12 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 		if why := NotRenewed(c, challenges.Items); why != "" {
 			detail += ": " + why
 		}
+		level := 0
+		if left <= 0 {
+			level = 1
+		}
 		out = append(out, Result{ID: "cert/" + c.GetNamespace() + "/" + c.GetName(), Layer: layer, Component: component,
-			Severity: Warn, Detail: c.GetName() + " " + detail, Hold: left >= life/6, Notify: true})
+			Severity: Warn, Detail: c.GetName() + " " + detail, Hold: left >= life/6, Notify: true, Level: level})
 	}
 	return out
 }
@@ -415,7 +422,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		soon := false
 		if g := growth[n.GetName()]; g > 0 {
 			detail += "; grows " + Bytes(int64(g)) + " a day"
-			if left := 0.75*float64(size) - float64(used-images); left > 0 {
+			if left := diskLine*float64(size) - float64(used-images); left > 0 {
 				in := time.Duration(left / g * float64(24*time.Hour))
 				soon = in < diskSoon
 				if in < 30*24*time.Hour {
@@ -431,10 +438,21 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		if parts := diskParts(ctx, rd, n.GetName(), nodes, used); parts != "" {
 			detail += "; " + parts
 		}
-		out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: Warn,
+		out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: Warn, Level: diskLevel(float64(used) / float64(size)),
 			Detail: detail, Hold: float64(used) < diskRaise*float64(size) && !soon, Notify: true, Grace: diskGrace})
 	}
 	return out
+}
+
+// diskLevel is how bad it is that share of a machine's disk is in use.
+func diskLevel(share float64) int {
+	switch {
+	case share >= diskLast:
+		return 2
+	case share >= diskLine:
+		return 1
+	}
+	return 0
 }
 
 // checkSystems warns of machines nobody keeps up to date (E-1053), as their
@@ -501,7 +519,11 @@ func checkFiles(ctx context.Context, rd client.Reader) []Result {
 	default:
 		detail += "; the disk of " + f.Machine + " holds no more for them. Delete files or give the machine a larger disk"
 	}
-	return []Result{{ID: "files/room", Layer: Platform, Component: "files", Severity: Warn, Detail: detail,
+	level := 0
+	if r.Free == 0 {
+		level = 1
+	}
+	return []Result{{ID: "files/room", Layer: Platform, Component: "files", Severity: Warn, Detail: detail, Level: level,
 		Hold: float64(r.Used) < 0.9*float64(most), Notify: true}}
 }
 

@@ -15177,6 +15177,9 @@ components:
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               task: {type: string, description: "The diagnose task that took the warning up (E-460): warnings of one cause share it."}
               warned: {type: string, description: "What became of the mail of the warning's task (E-460): when it went out, or why none did, for example because the agent solved it without a person; absent until then."}
+              level: {type: integer, description: "Rises as the same finding gets worse, such as a disk past 75 and past 90 percent; absent at first."}
+              told: {type: integer, description: "The level the admins were told of; a higher one is told again (E-1054)."}
+              again: {type: string, format: date-time, description: "When the admins were last told again that it lasts, once a week or because it got worse (E-1054)."}
               planned: {type: string, description: "The machine whose planned work holds the failure (E-421): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object

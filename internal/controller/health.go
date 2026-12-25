@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -112,8 +113,9 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	}
 	marked, warnErr := h.handOver(ctx, &st, now)
 	missed, dutyErr := h.mailDuty(ctx, &st, now)
-	err = errors.Join(err, warnErr, dutyErr)
-	if marked || missed {
+	again, againErr := h.remind(ctx, &st, now)
+	err = errors.Join(err, warnErr, dutyErr, againErr)
+	if marked || missed || again {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
 	}
 	return err
@@ -413,9 +415,76 @@ func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now tim
 			errs = append(errs, err)
 			continue
 		}
-		f.Task, marked = task, true
+		f.Task, f.Told, marked = task, f.Level, true
 	}
 	return marked, errors.Join(errs...)
+}
+
+// remind tells the admins again of what lasts (E-1054): what got worse than
+// they were told, and once a week what still puts data, or the way to the
+// cell, at risk. All that is due goes in one letter, by day; only what got
+// worse and puts data at risk goes at any hour, as its first warning did.
+func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
+	var worse, lasts []int
+	for i, f := range st.Findings {
+		if f.GotWorse() {
+			worse = append(worse, i)
+		} else if f.Remind(now) {
+			lasts = append(lasts, i)
+		}
+	}
+	if len(worse)+len(lasts) == 0 {
+		return false, nil
+	}
+	loc, err := cell.Zone(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	all := append(worse, lasts...)
+	if hour := now.In(loc).Hour(); hour < 8 || hour >= 18 {
+		all = slices.DeleteFunc(worse, func(i int) bool { return !health.DataAtRisk(st.Findings[i].ID) })
+	}
+	if len(all) == 0 {
+		return false, nil
+	}
+	cfg, err := cell.LoadConfig(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	var say, raw []string
+	subject := ""
+	for _, i := range all {
+		f := st.Findings[i]
+		if f.Layer == health.App {
+			f.Component = called(ctx, h.Client, f.Component)
+		}
+		what, means, head := health.Headline(f.Result), health.Matters(f.ID), "Still there: "
+		if f.GotWorse() {
+			means, head = health.Worse(f.Result), "It got worse: "
+		}
+		subject = cmp.Or(subject, head+what)
+		say = append(say, strings.TrimSpace(fmt.Sprintf("%s, since %s. %s", what, f.Since.UTC().Format(cell.Stamp), means)))
+		raw = append(raw, f.ID+": "+f.Detail)
+	}
+	if n := len(all) - 1; n > 0 {
+		subject += fmt.Sprintf(", and %d more", n)
+	}
+	say = append(say, "The cell told you before. It tells you again when it gets worse, and once a week until it is solved.")
+	l := cell.Letter{Say: say, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
+	if t := st.Findings[all[0]].Task; len(all) == 1 && t != "" {
+		l.Link += "agents/" + t
+	}
+	told, err := deliver(ctx, h.Client, h.Send, h.Recipients, subject, l.Text(), now, false)
+	if err != nil {
+		return false, fmt.Errorf("telling again what lasts: %w", err)
+	}
+	if told == "" {
+		return false, nil
+	}
+	for _, i := range all {
+		st.Findings[i].Told, st.Findings[i].Again = st.Findings[i].Level, now
+	}
+	return true, nil
 }
 
 // taskOf is the diagnose task that takes warning f up: the one it joins, or

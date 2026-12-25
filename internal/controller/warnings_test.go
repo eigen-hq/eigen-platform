@@ -167,7 +167,7 @@ func TestWarnings(t *testing.T) {
 	if err := errors.Join(c.Create(ctx, night), run("night")); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Get(ctx, client.ObjectKey{Name: "night"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != asleep {
+	if err := c.Get(ctx, client.ObjectKey{Name: "night"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != health.Asleep {
 		t.Errorf("at night: %v %v %+v", err, got.Annotations, mails)
 	}
 	// A failing backup puts data at risk: it reaches the sleeping admins (E-568).
@@ -181,7 +181,7 @@ func TestWarnings(t *testing.T) {
 	if err := errors.Join(c.Status().Update(ctx, risk), run("risk")); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Get(ctx, client.ObjectKey{Name: "risk"}, &got); err != nil || got.Annotations[WarnedAnnotation] == asleep || got.Annotations[WarnedAnnotation] == "" {
+	if err := c.Get(ctx, client.ObjectKey{Name: "risk"}, &got); err != nil || got.Annotations[WarnedAnnotation] == health.Asleep || got.Annotations[WarnedAnnotation] == "" {
 		t.Errorf("backup at night: %v %v", err, got.Annotations)
 	}
 }

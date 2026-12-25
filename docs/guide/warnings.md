@@ -7,7 +7,7 @@ icon: alert
 page: /me
 ---
 
-When something needs a person, the cell tells the admins once per incident, never in a flood: by mail, and in your chat if you add a warning channel. Add an uptime service too, because a cell that is down cannot warn you.
+When something needs a person, the cell tells the admins once per incident, never in a flood, and again only when it gets worse or lasts for weeks: by mail, and in your chat if you add a warning channel. Add an uptime service too, because a cell that is down cannot warn you.
 
 ## Get warnings by mail
 
@@ -40,6 +40,7 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 ## Good to know
 
 - An agent looks into every warning first. You are mailed when it asks you something or for a right, leaves you a to-do, leaves a change for your approval or cannot finish, when the app stops answering, when no agent finished within an hour (while your own assistant does the agents' work: by its next visit, a day at most), and when the warning is still there a day later. What it solved by itself is on Start, not in your mail.
+- What lasts comes again once a week, by day and as one mail, while your data or the way to the cell is at risk: backups or a backup target that do not work, a certificate nobody renews, an address the naming service does not take, a disk past 75 percent. It says since when. What gets worse comes at once: a certificate that ran out, a disk past 75 or 90 percent, no room left for the apps' files, a backup target that fails so long that the cell stops collecting each change for it. At night only what puts data at risk does.
 - Once a day the admins get a mail with the changes agents applied by themselves. A quiet day sends none.
 - In an admin's quiet hours (18:00 to 08:00 unless they set their own in Settings), a warning that can wait is not mailed to them; the console holds it. An emergency comes at any hour: the cell itself needs attention, a machine fails, malware is found, or an app acts against its rules (Guide: Tell the agents how you like it).
 - An app cut off because it brings a malicious package is mailed at once, with what to do (Guide: Deal with a malicious package).

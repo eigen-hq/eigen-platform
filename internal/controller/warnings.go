@@ -132,7 +132,7 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		}
 	}
 	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
-	warned, err := r.mail(ctx, t.Spec.App, trouble(r.called(ctx, t.Spec.App), cause), "The Ops agent", now)
+	warned, err := r.mail(ctx, t.Spec.App, trouble(called(ctx, r, t.Spec.App), cause), "The Ops agent", now)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -235,7 +235,7 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 	cause, _, _ := strings.Cut(strings.TrimPrefix(t.Spec.Input, "Cause: "), "\n")
 	what, _, _ := strings.Cut(cause, ", found ")
 	if rest, ok := strings.CutPrefix(what, t.Spec.App); ok && t.Spec.App != "" {
-		what = r.called(ctx, t.Spec.App) + rest
+		what = called(ctx, r, t.Spec.App) + rest
 	}
 	id := t.Annotations[cellv1.AnnotationFinding]
 	_, detail, _ := strings.Cut(t.Spec.Input, "\n\n")
@@ -397,7 +397,7 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	now := w.now()
 	recent := func(at *metav1.Time) bool { return at != nil && now.Sub(at.Time) <= warnFor }
 	seen := strings.Split(cr.Annotations[WarnedAnnotation], ",")
-	title := w.called(ctx, cr.Spec.App)
+	title := called(ctx, w, cr.Spec.App)
 	keys, say, raw := seen, []string(nil), []string(nil)
 	add := func(key, says, cause string) {
 		if !slices.Contains(seen, key) {
@@ -464,9 +464,9 @@ type incident struct{ say, raw string }
 
 // called is app by the name people know, its title; its own name when it
 // has none or cannot be read: a warning goes out either way.
-func (r *WarningReconciler) called(ctx context.Context, app string) string {
+func called(ctx context.Context, rd client.Reader, app string) string {
 	var a cellv1.App
-	if app == "" || r.Get(ctx, client.ObjectKey{Name: app}, &a) != nil {
+	if app == "" || rd.Get(ctx, client.ObjectKey{Name: app}, &a) != nil {
 		return app
 	}
 	return cmp.Or(a.Spec.Title, app)
@@ -531,7 +531,7 @@ func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, w
 		return "", err
 	}
 	to, waits := r.Recipients, true
-	subject := r.called(ctx, app) + " has a problem"
+	subject := called(ctx, r, app) + " has a problem"
 	looks, err := looksInto(ctx, r.Reader, who, now)
 	if err != nil {
 		return "", err
@@ -562,10 +562,6 @@ const nobody = "nobody: no admin has a mail address"
 // it and tries again.
 const notYet = "nobody at first: no way took it, and it goes out once one does"
 
-// asleep is the mark of a warning that could wait and found every admin
-// with an address in their quiet hours (E-554): the console holds it.
-const asleep = "nobody: every admin is in their quiet hours"
-
 // quietMark tells a warning that reached nobody because of the quiet hours
 // from one that reached nobody at all.
 func (r *WarningReconciler) quietMark(ctx context.Context, warned string) (string, error) {
@@ -576,7 +572,7 @@ func (r *WarningReconciler) quietMark(ctx context.Context, warned string) (strin
 	if err != nil || len(all) == 0 {
 		return warned, err
 	}
-	return asleep, nil
+	return health.Asleep, nil
 }
 
 // tell warns the admins: by mail when the cell has a mail server and an

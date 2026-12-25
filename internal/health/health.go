@@ -72,6 +72,9 @@ type Result struct {
 	Component string   `json:"component"`
 	Severity  Severity `json:"severity"`
 	Detail    string   `json:"detail"`
+	// Level rises as the same finding gets worse (Worse says what it
+	// means): a higher one than people were told of is told again (E-1054).
+	Level int `json:"level,omitempty"`
 	// Grace is how long a failure may last before it counts: a rollout,
 	// a reboot or a volume rebuild fails the checks for a while.
 	Grace time.Duration `json:"-"`
@@ -386,7 +389,9 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 		// It only warns: a disk that is really full fails the machine
 		// through the kubelet's DiskPressure.
 		if use, ok := disk[n.Name]; ok {
-			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn,
+			share, _, _ := strings.Cut(use, "%")
+			percent, _ := strconv.Atoi(share)
+			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn, Level: diskLevel(float64(percent) / 100),
 				Detail: use + ", past the line where unused images go, and none is left to remove", Notify: true, Grace: diskGrace})
 		}
 	}
@@ -761,7 +766,11 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == t.Where {
 		why, raw, _ := strings.Cut(c.Message, cell.CauseDetails)
 		r.Severity, r.Notify, r.Grace = Warn, true, 15*time.Minute
-		r.Detail = "the hourly check failed: " + strings.TrimSuffix(why, ".") + ". " + withoutTarget(ctx, rd)
+		means, paused := withoutTarget(ctx, rd)
+		r.Detail = "the hourly check failed: " + strings.TrimSuffix(why, ".") + ". " + means
+		if paused {
+			r.Level = 1
+		}
 		if raw != "" {
 			r.Detail += cell.CauseDetails + raw
 		}
@@ -771,8 +780,8 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 
 // withoutTarget says what a backup target that fails means for the cell now:
 // since when nothing new is saved, and whose database paused its archive to
-// keep running (E-1050). What cannot be read stays out.
-func withoutTarget(ctx context.Context, rd client.Reader) string {
+// keep running (E-1050), if any. What cannot be read stays out.
+func withoutTarget(ctx context.Context, rd client.Reader) (means string, stopped bool) {
 	var backups cellv1.BackupList
 	var apps cellv1.AppList
 	_, _ = rd.List(ctx, &backups), rd.List(ctx, &apps)
@@ -793,14 +802,14 @@ func withoutTarget(ctx context.Context, rd client.Reader) string {
 		}
 	}
 	if len(paused) == 0 {
-		return says + "."
+		return says + ".", false
 	}
 	names := cell.AndList(paused)
 	if len(paused) > 3 {
 		names = summary(paused)
 	}
 	return says + ". To keep running, the cell no longer collects each change in " + names +
-		" for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself."
+		" for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself.", true
 }
 
 // databases are the clusters of the cell's PostgreSQL databases, none while
@@ -1202,7 +1211,49 @@ type Finding struct {
 	// Warned is what became of that task's mail, once it is decided: when
 	// it went out, or why none did (E-82).
 	Warned string `json:"warned,omitempty"`
+	// Told is the level people were told of, and Again when they were last
+	// told that it lasts (E-1054).
+	Told  int       `json:"told,omitempty"`
+	Again time.Time `json:"again,omitzero"`
 }
+
+// GotWorse: people were told of it when it was not as bad yet.
+func (f Finding) GotWorse() bool {
+	return f.Level > f.Told && f.Warned != "" && f.Planned == ""
+}
+
+// remindAfter is how long people are left alone with what lasts.
+const remindAfter = 7 * 24 * time.Hour
+
+// Remind: it puts data, or the way to the cell, at risk, and nobody has been
+// told so for a week. A warning that found every admin in their quiet hours
+// told nobody.
+func (f Finding) Remind(now time.Time) bool {
+	kind, _, _ := strings.Cut(f.ID, "/")
+	switch {
+	case f.Planned != "" || !f.Notify && !f.Confirmed:
+		return false
+	case kind == "disk" || kind == "system-disk":
+		// Before its line it only fills up: nothing is refused yet.
+		if f.Level == 0 && !f.Confirmed {
+			return false
+		}
+	case !DataAtRisk(f.ID) && kind != "cert" && kind != "names-address":
+		return false
+	}
+	told := f.Since
+	if at, err := time.Parse(time.RFC3339, f.Warned); err == nil {
+		told = at
+	}
+	if f.Again.After(told) {
+		told = f.Again
+	}
+	return now.Sub(told) >= remindAfter || f.Again.IsZero() && f.Warned == Asleep
+}
+
+// Asleep is the mark of a warning that could wait and found every admin with
+// an address in their quiet hours (E-554): the console holds it.
+const Asleep = "nobody: every admin is in their quiet hours"
 
 const (
 	StateOK       = "ok"
@@ -1246,7 +1297,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if r.Severity == OK || r.Hold && !wasOpen {
 			continue
 		}
-		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned}
+		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned, Told: was.Told, Again: was.Again}
 		// A failure only reports show began with its report, not with
 		// the check that read it.
 		if !r.Seen.IsZero() {

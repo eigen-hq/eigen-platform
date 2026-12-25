@@ -164,9 +164,12 @@ func (f Finding) needsPerson() bool {
 	if f.Severity == Fail {
 		return f.Confirmed
 	}
+	if !f.Again.IsZero() {
+		return true
+	}
 	if f.Warned != "" {
 		_, err := time.Parse(time.RFC3339, f.Warned)
-		return err == nil || strings.HasPrefix(f.Warned, "nobody at first") || strings.HasPrefix(f.Warned, "nobody: no admin") || strings.HasPrefix(f.Warned, "nobody: every admin") || strings.HasPrefix(f.Warned, "with change ")
+		return err == nil || strings.HasPrefix(f.Warned, "nobody at first") || strings.HasPrefix(f.Warned, "nobody: no admin") || f.Warned == Asleep || strings.HasPrefix(f.Warned, "with change ")
 	}
 	if f.Task != "" {
 		return false
@@ -304,6 +307,25 @@ func Headline(r Result) string {
 		return "The cell could not set its addresses at your domain"
 	}
 	return "The cell found a problem"
+}
+
+// Worse says what the level a finding reached means, "" for the first.
+func Worse(r Result) string {
+	kind, _, _ := strings.Cut(r.ID, "/")
+	switch {
+	case r.Level == 0:
+	case kind == "cert":
+		return "It has run out by now: browsers warn people away from the address."
+	case kind == "backup-target":
+		return "By now the cell had to stop collecting each change for it: apps go back to the newest backup only, not to a minute after it."
+	case kind == "files":
+		return "By now nothing more fits: apps cannot save new files."
+	case r.Level > 1:
+		return "By now it is almost full. Soon apps on this machine stop."
+	default:
+		return "By now it is so full that the machine takes no new app and gives none more room."
+	}
+	return ""
 }
 
 // Matters says what the warning id means for the people of the cell, "" when
