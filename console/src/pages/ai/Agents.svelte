@@ -12,7 +12,7 @@
   import { itemPath } from "../../lib/route";
   import { needsYou } from "../../lib/rights";
   import { offerWords } from "../../lib/soul";
-  import { agentName, asksAgent, task as line, type Task } from "../../lib/task";
+  import { agentName, asksAgent, task as line, waitsFor, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -115,7 +115,8 @@
   // Waits for the person: a question back (E-99) or what only a person can do or give.
   const waits = (x: Task) => !x.replyClosed && ((x.phase === "WaitingForInput" && !toAgent(x)) || needsYou(x));
   const newest = (x: Task, y: Task) => when(y).localeCompare(when(x));
-  const working = $derived(tasks.filter(busy).sort(newest));
+  // What an agent is at comes before what waits for the AI provider (E-1055).
+  const working = $derived(tasks.filter(busy).sort((x, y) => Number(!!x.waits) - Number(!!y.waits) || newest(x, y)));
   const waiting = $derived(tasks.filter((x) => !busy(x) && waits(x)).sort(newest));
   const finished = $derived(tasks.filter((x) => !busy(x)).sort(newest));
   const doneWeek = $derived(finished.filter((x) => x.phase === "Succeeded" && inWeek(when(x))).length);
@@ -123,7 +124,7 @@
   const team = $derived(
     (d?.agents ?? []).map((a) => {
       const now = working.filter((x) => isOf(a, x)), asks = waiting.filter((x) => isOf(a, x)), ended = finished.filter((x) => isOf(a, x));
-      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "bad" } : now.length ? { word: `At work on ${plural(now.length, "task")}`, tone: "" } : { word: "Free", tone: "" };
+      const st = a.paused ? { word: "Paused", tone: "off" } : asks.length ? { word: asks.length === 1 ? "Asks you" : `Asks you ${asks.length} things`, tone: "bad" } : now[0]?.waits ? { word: waitsFor(now[0]), tone: "" } : now.length ? { word: `At work on ${plural(now.filter((x) => !x.waits).length, "task")}`, tone: "" } : { word: "Free", tone: "" };
       return { a, now, asks, last: ended[0], week: days(ended), st };
     }),
   );
@@ -134,11 +135,12 @@
     const rest = (n: number) => (n > 1 ? `, and ${plural(n - 1, "more thing", "more things")}` : "");
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
     if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${line(waiting[0]!, title(waiting[0]!.app))}${rest(waiting.length)}.`, dot: "bad" as const };
+    if (working[0]?.waits) return { title: `${waitsFor(working[0]).split(", ")[0]!.replace("Waits", "Your team waits")}.`, sub: `It goes on by itself where it was: ${line(working[0], title(working[0].app))}${rest(working.length)}.` };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${line(working[0]!, title(working[0]!.app))}${rest(working.length)}`, acting: true };
     if (!ask.brain && !ask.duty) return { title: "Your team waits for a brain.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
     return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
-  $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length ? "warn" : undefined));
+  $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length && !working[0]!.waits ? "warn" : undefined));
 
   let editing = $state("");
   const edited = $derived(team.find((c) => c.a.name === editing));

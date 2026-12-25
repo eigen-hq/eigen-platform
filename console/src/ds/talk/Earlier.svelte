@@ -6,7 +6,7 @@
   import { plain } from "../../lib/prose";
   import { inWords } from "../../lib/failure";
   import { said } from "../../lib/said";
-  import { type Task } from "../../lib/task";
+  import { waitsFor, type Task } from "../../lib/task";
   import { ago, byDay } from "../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import { running } from "./follow.svelte";
@@ -26,7 +26,7 @@
   const when = (t: Task) => t.finishedAt ?? t.startedAt ?? t.createdAt;
   const waits = (t: Task) => !t.replyClosed && (t.phase === "WaitingForInput" || needsYou(t));
   const words = (t: Task) => said(t.input).text.split("\n")[0]!;
-  const came = (t: Task) => (running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
+  const came = (t: Task) => (t.waits ? waitsFor(t) : running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
 
   const hits = $derived.by(() => {
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -39,9 +39,9 @@
 
 {#snippet row(t: Task)}
   <button type="button" class="row" onclick={() => onpick(t.name)}>
-    <i class:bad={waits(t)} class:live={running(t)} class:warn={t.phase === "Failed" && !t.stopped}></i>
+    <i class:bad={waits(t)} class:live={running(t) && !t.waits} class:warn={t.phase === "Failed" && !t.stopped}></i>
     <span class="tx"><b>{words(t)}</b><small>{t.app ? `${title(t.app)}: ` : ""}{came(t)}</small></span>
-    <time class:bad={waits(t)}>{waits(t) ? "Asks you" : running(t) ? "Now" : ago(when(t))}</time>
+    <time class:bad={waits(t)}>{waits(t) ? "Asks you" : t.waits ? "Waits" : running(t) ? "Now" : ago(when(t))}</time>
   </button>
 {/snippet}
 

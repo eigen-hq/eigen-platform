@@ -46,9 +46,9 @@
 
 {#snippet row(x: Task)}
   <a class="tr" href="/agents/{encodeURIComponent(x.name)}">
-    <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x)}></i>
-    <span class="tx"><b class:agentv={busy(x)}>{line(x, title(x.app)).replace(/^About [^:]+: /, "")}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.withheld ? "Only they read what we wrote" : x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
-    <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Needs you") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
+    <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x) && !x.waits}></i>
+    <span class="tx"><b class:agentv={busy(x) && !x.waits}>{line(x, title(x.app)).replace(/^About [^:]+: /, "")}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.withheld ? "Only they read what we wrote" : x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
+    <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Needs you") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : x.waits ? "Waits" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
   </a>
 {/snippet}
 
@@ -70,7 +70,7 @@
     {#each shown as s, i (s.key)}
       <button type="button" class:on={open === s.key} aria-expanded={open === s.key} style:--i={i} onclick={() => open1(s)}>
         {#if s.app}<AppIcon title={s.title} mark={icon(s.app)} size={40} />{:else}<span class="ic"><Icon name={s.icon} size={19} /></span>{/if}
-        <span class="nm"><b>{s.title}</b><span class="tks" role="img" aria-label="{plural(s.tasks.length, 'task')}{s.tasks.some(waits) ? ', one waits for you' : ''}">{#each s.tasks.slice(0, DOTS) as x (x.name)}<i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x)}></i>{/each}{#if s.tasks.length > DOTS}<small>+{s.tasks.length - DOTS}</small>{/if}</span></span>
+        <span class="nm"><b>{s.title}</b><span class="tks" role="img" aria-label="{plural(s.tasks.length, 'task')}{s.tasks.some(waits) ? ', one waits for you' : ''}">{#each s.tasks.slice(0, DOTS) as x (x.name)}<i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x) && !x.waits}></i>{/each}{#if s.tasks.length > DOTS}<small>+{s.tasks.length - DOTS}</small>{/if}</span></span>
       </button>
     {/each}
   </div>

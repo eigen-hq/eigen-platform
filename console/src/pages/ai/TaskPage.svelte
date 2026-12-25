@@ -80,11 +80,11 @@
     const steps = t.stepCount;
     const open = (text: string): Pick<Stop, "text" | "at"> => ({ text, at: "next" });
     // What it took the task for.
-    out.push({ key: "u", title: "Understood", ...(ans?.understood ? { text: plain(ans.understood), at: "done" as const } : live && !steps ? { text: "Reading it now", at: "now" as const } : { text: line(t, title(t.app)), at: "done" as const }) });
+    out.push({ key: "u", title: "Understood", ...(ans?.understood ? { text: plain(ans.understood), at: "done" as const } : live && !steps && !t.waits ? { text: "Reading it now", at: "now" as const } : { text: line(t, title(t.app)), at: "done" as const }) });
     // Where it looked, and what that gave.
     const f = ans?.findings ?? [];
     const found = (["confirmed", "suspected", "ruledOut"] as const).flatMap((s) => { const n = f.filter((x) => x.status === s).length; return n ? [`${n} ${FOUND[s]}`] : []; });
-    if (steps || live) out.push({ key: "l", title: live ? "Looking" : "Looked", ...(live ? (steps ? { text: `${plural(steps, "step")} so far`, at: "now" as const } : open("At what matters for it")) : { text: `${plural(steps, "step")}${found.length ? `: ${found.join(", ")}` : ""}`, at: "done" as const }) });
+    if (steps || live) out.push({ key: "l", title: live ? "Looking" : "Looked", ...(live ? (steps ? { text: `${plural(steps, "step")} so far${t.waits ? ", the rest once it goes on" : ""}`, at: t.waits ? ("next" as const) : ("now" as const) } : open("At what matters for it")) : { text: `${plural(steps, "step")}${found.length ? `: ${found.join(", ")}` : ""}`, at: "done" as const }) });
     // What it proposes.
     const pick = ans?.options?.find((o) => o.recommended) ?? ans?.options?.[0];
     const asks = t.phase === "WaitingForInput" && !asksAgent(t, tasks) && !proposed(t);
@@ -121,7 +121,7 @@
 {:else if !t}
   <Head title="Opening the conversation …" />
 {:else}
-  <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{t.desk && live ? `, and the assistant of ${t.desk.by} is on it` : ''}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
+  <Head title={line(t, title(t.app)).replace(/^About [^:]+: /, "")} sub="{asker} {ago(t.createdAt)}{t.desk && live ? `, and the assistant of ${t.desk.by} is on it` : ''}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live && !t.waits} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a><TaskNumber value={t.name} /></p>
   <div class="dwrap tp">
     <section class="dsec talk">
@@ -137,8 +137,8 @@
     </section>
     <aside class="dsec side">
       <button type="button" class="who" onclick={() => who && onagent(who)} disabled={!who}>
-        <Mascot {mood} size={44} ring={live} />
-        <span><b>{who ? cap(who) : "An agent"}</b><small>{live ? "is on it right now" : t.phase === "WaitingForInput" ? "waits for an answer" : t.stopped ? (t.stopped.why ? "has nothing left to ask" : "was stopped") : t.phase === "Failed" ? "could not finish" : `was done ${ago(t.finishedAt ?? t.createdAt)}`}</small></span>
+        <Mascot {mood} size={44} ring={live && !t.waits} />
+        <span><b>{who ? cap(who) : "An agent"}</b><small>{t.waits ? "waits for now" : live ? "is on it right now" : t.phase === "WaitingForInput" ? "waits for an answer" : t.stopped ? (t.stopped.why ? "has nothing left to ask" : "was stopped") : t.phase === "Failed" ? "could not finish" : `was done ${ago(t.finishedAt ?? t.createdAt)}`}</small></span>
       </button>
       {#if story.length}<ol>
         {#each story as s, i (s.key)}

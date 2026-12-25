@@ -5,7 +5,7 @@
   import type { Mark } from "../../lib/logos";
   import { sentence } from "../../lib/soul";
   import { plural } from "../../lib/text";
-  import { asksAgent, task as line, type Task } from "../../lib/task";
+  import { asksAgent, task as line, waitsFor, type Task } from "../../lib/task";
   import { ago } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -31,7 +31,9 @@
     onopen: () => void;
   } = $props();
 
-  const mood = $derived<Mood>(a.paused ? "neutral" : asks.length ? "ask" : now.length ? "think" : last && failed(last) ? "worry" : "neutral");
+  // One that waits for the AI provider rests until then (E-1055).
+  const on = $derived(now.some((x) => !x.waits));
+  const mood = $derived<Mood>(a.paused ? "neutral" : asks.length ? "ask" : on ? "think" : last && failed(last) ? "worry" : "neutral");
   const done = $derived(week.reduce((n, d) => n + d.done, 0));
   const bad = $derived(week.reduce((n, d) => n + d.bad, 0));
   const of = (x: Task) => sentence(line(x, title(x.app)).replace(/^About [^:]+: /, ""));
@@ -41,16 +43,16 @@
 {#snippet strip(x: Task, kind: "ask" | "live" | "last", more: number)}
   <a class="s {kind}" href={href(x)}>
     {#if x.app}<AppIcon title={title(x.app)} mark={logo(x.app)} size={32} />{:else}<span class="ic"><Icon name={signOf(x.kind)} size={16} /></span>{/if}
-    <b class:agentv={kind === "live"}>{of(x)}</b>
+    <b class:agentv={kind === "live" && !x.waits}>{of(x)}</b>
     <small>
-      {#if kind === "ask"}Asks you{:else if kind === "live"}{asksAgent(x, tasks) ? "Waits for a colleague" : x.phase === "Pending" ? "About to start" : `Step ${x.stepCount}`}{:else if failed(x)}<i class="x">Not finished</i> {ago(x.finishedAt ?? x.createdAt)}{:else}{#if x.phase === "Succeeded"}<Icon name="check" size={12} />{/if}{ago(x.finishedAt ?? x.createdAt)}{/if}{#if more}<em>+{more}</em>{/if}
+      {#if kind === "ask"}Asks you{:else if kind === "live"}{asksAgent(x, tasks) ? "Waits for a colleague" : x.waits ? waitsFor(x).split(", ")[0] : x.phase === "Pending" ? "About to start" : `Step ${x.stepCount}`}{:else if failed(x)}<i class="x">Not finished</i> {ago(x.finishedAt ?? x.createdAt)}{:else}{#if x.phase === "Succeeded"}<Icon name="check" size={12} />{/if}{ago(x.finishedAt ?? x.createdAt)}{/if}{#if more}<em>+{more}</em>{/if}
     </small>
   </a>
 {/snippet}
 
 <section class="dsec tc" class:off={a.paused}>
   <div class="hd">
-    <button type="button" class="face" onclick={onopen} aria-hidden="true" tabindex="-1"><Mascot {mood} hover="hello" size={72} ring={now.length > 0 && !a.paused} /></button>
+    <button type="button" class="face" onclick={onopen} aria-hidden="true" tabindex="-1"><Mascot {mood} hover="hello" size={72} ring={on && !a.paused} /></button>
     <div>
       <button type="button" class="n" onclick={onopen} aria-label="{cap(a.name)} agent: open. {job(a)}">{cap(a.name)}<Icon name="arrow" size={15} /></button>
       <span class="f"><b><Num text={String(done)} /></b> this week{#if bad}<em title="{bad} not finished">{bad} not finished</em>{/if}</span>
