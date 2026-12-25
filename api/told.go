@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -82,6 +83,9 @@ func briefOf(method, path string) *Brief {
 // bytes at most: the same for the cell's agents and for people's own
 // assistants.
 func Told(method, path string, body []byte, n int) string {
+	if toolCalled(method, path) {
+		return ofTool(body, n)
+	}
 	said := modeltext.None(path, body)
 	if b := briefOf(method, path); b != nil {
 		if short, ok := b.of(body); ok {
@@ -89,6 +93,35 @@ func Told(method, path string, body []byte, n int) string {
 		}
 	}
 	return said + modeltext.Answer(body, n)
+}
+
+// toolCalled tells a call of a tool of an app or of an outside MCP server, by
+// its path or by name: the answer is the tool's.
+func toolCalled(method, path string) bool {
+	if method != http.MethodPost {
+		return false
+	}
+	at := strings.Split(strings.TrimPrefix(path, "/v0/"), "/")
+	return len(at) == 4 && (at[0] == "apps" || at[0] == "mcp-servers") && at[2] == "tools" ||
+		slices.Contains([]string{"/v0/operations/callAppTool", "/v0/operations/callMCPTool"}, path)
+}
+
+// ofTool is what a tool answered, once and without what MCP wraps it in.
+func ofTool(res []byte, n int) string {
+	var how struct {
+		Failed bool `json:"isError"`
+	}
+	failed := json.Unmarshal(res, &how) == nil && how.Failed
+	switch out := modeltext.Tool(res); {
+	case len(out) == 0 && failed:
+		return "[the tool failed and does not say why]"
+	case len(out) == 0:
+		return "[done; the tool says nothing more]"
+	case failed:
+		return "[the tool did not do it, and says why]\n" + modeltext.Answer(out, n)
+	default:
+		return modeltext.Answer(out, n)
+	}
 }
 
 // of is an answer with what b keeps of it, or of each entry of a list, without

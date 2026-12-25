@@ -188,6 +188,22 @@ func TestInbox(t *testing.T) {
 	}
 }
 
+// A plan of one step waits as that step: nobody knows what "a plan" is.
+func TestWhatAPlanWaitsAs(t *testing.T) {
+	for values, want := range map[string]string{
+		`{"steps":[{"says":"Eigen ERP: Send invoice 41 to Weber"}]}`:    "Eigen ERP: Send invoice 41 to Weber",
+		`{"steps":[{"says":"In notes, run ` + "`occ status`" + `"}]}`:   "In notes, run occ status",
+		`{"steps":[{"says":"Create Sales"},{"says":"Create Finance"}]}`: "Carry out a plan",
+	} {
+		if got := proposalSays(&cellv1.TaskProposal{Operation: "runPlan", Values: values}); got != want {
+			t.Errorf("%s: %q", values, got)
+		}
+	}
+	if got := proposalSays(&cellv1.TaskProposal{Operation: "setMail", Values: `{}`}); got != "Set the mail server" {
+		t.Errorf("a setting: %q", got)
+	}
+}
+
 // What was asked about an app that was removed leaves the inbox and stays to
 // read; an alert waits as long as the app's data is in the cell, since a
 // reinstall brings back what someone put there.

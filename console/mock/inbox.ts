@@ -5,6 +5,7 @@
 import type { components } from "../src/lib/api/schema";
 import { headline } from "../src/lib/change.ts";
 import { agentName, type Task } from "../src/lib/task.ts";
+import { onlyStep } from "../src/ds/talk/proposal.ts";
 import type { Cell } from "./data.ts";
 import { requests } from "./requests.ts";
 
@@ -49,7 +50,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
     if (t.proposal && !t.proposal.sent && !t.proposal.ended && ended) {
       const p = t.proposal;
       out.push({
-        id: `proposal:${t.name}:${p.step}`, kind: "proposal", title: PROPOSES[p.operation] ?? p.operation, why: says, app, by, at: p.at, open,
+        id: `proposal:${t.name}:${p.step}`, kind: "proposal", title: onlyStep(p)?.says?.replaceAll("`", "") ?? PROPOSES[p.operation] ?? p.operation, why: says, app, by, at: p.at, open,
         actions: [act("yes", "Approve", "approveProposal", name, { step: p.step }, p.credentials.length ? ["credentials"] : undefined), act("no", "Decline", "replyTask", name, { text: "Rejected.", proposal: p.step })],
       });
     } else if ((!t.proposal || t.proposal.ended) && t.phase === "WaitingForInput" && !t.parent) {

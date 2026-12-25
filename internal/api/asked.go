@@ -621,9 +621,10 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 				m, e := s.markOf(ctx, app, whom{ID: q.By.UID, Username: q.By.Username}, toolCall(st.Tool.Tool, st.Tool.Arguments))
 				// One that only reads or adds, as a mail does, loses nothing
 				// (E-873). One that says it reaches outside, and not where
-				// to, waits.
+				// to, waits, and so does one whose app asks them itself: only
+				// the app knows whether they said this (E-1205).
 				keeps := m.ReadOnly || m.Destructive != nil && !*m.Destructive
-				ok = e == nil && about && (keeps || m.Destructive == nil && !app.Unbacked()) && (len(to) > 0 || m.OpenWorld == nil || !*m.OpenWorld)
+				ok = e == nil && about && st.Tool.Asks == "" && (keeps || m.Destructive == nil && !app.Unbacked()) && (len(to) > 0 || m.OpenWorld == nil || !*m.OpenWorld)
 			default:
 				ok = ok && about && !app.Unbacked()
 			}
