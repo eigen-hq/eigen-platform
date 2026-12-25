@@ -102,10 +102,10 @@ const (
 	WrongAdmin   = "wrong-admin"   // Google: the admin's address is none
 	SwitchedOff  = "switched-off"  // Google: a service of theirs is off
 	Unreachable  = "unreachable"   // no answer
+	TooFast      = "too-fast"      // it wants a pause
 	Refused      = "refused"       // anything else
 	notYetThere  = "not-yet-there" // a fresh registration, known soon
 	noneThere    = "none-there"
-	tooFast      = "too-fast"
 	maxErrorBody = 2000
 )
 
@@ -114,7 +114,7 @@ type Problem struct {
 	Kind string
 	// Raw is what the provider said, for Details.
 	Raw string
-	// Wait is how long it asks to wait, for tooFast.
+	// Wait is how long it asks to wait, for TooFast.
 	Wait time.Duration
 }
 
@@ -211,7 +211,7 @@ func (c *Client) call(ctx context.Context, method, u, bearer string, in, out any
 		}
 		err = c.send(req, out)
 		var p *Problem
-		if try == 5 || !errors.As(err, &p) || p.Kind != tooFast {
+		if try == 5 || !errors.As(err, &p) || p.Kind != TooFast {
 			return err
 		}
 		if err := c.pause(ctx, max(p.Wait, time.Duration(1<<try)*time.Second)); err != nil {
@@ -275,7 +275,7 @@ func refusal(resp *http.Response, raw []byte) error {
 	}
 	switch {
 	case resp.StatusCode == http.StatusTooManyRequests, resp.StatusCode == http.StatusServiceUnavailable, code == "rateLimitExceeded", code == "userRateLimitExceeded", code == "quotaExceeded":
-		p.Kind = tooFast
+		p.Kind = TooFast
 		if n, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil {
 			p.Wait = time.Duration(min(n, 300)) * time.Second
 		}

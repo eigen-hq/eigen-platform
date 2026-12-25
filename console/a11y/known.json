@@ -27,6 +27,15 @@
     ]
   },
   {
+    "page": "AI",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
     "page": "Access",
     "rule": "field-unseen",
     "problem": "One does not see where to fill in or what is switched",
@@ -54,15 +63,6 @@
       "light: div.tk-box > form.tk-in > textarea",
       "light: section.dsec.wide > label.find > input",
       "light: span.sw > button.sw"
-    ]
-  },
-  {
-    "page": "AI",
-    "rule": "field-unseen",
-    "problem": "One does not see where to fill in or what is switched",
-    "elements": [
-      "dark: div.tk-box > form.tk-in > textarea",
-      "light: div.tk-box > form.tk-in > textarea"
     ]
   },
   {
@@ -184,6 +184,15 @@
     "elements": [
       "dark: div.body.more-y > label.find > input",
       "light: div.body.more-y > label.find > input"
+    ]
+  },
+  {
+    "page": "Devices, adding one",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.mid > form.ask > input",
+      "light: div.sheet.mid > form.ask > input"
     ]
   },
   {

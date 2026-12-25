@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -110,6 +111,23 @@ func (s *Server) shutOut(ctx context.Context, username string, apps []string) er
 		}
 	}
 	if _, err := s.Identity.EndSessions(ctx, username); err != nil {
+		return identityError(err)
+	}
+	return nil
+}
+
+// nowOutside ends what people who worked here until now are signed in to, their
+// assistants too: the gate for those from outside stands at the sign-in, and
+// what is open would never pass it (E-939, E-947). Their mailbox stays.
+func (s *Server) nowOutside(ctx context.Context, usernames []string) error {
+	var errs []error
+	for _, name := range usernames {
+		s.rights.forget(name)
+		_, err1 := s.Identity.EndSessions(ctx, name)
+		_, err2 := s.Identity.SignOutAssistants(ctx, name)
+		errs = append(errs, err1, err2)
+	}
+	if err := errors.Join(errs...); err != nil {
 		return identityError(err)
 	}
 	return nil

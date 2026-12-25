@@ -137,6 +137,9 @@ func (f *fakeIdentity) EndSessions(_ context.Context, username string) (int, err
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	_, err := f.fakePerson(username)
+	if err == nil {
+		f.ended = append(f.ended, username)
+	}
 	return 3, err
 }
 
