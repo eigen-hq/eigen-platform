@@ -1,7 +1,7 @@
 // The way in for everyone (E-1090): every page between an invitation and the
 // apps, from a real identity with the cell's own realm and theme.
 import { expect, test, type Page } from "@playwright/test";
-import { calm, Found, gather, look, prepare, words, type Finding } from "@cell/ui-next/a11y";
+import { calm, Found, gather, look, prepare, words, type Finding } from "@cell/ui/a11y";
 import { FIRST, invite, mailTo, NAMELESS, PASSWORD, person } from "./identity";
 
 const auth = (client = "a11y", more = "") => `/realms/cell/protocol/openid-connect/auth?client_id=${client}&redirect_uri=${encodeURIComponent(`${process.env.IDENTITY_URL}/back`)}&response_type=code&scope=openid+profile+email&state=x&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256${more}`;

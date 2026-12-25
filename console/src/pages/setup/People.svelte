@@ -9,7 +9,7 @@
   import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { say } from "@cell/ui-next/keyboard";
+  import { say } from "@cell/ui/keyboard";
   import { setup } from "../../shell/setup.svelte";
   import type { TeamData } from "../team/data";
   import Invite from "../team/Invite.svelte";

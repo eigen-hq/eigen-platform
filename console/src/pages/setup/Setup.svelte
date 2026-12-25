@@ -6,7 +6,7 @@
   // for the people. What it can find out or decide by itself is never asked.
   import { onMount, tick, untrack } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { say, turned } from "@cell/ui-next/keyboard";
+  import { say, turned } from "@cell/ui/keyboard";
   import type { Mood } from "@cell/ui/mascot";
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";

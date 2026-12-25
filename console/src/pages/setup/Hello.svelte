@@ -4,7 +4,7 @@
   // for them to correct.
   import type { Snippet } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { arrived } from "@cell/ui-next/keyboard";
+  import { arrived } from "@cell/ui/keyboard";
   import { callOf, listed } from "../../lib/onboard";
   import { movable } from "../../lib/switchover";
   import { city } from "../../lib/zone";

@@ -7,7 +7,7 @@
   import { untrack } from "svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { arrived, say } from "@cell/ui-next/keyboard";
+  import { arrived, say } from "@cell/ui/keyboard";
   import type { IconName } from "@cell/ui/icons";
   import { EXTRAS } from "../../lib/extras";
   import { nowhere, takes, waiting } from "../../lib/fits";

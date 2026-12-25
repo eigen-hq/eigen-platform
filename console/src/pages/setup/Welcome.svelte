@@ -6,7 +6,7 @@
   import { onMount, tick } from "svelte";
   import { moves } from "../../ds/alive";
   import Icon from "@cell/ui/Icon.svelte";
-  import { say, turned } from "@cell/ui-next/keyboard";
+  import { say, turned } from "@cell/ui/keyboard";
   import LivingCell from "../../ds/viz/LivingCell.svelte";
   import { signIn } from "../../lib/api/auth";
   import { ApiError, linked, must } from "../../lib/api/client";

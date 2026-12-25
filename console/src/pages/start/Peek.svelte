@@ -5,7 +5,7 @@
   // What is asked here stays here: the answer comes in the same sheet.
   import type { Snippet } from "svelte";
   import { ask } from "../../shell/ask.svelte";
-  import { dialog } from "../../ds/dialog";
+  import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Talk from "../../ds/talk/Talk.svelte";
