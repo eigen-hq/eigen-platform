@@ -2031,7 +2031,20 @@ sweep_sandboxes "$s" "$s/20260301.0"
 unset -f ls sweep_sandboxes
 check "a sandbox goes once no pod uses it" "20260101.0 20260301.0 theirs" "$(ls "$s" | xargs)"
 check "no script loops over all of a folder whose name could be missing" "" \
-  "$(grep -nE 'for [a-z_]+ in "?\$\{?[A-Za-z_0-9]+\}?"?/\*|rm -[a-z]+ .*\$\{?[A-Za-z_0-9]+\}?"?/\*' "$here"/{address,bootstrap,install,lib,node,remove,ui,update}.sh "$here/../get.sh" || true)"
+  "$(grep -nE 'for [a-z_]+ in "?\$\{?[A-Za-z_0-9]+\}?"?/\*|rm -[a-z]+ .*\$\{?[A-Za-z_0-9]+\}?"?/\*' "$here"/{address,bootstrap,install,lib,node,remove,ui,update}.sh "$here/../get.sh" "$here"/../test/*.sh || true)"
+# The tests that take a machine over, and break it, run on one made for them.
+eval "$(functions "$here/../test/throwaway.sh" not_throwaway)"
+mounts=$'ext4 /\nfuse.lxcfs /var/lib/lxcfs\nsquashfs /snap/core'
+findmnt() { echo "$mounts"; }
+throwaway() { CELL_TEST_MACHINE=${1-throwaway} CELL_TEST_HELD="$tmp/none ${2:-}" not_throwaway | cut -d: -f1; }
+check "a test takes over a machine made for it" "" "$(throwaway)"
+check "but none that nobody called one" "say that this machine is made for the test and holds nothing of anyone's" "$(throwaway "")"
+check "none with a cell on it" "a cell runs here, or did" "$(throwaway throwaway "$tmp/m")"
+mounts+=$'\nfuse.rclone /mnt/files\nnfs4 /home'
+check "and none that reaches a shared folder" "somebody else's folder is mounted here" "$(throwaway)"
+findmnt() { return 1; }
+check "nor one that hides what is mounted" "it does not say what is mounted on it" "$(throwaway)"
+unset -f findmnt throwaway not_throwaway; unset mounts
 # A package the cell added that the machine's own software came to need
 # stays, with what it pulled in; the rest goes.
 apt-get() { # -s purge <package>: what a purge would take

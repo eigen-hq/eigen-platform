@@ -13,6 +13,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -137,7 +138,7 @@ func TestDoorHosts(t *testing.T) {
 	} {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm", UID: "u"}, Spec: cellv1.AppSpec{Access: c.access}}
 		r := &DoorReconciler{Client: fakeClient(k8s.Scheme(), c.has...)}
-		hosts, own, err := r.silent(ctx, app)
+		hosts, own, err := cell.SilentHosts(ctx, r, "app-crm", "crm")
 		if err != nil {
 			t.Fatal(name, err)
 		}
@@ -166,5 +167,44 @@ func TestDoorHosts(t *testing.T) {
 	}
 	if _, err := get(ctx, gvkRoute, cell.SystemNamespace, "door-crm"); !apierrors.IsNotFound(err) {
 		t.Error(err)
+	}
+}
+
+// The sign-in has the page too while it does not answer, on the paths that
+// lead to it.
+func TestDoorAtTheSignIn(t *testing.T) {
+	ctx := context.Background()
+	path := func(p, svc string) networkingv1.HTTPIngressPath {
+		return networkingv1.HTTPIngressPath{Path: p, Backend: networkingv1.IngressBackend{Service: &networkingv1.IngressServiceBackend{Name: svc}}}
+	}
+	ing := &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Name: cell.SignInService, Namespace: cell.SystemNamespace},
+		Spec: networkingv1.IngressSpec{Rules: []networkingv1.IngressRule{{Host: "auth.x", IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{
+			Paths: []networkingv1.HTTPIngressPath{path("/realms/cell", cell.SignInService), path("/more", "other"), path("/resources", cell.SignInService)}}}}}}}
+	pods := &discoveryv1.EndpointSlice{ObjectMeta: metav1.ObjectMeta{Name: "k-1", Namespace: cell.SystemNamespace, Labels: map[string]string{discoveryv1.LabelServiceName: cell.SignInService}},
+		Endpoints: []discoveryv1.Endpoint{{Addresses: []string{"10.42.0.9"}, Conditions: discoveryv1.EndpointConditions{Ready: ptr(false)}}}}
+	kube := fakeClient(k8s.Scheme(), ing, pods)
+	r := &DoorReconciler{Client: kube}
+	for _, ready := range []bool{false, true, true} {
+		pods.Endpoints[0].Conditions.Ready = &ready
+		if err := kube.Update(ctx, pods); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: system(cell.SignInDoor)}); err != nil {
+			t.Fatal(err)
+		}
+		route := obj(gvkRoute, cell.SystemNamespace, cell.SignInDoor)
+		err := kube.Get(ctx, client.ObjectKeyFromObject(route), route)
+		if ready {
+			if !apierrors.IsNotFound(err) {
+				t.Errorf("the page stands before a sign-in that answers: %v", err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := matchOf(t, route.(*unstructured.Unstructured)); got != "Host(`auth.x`) && (PathPrefix(`/realms/cell`) || PathPrefix(`/resources`))" {
+			t.Errorf("the page stands at %s", got)
+		}
 	}
 }

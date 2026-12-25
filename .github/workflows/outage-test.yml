@@ -45,7 +45,7 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           PARTS: ${{ matrix.parts }}
-        run: sudo test/outage.sh "$IMAGE" $PARTS # words on purpose
+        run: sudo CELL_TEST_MACHINE=throwaway test/outage.sh "$IMAGE" $PARTS # words on purpose
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true
