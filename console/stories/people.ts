@@ -322,6 +322,8 @@ export async function has(browser: Browser, ...names: string[]) {
   }
   // A new app is known to everything around it within a minute.
   for (const name of names) await expect.poll(async () => (await api(page, "GET", `/v0/apps/${name}/tools`)).status(), { timeout: 90_000 }).toBe(200);
+  // The way in from outside opens a moment later.
+  for (const name of names) await expect.poll(async () => (await page.request.get(app(name))).status(), { timeout: 60_000 }).toBeLessThan(500);
 }
 
 export type Mail = { at: string; to: string[]; subject: string; text: string; html: string; files: string[] };
