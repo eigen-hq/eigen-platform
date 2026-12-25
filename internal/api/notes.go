@@ -22,6 +22,8 @@ type Notes interface {
 	RetireNote(ctx context.Context, id int64, by, task string, may func(store.Note) error) (store.Note, error)
 	RestoreNote(ctx context.Context, id int64, by string) (store.Note, error)
 	DeleteNote(ctx context.Context, id int64) error
+	// ForgetPerson deletes what the platform keeps for one account alone.
+	ForgetPerson(ctx context.Context, id string) error
 }
 
 // maxNoteText keeps a note to a fact or two: every note of a scope goes

@@ -494,6 +494,9 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return err
 		}
+		if err := s.forget(r.Context(), name); err != nil {
+			return err
+		}
 		waits, err := s.deleteUser(r.Context(), name)
 		if err != nil {
 			return err
@@ -691,6 +694,24 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	return waits, nil
 }
 
+// forget deletes what the platform keeps for the person of this name alone:
+// what agents noted about them, knowledge nobody else reads, their ratings.
+// It goes before the account, since nobody could find it after.
+func (s *Server) forget(ctx context.Context, name string) error {
+	if s.Notes == nil {
+		return nil
+	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	u, _ := userNamed(users, name) // nobody of the name: the deletion says so
+	if err := s.Notes.ForgetPerson(ctx, u.UID); err != nil {
+		return upstream(http.StatusServiceUnavailable, err, "%s is still here, because what the platform noted about them could not be deleted", cmp.Or(u.Name, name))
+	}
+	return nil
+}
+
 // deleteRemoved deletes the people removed 20 days ago or more who are
 // still locked, each with a record in the audit log (E-271).
 func (s *Server) deleteRemoved(ctx context.Context) error {
@@ -741,6 +762,9 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 			if err := s.dropMailbox(ctx, name); err != nil {
 				return err
 			}
+		}
+		if err := s.forget(ctx, name); err != nil {
+			return err
 		}
 		return identityError(s.Identity.RemoveUser(ctx, name))
 	})
