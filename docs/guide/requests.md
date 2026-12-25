@@ -31,7 +31,7 @@ In the request:
 
 - **Open this instead** opens an app that runs already to them.
 - Beside the app it would be stand other apps of the catalog for the same job. Press one to see what comes with it.
-- From outside the catalog: press **Something else**, paste a link to a Git repository or an image, and press **Take this**. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
+- From outside the catalog: press **Something else**, paste a link to a Git repository or an image, and press **Take this**. The request then says which repository or image it is, and which version: its name is only what your colleague typed. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
 
 ## See what became of a request
 

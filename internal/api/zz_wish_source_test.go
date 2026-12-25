@@ -69,3 +69,47 @@ func TestAWishRunsWhatItsAdminSaw(t *testing.T) {
 		})
 	}
 }
+
+// The name on a wish is what a colleague typed. An admin says yes to a
+// repository, so its address and its version stand with what they agree to,
+// before the platform has read it and after.
+func TestAWishSaysWhereItComesFrom(t *testing.T) {
+	h := newRequests(t)
+	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": "Excalidraw", "for": "everyone"}, 201), "id").(string)
+	from := func(v any) string {
+		t.Helper()
+		gets, _ := field(v, "plan", "gets").([]any)
+		for _, g := range gets {
+			if says, _ := field(g, "says").(string); strings.Contains(says, "git.example/x/excalidraw") && field(g, "wide") == true {
+				return says
+			}
+		}
+		t.Errorf("%v says yes to %q, and nothing says where that comes from: %v", field(v, "plan", "title"), field(v, "plan", "source", "url"), gets)
+		return ""
+	}
+	at := "/v0/requests/" + id + "?git=https://git.example/x/excalidraw"
+	from(h.as("admin", "GET", at, nil, 200))
+	if says := from(h.as("admin", "GET", at+"&ref=refs/pull/7/head", nil, 200)); !strings.Contains(says, "refs/pull/7/head") {
+		t.Errorf("which version: %q", says)
+	}
+
+	// Once read, beside what it gets.
+	dep := understoodDeploy("dep-excalidraw")
+	dep.Spec.Input = cellv1.DeployInput{Kind: "git", URL: "https://git.example/x/excalidraw"}
+	dep.Status.Name, dep.Status.Manifest = "excalidraw", &apiextensionsv1.JSON{Raw: mustJSON(installed("excalidraw", "proxy").Spec)}
+	if err := h.kube.Create(context.Background(), dep); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.server.onRequest(context.Background(), id, func(q *cellv1.Request) error {
+		q.Status.Deploy = dep.Name
+		q.Status.Found = &cellv1.RequestFound{By: "ops", Summary: "The maintained build.", Source: &cellv1.RequestSource{Kind: "git", URL: dep.Spec.Input.URL}}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	v := h.view(id)
+	from(v)
+	if gets, _ := field(v, "plan", "gets").([]any); len(gets) < 2 {
+		t.Errorf("what it gets is gone: %v", gets)
+	}
+}
