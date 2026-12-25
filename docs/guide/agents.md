@@ -51,7 +51,7 @@ Every conversation has a number, such as `ask-62xcn`. It stands above the conver
 3. Press one and write on. The agent remembers everything that was said.
 4. One from longer ago: press **Look further back** under the list, as often as you need.
 
-A conversation that ended more than a month ago is there to read, with every step and what it changed, but it no longer goes on: press **Start a new conversation** under it and say what it is about. A year after its last word it is deleted.
+A conversation that ended more than a month ago is there to read, with every step and what it changed, but it no longer goes on: press **Start a new conversation** under it and say what it is about.
 
 To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
 
