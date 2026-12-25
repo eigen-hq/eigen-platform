@@ -1430,7 +1430,8 @@ type Access struct {
 	// +optional
 	Reach string `json:"reach,omitempty"`
 	// Groups of the identity whose members may use the app; empty means
-	// every user of the cell.
+	// everyone who works here. Someone from outside opens it only once let in
+	// (E-939).
 	// +kubebuilder:validation:MaxItems=32
 	Groups []string `json:"groups,omitempty"`
 	// Ports the app takes on the cell's address besides its web port
