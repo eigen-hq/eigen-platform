@@ -110,12 +110,12 @@ func (s *Server) switchWork(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if o != nil {
 		work.Domain = o.domain
 	}
-	app, dav, err := s.filesApp(ctx)
+	app, dav, err := s.filesApp(ctx, v.App)
 	if err != nil {
 		return err
 	}
-	if app == nil || app.Name != v.App {
-		dav = nil // the driver has not readied it yet
+	if app == nil || app.Name != v.App || app.Status.Phase != cellv1.PhaseReady && app.Status.Phase != cellv1.PhaseNeedsAttention {
+		dav = nil // the driver has not readied it yet, or it is being changed
 	}
 	work.Errands = v.errands(dav)
 	writeJSON(w, http.StatusOK, work)
@@ -253,8 +253,10 @@ func (d *davApp) files(username string) string {
 }
 
 // filesApp is the app of the company's that keeps people's files, nil for
-// none: the first that says how it takes them, in the catalog or on itself.
-func (s *Server) filesApp(ctx context.Context) (*cellv1.App, *davApp, error) {
+// none: keep, the one the move works with, for as long as it is there, since an
+// update or a restart is no reason to go on without it; else the first ready one
+// that says how it takes them, in the catalog or on itself.
+func (s *Server) filesApp(ctx context.Context, keep string) (*cellv1.App, *davApp, error) {
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, nil, err
@@ -264,16 +266,21 @@ func (s *Server) filesApp(ctx context.Context) (*cellv1.App, *davApp, error) {
 		return nil, nil, err
 	}
 	slices.SortFunc(apps.Items, func(a, b cellv1.App) int { return a.CreationTimestamp.Compare(b.CreationTimestamp.Time) })
+	var first *cellv1.App
+	var how *davApp
 	for i := range apps.Items {
 		a := &apps.Items[i]
-		if !mapped(a) || a.Status.Phase != cellv1.PhaseReady {
+		if !mapped(a) || a.Name != keep && (first != nil || a.Status.Phase != cellv1.PhaseReady) {
 			continue
 		}
 		if d := davOf(a, entries); d != nil {
-			return a, d, nil
+			if a.Name == keep {
+				return a, d, nil
+			}
+			first, how = a, d
 		}
 	}
-	return nil, nil, nil
+	return first, how, nil
 }
 
 // davOf reads the annotation, from app or from its catalog entry.
@@ -323,6 +330,9 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	app, err := s.appNow(ctx, v.App)
 	if err != nil {
 		return err
+	}
+	if app == nil {
+		return errorf(http.StatusConflict, "The app for the files is gone | Somebody removed it; the files are still at the old place. | See where the move stands (getSwitchover)")
 	}
 	base, err := s.appBase(app)
 	if err != nil {
@@ -522,7 +532,7 @@ func (s *Server) shareTeams(ctx context.Context, v *switchRun) error {
 	if v.App == "" || !slices.ContainsFunc(v.Teams, func(t switchTeam) bool { return t.toShare() }) || !s.soon("teams", switchAgain) {
 		return nil
 	}
-	app, dav, err := s.filesApp(ctx)
+	app, dav, err := s.filesApp(ctx, v.App)
 	if err != nil || app == nil || app.Name != v.App {
 		return err
 	}
