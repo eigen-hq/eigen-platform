@@ -5,7 +5,8 @@
 # operator creates its credentials in Secret cell-db-app; they never leave
 # the cell.
 
-# The vectors of the knowledge (E-482): pgvector, which the image carries.
+# The vectors of the knowledge (E-482): pgvector, which the operator mounts
+# into the database from an image of its own (E-1113).
 # Only a superuser adds it, so the database operator does.
 apiVersion: postgresql.cnpg.io/v1
 kind: Database

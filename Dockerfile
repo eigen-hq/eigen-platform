@@ -46,7 +46,13 @@ ARG TARGETOS TARGETARCH
 # The Go build cache is keyed by the hash of every input (sources, flags,
 # target): a changed file always compiles again, a cached result is only
 # reused for identical inputs. The workflow keeps it between runs (E-253).
-RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/operator ./cmd/bridge ./cmd/api ./cmd/agent ./cmd/names ./cmd/source ./cmd/hostports ./cmd/mailgate ./cmd/filescan ./cmd/connector ./cmd/sensor ./cmd/mover
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=-s -o /out/ ./cmd/platform ./cmd/helpers ./cmd/light ./cmd/bridge
+# Each program is a link to the binary that holds it (E-1111).
+RUN mkdir /out/programs && cd /out/programs && \
+    ln -s platform operator && ln -s platform api && \
+    ln -s helpers agent && ln -s helpers connector && ln -s helpers filescan && \
+    ln -s helpers hostports && ln -s helpers mailgate && ln -s helpers source && \
+    ln -s light mover && ln -s light names && ln -s light sensor
 # The program for people's computers, for both processors in either image:
 # an office's computers need not have the server's (E-830).
 RUN --mount=type=cache,target=/root/.cache/go-build for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags=-s -o /out/devices/linux-$arch ./cmd/device || exit 1; done
@@ -66,17 +72,10 @@ ENTRYPOINT ["/bridge"]
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS operator
 LABEL org.opencontainers.image.source=https://github.com/eigen-hq/eigen-platform \
       org.opencontainers.image.licenses=AGPL-3.0-only
-COPY --from=build /out/operator /operator
-COPY --from=build /out/api /api
-COPY --from=build /out/agent /agent
-COPY --from=build /out/names /names
-COPY --from=build /out/source /source
-COPY --from=build /out/hostports /hostports
-COPY --from=build /out/mailgate /mailgate
-COPY --from=build /out/filescan /filescan
-COPY --from=build /out/connector /connector
-COPY --from=build /out/sensor /sensor
-COPY --from=build /out/mover /mover
+COPY --from=build /out/platform /platform
+COPY --from=build /out/helpers /helpers
+COPY --from=build /out/light /light
+COPY --from=build /out/programs /
 COPY --from=build /out/devices /devices
 COPY --from=console /src/console/dist /console
 COPY --from=start /start /start

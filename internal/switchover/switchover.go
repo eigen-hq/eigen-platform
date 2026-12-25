@@ -1,7 +1,7 @@
 // Package switchover reads a company's Microsoft 365 or Google Workspace for
 // the move into the cell (E-960): it signs in with an admin's help, says who
 // and what is there and takes its own access away again. It never writes to
-// anything but its own access. cmd/mover copies.
+// anything but its own access. internal/program/mover copies.
 package switchover
 
 import (

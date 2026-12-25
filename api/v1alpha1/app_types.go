@@ -1637,7 +1637,7 @@ type Host struct {
 // refuse the ports the cell's own services take on the address (the web,
 // mail, the TURN server and its relay ports, the mesh relay, node ports,
 // E-252); a port the machine itself listens on (SSH, the cluster, its
-// network) stays closed by the live report of cmd/hostports (E-214).
+// network) stays closed by the live report of internal/program/hostports (E-214).
 // +kubebuilder:validation:XValidation:rule="self.protocol != 'TCP' || !(self.port in [25, 80, 443, 465, 993, 3478])",message="TCP ports 25, 80, 443, 465, 993 and 3478 belong to the cell (mail, web, TURN server; an app that needs TURN declares needs.turn)"
 // +kubebuilder:validation:XValidation:rule="self.protocol != 'UDP' || !(self.port == 3478 || self.port == 41478 || (self.port >= 49152 && self.port <= 49407))",message="UDP ports 3478, 41478 and 49152 to 49407 belong to the cell (TURN server and its relay, mesh relay; an app that needs TURN declares needs.turn)"
 // +kubebuilder:validation:XValidation:rule="self.port < 30000 || self.port > 32767",message="ports 30000 to 32767 belong to the cluster's node ports"

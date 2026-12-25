@@ -269,7 +269,7 @@ A cell that runs short asks its host for one more machine: an admin presses **Ad
 The states of a machine: `booked` (bought, and waiting for the key), `starting` (you have the key and set it up), `failed` (you look after it) and `ended` (nobody pays for it any more). `name` is the machine's host name and becomes its name in the cell, so it has to be new there. A start that failed goes back to `booked`, and the cell sends a fresh key once the old one is nearly over.
 
 - The cell takes in only machines of a booking it asked for, one after another. A key works for one machine and one hour.
-- The new machine and the first one reach each other on TCP 6443 and 5001 and UDP 51820, open to each other only ([Ports](#ports)).
+- The new machine and the first one reach each other on TCP 6443 and UDP 51820, open to each other only ([Ports](#ports)).
 - The cell asks every 15 seconds while something is on its way, otherwise once an hour.
 - The ports are the firewall in front of every machine of the cell (E-720). The cell sends the list when it changes and once an hour, and every minute while one is missing in your answer; until then the console says that the port is opening. Close what is no longer in the list. The ports in [Ports](#ports) that the cell uses itself are never in it: keep those open from the start, the ones for mailboxes too. Leave out what no app may have open, such as SSH: the cell never sends it, and your firewall is the last to say so.
 - A machine that only stopped answering is never reported as `left`. Do not delete one for another reason: its data goes with it.
@@ -380,7 +380,7 @@ You can run the installation again at any time; it changes only what is missing.
 | 25/TCP | Internet | Only for mailboxes: other mail servers deliver mail to the cell |
 | 465, 993/TCP | Internet | Only for mailboxes: mail apps send (465) and read (993) mail, both with TLS |
 | Ports of apps | Internet | Only what an app declares (`access.ports`) and an admin approved; the app's page names each one. A firewall of your provider in front of the machine must let them through as well; a host opens them by itself ([Let a cell book machines](#let-a-cell-book-machines)) |
-| 6443, 5001/TCP, 51820/UDP | Other machines of the cell only | Traffic between the machines (private network or public addresses). Never open to the internet. |
+| 6443/TCP, 51820/UDP | Other machines of the cell only | Traffic between the machines (private network or public addresses). Never open to the internet. |
 
 ### Settings
 

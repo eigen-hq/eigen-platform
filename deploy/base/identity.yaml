@@ -547,7 +547,7 @@ spec:
       # Keycloak reads it. Everything else in it the platform sets itself.
       initContainers:
         - name: database
-          image: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}
+          image: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}-minimal-trixie
           command:
             - bash
             - -euc
