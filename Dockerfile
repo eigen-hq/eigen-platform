@@ -72,6 +72,9 @@ ENTRYPOINT ["/bridge"]
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS operator
 LABEL org.opencontainers.image.source=https://github.com/eigen-hq/eigen-platform \
       org.opencontainers.image.licenses=AGPL-3.0-only
+# What a new cell's list of malicious packages starts from (E-1228).
+COPY internal/malware/index.gz /malware-index.gz
+COPY internal/malware/index.NOTICE /notices/malware-index/NOTICE
 COPY --from=build /out/platform /platform
 COPY --from=build /out/helpers /helpers
 COPY --from=build /out/light /light

@@ -53,9 +53,9 @@ How to read the columns:
 | BuildKit (rootless) | v0.35.1 | Apache-2.0 (LICENSE) | yes | none | function: an app's build |
 | Railpack frontend | v0.44.0 | MIT (LICENSE) | yes | none | function: toolchains and packages an app's build needs |
 | OSV-Scanner | v2.7.1 | Apache-2.0 (LICENSE) | yes | none | none: runs `--offline` (internal/malware/scan.go) |
-| OSV data for the malware check: MAL- records, GHSA records | downloaded daily | Apache-2.0 (ossf/malicious-packages); CC-BY-4.0 (github/advisory-database) | yes | **attribution** for GHSA, below | function: the daily download from OSV's bucket |
+| OSV data for the malware check: MAL- records, GHSA records | an index of them in the image (`internal/malware/index.gz`), what changed since downloaded nightly (E-1228) | Apache-2.0 (ossf/malicious-packages); CC-BY-4.0 (github/advisory-database) | yes | **attribution** for GHSA, below | function: the nightly download from OSV's bucket |
 | Trivy | v0.77.0 | Apache-2.0 (LICENSE) | yes | none | none: telemetry and the version check are on by default and turned off by `--disable-telemetry --skip-version-check`; every run is `--offline-scan --skip-db-update` (internal/vulns/scan.go) |
-| Trivy's vulnerability database (trivy-db) | `ghcr.io/aquasecurity/trivy-db:2`, copied nightly | Apache-2.0 (its build code, aquasecurity/trivy-db); data from the distributions' security trackers, NVD (public domain), GitHub's advisories (CC-BY-4.0) and the language registries' advisories, each allowed for commercial use per Trivy's docs | yes | **attribution** for GHSA, below | function: the nightly copy from ghcr.io, no account or key |
+| Trivy's vulnerability database (trivy-db) | `ghcr.io/aquasecurity/trivy-db:2`, copied nightly while an app runs (E-1229) | Apache-2.0 (its build code, aquasecurity/trivy-db); data from the distributions' security trackers, NVD (public domain), GitHub's advisories (CC-BY-4.0) and the language registries' advisories, each allowed for commercial use per Trivy's docs | yes | **attribution** for GHSA, below | function: the nightly copy from ghcr.io, no account or key |
 | busybox | 1.38.0 | GPL-2.0 (not read) | yes | as Knot | none known |
 | coturn | 4.19.2 | BSD-3-Clause (LICENSE) | yes | none | none known |
 | LiveKit server | v1.14.0 | Apache-2.0 (LICENSE) | yes | none | none: external IP discovery off (internal/controller/sfu.go) |
@@ -125,7 +125,7 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 ## Attributions
 
 - Speech recognition: NVIDIA Parakeet TDT 0.6B v3, © NVIDIA, CC BY 4.0, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3, converted to ONNX by github.com/achetronic/parakeet.
-- Malware check: advisories from the GitHub Advisory Database, © GitHub, CC BY 4.0, https://github.com/github/advisory-database; malicious package records from OpenSSF's malicious-packages, Apache-2.0.
+- Malware check: advisories from the GitHub Advisory Database, © GitHub, CC BY 4.0, https://github.com/github/advisory-database; malicious package records from OpenSSF's malicious-packages, Apache-2.0. Both reduced to names and versions, and named beside the index in the image (`/notices/malware-index`).
 - Vulnerability scan: advisories from the GitHub Advisory Database, Copyright GitHub, CC BY 4.0, https://github.com/github/advisory-database, as part of Trivy's database (aquasecurity/trivy-db, Apache-2.0).
 - Forgejo logo: © the Forgejo authors, CC BY-SA 4.0, https://codeberg.org/forgejo/governance.
 - Exchange rates for AI prices: Source: ECB statistics, euro foreign exchange reference rates of 2026-12-18, free to reuse with the source named, also commercially, unchanged (https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html); in `internal/modelprices/counting.go`, a cell fetches none (E-935).

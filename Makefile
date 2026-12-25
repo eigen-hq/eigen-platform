@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories detection edge release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories detection edge release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -192,6 +192,10 @@ vm-test: $(LIMACTL) ## Cell check on a fresh Ubuntu VM (Lima, local)
 
 vm-unattended: $(LIMACTL) ## Installation without a person on a fresh Ubuntu VM, from a wrong setting to the first invite (E-474)
 	test/vm/unattended.sh
+
+malware-index: ## Bring the list of malicious packages that comes with the platform's image up to date, before a release (E-1228)
+	go build -o $(BIN)/source ./cmd/helpers
+	$(BIN)/source malware-file internal/malware/index.gz
 
 model-prices: ## Refresh the model price list from LiteLLM at a commit: make model-prices COMMIT=<sha> (E-177)
 	go run ./internal/modelprices/gen $(COMMIT)
