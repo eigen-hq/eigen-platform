@@ -19,8 +19,8 @@ The catalog has an app for the jobs most companies share. Everyone signs in with
 It reads the mail you write with customers and keeps everything about them by itself: companies, people, deals and what was promised. Each day it has the next step ready: an answer, a follow-up, a call with what to say.
 
 1. Open `https://crm.{{domain}}` and give it your website. It reads what you offer, and you correct what is not right.
-2. Connect your mailbox. With a mailbox of the cell that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out.
-3. Read the step on top, change a word if you like and press Send. Nothing goes out before that.
+2. Connect your mailbox. If you have one in the cell, that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out.
+3. Read the step on top, change a word if you like and press Send. Nothing goes out before that. On a day with no time for it, put all of the day's steps off with one press.
 4. Ask in the line at the bottom, such as "Who is waiting for us?", or tell it what happened on the phone.
 5. On its page for new customers, say in your words who fits you. It searches the web and shows why each one fits. Where the law wants consent before a first mail, it prepares a call or a letter instead.
 6. Bring the list you have: drop the Excel file, the export of another CRM or a phone's contacts into the line at the bottom. It shows what will come of it before it takes it in, and one press takes all of it back.
@@ -29,6 +29,10 @@ It reads the mail you write with customers and keeps everything about them by it
 In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet.
 
 It is made for a phone too: put it on the home screen, and it opens without a network as well. What you tell it there arrives later.
+
+Your own assistant works in it as well: it finds customers, lays a mail ready, and brings a file, such as a price list. What leaves the company still waits for your yes.
+
+Once a year it lays out the people nobody has been in contact with for three years, ten for those who bought something, and deletes them for good when you say so.
 
 Everyone who can open it sees the mail with customers, not the rest of anybody's mailbox. Choose who that is (Guide: Choose who can open an app).
 
