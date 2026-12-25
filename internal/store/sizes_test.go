@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 )
@@ -14,22 +13,7 @@ type sizes interface {
 
 func TestMemorySizes(t *testing.T) { testSizes(t, &Memory{}) }
 
-func TestDBSizes(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists history, context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version"); err != nil {
-		t.Fatal(err)
-	}
-	testSizes(t, db)
-}
+func TestDBSizes(t *testing.T) { testSizes(t, testDB(t)) }
 
 // A day keeps its app's newest size; the samples come by app, oldest
 // first, from since on (E-534).
