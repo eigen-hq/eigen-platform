@@ -131,7 +131,8 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 		Spec: cellv1.ChangeRequestSpec{
 			App: app.Name, Action: actionUpdate, Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
 			Requester: cellv1.Requester{Kind: "Operator", Name: operatorName},
-			Reason:    reason + "It backs the app up first and rolls back with that backup if the app is not healthy.",
+			Reason:    reason + "It backs the app up first and rolls back with that backup if the app is not healthy, or crashes within ten minutes.",
+			Checks:    []cellv1.Check{updateWatch},
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyUpdates, At: ptr(metav1.NewTime(now)),
 				AppUID: string(app.UID)},
 		},
@@ -142,6 +143,11 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 	}
 	return nil
 }
+
+// updateWatch is what the operator's own update has to hold before it counts:
+// an app that crashes a few minutes after its first healthy probe goes back
+// too (E-1052). The app is held meanwhile, no other one waits for it.
+var updateWatch = cellv1.Check{Kind: checkRestarts, For: 600}
 
 // updatesFresh is how long an update by policy:updates holds: one that
 // waited longer runs another night.

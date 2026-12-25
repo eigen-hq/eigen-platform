@@ -7,7 +7,7 @@ icon: restart
 page: /updates
 ---
 
-Apps from the catalog update by themselves at night, in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards (Guide: How changes happen).
+Apps from the catalog update by themselves at night, in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards, or crashes within the ten minutes after (Guide: How changes happen).
 
 ## See what updates this week
 

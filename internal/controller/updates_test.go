@@ -143,6 +143,10 @@ func TestAssistantForm(t *testing.T) {
 	if why := updatePolicy(cr, false, first, now); why != "" {
 		t.Errorf("refused: %s", why)
 	}
+	// One that breaks minutes later goes back too (E-1052).
+	if !slices.Equal(cr.Spec.Checks, []cellv1.Check{{Kind: "noRestarts", For: 600}}) {
+		t.Errorf("checks %+v", cr.Spec.Checks)
+	}
 	company := older("company", func(a *cellv1.App) { a.Spec.Owner, a.Spec.Assistant, a.UID = "", nil, first.UID })
 	if updatePolicy(cr, false, company, now) == "" {
 		t.Error("the way a company app runs changed by policy")
