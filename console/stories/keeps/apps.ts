@@ -131,8 +131,8 @@ async function counts(page: Page) {
 async function kuma(page: Page, ...says: unknown[]) {
   const answer = await page.evaluate(
     (says) => new Promise<{ ok: boolean; msg?: string }>((done) => {
-      const app = document.querySelector("#app") as unknown as { __vue_app__: { _instance: { proxy: { getSocket(): { emit(...a: unknown[]): void } } } } };
-      app.__vue_app__._instance.proxy.getSocket().emit(...says, done);
+      const app = document.querySelector("#app") as unknown as { _vnode: { component: { proxy: { getSocket(): { emit(...a: unknown[]): void } } } } };
+      app._vnode.component.proxy.getSocket().emit(...says, done);
     }), says);
   expect(answer.ok, `${says[0]}: ${answer.msg}`).toBe(true);
 }
