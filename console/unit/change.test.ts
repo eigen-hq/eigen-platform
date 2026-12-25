@@ -10,6 +10,9 @@ test("headline says what the change does", () => {
   assert.equal(headline({ ...base, action: "update", patch: { access: { groups: ["x"] } } }, "Code"), "Change who can open Code");
   assert.equal(headline({ ...base, action: "update", patch: { access: { ports: [] } } }, "Code"), "Change the ports of Code");
   assert.equal(headline({ ...base, action: "update", patch: { version: "1", replicas: 2 } }, "Code"), "Change the settings of Code");
+  // The catalog brings a version with what that needs, and asks for what lets the app do more (E-1170).
+  assert.equal(headline({ ...base, action: "update", catalog: "update", patch: { version: "1", source: {} } }, "Code"), "Update Code to 1");
+  assert.equal(headline({ ...base, action: "update", catalog: "rights", patch: { access: { appTools: [] } } }, "Code"), "Let Code do more since its update");
   assert.equal(headline({ ...base, action: "update", patch: { paused: true } }, "Survey"), "Pause Survey");
   assert.equal(headline({ ...base, action: "update", patch: { rules: [] } }, "Files"), "Change who gets in to Files");
   assert.equal(headline({ ...base, action: "update", patch: { access: { limits: [] } } }, "Files"), "Change what one visitor may do in Files");

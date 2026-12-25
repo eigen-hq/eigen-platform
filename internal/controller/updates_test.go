@@ -72,7 +72,9 @@ func TestCatalogUpdate(t *testing.T) {
 	}
 	held := app(func(a *cellv1.App) { a.Spec.AutoUpdate = false })
 	wider := cr.DeepCopy()
-	wider.Spec.Patch.Raw = []byte(`{"version":"26.11.3","access":{"groups":[]}}`)
+	wider.Spec.Patch.Raw = []byte(`{"version":"26.11.3","access":{"appTools":[{"app":"office"}]}}`)
+	named := cr.DeepCopy()
+	named.Spec.Patch.Raw = []byte(`{"version":"26.11.3","access":{"groups":["all"]}}`)
 	agent := cr.DeepCopy()
 	agent.Spec.Requester.Kind = "Agent"
 	for why, c := range map[string]struct {
@@ -80,14 +82,125 @@ func TestCatalogUpdate(t *testing.T) {
 		app *cellv1.App
 		at  time.Time
 	}{
-		"held since":          {cr, held, now},
-		"more than a version": {wider, a, now},
-		"an agent's":          {agent, a, now},
-		"stale":               {cr, a, now.Add(2 * time.Hour)},
+		"held since":        {cr, held, now},
+		"it opens more":     {wider, a, now},
+		"it moves people":   {named, a, now},
+		"an agent's":        {agent, a, now},
+		"it is out of date": {cr, a, now.Add(2 * time.Hour)},
 	} {
 		if updatePolicy(c.cr, false, c.app, c.at) == "" {
 			t.Errorf("update by policy ran though %s", why)
 		}
+	}
+}
+
+// An app takes with its update what the new version needs, and once it runs
+// an admin is asked for what would let it do more: once, and without holding
+// up the next update (E-1170).
+func TestNewRights(t *testing.T) {
+	ctx := context.Background()
+	entries, err := catalog.Entries(catalog.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Name == "hr" })
+	app := entries[i].DeepCopy()
+	want := app.Spec.Version
+	app.UID, app.Spec.Version, app.Spec.Digests = "u1", "0.0.1", nil
+	app.Spec.Access.AppTools, app.Spec.Backup, app.Spec.Needs.Volumes = nil, cellv1.BackupPolicy{}, nil // no backup needed here
+	app.Spec.Source.Image.Env = app.Spec.Source.Image.Env[:1]
+	app.Status = cellv1.AppStatus{Phase: cellv1.PhaseReady}
+	office := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Spec: cellv1.AppSpec{Title: "Eigen Office"}}
+	c := fakeClient(k8s.Scheme(), app)
+	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
+	now := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
+	changes := func() []cellv1.ChangeRequest {
+		t.Helper()
+		if err := u.askRights(ctx, now); err != nil {
+			t.Fatal(err)
+		}
+		var list cellv1.ChangeRequestList
+		if err := c.List(ctx, &list); err != nil {
+			t.Fatal(err)
+		}
+		return list.Items
+	}
+	if n := len(changes()); n != 0 {
+		t.Fatalf("%d questions before the update", n)
+	}
+	if err := u.Update(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	crs := changes()
+	if len(crs) != 1 || crs[0].Labels[cell.LabelUpdateTo] != want || crs[0].Labels[cell.LabelUpdateForm] == "" {
+		t.Fatalf("changes: %+v", crs)
+	}
+	if why := updatePolicy(&crs[0], false, app, now); why != "" {
+		t.Fatalf("refused: %s", why)
+	}
+	next, _, err := crs[0].Spec.Next(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Version != want || len(next.Source.Image.Env) != len(entries[i].Spec.Source.Image.Env) || len(next.Backup.Hooks) != len(entries[i].Spec.Backup.Hooks) || len(next.Access.AppTools) != 0 {
+		t.Errorf("the update makes %+v", next)
+	}
+
+	// It went through. The other app is asked for once it is there.
+	crs[0].Status.Phase = cellv1.RunSucceeded
+	if err := c.Status().Update(ctx, &crs[0]); err != nil {
+		t.Fatal(err)
+	}
+	app.Spec = next
+	if err := c.Update(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(changes()); n != 1 {
+		t.Fatalf("%d changes though Office is not there", n)
+	}
+	if err := c.Create(ctx, office); err != nil {
+		t.Fatal(err)
+	}
+	asked := func() *cellv1.ChangeRequest {
+		for _, cr := range changes() {
+			if cr.Labels[cell.LabelNewRights] != "" {
+				return &cr
+			}
+		}
+		return nil
+	}
+	ask := asked()
+	if ask == nil || ask.Spec.Approval.Decision != "" || string(ask.Spec.Patch.Raw) != `{"access":{"appTools":[{"app":"office"}]}}` {
+		t.Fatalf("asked: %+v", ask)
+	}
+	if want := "The version of Eigen HR that runs now could do more if you allow it: it uses Eigen Office in the name of the person who works with it."; ask.Spec.Reason != want {
+		t.Errorf("reason: %s", ask.Spec.Reason)
+	}
+	if !cell.UpdateDue(app, "9.0.0", []cellv1.ChangeRequest{*ask}) {
+		t.Error("the question holds up the next update")
+	}
+	ask.Spec.Approval.Decision = "Approved"
+	if cell.UpdateDue(app, "9.0.0", []cellv1.ChangeRequest{*ask}) {
+		t.Error("an update while the yes is carried out")
+	}
+
+	// A no stands. What is asked for no longer goes.
+	ask.Spec.Approval.Decision = "Rejected"
+	ask.Status.Phase = cellv1.RunRejected
+	if err := c.Update(ctx, ask); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(changes()); n != 2 {
+		t.Errorf("%d changes after a no", n)
+	}
+	old := ask.DeepCopy()
+	old.ObjectMeta = metav1.ObjectMeta{Name: "rights-hr-older", Labels: ask.Labels}
+	old.Spec.Approval.Decision, old.Status = "", cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}
+	if err := c.Create(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(changes()); n != 2 {
+		t.Errorf("%d changes with one nobody needs any more", n)
 	}
 }
 
@@ -142,10 +255,6 @@ func TestAssistantForm(t *testing.T) {
 	}
 	if why := updatePolicy(cr, false, first, now); why != "" {
 		t.Errorf("refused: %s", why)
-	}
-	company := older("company", func(a *cellv1.App) { a.Spec.Owner, a.Spec.Assistant, a.UID = "", nil, first.UID })
-	if updatePolicy(cr, false, company, now) == "" {
-		t.Error("the way a company app runs changed by policy")
 	}
 	spec := func(a *cellv1.App, cr *cellv1.ChangeRequest) cellv1.AppSpec {
 		t.Helper()

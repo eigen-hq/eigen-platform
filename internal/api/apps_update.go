@@ -47,7 +47,52 @@ func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	// Refused with it, the update goes as the person asked for it.
+	if with, form, err := s.withForm(r.Context(), c, app, req); err != nil {
+		return err
+	} else if form != "" {
+		if pin, err := s.prepareUpdate(r.Context(), app, &with); err == nil {
+			return s.recordUpdate(context.WithValue(r.Context(), updateFormKey{}, form), w, c, app, with, pin)
+		}
+	}
 	return s.update(w, r, c, app, req)
+}
+
+// updateFormKey carries the name of what an update brings from the catalog
+// beside its version (cell.LabelUpdateForm).
+type updateFormKey struct{}
+
+// withForm is a person's update of app to the catalog's version with what
+// else that version's entry brings it (E-1170), and its name; "" for any
+// other change. An agent's stays the version alone, which applies itself:
+// the rest follows in the next window.
+func (s *Server) withForm(ctx context.Context, c *Caller, app *cellv1.App, req updateRequest) (updateRequest, string, error) {
+	var patch map[string]json.RawMessage
+	var version string
+	if c.Role == RoleAgent || json.Unmarshal(req.Patch, &patch) != nil || len(patch) != 1 || json.Unmarshal(patch["version"], &version) != nil {
+		return req, "", nil
+	}
+	var deploys cellv1.DeployList
+	var changes cellv1.ChangeRequestList
+	if err := errors.Join(s.Kube.List(ctx, &deploys), s.Kube.List(ctx, &changes)); err != nil {
+		return req, "", err
+	}
+	entries, _, err := s.updatesFrom(ctx, s.now())
+	if err != nil {
+		return req, "", err
+	}
+	entry := cell.CatalogOf(app, deploys.Items, entries)
+	if entry == nil || entry.Spec.Version != version {
+		return req, "", nil
+	}
+	form, name := cell.Form(app, entry, deploys.Items, changes.Items)
+	if form == nil {
+		return req, "", nil
+	}
+	// The form holds whole lists as they are now.
+	req.pinned = true
+	req.Patch, err = jsonpatch.MergeMergePatches(form, req.Patch)
+	return req, name, err
 }
 
 type setupRequest struct {
@@ -185,7 +230,12 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request, c *Caller, app *
 	if err != nil {
 		return err
 	}
-	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: cmp.Or(req.risk, patchRisk(req.Patch)),
+	return s.recordUpdate(r.Context(), w, c, app, req, pin)
+}
+
+// recordUpdate records req once prepared.
+func (s *Server) recordUpdate(ctx context.Context, w http.ResponseWriter, c *Caller, app *cellv1.App, req updateRequest, pin []*cellv1.App) error {
+	return s.record(ctx, c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: cmp.Or(req.risk, patchRisk(req.Patch)),
 		Patch: &apiextensionsv1.JSON{Raw: req.Patch}, Checks: req.Checks}, pin...)
 }
 
