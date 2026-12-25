@@ -40,8 +40,8 @@ type gain struct {
 }
 
 // gains reads from a manifest what the app gets, what reaches past itself
-// first.
-func gains(app string, s *cellv1.AppSpec) []gain {
+// first; called gives groups the names people have for them.
+func gains(app string, s *cellv1.AppSpec, called func([]string) []string) []gain {
 	out := []gain{}
 	wide := func(id, says string, args ...any) {
 		out = append(out, gain{ID: id, Says: fmt.Sprintf(says, args...), Wide: true})
@@ -124,12 +124,12 @@ func gains(app string, s *cellv1.AppSpec) []gain {
 	}
 	// The groups are part of the id: wider ones are another yes (E-529).
 	for _, t := range a.AppTools {
-		groups := slices.Sorted(slices.Values(t.Groups))
+		names := slices.Sorted(slices.Values(t.Groups))
 		whom := "everyone who may open both"
-		if len(groups) > 0 {
-			whom = strings.Join(groups, ", ")
+		if len(names) > 0 {
+			whom = strings.Join(called(names), ", ")
 		}
-		wide("apptools/"+t.App+"/"+strings.Join(groups, ","), "Reads and writes in %s as the person who uses it, for %s", t.App, whom)
+		wide("apptools/"+t.App+"/"+strings.Join(names, ","), "Reads and writes in %s as the person who uses it, for %s", t.App, whom)
 	}
 	if n.SharedDatabase != "" {
 		wide("shareddb/"+n.SharedDatabase, "Shares the database %s with other apps", n.SharedDatabase)
@@ -233,11 +233,14 @@ func size(b int64) string {
 	return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(b)/(1<<30)), ".0") + " GB"
 }
 
+// asNamed keeps groups by their names, where nobody reads them.
+func asNamed(names []string) []string { return names }
+
 // beyond is what spec gets past the app itself that gets, the ids an admin
 // saw, do not name.
 func beyond(app string, spec *cellv1.AppSpec, gets []string) []string {
 	out := []string{}
-	for _, g := range gains(app, spec) {
+	for _, g := range gains(app, spec, asNamed) {
 		if g.Wide && !slices.Contains(gets, g.ID) {
 			out = append(out, g.Says)
 		}
@@ -364,6 +367,9 @@ type requestDesk struct {
 	groups []keycloak.Group
 	room   *room.Machines
 }
+
+// called are the groups as people know them.
+func (d *requestDesk) called(names []string) []string { return calledAll(names, d.groups) }
 
 func (s *Server) desk(ctx context.Context) (*requestDesk, error) {
 	now, err := s.requestsNow(ctx)
@@ -615,7 +621,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 	case wayCatalog:
 		e := t.Entry
 		p.App, p.Title, p.Description = e.Name, titleOf(e), entryWords(e, languageOf(ctx)).Description
-		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
+		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec, d.called), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
 		// What it runs and offers is the catalog's, which we tested.
 		p.Gets = slices.DeleteFunc(p.Gets, func(x gain) bool {
 			return strings.HasPrefix(x.ID, "image/") || strings.HasPrefix(x.ID, "chart/") || x.ID == "downloads" || x.ID == "safeconfig"
@@ -636,7 +642,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		a := t.App
 		p.App, p.Title = a.Name, titleOf(a)
 		spec := *a.Spec.DeepCopy()
-		p.Gets, p.Room, p.Access = gains(a.Name, &spec), d.fits(&spec), d.access(g, nil, nil)
+		p.Gets, p.Room, p.Access = gains(a.Name, &spec, d.called), d.fits(&spec), d.access(g, nil, nil)
 		p.Concerns = append(p.Concerns, "It was built by "+g[0].Spec.Person.Name+" or their coding tool, and nobody else has reviewed it.", "It starts without the data of the personal app.")
 	case waySource:
 		p.Source, p.Title = t.Source, cmp.Or(g[0].Spec.Product, t.Source.URL)
@@ -691,7 +697,7 @@ func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *req
 	if err := json.Unmarshal(dep.Status.Manifest.Raw, &spec); err != nil {
 		return fmt.Errorf("deploy %s: %w", dep.Name, err)
 	}
-	p.Gets, p.Room = gains(dep.Status.Name, &spec), d.fits(&spec)
+	p.Gets, p.Room = gains(dep.Status.Name, &spec, d.called), d.fits(&spec)
 	return nil
 }
 
@@ -1158,7 +1164,7 @@ func (s *Server) letIn(ctx context.Context, c *Caller, g []*cellv1.Request, app 
 			continue
 		}
 		if !slices.Contains(has, name) || !ofCompany(name) {
-			return errorf(http.StatusBadRequest, "The group %s does not open %s | So it cannot be given to this person. | Choose one of the groups shown.", name, app.Name)
+			return errorf(http.StatusBadRequest, "%s does not open for %s | So that group cannot be given to this person. | Choose one of the groups shown.", titleOf(app), s.titled(ctx)([]string{name})[0])
 		}
 		if err := s.join(ctx, name, g); err != nil {
 			return err

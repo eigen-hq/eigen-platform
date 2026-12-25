@@ -1209,7 +1209,7 @@ func viewGroup(g keycloak.Group) groupView {
 	if kind == "" {
 		kind = "group"
 	}
-	return groupView{Name: g.Name, Title: cmp.Or(g.Title, g.Name), Members: members, Kind: kind, Parent: g.Parent, Platform: roleGroup(g.Name), App: g.App}
+	return groupView{Name: g.Name, Title: groupCalled(g), Members: members, Kind: kind, Parent: g.Parent, Platform: roleGroup(g.Name), App: g.App}
 }
 
 // groupKind checks a kind and parent from a request: a team has its
@@ -1246,9 +1246,8 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 			continue
 		}
 		v := viewGroup(g)
-		if g.App != "" && len(v.Members) > 0 {
-			// What an app opens to is these people, wherever it is said.
-			v.Title = strings.Join(calledUsers(v.Members, users), ", ")
+		if g.App != "" {
+			v.Title = appGroupCalled(g, users)
 		}
 		out = append(out, v)
 	}

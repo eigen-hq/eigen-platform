@@ -49,15 +49,15 @@
     admin: { is: "Admin, runs the cell", not: "" },
     manager: {
       is: "Manager, decides for their departments",
-      not: "You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin (cell-admins).",
+      not: "You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin.",
     },
     auditor: {
       is: "Auditor, reads the cell and its record",
-      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).",
+      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins.",
     },
     viewer: {
       is: "Viewer, reads the cell",
-      not: "You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins (cell-admins), as are all changes.",
+      not: "You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins, as are all changes.",
     },
   };
   // People without a role run nothing; they share knowledge (E-147).

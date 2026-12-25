@@ -14081,7 +14081,7 @@ components:
       required: [name, title, members, kind]
       properties:
         name: {type: string, description: "How access, budgets and rules know the group. It never changes."}
-        title: {type: string, description: "What people call it, such as Büro (E-911). Say this one to a person."}
+        title: {type: string, description: "What people call it, such as Büro (E-911); the platform's own are called what they are, such as Admins. Say this one to a person, never the name."}
         members: {type: array, items: {type: string}, description: "Direct members only: a department's list leaves out the people in its teams."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}

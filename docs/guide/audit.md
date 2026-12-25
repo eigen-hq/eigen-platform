@@ -35,7 +35,7 @@ An action marked **Security** matters for who can get in, such as a new admin or
 
 1. Read who did it and the detail.
 2. Lock the account, or sign it out everywhere (Guide: Remove a person, or bring them back).
-3. If they are an admin, take them out of `cell-admins` (Guide: Who may do what).
+3. If they are an admin, take the role away from them (Guide: Who may do what).
 4. Check the rest of that person's actions.
 
 ## If it does not work

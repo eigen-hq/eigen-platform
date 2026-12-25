@@ -243,7 +243,7 @@ func (s *Server) getMyOwnApps(w http.ResponseWriter, r *http.Request, c *Caller)
 // reaches is what an own app gets past its own walls, in plain words.
 func reaches(a *cellv1.App) []string {
 	out := []string{}
-	for _, g := range gains(a.Name, &a.Spec) {
+	for _, g := range gains(a.Name, &a.Spec, asNamed) {
 		// What it runs is no way out of its walls.
 		if g.Wide && !strings.HasPrefix(g.ID, "image/") && !slices.Contains(out, g.Says) {
 			out = append(out, g.Says)

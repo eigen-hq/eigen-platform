@@ -1,7 +1,6 @@
 package api
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -90,6 +89,6 @@ func opensAgain(users []keycloak.User, u *keycloak.User, was Caller) opener {
 			return opener{names: []string{name}, called: name, invited: true}
 		}
 	}
-	names := k.others(was.Username)
-	return opener{names: names, called: cmp.Or(oneOf(names), "whoever looks after the IT here")}
+	called, names := k.anAdmin(was.Username)
+	return opener{names: names, called: called}
 }

@@ -107,7 +107,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		Items     []software    `json:"items"`
 		Audiences []requestFor  `json:"audiences"`
 		Ask       createRequest `json:"ask"`
-	}{Items: []software{}, Audiences: audiencesOf(c, now.apps), Ask: createRequest{Kind: cellv1.RequestApp}}
+	}{Items: []software{}, Audiences: audiencesOf(c, now.apps, s.groupTitles(ctx)), Ask: createRequest{Kind: cellv1.RequestApp}}
 	runs := map[string]bool{}
 	for _, name := range now.names {
 		a := now.apps[name]
@@ -203,13 +203,13 @@ func ofCompany(g string) bool { return !strings.HasPrefix(g, "cell-") }
 func titleOf(a *cellv1.App) string { return cmp.Or(a.Spec.Title, a.Name) }
 
 // audiencesOf are those c may ask for: themselves, groups they are in, all.
-func audiencesOf(c *Caller, apps map[string]*cellv1.App) []requestFor {
+func audiencesOf(c *Caller, apps map[string]*cellv1.App, titles map[string]string) []requestFor {
 	out := []requestFor{{For: "me", Title: "Just me"}}
 	for _, g := range c.Groups {
 		// Who opens one app one by one is no group to ask for.
 		m := ownName.FindStringSubmatch(g)
 		if own := m != nil && apps[m[1]] != nil && slices.Contains(apps[m[1]].Spec.Access.Groups, g); ofCompany(g) && !own {
-			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: g})
+			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: cmp.Or(titles[g], g)})
 		}
 	}
 	return append(out, requestFor{For: "everyone", Title: "Everyone in the company"})
@@ -383,7 +383,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 		for _, g := range spec.Groups {
 			if !ofCompany(g) || !slices.Contains(c.Groups, g) {
-				return errorf(http.StatusBadRequest, "You are not in the group %s | You can ask only for your own groups. | Say in your own words who else needs it.", g)
+				return errorf(http.StatusBadRequest, "You are not in %s | You can ask only for your own groups. | Say in your own words who else needs it.", s.titled(ctx)([]string{g})[0])
 			}
 		}
 	default:

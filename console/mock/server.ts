@@ -548,7 +548,7 @@ function letIn(c: Cell, a: S["App"], q: S["AccessChange"]): string[] | S["Access
   return [...open].sort().join() === [...a.groups].sort().join() ? { groups: open, people: g.members } : open;
 }
 
-const noRole = `${me.username} is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins: ask an admin for access`;
+const noRole = "You cannot open this yet | Only who runs the IT here, or keeps an eye on it, sees this. | If you need it, ask Anna Weber or Jonas Keller for access.";
 const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
   ...a,

@@ -422,10 +422,11 @@ type Server struct {
 	// searchSent is what this pod last told the others of the search.
 	searchSent atomic.Pointer[string]
 
-	grown    grown
-	turns    wakes
-	rights   rights
-	teamKept teamKept
+	grown      grown
+	turns      wakes
+	rights     rights
+	teamKept   teamKept
+	groupsKept groupsKept
 	// reach tells the event streams whose access moved: a username, or ""
 	// for everybody.
 	reach    grown
@@ -1223,10 +1224,15 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		}
 		return notYours(name)
 	}
+	admin, admins := s.team(r.Context()).anAdmin(c.Username)
+	no := &Error{Status: http.StatusForbidden, Msg: "You cannot do this", Detail: "It takes the role " + rt.role + ", and yours is " + c.Role + ".",
+		Next: []Step{{Text: "Ask " + admin + " to do it, or for the role.", People: admins}}}
 	if c.Role == RoleNone {
-		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+		no.Msg, no.Detail = "You cannot open this yet", "Only who runs the IT here, or keeps an eye on it, sees this."
+		no.Next[0].Text = "If you need it, ask " + admin + " for access."
+		no.Raw = c.Username + " is in none of " + strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")
 	}
-	return errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role)
+	return no
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {

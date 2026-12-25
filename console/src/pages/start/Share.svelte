@@ -126,7 +126,7 @@
         {#if !form.readers.includes("*")}
           <label>People<input bind:value={people} placeholder="Usernames, comma separated" autocomplete="off" /></label>
         {/if}
-        <small>{form.readers.some((r) => !r.startsWith("user:")) || people.trim() ? "Their assistants read it too." : "Nobody: only you read it."}{me.role === "admin" ? " Agents read it if it is for everyone or cell-admins, or while they work for someone who reads it; their task's transcript is open to every admin." : ""}</small>
+        <small>{form.readers.some((r) => !r.startsWith("user:")) || people.trim() ? "Their assistants read it too." : "Nobody: only you read it."}{me.role === "admin" ? " Agents read it if it is for everyone or the admins, or while they work for someone who reads it; their task's transcript is open to every admin." : ""}</small>
       </fieldset>
       <div class="acts">
         <button type="submit" class="b p" disabled={busy || !titleLength || titleLength > 200 || (!storedBody(form.body) && !trimSpace(form.ref)) || size > MAX || refBytes > 2048}>{form.id ? "Save the change" : "Share"}</button>

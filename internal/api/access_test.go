@@ -92,7 +92,7 @@ func TestAccessOneByOne(t *testing.T) {
 	_, list := h.do("GET", "/v0/groups", "admin", nil)
 	for _, g := range list.([]any) {
 		says := fmt.Sprint(field(g, "name"), " ", field(g, "platform"), " ", field(g, "app"), " ", field(g, "title"))
-		if want := map[string]string{"finance": "finance <nil> <nil> finance", GroupAgents: GroupAgents + " true <nil> " + GroupAgents, "notes-users": "notes-users <nil> notes Piet Krause, Ute Sommer"}[field(g, "name").(string)]; want != "" && want != says {
+		if want := map[string]string{"finance": "finance <nil> <nil> finance", GroupAgents: GroupAgents + " true <nil> The agents", "notes-users": "notes-users <nil> notes Piet Krause, Ute Sommer"}[field(g, "name").(string)]; want != "" && want != says {
 			t.Errorf("group: %s, want %s", says, want)
 		}
 	}

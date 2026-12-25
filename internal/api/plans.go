@@ -557,7 +557,7 @@ func calledAll(names []string, groups []keycloak.Group) []string {
 	out := slices.Clone(names)
 	for i, n := range out {
 		if at := slices.IndexFunc(groups, func(g keycloak.Group) bool { return g.Name == n }); at >= 0 {
-			out[i] = cmp.Or(groups[at].Title, n)
+			out[i] = groupCalled(groups[at])
 		}
 	}
 	return out

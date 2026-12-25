@@ -502,6 +502,17 @@ func TestAnswerRuns(t *testing.T) {
 	h.agentTask = "job"
 	talk := func(question, answer string) {
 		t.Helper()
+		// What an earlier step left waiting is not what they answer here.
+		var tk cellv1.Task
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &tk); err != nil {
+			t.Fatal(err)
+		}
+		if tk.Status.Proposal != nil {
+			tk.Status.Proposal = nil
+			if err := h.kube.Status().Update(ctx, &tk); err != nil {
+				t.Fatal(err)
+			}
+		}
 		h.phase("job", cellv1.RunSucceeded, question)
 		if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": answer}); code >= 300 {
 			t.Fatalf("%s: %d %v", answer, code, body)
@@ -553,6 +564,10 @@ func TestAnswerRuns(t *testing.T) {
 	ident.users["ute"] = keycloak.User{UID: "uid-ute", Username: "ute", Name: "Ute Sommer", Active: true}
 	one := func(who ...string) any {
 		return map[string]any{"access": map[string]any{"app": "wiki", "people": map[string]any{"add": who}}, "why": "asked"}
+	}
+	// Nothing runs changes here: those before would count as on their way.
+	if err := h.kube.DeleteAllOf(ctx, &cellv1.ChangeRequest{}); err != nil {
+		t.Fatal(err)
 	}
 	talk("Soll Piet das Wiki bekommen?", "Ja")
 	if code, body := access(one("piet", "ute")); code == 200 || len(ident.groups["wiki-users"]) > 0 {

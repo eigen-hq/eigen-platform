@@ -75,6 +75,80 @@ func teamOf(users []keycloak.User) team {
 	return k
 }
 
+// groupsKept are what people call the groups, as old as the people's names.
+type groupsKept struct {
+	mu    sync.Mutex
+	last  map[string]string
+	until time.Time
+}
+
+// groupTitles are what people call each group, by its name. Like a person's
+// name a title is never worth a failure.
+func (s *Server) groupTitles(ctx context.Context) map[string]string {
+	c := &s.groupsKept
+	c.mu.Lock()
+	last, fresh := c.last, s.now().Before(c.until)
+	c.mu.Unlock()
+	if fresh {
+		return last
+	}
+	groups, err := s.Identity.ListGroups(ctx)
+	var users []keycloak.User
+	if err == nil && slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.App != "" }) {
+		users, err = s.Identity.ListUsers(ctx)
+	}
+	if err != nil {
+		if ctx.Err() == nil {
+			s.log().Warn("groups go by the titles known before", "error", err)
+		}
+		return last
+	}
+	titles := map[string]string{}
+	for _, g := range groups {
+		if titles[g.Name] = groupCalled(g); g.App != "" {
+			titles[g.Name] = appGroupCalled(g, users)
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.last, c.until = titles, s.now().Add(teamFor)
+	return titles
+}
+
+// titled gives the names of groups their titles. It asks for them only when
+// it is called with one.
+func (s *Server) titled(ctx context.Context) func([]string) []string {
+	return func(names []string) []string {
+		if len(names) == 0 {
+			return nil
+		}
+		titles, out := s.groupTitles(ctx), make([]string, 0, len(names))
+		for _, n := range names {
+			out = append(out, cmp.Or(titles[n], n))
+		}
+		return out
+	}
+}
+
+// platformGroups are the platform's own as people know them; the console has
+// the same words (lib/team.ts).
+var platformGroups = map[string]string{GroupAdmins: "Admins", GroupManagers: "Managers", GroupAuditors: "Auditors", GroupViewers: "Viewers",
+	GroupAgents: "The agents", GroupGuests: "Everyone from outside", GroupSupport: "Support"}
+
+// groupCalled is what people call a group.
+func groupCalled(g keycloak.Group) string {
+	if g.Title == "" || g.Title == g.Name {
+		return cmp.Or(platformGroups[g.Name], g.Name)
+	}
+	return g.Title
+}
+
+// appGroupCalled is who an app opens to one by one (E-1137): the people in
+// its own group, wherever that group is said.
+func appGroupCalled(g keycloak.Group, users []keycloak.User) string {
+	return cmp.Or(strings.Join(calledUsers(slices.Sorted(slices.Values(g.Members)), users), ", "), "Nobody yet")
+}
+
 // called is what people call username.
 func (k team) called(username string) string { return cmp.Or(k.names[username], username) }
 
@@ -87,6 +161,13 @@ func (k team) others(username string) []string {
 		}
 	}
 	return out
+}
+
+// anAdmin is one of the admins besides username, as a sentence names them,
+// and the names of all of them.
+func (k team) anAdmin(username string) (called string, names []string) {
+	names = k.others(username)
+	return cmp.Or(oneOf(names), "whoever looks after the IT here"), names
 }
 
 // oneOf says that one of names does something: Anna, Anna or Ben, and with

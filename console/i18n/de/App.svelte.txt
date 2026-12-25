@@ -4,20 +4,20 @@ Admin, runs the cell
 Manager, decides for their departments
   Leitung, entscheidet für die eigenen Abteilungen
 
-You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin (cell-admins).
-  Du siehst, wie es um alles steht. Bei Apps, die nur für deine Abteilungen offen sind, entscheidest du über Updates, Neustarts und das Zurückholen von Daten. Alles andere entscheidet ein Admin (cell-admins).
+You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin.
+  Du siehst, wie es um alles steht. Bei Apps, die nur für deine Abteilungen offen sind, entscheidest du über Updates, Neustarts und das Zurückholen von Daten. Alles andere entscheidet ein Admin.
 
 Auditor, reads the cell and its record
   Prüfung, liest alles und das Protokoll
 
-You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).
-  Du siehst, wie es um alles steht, das Protokoll und was rein und raus geht. Ändern kannst du nichts. Die Agenten und was in den Apps läuft, sehen nur Admins (cell-admins).
+You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins.
+  Du siehst, wie es um alles steht, das Protokoll und was rein und raus geht. Ändern kannst du nichts. Die Agenten und was in den Apps läuft, sehen nur Admins.
 
 Viewer, reads the cell
   Einblick, sieht, wie es läuft
 
-You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins (cell-admins), as are all changes.
-  Du siehst, wie es um alles steht: Apps, Änderungen, Backups und Server. Menschen, Agenten und was in den Apps läuft, sehen nur Admins (cell-admins). Nur sie ändern etwas.
+You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins, as are all changes.
+  Du siehst, wie es um alles steht: Apps, Änderungen, Backups und Server. Menschen, Agenten und was in den Apps läuft, sehen nur Admins. Nur sie ändern etwas.
 
 I have your answer.
   Ich habe deine Antwort.

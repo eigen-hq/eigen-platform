@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -40,5 +41,46 @@ func TestNamesPeopleSay(t *testing.T) {
 	h.as("admin", "POST", "/v0/context", map[string]any{"title": "Holidays", "body": "Ask Mia.", "readers": []string{"*"}}, 201)
 	if e := nth(h.as("person:cai", "GET", "/v0/context?q=holidays", nil, 200), 0); field(e, "owner") != "admin-user" || field(e, "ownerName") != "Anna Weber" {
 		t.Errorf("who wrote it: %v", e)
+	}
+}
+
+// A group goes by the name people gave it, the platform's own by who is in
+// it, and an app's single people by theirs (E-911, E-1137). The name
+// underneath reaches nobody.
+func TestGroupsPeopleSay(t *testing.T) {
+	h := newRequests(t)
+	h.id.structure = map[string]keycloak.Group{"sales": {Title: "Field sales"}, "kaneo-users": {Title: "kaneo users", App: "kaneo"}, "wiki-users": {Title: "wiki users", App: "wiki"}}
+	h.id.groups[GroupViewers], h.id.groups["kaneo-users"], h.id.groups["wiki-users"] = nil, []string{"ana"}, nil
+	ana := h.id.users["ana"]
+	ana.Name = "Ana Kovac"
+	h.id.users["ana"] = ana
+	want := map[string]string{"sales": "Field sales", GroupViewers: "Viewers", "kaneo-users": "Ana Kovac", "wiki-users": "Nobody yet"}
+	for _, g := range h.as("admin", "GET", "/v0/groups", nil, 200).([]any) {
+		if name := field(g, "name").(string); want[name] != "" && field(g, "title") != want[name] {
+			t.Errorf("%s is called %v, want %s", name, field(g, "title"), want[name])
+		}
+	}
+	for name, title := range want {
+		if got := h.server.titled(t.Context())([]string{name}); got[0] != title {
+			t.Errorf("%s in a sentence: %q, want %s", name, got[0], title)
+		}
+	}
+	var whom []any
+	for _, a := range field(h.as("person:ana", "GET", "/v0/me/software?for=boards", nil, 200), "audiences").([]any) {
+		whom = append(whom, field(a, "title"))
+	}
+	if fmt.Sprint(whom) != "[Just me Field sales Everyone in the company]" {
+		t.Errorf("whom Ana may ask for: %v", whom)
+	}
+	no := h.as("person:cai", "POST", "/v0/me/requests", map[string]any{"kind": "app", "what": "Boards", "for": "groups", "groups": []string{"sales"}}, 400)
+	if field(no, "error") != "You are not in Field sales" {
+		t.Errorf("a group of others: %v", no)
+	}
+	groups, _ := h.id.ListGroups(t.Context())
+	spec := &cellv1.AppSpec{Access: cellv1.Access{AppTools: []cellv1.AppTools{{App: "notes", Groups: []string{"sales"}}}}}
+	for _, g := range gains("crm", spec, (&requestDesk{groups: groups}).called) {
+		if strings.HasPrefix(g.ID, "apptools/") && (g.ID != "apptools/notes/sales" || !strings.HasSuffix(g.Says, "for Field sales")) {
+			t.Errorf("an app's tools: %+v", g)
+		}
 	}
 }
