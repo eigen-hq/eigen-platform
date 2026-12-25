@@ -30,6 +30,9 @@ pin_images() {
     while (<STDIN>) {
       s{([A-Za-z0-9._/-]+:[A-Za-z0-9._-]+)(?![A-Za-z0-9._@-])}{exists $d{$1} ? "$1\@$d{$1}" : $1}ge;
       if ($strict && /^\s*-?\s*image:\s+"?([^"\s#]+)/) { my $i = $1; push @bad, $i unless $i =~ /\@sha256:/ }
+      # What is named by its digest never changes: the copy on the machine
+      # does, also while the internet is away (E-1065).
+      s/^(\s*-?\s*imagePullPolicy:\s+)"?Always"?\s*$/$1IfNotPresent\n/ if $strict;
       $out .= $_;
     }
     # Nothing reaches stdout (and so kubectl) when an image is unpinned.
