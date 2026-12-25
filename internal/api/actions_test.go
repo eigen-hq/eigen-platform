@@ -447,6 +447,9 @@ func (f *fakeIdentity) SignOutAssistant(_ context.Context, _, clientID string) e
 
 func (f *fakeIdentity) SignOutAssistants(ctx context.Context, username string) (int, error) {
 	as, err := f.Assistants(ctx, username)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.signedOut = append(f.signedOut, username)
 	return len(as), err
 }
 
