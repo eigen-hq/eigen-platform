@@ -416,14 +416,36 @@ func TestMailWarnings(t *testing.T) {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailcheck.ReportConfigMap},
 			Data: map[string]string{mailcheck.ReportKey: string(raw)}}
 	}
-	refused := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Data: map[string][]byte{"admins": []byte("[]"),
-		cell.RefusedKey("ben@example.org"): []byte(`{"address":"ben@example.org","answer":"550 unknown user"}`)}}
-	if rs := checkAdminMail(context.Background(), fake.NewClientBuilder().WithObjects(refused).Build()); len(rs) != 1 || !rs[0].Notify ||
+	// What keeps warnings from people: an address the server refuses, and a way
+	// that takes nothing for a day (E-1054).
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	missed := func(ago time.Duration, said string, left ...string) []byte {
+		u := cell.Undelivered{At: now.Add(-ago), Left: left, Said: map[string]string{}}
+		for _, way := range left {
+			u.Said[way] = said
+		}
+		raw, _ := json.Marshal(u)
+		return raw
+	}
+	ways := func(data map[string][]byte) []Result {
+		return checkWays(context.Background(), fake.NewClientBuilder().WithObjects(&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Data: data}).Build(), now)
+	}
+	if rs := ways(map[string][]byte{"admins": []byte("[]"), cell.RefusedKey("ben@example.org"): []byte(`{"address":"ben@example.org","answer":"550 unknown user"}`),
+		// The server only took none of the addresses.
+		"later-1": missed(48*time.Hour, "", cell.ByMail)}); len(rs) != 1 || !rs[0].Notify ||
 		!strings.HasPrefix(rs[0].Detail, "the mail server takes no mail for ben@example.org. Correct the address under Team") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"550 unknown user") {
 		t.Errorf("a refused admin: %+v", rs)
 	}
-	refused.Data = nil
-	if rs := checkAdminMail(context.Background(), fake.NewClientBuilder().WithObjects(refused).Build()); rs != nil {
+	if rs := ways(map[string][]byte{"later-1": missed(25*time.Hour, "it answered 500", cell.ToChannel+"ops-chat"), "later-2": missed(23*time.Hour, "it answered 502", cell.ToChannel+"ops-chat", cell.ByMail)}); len(rs) != 1 ||
+		!rs[0].Notify || Headline(rs[0]) != "The channel ops-chat takes no messages from the cell" || Matters(rs[0].ID) == "" ||
+		!strings.HasPrefix(rs[0].Detail, "Nothing got through since 2026-12-04 11:00 UTC, with 2 warnings waiting. Open Settings") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"it answered 502") {
+		t.Errorf("a dead channel: %+v", rs)
+	}
+	if rs := ways(map[string][]byte{"later-1": missed(25*time.Hour, "connection refused", cell.ByMail, cell.ByMail+" ann@example.org")}); len(rs) != 1 ||
+		Headline(rs[0]) != "The mail server takes no mail from the cell" || Matters(rs[0].ID) == "" || !strings.Contains(rs[0].Detail, "with 1 warning waiting. Open Mail") {
+		t.Errorf("a dead mail server: %+v", rs)
+	}
+	if rs := ways(nil); rs != nil {
 		t.Errorf("nobody refused: %+v", rs)
 	}
 	if rs := checkMail(context.Background(), fake.NewClientBuilder().Build()); rs != nil {
@@ -452,7 +474,6 @@ func TestMailWarnings(t *testing.T) {
 		t.Errorf("policy: %+v", x)
 	}
 	// SpamCop did not answer today: yesterday's listing stays open.
-	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	prev := Status{Checked: now.Add(-time.Minute), Findings: []Finding{{Result: Result{ID: "mail/blocklist/bl.spamcop.net", Severity: Warn}, Since: now.Add(-24 * time.Hour), Warned: "mailed"}}}
 	st := Track(prev, rs, now)
 	if !slices.ContainsFunc(st.Findings, func(f Finding) bool { return f.ID == "mail/blocklist/bl.spamcop.net" && f.Warned == "mailed" }) {

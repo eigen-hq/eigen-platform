@@ -359,7 +359,13 @@ type Undelivered struct {
 	// Left are the ways that have not: ByMail, ByMail and one address the
 	// server put off ("mail ann@example.org"), ToChannel and a channel's name.
 	Left []string `json:"left"`
+	// Said is why each did not, "" where the server only took no address.
+	Said map[string]string `json:"said,omitempty"`
 }
+
+// AwayAfter is how long a way takes nothing, or the mail server puts an
+// address off, until that is a finding of its own.
+const AwayAfter = 24 * time.Hour
 
 const (
 	UndeliveredKey = "later-"

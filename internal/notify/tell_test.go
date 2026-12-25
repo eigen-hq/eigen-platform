@@ -341,14 +341,18 @@ func TestRefusedAdmin(t *testing.T) {
 	if err := Later(ctx, c, send, who, who, now.Add(time.Minute)); err == nil {
 		t.Fatal("eve is still put off")
 	}
+	// A day of that is a wrong address too, until the server takes it after all.
+	if err := Later(ctx, c, send, who, who, now.Add(25*time.Hour)); err == nil || len(noted()) != 2 {
+		t.Fatalf("%v, noted %v", err, noted())
+	}
 	delete(answers, "eve@example.org")
 	for range 2 {
-		if err := Later(ctx, c, send, who, who, now.Add(time.Hour)); err != nil {
+		if err := Later(ctx, c, send, who, who, now.Add(50*time.Hour)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got["ann@example.org"] != 1 || got["eve@example.org"] != 1 {
-		t.Fatalf("each once: %v", got)
+	if got["ann@example.org"] != 1 || got["eve@example.org"] != 1 || !slices.Equal(noted(), []string{"old@example.org"}) {
+		t.Fatalf("each once: %v, noted %v", got, noted())
 	}
 	// Also a letter notes it, and takes it back once the server takes the mail.
 	delete(answers, "old@example.org")

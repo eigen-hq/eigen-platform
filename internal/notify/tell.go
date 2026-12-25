@@ -129,10 +129,11 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	subject, body := local(ctx, c, m.Subject), local(ctx, c, m.Body)
 	var told Told
 	var missed []error
-	wait := cell.Undelivered{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits}
+	wait := cell.Undelivered{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits, Said: map[string]string{}}
 	for _, name := range slices.Sorted(maps.Keys(channels)) {
 		if err := Send(ctx, channels[name], subject, body); err != nil {
 			missed, wait.Left = append(missed, fmt.Errorf("channel %s: %w", name, err)), append(wait.Left, cell.ToChannel+name)
+			wait.Said[cell.ToChannel+name] = said(err)
 			continue
 		}
 		told.Channels++
@@ -152,6 +153,7 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 		}
 		if err != nil {
 			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, cell.ByMail)
+			wait.Said[cell.ByMail] = said(err)
 		} else {
 			for _, a := range again {
 				missed, wait.Left = append(missed, fmt.Errorf("mail: the server put %s off", a)), append(wait.Left, cell.ByMail+" "+a)
@@ -181,6 +183,16 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 		}
 	}
 	return told, nil
+}
+
+// said is what is kept of why a way did not take a message: "" when the mail
+// server answered for the addresses, which is their trouble and not its own.
+func said(err error) string {
+	if r := (*cell.Refused)(nil); errors.As(err, &r) {
+		return ""
+	}
+	text := err.Error()
+	return strings.ToValidUTF8(text[:min(len(text), 300)], "")
 }
 
 // local writes the times in text in the cell's zone, UTC beside them (E-426);
@@ -349,12 +361,25 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 			errs = append(errs, fmt.Errorf("%s: %w", way, err))
 		}
 		// Noted for each way at once: what one has it never gets again.
+		refused := &cell.Refused{}
+		errors.As(err, &refused)
 		for _, l := range waiting[key] {
-			if err == nil {
+			if delete(l.Said, way); err == nil {
 				l.Nobody = false
 				l.Left = slices.DeleteFunc(l.Left, func(w string) bool { return w == way })
 				for _, a := range again {
 					l.Left = append(l.Left, cell.ByMail+" "+a)
+				}
+			} else {
+				if l.Said == nil {
+					l.Said = map[string]string{}
+				}
+				l.Said[way] = said(err)
+			}
+			if now.Sub(l.At) >= cell.AwayAfter {
+				// Put off for a day, an address is wrong like a refused one.
+				for a, answer := range refused.By {
+					note[cell.RefusedKey(a)] = cell.RefusedAddress{Address: a, Answer: answer.Error()}
 				}
 			}
 			if note[l.key] = l; len(l.Left) == 0 {

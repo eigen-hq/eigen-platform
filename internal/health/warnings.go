@@ -748,31 +748,63 @@ func Bytes(n int64) string {
 	return fmt.Sprintf("%.1f %s", v, suffix)
 }
 
-// checkAdminMail warns when the mail server refuses an admin's address: that
-// admin hears of nothing by mail, and only a person can correct it (E-1054).
-func checkAdminMail(ctx context.Context, rd client.Reader) []Result {
+// checkWays warns of what keeps the cell's warnings from people (E-1054): an
+// admin's address the mail server refuses, and a channel or the whole mail
+// server that has taken nothing for a day. Only a person can correct them.
+func checkWays(ctx context.Context, rd client.Reader, now time.Time) []Result {
 	r := Result{ID: "admin-mail", Layer: Platform, Component: "mail", Severity: Warn}
 	var s corev1.Secret
 	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Warnings}, &s); err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil
 		}
-		r.Detail = "reading which admins the mail server refuses: " + err.Error()
+		r.Detail, r.Keep = "reading which admins the mail server refuses: "+err.Error(), []string{"mail-server", "channel/"}
 		return []Result{r}
 	}
 	var who, answers []string
+	// What waits for each way, the oldest first.
+	waiting := map[string][]cell.Undelivered{}
 	for _, key := range slices.Sorted(maps.Keys(s.Data)) {
 		if a, ok := cell.ReadRefused(key, s.Data[key]); ok {
 			who, answers = append(who, a.Address), append(answers, a.Answer)
 		}
+		var u cell.Undelivered
+		if strings.HasPrefix(key, cell.UndeliveredKey) && json.Unmarshal(s.Data[key], &u) == nil {
+			for _, way := range u.Left {
+				if u.Said[way] != "" {
+					waiting[way] = append(waiting[way], u)
+				}
+			}
+		}
 	}
-	if len(who) == 0 {
-		return nil
+	var out []Result
+	if len(who) > 0 {
+		r.Notify = true
+		r.Detail = "the mail server takes no mail for " + cell.AndList(who) + ". Correct the address under Team, or take whoever left out of the admins. " +
+			"If the address is right, whoever runs the mail server can say why it refuses it." + cell.CauseDetails + strings.Join(answers, "; ")
+		out = append(out, r)
 	}
-	r.Notify = true
-	r.Detail = "the mail server takes no mail for " + cell.AndList(who) + ". Correct the address under Team, or take whoever left out of the admins. " +
-		"If the address is right, whoever runs the mail server can say why it refuses it." + cell.CauseDetails + strings.Join(answers, "; ")
-	return []Result{r}
+	for _, way := range slices.Sorted(maps.Keys(waiting)) {
+		missed := waiting[way]
+		if now.Sub(missed[0].At) < cell.AwayAfter {
+			continue
+		}
+		r := Result{Layer: Platform, Severity: Warn, Notify: true}
+		help := ""
+		if name, ok := strings.CutPrefix(way, cell.ToChannel); ok {
+			r.ID, r.Component = "channel/"+name, name
+			help = "Open Settings, press Channels and send it a test: once one arrives, the rest follows. If none does, remove the channel and add it again with a new address from the service."
+		} else if way == cell.ByMail {
+			r.ID, r.Component = "mail-server", "mail"
+			help = "Open Mail and look at what your mail goes through. If its login or address changed, enter the new one: the cell tries it first, and the rest follows."
+		} else {
+			continue // one address the server puts off
+		}
+		r.Detail = fmt.Sprintf("Nothing got through since %s, with %s waiting. %s", missed[0].At.UTC().Format(cell.Stamp), cell.Count(len(missed), "warning"), help) +
+			cell.CauseDetails + missed[len(missed)-1].Said[way]
+		out = append(out, r)
+	}
+	return out
 }
 
 // checkMail reads the daily mail check (E-342) into warnings, each mailed
