@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -35,7 +36,35 @@ type apps struct {
 	kube   client.Client
 	issuer string
 	web    *http.Client
+	mu     sync.Mutex
+	things map[string]thing // what people keep in a played app, by the app
 }
+
+// thing is something people keep in a played app, such as a price list: its
+// search finds it by its title, and its page shows what stands in it.
+type thing struct{ Title, Text string }
+
+// keep puts one thing into a played app, in place of the one before; without
+// a title the app is empty again.
+func (a *apps) keep(w http.ResponseWriter, r *http.Request) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if r.FormValue("title") == "" {
+		delete(a.things, r.FormValue("app"))
+		return
+	}
+	a.things[r.FormValue("app")] = thing{r.FormValue("title"), r.FormValue("text")}
+}
+
+func (a *apps) kept(app string) (thing, bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t, ok := a.things[app]
+	return t, ok
+}
+
+// thingPath is where a played app shows what people keep in it.
+const thingPath = "/kept"
 
 func newApps(n *network, cfg *rest.Config, domain, ca string) (*apps, error) {
 	kube, err := client.New(cfg, client.Options{})
@@ -56,14 +85,17 @@ func newApps(n *network, cfg *rest.Config, domain, ca string) (*apps, error) {
 	entry := func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", n.service("kube-system", "traefik", "websecure").String())
 	}
-	return &apps{n: n, kube: kube, issuer: keycloak.Issuer("https://auth." + domain),
+	return &apps{n: n, things: map[string]thing{}, kube: kube, issuer: keycloak.Issuer("https://auth." + domain),
 		web: &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{DialContext: entry, TLSClientConfig: &tls.Config{RootCAs: trust, MinVersion: tls.VersionTLS12}}}}, nil
 }
 
 func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	at, _ := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
 	ns := a.n.whose(at.AddrPort())
-	if name, ok := strings.CutPrefix(ns, "app-"); ok && r.Header.Get("Sec-Fetch-Mode") == "navigate" {
+	// What the ingress asks the cell's sign-in in front of an app is no visit
+	// to the app: here it lets everyone in, once the app is real it asks.
+	gate := strings.HasPrefix(r.Host, "login-proxy.")
+	if name, ok := strings.CutPrefix(ns, "app-"); ok && !gate && r.Header.Get("Sec-Fetch-Mode") == "navigate" {
 		title, who, to, err := a.visit(r, name)
 		switch {
 		case to != "":
@@ -71,6 +103,10 @@ func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case err != nil:
 			page(w, title, "The sign-in did not work: "+err.Error())
 		case who != "":
+			if t, ok := a.kept(name); ok && r.URL.Query().Get("state") == thingPath {
+				page(w, t.Title, t.Text)
+				return
+			}
 			page(w, title, "Signed in as "+who)
 		default:
 			page(w, title, "Open to everyone")
@@ -122,7 +158,11 @@ func (a *apps) visit(r *http.Request, name string) (title, who, to string, err e
 		who, err = a.who(r.Context(), token, url.Values{"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {back}, "client_id": {id}, "client_secret": {secret}})
 		return title, who, "", err
 	}
-	return title, "", authorize + "?" + url.Values{"response_type": {"code"}, "scope": {"openid profile email"}, "client_id": {id}, "redirect_uri": {back}, "state": {"world"}}.Encode(), nil
+	state := "world"
+	if r.URL.Path == thingPath {
+		state = thingPath
+	}
+	return title, "", authorize + "?" + url.Values{"response_type": {"code"}, "scope": {"openid profile email"}, "client_id": {id}, "redirect_uri": {back}, "state": {state}}.Encode(), nil
 }
 
 // login is the app's client at the cell's identity, and its secret.

@@ -948,7 +948,13 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 	}
 	switch {
 	case p == nil:
-		return errorf(http.StatusConflict, "It is not clear yet what this would be | Nobody has said which app it is. | Choose one from the catalog, one that runs already, or say where it comes from. | raw: %s", g[0].Name)
+		var fits []string
+		for _, e := range d.choices(g[0]) {
+			fits = append(fits, e.Name)
+		}
+		return errorf(http.StatusConflict, "It is not clear yet what this would be | Nobody has said which app it is. | Choose one from the catalog, one that runs already, or say where it comes from. | raw: %s; in the catalog for it: %s", g[0].Name, cmp.Or(strings.Join(fits, ", "), "none"))
+	case req.Revision == "":
+		return errorf(http.StatusConflict, "Nobody has looked at this request yet | A yes counts for what it says now: which app it is, what the app gets and who may open it. | Look at it first, with the app you choose where that is another one, and give the revision it answers (getRequest) | raw: request %s", g[0].Name)
 	case req.Revision != revisionOfRequest(g, p):
 		return errorf(http.StatusConflict, "This request changed since you looked at it | Your decision might mean something else now. | Look at it again, then decide. | raw: request %s", g[0].Name)
 	case p.Reading:

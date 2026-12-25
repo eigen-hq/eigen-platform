@@ -514,9 +514,9 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.4.2", "crm", { database: undefined, storage: "5Gi" }),
+    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.4.3", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.7.0", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.8.0", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),

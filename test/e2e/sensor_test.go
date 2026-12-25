@@ -64,6 +64,7 @@ while True:
 // app that starts a command line for its work keeps running (E-515 to
 // E-518). It installs two own apps of its own and removes them after.
 func TestSensor(t *testing.T) {
+	notInWorld(t, "the sensor watches a machine's kernel")
 	r := newDeployRun(t)
 	a := r.owner
 	s := r.admin.do(t, http.MethodGet, "/v0/alerts", nil, http.StatusOK)

@@ -47,6 +47,9 @@ func New(c *Company) *Provider {
 // Approve is the admin who typed the code at Microsoft and signed in.
 func (p *Provider) Approve() { p.mu.Lock(); p.approved = true; p.mu.Unlock() }
 
+// Forget makes that yes undone: the next move needs one of its own.
+func (p *Provider) Forget() { p.mu.Lock(); p.approved = false; p.mu.Unlock() }
+
 // Delegate is the super admin who pressed Authorize at Google.
 func (p *Provider) Delegate(clientID, scopes string) {
 	p.mu.Lock()

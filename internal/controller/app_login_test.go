@@ -4,13 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -88,6 +95,61 @@ func TestAppWhileSignInAway(t *testing.T) {
 		}
 	}
 	gone(t, proxy)
+}
+
+// watched looks at the cell after each write.
+type watched struct {
+	client.Client
+	look func()
+}
+
+func (s watched) Apply(ctx context.Context, o runtime.ApplyConfiguration, opts ...client.ApplyOption) error {
+	defer s.look()
+	return s.Client.Apply(ctx, o, opts...)
+}
+
+func (s watched) Delete(ctx context.Context, o client.Object, opts ...client.DeleteOption) error {
+	defer s.look()
+	return s.Client.Delete(ctx, o, opts...)
+}
+
+// Whoever has an app open while its reach changes goes on: no route names a
+// middleware that is not there, at any step, or the ingress answers with its
+// bare "404 page not found".
+func TestReachChangesUnderPeople(t *testing.T) {
+	ctx, ns := context.Background(), "app-crm"
+	base := fakeClient(k8s.Scheme())
+	missing := map[string]bool{}
+	look := func() {
+		var routes networkingv1.IngressList
+		if err := base.List(ctx, &routes, client.InNamespace(ns)); err != nil {
+			t.Fatal(err)
+		}
+		for _, route := range routes.Items {
+			for m := range strings.SplitSeq(route.Annotations[routerMiddlewares], ",") {
+				name, own := strings.CutPrefix(strings.TrimSuffix(m, "@kubernetescrd"), ns+"-")
+				if own && base.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj(gvkMiddleware, ns, name)) != nil {
+					missing[route.Name+" "+name] = true
+				}
+			}
+		}
+	}
+	r := &AppReconciler{Client: watched{base, look}, Identity: &fakeIdentity{}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "crm", Port: 80, Auth: cellv1.Auth{Mode: "proxy"}}}}
+	for _, reach := range []string{cellv1.AppReachAnyone, cellv1.AppReachSignedIn, cellv1.AppReachNetwork, cellv1.AppReachAnyone} {
+		app.Spec.Access.Reach = reach
+		p := &installPass{AppReconciler: r, app: app, ns: ns, host: "crm.cell.example", svc: "crm", inside: []string{"10.0.0.0/8"}}
+		if wait, err := p.publish(ctx); wait != "" || err != nil {
+			t.Fatalf("%s: %q, %v", reach, wait, err)
+		}
+		if len(missing) > 0 {
+			t.Errorf("%s: a route names what is not there: %v", reach, slices.Collect(maps.Keys(missing)))
+		}
+		clear(missing)
+	}
+	if err := base.Get(ctx, client.ObjectKey{Namespace: ns, Name: loginProxy}, &appsv1.Deployment{}); !apierrors.IsNotFound(err) {
+		t.Errorf("the login proxy stays: %v", err)
+	}
 }
 
 // What the identity said last stands while it is away, and only then.

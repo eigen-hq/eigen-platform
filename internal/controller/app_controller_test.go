@@ -592,10 +592,19 @@ func TestImageAppLifecycle(t *testing.T) {
 
 	// New subdomain: the certificate must be reissued before the app is
 	// ready again; its old Ready condition is for the old generation.
-	ready.Spec.Access.Subdomain = "notes2"
-	if err := k8s.Update(ctx, ready); err != nil {
-		t.Fatal(err)
+	set := func(f func(*cellv1.AppSpec)) {
+		t.Helper()
+		if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			if err := k8s.Get(ctx, client.ObjectKey{Name: "notes"}, ready); err != nil {
+				return err
+			}
+			f(&ready.Spec)
+			return k8s.Update(ctx, ready)
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
+	set(func(s *cellv1.AppSpec) { s.Access.Subdomain = "notes2" })
 	healthy.Store("notes2", true)
 	eventually(t, func() error {
 		var a cellv1.App
@@ -617,10 +626,7 @@ func TestImageAppLifecycle(t *testing.T) {
 	})
 
 	// Update: the new version counts only once the Deployment has rolled out.
-	ready.Spec.Version = "1.1"
-	if err := k8s.Update(ctx, ready); err != nil {
-		t.Fatal(err)
-	}
+	set(func(s *cellv1.AppSpec) { s.Version = "1.1" })
 	eventually(t, func() error {
 		var a cellv1.App
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "notes"}, &a)

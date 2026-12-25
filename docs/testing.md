@@ -13,8 +13,10 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
+| How well somebody who has never seen the product solves their problem with it | a problem: its lines in [problems.md](problems.md), its situation and check in `console/problems/of` | `make problems RUN=P5` and a test person | 5 min a run |
+| What our own parts do together behind the pages: sign-in, tokens, gateways, rights, changes, deploys | `test/e2e`, which asks their interfaces | `make e2e-world RUN=TestMCPGateway`, in the world | 1 to 10 min |
 | An app of the catalog keeps what people put into it: over an update, and from its backup alone | its lines in `console/stories/keeps/apps.ts` | `make catalog-test APP=paperless`, weekly the workflow `catalog-test` | 5 to 15 min an app |
-| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
+| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e` against the cell of `KUBECONFIG`, the workflows in `.github/workflows` | 10 to 60 min |
 | The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
 | Everyone can use it | `console/a11y`, `console/a11y/signin`; a way without a mouse and by ear is the story itself, told with `KEYS=1` | `make a11y`, `make a11y-signin`, `make stories RUN=B1 KEYS=1` | 4 min, 1 min, 2 min |
@@ -30,7 +32,7 @@ How a page looks in all its states is looked at, in `make console-mock`. The moc
 `make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down. Before each run they bring what you changed in the platform's programs and the console into it, so it stays up while you work; only a change of the installer, of `deploy/base` or of the world itself needs a new one. A computer holds one world: a second waits until the first is gone.
 
 - **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, the agents, the gateways for models and tools, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell, and their own assistant connects as Claude does. Real too: our own products (CRM, ERP, HR, customer service), and restic with the cell's gateway, so the files of an app go to a storage provider and come back.
-- **Played:** every other app (each one signs people in with the cell's real identity, says who it sees and keeps a few papers of the company in its volume), their databases and what is backed up of them, the machine with its disk (Longhorn), certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, every mail lands in one mailbox a test reads, the AI provider says what a test told it, so no test costs money, and a storage provider (`https://s3.provider.example`) and Microsoft 365 answer as the real ones do.
+- **Played:** every other app (each one signs people in with the cell's real identity, says who it sees and keeps a few papers of the company in its volume), the cell's sign-in in front of such an app (it lets everyone in), their databases and what is backed up of them, the machine with its disk (Longhorn), certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, every mail lands in one mailbox a test reads, the AI provider says what a test told it, so no test costs money, and a storage provider (`https://s3.provider.example`) and Microsoft 365 answer as the real ones do.
 - **Real when a test asks for it:** an app of the catalog, with its database, cache, bucket and all it keeps, and what is backed up of them (the lever `real`). Heavy ones take minutes, so a story plays the app unless it is about what that app does.
 - So it cannot show how a disk behaves that fails, or a firewall. That is a *(real cell)* line.
 
@@ -42,19 +44,20 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/hold?namespace=…` | what starts in it goes on starting, so a test sees the time in between |
 | `POST $WORLD_CONTROL/heal?namespace=…` | ends either, without a workload for all of the namespace |
 | `POST $WORLD_CONTROL/machine?memory=8Gi&disk=40Gi` | makes the machine that large; without a size it is the usual one again (32 GiB, 480 GiB) |
-| `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`) |
+| `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`); the registries its image comes from answer the cell too |
 | `POST $WORLD_CONTROL/update` | the operator's nightly round of updates, now (in a story `tonightsUpdates`) |
 | `POST $WORLD_CONTROL/monday` | the agents' weekly round through the cell, now (in a story `mondayMorning`) |
 | `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
-| `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there |
+| `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there, `DELETE` takes the yes back |
+| `POST $WORLD_CONTROL/keep?app=office&title=…&text=…` | what people keep in a played app: its search finds it, its page shows it; without a title it is gone |
 | `$WORLD_FILES/<namespace>/<claim>` | the files an app keeps, as they lie in its volume: a test deletes or changes one as a person would in the app |
 | `GET $WORLD_CONTROL/mails?to=…` | the mails someone got, with the files that hang on them |
 | `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`. `{{left}}` in its words is what a tool just answered under "left", and a turn with `tokens` costs something. `GET` answers what it was asked and what the tools told it (`modelSaw`) |
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
 
-To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`. When something does not come up, look into `bin/world/logs`.
+To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`; the tests of a server (`test/e2e`) run in it with `make e2e-world`, and the apps they install run for real there. One that shows what only a machine or a real model does says so with `notInWorld`. When something does not come up, look into `bin/world/logs`.
 
 ## Write a story
 
@@ -82,6 +85,37 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 `make stories RUN=B1 KEYS=1` tells the same story to somebody who sees nothing and has no mouse (`byKeys` of `@cell/ui/a11y`, the same for every surface of ours): each click becomes a way there with Tab and the arrows, and a press. It fails where that way does not lead, where the keyboard falls back to the top of the page after a press, and where a press says nothing to a screen reader. Run it when you changed what a story presses; there is nothing to write for it. What is said it does not judge: whether it can be understood, listen to yourself (Orca on Linux, VoiceOver on a Mac, NVDA on Windows).
 
 The page may say a sentence a second time, in a line only a screen reader reads. So look a text up where a person sees it: `page.locator("main").getByText(…)`, or by its role.
+
+## Measure a problem
+
+A story proves that a way leads there. It does not say whether somebody who does not know the way finds it. `make problems RUN=P5` does (E-1300): it makes the situation in the world, opens the page the person has in front of them, and prints `READY P5 <folder>/brief.md`. Whoever plays the person gets that text and nothing else, and acts through one program, `<folder>/tu`: it shows a picture and the words on what can be pressed, and presses, types and goes back. After 25 steps it is over. Then the run looks at the cell, not at what the person believes, and says the level.
+
+- **The person** is an AI (Sonnet) without access to the repo, this guide or the names of our buttons, or a human being at the same program. In Claude Code the agent `test-person` (`.claude/agents`) plays it, and the agent `stand-in` the AI below. The same model before and after a change.
+- **The AI in the product** is a stand-in here: another agent answers through `/tmp/problems/standin/denk` what the product asks its model, one for all runs that go on side by side, and may use only the tools the product offers it. The protocol says so. While it thinks, the person's clock stands still.
+- **The level** comes from `level` in `console/problems/problem.ts`, by counting alone: solved in the cell or not, first press right, steps against the shortest way, turning round, words not understood, sentences and presses of their own. A problem runs three times, and the middle one counts.
+- **The protocol** is `<folder>/index.html`: every step with its picture and the person's reason, so that anybody can follow why it is this level.
+
+To tell a problem, write it into [problems.md](problems.md), then its situation and check in `console/problems/of/<surface>.ts`:
+
+```ts
+problem("V2", {
+  at: () => app("crm"),                        // the page in front of her
+  async given({ browser, undo }) {             // makes the situation, and takes it back
+    await has(browser, "crm");
+    …
+    return { due };                            // what the others below need
+  },
+  knows: () => "…",                            // what is in her head, in her words, never in ours
+  solved: async ({ due }, { answer }) =>       // looks at the cell; for a question, holds the answer against the truth
+    answer.includes(due) || "she does not name the day",
+  way: 2,                                      // presses and entries of the shortest way today
+  first: /Sommer/,                             // what a right first press says, or where it leads
+});
+```
+
+It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. The order counts in a new world. P1 is for a cell nobody has set up: `make problems RUN=P1`, alone and first. What a person meets without a wish (P6, P9, P12, P13) comes next, before the products are there, which have questions of their own for the first page. Problems of one app, or with the same person, run one after the other.
+
+Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
 
 ## An app of the catalog
 

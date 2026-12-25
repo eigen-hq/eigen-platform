@@ -52,6 +52,7 @@ Someone who has an account and was never invited stands under **Stands out** on 
 
 - After signing in, someone without a role in the cell is on the start page, with the apps they may open and one line for everything else (Guide: Show your people where they start). An app that is still being set up comes up there by itself.
 - Apps that take their people from the cell have a new person within a minute, before their first sign-in, so coworkers can already share with them.
+- Which apps someone opens stands on their sheet under **Opens**. Ask the agents or your own assistant for more: "Which apps does Lea have, and why?", or "Mia gets the same as Lea" (`getUser`).
 - Agents add people, put them in groups, give a role and lock someone out as soon as an admin asks for it and names everyone and every group it is about (Guide: Ask the agents). When something is not clear or they add something themselves, it waits for your yes. Removing a person always does. Passwords never pass through them: you get a link that only you can open.
 - The cell can run under the same domain as your company's mail, while the mailboxes stay at your mail provider. Invites to those addresses then go by mail like any other: the cell looks up who takes the domain's mail.
 - Someone stuck at sign-in: Guide: Help someone who cannot sign in. Someone leaving: Guide: Remove a person, or bring them back.

@@ -91,6 +91,9 @@ export async function fresh(browser: Browser, who: Person, device: Device = "des
   return context.newPage();
 }
 
+/** The same on a device they have never used. */
+export const stranger = async (browser: Browser, who: Person, device: Device = "desk") => (await browser.newContext({ ...devices[device], locale: who.language })).newPage();
+
 /** Keeps what the browser knows: from now on this person is signed in. */
 export async function remember(page: Page, who: Person) {
   mkdirSync(kept, { recursive: true });
@@ -138,7 +141,7 @@ export async function comeIn(page: Page, who: Person) {
 }
 
 /** The six digits a person's phone shows for a key (RFC 6238). */
-async function digits(who: Person): Promise<string> {
+export async function digits(who: Person): Promise<string> {
   const { key = "", used = 0 } = keys(who);
   // Digits work once: after a use, the phone's next ones.
   let step = Math.floor(Date.now() / 30_000);
@@ -173,12 +176,17 @@ export async function connectPhone(page: Page, who: Person) {
   await done(page);
 }
 
+/** The password this person thinks of next. */
+export const nextPassword = (who: Person) => `Ein Kran und ${who.name} am ${keys(who).chosen + 1}. Montag`;
+/** From now on that one is theirs. */
+export const chose = (who: Person) => keep(who, { password: nextPassword(who), chosen: keys(who).chosen + 1 });
+
 /** The sign-in's page for a password of one's own: each time another one. */
 export async function setPassword(page: Page, who: Person) {
-  const chosen = keys(who).chosen + 1, password = `Ein Kran und ${who.name} am ${chosen}. Montag`;
+  const password = nextPassword(who);
   await page.locator("#password-new").fill(password);
   await page.locator("#password-confirm").fill(password);
-  keep(who, { password, chosen });
+  chose(who);
   await done(page);
 }
 
@@ -232,7 +240,12 @@ export async function api(page: Page, method: string, path: string, data?: unkno
   const context = page.context();
   let known = signedIn.get(context);
   if (!known || Date.now() - known.at > 60_000) signedIn.set(context, (known = { at: Date.now(), proof: proof(context) }));
-  return page.request.fetch(consoleURL + path, { method, data, headers: { authorization: await known.proof } });
+  for (;;) {
+    const answer = await page.request.fetch(consoleURL + path, { method, data, headers: { authorization: await known.proof } });
+    // Their open pages ask along with them: when that is too much at once, a moment later is soon enough.
+    if (answer.status() !== 429) return answer;
+    await wait(1000);
+  }
 }
 
 /** What the platform's API answers this person, which has to be a yes. */
@@ -248,8 +261,11 @@ const through = (page: Page, { name }: { name: string }) => expect.poll(async ()
 export const phaseOf = async (page: Page, name: string) => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps")).find((a) => a.name === name)?.phase;
 /** Puts an app of the catalog into the cell for one story, open for everyone. */
 export const addApp = async (page: Page, name: string) => through(page, await ask(page, "POST", "/v0/apps", { catalog: name }));
-/** Takes it out again, with what it kept unless that stays. */
-export const removeApp = async (page: Page, name: string, { stays = false } = {}) => through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
+/** Takes it out again if it is there, with what it kept unless that stays. */
+export const removeApp = async (page: Page, name: string, { stays = false } = {}) => {
+  const here = (await ask<{ name: string }[]>(page, "GET", "/v0/apps")).some((a) => a.name === name);
+  if (here) await through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
+};
 
 /** Does one thing in a product of ours as this person, the way its page does when they press a button. */
 export async function within<T = Record<string, unknown>>(page: Page, name: string, operation: string, input: unknown = {}): Promise<T> {

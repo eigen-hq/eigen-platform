@@ -252,7 +252,7 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 		case "body":
 			p.Body[at.name] = raw
 		default:
-			again := "Call it again without it."
+			again := "Put what it says where it belongs, or leave it out, and call it again."
 			switch miss := slices.DeleteFunc(slices.Clone(needs), func(n string) bool { return args[n] != nil }); len(miss) {
 			case 0:
 			case 1:
@@ -452,8 +452,14 @@ func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if i < 0 {
 			// It goes on by itself: what has no tool of its own goes through
 			// callOperation.
-			return answer(s.refusal(r, &Error{Status: http.StatusNotFound, Code: "no-tool", Msg: fmt.Sprintf("There is no tool %q", p.Name),
-				Next: []Step{{Text: "Look for it with a few English words of the job, then call it with readOperation or callOperation.", Operation: "findOperation"}}}), nil)
+			next := Step{Text: "Look for it with a few English words of the job, then call it with readOperation or callOperation.", Operation: "findOperation"}
+			if op, err := callableOf(p.Name); err == nil {
+				next = Step{Text: "It is an operation: give its name and the same arguments to callOperation.", Operation: "callOperation"}
+				if op.reads() {
+					next = Step{Text: "It is an operation: give its name and the same arguments to readOperation."}
+				}
+			}
+			return answer(s.refusal(r, &Error{Status: http.StatusNotFound, Code: "no-tool", Msg: fmt.Sprintf("There is no tool %q", p.Name), Next: []Step{next}}), nil)
 		}
 		return answer(s.callTool(r, c, tools[i], p.Arguments), nil)
 	}
@@ -506,7 +512,9 @@ func (s *Server) makeCall(r *http.Request, c *Caller, t assistantTool, p planOpe
 // it is one: it holds what to do next, and the assistant goes on from there.
 func asTold(code int, method, path string, body []byte) map[string]any {
 	text := apidoc.Told(method, path, bytes.TrimSpace(body), maxToolAnswer)
-	if text == "" {
+	if text == "" && method == http.MethodGet {
+		text = "Nothing is there."
+	} else if text == "" {
 		text = "Done."
 	}
 	out := map[string]any{"content": []any{map[string]any{"type": "text", "text": text}}}

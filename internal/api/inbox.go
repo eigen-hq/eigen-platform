@@ -549,11 +549,10 @@ func (s *Server) waitingRequests(ctx context.Context, hides bool, add func(inbox
 		if busy {
 			continue
 		}
-		title := n.title(first)
+		title, why := n.title(first), first.Spec.What
 		if hides {
-			title = n.titled(first, "An app")
+			title, why = n.titled(first, "An app"), ""
 		}
-		why := ""
 		if len(g) > 1 {
 			why = strconv.Itoa(len(g)) + " people ask for it"
 		}

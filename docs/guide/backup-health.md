@@ -41,5 +41,5 @@ Note: you do not have to watch this page. A failure is tried again after 10 minu
 - Each app's own page has a **Backups** section with its newest six backups.
 - **History** lists the last 60 backups by day. A failed backup shows the reason from the tool that made it.
 - Apps without a schedule appear in **Without a working backup** only for a missing first copy.
-- A restore test runs once a week per app, one app at a time. Its copy has no address, nobody can open it, it sends nothing, and it is removed after the test.
+- A restore test runs once a week per app, one app at a time. Its copy has no address, nobody can open it, it sends nothing, and it is removed after the test. It takes room from nobody: an app that needs the memory goes first, and the test runs another day.
 - Agents read the same list with `listBackupGaps`.

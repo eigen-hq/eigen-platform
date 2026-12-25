@@ -1264,6 +1264,9 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			hits = hits[:min(len(hits), maxTakes)]
 		}
 		for i, op := range hits {
+			if i >= maxTakes && (op.Closed != "" || !can(op)) {
+				continue // the best hits say what they have to ask for; more of those helps nobody
+			}
 			if sure && i < maxTakes {
 				out.Found = append(out.Found, view(op, maxSays, maxTaken))
 			} else {

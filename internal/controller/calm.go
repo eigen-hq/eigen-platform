@@ -29,6 +29,9 @@ const (
 	// less and less often, down to every illFor (E-1117).
 	illEvery = 10 * time.Second
 	illFor   = time.Minute
+	// signInEvery is how often an app that waits for the cell's sign-in asks
+	// whether it answers: that is a restart of seconds (E-1236).
+	signInEvery = 3 * time.Second
 )
 
 // calm remembers which apps a whole pass found well and nothing happened to

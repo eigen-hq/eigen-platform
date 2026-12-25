@@ -1360,7 +1360,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getAccess
-      x-asked: who may open an app; who has access to the wiki; which groups see this app
+      x-asked: >-
+        who may open an app; who has access to the wiki; which groups see this app; who can get at the
+        password manager; who can open the CRM
       x-assistant:
         title: Who can open an app
         says: >-
@@ -1764,7 +1766,8 @@ paths:
       x-asked: >-
         deploy from github; run our own app; put my own app online; docker image; compose file; website from
         a git repository; vibe coded app; package software that is not in the catalog; publish my own tool
-        for colleagues; put a website online
+        for colleagues; put a website online; the app our agency built should run here; run software
+        somebody made for us
       x-asked-for: true
       x-agent: true
       x-assistant:
@@ -2519,7 +2522,7 @@ paths:
       operationId: getSignIns
       x-asked: >-
         who logged in; sign-ins per day; failed logins; who used which app; is anybody using this app; did
-        anyone try to break into an account; who actually uses the system
+        anyone try to break into an account; who actually uses the system; which apps nobody uses
       x-agent: true
       description: |
         People's sign-ins to the cell and its apps per UTC day over the last
@@ -3807,9 +3810,31 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
   /v0/users/{name}:
     parameters: [{$ref: "#/components/parameters/name"}]
+    get:
+      operationId: getUser
+      x-asked: >-
+        which apps does a person have; what may an employee open; what can the new intern see; the same
+        rights as a colleague; copy the access of someone; what rights does this person have; what is a
+        person allowed to do; can this person open the app; which groups is somebody in; when did this
+        person last sign in
+      description: |
+        One person: their account as in listUsers, and with `opens` every app they
+        open and what lets them in (E-1281). For "Mia gets the same as Lea" read
+        Lea: put Mia into her groups (changeGroupMembers) and let her in to the
+        apps with `by` person (setAccess); admin rights in there are said to the
+        person first.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The person., content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeUser
-      x-asked: delete a person's account; delete someone for good
+      x-asked: >-
+        delete a person's account; delete someone for good; remove the freelancer; end somebody's access for
+        good
       x-needs-yes: "the account is gone for good"
       description: |
         Removes a person from the cell. At once they are locked: their
@@ -4444,7 +4469,8 @@ paths:
       x-asked: >-
         how safe are we; who has admin rights; who has no second factor; security check; list of admins; who
         has not signed in for months; who can change everything; accounts nobody uses; did anyone try to
-        break in; are we hacked; who can change everything here
+        break in; are we hacked; who can change everything here; is anything insecure; are we secure; what
+        should we do for our security
       description: |
         The security overview: who has admin rights and can change everything
         (members of cell-admins and identity superusers), the people who
@@ -4466,7 +4492,8 @@ paths:
       x-asked: >-
         who did what; who changed this; who deleted it; audit log; history; what changed this week; what did
         the AI change; what did the admin do last week; who changed the settings; was anything down last
-        night; how long was the app down; outages and incidents of the last month
+        night; how long was the app down; outages and incidents of the last month; what happened while I was
+        away; what was going on here last week
       description: |
         The action record (audit log), who changed what and when, newest
         first: every changing call of a person or an agent to this API (but an agent's bookkeeping of its own task),
@@ -4877,7 +4904,7 @@ paths:
       operationId: setChannel
       x-asked: >-
         warnings to slack; tell us in teams; warn me on my phone; message when something is down; telegram
-        alerts; mail or message us when something breaks
+        alerts; mail or message us when something breaks; get a mail when a backup fails
       description: |
         Adds a channel or replaces its URL. The cell first sends it a test
         message; only if that arrives is it saved. Every warning the admins
@@ -7367,7 +7394,9 @@ paths:
       x-brief:
         keep: [name, app, action, askedFor, whyYou, whoDecides, requester, reason, risk, approval, phase, message, waitsFor, createdAt, finishedAt, mayDecide]
         whole: getChange
-      x-asked: what was changed; which updates ran; failed changes; what is waiting for approval
+      x-asked: >-
+        what was changed; which updates ran; failed changes; what is waiting for approval; what changed in
+        an app today; what was done to the CRM
       x-assistant:
         title: What was changed
         says: >-
@@ -9886,7 +9915,8 @@ paths:
       operationId: getMyWorkplace
       x-asked: >-
         who do I ask for help; who is our admin; who looks after the IT; who do I contact about IT problems;
-        talk to a human; who do I call when something breaks; where do I report a problem
+        talk to a human; who do I call when something breaks; where do I report a problem; who do I call if
+        everything is down
       description: >-
         Who do I ask when something does not work, and where am I: the company's name, the
         people who look after its IT, by name, and whether one may speak to the agent
@@ -9904,7 +9934,8 @@ paths:
       operationId: findSoftware
       x-asked: >-
         I need a program for something; is there an app for photos; which tool do we use for this;
-        photoshop; is there something for tracking vacation; what do we have for notes
+        photoshop; is there something for tracking vacation; what do we have for notes; is there an
+        alternative to a program; something like Slack; replace a program we pay for
       x-assistant:
         title: Find software for a job
         says: >-
@@ -11302,7 +11333,7 @@ paths:
       operationId: createContextEntry
       x-asked: >-
         write something down for everyone; share a how-to; save our policy; add to the company knowledge;
-        remember this for the company
+        remember this for the company; teach the agents how we work; tell the AI a rule of our company
       description: >-
         Shares knowledge with everyone, a group or a person: writes an entry,
         such as a note, a how-to or a decision, that its readers find under
@@ -15196,6 +15227,18 @@ components:
             sentAt: {type: string, format: date-time}
             expires: {type: string, format: date-time, description: "Only for a mailed link: when it stops working. A one-time password has no end."}
             by: {type: string, description: "Who sent it; left out when not known, as for the cell's first person."}
+        opens:
+          type: array
+          description: "Only in the answer to getUser: the apps they open now, their own apart (`ownApps`). Empty for a program's account, which signs in to no app."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, by]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              by: {type: string, enum: [everyone, group, person, setup], description: "everyone: all who work here open it; group: one of `groups` opens it; person: they were let in by name; setup: only admins until its setup is done."}
+              groups: {type: array, items: {type: string}, description: "For by group: the groups of theirs that open it, a team's department among them."}
         notInvited: {type: string, description: "Only in the answer to createUser: why the invitation asked for did not go out. Say this reason, no other; inviteUser gives a one-time password to hand over."}
         guest: {type: boolean, description: "Only true: someone from outside the company, who opens only `apps` and what their groups open (E-939)."}
         apps: {type: array, items: {type: string}, description: "Only for someone from outside: the apps they were let in to by name (`setGuestApps`)."}

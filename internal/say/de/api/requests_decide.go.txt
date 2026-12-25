@@ -220,6 +220,15 @@ Nobody has said which app it is.
 Choose one from the catalog, one that runs already, or say where it comes from.
   Wähle eine aus dem Katalog oder eine, die schon läuft, oder sag, woher sie kommt.
 
+Nobody has looked at this request yet
+  =
+
+A yes counts for what it says now: which app it is, what the app gets and who may open it.
+  =
+
+Look at it first, with the app you choose where that is another one, and give the revision it answers.
+  =
+
 This request changed since you looked at it
   Diese Anfrage hat sich geändert, seit du sie angesehen hast
 

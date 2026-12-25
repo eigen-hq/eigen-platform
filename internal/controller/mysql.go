@@ -110,8 +110,9 @@ func mysqlUser(app *cellv1.App) string {
 }
 
 // ensureMySQL runs the app's MariaDB or MySQL until it answers and returns
-// what templates see as .database, or removes the server of an app that no
-// longer has one (its volume and credentials stay, like a database's).
+// what templates see as .database, also while it still starts, or removes the
+// server of an app that no longer has one (its volume and credentials stay,
+// like a database's).
 func (r *AppReconciler) ensureMySQL(ctx context.Context, app *cellv1.App) (map[string]any, string, error) {
 	ns := Namespace(app.Name)
 	if !app.MySQL() {
@@ -163,11 +164,12 @@ func (r *AppReconciler) ensureMySQL(ctx context.Context, app *cellv1.App) (map[s
 	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(findKind(applied, "Deployment").Object, &d); err != nil {
 		return nil, "", err
 	}
+	wait := ""
 	if !rolledOut(&d) {
-		return nil, "starting", nil
+		wait = "starting"
 	}
 	return map[string]any{"host": mysqlName + "." + ns + ".svc.cluster.local", "port": fmt.Sprint(mysqlPort),
-		"name": dbName(app), "user": string(cred["username"]), "secretName": mysqlName, "scheme": "mysql"}, "", nil
+		"name": dbName(app), "user": string(cred["username"]), "secretName": mysqlName, "scheme": "mysql"}, wait, nil
 }
 
 // dropMySQL removes the server's Deployment and Service of ns, only the

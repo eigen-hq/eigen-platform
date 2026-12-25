@@ -17,15 +17,18 @@ story("A3", async ({ must, as, undo }) => {
     await machine();
     await Promise.all([small, large].map(({ name }) => removeApp(page, name)));
   });
-  // Kubernetes and the system keep a gigabyte for themselves.
-  await machine({ memory: before.size.memory + 2 ** 30 - before.free.memory + 2 * before.wishes[0]!.memory });
+  // Kubernetes and the system keep a gigabyte for themselves. No more than the
+  // small one needs is left: reading aloud and dictating make way for an app,
+  // and what stops meanwhile must not be enough for the large one.
+  await machine({ memory: before.size.memory + 2 ** 30 - before.free.memory + before.wishes[0]!.memory });
   await expect.poll(async () => (await room()).wishes.map((w) => w.fits), { timeout: 60_000 }).toEqual(["yes", "no"]);
   const main = page.locator("main");
   await must("It says so before anything starts, and names a way: add a machine, or leave one out.", async () => {
     await page.goto("/setup#apps");
     await page.locator("textarea").first().fill(wish);
     await page.getByRole("button", { name: "Show me my cell" }).click();
-    await expect(main).toContainText(`${large.does} has no room yet.`);
+    // Beside it waits what the cell would bring along, such as dictating.
+    await expect(main).toContainText(new RegExp(`${large.does}[^.]* ha(s|ve) no room yet\\.`));
     await expect(main.getByRole("button", { name: "Add a machine" })).toBeVisible();
     for (const { does } of [small, large]) await expect(main.getByRole("button", { name: `Leave out ${does}` })).toBeVisible();
   });
@@ -177,7 +180,7 @@ story("C5", async ({ must, as, undo }) => {
   const reach = async () => (await ask<{ reach: string }>(page, "GET", `/v0/apps/${vault}`)).reach;
   const had = { anna: (await letters()).length, jonas: (await letters(jonas)).length };
   undo(() => api(page, "PUT", `/v0/apps/${vault}/reach`, { reach: "anyone" }));
-  await modelSays(advice, { calls: [{ tool: "setReach", input: { name: vault, reach: "signedIn" } }] }, { text: "Done: whoever is not signed in to the cell does not even see its sign-in page any more." });
+  await modelSays(advice, { calls: [{ tool: "setReach", input: { name: vault, reach: "signedIn", askedFor: advice } }] }, { text: "Done: whoever is not signed in to the cell does not even see its sign-in page any more." });
   await modelSays(round, { calls: [{ tool: "listAllBackups", input: {} }] }, {
     calls: [{ tool: "answer", input: {
       summary: "Everything runs. There are two things I would change this week.",

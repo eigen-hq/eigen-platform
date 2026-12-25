@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -130,11 +130,19 @@ smoke: tools console/node_modules ## Does it work at all: a new cell, its first 
 stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
 	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
 
+problems: tools console/node_modules ## How well a problem of docs/problems.md is solved: makes its situation and waits for a test person, a "READY" line says what to give them (RUN=P5; docs/testing.md)
+	@test -n "$(RUN)" || { echo "Which one? make problems RUN=P5"; exit 1; }
+	RUN=$(RUN) go run ./test/world/run sh -c 'cd console && npx playwright test --config problems/playwright.config.ts --project problems $(if $(filter P1,$(RUN)),--no-deps) --grep "$(RUN) "'
+
+
 catalog-test: tools console/node_modules ## Do the catalog's apps keep what people put into them: the real app, an update, a backup, all gone, brought back (APP=paperless takes one; docs/testing.md)
 	$(call STORIES,--project keeps)
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
+
+e2e-world: tools ## Those of the end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway; docs/testing.md)
+	go run ./test/world/run go test -tags e2e -count=1 -timeout 30m -v -run '^($(or $(RUN),$(error RUN=TestName is missing)))$$' ./test/e2e
 
 demo: cell-up ## Target demo on the local cell, step by step (docs/status.md)
 	test/demo.sh
