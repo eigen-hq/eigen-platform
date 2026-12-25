@@ -2,6 +2,7 @@ package health
 
 import (
 	"context"
+	"time"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -15,8 +16,8 @@ const ModelsID = "models/"
 
 // checkModels warns of each provider that refuses. Only a person can end it,
 // and no agent can look into it: what thinks for it may be the provider.
-func checkModels(ctx context.Context, rd client.Reader) []Result {
-	refused, err := cell.RefusedProviders(ctx, rd)
+func checkModels(ctx context.Context, rd client.Reader, now time.Time) []Result {
+	refused, err := cell.RefusedProviders(ctx, rd, now)
 	if err != nil {
 		return []Result{{ID: "models", Layer: Platform, Component: "agents", Severity: Warn, Detail: err.Error()}}
 	}

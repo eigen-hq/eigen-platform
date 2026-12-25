@@ -40,6 +40,9 @@ type Model struct {
 	// Patience is how long a call goes on asking while nobody answers for a
 	// reason that passes and costs nothing; then its task waits (E-1055).
 	Patience time.Duration
+	// once asks no second time for an answer that broke off, which costs: the
+	// run waited, and its task counts these (E-1055).
+	once bool
 	// Wait, if set, runs before each retry and tells the model to ask for
 	// then: a gateway that restarts for another provider cuts calls (E-211),
 	// and the agent's own model may change meanwhile (E-201).
@@ -326,10 +329,7 @@ func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(d
 			}
 			m.refused[why.provider] = why.reason
 		}
-		wait := pause(attempt)
-		if why.after >= 0 {
-			wait = why.after
-		}
+		wait := max(why.after, pause(attempt))
 		tries := attempt
 		if slices.Contains([]string{cellv1.WaitCut, cellv1.WaitRefused, cellv1.WaitCredit}, why.reason) {
 			tries = tried[why.reason+why.provider]
@@ -337,7 +337,7 @@ func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(d
 		} else if time.Since(began)+wait < m.Patience {
 			tries = 0
 		}
-		if why.reason == "" || why.reason == cellv1.WaitUnknown || tries >= m.Retries || wait > time.Minute {
+		if why.reason == "" || why.reason == cellv1.WaitUnknown || why.reason == cellv1.WaitCut && m.once || tries >= m.Retries || wait > time.Minute {
 			return nil, err
 		}
 		select {
@@ -380,8 +380,12 @@ type trouble struct {
 }
 
 // noCredit is how providers say that the account there is out of credit or
-// at a limit it set, besides 402: some do it with a 429 or a 400.
-var noCredit = regexp.MustCompile(`(?i)credit[ _]balance|insufficient_(quota|credit)|(spend|usage)[ _]limit|billing_error`)
+// at a limit it set, besides 402: some do it with a 429, a 400 or a 403.
+var noCredit = regexp.MustCompile(`(?i)credit[ _]balance|insufficient_(quota|credit)|(spend|spending|usage|key)[ _]limit|(workspace|guardrail)_budget|billing_error`)
+
+// noModel is how a provider says with a 403 that the account there may not
+// use the model; any other 403 is about the one call, such as its words.
+var noModel = regexp.MustCompile(`(?i)model_not_found|access to (the )?model`)
 
 func troubleOf(err error) trouble {
 	t := trouble{after: -1}
@@ -409,14 +413,17 @@ func troubleOf(err error) trouble {
 	switch refused := t.provider != ""; {
 	case se.Code == http.StatusPaymentRequired, se.Code < 500 && noCredit.Match(se.Body):
 		t.reason = cellv1.WaitCredit
+	case se.limit():
+		t.reason = cellv1.WaitLimit
 	case se.Code == http.StatusTooManyRequests:
 		t.reason = cellv1.WaitBusy
 	// The gateway's own: it does not know the agent's key yet.
 	case se.Code == http.StatusUnauthorized && !refused:
 		t.reason = cellv1.WaitPlatform
-	case refused && (se.Code == http.StatusUnauthorized || se.Code == http.StatusForbidden):
+	case se.Code == http.StatusUnauthorized:
 		t.reason = cellv1.WaitRefused
-	case refused && se.Code == http.StatusNotFound:
+	// One a task or an agent names is theirs to correct: it fails at once.
+	case refused && !se.Named && (se.Code == http.StatusNotFound || se.Code == http.StatusForbidden && noModel.Match(se.Body)):
 		t.reason = cellv1.WaitUnknown
 	// The gateway ended a call that took too long: it may have been at work.
 	case se.Code == http.StatusGatewayTimeout:
@@ -463,7 +470,7 @@ func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delt
 		if err != nil {
 			return nil, broke(err, cellv1.WaitAway)
 		}
-		return nil, &statusError{Code: resp.StatusCode, Header: resp.Header, Body: out}
+		return nil, &statusError{Code: resp.StatusCode, Header: resp.Header, Body: out, Named: m.Name != platform.ModelAlias && m.Name != platform.FastAlias}
 	}
 	if mt, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type")); mt == "text/event-stream" {
 		res, begun, err := stream(r, on)
@@ -651,11 +658,19 @@ func (m *Model) listed(ctx context.Context) (ids []string, retry bool, err error
 	return ids, false, nil
 }
 
-// statusError is an answer of the gateway other than 200.
+// statusError is an answer of the gateway other than 200. Named says that the
+// call named a model, instead of the cell's usual or fast one.
 type statusError struct {
 	Code   int
 	Header http.Header
 	Body   []byte
+	Named  bool
+}
+
+// limit tells the cell's own token limit: the gateway's 429 with none of its
+// tokens left. A provider's 429 carries the gateway's headers too.
+func (e *statusError) limit() bool {
+	return e.Code == http.StatusTooManyRequests && e.Header.Get(platform.ProviderHeader) == "" && e.Header.Get("X-Ratelimit-Remaining") == "0"
 }
 
 func (e *statusError) Error() string {
@@ -666,9 +681,6 @@ func (e *statusError) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", e.Code, strings.TrimSpace(body))
 }
 
-// modelError explains the cell's token limit: the gateway's 429 with none
-// of its tokens left. A provider's 429 carries the gateway's headers too,
-// with tokens left; it and any other error stay as they are.
 // stoppedByModel is a task's end when its model did not answer (E-519).
 func stoppedByModel(err error) string {
 	why := modelError(err)
@@ -688,11 +700,12 @@ func noAnswer(err error) answer {
 	return a
 }
 
+// modelError explains the cell's token limit; any other error stays as it is.
 func modelError(err error) string {
 	var e *statusError
-	if errors.As(err, &e) && e.Code == http.StatusTooManyRequests {
+	if errors.As(err, &e) && e.limit() {
 		h := e.Header
-		if limit := h.Get("X-Ratelimit-Limit"); limit != "" && h.Get("X-Ratelimit-Remaining") == "0" {
+		if limit := h.Get("X-Ratelimit-Limit"); limit != "" {
 			wait := "later"
 			if s, perr := strconv.Atoi(h.Get("X-Ratelimit-Reset")); perr == nil {
 				if wait = "in a minute"; s > 60 {

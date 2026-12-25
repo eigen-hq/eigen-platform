@@ -1076,6 +1076,7 @@ spec:
                     enum:
                     - away
                     - busy
+                    - limit
                     - platform
                     - refused
                     - credit
@@ -1086,7 +1087,7 @@ spec:
                     description: |-
                       Since is when the run first stopped without getting on since, Until
                       when it is tried next, Tries how often it stopped so, and Cuts how
-                      often of these at an answer that broke off, which costs.
+                      often of these at an answer that got lost on the way, which costs.
                     format: date-time
                     type: string
                   tries:

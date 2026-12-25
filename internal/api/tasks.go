@@ -444,16 +444,10 @@ type waitsView struct {
 	Until  time.Time `json:"until"`
 }
 
-// waitsFor says what a task waits for (E-1055), after "waits for".
-var waitsFor = map[string]string{
-	cellv1.WaitAway:     "the AI provider, which does not answer",
-	cellv1.WaitBusy:     "the AI provider, which takes no more requests for now",
-	cellv1.WaitPlatform: "the platform, a part of which does not answer",
-	cellv1.WaitRefused:  "a new key for the AI provider, which refuses the one it has",
-	cellv1.WaitCredit:   "credit at the AI provider",
-	cellv1.WaitUnknown:  "another model, because the AI provider does not have the one chosen",
-	cellv1.WaitCut:      "the AI provider, which breaks its answers off",
-}
+// takenWithin is how soon after its time an agent takes up a task that waits.
+// One it leaves then, at its budget or paused, waits for an agent like any
+// other.
+const takenWithin = 2 * time.Minute
 
 type stopView struct {
 	By  string    `json:"by"`
@@ -491,7 +485,7 @@ func viewTask(t *cellv1.Task) taskView {
 		v.Stopped = &stopView{By: st.By, At: st.At.Time, Why: st.Why}
 	}
 	if w := t.Status.Waits; w != nil && t.Status.Phase == cellv1.RunPending {
-		v.Waits = &waitsView{For: waitsFor[w.Reason], Reason: w.Reason, Since: w.Since.Time, Until: w.Until.Time}
+		v.Waits = &waitsView{For: cell.WaitsFor[w.Reason], Reason: w.Reason, Since: w.Since.Time, Until: w.Until.Time}
 	}
 	return v
 }
@@ -500,8 +494,11 @@ func viewTask(t *cellv1.Task) taskView {
 // neither its reply nor its proposal, which may carry the arguments and
 // the answer of a tool that agent may not call (E-203), nor its answer,
 // which may quote what its requester alone reads (E-227).
-func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
+func (s *Server) taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	v := viewTask(t)
+	if v.Waits != nil && c.Role != RoleAgent && s.now().Sub(v.Waits.Until) > takenWithin {
+		v.Waits = nil
+	}
 	v.ReplyClosed = onlyRequester(ctx, c, t) != nil
 	if staysBetween(c, t) {
 		// Whose it is by now: the platform opened a letter, an admin answered.
@@ -588,7 +585,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 			t := &list.Items[i]
 			taken[t.Name] = true
 			if shown(t) {
-				add(t, taskFor(r.Context(), c, t))
+				add(t, s.taskFor(r.Context(), c, t))
 			}
 		}
 		// What a restore brought, unless a task of the cell took its name.
@@ -600,7 +597,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 			t := &old[i]
 			if !taken[t.Name] && shown(t) {
 				taken[t.Name] = true
-				add(t, readOnlyView(r.Context(), c, t, whyRestored))
+				add(t, s.readOnlyView(r.Context(), c, t, whyRestored))
 			}
 		}
 	} else {
@@ -621,9 +618,9 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		for i := range page {
 			if t := &page[i]; here[t.UID] {
-				add(t, taskFor(r.Context(), c, t))
+				add(t, s.taskFor(r.Context(), c, t))
 			} else {
-				add(t, readOnlyView(r.Context(), c, t, whyPast))
+				add(t, s.readOnlyView(r.Context(), c, t, whyPast))
 			}
 		}
 	}
@@ -662,9 +659,9 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	if !agentSees(r.Context(), c, t) {
 		return mayTakeTask(agentOf(r.Context()), t)
 	}
-	v := taskFor(r.Context(), c, t)
+	v := s.taskFor(r.Context(), c, t)
 	if readOnly != "" {
-		v = readOnlyView(r.Context(), c, t, readOnly)
+		v = s.readOnlyView(r.Context(), c, t, readOnly)
 	}
 	steps, err := s.steps(r.Context(), t, false)
 	if err != nil {
@@ -959,6 +956,8 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 	case !resume && t.Status.Phase != "" && t.Status.Phase != cellv1.RunPending:
 		return errorf(http.StatusConflict, "task %s is %s", t.Name, t.Status.Phase)
+	case !resume && t.Status.Approving(s.now()):
+		return errorf(http.StatusConflict, "Somebody is saying yes to what you proposed | The conversation goes on with what came of it. | Take it up again in a minute. | raw: proposal of task %s", t.Name)
 	}
 	// A reply goes to the agent that holds the conversation (E-99), a task
 	// a caller addressed to its agent (E-145).
@@ -1060,6 +1059,9 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	} else if t.Status.Waits != nil && t.Status.From != nil && said >= *t.Status.From {
 		// It goes on where it was (E-1055).
 		t.Status.Phase, t.Status.ResumedAt = cellv1.RunRunning, nil
+		if c.Desk != "" {
+			t.Status.StartedAt = &now // whoever sits down has their time (clearDesks)
+		}
 	} else {
 		t.Status.Phase, t.Status.Assignee, t.Status.StartedAt = cellv1.RunRunning, c.Username, &now
 		// The run starts where the transcript ends. It goes on after a
@@ -1211,7 +1213,7 @@ const (
 // try. It says whether t waits: not without a place to go on from, nor once
 // it waited too long.
 func (s *Server) waitOn(ctx context.Context, t *cellv1.Task, a *waitRequest, now metav1.Time) (bool, error) {
-	if a == nil || waitsFor[a.Reason] == "" || t.Status.From == nil || s.Transcripts == nil {
+	if a == nil || cell.WaitsFor[a.Reason] == "" || t.Status.From == nil || s.Transcripts == nil {
 		return false, nil
 	}
 	key, err := transcriptOf(t)
@@ -1387,7 +1389,7 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	s.noteProviders(r.Context(), "", req.Refused)
+	s.noteProviders(r.Context(), t, "", req.Refused)
 	writeJSON(w, http.StatusOK, viewTask(t))
 	return nil
 }
@@ -1833,12 +1835,15 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			}
 		}
 		// A person's message while the agent works waits for its next model
-		// call (E-218); a proposal is rejected, and an agent answers, only
-		// once the agent has asked.
+		// call (E-218); a proposal is decided once the agent does not work on
+		// the task, and an agent answers only once it has asked.
 		queue := false
 		switch t.Status.Phase {
 		case cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunWaitingForInput:
 		case cellv1.RunRunning, cellv1.RunPending, "":
+			if check != nil && c.Role != RoleAgent && t.Status.Proposal != nil && t.Status.Rests() && len(t.Status.Queued) < cellv1.MaxQueued-1 {
+				break
+			}
 			if c.Role == RoleAgent || check != nil {
 				return errorf(http.StatusConflict, "The agent is still at work | It cannot take a message right now. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 			}

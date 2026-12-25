@@ -143,8 +143,8 @@ func (s *Server) closedTask(ctx context.Context, name string) (t *cellv1.Task, w
 
 // readOnlyView is a task that is only there to read as caller sees it: one
 // that had not ended ended with its cell.
-func readOnlyView(ctx context.Context, c *Caller, t *cellv1.Task, why string) taskView {
-	v := taskFor(ctx, c, t)
+func (s *Server) readOnlyView(ctx context.Context, c *Caller, t *cellv1.Task, why string) taskView {
+	v := s.taskFor(ctx, c, t)
 	v.ReadOnly, v.ReadOnlyWhy, v.ReplyClosed = true, why, true
 	switch cellv1.RunPhase(v.Phase) {
 	case cellv1.RunCompleted, cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected:

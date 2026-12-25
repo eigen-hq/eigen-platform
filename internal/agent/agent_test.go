@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -511,16 +512,34 @@ func TestOutage(t *testing.T) {
 		t.Fatal(err)
 	}
 	var calls atomic.Int32
-	var away atomic.Bool
+	var away, breaks, full atomic.Bool
 	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if calls.Add(1); calls.Load() > 1 && away.Load() {
+		calls.Add(1)
+		switch {
+		case calls.Load() > 1 && away.Load():
 			w.Header().Set(platform.ProviderHeader, "first")
 			http.Error(w, "upstream connect error", http.StatusServiceUnavailable)
-			return
+		case breaks.Load():
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"It is"}}]}`+"\n\n")
+		default:
+			httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
 	}))
 	t.Cleanup(gateway.Close)
+	platformAt, err := url.Parse(c.agent.API.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if full.Load() && r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/items") {
+			http.Error(w, "nothing can be stored", http.StatusTooManyRequests)
+			return
+		}
+		httputil.NewSingleHostReverseProxy(platformAt).ServeHTTP(w, r)
+	}))
+	t.Cleanup(api.Close)
+	c.agent.API.URL = api.URL
 	away.Store(true)
 	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 1
 	c.agent.Model.Patience = 3 * time.Second
@@ -553,7 +572,17 @@ func TestOutage(t *testing.T) {
 	if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Tries != 2 || tries != 2 {
 		t.Fatalf("still away: %+v after %d tries", got.Status, tries)
 	}
+	// An answer that breaks off, or that the platform cannot keep, is paid for:
+	// it is asked for once, and counts.
 	away.Store(false)
+	for i, broken := range []*atomic.Bool{&breaks, &full} {
+		broken.Store(true)
+		due()
+		if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Reason != cellv1.WaitCut || got.Status.Waits.Cuts != int32(i+1) || tries != 1 {
+			t.Fatalf("an answer that got lost: %+v after %d tries", got.Status, tries)
+		}
+		broken.Store(false)
+	}
 	due()
 	got, _ = once()
 	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "It is well again." || got.Status.Waits != nil {
@@ -655,25 +684,29 @@ func TestNoAnswer(t *testing.T) {
 		reply  func(http.ResponseWriter)
 		reason string
 		calls  int32
+		named  string
 	}{
 		// Asked again after 0.5 s; the next would be past the second it has.
-		"away":           {refuse("first", 503, "upstream connect error"), cellv1.WaitAway, 2},
-		"overloaded":     {refuse("first", 529, `{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2},
-		"busy":           {refuse("first", 429, `{"error":{"type":"rate_limit_error"}}`), cellv1.WaitBusy, 2},
-		"key refused":    {refuse("first", 401, `{"error":{"type":"authentication_error"}}`), cellv1.WaitRefused, 2},
-		"no rights":      {refuse("first", 403, `{"error":{"type":"permission_error"}}`), cellv1.WaitRefused, 2},
-		"no card":        {refuse("first", 402, `{"error":{"type":"billing_error"}}`), cellv1.WaitCredit, 2},
-		"no credit":      {refuse("first", 429, `{"error":{"code":"credit_balance_exhausted"}}`), cellv1.WaitCredit, 2},
-		"no model":       {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), cellv1.WaitUnknown, 1},
-		"a wrong call":   {refuse("first", 400, `{"error":{"type":"invalid_request_error"}}`), "", 1},
-		"key not there":  {refuse("", 401, "authentication failed"), cellv1.WaitPlatform, 2},
-		"took too long":  {refuse("", 504, "request timeout"), cellv1.WaitCut, 2},
-		"broke off":      {streamed(`{"choices":[{"delta":{"content":"The cause"}}]}`), cellv1.WaitCut, 2},
-		"never answered": {streamed(`{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2},
+		"away":           {refuse("first", 503, "upstream connect error"), cellv1.WaitAway, 2, ""},
+		"overloaded":     {refuse("first", 529, `{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2, ""},
+		"busy":           {refuse("first", 429, `{"error":{"type":"rate_limit_error"}}`), cellv1.WaitBusy, 2, ""},
+		"key refused":    {refuse("first", 401, `{"error":{"type":"authentication_error"}}`), cellv1.WaitRefused, 2, ""},
+		"no card":        {refuse("first", 402, `{"error":{"type":"billing_error"}}`), cellv1.WaitCredit, 2, ""},
+		"no credit":      {refuse("first", 429, `{"error":{"code":"credit_balance_exhausted"}}`), cellv1.WaitCredit, 2, ""},
+		"its own limit":  {refuse("first", 403, `{"error":{"code":403,"metadata":{"limit_source":"openrouter_key_limit"}}}`), cellv1.WaitCredit, 2, ""},
+		"words flagged":  {refuse("first", 403, `{"error":{"code":403,"message":"Your chosen model requires moderation and your input was flagged"}}`), "", 1, ""},
+		"no model":       {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), cellv1.WaitUnknown, 1, ""},
+		"not this model": {refuse("first", 403, `{"error":{"message":"Project does not have access to model","code":"model_not_found"}}`), cellv1.WaitUnknown, 1, ""},
+		"a typo":         {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), "", 1, "first/claud"},
+		"a wrong call":   {refuse("first", 400, `{"error":{"type":"invalid_request_error"}}`), "", 2, ""}, // once without an effort
+		"key not there":  {refuse("", 401, "authentication failed"), cellv1.WaitPlatform, 2, ""},
+		"took too long":  {refuse("", 504, "request timeout"), cellv1.WaitCut, 2, ""},
+		"broke off":      {streamed(`{"choices":[{"delta":{"content":"The cause"}}]}`), cellv1.WaitCut, 2, ""},
+		"never answered": {streamed(`{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			calls, err := ask(t, Model{Retries: 1, Patience: time.Second}, tc.reply)
+			calls, err := ask(t, Model{Name: cmp.Or(tc.named, platform.ModelAlias), Retries: 1, Patience: time.Second}, tc.reply)
 			reason := ""
 			if a := noAnswer(err); a.Again != nil {
 				reason = a.Again.Reason
@@ -685,11 +718,10 @@ func TestNoAnswer(t *testing.T) {
 	}
 	// A second provider that refuses too is asked as often as the first.
 	turn := 0
-	if calls, err := ask(t, Model{Retries: 2}, func(w http.ResponseWriter) {
+	if calls, err := ask(t, Model{Retries: 1}, func(w http.ResponseWriter) {
 		turn++
-		w.Header().Set("Retry-After", "0")
-		refuse([]string{"first", "first", "second", "second", "second"}[min(turn, 5)-1], 401, "")(w)
-	}); calls != 5 || troubleOf(err).provider != "second" {
+		refuse([]string{"first", "second", "second"}[min(turn, 3)-1], 401, "")(w)
+	}); calls != 3 || troubleOf(err).provider != "second" {
 		t.Errorf("two providers that refuse: %d calls, %v", calls, err)
 	}
 }
@@ -1359,12 +1391,14 @@ func TestTokenLimit(t *testing.T) {
 		t.Errorf("limit message: %s", got)
 	}
 	// The task waits until the hour refills (E-1055).
-	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitBusy, After: 3000}) {
+	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitLimit, After: 3000}) {
 		t.Errorf("limit: the task waits %+v", a.Again)
 	}
+	// One that asks for no wait still gets the pauses.
+	start = time.Now()
 	n, err = ask(map[string]string{"Retry-After": "0", "X-Ratelimit-Limit": "30", "X-Ratelimit-Remaining": "5"})
-	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") {
-		t.Errorf("provider's 429: %v after %d calls", err, n)
+	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") || time.Since(start) < 1500*time.Millisecond {
+		t.Errorf("provider's 429: %v after %d calls in %v", err, n, time.Since(start))
 	}
 }
 

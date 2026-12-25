@@ -22,7 +22,7 @@ func TestProviderRefuses(t *testing.T) {
 	config := func(name string, data map[string]string) *corev1.ConfigMap {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
 	}
-	refused := config(cell.ModelsRefused, map[string]string{"first": `{"reason":"refused","since":"2026-12-21T08:00:00Z"}`, "removed": `{"reason":"refused"}`})
+	refused := config(cell.ModelsRefused, map[string]string{"first": `{"reason":"refused","since":"2026-12-21T08:00:00Z","last":"2026-12-21T08:00:00Z"}`, "removed": `{"reason":"refused"}`})
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
 	c := fakeClient(healthScheme(), config("cell-config", map[string]string{"domain": "example.com"}), refused,
 		config(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: `{"configured":true,"providers":[{"name":"first"},{"name":"second"}]}`}),
@@ -57,19 +57,20 @@ func TestProviderRefuses(t *testing.T) {
 		}
 	}
 	// Nobody else is left, and another reason.
-	refused.Data = map[string]string{"first": `{"reason":"credit"}`, "second": `{"reason":"unknown"}`}
+	refused.Data = map[string]string{"first": `{"reason":"credit","last":"2026-12-21T09:00:00Z"}`, "second": `{"reason":"unknown","last":"2026-12-21T09:00:00Z"}`}
 	if err := c.Update(ctx, refused); err != nil {
 		t.Fatal(err)
 	}
 	if f := check(); len(f) != 2 || len(mails) != 2 || !strings.Contains(mails[1], "choose another model for second") || !strings.Contains(f[0].Detail, "add credit") || !strings.Contains(f[0].Detail, "waits") {
 		t.Errorf("both refuse: %+v, mails %q", f, mails)
 	}
-	refused.Data = nil
+	// One answers again, and nobody called the other for a day.
+	refused.Data = map[string]string{"first": `{"reason":"credit","last":"2026-12-20T09:00:00Z"}`}
 	if err := c.Update(ctx, refused); err != nil {
 		t.Fatal(err)
 	}
 	if f := check(); len(f) != 0 || len(mails) != 2 {
-		t.Errorf("they answer again: %+v, mails %q", f, mails)
+		t.Errorf("neither refuses now: %+v, mails %q", f, mails)
 	}
 	var tasks cellv1.TaskList
 	if err := c.List(ctx, &tasks); err != nil || slices.ContainsFunc(tasks.Items, func(t cellv1.Task) bool {

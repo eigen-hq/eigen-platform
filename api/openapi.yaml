@@ -14591,11 +14591,11 @@ components:
         waits:
           type: object
           additionalProperties: false
-          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once."
+          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once. Absent once its time is over and no agent took it up."
           required: [for, reason, since, until]
           properties:
             for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}
-            reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut], description: "refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
+            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut], description: "limit: the cell's own limit of tokens per hour is used up. refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
             since: {type: string, format: date-time}
             until: {type: string, format: date-time, description: When it is tried again.}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
@@ -15124,7 +15124,7 @@ components:
           description: "With failed: what stopped the run may pass (E-1055). The task waits, longer each time, and goes on where it was; the result is what it ends with if that takes too long."
           required: [reason]
           properties:
-            reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut]}
+            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut]}
             after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
         refused: {$ref: "#/components/schemas/RefusedProviders"}
         answer: {$ref: "#/components/schemas/TaskAnswer"}

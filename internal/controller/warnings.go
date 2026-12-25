@@ -384,7 +384,8 @@ func onPlanned(ctx context.Context, rd client.Reader, app string, st health.Stat
 // them: the diagnose tasks a fallback opens for the change carry its mark
 // and mail nobody. While the task follows the change, the mail goes out
 // once the task heard the news (status.told), so it waits while the task's
-// agent is at work; after a fallback at once. A failed mail is tried again.
+// agent is at work; after a fallback, or while the agent itself has to wait
+// (E-1055), at once. A failed mail is tried again.
 type changeWarnings struct{ *WarningReconciler }
 
 func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
@@ -396,13 +397,10 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// A deploy's change: its person hears it there (E-197).
 		return ctrl.Result{}, nil
 	}
-	who := "The Ops agent"
+	who, heard := "The Ops agent", true
 	switch cr.Status.FollowedBy {
 	case followTask:
-		if cr.Status.Told != cell.NewsID(news(&cr)) {
-			return ctrl.Result{}, nil
-		}
-		who = "The agent that proposed the change"
+		who, heard = "The agent that proposed the change", cr.Status.Told == cell.NewsID(news(&cr))
 	case followDiagnose:
 	default:
 		return ctrl.Result{}, nil
@@ -440,10 +438,21 @@ func (w changeWarnings) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if len(say) == 0 {
 		return ctrl.Result{}, nil
 	}
+	looks := ""
+	if !heard {
+		var t cellv1.Task
+		if err := w.Get(ctx, client.ObjectKey{Name: cr.Spec.Task}, &t); client.IgnoreNotFound(err) != nil {
+			return ctrl.Result{}, err
+		}
+		if t.Status.Phase != cellv1.RunPending || t.Status.Waits == nil {
+			return ctrl.Result{RequeueAfter: time.Minute}, nil
+		}
+		looks = who + " cannot look into it yet: it waits for " + cell.WaitsFor[t.Status.Waits.Reason] + ". It goes on by itself; the page shows what is known and what you can do."
+	}
 	if keys[len(seen)] != warnEnd {
 		say = append([]string{"The cell watched " + title + " after its last change, and not all is well."}, say...)
 	}
-	warned, err := w.mail(ctx, cr.Spec.App, incident{say: strings.Join(say, " "), raw: strings.Join(raw, "\n")}, who, now)
+	warned, err := w.mail(ctx, cr.Spec.App, incident{say: strings.Join(say, " "), raw: strings.Join(raw, "\n"), looks: looks}, who, now)
 	if err != nil || warned == "" {
 		return ctrl.Result{}, err
 	}
@@ -471,9 +480,9 @@ func warnedFor(cr *cellv1.ChangeRequest) string {
 	return ""
 }
 
-// incident is what a warning is about: what a person reads of it, and what
-// a technician does.
-type incident struct{ say, raw string }
+// incident is what a warning is about: what a person reads of it, what a
+// technician does, and who looks into it where looksInto does not know.
+type incident struct{ say, raw, looks string }
 
 // called is app by the name people know, its title; its own name when it
 // has none or cannot be read: a warning goes out either way.
@@ -545,9 +554,11 @@ func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, w
 	}
 	to, waits := r.Recipients, true
 	subject := called(ctx, r, app) + " has a problem"
-	looks, err := looksInto(ctx, r.Reader, who, now)
-	if err != nil {
-		return "", err
+	looks := in.looks
+	if looks == "" {
+		if looks, err = looksInto(ctx, r.Reader, who, now); err != nil {
+			return "", err
+		}
 	}
 	l := cell.Letter{Say: []string{in.say, looks},
 		See: "See how it is going", Link: fmt.Sprintf("https://%s/apps/%s", cfg.Host("console"), app), Raw: in.raw, Domain: cfg.Domain}

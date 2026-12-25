@@ -37,7 +37,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	a := agentOf(r.Context())
 	if a == nil {
-		refused, err := cell.RefusedProviders(r.Context(), s.Kube)
+		refused, err := cell.RefusedProviders(r.Context(), s.Kube, s.now())
 		if err != nil {
 			return err
 		}
@@ -368,7 +368,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err := s.writeModels(w, r, data, version, before, next); err != nil {
 		return err
 	}
-	s.noteProviders(r.Context(), p.Name, nil) // the next call tells anew
+	s.noteProviders(r.Context(), nil, p.Name, nil) // the next call tells anew
 	return nil
 }
 
@@ -498,25 +498,43 @@ func (s *Server) writeModels(w http.ResponseWriter, r *http.Request, data map[st
 
 // noteProviders keeps which providers refuse the cell for a reason only a
 // person ends, for the health check to tell them (E-1055), and forgets one
-// that answered. It is told again at the next call, so a failure only waits.
-func (s *Server) noteProviders(ctx context.Context, answered string, refused map[string]string) {
+// that answered the agent of t, or that an admin saved anew (without t). One
+// that lacks a model of the cell stays until that model answers: that it has
+// another one says nothing. It is told again at the next call, so a failure
+// only waits.
+func (s *Server) noteProviders(ctx context.Context, t *cellv1.Task, answered string, refused map[string]string) {
 	if answered == "" && len(refused) == 0 {
 		return
 	}
 	var cm corev1.ConfigMap
 	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRefused}, &cm)
-	note := map[string]any{}
-	if cm.Data[answered] != "" {
+	noted := func(name string) (n cell.NotedRefusal) {
+		_ = json.Unmarshal([]byte(cm.Data[name]), &n)
+		return n
+	}
+	model := cell.ModelAlias
+	if a := agentOf(ctx); t != nil && a != nil {
+		model = cmp.Or(t.Spec.Model, modelOf(a, model))
+	}
+	note, now := map[string]any{}, s.now().UTC()
+	if n := noted(answered); n.Reason != "" && (t == nil || n.Model == "" || n.Model == model) {
 		note[answered] = nil
 	}
 	for name, reason := range refused {
-		var had cell.Refusal
-		_ = json.Unmarshal([]byte(cm.Data[name]), &had)
-		if name == answered || had.Reason == reason || !cell.ProviderName.MatchString(name) ||
+		n := noted(name)
+		same := n.Reason == reason && n.Stands(now)
+		if name == answered || same && now.Sub(n.Last) < time.Hour || !cell.ProviderName.MatchString(name) ||
 			!slices.Contains([]string{cellv1.WaitRefused, cellv1.WaitCredit, cellv1.WaitUnknown}, reason) {
 			continue
 		}
-		raw, _ := json.Marshal(cell.Refusal{Reason: reason, Since: s.now().UTC()})
+		if !same {
+			n = cell.NotedRefusal{Refusal: cell.Refusal{Reason: reason, Since: now}}
+			if reason == cellv1.WaitUnknown {
+				n.Model = model
+			}
+		}
+		n.Last = now
+		raw, _ := json.Marshal(n)
 		note[name] = string(raw)
 	}
 	if err == nil && len(note) > 0 {
@@ -561,7 +579,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	if err := s.writeModels(w, r, data, version, before, next); err != nil {
 		return err
 	}
-	s.noteProviders(r.Context(), name, nil)
+	s.noteProviders(r.Context(), nil, name, nil)
 	return nil
 }
 

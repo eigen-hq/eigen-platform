@@ -214,7 +214,7 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	s.warnLater(r.Context())
-	s.noteProviders(r.Context(), req.Answered, req.Refused)
+	s.noteProviders(r.Context(), t, req.Answered, req.Refused)
 	if t.Status.Phase != cellv1.RunRunning {
 		return errorf(http.StatusConflict, "task %s is not running for you (phase %s, assignee %q)", t.Name, t.Status.Phase, t.Status.Assignee)
 	}

@@ -199,7 +199,8 @@ func TestChangeWarnings(t *testing.T) {
 		Spec: cellv1.ChangeRequestSpec{App: "wiki", Task: "asked", Checks: checks},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, Message: "app healthy", FinishedAt: &at, FollowedBy: followTask,
 			Checks: make([]cellv1.CheckResult, 2)}}
-	c := fakeClient(k8s.Scheme(), cr,
+	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "asked"}, Status: cellv1.TaskStatus{Phase: cellv1.RunRunning}}
+	c := fakeClient(k8s.Scheme(), cr, task,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
@@ -240,11 +241,11 @@ func TestChangeWarnings(t *testing.T) {
 	if len(bodies) != 0 {
 		t.Fatalf("good news warned: %q", bodies)
 	}
-	// A failure waits until the task heard it.
+	// A failure waits until the task heard it, and looks again: nothing else
+	// tells of an agent that starts to wait.
 	check(0, checkFailed, "1 container restarts")
-	run(cr.Name)
-	if len(bodies) != 0 {
-		t.Fatalf("warned before the task heard: %q", bodies)
+	if res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil || res.RequeueAfter == 0 || len(bodies) != 0 {
+		t.Fatalf("warned before the task heard: %+v %v %q", res, err, bodies)
 	}
 	tell()
 	run(cr.Name)
@@ -257,11 +258,21 @@ func TestChangeWarnings(t *testing.T) {
 	check(1, checkPassed, "peak 300Mi")
 	tell()
 	run(cr.Name)
+	// It waits for its AI provider: nobody hears of it unless a mail says so.
 	check(1, checkFailed, "reached 1Gi")
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Waits: &cellv1.TaskWaits{Reason: cellv1.WaitAway}}
+	if err := c.Status().Update(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	run(cr.Name)
 	tell()
 	run(cr.Name)
-	if len(bodies) != 2 || !strings.Contains(bodies[1], "check memory below") || strings.Contains(bodies[1], "no restarts") {
+	if len(bodies) != 2 || !strings.Contains(bodies[1], "check memory below") || strings.Contains(bodies[1], "no restarts") ||
+		!strings.Contains(bodies[1], "cannot look into it yet: it waits for the AI provider") {
 		t.Fatalf("second check: %q", bodies)
+	}
+	if err := c.Delete(ctx, task); err != nil {
+		t.Fatal(err)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Name: cr.Name}, cr); err != nil || cr.Annotations[WarnedAnnotation] != "check-0,check-1" {
 		t.Fatalf("marked %q %v", cr.Annotations[WarnedAnnotation], err)
