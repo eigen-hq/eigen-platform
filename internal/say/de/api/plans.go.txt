@@ -221,12 +221,6 @@ There is no such group
 Pick one from Team.
   Wähle eine unter „Team“.
 
-{titleOf} could not do this step
-  {titleOf} konnte diesen Schritt nicht ausführen
-
-Let an agent adjust the plan.
-  Lass einen Agenten den Plan anpassen.
-
 This account cannot be used for that
   Dieses Konto geht dafür nicht
 

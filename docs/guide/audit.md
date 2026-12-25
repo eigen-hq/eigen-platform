@@ -23,6 +23,21 @@ Result: the days, newest first, each told in sentences: who did what, with the t
 
 Press what someone did to open it: who did it and when, the detail, what it acted on (each opens its page; a change has its plan and its way back), the agent's task with its reasons, and how it ended. For an action on an app or a machine, an admin presses **What it did to** the app to see its key figures before and after, and what else happened to it around then. **Find out why** hands one that did not go through to the agent.
 
+## Take back what was done
+
+For what someone did with people, groups and who opens an app: a new account or group, who came in or left, or a whole job an agent did in one go.
+
+1. Open the entry. **What was done** lists each thing.
+2. Press **Undo**. You need to be an admin.
+
+Result: all of it is as it was before, and the list is crossed out. What an undo cannot reach, such as a command that ran inside an app, is named before and after. The undo is an entry of its own, with your name.
+
+When somebody works with it by now, the platform changes nothing and says what is in the way: an account someone has signed in to or that has a mailbox, a group others came into or that opens something else, or a setting someone changed again. Then do what it recommends, such as removing the person under Team.
+
+An update, a restore or another change of an app is undone on its own page (Guide: Decide what waits for you).
+
+## Good to know
+
 **The platform** stands for what the cell did by itself: what an approved change, a backup or a clean-up needs.
 
 ## Export it
@@ -54,4 +69,4 @@ An action marked **Security** matters for who can get in, such as a new admin or
 - **Show older** reads 200 rows at a time. The CSV has the columns id, started, ended, actor kind, actor, action, targets, task, outcome, detail.
 - Tagged **Security**, only when they went through: a second factor reset; an admin added, or the admin group's members changed; in the identity's own admin console, rights to administer the identity granted or revoked, an identity credential removed, a password set, or an impersonation; the identity's own recording of admin changes found off and turned on again.
 - Each security event is mailed to the active admins who have an email and sent to the warning channels (Guide: Get warnings by mail or chat), once, within an hour. The mail says by name who did it, when, what and to whom; an admin added by an agent says so in the subject. Whoever did it gets none, and neither does a new admin. Someone whose second factor was reset, whose password was set or who is no admin any more reads it as "Your ...", with whom to ask, also when they are no admin. The mail is itself a row ("warned the admins") saying whom it told. While the mail server or a channel is down it gets the message later, and the row says so. Without either, the cell tries again until the event is an hour old.
-- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it. An admin's or auditor's assistant reads it for them, and so does an agent they ask.
+- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it, and `task` shows what one task of an agent did. `undoAction` takes an entry back whose `undo` is `open`; one that is taken back says so and by which entry. A new account nobody used goes for good at once, so its username is free again. An admin's or auditor's assistant reads it for them, and so does an agent they ask.

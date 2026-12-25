@@ -25,6 +25,9 @@ Still running
 ended {full(a.endedAt)}
   beendet am {full(a.endedAt)}
 
+What was done
+  Was gemacht wurde
+
 The task it acted in
   Die Aufgabe dazu
 

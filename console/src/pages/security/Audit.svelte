@@ -192,6 +192,11 @@
   );
 
   let open = $state<Action | null>(null);
+  // Older than what is read anew, it stays as it was but for its undo.
+  async function tookBack(a: Action) {
+    await load();
+    if (open?.id === a.id) open = rows?.find((x) => x.id === a.id) ?? { ...a, undo: "done" };
+  }
   const appOf = (a: Action) => apps.find((x) => a.targets.includes(`app/${x.name}`));
 
   async function exportCsv() {
@@ -312,7 +317,7 @@
 </div>
 
 {#if open}
-  {#key open.id}<ActionSheet a={open} {admin} person={person(open)} word={inWords} onclose={() => (open = null)} />{/key}
+  {#key open.id}<ActionSheet a={open} {admin} person={person(open)} word={inWords} onback={() => tookBack(open!)} onclose={() => (open = null)} />{/key}
 {/if}
 
 <style>

@@ -40,8 +40,8 @@ Plan
 What helps, the best way first
   Was hilft, das Beste zuerst
 
-${proposalTitle[t.proposal.operation]}. Your yes or no
-  ${proposalTitle[t.proposal.operation]}. Ja oder Nein von dir
+${plain(proposalSays(t.proposal))}. Your yes or no
+  ${plain(proposalSays(t.proposal))}. Ja oder Nein von dir
 
 It needs a right: ${plain(right.what)}
   Er braucht ein Recht: ${plain(right.what)}

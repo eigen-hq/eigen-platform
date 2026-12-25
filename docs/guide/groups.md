@@ -64,7 +64,7 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 
 ## Good to know
 
-- Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and approve its plan once (Guide: Ask the agents).
+- Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and it does all of it, with one **Undo** (Guide: Hand over a whole job).
 - Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Under **Single people** stand those who were given an app without a group, and that app; **Choose people** leads to the app in your hand. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and give them the role Manager (Guide: Who may do what).
 - You can also tap groups when you invite a person (Guide: Add a person).

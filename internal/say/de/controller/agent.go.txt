@@ -5,7 +5,7 @@ Ask again in a new task
   Frag in einer neuen Aufgabe noch einmal
 
 // {message}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | mysql | no Helm release yet | …
-// {reason}: Error | Healthy | Installing | Paused | Pausing | Ready | Removing | Restoring | Unhealthy | Uninstalling | Updating | Waiting
+// {reason}: Error | Healthy | Installing | Paused | Pausing | Ready | Removing | Resting | Restoring | Unhealthy | Uninstalling | Updating | …
 // {type}: Provisioned | Ready
 {~type}=False ({~reason}): {~message}
   =

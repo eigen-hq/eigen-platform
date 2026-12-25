@@ -170,7 +170,10 @@ export const TOLD: Record<string, string> = {
   setGroupStructure: "{on|eine Gruppe} ändern",
   deleteGroup: "{on|eine Gruppe} löschen",
   changeGroupMembers: "die Mitglieder von {group|einer Gruppe}[ ({others})] ändern",
+  joinGroup: "{user|Leute} in {group|eine Gruppe} aufnehmen",
+  leaveGroup: "{user|Leute} aus {group|einer Gruppe} herausnehmen",
   runPlan: "einen Plan abarbeiten",
+  undoAction: "einen Schritt[ mit {on}] zurücknehmen",
   grantSupport: "{on|jemanden} für die Hilfe hereinlassen",
   endSupport: "den Zugriff für die Hilfe[ von {on}] beenden",
   createSSOClient: "die Anmeldung für {on|einen Dienst} einrichten",
@@ -445,6 +448,7 @@ export const doneAlone = past;
 export const tried = (phrase: string) => `wollte ${phrase}`;
 export const TOOK_BACK = " und es wieder zurückgenommen";
 export const times = (n: number) => (n === 2 ? ", zweimal" : `, ${n}-mal`);
+export const more = (n: number) => (n === 1 ? ", dazu ein weiterer Schritt" : `, dazu ${n} weitere Schritte`);
 
 // After these words "die Plattform" is "der Plattform".
 const DATIVE = /(^|\s)(an|aus|bei|in|mit|von|zu) $/;

@@ -704,6 +704,9 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	if err := op.check(*p, nil); err != nil {
 		return "", err
 	}
+	if op.ID == "undoAction" {
+		return s.undoSays(ctx, p.Path["id"])
+	}
 	return op.says(*p), nil
 }
 
@@ -882,6 +885,9 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	}
 	if op.ID == "startDeploy" {
 		return s.startAsked(ctx, q, p)
+	}
+	if op.ID == "undoAction" {
+		return s.undoAsked(ctx, q, p.Path["id"])
 	}
 	if op.ID == "setAccess" {
 		return s.accessAsked(ctx, q, p)

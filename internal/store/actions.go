@@ -3,6 +3,7 @@ package store
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -52,6 +53,29 @@ type Action struct {
 	// Security says what the action means for the cell's security; the
 	// API sets it, it is not stored (E-261).
 	Security string `json:"security,omitempty" said:"mixed"`
+	// Parts are the things it did, where it did several or can be taken
+	// back, UndoneBy is the action that took it back, and Undo says which of
+	// the two it is, which the API sets (E-1033).
+	Parts    []Part `json:"parts,omitempty"`
+	UndoneBy int64  `json:"undoneBy,omitempty,string"`
+	Undo     string `json:"undo,omitempty"`
+}
+
+// Part is one thing an action did, called as an action of its own.
+type Part struct {
+	Action  string   `json:"action"`
+	Targets []string `json:"targets"`
+	// Back is the call that takes it back, as the API keeps it; "" when
+	// nothing does. No reader of the record sees it, only that an undo
+	// leaves it: Stays, which the API adds.
+	Back  json.RawMessage `json:"-"`
+	Stays bool            `json:"stays,omitempty"`
+}
+
+// keptPart is a part as it is stored.
+type keptPart struct {
+	Part
+	Back json.RawMessage `json:"back,omitempty"`
 }
 
 // ActionFilter picks actions by when they started; Before is the id of the
@@ -72,11 +96,16 @@ type ActionFilter struct {
 // ErrNoAction is an end of an action that is not there or ended already.
 var ErrNoAction = errors.New("no such open action")
 
-const actionCols = "id, coalesce(key, ''), actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at"
+const actionCols = "id, coalesce(key, ''), actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at, parts, coalesce(undone_by, 0)"
 
 func scanAction(row pgx.CollectableRow) (Action, error) {
 	var a Action
-	err := row.Scan(&a.ID, &a.Key, &a.ActorKind, &a.Actor, &a.Action, &a.Targets, &a.Task, &a.Detail, &a.Outcome, &a.StartedAt, &a.EndedAt)
+	var kept []keptPart
+	err := row.Scan(&a.ID, &a.Key, &a.ActorKind, &a.Actor, &a.Action, &a.Targets, &a.Task, &a.Detail, &a.Outcome, &a.StartedAt, &a.EndedAt, &kept, &a.UndoneBy)
+	for _, k := range kept {
+		k.Part.Back = k.Back
+		a.Parts = append(a.Parts, k.Part)
+	}
 	return a, err
 }
 
@@ -200,6 +229,39 @@ func (d *DB) endAction(ctx context.Context, id int64, at time.Time, outcome, det
 	})
 }
 
+// KeepParts keeps what the action id did, thing by thing, with the way back
+// of each (E-1033).
+func (d *DB) KeepParts(ctx context.Context, id int64, parts []Part) error {
+	if err := d.migrate(ctx); err != nil {
+		return err
+	}
+	kept := make([]keptPart, len(parts))
+	for i, p := range parts {
+		p.Targets = merge(nil, p.Targets)
+		kept[i] = keptPart{Part: p, Back: p.Back}
+	}
+	raw, err := json.Marshal(kept)
+	if err != nil {
+		return err
+	}
+	tag, err := d.pool.Exec(ctx, "update actions set parts = $2 where id = $1", id, raw)
+	if err == nil && tag.RowsAffected() == 0 {
+		err = fmt.Errorf("%w: %d", ErrNoAction, id)
+	}
+	return err
+}
+
+// TakeBack marks the action id as taken back by the action by, and tells
+// whether it was not yet: of two at once, one does it. by 0 opens it again,
+// for one that did not get through.
+func (d *DB) TakeBack(ctx context.Context, id, by int64) (bool, error) {
+	if err := d.migrate(ctx); err != nil {
+		return false, err
+	}
+	tag, err := d.pool.Exec(ctx, "update actions set undone_by = nullif($2::bigint, 0) where id = $1 and ($2::bigint = 0 or undone_by is null)", id, by)
+	return err == nil && tag.RowsAffected() > 0, err
+}
+
 // AddTargets adds targets to the open action id now, before it ends: for
 // a target a later call checks while the action may still be open.
 func (d *DB) AddTargets(ctx context.Context, id int64, targets []string) error {
@@ -265,6 +327,28 @@ func (m *Memory) EndAction(_ context.Context, id int64, at time.Time, outcome, d
 	a := &m.actions[i]
 	a.EndedAt, a.Outcome, a.Detail, a.Targets = &at, outcome, detail, merge(a.Targets, targets)
 	return nil
+}
+
+func (m *Memory) KeepParts(_ context.Context, id int64, parts []Part) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := slices.IndexFunc(m.actions, func(a Action) bool { return a.ID == id })
+	if i < 0 {
+		return fmt.Errorf("%w: %d", ErrNoAction, id)
+	}
+	m.actions[i].Parts = slices.Clone(parts)
+	return nil
+}
+
+func (m *Memory) TakeBack(_ context.Context, id, by int64) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := slices.IndexFunc(m.actions, func(a Action) bool { return a.ID == id && (by == 0 || a.UndoneBy == 0) })
+	if i < 0 {
+		return false, nil
+	}
+	m.actions[i].UndoneBy = by
+	return true, nil
 }
 
 func (m *Memory) AddTargets(_ context.Context, id int64, targets []string) error {

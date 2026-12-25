@@ -5,6 +5,7 @@ import { api, ApiError, must, type Api } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 // Some of these stand only in the German line at the end, which starts with who did it.
 import { Who, who } from "../../lib/audit";
+import { personName } from "../../lib/who";
 import { deed, deedLine } from "../../lib/deed";
 import { ROLES, type Agent, type App, type Group, type User } from "../../lib/team";
 import { ago } from "../../lib/time";
@@ -77,10 +78,10 @@ export function lastSaid(a: S["Action"] | undefined, d: TeamData): string {
   if (!a) return "";
   const named = (t: string) => {
     const [k, n = ""] = t.split(/\/(.*)/s);
-    if (k === "user") return d.users.find((u) => u.username === n)?.name || n;
+    if (k === "user") return personName(n);
     if (k === "app") return d.apps.find((x) => x.name === n)?.title || n;
     const role = ROLES.find((r) => r.group === n);
     return role ? `the ${role.all.toLowerCase()}` : k === "group" ? groupName(n) : n;
   };
-  return `${deedLine(a, named)}, by ${d.users.find((u) => u.username === a.actor)?.name || who(a)}, ${ago(a.startedAt)}`;
+  return `${deedLine(a, named)}, by ${who(a)}, ${ago(a.startedAt)}`;
 }

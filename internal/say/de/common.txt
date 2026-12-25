@@ -511,10 +511,6 @@ The agent stopped before an answer
 The agent stopped before it finished
   Der Agent hat aufgehört, bevor er fertig war
 
-// {excerpt}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
-The app itself said no: {~excerpt}
-  Die App selbst hat Nein gesagt: {excerpt}
-
 The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets.
   Noch gibt es hier kein KI-Modell. Ein Admin fügt unter „KI“ eins hinzu.
 
@@ -732,6 +728,9 @@ Try again in a few minutes.
 Try again in a minute.
   Versuch es in einer Minute noch einmal.
 
+Try again later.
+  Versuch es später noch einmal.
+
 Try again, or ask Ops
   Versuch es noch einmal oder frag Ops
 
@@ -892,6 +891,9 @@ it lets commands run in the app without anyone deciding
 
 it ran longer than its limit of {@exportPartLimit}
   es hat länger gedauert als erlaubt ({exportPartLimit})
+
+it rests: nothing of it runs, its memory stays
+  er ruht: Von ihm läuft nichts, sein Gedächtnis bleibt
 
 its database
   ihre Datenbank
@@ -1183,6 +1185,9 @@ warn
 // {items}: the accounts | the platform itself | …
 {~items} and {#x} more
   {items} und {x} weitere
+
+{~names} in {~name}
+  {names} in {name}
 
 // {ref}: the default branch
 {~ref} never changes

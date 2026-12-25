@@ -42,6 +42,8 @@ export const mira = person("mira", "Mira Schulz");
 export const tom = person("tom", "Tom Becker");
 /** The tax adviser, from outside. */
 export const carla = person("carla", "Carla Neumann", { mail: "carla@neumann-steuer.example" });
+/** Who starts on Monday (B2). */
+export const ben = person("ben", "Ben Krause");
 
 export type Device = "desk" | "phone";
 const devices = {
@@ -197,7 +199,7 @@ export async function shutOut(page: Page, who: Person, from: string) {
     await expect(page.locator("#username")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 90_000 });
   await knock(page, who);
-  await expect(page.getByRole("alert")).toHaveText("Dieses Konto ist gesperrt. Deine IT kann es wieder öffnen.");
+  await expect(page.getByRole("alert")).toContainText("Dieses Konto ist geschlossen. Deine IT kann es wieder öffnen.");
 }
 
 /** What a page of this person's sends along with each question, seen in a tab beside the ones they have. */

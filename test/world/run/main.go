@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -33,7 +34,7 @@ func run() int {
 	env, w := world.Running(ctx, root), (*world.World)(nil)
 	if env == nil {
 		start := time.Now()
-		fmt.Println("The cell comes up; the first time takes longer, since it fetches the images.")
+		fmt.Println("The cell comes up; the first time takes longer, since it fetches the images. What an earlier one kept in", filepath.Join(root, "bin", "world"), "goes.")
 		w, err = world.Up(ctx, root)
 		defer func() {
 			if err := w.Down(context.Background()); err != nil {

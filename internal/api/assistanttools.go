@@ -402,6 +402,7 @@ func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return answer(nil, err)
 		}
+		r = r.WithContext(context.WithValue(r.Context(), askingKey{}, in.asks()))
 		i := slices.IndexFunc(tools, func(t assistantTool) bool { return t.view.Name == p.Name })
 		if app, tool, ok := strings.Cut(p.Name, "_"); i < 0 && ok {
 			// An app's tool, whether it is in the assistant's list now or not:
@@ -442,7 +443,11 @@ func (s *Server) makeCall(r *http.Request, c *Caller, t assistantTool, p planOpe
 	if err != nil {
 		return s.refusal(r, err)
 	}
-	inner, err := t.op.request(context.WithValue(r.Context(), insideKey{}, c), p)
+	ctx := context.WithValue(r.Context(), insideKey{}, c)
+	if t.op.ID != callTool {
+		ctx = context.WithValue(ctx, askingKey{}, (*askBack)(nil)) // an answer in words has no place for a question
+	}
+	inner, err := t.op.request(ctx, p)
 	if err != nil {
 		return s.refusal(r, err)
 	}

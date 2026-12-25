@@ -284,6 +284,15 @@ Pick a number in between.
 The platform keeps its password itself, so there is none to set.
   Die Plattform verwaltet das Passwort selbst, du musst keins festlegen.
 
+Which department is this team part of?
+  Zu welcher Abteilung gehört dieses Team?
+
+A team belongs to a department.
+  Ein Team gehört immer zu einer Abteilung.
+
+Name its department, or make it a department or a group of its own.
+  Nenn die Abteilung, oder mach daraus eine eigene Abteilung oder Gruppe.
+
 Only teams belong to a department
   Nur Teams gehören zu einer Abteilung
 

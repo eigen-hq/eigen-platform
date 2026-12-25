@@ -42,6 +42,3 @@ Forward port {n} (TCP) on your router to the cell's machine {machine}.
 
 The checker cannot tell how port {n} stands: its own way out on that port is not proven.
   Wie es um Port {n} steht, lässt sich nicht sagen: Vielleicht kommt die Prüfung auf diesem Port selbst nicht hinaus.
-
-Try again later.
-  Versuch es später noch einmal.

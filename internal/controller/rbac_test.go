@@ -65,7 +65,7 @@ func setUpRights(env *envtest.Environment) error {
 		}
 		return nil
 	}
-	for _, ns := range []string{"cell-system", "cert-manager", buildNamespace, cell.CredentialsNamespace} {
+	for _, ns := range []string{"cell-system", "cert-manager", fluxNamespace, buildNamespace, cell.CredentialsNamespace} {
 		if err := k8s.Create(context.Background(), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}); err != nil {
 			return err
 		}
@@ -148,6 +148,8 @@ var (
 		{Namespace: "cell-system", Verb: "update", Resource: "secrets", Name: "identity"},
 		{Namespace: "cert-manager", Verb: "get", Resource: "secrets", Name: "letsencrypt"},
 		{Verb: "bind", Resource: "clusterroles", Group: "rbac.authorization.k8s.io", Name: "cluster-admin"},
+		// How many pods Flux has, not what runs in them (E-1129).
+		{Namespace: fluxNamespace, Verb: "patch", Resource: "deployments", Group: "apps", Name: "helm-controller"},
 	}
 	apiDenied = []authorizationv1.ResourceAttributes{
 		{Namespace: "kube-system", Verb: "list", Resource: "pods"},

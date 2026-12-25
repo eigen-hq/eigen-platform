@@ -7,8 +7,17 @@ not back from the backup within {@restoreStartWait}
 the app's keys, trying again:
   die Schlüssel der App, noch ein Versuch:
 
-exec restic dump --no-lock "$SNAPSHOT:/data/.cell/keys" /
+restic dump --no-lock "$SNAPSHOT:/data/.cell/keys" / 2>/tmp/said || \{ ended=$?; echo; tail -n 1 /tmp/said; exit "$ended"; }
   =
+
+restic
+  =
+
+sh
+  =
+
+a part of this backup is missing or damaged at the backup target
+  ein Teil dieses Backups fehlt am Ziel der Backups oder ist dort beschädigt
 
 its keys in export {folder} come to more than the platform reads ({#x} MiB)
   ihre Schlüssel im Export {folder} sind größer, als die Plattform liest ({x} MiB)

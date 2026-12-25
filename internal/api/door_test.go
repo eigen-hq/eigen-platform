@@ -1,6 +1,8 @@
 package api
 
 import (
+	"encoding/json"
+	"html"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +15,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The page at the address of an app that does not answer (E-1061) says in the
@@ -58,6 +61,10 @@ func TestDoor(t *testing.T) {
 			says: []string{"usually takes a minute or two"}, not: []string{"noticed"}},
 		"down":   {app: app(cellv1.PhaseNeedsAttention), mark: "down", says: []string{"Notes is not working right now", "knows about it", "cannot wait"}},
 		"paused": {app: app(cellv1.PhasePaused, func(a *cellv1.App) { a.Status.Away = nil }), mark: "paused", says: []string{"Notes is switched off", "ask them to start it again"}, not: []string{"<time"}},
+		"an assistant that rests": {app: app(cellv1.PhaseReady, func(a *cellv1.App) {
+			a.Spec.Title, a.Spec.UsedFor, a.Spec.Owner = "Ada's assistant", "", "ada"
+			a.Status.Conditions = []metav1.Condition{{Type: "Ready", Status: metav1.ConditionTrue, Reason: cell.AssistantRests}}
+		}), mark: "resting", says: []string{"assistant is resting", "answers no mail", "https://console.x/assistant"}, not: []string{"<time", "starting", "start.x"}},
 		// Visitors of a page without a sign-in: nothing about the company.
 		"the company's website":      {app: app(cellv1.PhaseUpdating, open), has: updating, mark: "updating", says: []string{"This page is back in a moment"}, not: []string{"Notes", "Writing", "Since", "IT", "start.x", "Last time"}},
 		"the company's website down": {app: app(cellv1.PhaseNeedsAttention, open), mark: "down", says: []string{"not available right now", "come back later"}, not: []string{"Notes", "IT", "start.x"}},
@@ -66,7 +73,7 @@ func TestDoor(t *testing.T) {
 			a.Status.URL, a.Status.Hosts = "https://other.x", []cellv1.HostStatus{{Address: "notes.x"}}
 		}), mark: "restarting", says: []string{"Notes is starting again"}},
 	} {
-		d := &Door{Kube: fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app)...).Build(), Log: slog.New(slog.DiscardHandler), Start: "start.x", Now: func() time.Time { return now }}
+		d := &Door{Kube: fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app)...).Build(), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Now: func() time.Time { return now }}
 		ask := func(method, accept string, more ...string) *httptest.ResponseRecorder {
 			r := httptest.NewRequest(method, "https://notes.x/some/page?of=it", nil)
 			r.Header.Set("Accept", accept)
@@ -98,19 +105,18 @@ func TestDoor(t *testing.T) {
 		// A program gets words it can read, not a page: the app's own page
 		// that is still open, a sync, a picture.
 		for _, w := range []*httptest.ResponseRecorder{ask("GET", "application/json"), ask("GET", "text/html", "Sec-Fetch-Mode", "cors"), ask("PUT", "text/html")} {
-			if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") || !strings.Contains(w.Body.String(), "does not answer") {
-				t.Errorf("%s: a program gets %s %s", name, ct, w.Body)
+			var said Error
+			if err := json.Unmarshal(w.Body.Bytes(), &said); err != nil || !strings.Contains(html.UnescapeString(page), said.Msg+"</h1>") || len(said.Next) != 1 {
+				t.Errorf("%s: a program gets %s %v", name, w.Body, err)
 			}
 		}
 		if w := ask("HEAD", "text/html"); w.Body.Len() > 0 {
 			t.Errorf("%s: an answer to HEAD has a body", name)
 		}
 	}
-	for lang, says := range doorSays {
-		for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused} {
-			if says.title[state] == "" || says.why[state] == "" {
-				t.Errorf("%s has no words for %s", lang, state)
-			}
+	for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused, appResting} {
+		if doorTitle[state] == "" || doorWhy[state] == "" {
+			t.Errorf("no words for %s", state)
 		}
 	}
 }

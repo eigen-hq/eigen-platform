@@ -115,7 +115,7 @@ func appTarget(ctx context.Context, c client.Reader, app *cellv1.App, now time.T
 	}
 	t.KeepDays = days
 	var list cellv1.BackupList
-	if err := c.List(ctx, &list); err != nil {
+	if err := c.List(ctx, &list, client.UnsafeDisableDeepCopy); err != nil {
 		return nil, err
 	}
 	sources, err := restoreSources(ctx, c, app.Name)
@@ -168,7 +168,7 @@ func keptCopies(backups []cellv1.Backup, app string, n int) []*cellv1.Backup {
 // keeps them until the restore read them (E-174).
 func restoreSources(ctx context.Context, c client.Reader, app string) ([]string, error) {
 	var changes cellv1.ChangeRequestList
-	if err := c.List(ctx, &changes); err != nil {
+	if err := c.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return nil, err
 	}
 	var sources []string
@@ -246,7 +246,9 @@ func objectStore(name, ns, secret string, keepDays int, l map[string]string) *un
 					"secretAccessKey": map[string]any{"name": secret, "key": "CRYPT_ACCESS_SECRET_KEY"},
 					"region":          map[string]any{"name": secret, "key": "REGION"},
 				},
-				"wal":  map[string]any{"compression": "gzip"},
+				// Four files at once, so a database that writes a lot gets rid
+				// of its log as fast as with larger ones (E-1127).
+				"wal":  map[string]any{"compression": "gzip", "maxParallel": int64(4)},
 				"data": map[string]any{"compression": "gzip"},
 			},
 		},

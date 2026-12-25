@@ -118,7 +118,7 @@ sys.exit(not ok)' "$CELL_STEP_DIR/updates" "$CELL_STEP_DIR/window" || return 1
   local releases url
   releases=$(config_value cell-system cell-config releases) && [ -n "$releases" ] || return 1
   url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' --max-time 30 "$releases/latest") || return 1
-  echo "${url##*/}"
+  way "$releases" "${url##*/}" "$(runs)"
 }
 
 [ ! -d "$dir/.git" ] || return 0
@@ -176,7 +176,7 @@ else
   [ "$(field "$last" version)" != "$version" ] || return 0
 fi
 from=$(runs)
-[[ $version =~ $release_re ]] && [ "$version" != "$from" ] && [ "$(printf '%s\n' "$from" "$version" | sort -V | tail -n 1)" = "$version" ] || return 0
+[[ $version =~ $release_re ]] && older "$from" "$version" || return 0
 install "$version" "$from"
 }
 cell_update

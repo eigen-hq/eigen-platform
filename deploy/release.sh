@@ -21,7 +21,13 @@
 # URGENT="<why>" marks one that closes a hole: the cells take it in their next
 # window instead of spreading over days, and it is tried for a shorter time.
 #
-#   deploy/release.sh build <version> <dir>   only the files, nothing published
+# Longhorn and Kubernetes refuse to skip a version, so a cell that was off or
+# held for long goes in steps (E-1067): cell-<version>.from names the oldest
+# release that may go straight to this one and the one an older cell takes
+# first. It is there only when some release may not, and nobody writes it:
+# deploy/versions.env of the releases says it.
+#
+#   deploy/release.sh build <version> <dir> [release...]   only the files, nothing published
 #   deploy/release.sh publish <version>       the files, then gh release create
 #   deploy/release.sh promote                 the newest release to everyone, or back
 set -euo pipefail
@@ -30,9 +36,38 @@ key=${CELL_RELEASE_KEY:-$HOME/.config/cell/release-signing-key}
 fail() { echo "error: $*" >&2; exit 1; }
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | awk '{print $1}'; }
 
-# build <version> <dir> writes the signed release files of the tag to dir.
+# minors <commit> prints the versions no update may skip, at most one ahead of
+# what runs: "1 13" for Longhorn 1.13.0, one line each.
+minors() { git -C "$root" show "$1:deploy/versions.env" | sed -nE 's/^(LONGHORN|K3S)_VERSION=v?([0-9]+)\.([0-9]+)\..*/\1 \2 \3/p' | sort; }
+
+# one_step <minors> <minors>: whether an update goes from the first to the
+# second. A release without one of them has nothing to skip.
+one_step() { join <(echo "$1") <(echo "$2") | awk '$2 != $4 || $5 - $3 > 1 {exit 1}'; }
+
+# from <version> <commit> [release...] prints which of the releases may go to
+# version in one step: "<the oldest that may> <the one older ones take first>",
+# nothing when all may. First comes the newest that the next older one reaches:
+# what was wrong with those before it is mended there.
+from() {
+  local v=$1 to r at t may=()
+  to=$(minors "$2")
+  shift 2
+  while read -r r; do
+    [ -n "$r" ] && [ "$r" != "$v" ] && [ "$(printf '%s\n' "$r" "$v" | sort -V | head -n 1)" = "$r" ] || continue
+    at=$(minors "refs/tags/$r") || fail "the tag $r is missing here: git fetch --tags"
+    if one_step "$at" "$to"; then may+=("$r"); continue; fi
+    [ ${#may[@]} -gt 0 ] || fail "no release can be updated to $v: Longhorn or Kubernetes moved by more than one version since $r. Release the one between first"
+    for t in "${may[@]}"; do one_step "$at" "$(minors "refs/tags/$t")" && break; done
+    echo "${may[*]: -1} $t"
+    return
+  done < <(printf '%s\n' "$@" | sort -rV)
+}
+
+# build <version> <dir> [release...] writes the signed release files of the tag
+# to dir; the releases are those the cells may run.
 build() {
-  local v=$1 out=$2 file=cell-$1.tar.gz commit image digest
+  local v=$1 out=$2 file=cell-$1.tar.gz commit image digest steps
+  shift 2
   [[ $v =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || fail "VERSION=$v is no version (vX.Y.Z)"
   commit=$(git -C "$root" rev-parse -q --verify "refs/tags/$v^{commit}") || fail "tag $v is missing: tag the commit to release"
   # The key as the release carries it.
@@ -50,6 +85,11 @@ build() {
     printf '%s\n' "$URGENT" | tr -d '\r' | head -n 1 | cut -c1-200 >"$out/cell-$v.urgent"
     files+=("cell-$v.urgent")
   fi
+  steps=$(from "$v" "$commit" "$@")
+  if [ -n "$steps" ]; then
+    echo "$steps" >"$out/cell-$v.from"
+    files+=("cell-$v.from")
+  fi
   for a in "${files[@]}"; do printf '%s  %s\n' "$(sha256 "$out/$a")" "$a"; done >"$out/SHA256SUMS"
   ssh-keygen -Y sign -q -f "$key" -n cell-release "$out/SHA256SUMS"
   # The check get.sh makes: a release it would refuse is not published.
@@ -59,11 +99,15 @@ build() {
 }
 
 publish() {
-  local v=$1 commit remote live installer
+  local v=$1 commit remote live installer released
   # Not local: the EXIT trap runs after publish has returned.
   out=$(mktemp -d)
   trap 'rm -rf "$out"' EXIT
-  build "$v" "$out"
+  # Only what every cell may take is a step on the way.
+  released=$(gh api "repos/{owner}/{repo}/releases?per_page=100" --jq '.[] | select(.draft or .prerelease | not) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))') ||
+    fail "could not ask GitHub for the releases"
+  # shellcheck disable=SC2086 # one word each
+  build "$v" "$out" $released
   commit=$(git -C "$root" rev-parse "refs/tags/$v^{commit}")
   tested "$commit"
   # Cells pull without credentials: the image must be public on ghcr.io.
@@ -90,6 +134,7 @@ publish() {
   if git -C "$root" show "$commit:docs/releases/$v.md" >"$out/notes.md" 2>/dev/null; then notes=(--notes-file "$out/notes.md"); fi
   local files=("$out/cell-$v.tar.gz" "$out/cell-$v.image" "$out/SHA256SUMS" "$out/SHA256SUMS.sig")
   [ -z "${URGENT:-}" ] || files+=("$out/cell-$v.urgent")
+  [ ! -f "$out/cell-$v.from" ] || files+=("$out/cell-$v.from")
   gh release create "$v" --verify-tag --prerelease "${notes[@]}" "${files[@]}"
   echo "$v is out for our own production. The workflow releases gives it to everyone once it ran well there."
 }
@@ -152,8 +197,8 @@ promote() {
 
 case ${1:-} in
   build)
-    [ $# -eq 3 ] || fail "usage: $0 build <version> <dir>"
-    build "$2" "$3"
+    [ $# -ge 3 ] || fail "usage: $0 build <version> <dir> [release...]"
+    build "${@:2}"
     ;;
   publish)
     [ $# -eq 2 ] || fail "usage: $0 publish <version>"

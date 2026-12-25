@@ -47,7 +47,10 @@ func TestNodes(t *testing.T) {
 			Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	}
 	// The API reads pods only in the apps' namespaces, once the operator has
-	// bound its role there, and in cell-system (E-70).
+	// bound its role there, and in cell-system (E-70). The role goes before
+	// the rest of a namespace: a restore test's copy that is removed must not
+	// cost anyone the map.
+	leaving := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-notes-rtest", Finalizers: []string{"kubernetes"}, DeletionTimestamp: &metav1.Time{Time: time.Now()}}}
 	readable := map[string]bool{"cell-system": true, "app-notes": true, "app-files": true}
 	funcs := interceptor.Funcs{List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
 		o := (&client.ListOptions{}).ApplyOptions(opts)
@@ -57,7 +60,7 @@ func TestNodes(t *testing.T) {
 		return c.List(ctx, list, opts...)
 	}}
 	h := newHarnessWith(t, funcs, node("b-worker", false, false, "203.0.113.2"), node("z-server", true, true, "203.0.113.1"),
-		installed("notes", "oidc"), installed("files", "oidc"), installed("fresh", "oidc"),
+		installed("notes", "oidc"), installed("files", "oidc"), installed("fresh", "oidc"), installed("notes-rtest", "oidc"), leaving,
 		pod("app-notes", "notes-0", "b-worker"), pod("app-notes", "notes-1", "b-worker"), pod("app-files", "files-0", "z-server"),
 		pod("cell-system", "cell-api-0", "z-server"), pod("kube-system", "coredns-0", "b-worker"))
 	_, h.server.Metrics = newFakeStore(t, map[string]string{
@@ -80,6 +83,13 @@ func TestNodes(t *testing.T) {
 	}
 	if code, _ := h.do("GET", "/v0/nodes", "none", nil); code != 403 {
 		t.Errorf("no role lists nodes: %d", code)
+	}
+	// A right that is missing in an app that stays is no detail to pass over.
+	if err := h.kube.Create(context.Background(), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-fresh", CreationTimestamp: metav1.NewTime(h.server.now().Add(-time.Hour))}}); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := h.do("GET", "/v0/nodes", "agent", nil); code != 500 {
+		t.Errorf("an app whose pods the API may not see: %d", code)
 	}
 }
 

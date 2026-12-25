@@ -7,8 +7,8 @@ import { story } from "./story.ts";
 story("A3", async ({ must, as, undo }) => {
   const page = await as(anna);
   // Her next wish on a machine with room for the small one of its two apps.
-  const wish = "Now we want one place for our customers, and to design our own flyers.";
-  const [small, large] = [{ name: "crm", does: "Customers and sales" }, { name: "penpot", does: "Design" }];
+  const wish = "Now we want to see who visits our website, and to design our own flyers.";
+  const [small, large] = [{ name: "umami", does: "Visitor analytics" }, { name: "penpot", does: "Design" }];
   type Room = { size: { memory: number }; free: { memory: number }; wishes: { name: string; memory: number; fits: string }[] };
   const room = () => ask<Room>(page, "POST", "/v0/room", { apps: [{ catalog: small.name }, { catalog: large.name }] });
   const before = await room();
@@ -72,7 +72,7 @@ story("C1", async ({ must, as, browser, undo }) => {
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
-    await expect(assistant.call("whoami")).rejects.toThrow("signed-out");
+    await expect(assistant.call("whoami")).rejects.toThrow("account-closed");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
     const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");

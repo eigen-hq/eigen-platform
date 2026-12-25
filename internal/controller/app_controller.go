@@ -521,7 +521,11 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 		apimeta.RemoveStatusCondition(&app.Status.Conditions, condChange)
 	}
 	if healthy {
-		r.condition(app, condReady, true, "Healthy", "health check passed")
+		if msg == resting {
+			r.condition(app, condReady, true, cell.AssistantRests, resting)
+		} else {
+			r.condition(app, condReady, true, "Healthy", "health check passed")
+		}
 		app.Status.Version = app.Spec.Version
 		switch {
 		case act.phase != "":
@@ -573,6 +577,8 @@ const (
 	// health check but is not served by the login proxy yet.
 	loginProxyPrefix = "login proxy: "
 	reasonLoginProxy = "LoginProxyPending"
+	// resting is what an assistant says that is stopped (E-506, E-953).
+	resting = "it rests: nothing of it runs, its memory stays"
 	// loginProxyGrace is the extra time such an app gets: its login proxy
 	// may still be pulled or starting, which is not the app's fault (E-75).
 	loginProxyGrace = 10 * time.Minute

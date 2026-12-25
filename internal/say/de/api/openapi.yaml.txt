@@ -373,6 +373,9 @@ What the platform can prove to an auditor about a period, in a few numbers per s
 The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
   Die Nachweise eines Zeitraums als eine ZIP-Datei, gemacht aus dem, was die Plattform von selbst festgehalten hat, ohne dass hier etwas davon liegen bleibt: summary.html zum Lesen und Weitergeben; evidence.json und eine CSV-Datei je Teil für das Werkzeug der Prüfung (Änderungen, Protokoll, Backups, Probeläufe, Stand der Backups, Menschen, Zugriff auf Apps, geänderte Rechte, eingespielte und wartende Updates, Server); manifest.json mit der SHA-256-Summe jeder Datei, und SHA256SUMS
 
+Takes back what one action did with people, groups and who opens an app, all of it in one go: what a plan made goes, who moved moves back, what was changed is as before
+  Nimmt zurück, was eine Aktion mit Menschen, Gruppen und den Rechten auf Apps gemacht hat, alles auf einmal: Was ein Plan angelegt hat, geht wieder, wer verschoben wurde, ist wieder am alten Platz, und was geändert wurde, ist wie vorher
+
 Changes how everyone signs in: whether a second factor is required and how long a password has to be
   Ändert, wie sich alle anmelden: ob ein zweiter Faktor Pflicht ist und wie lang ein Passwort sein muss
 

@@ -22,5 +22,8 @@ my notes
 everyone's assistants
   die Assistenten im Team
 
+Taking it back
+  Wird zurückgenommen
+
 Reading what you wrote
   Ich lese, was du geschrieben hast

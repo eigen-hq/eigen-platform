@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -11,22 +10,7 @@ import (
 func TestMemoryParts(t *testing.T) { testParts(t, &Memory{}) }
 
 func TestDBParts(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := db.migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.pool.Exec(ctx, "delete from context_entries"); err != nil {
-		t.Fatal(err)
-	}
+	db, ctx := testVectors(t), t.Context()
 	testParts(t, db)
 	// The snippet is where the longer word stands, as it is written.
 	es, err := db.ContextEntries(ctx, ContextQuery{Text: "übergabe", Principals: []string{"*"}, NoBody: true, Limit: 10})
@@ -34,7 +18,7 @@ func TestDBParts(t *testing.T) {
 		t.Errorf("snippets: %+v, %v", es, err)
 	}
 	// With a model they come right after the word itself, as sure hits.
-	if err := db.PrepareMeaning(ctx); err != nil { // TestDBMeaning, before it, added the extension
+	if err := db.PrepareMeaning(ctx); err != nil {
 		t.Fatal(err)
 	}
 	near, err := db.ContextEntries(ctx, ContextQuery{Text: "Pumpe", Principals: []string{"*"}, Limit: 10, Meaning: &Meaning{Model: "axis", Vector: "[1,0]", Within: 0.4}})

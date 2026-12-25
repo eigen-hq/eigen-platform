@@ -588,7 +588,7 @@ func (r *ChangeReconciler) watch(ctx context.Context, cr *cellv1.ChangeRequest) 
 		return end("the app was removed")
 	}
 	var changes cellv1.ChangeRequestList
-	if err := r.List(ctx, &changes); err != nil {
+	if err := r.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return ctrl.Result{}, err
 	}
 	for _, other := range changes.Items {

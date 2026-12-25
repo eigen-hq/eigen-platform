@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -376,12 +377,12 @@ func TestRefusedAdmin(t *testing.T) {
 func TestEachInTheirLanguage(t *testing.T) {
 	ctx, now := context.Background(), time.Now()
 	c := fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).WithObjects(
-		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, Data: map[string]string{"domain": "cell.example.com", "language": "de"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Company}, Data: map[string]string{"language": "de"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 			Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}).Build()
 	got, away := map[string]string{}, map[string]bool{}
 	send := Sender(func(_ context.Context, m cell.Mail, to []string, subject, _ string) error {
-		if away[m.Language] {
+		if away[cmp.Or(m.Language, "en")] {
 			return errors.New("connection refused")
 		}
 		for _, a := range to {

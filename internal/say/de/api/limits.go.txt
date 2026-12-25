@@ -49,8 +49,5 @@ Try again in {~waitText}.
 {#n} a second
   {n} pro Sekunde
 
-{#n} in {#window}
-  {n} in {window}
-
 {#minutes} min
   {minutes|1=1 Minute|{minutes} Minuten}

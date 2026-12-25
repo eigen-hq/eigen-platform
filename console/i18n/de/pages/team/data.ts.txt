@@ -31,5 +31,5 @@ where your company is today
 the ${role.all.toLowerCase()}
   „${role.all}“
 
-${deedLine(a, named)}, by ${d.users.find((u) => u.username === a.actor)?.name || who(a)}, ${ago(a.startedAt)}
-  ${d.users.find((u) => u.username === a.actor)?.name || Who(a)} ${deed(a, named)}, ${ago(a.startedAt)}
+${deedLine(a, named)}, by ${who(a)}, ${ago(a.startedAt)}
+  ${Who(a)} ${deed(a, named)}, ${ago(a.startedAt)}

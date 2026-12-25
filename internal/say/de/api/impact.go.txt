@@ -1,8 +1,0 @@
-There is no such entry
-  Diesen Eintrag gibt es nicht
-
-The record knows nothing under number {#id}.
-  Unter der Nummer {id} ist nichts aufgezeichnet.
-
-Look for it in the audit log.
-  Suche ihn im Protokoll.

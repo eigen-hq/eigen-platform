@@ -9,14 +9,14 @@
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
-  let { title, mark, state = "", size = 56 }: { title: string; mark?: Mark; state?: AppState; size?: number } = $props();
+  let { title, mark, state, size = 56 }: { title: string; mark?: Mark; /** Left out where nobody says how it is: an app of the catalog, a provider, a phone. */ state?: AppState; size?: number } = $props();
   // Where only the app's short name was at hand, its title may still be known.
   const logo = $derived(mark ?? known([title]));
   // The initials of Signatures (Documenso) are S and D.
   const words = $derived(title.replace(/[()]/g, ""));
 </script>
 
-<AppIcon title={words} mark={logo} {size} tip="{title} · {STATE_LABEL[state]}" class="st-{state || 'ok'}">
+<AppIcon title={words} mark={logo} {size} tip={state === undefined ? title : `${title} · ${STATE_LABEL[state]}`} class="st-{state || 'ok'}">
   {#if state === "work"}<span class="pk"><Mascot mood="think" size={18} /></span>{/if}
   {#if state === "need"}<span class="bang" aria-hidden="true" data-i="!"></span>{/if}
   {#if state === "sleep"}<span class="zz" aria-hidden="true" data-i="zz"></span>{/if}

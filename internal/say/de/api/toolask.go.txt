@@ -1,0 +1,41 @@
+App {name} describes its tool {name2} in a way nobody can read
+  Die App {name} beschreibt ihr Werkzeug {name2} so, dass es sich nicht lesen lässt
+
+{titleOf} wants to know more before it does this
+  {titleOf} will vorher noch etwas wissen
+
+Nothing was done
+  Getan wurde nichts
+
+Where the tool takes it as an argument, ask them and call it again with that.
+  Wenn das Werkzeug die Antwort als Angabe nimmt, frag nach und ruf es damit noch einmal auf.
+
+Otherwise it is done in {titleOf} itself.
+  Sonst geht es nur in {titleOf} selbst.
+
+{titleOf} did not do this step
+  {titleOf} hat diesen Schritt nicht gemacht
+
+It says: {appSays}
+  Die App sagt: {appSays}
+
+Let an agent adjust the plan.
+  Lass einen Agenten den Plan anpassen.
+
+{titleOf} asks first: {says}
+  {titleOf} fragt vorher: {says}
+
+The app wants a person's yes before it does this. Nothing was done.
+  Dafür will die App erst das Ja eines Menschen. Getan wurde nichts.
+
+Propose it as a step of a plan, with the other changes of the job. They see the app's words, and their yes does it: {step}
+  Schlag es als Schritt eines Plans vor, zusammen mit den anderen Änderungen dieser Aufgabe. Dort steht, was die App fragt, und ein Ja führt es aus: {step}
+
+Nobody has seen its question yet
+  Ihre Frage hat noch niemand gesehen
+
+Something changed since they said yes to: {before}
+  Seit dem Ja hat sich etwas geändert. Das Ja galt für: {before}
+
+Propose the step once more: they see it as it is now, and their yes does it.
+  Schlag den Schritt noch einmal vor: Dann steht dort, wie es jetzt ist, und ein Ja führt ihn aus.

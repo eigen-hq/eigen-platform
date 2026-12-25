@@ -14,6 +14,9 @@ a POST asks the app to act, and the app's description says this one makes nothin
 {titleOf} keeps no backups, so nothing would bring back what such a call changes
   {titleOf} wird nicht gesichert, also ließe sich nicht zurückholen, was so ein Aufruf ändert
 
+the app itself wants a person's yes each time
+  die App selbst will jedes Mal das Ja eines Menschen
+
 the app marks the tool as one that may destroy data
   Laut der App kann dieses Werkzeug Daten zerstören
 

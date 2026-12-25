@@ -45,6 +45,8 @@ type toolMark struct {
 	ReadOnly    bool  `json:"readOnlyHint"`
 	Destructive *bool `json:"destructiveHint"`
 	OpenWorld   *bool `json:"openWorldHint"`
+	// Asks says that the tool asks its person by itself (metaAsks).
+	Asks bool `json:"-"`
 }
 
 // learnable says why calls like c never become a rule, "" when an admin
@@ -105,6 +107,8 @@ func plainly(app *cellv1.App, c cellv1.AppCall, m toolMark) string {
 	}
 	if c.Tool != "" {
 		switch {
+		case m.Asks:
+			return "the app itself wants a person's yes each time"
 		case m.Destructive != nil && *m.Destructive:
 			return "the app marks the tool as one that may destroy data"
 		case m.OpenWorld == nil:
@@ -448,7 +452,7 @@ func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1
 				return notSent(err)
 			}
 		}
-		res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": call.Tool, "arguments": args})
+		res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": call.Tool, "arguments": args}, nil)
 		if err != nil {
 			return failed(err)
 		}
@@ -496,8 +500,12 @@ func callSays(app *cellv1.App, c cellv1.AppCall) string {
 }
 
 // toolSays is a call of an app's tool in words for the person who says yes to
-// it, with what the app says the tool does.
-func toolSays(app *cellv1.App, t *appTool, c cellv1.AppCall) string {
+// it: what the app itself asks, else the call with what the app says the tool
+// does.
+func toolSays(app *cellv1.App, t *appTool, c cellv1.AppCall, asks string) string {
+	if asks != "" {
+		return titleOf(app) + ": " + asks
+	}
 	return callSays(app, c) + ". What that does, in the app's words: " + modeltext.Start(firstSentence(t.what()), 300)
 }
 

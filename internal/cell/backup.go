@@ -518,15 +518,20 @@ func RanFull(cluster *unstructured.Unstructured) bool {
 }
 
 // What a restore test says when the app's data did not come back, and what
-// its restore says when that were the files: a volume's, the bucket's or a
-// dump's.
+// its restore says when that were the files (a volume's, the bucket's or a
+// dump's) or the app's keys, which lie beside them.
 const (
 	DataNotBack = "the data could not be brought back" + CauseDetails
 	OfFiles     = "volumes: "
+	OfKeys      = "the app's keys: "
 )
 
 // FilesNotBack tells whether t failed because the files of the app's backup
 // could not be read back from the backup target (E-1064).
 func FilesNotBack(t *cellv1.RestoreTest) bool {
-	return t != nil && !t.Passed && strings.HasPrefix(t.Message, DataNotBack+OfFiles)
+	if t == nil || t.Passed {
+		return false
+	}
+	what, ok := strings.CutPrefix(t.Message, DataNotBack)
+	return ok && (strings.HasPrefix(what, OfFiles) || strings.HasPrefix(what, OfKeys))
 }

@@ -71,7 +71,7 @@ lock
   =
 
 [what] disk
-  ?
+  =
 
 [what] memory
-  ?
+  =

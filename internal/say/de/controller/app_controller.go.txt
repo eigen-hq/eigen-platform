@@ -19,6 +19,9 @@ the cell could not read its config to ask public DNS about {address}: {error}
 the cell could not ask public DNS whether {address} is a public name ({error})
   die Plattform konnte im öffentlichen DNS nicht nachfragen, ob {address} ein öffentlicher Name ist ({error})
 
+Resting
+  Ruht
+
 health check passed
   Prüfung bestanden
 

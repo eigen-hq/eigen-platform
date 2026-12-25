@@ -862,6 +862,7 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		e := inv.Expires.UTC()
 		v.Expires = &e
 	}
+	did(r.Context(), nil, "inviteUser", "user/"+r.PathValue("name"))
 	writeJSON(w, http.StatusCreated, v)
 	return nil
 }
