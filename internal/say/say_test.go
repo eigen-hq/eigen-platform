@@ -9,7 +9,7 @@ import (
 
 func testTable(t *testing.T, entries ...Entry) {
 	t.Helper()
-	tb := &table{whole: map[string]*sentence{}, open: map[string][]*sentence{}, kept: map[asked]answer{}, grammar: german}
+	tb := &table{whole: map[string]*sentence{}, open: map[string][]*sentence{}, rows: map[string]int{}, grammar: german}
 	for _, err := range tb.add(entries) {
 		t.Fatal(err)
 	}
@@ -59,6 +59,13 @@ func TestIn(t *testing.T) {
 		Entry{Key: "Did you know?", Text: "Wusstest du das?"},
 		Entry{Key: "{username} has {#n} apps", Text: "{username} hat {n} Apps"},
 		Entry{Key: "Guest Wi-Fi of this house", Text: "Gäste-WLAN dieses Hauses"},
+		Entry{Key: "{@from} to {@~to}", Text: "{from} bis {to|now=jetzt|{to}}"},
+		Entry{Key: "at {doc}", Text: "unter {doc}"},
+		Entry{Key: "restart {name}", Text: "{name} neu starten"},
+		Entry{Key: "Undo of {name}", Text: "Rücknahme von {name}"},
+		Entry{Key: "open {title} to {~whom}", Text: "{title} für {whom|anyone who reaches the cell=alle öffnen, die hierherkommen|{whom} öffnen}"},
+		Entry{Key: "{&names} is", Text: "{names} weg ist"},
+		Entry{Key: "In {app}, use the tool {tool} with {sent}", Text: "In {app} ein Werkzeug nutzen: {tool} mit {sent}"},
 		Entry{Key: "Holes that are {/~levels} count", Text: "{levels|critical, high or medium=Mindestens mittelschwere Lücken|{levels}} zählen"},
 	)
 	for in, want := range map[string]string{
@@ -139,6 +146,19 @@ func TestIn(t *testing.T) {
 		"Guest Wi-Fi of this house: on":                 "Gäste-WLAN dieses Hauses: an",
 		"Files: off":                                    "Files: off",
 		"Holes that are critical, high or medium count": "Mindestens mittelschwere Lücken zählen",
+		// "to" and "at" make no sentence of what is around them.
+		"2 January to 5 January":          "2. Januar bis 5. Januar",
+		"2026-11-02 15:04 UTC to now":     "2026-11-02 15:04 UTC bis jetzt",
+		"nobody asked to replace the key": "nobody asked to replace the key",
+		"Offer to switch":                 "Offer to switch",
+		"at Acme Cloud":                   "unter Acme Cloud",
+		"at most 200 bytes":               "at most 200 bytes",
+		"leaves it as it is":              "leaves it as it is",
+		"Files, Food and Drink is":        "Files, Food und Drink weg ist",
+		`In Files, use the tool send with {"it is":"at a, to b"}`: `In Files ein Werkzeug nutzen: send mit {"it is":"at a, to b"}`,
+		// However many ways there are to cut what nobody knows, it ends soon.
+		strings.Repeat("this and that, or: more (so) of it. ", 100) + "Files is gone": strings.Repeat("this and that, or: more (so) of it. ", 100) + "Files is gone",
+		strings.Repeat("Files is gone\n", 500):                                        strings.Repeat("Files ist weg\n", 500),
 	} {
 		if got := In("xx", in); got != want {
 			t.Errorf("%q\n got %q\nwant %q", in, got, want)
@@ -155,6 +175,13 @@ func TestIn(t *testing.T) {
 		"I looked. Try again in a minute.":             "I looked. Try again in a minute.",
 		"the mail":                                     "the mail",
 		strings.Repeat("Try again in a minute. ", 200): strings.Repeat("Try again in a minute. ", 200),
+		// What the platform notes in small letters, and what it names, it knows.
+		"restart wiki":                              "wiki neu starten",
+		"restart it when you can":                   "restart it when you can",
+		"Undo of wiki-update-a":                     "Rücknahme von wiki-update-a",
+		"Undo of Files":                             "Undo of Files",
+		"open it to nobody":                         "open it to nobody",
+		"open Files to anyone who reaches the cell": "Files für alle öffnen, die hierherkommen",
 	} {
 		if got := Whole("xx", in); got != want {
 			t.Errorf("mixed %q\n got %q\nwant %q", in, got, want)

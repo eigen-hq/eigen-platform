@@ -124,7 +124,7 @@ func sample(key string, to []node) (text string, names []string) {
 		switch p[2] {
 		case "#":
 			return p[1] + "3"
-		case "@":
+		case "@", "@~":
 			return p[1] + "2 weeks"
 		case "&", "&~":
 			names = append(names, "Calendar, Team chat und Research and Development")
@@ -223,13 +223,13 @@ func TestTranslations(t *testing.T) {
 					continue // where two arguments meet, only real values can be told apart
 				}
 				text, names := sample(e.Key, s.to)
-				values, ok := s.match(tb, text)
+				values, ok := s.match(&round{table: tb, left: enough}, text)
 				if !ok {
 					t.Errorf("%s: %q cannot be told from names like %q", at, e.Key, names)
 					continue
 				}
 				got := In(lang, text)
-				if want := s.said(tb, values); got != want {
+				if want := s.said(&round{table: tb, left: enough}, values); got != want {
 					t.Errorf("%s: another sentence takes the place of %q:\n got %q\nwant %q", at, e.Key, got, want)
 				}
 				for _, n := range names {
@@ -239,6 +239,32 @@ func TestTranslations(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// A long text, such as a letter's, is said to its end; one made up to be
+// slow ends soon.
+func TestLongTexts(t *testing.T) {
+	files, err := Files("de")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var says, want []string
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		entries, _ := Entries(files[name])
+		for _, e := range entries {
+			if !argument.MatchString(e.Key) && strings.HasSuffix(e.Key, ".") && len(e.Key) > 60 && e.Text != Same && len(says) < 20 {
+				says, want = append(says, plainText.Replace(e.Key)), append(want, plainText.Replace(e.Text))
+			}
+		}
+	}
+	if got := In("de", strings.Join(says, " ")); got != strings.Join(want, " ") {
+		t.Errorf("%d sentences in a row became\n%s", len(says), got)
+	}
+	r := &round{table: tableOf("de"), left: enough}
+	r.compose(strings.Repeat("x: y (z) and it is gone; ", 150), 1)
+	if r.left < -longest {
+		t.Errorf("what nobody knows took %d bytes of work", enough-r.left)
 	}
 }
 
@@ -288,4 +314,39 @@ func TestFields(t *testing.T) {
 	if len(open) > 0 {
 		t.Errorf("%d fields get sentences of the platform and do not say who reads them. Mark them `said:\"platform\"` (or \"mixed\"), or add them to notForPeople:\n%s", len(open), strings.Join(open, "\n"))
 	}
+}
+
+// An answer full of sentences costs a German a few milliseconds the first
+// time, and next to nothing again.
+func BenchmarkAnswer(b *testing.B) {
+	files, err := Files("de")
+	if err != nil {
+		b.Fatal(err)
+	}
+	type view struct {
+		Name string `json:"name"`
+		Says string `json:"says" said:"platform"`
+	}
+	var all []view
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		entries, _ := Entries(files[name])
+		for i := 0; i < len(entries); i += 12 {
+			if s, err := newSentence(entries[i].Key, entries[i].Text); err == nil {
+				text, _ := sample(s.key, s.to)
+				all = append(all, view{Name: "Files", Says: text})
+			}
+		}
+	}
+	all = all[:500]
+	b.Run("first", func(b *testing.B) {
+		for b.Loop() {
+			clear(tableOf("de").kept.said)
+			Answer("de", all)
+		}
+	})
+	b.Run("again", func(b *testing.B) {
+		for b.Loop() {
+			Answer("de", all)
+		}
+	})
 }

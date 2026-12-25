@@ -55,7 +55,8 @@ func Knows(lang, text string) bool {
 // identity.
 func Ours(text string) string { return text }
 
-// longest is how much of a text that others may have written is looked at.
+// longest is how much of a text that others may have written, or of a line,
+// is looked at.
 const longest = 4000
 
 // table holds the sentences of one language.
@@ -64,10 +65,13 @@ type table struct {
 	// row, or one, that every text of theirs has.
 	whole map[string]*sentence
 	open  map[string][]*sentence
+	// rows says how many sentences in a row one can hold that starts with a
+	// word, "" being for those that start with an argument; row is the most.
+	rows map[string]int
+	row  int
 	grammar
 
-	mu   sync.Mutex
-	kept map[asked]answer
+	kept memory
 }
 
 type asked struct {
@@ -84,31 +88,99 @@ type answer struct {
 // counts from so many words on.
 func (t *table) say(text string, words int) (string, bool) {
 	at := asked{text, words}
-	t.mu.Lock()
-	known, ok := t.kept[at]
-	t.mu.Unlock()
-	if ok {
+	if known, ok := t.kept.of(at); ok {
 		return known.text, known.all
 	}
-	out, all := t.compose(text, words)
-	if len(text) > keeps {
-		return out, all // its parts are kept
-	}
-	t.mu.Lock()
-	if len(t.kept) >= keptMost {
-		clear(t.kept)
-	}
-	t.kept[at] = answer{out, all}
-	t.mu.Unlock()
+	r := &round{table: t, left: enough}
+	out, all := r.compose(text, words)
+	t.kept.keep(at, answer{out, all})
 	return out, all
 }
 
-// A page asks for the same texts again and again. What is kept of them stays
-// below two megabytes: so many, none longer than keeps.
+// memory keeps what was said last: a page asks for the same texts again and
+// again. It stays below two megabytes: so many texts, none longer than keeps.
+type memory struct {
+	mu   sync.Mutex
+	said map[asked]answer
+}
+
 const (
-	keptMost = 4000
-	keeps    = 400
+	keptMost = 3000
+	keeps    = 300
 )
+
+func (m *memory) of(at asked) (answer, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a, ok := m.said[at]
+	return a, ok
+}
+
+func (m *memory) keep(at asked, a answer) {
+	if len(at.text) > keeps {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.said == nil || len(m.said) >= keptMost {
+		m.said = map[asked]answer{}
+	}
+	m.said[at] = a
+}
+
+// round is one text on its way through the table. It can be cut in many
+// places, and the pieces meet again and again: each is looked at once. left is
+// how much more work it may take.
+type round struct {
+	*table
+	seen map[asked]answer
+	is   map[string]bool
+	left int
+}
+
+// enough is the work for one text, in bytes looked at; what the platform says
+// takes a tenth of it. A text somebody made up could be cut and read in any
+// number of ways: then it stays as it is.
+const enough = 1 << 18
+
+func (t *round) say(text string, words int) (string, bool) {
+	at := asked{text, words}
+	if known, ok := t.seen[at]; ok {
+		return known.text, known.all
+	}
+	if t.left <= 0 {
+		return text, false
+	}
+	if known, ok := t.kept.of(at); ok {
+		return known.text, known.all
+	}
+	out, all := t.compose(text, words)
+	t.keep(at, answer{out, all})
+	return out, all
+}
+
+func (t *round) keep(at asked, a answer) {
+	if t.seen == nil {
+		t.seen = map[asked]answer{}
+	}
+	t.seen[at] = a
+	if t.left > 0 {
+		t.kept.keep(at, a)
+	}
+}
+
+// knows tells whether a text is a sentence of the platform's.
+func (t *round) knows(text string) bool {
+	if known, ok := t.is[text]; ok {
+		return known
+	}
+	_, known, _ := t.look(text, 1)
+	if t.is == nil {
+		t.is = map[string]bool{}
+	}
+	t.is[text] = known
+	return known
+}
 
 // item is what a line of a list starts with.
 var item = regexp.MustCompile(`^\s*(- |\d+\. )|^\s+`)
@@ -119,9 +191,20 @@ const technical = " Details: "
 
 // compose says a text made of several: lines, sentences, a cause behind its
 // heading.
-func (t *table) compose(text string, words int) (string, bool) {
+func (t *round) compose(text string, words int) (string, bool) {
 	if strings.Contains(text, "\n") {
-		return t.each(text, "\n", words)
+		lines, all := strings.Split(text, "\n"), true
+		for i, l := range lines {
+			out, ok := t.table.say(l, words) // it has nothing to do with the others
+			if !ok && words > 1 {
+				return text, false
+			}
+			lines[i], all = out, all && ok
+		}
+		return strings.Join(lines, "\n"), all
+	}
+	if len(text) > longest {
+		return text, false
 	}
 	if at := item.FindStringIndex(text); at != nil && at[1] < len(text) {
 		out, all := t.say(text[at[1]:], words)
@@ -131,13 +214,17 @@ func (t *table) compose(text string, words int) (string, bool) {
 		out, all := t.say(head, words)
 		return out + technical + tail, all
 	}
+	parts := sentences(text)
+	if len(parts) > t.row+1 {
+		return t.run(parts, words) // no sentence of the table is so long
+	}
 	whole, ok, loose := t.look(text, words)
 	if ok && !loose {
 		return whole, true
 	}
 	// "The update of {title}" also fits "The update of Files: it stopped.":
 	// what is known piece by piece is said so.
-	out, all := t.apart(text, words)
+	out, all := t.apart(text, parts, words)
 	if !ok || all {
 		return out, all
 	}
@@ -150,8 +237,7 @@ func (t *table) compose(text string, words int) (string, bool) {
 	return whole, true
 }
 
-func (t *table) apart(text string, words int) (string, bool) {
-	parts := sentences(text)
+func (t *round) apart(text string, parts []string, words int) (string, bool) {
 	if len(parts) > 1 {
 		return t.run(parts, words)
 	}
@@ -159,7 +245,7 @@ func (t *table) apart(text string, words int) (string, bool) {
 		return out, true
 	}
 	// "The update of Files: the app did not start."
-	for at := strings.Index(text, ": "); at > 0; {
+	for at := strings.Index(text, ": "); at > 0 && t.left > 0; {
 		head, headAll := text[:at], false
 		if !likeName(head) {
 			if out, ok, _ := t.look(head, words); ok {
@@ -186,15 +272,24 @@ func (t *table) apart(text string, words int) (string, bool) {
 		return out, true
 	}
 	if strings.Contains(text, "; ") {
-		return t.each(text, "; ", words)
+		parts, all := strings.Split(text, "; "), true
+		for i, p := range parts {
+			if likeName(p) {
+				all = false
+				continue
+			}
+			out, ok := t.say(p, words)
+			parts[i], all = out, all && ok
+		}
+		return strings.Join(parts, "; "), all
 	}
 	return text, !strings.ContainsFunc(text, unicode.IsLetter)
 }
 
 // small says two sentences of which the second starts with a name in small
 // letters: "It is locked. ada cannot sign in."
-func (t *table) small(text string, words int) (string, bool) {
-	for at := strings.Index(text, ". "); at > 0; {
+func (t *round) small(text string, words int) (string, bool) {
+	for at := strings.Index(text, ". "); at > 0 && t.left > 0; {
 		if head, all := t.say(text[:at+1], words); all {
 			if tail, all := t.say(text[at+2:], words); all {
 				return head + " " + tail, true
@@ -211,10 +306,10 @@ func (t *table) small(text string, words int) (string, bool) {
 
 // noted says a sentence with something in brackets behind it, which stays as
 // it is unless all of it is the platform's: "Locks a person out (name ada)."
-func (t *table) noted(text string, words int) (out string, all, ok bool) {
+func (t *round) noted(text string, words int) (out string, all, ok bool) {
 	stem, stop := strings.CutSuffix(text, ".")
 	in, ok := strings.CutSuffix(stem, ")")
-	for at := strings.Index(in, " ("); ok && at > 0; {
+	for at := strings.Index(in, " ("); ok && at > 0 && t.left > 0; {
 		if head, known, _ := t.look(in[:at], words); known && !likeName(in[:at]) {
 			note, all := t.say(in[at+2:], words)
 			if !all {
@@ -237,7 +332,7 @@ func (t *table) noted(text string, words int) (out string, all, ok bool) {
 
 // joined says what the code put together with an "and" or an "or", if it knows
 // all of it and nothing in it could be a name.
-func (t *table) joined(text string, words int) (string, bool) {
+func (t *round) joined(text string, words int) (string, bool) {
 	for _, by := range [][2]string{{"and", t.and}, {"or", t.or}, {",", ","}} {
 		if rest, ok := strings.CutPrefix(text, by[0]+" "); ok && by[0] != "," && !likeName(rest) {
 			if out, all := t.say(rest, words); all {
@@ -261,28 +356,14 @@ func (t *table) joined(text string, words int) (string, bool) {
 	return "", false
 }
 
-// each says the parts of a text one by one.
-func (t *table) each(text, by string, words int) (string, bool) {
-	parts, all := strings.Split(text, by), true
-	for i, p := range parts {
-		if by != "\n" && likeName(p) {
-			all = false
-			continue
-		}
-		out, ok := t.say(p, words)
-		parts[i], all = out, all && ok
-	}
-	return strings.Join(parts, by), all
-}
-
 // run says sentences in a row, the longest known stretch first.
-func (t *table) run(parts []string, words int) (string, bool) {
-	const most = 12
+func (t *round) run(parts []string, words int) (string, bool) {
 	var out []string
 	all := true
 	for i := 0; i < len(parts); {
 		found := false
-		for j := min(len(parts), i+most); j > i+1; j-- {
+		row := max(t.rows[""], t.rows[firstWord(parts[i])])
+		for j := min(len(parts), i+row); j > i+1; j-- {
 			if s, ok, loose := t.look(strings.Join(parts[i:j], " "), words); ok && !loose {
 				out, i, found = append(out, s), j, true
 				break
@@ -290,10 +371,22 @@ func (t *table) run(parts []string, words int) (string, bool) {
 		}
 		if !found {
 			s, ok := t.say(parts[i], words)
+			if !ok && words > 1 {
+				return "", false // all of it or nothing (Whole)
+			}
 			out, i, all = append(out, s), i+1, all && ok
 		}
 	}
 	return strings.Join(out, " "), all
+}
+
+// firstWord is the one a text starts with, in small letters.
+func firstWord(text string) string {
+	text = strings.TrimLeftFunc(text, func(r rune) bool { return !isWord(r) })
+	if at := strings.IndexFunc(text, func(r rune) bool { return !isWord(r) }); at >= 0 {
+		text = text[:at]
+	}
+	return strings.ToLower(text)
 }
 
 // sentences takes a text apart where one ends and the next begins.
@@ -318,7 +411,10 @@ func sentences(text string) []string {
 // look finds a text among the sentences, also with another end or beginning:
 // a cause stands alone or in a longer sentence. It is loose if a name in it
 // reads like more of the text.
-func (t *table) look(text string, words int) (out string, ok, loose bool) {
+func (t *round) look(text string, words int) (out string, ok, loose bool) {
+	if t.left -= len(text); t.left <= 0 {
+		return "", false, false
+	}
 	type way struct {
 		text string
 		as   func(string) string
@@ -343,12 +439,19 @@ func (t *table) look(text string, words int) (out string, ok, loose bool) {
 			return w.as(s.said(t, nil)), true, false
 		}
 	}
+	// One that fits the text with its full stop may have more to say than one
+	// that fits it without.
+	most := 0
 	for _, w := range ways {
-		if out, ok, loose := t.find(w.text, words); ok {
-			return w.as(out), true, loose
+		said, own, not := t.find(w.text, words)
+		if own > 0 && (!ok || loose && !not || loose == not && own > most) {
+			out, ok, loose, most = w.as(said), true, not, own
+		}
+		if ok && !loose && most*2 > len(text) {
+			break
 		}
 	}
-	return "", false, false
+	return out, ok, loose
 }
 
 func ended(s string) string {
@@ -363,39 +466,50 @@ func capital(s string) string {
 	return string(unicode.ToUpper(first)) + s[n:]
 }
 
-// find is the sentence with arguments a text is, filled in; of several the one
-// with the most words of its own.
-func (t *table) find(text string, words int) (out string, ok, loose bool) {
+// find is the sentence with arguments a text is, filled in, and how many
+// letters of its own it has: of several the one with the most.
+func (t *round) find(text string, words int) (out string, letters int, loose bool) {
 	if t.whole[text] != nil {
-		return "", false, false
+		return "", 0, false
 	}
 	var best *sentence
 	var values []string
 	try := func(s *sentence) {
-		if s.words < max(words, 1) || best != nil && !loose && best.letters >= s.letters {
+		if s.words == 0 || best != nil && !loose && best.letters >= s.letters {
 			return
 		}
-		if v, ok := s.match(t, text); ok {
+		if v, ok := s.match(t, text); ok && s.enough(t, v, words) {
 			if l := s.loose(t, v); best == nil || loose && !l || loose == l && s.letters > best.letters {
 				best, values, loose = s, v, l
 			}
 		}
 	}
 	ws := wordsOf(text)
-	for i, w := range ws {
-		for _, s := range t.open[w] {
+	var done map[string]bool
+	if len(ws) > 30 { // some of them twice
+		done = map[string]bool{}
+	}
+	all := func(at string) {
+		if len(t.open[at]) == 0 || done[at] {
+			return
+		}
+		if done != nil {
+			done[at] = true
+		}
+		for _, s := range t.open[at] {
 			try(s)
 		}
+	}
+	for i, w := range ws {
+		all(w)
 		if i > 0 {
-			for _, s := range t.open[ws[i-1]+" "+w] {
-				try(s)
-			}
+			all(ws[i-1] + " " + w)
 		}
 	}
 	if best == nil {
-		return "", false, false
+		return "", 0, false
 	}
-	return best.said(t, values), true, loose
+	return best.said(t, values), best.letters, loose
 }
 
 func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '\'' }

@@ -16,9 +16,17 @@ type sentence struct {
 	key    string
 	pieces []piece
 	to     []node
-	// words and letters count what it has besides its arguments.
+	// words and letters count what it has besides its arguments; slight is one
+	// with hardly any, such as "{from} to {to}", which many a text looks like.
 	words, letters int
+	slight         bool
+	// note is one that starts small and is no part of a longer one, such as
+	// "restart {name}": the platform's own word on what it did.
+	note bool
 }
+
+// slightest is how many words of its own a sentence needs to be no slight one.
+const slightest = 3
 
 // piece is a stretch of a sentence: its own words, or an argument.
 type piece struct {
@@ -183,6 +191,10 @@ func newSentence(key, text string) (*sentence, error) {
 		s.words += len(wordsOf(p.text))
 		s.letters += len(p.text)
 	}
+	s.slight = s.words < slightest
+	if first := s.pieces[0]; first.name == "" && startsWith(first.text, unicode.IsLower) {
+		s.note = slices.ContainsFunc(wordsOf(s.own()), func(w string) bool { return !little.MatchString(w) })
+	}
 	uses := arguments(s.to)
 	var wrong []error
 	for _, name := range has {
@@ -196,6 +208,105 @@ func newSentence(key, text string) (*sentence, error) {
 		}
 	}
 	return s, errors.Join(wrong...)
+}
+
+// fits tells whether every value is a name, a number, a moment or known: what
+// a slight sentence needs, or it would turn up in the middle of any text.
+// Behind a colon and in quotes stands what others wrote.
+func (s *sentence) fits(t *round, values []string) bool {
+	i := 0
+	for at, p := range s.pieces {
+		if p.name == "" {
+			continue
+		}
+		v := strings.TrimSpace(values[i])
+		i++
+		if at > 0 && (strings.HasSuffix(s.pieces[at-1].text, ": ") || strings.HasSuffix(s.pieces[at-1].text, `"`)) || s.knows(t, p.name, v) {
+			continue
+		}
+		parts := []string{v}
+		switch {
+		case strings.Contains(v, Joined):
+			continue // cell.AndList has made it of names
+		case strings.HasPrefix(p.kind, list), strings.HasPrefix(p.kind, either):
+			parts = between.Split(v, -1)
+		case strings.HasPrefix(p.kind, moment):
+			_, lasts := t.lasts(v, "")
+			_, day := t.day(v)
+			if !lasts && !day && !stamps.MatchString(v) && (strings.Contains(v, " ") || !startsWith(v, unicode.IsDigit)) {
+				return false
+			}
+			continue
+		}
+		for _, v := range parts {
+			if !named(v) && !s.knows(t, p.name, v) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+var (
+	// pointing are words for something named before, no names.
+	pointing = regexp.MustCompile(`^(?i:it|this|that|these|those|they|them|there|he|she|we|you|who|what|which|one|some|all|none|not)$`)
+	// opens is how a sentence starts, and no name.
+	opens = regexp.MustCompile(`^(A|All|An|Any|Because|Each|Every|How|If|It|Its|No|Nobody|Nothing|Only|Our|That|Their|There|These|They|This|Those|Until|We|What|When|Where|While|Who|You|Your|The \p{Ll}\S*) `)
+)
+
+// named tells whether a value reads like a name: one word, or several that
+// start large and are no sentence.
+func named(v string) bool {
+	if !strings.Contains(v, " ") {
+		return !pointing.MatchString(v)
+	}
+	return startsWith(v, unicode.IsUpper, unicode.IsDigit) && !running.MatchString(v) && !opens.MatchString(v)
+}
+
+// little are words that say nothing by themselves.
+var little = regexp.MustCompile(`(?i)^(a|an|and|are|as|at|by|for|from|in|is|it|of|on|or|out|since|the|to|until|was|were|with)$`)
+
+// own are the words of a sentence without its arguments.
+func (s *sentence) own() string {
+	var b strings.Builder
+	for _, p := range s.pieces {
+		if p.name == "" {
+			b.WriteString(p.text + " ")
+		}
+	}
+	return b.String()
+}
+
+// enough tells whether a sentence says so many words that it is the
+// platform's also where others write: words it knows in an argument and the
+// name of a thing it made count too, and what it notes in small letters is
+// told by names.
+func (s *sentence) enough(t *round, values []string, words int) bool {
+	if s.words >= words || s.note && s.fits(t, values) {
+		return true
+	}
+	n, i := s.words, 0
+	for _, p := range s.pieces {
+		if p.name == "" {
+			continue
+		}
+		v := values[i]
+		i++
+		if made.MatchString(v) {
+			n++
+		} else if strings.HasSuffix(p.kind, ours) && s.knows(t, p.name, v) {
+			n += len(wordsOf(v))
+		}
+	}
+	return n >= words
+}
+
+// made is a name the platform gives: wiki-update-x7k2p.
+var made = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)+$`)
+
+func startsWith(s string, is ...func(rune) bool) bool {
+	first, _ := utf8.DecodeRuneInString(s)
+	return slices.ContainsFunc(is, func(f func(rune) bool) bool { return f(first) })
 }
 
 // anchors are what the index can find a sentence by: two of its words in a
@@ -224,7 +335,7 @@ func (s *sentence) anchors() (pairs, words []string) {
 // match reads a sentence's arguments out of a text. If they can be read in
 // two ways that would say something different, the text is left alone: no name
 // may change.
-func (s *sentence) match(t *table, text string) ([]string, bool) {
+func (s *sentence) match(t *round, text string) ([]string, bool) {
 	// A full stop at the end is the sentence's, not of what it ends in; look
 	// tries without it.
 	if strings.HasSuffix(text, ".") && !strings.HasSuffix(text, "..") && s.endsInValue() {
@@ -244,13 +355,18 @@ func (s *sentence) match(t *table, text string) ([]string, bool) {
 		return nil, false
 	}
 	last := (&reading{t: t, dead: map[[2]int]bool{}, far: true}).fill(s.pieces, text)
-	if slices.Equal(first, last) {
-		return first, true
+	if last == nil {
+		return nil, false // it is too much work
 	}
-	if best, ok := s.best(t, text); ok {
-		return best, true
+	if !slices.Equal(first, last) {
+		if best, ok := s.best(t, text); ok {
+			first, last = best, best
+		}
 	}
-	return first, s.said(t, first) == s.said(t, last)
+	if s.slight && !s.fits(t, first) {
+		return nil, false
+	}
+	return first, slices.Equal(first, last) || s.said(t, first) == s.said(t, last)
 }
 
 // endsInValue tells whether the last thing is an argument that is said in
@@ -266,7 +382,7 @@ func (s *sentence) endsInValue() bool {
 
 // best is the one of several readings in which most words of the platform's
 // are known: "Ada never signed in, and …" has a name and then such words.
-func (s *sentence) best(t *table, text string) ([]string, bool) {
+func (s *sentence) best(t *round, text string) ([]string, bool) {
 	const most = 100
 	var best []string
 	top, twice := 0, false
@@ -298,12 +414,11 @@ func (s *sentence) best(t *table, text string) ([]string, bool) {
 
 // knows tells whether an argument's value is the platform's: a sentence, or
 // one the translation has a way for.
-func (s *sentence) knows(t *table, name, value string) bool {
+func (s *sentence) knows(t *round, name, value string) bool {
 	if hasWay(s.to, name, value) {
 		return true
 	}
-	_, ok, _ := t.look(strings.TrimSpace(value), 1)
-	return ok
+	return t.knows(strings.TrimSpace(value))
 }
 
 func hasWay(ns []node, name, value string) bool {
@@ -316,7 +431,7 @@ func hasWay(ns []node, name, value string) bool {
 
 // loose tells whether a value reads like more of the text around it. Words of
 // the platform's at the end may be long: a cause and what to do.
-func (s *sentence) loose(t *table, values []string) bool {
+func (s *sentence) loose(t *round, values []string) bool {
 	i := 0
 	for at, p := range s.pieces {
 		if p.name == "" {
@@ -331,9 +446,9 @@ func (s *sentence) loose(t *table, values []string) bool {
 			return true
 		}
 		// "from Sales or from Berlin" is no list of two names.
-		if strings.HasPrefix(p.kind, list) || strings.HasPrefix(p.kind, either) {
+		if p.kind == list || p.kind == either {
 			for _, part := range between.Split(v, -1)[1:] {
-				if _, ok, _ := t.look(part, 1); ok && !likeName(part) {
+				if !likeName(part) && t.knows(part) {
 					return true
 				}
 			}
@@ -343,14 +458,14 @@ func (s *sentence) loose(t *table, values []string) bool {
 }
 
 // more is where a text goes on after a name.
-var more = regexp.MustCompile(`: |\n|[.?!] `)
+var more = regexp.MustCompile(`: |\n|[.?!;] `)
 
 var between = regexp.MustCompile(`, | and\x{2060}? | or\x{2060}? `)
 
 // reading looks for values of arguments; far tries the longest first. What
 // led nowhere once is not tried again.
 type reading struct {
-	t    *table
+	t    *round
 	far  bool
 	dead map[[2]int]bool
 }
@@ -379,6 +494,9 @@ func (r *reading) fill(ps []piece, text string) []string {
 	}
 	at := [2]int{len(ps), len(text)}
 	if r.dead[at] {
+		return nil
+	}
+	if r.t.left -= len(text); r.t.left <= 0 {
 		return nil
 	}
 	next := ps[1]
@@ -428,6 +546,9 @@ func (r *reading) every(ps []piece, text string, most int) [][]string {
 	if r.dead[at] {
 		return nil
 	}
+	if r.t.left -= len(text); r.t.left <= 0 {
+		return nil
+	}
 	var out [][]string
 	for i := 0; i <= len(text) && len(out) < most; i++ {
 		if next := ps[1]; next.name == "" && !strings.HasPrefix(text[i:], next.text) || !p.takes(text[:i]) {
@@ -443,12 +564,11 @@ func (r *reading) every(ps []piece, text string, most int) [][]string {
 
 // starts tells whether words of the platform's stand where two arguments
 // meet: "3 apps" and ", 2 of them paused" have nothing in between.
-func (t *table) starts(text string, ps []piece) bool {
+func (t *round) starts(text string, ps []piece) bool {
 	if len(ps) > 1 {
 		return true
 	}
-	_, ok, _ := t.look(text, 1)
-	return ok
+	return t.knows(text)
 }
 
 var (
@@ -465,7 +585,7 @@ func (p piece) takes(value string) bool {
 	if strings.HasPrefix(p.kind, number) {
 		return digits.MatchString(value)
 	}
-	if p.title && running.MatchString(value) || p.code && strings.Contains(strings.TrimPrefix(value, " "), " ") {
+	if p.title && (running.MatchString(value) || opens.MatchString(value)) || p.code && strings.Contains(strings.TrimPrefix(value, " "), " ") {
 		return false
 	}
 	if p.tight {
@@ -475,7 +595,7 @@ func (p piece) takes(value string) bool {
 }
 
 // said is the translation with the arguments in it.
-func (s *sentence) said(t *table, values []string) string {
+func (s *sentence) said(t *round, values []string) string {
 	all := map[string]held{}
 	i := 0
 	for _, p := range s.pieces {
@@ -492,7 +612,7 @@ func (s *sentence) said(t *table, values []string) string {
 // held is what an argument has: its value in English, and of what kind it is.
 type held struct{ value, kind string }
 
-func write(b *strings.Builder, t *table, ns []node, values map[string]held) {
+func write(b *strings.Builder, t *round, ns []node, values map[string]held) {
 	for _, n := range ns {
 		if n.name == "" {
 			b.WriteString(n.text)
@@ -530,7 +650,7 @@ func (n node) way(value string) []node {
 var amount = regexp.MustCompile(`^\d+\.\d+ ?([KMGT]i?B|%|h|s)$`)
 
 // argument says a value after what stands before it.
-func (t *table) argument(v held, before string) string {
+func (t *round) argument(v held, before string) string {
 	switch {
 	case v.value == "":
 		return ""
@@ -552,7 +672,7 @@ func (t *table) argument(v held, before string) string {
 
 // within says words that stand in a sentence. What could be a name stays: the
 // words for it are in the translation of the sentence, {what|key=Schlüssel|{what}}.
-func (t *table) within(value string) string {
+func (t *round) within(value string) string {
 	if likeName(value) {
 		return value
 	}
@@ -579,7 +699,7 @@ const Joined = "\u2060"
 
 // list says "a, b and c". Parts that are the platform's are said one by one,
 // each in the way the translation has for it.
-func (t *table) list(v held, n node) string {
+func (t *round) list(v held, n node) string {
 	for _, c := range n.cases {
 		if !c.other && c.when == v.value {
 			var b strings.Builder

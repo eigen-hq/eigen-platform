@@ -70,7 +70,7 @@ func Files(lang string) (map[string]string, error) {
 var tables = map[string]func() *table{
 	"de": sync.OnceValue(func() *table {
 		all, _ := Files("de")
-		t := &table{whole: map[string]*sentence{}, open: map[string][]*sentence{}, kept: map[asked]answer{}, grammar: german}
+		t := &table{whole: map[string]*sentence{}, open: map[string][]*sentence{}, rows: map[string]int{}, grammar: german}
 		var entries []Entry
 		for _, name := range slices.Sorted(maps.Keys(all)) {
 			e, _ := Entries(all[name])
@@ -107,6 +107,13 @@ func (t *table) add(entries []Entry) []error {
 		if err != nil {
 			wrong = append(wrong, err)
 			continue
+		}
+		if n := len(sentences(e.Key)); n > 1 {
+			first := ""
+			if s.pieces[0].name == "" && strings.ContainsFunc(s.pieces[0].text, func(r rune) bool { return !isWord(r) }) {
+				first = firstWord(s.pieces[0].text)
+			}
+			t.rows[first], t.row = max(t.rows[first], n), max(t.row, n)
 		}
 		if len(s.pieces) == 1 && s.pieces[0].name == "" {
 			t.whole[s.pieces[0].text] = s
