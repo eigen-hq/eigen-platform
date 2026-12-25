@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http/httptest"
 	"net/textproto"
 	"slices"
 	"strings"
@@ -97,6 +98,50 @@ func TestMailAndInvites(t *testing.T) {
 	}
 	if code, _ = h.do("POST", "/v0/users/bob/invite", "admin", nil); code != 404 {
 		t.Errorf("invite unknown: %d", code)
+	}
+}
+
+// A company that runs its cell under the domain its mail at a provider has:
+// an invite goes by mail to whom the provider keeps the mailbox, and is handed
+// over where the cell's own server has it or nobody.
+func TestInviteWhereTheMailIs(t *testing.T) {
+	h := newHarness(t)
+	cm := &corev1.ConfigMap{}
+	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
+	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
+	if err := h.kube.Create(context.Background(), cm); err != nil {
+		t.Fatal(err)
+	}
+	f := h.server.Identity.(*fakeIdentity)
+	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"bob": {Name: "bob", Address: "bob@example.org"}}}
+	for _, name := range []string{"lea", "bob"} {
+		if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": name, "name": name, "email": name + "@example.org"}); code != 201 {
+			t.Fatalf("create %s: %d %v", name, code, body)
+		}
+	}
+	provider := keycloak.Mail{Host: "smtp.provider.example", Port: 587, From: "it@example.org"}
+	for _, c := range []struct {
+		why    string
+		mail   keycloak.Mail
+		mx     []string
+		mailed map[string]bool
+	}{
+		{"the provider has the mailboxes", provider, []string{"mx1.provider.example."}, map[string]bool{"lea": true, "bob": false}},
+		{"the cell's own server has them", provider, []string{"mail.example.org."}, map[string]bool{"lea": false, "bob": false}},
+		{"nobody takes mail for the domain", provider, nil, map[string]bool{"lea": false}},
+		{"the own server sends, and looks at home", keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: "cell@example.org"}, []string{"mx1.provider.example."}, map[string]bool{"lea": false}},
+	} {
+		f.setMail(c.mail)
+		dns := fakeDNS{}
+		if c.mx != nil {
+			dns["mx:example.org"] = c.mx
+		}
+		h.server.DNS, h.server.mailLooks.at = dns, nil
+		for name, want := range c.mailed {
+			if code, body := h.do("POST", "/v0/users/"+name+"/invite", "admin", nil); code != 201 || field(body, "mailed") != want {
+				t.Errorf("%s: invite of %s: %d %v, want mailed %v", c.why, name, code, body, want)
+			}
+		}
 	}
 }
 
@@ -479,5 +524,64 @@ func TestRemoveUserTakesOwnApps(t *testing.T) {
 	}
 	if err := h.kube.List(ctx, &crs); err != nil || len(crs.Items) != 2 {
 		t.Errorf("recorded again: %d %v", len(crs.Items), err)
+	}
+}
+
+// TestAccountWithInvite: an account and its invitation are one step (E-1136):
+// nobody has an account they never hear of.
+func TestAccountWithInvite(t *testing.T) {
+	h := newHarness(t)
+	f := h.server.Identity.(*fakeIdentity)
+	f.setMail(keycloak.Mail{Host: "smtp.example.org", From: "cell@example.org"})
+	h.server.CheckMail = func(context.Context, keycloak.Mail) error { return nil }
+	there := func(name string) bool {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		_, ok := f.users[name]
+		return ok
+	}
+	add := func(name, email string) (int, any) {
+		return h.do("POST", "/v0/users", "admin", map[string]any{"username": name, "name": "Anna Weber", "email": email, "invite": true})
+	}
+	if code, body := add("anna", "anna@example.com"); code != 201 || field(body, "invite", "expires") == nil || field(body, "invite", "by") != "admin-user" {
+		t.Errorf("an account with its invite: %d %v", code, body)
+	}
+	// No mail reaches her: the password is made when somebody reads it.
+	if code, body := add("berta", ""); code != 201 || field(body, "invite") != nil || !there("berta") {
+		t.Errorf("without an address: %d %v", code, body)
+	}
+	// The mail does not go out: no account, and the reason comes from the
+	// mail server.
+	f.inviteErr = &keycloak.Error{Status: 500, Body: `{"errorMessage":"Failed to send execute actions email"}`}
+	code, body := add("carla", "carla@example.com")
+	if code != 502 || field(body, "code") != "invite-not-sent" || field(body, "error") != "The invitation to Anna Weber did not go out" || !strings.Contains(fmt.Sprint(field(body, "detail")), "only not the one to carla@example.com. There is no account yet") || there("carla") {
+		t.Errorf("an address the mail server refuses: %d %v", code, body)
+	}
+	h.server.CheckMail = func(context.Context, keycloak.Mail) error {
+		return fmt.Errorf("%w: %w", cell.ErrMailLogin, &textproto.Error{Code: 535, Msg: "authentication failed"})
+	}
+	if code, body = add("carla", "carla@example.com"); code != 502 || !strings.HasPrefix(fmt.Sprint(field(body, "detail")), "The mail server does not take this name or password.") || !strings.Contains(fmt.Sprint(field(body, "next")), "setMail") {
+		t.Errorf("a login that went bad: %d %v", code, body)
+	}
+	f.inviteErr = nil
+	// Who asked is gone in the middle of it: it goes to its end.
+	f.inviting, f.release = make(chan struct{}), make(chan struct{})
+	ctx, leave := context.WithCancel(context.Background())
+	r := httptest.NewRequestWithContext(ctx, "POST", "/v0/users", strings.NewReader(`{"username": "dora", "name": "Dora", "email": "dora@example.com", "invite": true}`))
+	done := make(chan error, 1)
+	go func() {
+		done <- h.server.createUser(httptest.NewRecorder(), r, &Caller{Username: "admin", Role: RoleAdmin})
+	}()
+	<-f.inviting
+	leave()
+	close(f.release)
+	if err := <-done; err != nil || !there("dora") {
+		t.Errorf("a page closed halfway: %v, there %v", err, there("dora"))
+	}
+	f.inviting = nil
+	for _, extra := range []string{"machine", "password"} {
+		if code, body = h.do("POST", "/v0/users", "admin", map[string]any{"username": "eva", "name": "Eva", "invite": true, "machine": extra == "machine", "password": map[string]string{"password": "a-long-password"}[extra]}); code != 400 {
+			t.Errorf("an invite with %s: %d %v", extra, code, body)
+		}
 	}
 }

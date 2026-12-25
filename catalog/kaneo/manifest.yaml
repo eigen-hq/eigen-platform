@@ -19,6 +19,10 @@ metadata:
 spec:
   title: Kaneo
   usedFor: Projects
+  words:
+    de:
+      usedFor: Projekte
+      description: Projekte auf Tafeln, in Listen und auf einem Zeitstrahl planen und auf einen Blick sehen, wer was macht und was zu spät ist. Auch deine KI kann darin arbeiten.
   version: "2.53.0"
   autoUpdate: true
   digests:

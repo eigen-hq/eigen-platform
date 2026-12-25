@@ -290,7 +290,7 @@ paths:
       x-agent: true
       description: "The cell's apps with phase and conditions."
       parameters:
-        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job (E-464), and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job, and every app with those words in its title, its name or what it is for. None found: it may be called otherwise, so look through all before you say it is not there. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -1420,7 +1420,7 @@ paths:
           The groups an app is open to; none means everyone who works here.
           setAccess (callOperation) changes it.
       x-agent: true
-      description: "Who may use the app: the groups it is open to; empty means everyone who signs in to the cell."
+      description: "Who may use the app: the groups it is open to, and the people it opens to one by one; no groups means everyone who works here."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -1434,13 +1434,19 @@ paths:
         to an app away; let sales in; let the accounting team use an app; department should open an app;
         only the lawyers may open an app; restrict an app to a department
       x-opens: true
-      description: Gives groups (departments, teams) access to the app and takes it from everyone else; empty lets everyone of the cell open it.
+      description: >-
+        Says who may open the app. `groups` (departments, teams) are the whole list: it takes the app from everyone
+        else, and [] opens it to everyone who works here. `people` gives single people the app, or takes it from
+        them, without a group for them (E-1137): "give Piet the CRM" is {"people": {"add": ["piet"]}}, and the groups
+        stay as they are. An app everyone opens is closed to all but them with "groups": [] beside `people`. Someone
+        from outside gets single apps with setGuestApps instead.
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}
+        content: {application/json: {schema: {$ref: "#/components/schemas/AccessChange"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
+        "200": {description: "Only single people came or went: they are in, or out, at once. Who may use the app now.", content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
@@ -3597,10 +3603,16 @@ paths:
         from outside (a tax adviser, a freelancer, an agency, a customer) is
         a `guest`: they open only the `apps` named here, `until` a day if
         one is set. A person
-        needs no password here: inviteUser mails them a link to choose one. A
-        program's comes from createUserToken. An app calling for an admin
-        takes in people who work here, and nothing more: no groups, guests
-        or machine accounts (E-1020).
+        needs no password here: with `invite` their invitation goes out by
+        mail in the same step, and they choose one themselves. Then there is
+        an account with an invitation or no account, also when the caller is
+        gone before it ends (E-1136). Where no mail reaches them (the cell
+        sends none, they have no address, or their mailbox is in the cell),
+        the account comes without one, the answer has no `invite`, and
+        inviteUser gives the one-time password to hand over. A
+        program's password comes from createUserToken. An app calling for an
+        admin takes in people who work here, and nothing more: no groups,
+        guests or machine accounts (E-1020).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UserRequest"}}}
@@ -3626,6 +3638,9 @@ paths:
         `POST /v0/users/{name}/unlock` restores them (without the passwords
         that ended), and their username cannot be taken. A second removal
         keeps the first date. With `now=true` the account is deleted at once.
+        What only they can open in an app stays closed for everyone, in one with `sealed`
+        (`listApps`) for good: say so first, and offer a day (`setLeave`) while they still have
+        something to share.
         Their mailbox stays, with its mail, unless `mailbox` takes it along
         or `DELETE /v0/users/{name}/mailbox` removes it. Admins cannot
         remove themselves (another admin can), superusers (managed in the
@@ -3782,7 +3797,9 @@ paths:
         Someone leaves the company: sets or moves their last day and the time
         (E-627). At that moment the platform itself does what `removeUser` does: their access
         closes at once, their computers lock, their own apps go, the account is deleted 20 days
-        later, and until then `unlockUser` brings them back. `mailbox` says
+        later, and until then `unlockUser` brings them back. What only they can open in an app
+        stays closed for everyone then, in one with `sealed` (`listApps`) for good: say so first, so
+        that they share it in time. `mailbox` says
         what becomes of their mail. A cell that is off at the time does it
         when it is back. The admins are told what was done, or what did not
         work; the platform goes on trying until it is done. Until then the
@@ -4869,9 +4886,15 @@ paths:
       description: |
         Connects an AI provider (a model provider) or changes one, by its name
         (E-280); a new one
-        comes last in the order. A new key is first checked: the cell lists
-        the provider's models with it. Only if that works does the provider
-        change. The gateway takes it within a minute; agents need no restart.
+        comes last in the order. A new key is first tried (E-1138): the cell
+        puts one short question to each of the two models with it. Only if
+        they answer does the provider change. A refusal says which it is: `ai-key` (it does
+        not take the key), `ai-credit` (the account there cannot pay),
+        `ai-rights` (the key may do too little), `ai-model` or `ai-refused`
+        (not with this model), `ai-address` (no AI answers there), and
+        `ai-busy` or `ai-down`, which say nothing against the key; `next`
+        links the page in the account there where the person ends it.
+        The gateway takes it within a minute; agents need no restart.
         An agent's call proposes it in its task instead (E-202): the API
         checks the fields and keeps the proposal (202), and a person approves
         it in the task and enters the credentials there. An agent never sends
@@ -5333,7 +5356,8 @@ paths:
         which is kept nowhere: before setModels, to choose its models.
         Without a key a provider that is set answers from the cell's last
         look at its list. A model in the request is taken as its usual one,
-        and the fast one suggested for it.
+        and the fast one suggested for it. It refuses as setModels does;
+        whether the account there can pay, only setModels finds out.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelsRequest"}}}
       responses:
@@ -5386,7 +5410,11 @@ paths:
       operationId: listGroups
       x-asked: which departments do we have; who is in the sales team; members of a group
       x-agent: true
-      description: The groups the cell grants access through; to change them, propose a plan (runPlan). The platform's own groups are not shown and cannot be joined or created. A department holds teams; a team may use its department's apps, and the MCP gateway gives it their tools.
+      description: >-
+        The company's departments, teams and groups; to change them, propose a plan (runPlan). A department holds
+        teams; a team may use its department's apps, and the MCP gateway gives it their tools. Two kinds are none of
+        the company's, and nothing to offer when somebody picks a group (E-1137): `platform` marks the platform's own,
+        the roles and its agents and devices; `app` one that holds the people an app opens to one by one.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7152,7 +7180,11 @@ paths:
         task moved (its phase, a step, its transcript), never what it
         holds: read that with `GET /v0/tasks/{name}`. Everyone but the
         admins gets only the tasks of their own conversations and no
-        messages, without a role in the cell nothing else; an agent gets
+        messages, without a role in the cell nothing else but this: an
+        event of kind `Workplace` tells each person that what they see at
+        their workplace may have moved. Its name says what to read again:
+        `apps` (`listMyApps`: an app came, went, broke down or was opened
+        to them or closed) or `requests` (`listMyRequests`). An agent gets
         only events of the tasks it may see, and no others. It starts with what moved in the last
         seconds, not with everything there is: read the current state
         when you connect, and again when the stream ended and you
@@ -9460,7 +9492,7 @@ paths:
         app: one may be there already (E-464). An agent gets the apps of the person its
         task works for. Open to everyone signed in.
       parameters:
-        - {name: for, in: query, description: "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845) or in what it is for (E-1135). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11370,7 +11402,7 @@ components:
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it; absent when it is closed to them.}
         closed: {type: boolean, description: "It runs here but is not open to them: they can ask for access to it (createMyRequest, kind access). Only in an answer to `for`, and for an app they named to the agent that asks (E-945)."}
-        usedFor: {type: string, description: "What it is for in a word, such as Files (E-562)."}
+        usedFor: {type: string, description: "What it is for in a word, such as Files (E-562), in the language the call asks for (Accept-Language), else the caller's: the catalog's word has it in each (E-1135), one the company chose stays as it is."}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
         down: {type: boolean, description: "It has a problem right now, for everyone: the platform knows and is at it, so nobody has to report it."}
@@ -11484,7 +11516,7 @@ components:
       required: [error, code]
       properties:
         error: {type: string, description: "The headline: what failed, with its subject, in one sentence."}
-        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
+        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. A 401 with account-closed, account-locked or guest-closed is an account that signs in no more: say so and stop asking, a new sign-in would be refused. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
         detail: {type: string, description: The cause in plain words.}
         next:
           type: array
@@ -11496,6 +11528,8 @@ components:
             properties:
               text: {type: string}
               operation: {type: string, description: The operationId of this API that does the step.}
+              link: {type: string, format: uri, description: "The page outside the cell where the person does the step, such as their account at an AI provider."}
+              people: {type: array, items: {type: string}, description: "Who else can do the step, by name, when the person cannot: `text` names them too."}
         evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
         raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
         ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "On `no-room`: what makes room, the recommended first (E-791)."}
@@ -11636,11 +11670,11 @@ components:
       properties:
         name: {type: string}
         title: {type: string}
-        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent without one."}
+        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562), in the language the call asks for (Accept-Language), else the caller's (E-1135); absent without one."}
         capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
         follows: {$ref: "#/components/schemas/CatalogFollows"}
         perPerson: {type: boolean, description: "Each person switches their own copy on under Your assistant; nobody installs it for the company (E-502)."}
-        description: {type: string, description: "What the app is for, in one plain sentence."}
+        description: {type: string, description: "What the app is for, in one plain sentence, in the language usedFor is in."}
         category: {type: string, description: "Where the catalog files it, such as Files and documents."}
         version: {type: string}
         source: {type: string, enum: [helm, image]}
@@ -11805,7 +11839,8 @@ components:
               effect: {type: string, enum: [read, add, change, delete], description: "As the admin approved it: read and add make no backup. A call's is change."}
               call: {type: boolean, description: "A rule for calls inside the app, of its API or its tools (E-608), not for commands."}
         title: {type: string}
-        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. An admin names their own app's with PATCH /v0/apps/{name} and patch {usedFor}."}
+        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. The catalog's word comes in the language the call asks for (Accept-Language), else the caller's (E-1135). An admin chooses the company's own with PATCH /v0/apps/{name} and patch {usedFor}: it is the same in every language, unless the patch has it in others too, such as {usedFor: Vault, words: {de: {usedFor: Tresor}}}."}
+        sealed: {type: boolean, description: "What a person keeps only for themselves in it is locked with a key only they have, as in a password vault: once they are gone, nobody opens it any more, admins included. Say so before somebody leaves, so that they share in time what the company needs (E-627)."}
         version: {type: string, description: Version the manifest asks for.}
         digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
         runningVersion: {type: string, description: Version of the last passed health check.}
@@ -13185,11 +13220,18 @@ components:
         access:
           type: object
           additionalProperties: false
-          required: [app, groups]
-          description: "The app is open to exactly these groups; empty means everyone who signs in to the cell. Read getAccess first and keep the groups that stay."
+          required: [app]
+          description: "Who opens the app: exactly these groups, and [] means everyone who signs in to the cell. Read getAccess first and keep the groups that stay. For single people leave groups out and name them in people, as setAccess does: no group is needed for one person."
           properties:
             app: {type: string}
             groups: {type: array, items: {type: string}}
+            people:
+              type: object
+              additionalProperties: false
+              description: "Who gets the app and who no longer does, one by one, by username."
+              properties:
+                add: {type: array, items: {type: string}}
+                remove: {type: array, items: {type: string}}
         command:
           type: object
           additionalProperties: false
@@ -13272,13 +13314,26 @@ components:
               change: {type: string}
               output: {type: string}
         undo: {type: string, description: "The number undoAction takes: it takes all of this back in one go (E-1033). Absent when nothing of it can be taken back so."}
+    AccessChange:
+      type: object
+      additionalProperties: false
+      properties:
+        groups: {type: array, items: {type: string}, description: "All groups that open the app from now on. Left out, they stay as they are."}
+        people:
+          type: object
+          additionalProperties: false
+          description: "Single people, by username: who gets the app and who no longer does. Everyone else it opens to one by one stays."
+          properties:
+            add: {type: array, items: {type: string}}
+            remove: {type: array, items: {type: string}}
+        reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
     Access:
       type: object
       additionalProperties: false
       required: [groups]
       properties:
-        groups: {type: array, items: {type: string}}
-        reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        groups: {type: array, items: {type: string}, description: "One of them may be the app's own, which holds `people`."}
+        people: {type: array, items: {type: string}, description: "Who opens it one by one, beside the groups: usernames, for an admin."}
         pending: {type: boolean, readOnly: true, description: "Only the cell's admins reach the app until an admin marks its setup done (E-420); groups apply then."}
     Wiring:
       type: object
@@ -14793,7 +14848,7 @@ components:
           type: object
           additionalProperties: false
           required: [state, sentAt]
-          description: "The last invite (`POST /v0/users/{name}/invite`, E-563). Left out for a person never invited. Read as `lastLogin` is."
+          description: "The last invite (`createUser` with `invite`, or `inviteUser`, E-563). Left out for a person never invited: with no `lastLogin` either they do not know of their account, so send them one. Read as `lastLogin` is."
           properties:
             state: {type: string, enum: [pending, expired, accepted], description: "pending: not used yet and still valid; expired: a mailed link ran out unused (send it again); accepted: the person signed in after it was sent."}
             sentAt: {type: string, format: date-time}
@@ -14996,6 +15051,7 @@ components:
         guest: {type: boolean, description: "Someone from outside the company: a tax adviser, a freelancer, a customer (E-939). They open only `apps` and what `groups` open, nothing else, not even what is open to everyone who works here. Needs email."}
         apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
         until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`."}
+        invite: {type: boolean, description: "Mails their invitation in the same step. Not with password or machine."}
     UserChange:
       type: object
       additionalProperties: false
@@ -15014,10 +15070,12 @@ components:
       required: [name, title, members, kind]
       properties:
         name: {type: string, description: "How access, budgets and rules know the group. It never changes."}
-        title: {type: string, description: "What people call it, such as Büro (E-911). Say this one to a person."}
+        title: {type: string, description: "What people call it, such as Büro (E-911); the platform's own are called what they are, such as Admins. Say this one to a person, never the name."}
         members: {type: array, items: {type: string}, description: "Direct members only: a department's list leaves out the people in its teams."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}
+        platform: {type: boolean, description: "The platform's own: a role in the cell, its agents' accounts or its devices. No group of the company, so none to offer for an app, a budget or a rule."}
+        app: {type: string, description: "The app that opens to these people one by one (E-1137). The platform keeps the group, `setAccess` changes who is in it, and its title is the people's names: show them, never a group."}
     GroupRemoval:
       type: object
       additionalProperties: false
@@ -15144,8 +15202,8 @@ components:
       required: [type, kind, name]
       properties:
         type: {type: string, enum: [ADDED, MODIFIED, DELETED]}
-        kind: {type: string, enum: [App, ChangeRequest, Backup, Restore, Task, Request]}
-        name: {type: string}
+        kind: {type: string, enum: [App, ChangeRequest, Backup, Restore, Task, Request, Workplace]}
+        name: {type: string, description: "The object's name; for a Workplace apps or requests."}
         app: {type: string}
         phase: {type: string}
         message: {type: string}
@@ -17502,9 +17560,11 @@ components:
         app: {type: string, description: "The app it is about; absent for the whole cell."}
         appTitle: {type: string, description: "What people call that app; absent for one that is not there any more."}
         owner: {type: string, description: "The person who shared it, who alone changes it."}
+        ownerName: {type: string, description: "What people call them, to show instead of owner; absent where owner is no account of a person here."}
         mine: {type: boolean, description: "Whether the caller's account shared it and so may change it; a later account of the same name does not."}
         readers: {type: array, items: {type: string}, description: "Who reads it besides the owner: * for everyone, group:<name> for a group's members and the members of its teams, user:<account id> for one person's account, which a later account of the same name is not; app:<name> for everyone who may open that app (E-920); check when its app answers per person (E-241)."}
         names: {type: object, additionalProperties: {type: string}, description: "The usernames of the persons among the readers, by reader."}
+        readerNames: {type: object, additionalProperties: {type: string}, description: "What people call the persons and groups among the readers, by reader, such as Anna Weber and Finance: show these. Only getContextEntry answers them."}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
         reviewBy: {type: string, format: date, description: "The day its owner looks at it again; past it, it may be stale (E-225)."}
@@ -17694,6 +17754,7 @@ components:
         state: {type: string, enum: [open, closed, available], description: "open: the person may open it (url). closed: it runs, and they may ask for access. available: the catalog has it, and they may ask for it."}
         name: {type: string}
         title: {type: string}
+        usedFor: {type: string, description: "What people call it, in the reader's language, such as Passwords (E-1135). Say this first, and the title beside it."}
         description: {type: string, description: "What it is, for one of the catalog."}
         url: {type: string, description: "Where to open it."}
         capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}, description: "The jobs it does."}
@@ -17719,7 +17780,7 @@ components:
       properties:
         at: {type: string, format: date-time}
         from: {type: string, enum: [you, admin], description: "you: the person who asked."}
-        name: {type: string, description: "The account's name."}
+        name: {type: string, description: "Who wrote it: what people call them, for the admins their username."}
         text: {type: string}
     RequestedApp:
       type: object
@@ -17727,7 +17788,7 @@ components:
       required: [name, title]
       properties:
         name: {type: string}
-        title: {type: string}
+        title: {type: string, description: "As people call it, in the reader's language, with the product beside it, such as Passwords (Vaultwarden)."}
         url: {type: string, description: "Where to open it, once it is ready."}
     MyRequest:
       type: object
@@ -17741,12 +17802,14 @@ components:
         says: {type: string, description: "Where it stands, to show as it is."}
         next: {type: array, items: {type: string, enum: [answer, add, withdraw, open]}, description: "What the person can do now. answer and add: answerMyRequest. withdraw: withdrawMyRequest. open: the app's url."}
         why: {type: string, description: "The reason of a no, in the admin's words."}
+        deciders: {type: array, items: {type: string}, description: "The people who can say yes, by name and without the person themselves, while it waits for one (sent, looking); absent when it does not."}
         app: {$ref: "#/components/schemas/RequestedApp"}
         what: {type: string}
         for: {type: string, enum: [me, groups, everyone]}
         groups: {type: array, items: {type: string}}
         until: {type: string}
         product: {type: string}
+        catalog: {type: string, description: "The catalog's app it is about, by name: finds its logo before there is an app."}
         messages: {type: array, items: {$ref: "#/components/schemas/RequestMessage"}, description: "Questions and answers, the oldest first."}
         others: {type: integer, minimum: 0, description: "How many more people asked for the same."}
         createdAt: {type: string, format: date-time}
@@ -17767,11 +17830,12 @@ components:
       properties:
         id: {type: string, description: "The first person's request."}
         kind: {type: string, enum: [app, access, share]}
-        title: {type: string}
+        title: {type: string, description: "What they ask for as people call it, in the reader's language, with the product beside it, such as Passwords (Vaultwarden)."}
         state: {type: string, enum: [sent, looking, question, approved, setup, ready, declined, withdrawn]}
         waits: {type: boolean, description: "It waits for an admin's decision."}
         preparing: {type: boolean, description: "An agent still looks for what it would be."}
         product: {type: string, description: "A product one of them likes, by name or link."}
+        catalog: {type: string, description: "The catalog's app it is about, by name."}
         people:
           type: array
           items:

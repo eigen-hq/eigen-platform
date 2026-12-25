@@ -164,5 +164,10 @@
   max-width: 52ch;
   color: var(--mute);
 }
+/* Without the console's frame around it: the frame is black in both looks, this ground is not. */
+.notice.alone {
+  min-height: 100dvh;
+  background: var(--bg-page);
+}
 /* A question beside the answers: on a phone the icon alone, so that it stays in their row. */
 @media (max-width:720px){.pact:has(.askq){gap:6px}.pact:has(.askq) .b{padding-inline:10px}.pact .b.askq,.askq{width:28px;padding:0;justify-content:center}.askq span{display:none}}

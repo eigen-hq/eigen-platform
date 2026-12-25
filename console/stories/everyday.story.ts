@@ -48,7 +48,7 @@ story("B1", async ({ must, as, skip, undo }) => {
   });
   await must("Lea sees how far it is, and then the app is on her start page.", async () => {
     await page.goto(start("/"));
-    await expect(page.getByText("Documenso wird gerade für dich eingerichtet.")).toBeVisible();
+    await expect(page.getByText("Unterschriften (Documenso) wird gerade für dich eingerichtet.")).toBeVisible();
     await lever("heal", "app-documenso");
     const tile = page.locator(`a[href="${app("sign")}"]`);
     await expect(tile).toBeVisible({ timeout: 60_000 });
@@ -178,22 +178,16 @@ story("B4", async ({ must, as, undo }) => {
 story("B6", async ({ must, as, undo }) => {
   const page = await as(anna);
   const sheet = page.getByRole("dialog");
-  undo(() => api(page, "DELETE", "/v0/groups/bookkeeping"));
-  await page.goto("/access");
-  await page.getByRole("button", { name: "New group" }).click();
-  await sheet.getByRole("textbox", { name: "Name" }).fill("Bookkeeping");
-  await sheet.getByRole("button", { name: "Make the group" }).click();
-  await sheet.getByRole("button", { name: `Let ${jonas.name} in` }).click();
-  await expect(sheet.getByRole("button", { name: `Take ${jonas.name} out` })).toBeVisible();
-  const opens = async (group: string | RegExp) => {
+  undo(() => api(page, "DELETE", "/v0/groups/office"));
+  const change = async (pick: () => Promise<unknown>) => {
     await page.goto("/apps/vaultwarden");
     await page.getByRole("button", { name: /^Change access/ }).click();
-    await sheet.getByRole("button", { name: group }).click();
+    await pick();
     await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
   };
-  undo(() => opens("Everyone who works here"));
-  await opens(/^Bookkeeping/);
+  undo(() => change(() => sheet.getByRole("button", { name: "Everyone who works here" }).click()));
+  await change(() => sheet.getByRole("combobox", { name: "Add a person" }).selectOption(jonas.name));
   const hers = await as(lea);
   await must("It is gone from Lea's start page, and the search says it is not open for her.", async () => {
     // The next time she opens it: the change takes a moment.
@@ -202,8 +196,9 @@ story("B6", async ({ must, as, undo }) => {
       await expect(hers.locator(`a[href="${app("office")}"]`)).toBeVisible();
       await expect(hers.locator(`a[href="${app("passwords")}"]`)).toHaveCount(0, { timeout: 500 });
     }).toPass();
-    await hers.getByRole("combobox").fill("Passwords");
-    await expect(hers.getByRole("option", { name: /^Passwords Gibt es hier, ist aber noch nicht für dich offen/ })).toBeVisible();
+    // In her language, by the word she would type.
+    await hers.getByRole("combobox").fill("passw");
+    await expect(hers.getByRole("option", { name: /^Passwörter Gibt es hier, ist aber noch nicht für dich offen/ })).toBeVisible();
   });
   await must("Its address does not open for her.", async () => {
     // The sign-in hears of it a second or two after the start page.
@@ -212,10 +207,25 @@ story("B6", async ({ must, as, undo }) => {
       await expect(hers.getByRole("heading", { name: "Diese App ist nicht für dich offen." })).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 10_000 });
   });
-  await must("Jonas goes on working in it.", async () => {
-    const his = await as(jonas);
+  const his = await as(jonas);
+  const works = async () => {
     await his.goto(app("passwords"));
     await expect(his.getByText(`Signed in as ${jonas.name}`)).toBeVisible();
+  };
+  await must("Jonas goes on working in it.", works);
+  await must("Later the office gets it too, as a group, and Jonas keeps it.", async () => {
+    await page.goto("/access");
+    await page.getByRole("button", { name: "New group" }).click();
+    await sheet.getByRole("textbox", { name: "Name" }).fill("Office");
+    await sheet.getByRole("button", { name: "Make the group" }).click();
+    await sheet.getByRole("button", { name: `Let ${lea.name} in` }).click();
+    await expect(sheet.getByRole("button", { name: `Take ${lea.name} out` })).toBeVisible();
+    await change(() => sheet.getByRole("button", { name: /^Office/ }).click());
+    await expect(async () => {
+      await hers.goto(start("/"));
+      await expect(hers.locator(`a[href="${app("passwords")}"]`)).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await works();
   });
 });
 

@@ -16,6 +16,10 @@ metadata:
 spec:
   title: Forgejo
   usedFor: Code
+  words:
+    de:
+      usedFor: Code
+      description: Code in Git ablegen, Änderungen gemeinsam durchsehen und Programme von selbst bauen lassen.
   version: "15.0.12"
   # Digest of the multi-arch index of <version>-rootless, verified 2026-12-05.
   # A new version needs a new entry, or it runs by tag.

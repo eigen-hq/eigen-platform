@@ -49,6 +49,7 @@ type S = components["schemas"];
 // MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
 // MOCK_MODELS=away, limit, refused, credit or unknown shows an AI provider that does not answer, or refuses (E-1055, ai.ts).
 // MOCK_FOUND=microsoft or google shows a company whose mail is there today (E-960, switchover.ts).
+// MOCK_ENDED=account-closed, account-locked or guest-closed ends the account 15 seconds after the page opened (internal/api/signedout.go).
 // MOCK_ROLE=viewer, manager, auditor, none (a person without a console role) or guest (someone from outside, E-939) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? (process.env.MOCK_ROLE === "guest" ? "none" : "admin");
@@ -140,11 +141,30 @@ export class Refused extends Error {
     const raw = rest.find((p) => p.startsWith("raw: "))?.slice(5);
     const [detail, ...next] = rest.filter((p) => !p.startsWith("raw: "));
     const steps = next.map((p) => {
-      const m = p.match(/^(.*) \(([a-z][A-Za-z]+)\)$/);
-      return m ? { text: `${m[1]}.`, operation: m[2] } : { text: p };
+      const m = p.match(/^(.*) \((?:([a-z][A-Za-z]+)|(https:\/\/[^ ()]+))\)$/);
+      return m ? { text: `${m[1]}.`, ...(m[2] ? { operation: m[2] } : { link: m[3] }) } : { text: p };
     });
     this.parts = { ...(detail && { detail }), ...(steps.length && { next: steps }), ...(raw && { raw }), ...parts };
   }
+}
+
+// aiSaysNo is how an AI provider refuses (internal/api/aiprovider.go): the key says how it goes ("wrong", "empty" for no
+// credit, "narrow" for too few rights, "closed" for a model, "down", "busy"). Its list comes for the ones without credit too.
+function aiSaysNo(baseUrl = "https://api.anthropic.com", key: string, model = "") {
+  const host = new URL(baseUrl).host;
+  const at: Record<string, [name: string, keys: string, credit: string]> = {
+    "api.anthropic.com": ["Anthropic", "https://platform.claude.com/keys/api-keys", "https://platform.claude.com/settings/billing"],
+    "api.openai.com": ["OpenAI", "https://platform.openai.com/api-keys", "https://platform.openai.com/settings/organization/billing"],
+  };
+  const [name = "The AI provider", keys, credit] = at[host] ?? [];
+  const there = (page?: string) => (page ? `${name} (${page})` : "the provider.");
+  const no = (status: number, code: string, says: string) => new Refused(status, says, { code: `ai-${code}` });
+  if (key === "wrong") throw no(400, "key", `${name} does not take this key | Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved. | Make a new key at ${there(keys)} | Or copy the one you have once more, all of it. | raw: ${host} refused the key (401)`);
+  if (key === "narrow") throw no(400, "rights", `This key has too few rights | ${name} knows it, but it may not list the models or ask them. Nothing was saved. | Make a key with all rights at ${there(keys)} | raw: ${host} answered 403 (missing_scope)`);
+  if (key === "down") throw no(502, "down", `${name} does not answer right now | The trouble is on their side or on the way there. Your key is not the reason, and nothing was saved. | Try again in a few minutes. | raw: ${host} answered 503`);
+  if (key === "busy" && !model) throw no(502, "busy", `${name} has too much to do right now | Your key is not the reason. Nothing was saved. | Try again in a minute. | raw: ${host} answered 429 (rate_limit_exceeded)`);
+  if (key === "empty" && model) throw no(400, "credit", `Your account at ${keys ? name : "the provider"} has no credit | The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved. | Add credit at ${there(credit)} | It can take a few minutes until the credit counts. Then try again. | raw: ${host} answered 429 (insufficient_quota)`);
+  if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels)${host === "api.openai.com" ? " | See which ones you have at OpenAI (https://platform.openai.com/settings/organization/limits)" : ""} | raw: ${host} answered 404 (model_not_found)`);
 }
 
 // nameFree refuses a name an app has, or another install is setting up (internal/api/deploys.go, nameTaken and nameInUse).
@@ -157,6 +177,12 @@ function nameFree(c: Cell, name: string, self: string) {
 }
 
 // The code of a failure without one of its own, as the API gives it.
+const ENDS: Record<string, string> = {
+  "account-closed": "Your account here is closed | The apps of Example GmbH no longer open for you. | If that is a mistake, ask Bea Brandt or Jonas Klein, who can open it again until 14 January 2027.",
+  "account-locked": "Your account is locked for now | Nothing opens until it is unlocked. Nothing of yours is deleted. | Ask Bea Brandt or Jonas Klein to unlock it.",
+  "guest-closed": "Your time as a guest here is over | The apps of Example GmbH you were let in to no longer open for you. | If you still need them, ask Anna Weber, who invited you and can let you in again.",
+};
+let opened = 0;
 const codes: Record<number, string> = { 400: "invalid", 401: "signed-out", 403: "forbidden", 404: "not-found", 409: "conflict", 413: "too-large", 415: "unsupported-media-type", 429: "rate-limited", 500: "internal", 502: "upstream", 503: "unavailable" };
 
 // scanner brings the malware scanner into a phase, as the operator tells it.
@@ -348,8 +374,13 @@ function asRead(e: Cell["context"][number], c: Cell) {
   for (const u of c.users) names[`user:id-${u.username}`] = u.username;
   const readers = e.readers.filter((r) => !r.startsWith("user:") || names[r]);
   const named = Object.fromEntries(readers.filter((r) => names[r]).map((r) => [r, names[r]]));
+  const owner = c.users.find((u) => u.username === e.owner);
+  const called = Object.fromEntries(readers.flatMap((r) => {
+    const name = r.startsWith("group:") ? c.groups.find((g) => g.name === r.slice(6))?.title : c.users.find((u) => u.username === names[r])?.name;
+    return name ? [[r, name]] : [];
+  }));
   const { refs: _, ...said } = e; // the API keeps them to itself (E-466)
-  return { ...said, readers, ...(Object.keys(named).length ? { names: named } : {}), mine: e.owner === me.username && !e.externalId };
+  return { ...said, readers, ...(Object.keys(named).length ? { names: named } : {}), ...(owner ? { ownerName: owner.name } : {}), readerNames: called, mine: e.owner === me.username && !e.externalId };
 }
 // What people connected or took apart (E-467), by the pair's ids.
 const said = new Map<string, string>();
@@ -511,7 +542,26 @@ function written(x: Record<string, unknown>, c: Cell, kept: string[] = []) {
 }
 
 // What the API opens to an account without a console role.
-const noRole = `${me.username} is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins: ask an admin for access`;
+/** Who opens an app (E-1137): the groups its change sets, or who opens it once only single people came or went. */
+function letIn(c: Cell, a: S["App"], q: S["AccessChange"]): string[] | S["Access"] {
+  if (!q.people) return q.groups ?? [];
+  const { add = [], remove = [] } = q.people;
+  for (const n of add) if (!c.users.some((u) => u.username === n)) throw new Refused(404, `Nobody here has this name | "${n}" left, or was renamed. | See who is there (listUsers)`);
+  if (!q.groups && !a.groups.length && add.length)
+    throw new Refused(409, `Everyone who works here opens ${a.title} already`, { code: "open-to-everyone", detail: "So nothing has to change.", next: [{ text: "Is it meant only for them? Close it for everyone else.", operation: "setAccess" }] });
+  let own = c.groups.find((g) => g.app === a.name && a.groups.includes(g.name));
+  if (!own && add.length) c.groups.push((own = { name: `${a.name}-users`, title: "", members: [], kind: "group", app: a.name }));
+  if (!own) return q.groups ?? a.groups;
+  const g = own;
+  g.members = [...new Set([...g.members.filter((m) => !remove.includes(m)), ...add])].sort();
+  for (const u of c.users) u.groups = g.members.includes(u.username) ? [...new Set([...u.groups, g.name])] : u.groups.filter((x) => x !== g.name);
+  g.title = g.members.map((m) => c.users.find((u) => u.username === m)?.name || m).join(", ") || `${a.title} users`;
+  const rest = (q.groups ?? a.groups).filter((x) => x !== g.name);
+  const open = g.members.length || (!q.groups && !rest.length) ? [...rest, g.name] : rest;
+  return [...open].sort().join() === [...a.groups].sort().join() ? { groups: open, people: g.members } : open;
+}
+
+const noRole = "You cannot open this yet | Only who runs the IT here, or keeps an eye on it, sees this. | If you need it, ask Anna Weber or Jonas Keller for access.";
 const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
   ...a,
@@ -1566,7 +1616,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     // falls through: the change is recorded as an update
     case "PUT apps/:name/access":
-      if (key === "PUT apps/:name/access") body.patch = { access: { groups: body.groups } };
+      if (key === "PUT apps/:name/access") {
+        const done = letIn(c, find(c.apps, b!, "app"), body as S["AccessChange"]);
+        if (Array.isArray(done)) body.patch = { access: { groups: done } };
+        else return done;
+      }
     // falls through
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {
@@ -1781,6 +1835,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (c.users.some((u) => u.username === r.username)) throw new Refused(409, `${r.username} is taken`);
       const u: S["User"] = { username: r.username, name: r.name, ...(r.email ? { email: r.email } : {}), groups: [...(r.groups ?? []), ...(r.guest ? ["cell-guests"] : [])], active: true, ...(r.machine ? { machine: true } : {}), ...(r.guest ? { guest: true, apps: r.apps ?? [] } : {}), ...(r.until ? { leave: { at: r.until, mailbox: "stays" as const, by: me.username } } : {}) };
       if (r.guest && !u.email) throw new Refused(400, "Their mail address is missing | The invite goes there, and a new password when they forget theirs. | Type their address.");
+      // The invite goes along where mail reaches them (E-1136).
+      if (r.invite && u.email && c.mail.configured) u.invite = { state: "pending", sentAt: new Date().toISOString(), expires: new Date(Date.now() + 7 * 864e5).toISOString(), by: me.username };
       c.users.push(u);
       for (const g of c.groups) if (u.groups.includes(g.name)) g.members.push(u.username);
       return u;
@@ -2018,9 +2074,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET models":
       return c.models;
     case "PUT models": {
-      // The mock checks no key. Providers are pending until the gateway runs
-      // them (E-211, E-280): a few seconds.
-      const { provider = "anthropic", baseUrl, model, fast, monthly } = body as S["ModelsRequest"];
+      // Providers are pending until the gateway runs them (E-211, E-280): a
+      // few seconds.
+      const { provider = "anthropic", baseUrl, model, fast, monthly, apiKey } = body as S["ModelsRequest"];
+      if (apiKey) aiSaysNo(baseUrl, apiKey, model ?? "claude-opus-5-5");
       const cell = provider === "cell";
       // The first one that costs money comes with a limit (E-897).
       const limit = monthly ?? (cell || c.modelsBudget.monthly || c.models.providers.some((x) => x.provider !== "cell") ? undefined : 50);
@@ -2034,7 +2091,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.models.providers.filter((p) => p.provider !== "cell").map((p) => offered(c, p));
     case "POST models/offered": {
       const { provider = "anthropic", baseUrl, model = "", apiKey, name } = body as S["ModelsRequest"];
-      if (apiKey === "wrong") throw new Refused(400, "The AI provider does not take this key", { code: "bad-request", detail: "Often a part is missing at the start or the end, or the key was deleted there.", next: [{ text: "Copy it once more, or make a new one." }], raw: "api.anthropic.com refused the key (401)" });
+      if (apiKey) aiSaysNo(baseUrl, apiKey);
       return offered(c, { name: name || provider, provider, baseUrl, model });
     }
     case "PUT models/routing": {
@@ -3260,6 +3317,11 @@ export function mock(): Plugin {
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
           res.end(text ? body : JSON.stringify(body));
         };
+        const over = ENDS[process.env.MOCK_ENDED ?? ""];
+        if (over && path !== "/v0/login" && Date.now() > (opened ||= Date.now()) + 15_000) {
+          const { message, parts } = new Refused(401, over);
+          return send(401, { error: message, code: process.env.MOCK_ENDED, ...parts });
+        }
         // The cookie mock-signin=away: the sign-in restarts (E-1056), until the cookie is gone.
         if (/(?:^|; )mock-signin=away/.test(req.headers.cookie ?? "")) {
           res.setHeader("Retry-After", "2");

@@ -20,6 +20,10 @@ metadata:
 spec:
   title: Documenso
   usedFor: Signatures
+  words:
+    de:
+      usedFor: Unterschriften
+      description: Verträge und Angebote zum Unterschreiben schicken und noch am selben Tag zurückbekommen. Unterschrieben wird im Browser, ganz ohne Konto, und du siehst, wer noch fehlt.
   version: "2.23.1"
   autoUpdate: true
   digests:

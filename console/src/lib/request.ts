@@ -51,9 +51,10 @@ export const forWhom = (p: { for: string; groups?: string[] }) => (p.for === "ev
 /** Where a request stands, for the list and the page. */
 export function standing(r: Request): { label: string; tone: "neutral" | "agent" | "warn" | "ok" } {
   if (r.preparing) return { label: "Ops looks into it", tone: "agent" };
+  const asks = r.people.find((p) => p.state === "question");
   switch (r.state) {
     case "question":
-      return { label: `Waits for ${r.people.find((p) => p.state === "question")?.username ?? "an answer"}`, tone: "neutral" };
+      return { label: `Waits for ${asks ? personName(asks.username) : "an answer"}`, tone: "neutral" };
     case "approved":
     case "setup":
       return { label: "Being set up", tone: "neutral" };
@@ -86,6 +87,9 @@ export function sourceOf(text: string): Source | undefined {
 
 /** The project a product's link or name stands for, to find its logo. */
 export const project = (product: string) => (/^https?:\/\//i.test(product) ? (product.replace(/[/?#]+$/, "").split("/").at(-1) ?? product) : product);
+
+/** What finds the logo of what they ask for: the app, else its entry in the catalog, else the product they named. */
+export const logoOf = (r: Request, plan: Plan | undefined = r.plan) => plan?.app ?? r.catalog ?? project(r.product ?? r.title);
 
 /** What an admin weighs at a glance, before opening the rest. */
 export function facts(r: Request, plan: Plan | undefined): { icon: IconName; text: string; warn?: boolean }[] {

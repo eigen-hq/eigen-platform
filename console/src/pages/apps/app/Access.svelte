@@ -1,59 +1,63 @@
 <script lang="ts">
-  // Who can open an app: groups ticked, and from where it opens (E-528);
-  // each is one change.
+  // Who can open an app: groups and single people (E-1137), and from where
+  // it opens (E-528); each is one change.
   import { untrack } from "svelte";
   import { api, must } from "../../../lib/api/client";
-  import type { components } from "../../../lib/api/schema";
-  import { andList } from "../../../lib/deploy";
-  import { initials } from "../../../lib/team";
+  import { accessCall, cameWords, opensTo, type Opens } from "../../../lib/access";
+  import { setAccess } from "../../../lib/setaccess";
+  import type { Group, User } from "../../../lib/team";
   import { reachLabel, reaches, type Reach } from "../../../lib/phase";
   import Failure from "../../../lib/ui/Failure.svelte";
-  import { groupName } from "../../../lib/groupname";
   import Icon from "@cell/ui/Icon.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
+  import Who from "../../../ds/page/Who.svelte";
   import type { AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
-  let groups = $state<components["schemas"]["Group"][] | null>(null);
-  let picked = $state<string[]>(untrack(() => [...new Set(s.app?.groups ?? [])]));
+  let groups = $state<Group[]>([]);
+  let users = $state<User[]>([]);
+  let to = $state<Opens | null>(null);
   let reach = $state(untrack(() => (s.app?.reach ?? "") as Reach | ""));
   let failed = $state<unknown>(null);
-  const at = $derived({ params: { path: { name: s.name } } });
   async function read() {
     failed = null;
     try {
-      groups = must(await api.GET("/v0/groups"));
+      [groups, users] = await Promise.all([api.GET("/v0/groups").then(must), api.GET("/v0/users").then(must)]);
+      to = opensTo(app, groups);
     } catch (e) {
       failed = e;
     }
   }
   read();
-  // Everyone whom the picked groups let in; nobody picked lets in every account.
-  const may = $derived(picked.length ? [...new Set((groups ?? []).filter((g) => picked.includes(g.name)).flatMap((g) => g.members))] : Object.keys(s.names));
-  const tick = (g: string) => (picked = picked.includes(g) ? picked.filter((x) => x !== g) : [...picked, g]);
-  const same = $derived(picked.length === new Set(app.groups).size && picked.every((g) => app.groups.includes(g)));
-  async function save(what: () => Promise<components["schemas"]["ChangeRequest"]>) {
+  const call = $derived(to && accessCall(app, groups, to));
+  async function save(what: () => Promise<{ text: string }>) {
     failed = null;
     try {
-      await s.orThrow(async () => s.outcome(await what()));
+      await s.orThrow(what);
       s.close();
     } catch (e) {
       failed = e;
     }
   }
-  const saveGroups = () => save(async () => must(await api.PUT("/v0/apps/{name}/access", { ...at, body: { groups: picked, reason: "access changed in the console" } })));
-  const saveReach = (r: Reach) => save(async () => must(await api.PUT("/v0/apps/{name}/reach", { ...at, body: { reach: r, reason: `${s.title}: ${reachLabel(r).toLowerCase()}, from the console` } })));
+  const saveWho = () =>
+    save(async () => {
+      const change = await setAccess(s.name, call!, "access changed in the console");
+      if (change) return s.outcome(change);
+      s.recount();
+      return { text: cameWords(s.title, call!.people!, users) };
+    });
+  const saveReach = (r: Reach) =>
+    save(async () => s.outcome(must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: s.name } }, body: { reach: r, reason: `${s.title}: ${reachLabel(r).toLowerCase()}, from the console` } }))));
 </script>
 
-{#if failed}<Failure error={failed} doing="changing who can use {s.title}" onretry={groups ? undefined : read} />{/if}
+{#if failed}<Failure error={failed} doing="changing who can use {s.title}" onretry={to ? undefined : read} />{/if}
 {#if !app.open}
   <h3 class="ax-h">Who</h3>
-  {#if groups}
-    <div class="ax-pic"><span class="ax-chips"><button type="button" class:on={!picked.length} aria-pressed={!picked.length} onclick={() => (picked = [])}>{#if !picked.length}<Icon name="check" size={12} />{/if}Everyone who works here</button>{#each groups as g (g.name)}{@const on = picked.includes(g.name)}<button type="button" class:on aria-pressed={on} onclick={() => tick(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}<small>{g.members.length}</small></button>{/each}</span>
-      <div class="who" role="img" aria-label="{picked.length ? `Only members of ${andList(picked.map(groupName))}` : 'Everyone who works here'}: {may.length}">{#each may.slice(0, 16) as m (m)}<span class="fa" title={s.names[m] ?? m} data-i={initials(s.names[m] ?? m)}></span>{/each}{#if may.length > 16}<small>+{may.length - 16}</small>{/if}{#if !may.length}<small>Nobody is in there yet</small>{/if}</div></div>
-    {#if !same}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveGroups}>{s.verb}</button></div>{/if}
-  {:else if !failed}<p class="ax-note">Reading the groups …</p>{/if}
+  {#if to}
+    <div class="ax-pic"><Who bind:to {groups} {users} /></div>
+    {#if call}<div class="ax-acts gap"><button class="b p" disabled={s.asking} onclick={saveWho}>{s.verb}</button></div>{/if}
+  {:else if !failed}<p class="ax-note">Reading who is here …</p>{/if}
 {:else}<p class="ax-says">It has no sign-in of the cell: everyone who reaches it may open it.</p>{/if}
 {#if app.reach}
   <h3 class="ax-h">From where it opens</h3>
@@ -73,31 +77,6 @@
 {/if}
 
 <style>
-  /* The faces of whoever may go in with what is picked. */
-  .who {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    margin-top: var(--s3);
-  }
-  .fa {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--bg-page);
-    font-size: 10px;
-    font-weight: 600;
-    animation: pop 0.3s var(--ease) both;
-  }
-  .who small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
   .way em {
     flex: 1;
     max-width: 56px;

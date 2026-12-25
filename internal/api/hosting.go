@@ -271,18 +271,22 @@ func (s *Server) tryFirst(ctx context.Context, f *cell.FirstAdmin, asked bool) e
 			return err
 		}
 	}
-	if o, err := s.ownMail(ctx); err != nil {
-		return err
-	} else if _, d, _ := strings.Cut(f.Email, "@"); o != nil && strings.EqualFold(d, o.domain) {
-		// The invite would lie in a mailbox that opens only after it.
-		return fmt.Errorf("%s is an address on the cell's own mail server, which they open only once signed in: name one elsewhere", f.Email)
-	}
 	m, err := s.Identity.GetMail(ctx)
 	if err != nil {
 		return err
 	}
 	if m == nil {
 		return errors.New("the cell has no mail server yet")
+	}
+	o, err := s.ownMail(ctx)
+	if err != nil {
+		return err
+	}
+	if kept, err := s.keepsMail(ctx, o, f.Email); err != nil {
+		return err
+	} else if kept {
+		// The invite would lie in a mailbox that opens only after it.
+		return fmt.Errorf("%s is an address on the cell's own mail server, which they open only once signed in: name one elsewhere", f.Email)
 	}
 	var inv keycloak.Invite
 	if err := s.asOperator(ctx, "inviteUser", "user/"+u.Username, "invite to the first person", func() error {

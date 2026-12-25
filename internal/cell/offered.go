@@ -5,10 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"math"
-	"net/http"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -110,8 +107,8 @@ func (p ProviderView) From() string {
 	return p.Provider + " " + ModelProvider{Provider: p.Provider, BaseURL: p.BaseURL}.Address()
 }
 
-// List asks the provider for its models, which proves its key too. An
-// error tells the status alone: the answer could hold the key.
+// List asks the provider for its models. Its key is right then; whether the
+// account pays, only Ask tells.
 func (p ModelProvider) List(ctx context.Context) ([]OfferedModel, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -137,34 +134,9 @@ func (p ModelProvider) List(ctx context.Context) ([]OfferedModel, error) {
 	return out, nil
 }
 
-// ErrModelKey is a provider that answers and does not take the key.
-var ErrModelKey = errors.New("refused the key")
-
 // list asks for one list; kinds says that it tells what models answer with.
 func (p ModelProvider) list(ctx context.Context, path string) (out []OfferedModel, kinds bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.Address()+path, nil)
-	if err != nil {
-		return nil, false, err
-	}
-	switch {
-	case p.Provider == ProviderAnthropic:
-		req.Header.Set("x-api-key", p.APIKey)
-		req.Header.Set("anthropic-version", "2023-06-01")
-	case p.APIKey != "":
-		req.Header.Set("Authorization", "Bearer "+p.APIKey)
-	}
-	res, err := (&http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
-	if err != nil {
-		return nil, false, err
-	}
-	defer func() { _ = res.Body.Close() }()
-	switch {
-	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
-		return nil, false, fmt.Errorf("%s %w (%d)", req.URL.Host, ErrModelKey, res.StatusCode)
-	case res.StatusCode/100 != 2:
-		return nil, false, fmt.Errorf("%s answered %d", req.URL.Host, res.StatusCode)
-	}
-	raw, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))
+	raw, err := p.call(ctx, path, "", nil)
 	if err != nil {
 		return nil, false, err
 	}

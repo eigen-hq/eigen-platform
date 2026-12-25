@@ -17,6 +17,8 @@ test("the scene follows from what the cell still misses", () => {
   assert.equal(goesOn(steps("ddoddo"), true), "keys");
   assert.equal(goesOn(steps("ddlddo"), true), "people");
   assert.equal(goesOn(steps("dddddd"), true), "ready");
+  // Someone they named has no invite yet: the page was closed halfway.
+  assert.equal(goesOn(steps("dddddd"), true, true), "people");
   assert.deepEqual(missing(steps("dodo" + "dd")), ["models", "mail"]);
   assert.deepEqual(["company", "apps", "backups", "people", "move", "", "toString"].map(sceneOf), ["hello", "hello", "keys", "people", "move", undefined, undefined]);
 });

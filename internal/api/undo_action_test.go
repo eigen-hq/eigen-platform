@@ -198,6 +198,29 @@ func TestUndoAccessStep(t *testing.T) {
 	}
 }
 
+// Somebody a plan let into an app one by one no longer opens it (E-1137), also
+// where the app needed no change for them.
+func TestUndoOnePerson(t *testing.T) {
+	h, ident := undoHarness(t, "nothing")
+	ident.users["mira"] = keycloak.User{UID: "uid-mira", Username: "mira", Name: "Mira Santos", Active: true}
+	ident.groups["crm-users"], ident.structure["crm-users"] = []string{"mira"}, keycloak.Group{Name: "crm-users", Title: "CRM users", App: "crm"}
+	var app cellv1.App
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "crm"}, &app); err != nil {
+		t.Fatal(err)
+	}
+	app.Spec.Access.Groups = []string{"crm-users"}
+	if err := h.kube.Update(t.Context(), &app); err != nil {
+		t.Fatal(err)
+	}
+	step := map[string]any{"access": map[string]any{"app": "crm", "people": map[string]any{"add": []string{"anna"}, "remove": []string{"mira"}}}}
+	if code, body := h.do("POST", "/v0/plans", "admin", map[string]any{"steps": []any{step}}); code != 200 || !slices.Equal(ident.groups["crm-users"], []string{"anna"}) {
+		t.Fatalf("the plan: %d %v, %v", code, body, ident.groups)
+	}
+	if code, body := h.do("POST", fmt.Sprintf("/v0/actions/%d/undo", lastAction(t, h).ID), "admin", nil); code != 200 || !slices.Equal(ident.groups["crm-users"], []string{"mira"}) {
+		t.Errorf("undo: %d %v, %v", code, body, ident.groups)
+	}
+}
+
 // What somebody has built on since stays, and the answer says what it is.
 func TestUndoKeepsWhatCameLater(t *testing.T) {
 	h, ident := undoHarness(t, "nothing")

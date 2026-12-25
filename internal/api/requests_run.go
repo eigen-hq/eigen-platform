@@ -709,7 +709,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		if q.Status.Failed != "" {
 			l.Say = append(l.Say, "It was approved before, but setting it up did not work. It needs another look.")
 		}
-		if err := r.tell(ctx, s, who+" asks for: "+title, l.Text()); err != nil {
+		if err := r.tell(ctx, s, q.Spec.Person.ID, who+" asks for: "+title, l.Text()); err != nil {
 			return err
 		}
 	}
@@ -756,13 +756,14 @@ func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
 	return r, err
 }
 
-// tell mails the admins and sends to every channel. Once it went out
+// tell mails the admins and sends to every channel, by the account id
+// without the one whose own doing it is (E-1139). Once it went out
 // somewhere it counts (E-267); with nowhere to go it counts too. A request
 // can wait: an admin in their quiet hours finds it in the console (E-554).
-func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) error {
+func (r *outreach) tell(ctx context.Context, s *Server, by, subject, body string) error {
 	var to []string
 	for _, u := range r.users {
-		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && !r.quiet(u) {
+		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && (by == "" || u.UID != by) && !r.quiet(u) {
 			to = append(to, u.Email)
 		}
 	}

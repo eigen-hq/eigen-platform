@@ -274,6 +274,7 @@ spec.safeConfig.env array
 spec.safeConfig.env[] string
 spec.safeConfig.files array
 spec.safeConfig.files[] string
+spec.sealed boolean
 spec.secondCopy boolean
 spec.source object required
 spec.source.helm object
@@ -434,6 +435,10 @@ spec.title string
 spec.traceModels boolean
 spec.usedFor string
 spec.version string required
+spec.words object
+spec.words{} object
+spec.words{}.description string
+spec.words{}.usedFor string
 status object
 status.aliases array
 status.aliases[] object

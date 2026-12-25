@@ -198,16 +198,18 @@ func mapped(app *cellv1.App) bool {
 
 // wanted reads ?for=, what a person wants to do or the app or product they
 // name: whether an app does that job or is called so, also by a part of its
-// title (E-845). nil without it.
-func wanted(r *http.Request) func(*cellv1.App, []job) bool {
+// title (E-845) or by what it is for, in any language (E-1135). nil without
+// it.
+func wanted(r *http.Request) func(*cellv1.App, []job, appWords) bool {
 	asked := strings.TrimSpace(r.URL.Query().Get("for"))
 	if asked == "" {
 		return nil
 	}
 	ids := capability.For(asked)
-	return func(a *cellv1.App, does []job) bool {
+	return func(a *cellv1.App, does []job, words appWords) bool {
 		return slices.ContainsFunc(does, func(j job) bool { return slices.Contains(ids, j.Capability) }) ||
-			capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title) || capability.Called(asked, a.Name, a.Spec.Title)
+			capability.Names(asked, a.Name) || capability.Names(asked, a.Spec.Title) || capability.Called(asked, a.Name, a.Spec.Title) ||
+			slices.ContainsFunc(words.all(a), func(w string) bool { return capability.Names(asked, w) || capability.Called(asked, w) })
 	}
 }
 

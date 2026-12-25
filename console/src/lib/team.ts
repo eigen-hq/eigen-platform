@@ -62,8 +62,11 @@ function newMark(u: User): Mark {
   const i = u.invite;
   if (i?.state === "expired") return { kind: "new", text: `the invitation of ${dayOf(i.sentAt)} ran out unused`, short: "link expired", tone: "warn" };
   if (i?.state === "pending") return { kind: "new", text: `invited ${dayOf(i.sentAt)}${i.expires ? `, the link works until ${dayOf(i.expires)}` : ", the one-time password is still unused"}`, short: "invited", tone: "idle" };
-  return { kind: "new", text: "has not signed in yet", short: "not in yet", tone: "idle" };
+  return { kind: "new", text: "has an account and no invitation yet", short: "not invited yet", tone: "warn" };
 }
+
+/** Has an account and was never told: a script or an app made it, or nobody read the one-time password (E-1136). */
+export const uninvited = (u: User) => u.active && !u.machine && !u.invite && !u.lastLogin && !u.deleteAt;
 
 /** Invited a moment ago: nobody needs a reminder yet (three days). */
 export const justInvited = (u: User, now = Date.now()) => u.invite?.state === "pending" && !u.lastLogin && now - Date.parse(u.invite.sentAt) < 3 * DAY;
@@ -134,8 +137,8 @@ export function swayWords(apps: App[], on: boolean): string {
   return t.length ? `${on ? " and opens" : " and no longer opens"} ${t.length > 3 ? `${t.length} apps` : t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]}` : "";
 }
 
-/** The groups that sort people: departments, teams and plain groups, not the roles. */
-export const teamsOf = (groups: Group[]) => groups.filter((g) => !isRoleGroup(g.name));
+/** The groups that sort people: departments, teams and plain groups, not the roles, nor the people an app opens to one by one (E-1137). */
+export const teamsOf = (groups: Group[]) => groups.filter((g) => !isRoleGroup(g.name) && !g.app);
 
 /** Departments first, each followed by its teams, then the rest. */
 export function ordered(groups: Group[]): Group[] {

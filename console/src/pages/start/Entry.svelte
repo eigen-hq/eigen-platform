@@ -9,8 +9,10 @@
   import type { components } from "../../lib/api/schema";
   import { arrived } from "@cell/ui/keyboard";
   import { newest, STALE } from "@cell/ui/newest";
+  import { groupName } from "../../lib/groupname";
   import { opens, plural, readable } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { personName } from "../../lib/who";
   import Failure from "../../lib/ui/Failure.svelte";
   import Guide from "../guide/Body.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
@@ -134,8 +136,8 @@
   const guide = $derived(entry?.kind === "guide");
   const today = new Date().toISOString().slice(0, 10);
   const due = $derived(!!entry?.reviewBy && entry.reviewBy <= today);
-  const who = (e: Entry) => (e.mine ? "You" : guide ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : e.owner);
-  const reader = (r: string, names?: Record<string, string>) => (r === "*" ? "Everyone" : r.startsWith("app:") ? `Whoever may open ${title(r.slice(4))}` : (names?.[r] ?? r.replace(/^(group|user):/, "")));
+  const who = (e: Entry) => (e.mine ? "You" : guide ? "The platform" : e.owner.startsWith("app:") ? title(e.owner.slice(4)) : (e.ownerName ?? personName(e.owner)));
+  const reader = (r: string) => (r === "*" ? "Everyone" : r.startsWith("app:") ? `Whoever may open ${title(r.slice(4))}` : (entry?.readerNames?.[r] ?? groupName(r.replace(/^(group|user):/, ""))));
   const kinds: Record<string, string> = { document: "Document", ticket: "Ticket", person: "Person", company: "Company", guide: "Platform guide" };
   const from = $derived(!entry ? "" : guide ? "Platform guide" : entry.externalId ? `${kinds[entry.kind ?? "document"]} in ${title(entry.app ?? "")}` : entry.app ? `About ${title(entry.app)}` : "About the whole cell");
   // What an app wrote is often a long page: its start, and the rest on a
@@ -227,7 +229,7 @@
       </section>
     {/if}
 
-    <p class="readers"><span class="small">Read by</span>{#if !entry.readers.length}<span class="chip">Only you</span>{/if}{#if entry.readers.includes("check")}<span class="chip">Who may read it in {title(entry.app ?? "")}</span>{:else}{#each entry.readers as r (r)}<span class="chip">{reader(r, entry.names)}</span>{/each}{/if}</p>
+    <p class="readers"><span class="small">Read by</span>{#if !entry.readers.length}<span class="chip">Only you</span>{/if}{#if entry.readers.includes("check")}<span class="chip">Who may read it in {title(entry.app ?? "")}</span>{:else}{#each entry.readers as r (r)}<span class="chip">{reader(r)}</span>{/each}{/if}</p>
     {#if ask.can && (!entry.externalId || guide)}
       {#key entry.id}
         <!-- Only the id goes to the agent: a title is another person's text, which it may not get (E-227). -->

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -369,8 +370,9 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if err != nil {
 		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
+	called := sync.OnceValue(func() team { return s.team(r.Context()) })
 	for i := range list {
-		forReaders(&list[i])
+		forReaders(&list[i], func(u string) string { return called().called(u) })
 	}
 	page := actionPage{Actions: list}
 	if len(list) == f.Limit {

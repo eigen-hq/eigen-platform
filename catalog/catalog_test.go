@@ -36,6 +36,12 @@ func TestManifests(t *testing.T) {
 		if app.Annotations[cellv1.AnnotationDescription] == "" || app.Annotations[cellv1.AnnotationCategory] == "" {
 			t.Errorf("%s: the catalog shows a description and a category", f)
 		}
+		// And says both in every language the platform speaks (E-1135).
+		for _, lang := range cell.Languages[1:] {
+			if w := app.Spec.Words[lang]; app.Spec.UsedFor == "" || w.UsedFor == "" || w.Description == "" {
+				t.Errorf("%s: words.%s has its usedFor and its description", f, lang)
+			}
+		}
 		// Who maintains an entry decides how far it follows its releases, for
 		// each that updates by itself (E-640).
 		if rule, err := cell.FollowRuleOf(&app); err != nil || app.Spec.AutoUpdate != (rule.Follows != "") {

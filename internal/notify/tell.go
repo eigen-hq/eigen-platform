@@ -68,6 +68,8 @@ func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []str
 		return reached, nil, cell.Reached(err)
 	}
 	note := map[string]any{}
+	var admins []Admin
+	_ = json.Unmarshal(state[adminsKey], &admins)
 	for _, a := range to {
 		key, answer := cell.RefusedKey(a), refused.By[a]
 		said := (*textproto.Error)(nil)
@@ -78,7 +80,8 @@ func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []str
 			}
 		case errors.As(answer, &said) && said.Code < 500:
 			again = append(again, a)
-		default:
+		// A letter to somebody else says nothing about the warnings.
+		case len(admins) == 0 || slices.ContainsFunc(admins, func(ad Admin) bool { return ad.Email == a }):
 			note[key] = cell.RefusedAddress{Address: a, Answer: answer.Error()}
 		}
 	}
@@ -98,6 +101,8 @@ type Message struct {
 	// Waits: it can wait for the morning (E-568), so with every admin in
 	// their quiet hours it goes nowhere.
 	Waits bool
+	// Alone: it is only for To, who need be no admins, so no channel gets it.
+	Alone bool
 }
 
 // Told is what became of a message: how many admins it was mailed to and how
@@ -119,6 +124,9 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	if err != nil {
 		return Told{}, err
 	}
+	if m.Alone {
+		channels = nil
+	}
 	server, broken := cell.LoadMail(ctx, c)
 	if server == nil && broken == nil && len(channels) == 0 {
 		return Told{Nowhere: true}, nil
@@ -129,7 +137,7 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	subject, body := local(ctx, c, m.Subject), local(ctx, c, m.Body)
 	var told Told
 	var missed []error
-	wait := cell.Undelivered{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits, Said: map[string]string{}}
+	wait := cell.Undelivered{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits, Alone: m.Alone, Said: map[string]string{}}
 	for _, name := range slices.Sorted(maps.Keys(channels)) {
 		if err := Send(ctx, channels[name], subject, body); err != nil {
 			missed, wait.Left = append(missed, fmt.Errorf("channel %s: %w", name, err)), append(wait.Left, cell.ToChannel+name)
@@ -152,8 +160,17 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 			told.Admins, again, err = send.mail(ctx, c, *server, m.To, subject, body)
 		}
 		if err != nil {
-			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, cell.ByMail)
-			wait.Said[cell.ByMail] = said(err)
+			left := []string{cell.ByMail}
+			if m.Alone {
+				left = nil
+				for _, a := range m.To {
+					left = append(left, cell.ByMail+" "+a)
+				}
+			}
+			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, left...)
+			for _, way := range left {
+				wait.Said[way] = said(err)
+			}
 		} else {
 			for _, a := range again {
 				missed, wait.Left = append(missed, fmt.Errorf("mail: the server put %s off", a)), append(wait.Left, cell.ByMail+" "+a)
@@ -163,7 +180,8 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	if len(missed) == 0 {
 		return told, nil
 	}
-	told.Missed, wait.Nobody = errors.Join(missed...), told.Admins+told.Channels == 0
+	nobody := told.Admins+told.Channels == 0
+	told.Missed, wait.Nobody = errors.Join(missed...), nobody && !m.Alone
 	if len(wait.Body) > keepLong {
 		// What only technicians need is at its end.
 		wait.Body = strings.ToValidUTF8(wait.Body[:keepLong], "") + " ...\n\nThe rest was too long to keep. The console has it.\n"
@@ -178,7 +196,7 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	}
 	if err := remember(ctx, c, note); err != nil {
 		told.Missed = errors.Join(told.Missed, err)
-		if wait.Nobody {
+		if nobody {
 			return told, told.Missed
 		}
 	}
@@ -351,7 +369,9 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 			err = Send(ctx, channels[name], subject, body)
 		} else {
 			if one, ok := strings.CutPrefix(way, cell.ByMail+" "); ok {
-				to = slices.DeleteFunc(to, func(a string) bool { return a != one })
+				if to = slices.DeleteFunc(to, func(a string) bool { return a != one }); slices.ContainsFunc(waiting[key], func(l *later) bool { return l.Alone }) {
+					to, unknown = []string{one}, nil
+				}
 			}
 			if err = cmp.Or(broken, unknown); err == nil && len(to) > 0 {
 				_, again, err = send.mail(ctx, c, *server, to, subject, body)

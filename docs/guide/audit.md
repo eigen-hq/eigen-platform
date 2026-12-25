@@ -46,11 +46,11 @@ Press **Export as a table**. It downloads the period, with the filters you picke
 
 ## Act on a security event
 
-An action marked **Security** matters for who can get in, such as a new admin or a reset second factor. The cell also mails it to the admins. When you see one you did not expect:
+An action marked **Security** matters for who can get in, such as a new admin or a reset second factor. The cell also mails it to the other admins and to the person it was done to. When you see one you did not expect:
 
 1. Read who did it and the detail.
 2. Lock the account, or sign it out everywhere (Guide: Remove a person, or bring them back).
-3. If they are an admin, take them out of `cell-admins` (Guide: Who may do what).
+3. If they are an admin, take the role away from them (Guide: Who may do what).
 4. Check the rest of that person's actions.
 
 ## If it does not work
@@ -68,5 +68,5 @@ An action marked **Security** matters for who can get in, such as a new admin or
 - A call through a person's own assistant says "via assistant" in its detail. A support person's calls say "support (...)" with their level and who let them in. Open a row for the full time.
 - **Show older** reads 200 rows at a time. The CSV has the columns id, started, ended, actor kind, actor, action, targets, task, outcome, detail.
 - Tagged **Security**, only when they went through: a second factor reset; an admin added, or the admin group's members changed; in the identity's own admin console, rights to administer the identity granted or revoked, an identity credential removed, a password set, or an impersonation; the identity's own recording of admin changes found off and turned on again.
-- Each security event is mailed to the active admins who have an email and sent to the warning channels (Guide: Get warnings by mail or chat), once, within an hour. The mail says who did it, when, what and on what; an admin added by an agent says so in the subject. The mail is itself a row ("warned the admins") saying whom it told. While the mail server or a channel is down it gets the message later, and the row says so. Without either, the cell tries again until the event is an hour old.
+- Each security event is mailed to the active admins who have an email and sent to the warning channels (Guide: Get warnings by mail or chat), once, within an hour. The mail says by name who did it, when, what and to whom; an admin added by an agent says so in the subject. Whoever did it gets none, and neither does a new admin. Someone whose second factor was reset, whose password was set or who is no admin any more reads it as "Your ...", with whom to ask, also when they are no admin. The mail is itself a row ("warned the admins") saying whom it told. While the mail server or a channel is down it gets the message later, and the row says so. Without either, the cell tries again until the event is an hour old.
 - The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it, and `task` shows what one task of an agent did. `undoAction` takes an entry back whose `undo` is `open`; one that is taken back says so and by which entry. A new account nobody used goes for good at once, so its username is free again. An admin's or auditor's assistant reads it for them, and so does an agent they ask.

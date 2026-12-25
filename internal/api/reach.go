@@ -44,7 +44,7 @@ func (s *Server) setReach(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if next.Open() && len(app.Spec.Access.Groups) > 0 {
 		// No sign-in is left to check its groups: they go with it, in words.
 		access["groups"] = nil
-		reason += "; its groups " + strings.Join(app.Spec.Access.Groups, ", ") + " no longer apply"
+		reason += "; its groups " + strings.Join(s.titled(r.Context())(app.Spec.Access.Groups), ", ") + " no longer apply"
 	}
 	patch, err := json.Marshal(map[string]any{"access": access})
 	if err != nil {

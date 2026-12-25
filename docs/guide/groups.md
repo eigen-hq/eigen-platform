@@ -7,7 +7,7 @@ icon: building
 page: /access
 ---
 
-A group is a list of people. Groups decide who may open which app, and a few of them give people a role in the cell (Guide: Who may do what). Make groups the way your company is organized, not one per person. A group has one of three kinds:
+A group is a list of people. Groups decide who may open which app, and a few of them give people a role in the cell (Guide: Who may do what). Make groups the way your company is organized, not one per person: a single person gets an app without a group (Guide: Choose who can open an app). A group has one of three kinds:
 
 - **Group**: a plain list. Everyone in it gets the apps open to it.
 - **Department**: holds teams. Its own members and the members of all its teams get its apps.
@@ -58,15 +58,15 @@ For a department that was dissolved, a team that is no more, or a group you made
 
 Result: the group is gone and the page says what happened. Its place in each app is taken back first, as a change that is approved with the removal, so no app is left naming a group that does not exist. An app the group was the last of opens to the admins only until you give it to people again; it never opens to everyone by accident. Apps that use another app's tools for the group stop doing so for it, and a rule that held only for the group goes, in people's own apps too.
 
-A department with teams waits for them: the sheet lists the teams, and a tap opens each one. Remove the teams first, then the department; their people stay in the company. The platform's own role groups (`cell-admins` and the rest) stay.
+A department with teams waits for them: the sheet lists the teams, and a tap opens each one. Remove the teams first, then the department; their people stay in the company. The groups of the platform itself, such as the admins, stay.
 
 You cannot undo it: a new group of the same name starts empty and opens nothing. Remove people from a group, or take the group off an app, to change less.
 
 ## Good to know
 
 - Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and it does all of it, with one **Undo** (Guide: Hand over a whole job).
-- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
-- For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and in `cell-managers`.
+- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Under **Single people** stand those who were given an app without a group, and that app; **Choose people** leads to the app in your hand. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
+- For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and give them the role Manager (Guide: Who may do what).
 - You can also tap groups when you invite a person (Guide: Add a person).
 
 ## If it does not work
