@@ -43,6 +43,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
