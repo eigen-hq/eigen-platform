@@ -28,7 +28,7 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
   if has '^go\.(mod|sum)$'; then PKGS=./...; else
     PKGS=$(while read -r f; do
       # Files tested from another package.
-      case $f in (test/apps/*|catalog/*) echo ./deploy ;; (deploy/base/*) echo ./internal/cell ;; (api/openapi.yaml) printf "./internal/api\n./internal/agent\n" ;; esac
+      case $f in (test/apps/*|catalog/*) echo ./deploy ;; (deploy/base/identity-theme/*) printf "./internal/cell\n./test/e2e/signin\n" ;; (deploy/base/*) echo ./internal/cell ;; (api/openapi.yaml) printf "./internal/api\n./internal/agent\n" ;; esac
       d=$(dirname "$f")
       while [ "$d" != . ] && ! compgen -G "$d/*.go" >/dev/null; do d=$(dirname "$d"); done
       [ "$d" = . ] || echo "./$d"
