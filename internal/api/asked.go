@@ -157,10 +157,32 @@ func (s *Server) wrote(ctx context.Context, name string) (texts []string, said s
 		if len(texts) == 0 {
 			said = t.Status.SaidTo
 		}
-		texts = append(slices.Clone(here), texts...)
+		own := make([]string, len(here), len(here)+len(texts))
+		for i, h := range here {
+			own[i] = typed(h)
+		}
+		texts = append(own, texts...)
 		name = t.Spec.Parent
 	}
 	return texts, said, nil
+}
+
+// typed is what a person wrote of a message, without what the console adds
+// to it: the page they asked on (Talk.svelte), called as whoever made the
+// app or the request likes, and what an app or a service said, between <<<
+// and >>> (failureAsk, E-579). That asks for nothing in the person's name.
+func typed(text string) string {
+	text, _, _ = strings.Cut(text, "\n\n(Asked about ")
+	before, quote, ok := strings.Cut(text, "<<<")
+	if !ok {
+		return text
+	}
+	// Up to the last mark: a quote cannot end itself early.
+	after := ""
+	if i := strings.LastIndex(quote, ">>>"); i >= 0 {
+		after = quote[i+len(">>>"):]
+	}
+	return before + "\n\n" + after
 }
 
 // maxSaid is how many of a person's messages a task keeps to find a
