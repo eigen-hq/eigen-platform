@@ -114,7 +114,7 @@ func run(log *slog.Logger) error {
 	}
 	go func() {
 		at := cell.Config{Domain: os.Getenv("CELL_DOMAIN")}
-		page := &cellapi.Door{Kube: kube, Log: log, Console: at.Host("console"), Now: time.Now}
+		page := &cellapi.Door{Kube: kube, Log: log, Console: at.Host("console"), SignIn: at.Host("auth"), Now: time.Now}
 		if os.Getenv("START_DIR") != "" {
 			page.Start = at.Host("start")
 		}

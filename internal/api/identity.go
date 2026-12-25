@@ -198,6 +198,8 @@ type userRequest struct {
 	Guest bool       `json:"guest"`
 	Apps  []string   `json:"apps"`
 	Until *time.Time `json:"until"`
+	// Invite mails their invite in the same step (E-1136).
+	Invite bool `json:"invite"`
 }
 
 func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -213,6 +215,12 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if req.Machine && req.Password != "" {
 		return errorf(http.StatusBadRequest, "Programs have no password of their own | They sign in with an app password. | Make one for it instead.")
+	}
+	if req.Invite && req.Machine {
+		return errorf(http.StatusBadRequest, "A program gets no invitation | It signs in with an app password. | Make one for it instead (createUserToken)")
+	}
+	if req.Invite && req.Password != "" {
+		return errorf(http.StatusBadRequest, "A password and an invitation do not go together | With the invitation, people choose their own password. | Leave the password out.")
 	}
 	// Checked before the owner check: the identity provider trims and
 	// folds what it stores, so " ada " would become ada there.
@@ -242,6 +250,11 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 	}
+	if req.Invite && s.RateLimits {
+		if err := s.within(r.Context(), c.account(), costly["POST /v0/users/{name}/invite"]); err != nil {
+			return err
+		}
+	}
 	affects(r.Context(), "user/"+req.Username)
 	for _, a := range apps {
 		affects(r.Context(), "app/"+a.Name)
@@ -249,21 +262,29 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	for _, g := range req.Groups {
 		affects(r.Context(), "group/"+g)
 	}
-	u, err := s.Identity.CreateUser(r.Context(), keycloak.User{Username: req.Username, Name: req.Name, Email: req.Email, Groups: req.Groups, Machine: req.Machine}, req.Password)
+	// From here on it goes to its end, also when who asked for it is gone:
+	// they would not know of an account somebody never hears of.
+	ctx, cancel := detached(r.Context())
+	defer cancel()
+	u, err := s.Identity.CreateUser(ctx, keycloak.User{Username: req.Username, Name: req.Name, Email: req.Email, Groups: req.Groups, Machine: req.Machine}, req.Password)
 	if err != nil {
 		return identityError(err)
 	}
 	// All of it, or no account: half of it would keep someone out, or in for
 	// longer than was said.
-	if err := s.finishUser(r.Context(), &u, apps, req.Until, c); err != nil {
-		undo, cancel := detached(r.Context())
+	err = s.finishUser(ctx, &u, apps, req.Until, c)
+	if err == nil && req.Invite {
+		err = s.inviteNew(ctx, &u, c)
+	}
+	if err != nil {
+		undo, cancel := detached(ctx)
 		defer cancel()
 		if e := s.Identity.RemoveUser(undo, u.Username); e != nil {
 			s.log().Warn("an account made halfway stays", "user", u.Username, "error", e)
 		}
 		return err
 	}
-	v, err := s.viewPerson(r.Context(), u)
+	v, err := s.viewPerson(ctx, u)
 	if err != nil {
 		return err
 	}
@@ -271,6 +292,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	back := calling("removeUser", u.Username, nil)
 	back.Query = strs{"now": "true"}
 	did(r.Context(), back, "createUser", "user/"+u.Username)
+	if req.Invite {
+		did(r.Context(), nil, "inviteUser", "user/"+u.Username)
+	}
 	writeJSON(w, http.StatusCreated, v)
 	return nil
 }
@@ -1195,6 +1219,11 @@ type groupView struct {
 	Members []string `json:"members"`
 	Kind    string   `json:"kind"`
 	Parent  string   `json:"parent,omitempty"`
+	// Platform marks the platform's own, a role or its agents and devices;
+	// App one that holds the people an app opens to one by one (E-1137).
+	// Neither is a group of the company to pick.
+	Platform bool   `json:"platform,omitempty"`
+	App      string `json:"app,omitempty"`
 }
 
 func viewGroup(g keycloak.Group) groupView {
@@ -1207,7 +1236,7 @@ func viewGroup(g keycloak.Group) groupView {
 	if kind == "" {
 		kind = "group"
 	}
-	return groupView{Name: g.Name, Title: cmp.Or(g.Title, g.Name), Members: members, Kind: kind, Parent: g.Parent}
+	return groupView{Name: g.Name, Title: groupCalled(g), Members: members, Kind: kind, Parent: g.Parent, Platform: roleGroup(g.Name), App: g.App}
 }
 
 // groupKind checks a kind and parent from a request: a team has its
@@ -1233,13 +1262,24 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	var users []keycloak.User
+	if slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.App != "" }) {
+		if users, err = s.Identity.ListUsers(r.Context()); err != nil {
+			return identityError(err)
+		}
+	}
 	out := []groupView{}
 	for _, g := range groups {
 		// Who is from outside stands with each person: this is no group to
 		// pick for an app or a budget.
-		if g.Name != GroupGuests {
-			out = append(out, viewGroup(g))
+		if g.Name == GroupGuests {
+			continue
 		}
+		v := viewGroup(g)
+		if g.App != "" {
+			v.Title = appGroupCalled(g, users)
+		}
+		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	writeJSON(w, http.StatusOK, out)
@@ -1337,6 +1377,7 @@ func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Ca
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context())
 	if was.Kind != g.Kind || was.Parent != g.Parent {
 		did(r.Context(), calling("setGroupStructure", g.Name, map[string]any{"kind": cmp.Or(was.Kind, "group"), "parent": was.Parent}), "setGroupStructure", "group/"+g.Name)
 	}
@@ -1404,12 +1445,7 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 			return err
 		}
 	} else {
-		if came := moved(req.Add, g.Members, was.Members); len(came) > 0 {
-			did(r.Context(), calling("changeGroupMembers", g.Name, map[string]any{"remove": came}), partJoins, inGroup(g.Name, came)...)
-		}
-		if left := moved(req.Remove, was.Members, g.Members); len(left) > 0 {
-			did(r.Context(), calling("changeGroupMembers", g.Name, map[string]any{"add": left}), partLeaves, inGroup(g.Name, left)...)
-		}
+		didMove(r.Context(), g.Name, moved(req.Add, g.Members, was.Members), moved(req.Remove, was.Members, g.Members))
 	}
 	done := []string{}
 	if len(req.Add) > 0 {

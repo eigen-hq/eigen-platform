@@ -84,7 +84,7 @@ func TestGuest(t *testing.T) {
 	// What does not go says why, and leaves no account behind.
 	want("POST", "/v0/users", "admin", lena(map[string]any{"email": ""}), 400, "mail address is missing")
 	want("POST", "/v0/users", "admin", lena(map[string]any{"machine": true}), 400, "program is not from outside")
-	want("POST", "/v0/users", "admin", lena(map[string]any{"guest": false, "apps": []string{"books"}}), 400, "Single apps are for people from outside")
+	want("POST", "/v0/users", "admin", lena(map[string]any{"guest": false, "apps": []string{"books"}}), 400, "Single apps go with someone from outside")
 	want("POST", "/v0/users", "admin", lena(map[string]any{"groups": []string{GroupViewers}}), 409, "is from outside")
 	want("POST", "/v0/users", "admin", lena(map[string]any{"apps": []string{"nope"}}), 404, "no such app")
 	want("POST", "/v0/users", "admin", lena(map[string]any{"apps": []string{"site"}}), 409, "needs nobody let in")

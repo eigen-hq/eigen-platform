@@ -46,7 +46,7 @@ a:focus-visible{outline:3px solid #4fb0e8;outline-offset:3px}
   var was = {{.Mark}}, asks = 0, odd = 0, timer;
   function look() {
     clearTimeout(timer);
-    fetch("/", {method: "HEAD", cache: "no-store", redirect: "manual", credentials: "omit"}).then(function (r) {
+    fetch({{.Asks}}, {method: "HEAD", cache: "no-store", redirect: "manual", credentials: "omit"}).then(function (r) {
       var now = r.headers.get("Cell-Door");
       // The moment between the app and this page: the ingress answers alone.
       if (now === was || !now && /^50[234]$/.test(r.status) && /^text\/plain|^$/.test(r.headers.get("Content-Type") || "") && odd++ < 10) return later();

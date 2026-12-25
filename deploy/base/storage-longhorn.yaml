@@ -29,38 +29,12 @@ spec:
       defaultClass: true
       defaultClassReplicaCount: 1
       defaultDataLocality: best-effort
+    # What the cell sets differently is in storage-longhorn-settings.yaml.
+    # Longhorn takes the chart's settings in twice at once when it starts for
+    # the first time, and ends when the two get in each other's way (E-1224).
     defaultSettings:
-      defaultReplicaCount: 1
-      # What volumes ask for together may be twice the disk (E-487): they
-      # take only what is written. health.Room counts the same.
-      storageOverProvisioningPercentage: 200
-      # Longhorn brings a volume back after a hard stop only on a disk it
-      # would also give a new one (E-1053): at its default of 25 % free, a
-      # power cut on a disk three quarters full left every volume down, the
-      # sign-in's too. Under 5 % the kubelet starts no pod either. That
-      # nothing new takes the last quarter is the cell's own rule
-      # (health.Disks, cell.Files.Room), not Longhorn's.
-      storageMinimalAvailablePercentage: 5
-      # Nothing to Longhorn's upgrade server (E-548): no version checks, no
-      # usage data. The cell's updates bring Longhorn's.
-      upgradeChecker: false
-      # A new Longhorn takes the volumes along by itself, while they are in
-      # use, three at a time (E-1067). At its default of none they stay on the
-      # program that made them, and the version after the next cannot open
-      # them any more.
-      concurrentAutomaticEngineUpgradePerNodeLimit: 3
-      allowCollectingLonghornUsageMetrics: false
-      # Longhorn applies it to an instance manager only while it runs no
-      # volume: at once on a new cell, on a running one when it restarts.
-      priorityClass: system-node-critical
-      systemManagedCSIComponentsResourceLimits: >-
-        {"csi-attacher":{"requests":{"memory":"16Mi"}},
-         "csi-provisioner":{"requests":{"memory":"24Mi"}},
-         "csi-resizer":{"requests":{"memory":"16Mi"}},
-         "csi-snapshotter":{"requests":{"memory":"16Mi"}},
-         "longhorn-csi-plugin":{"requests":{"memory":"24Mi"}},
-         "node-driver-registrar":{"requests":{"memory":"8Mi"}},
-         "longhorn-liveness-probe":{"requests":{"memory":"16Mi"}}}
+      priorityClass: null
+      disableRevisionCounter: null
     longhornManager:
       resources: {requests: {memory: 96Mi}}
     # Off (E-240): its nginx proxies /v1 of the manager API without a

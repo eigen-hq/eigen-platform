@@ -13,8 +13,8 @@ Yes, always.
 No, you may not.
   Nein, das darfst du nicht.
 
-Yes, apply it.
-  Ja, anwenden.
+Yes, do it.
+  Ja, mach das.
 
 No.
   Nein.

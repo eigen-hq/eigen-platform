@@ -8,7 +8,8 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { AGENTS, appsOf, firstName, GUESTS, letsIn, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, untilWords, type User } from "../../lib/team";
+  import { andList } from "../../lib/deploy";
+  import { AGENTS, appsOf, firstName, GUESTS, letsIn, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, uninvited, untilWords, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
   import { ago, localTimes, whenAt } from "../../lib/time";
@@ -35,6 +36,8 @@
   // A group opens its apps to someone from outside, too: shown where they are in one, to take back.
   const groups = $derived(teamsOf(d.groups).filter((g) => !u.guest || u.groups.includes(g.name)));
   const opens = $derived(appsOf(u, d.apps, d.groups));
+  // Where nobody opens their own part after them (E-627): said while they can still share it.
+  const sealed = $derived(opens.filter((a) => a.sealed).map((a) => a.usedFor || a.title || a.name));
   const named = $derived(u.apps ?? []);
   const may = $derived([...d.apps.filter((a) => named.includes(a.name)), ...letsIn(d.apps).filter((a) => !named.includes(a.name)).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name))]);
   const self = $derived(u.username === me);
@@ -268,7 +271,7 @@
     {#if !u.deleteAt && !u.guest}
       <div class="date">
         <span class="ki"><Icon name="clock" size={20} /></span>
-        <span><b>{first} leaves {whenAt(u.leave.at)}</b><small>{[u.leave.mailbox === "shared" ? `${called(u.leave.reader)} reads the mail on` : u.leave.mailbox === "goes" ? "The mailbox goes too" : "", `set by ${u.leave.by === me ? "you" : called(u.leave.by)}`].filter(Boolean).join(", ")}</small></span>
+        <span><b>{first} leaves {whenAt(u.leave.at)}</b><small>{[u.leave.mailbox === "shared" ? `${called(u.leave.reader)} reads the mail on` : u.leave.mailbox === "goes" ? "The mailbox goes too" : "", `set by ${u.leave.by === me ? "you" : called(u.leave.by)}`].filter(Boolean).join(", ")}</small>{#if sealed.length}<small>Until then {first} can still share what only {first} opens in {andList(sealed)}. Afterwards nobody can.</small>{/if}</span>
         {#if admin && !self}<span class="acts"><button class="b sm" disabled={!!busy} onclick={() => (leaving = true)}>Move</button><button class="b sm" disabled={!!busy} onclick={stays}>{first} stays</button></span>{/if}
       </div>
     {/if}
@@ -301,6 +304,9 @@
               {#if !u.lastLogin && !self}<button class="b q sm" disabled={!!busy} onclick={() => (confirm = "withdraw")}>Withdraw</button>{/if}{/if}
           {/snippet}
           {@render key("mail", u.invite!.state === "expired" ? "Invitation ran out" : "Invitation waits", u.invite!.expires ? `${u.invite!.state === "expired" ? "on" : "until"} ${day(u.invite!.expires)}` : `since ${day(u.invite!.sentAt)}`, u.invite!.state === "expired" ? "warn" : "off", inv)}
+        {:else if uninvited(u)}
+          {#snippet send()}{#if admin}<button class="b p sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send the invitation"}</button>{/if}{/snippet}
+          {@render key("mail", "No invitation yet", `${first} does not know of the account`, "warn", send)}
         {:else}
           {#snippet pw()}{#if admin}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send a link"}</button>
             {@render known()}{/if}{/snippet}
@@ -322,7 +328,7 @@
     {#if admin && edit}
       <form class="edit" use:shown onsubmit={(e) => (e.preventDefault(), save())}>
         <label>Name<input bind:value={edit.name} required autocomplete="off" /></label>
-        <label>Mail address<input type="email" bind:value={edit.email} autocomplete="off" />{#if box && edit.email.trim().toLowerCase() !== box.address.toLowerCase()}{@const to = box.address}<button type="button" class="lk" onclick={() => (edit!.email = to)}>Use {self ? "my" : "their"} mailbox, {to}</button>{:else if !box}<small>Empty takes it away.</small>{/if}</label>
+        <label>Mail address<input type="email" spellcheck="false" bind:value={edit.email} autocomplete="off" />{#if box && edit.email.trim().toLowerCase() !== box.address.toLowerCase()}{@const to = box.address}<button type="button" class="lk" onclick={() => (edit!.email = to)}>Use {self ? "my" : "their"} mailbox, {to}</button>{:else if !box}<small>Empty takes it away.</small>{/if}</label>
         <span><button class="b p sm" disabled={!!busy}>Save</button><button type="button" class="b sm" onclick={() => (edit = null)}>Cancel</button></span>
       </form>
     {/if}

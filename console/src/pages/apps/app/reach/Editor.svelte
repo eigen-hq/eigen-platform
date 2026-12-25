@@ -6,6 +6,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../../../ds/page/Seg.svelte";
   import { countries, countryName, lacks, ruleWords, toRule, type Form, type Rule } from "./rules";
+  import { adds } from "../../../../lib/adds";
   import { groupName } from "../../../../lib/groupname";
 
   let {
@@ -69,7 +70,7 @@
           <button type="button" class:on={f.network} aria-pressed={f.network} onclick={() => (f.network = !f.network)}><Icon name="lan" size={13} />The company's network</button>
           {#if f.effect === "allow"}<button type="button" class:on={f.mesh} aria-pressed={f.mesh} onclick={() => (f.mesh = !f.mesh)}><Icon name="lock" size={13} />The cell's network</button>{/if}
           {#each f.countries as c (c)}<button type="button" class="on" aria-label="{countryName(c)}, take away" onclick={() => (f.countries = flip(f.countries, c))}>{countryName(c)}<Icon name="x" size={10} /></button>{/each}
-          {#if !port}<select value="" aria-label="Add a country" onchange={(e) => ((f.countries = [...f.countries, e.currentTarget.value]), (e.currentTarget.value = ""))}><option value="">+ Country</option>{#each more as c (c.code)}<option value={c.code}>{c.name}</option>{/each}</select>{/if}
+          {#if !port}<select value="" aria-label="Add a country" use:adds={(c) => (f.countries = [...f.countries, c])}><option value="">+ Country</option>{#each more as c (c.code)}<option value={c.code}>{c.name}</option>{/each}</select>{/if}
         </span>
         <small>{f.places.length || f.network || f.mesh || f.countries.length ? "Any of these is enough." : "Nothing picked: from anywhere."} <button type="button" class="lk" onclick={onplaces}>Offices and partners ›</button></small>
       </div>

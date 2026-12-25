@@ -227,7 +227,7 @@ func (s *Server) endAskedMove(ctx context.Context, m *cell.AskedMove, v *moveVie
 			return err
 		}
 	}
-	if err := reach.tell(ctx, s, movedSubject(v), movedBody(v, len(m.Invited), byHand, reach.cfg)); err != nil {
+	if err := reach.tell(ctx, s, "", movedSubject(v), movedBody(v, len(m.Invited), byHand, reach.cfg)); err != nil {
 		s.log().Warn("the admins did not hear how the move went", "error", err)
 	}
 	m.Done = true

@@ -6,14 +6,12 @@ import (
 	"bufio"
 	"context"
 	"fmt"
-	"html"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +21,7 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/test/e2e/signin"
 )
 
 // testCell bundles what the e2e tests need to talk to the local cell.
@@ -132,9 +131,6 @@ func (tc *testCell) login(t *testing.T, b *http.Client, start, username, passwor
 	return resp
 }
 
-// loginForm finds the sign-in form's target on the identity's page.
-var loginForm = regexp.MustCompile(`<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"`)
-
 // refusals are the identity's pages that end a sign-in, by their words
 // (deploy/base/identity-theme/login.messages_en.properties).
 var refusals = map[string]string{
@@ -142,7 +138,7 @@ var refusals = map[string]string{
 	"Set up your second factor":            "a second factor to set up",
 	"Code from your authenticator app":     "a second factor to prove",
 	"Wrong username or password":           "wrong username or password",
-	"This account is locked":               "the account is locked",
+	"This account is closed":               "the account is locked",
 	"Support signs in only to the console": "support signs in only to the console",
 }
 
@@ -156,15 +152,17 @@ func (tc *testCell) tryLogin(t *testing.T, b *http.Client, start, username, pass
 	}
 	page := readBody(t, resp)
 	u := resp.Request.URL
-	m := loginForm.FindStringSubmatch(page)
-	if u.Host != tc.cfg.Host("auth") || m == nil {
+	form := signin.With(page, "password")
+	if u.Host != tc.cfg.Host("auth") || form == nil {
 		t.Fatalf("%s did not lead to the sign-in page but to %s (HTTP %d)", start, u, resp.StatusCode)
 	}
-	action, err := u.Parse(html.UnescapeString(m[1]))
+	action, err := u.Parse(form.Action)
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp, err = b.PostForm(action.String(), url.Values{"username": {username}, "password": {password}, "credentialId": {""}})
+	form.Fields.Set("username", username)
+	form.Fields.Set("password", password)
+	resp, err = b.PostForm(action.String(), form.Fields)
 	if err != nil {
 		t.Fatal(err)
 	}

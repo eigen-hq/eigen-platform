@@ -148,7 +148,7 @@ spec:
   tls: {secretName: turn-tls}
 Y
   kube apply -f "$W/apps.yaml" >/dev/null
-  awk 'BEGIN {RS = "\n---\n"} (/\nkind: Ingress\n/ || /\nkind: Middleware\n/) && !/plugin:/ {print $0 "\n---"}' "$here/deploy/base/api.yaml" "$here/deploy/base/ingress-address.yaml" |
+  awk 'BEGIN {RS = "\n---\n"} (/\nkind: Ingress\n/ || /\nkind: Middleware\n/) && !/plugin:/ {print $0 "\n---"}' "$here/deploy/base/api.yaml" "$here/deploy/base/ingress-guards.yaml" |
     sed 's/${CELL_SERVICE_ISSUER}/x: "y"/; s/${CELL_SERVICE_TLS:-\([a-z-]*\)}/\1/; s/${CELL_DOMAIN}/cell.example/g' | kube apply -f - >/dev/null
 }
 

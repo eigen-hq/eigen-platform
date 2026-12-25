@@ -1,7 +1,6 @@
 package source
 
 import (
-	"bytes"
 	"context"
 	"os"
 	"os/exec"
@@ -37,13 +36,7 @@ func TestCatalogBringsNoMalware(t *testing.T) {
 	index := filepath.Join(work, "index.gz")
 	// One index does for a day, as in a cell.
 	if i, err := os.Stat(index); err != nil || time.Since(i.ModTime()) > 24*time.Hour {
-		var b bytes.Buffer
-		head, err := buildIndex(t.Context(), work, &b)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Logf("the index has %d packages known as malicious", head.Entries)
-		if err := os.WriteFile(index, b.Bytes(), 0o644); err != nil {
+		if err := indexFile(t.Context(), index); err != nil {
 			t.Fatal(err)
 		}
 	}

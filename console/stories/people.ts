@@ -199,7 +199,7 @@ export async function shutOut(page: Page, who: Person, from: string) {
     await expect(page.locator("#username")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 90_000 });
   await knock(page, who);
-  await expect(page.getByRole("alert")).toHaveText("Dieses Konto ist gesperrt. Deine IT kann es wieder öffnen.");
+  await expect(page.getByRole("alert")).toContainText("Dieses Konto ist geschlossen. Deine IT kann es wieder öffnen.");
 }
 
 /** What a page of this person's sends along with each question, seen in a tab beside the ones they have. */
@@ -261,6 +261,11 @@ export async function modelSays(when: string, ...turns: Turn[]) {
 export async function modelSaw(when: string): Promise<string> {
   const asked = (await (await fetch(`${process.env.WORLD_CONTROL}/model`)).json()) as { Last: string; Results: string[] | null }[];
   return asked.filter((c) => c.Last.includes(when)).flatMap((c) => c.Results ?? []).join("\n");
+}
+
+/** What the played AI provider was asked so far, the newest last: which model, and the last thing somebody said. */
+export async function modelHeard(): Promise<{ Model: string; Last: string }[]> {
+  return (await (await fetch(`${process.env.WORLD_CONTROL}/model`)).json()) ?? [];
 }
 
 const pull = async (path: string, how: Record<string, string>) => {

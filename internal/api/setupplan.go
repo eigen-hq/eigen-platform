@@ -157,6 +157,12 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	})
 	p.Services = servicesOf(p.Apps, extras, machines)
 	p.Read, p.Free = read, free
+	for i := range p.Apps {
+		a := &p.Apps[i]
+		if at := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Name == a.Name }); at >= 0 {
+			a.UsedFor = entryWords(&entries[at], languageOf(ctx)).UsedFor
+		}
+	}
 	writeJSON(w, http.StatusOK, p)
 	return nil
 }

@@ -376,9 +376,11 @@ type Server struct {
 	// switching is what this pod keeps of a move from Microsoft or Google
 	// (E-960).
 	switching switching
-	// ListModels asks a model provider for its models, which checks its key
-	// before it is taken; nil means a real request to the provider.
+	// ListModels asks a model provider for its models, and AskModel puts one
+	// question to one of them, which proves its key before it is taken
+	// (E-1138); nil means a real request to the provider.
 	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
+	AskModel   func(ctx context.Context, p cell.ModelProvider, model string) error
 	// ModelsMetrics is the model gateway's metrics address; empty means the
 	// one in the cell.
 	ModelsMetrics string
@@ -431,14 +433,21 @@ type Server struct {
 	// searchSent is what this pod last told the others of the search.
 	searchSent atomic.Pointer[string]
 
-	grown    grown
-	turns    wakes
-	rights   rights
+	grown      grown
+	turns      wakes
+	rights     rights
+	teamKept   teamKept
+	groupsKept groupsKept
+	// reach tells the event streams whose access moved: a username, or ""
+	// for everybody.
+	reach    grown
 	apiDocs  apiDocs
 	requests requestWork
 	devices  deviceWork
 	// toolOffers keeps what each app offers each person's AI (E-1204).
 	toolOffers offerCache
+	// waits keeps what each app said waits for each person (E-1210).
+	waits waitsCache
 	// warning holds the budget warnings under way; lockBudget lets one at
 	// a time check, send and mark.
 	warning sync.WaitGroup
@@ -733,8 +742,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/changes/{name}/reject", RoleAdmin, s.rejectChange},
 		{"POST", "/v0/changes/{name}/undo", RoleAdmin, s.undoChange},
 		{"GET", "/v0/events", RoleNone, s.events},
-		{"GET", "/v0/inbox", RoleViewer, s.listInbox},
-		{"POST", "/v0/inbox/snooze", RoleViewer, s.snoozeInbox},
+		{"GET", "/v0/inbox", RoleNone, s.listInbox},
+		{"POST", "/v0/inbox/snooze", RoleNone, s.snoozeInbox},
 		{"GET", "/v0/apps/{name}/pods", RoleAgent, s.listPods},
 		{"GET", "/v0/apps/{name}/logs", RoleAgent, s.appLogs},
 		{"GET", "/v0/apps/{name}/first-sign-in", RoleNone, s.firstSignIn},
@@ -1018,7 +1027,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, signInAway(err))
 					return
 				} else if err != nil {
-					writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
+					writeError(w, s.signedOut(r.Context(), err))
 					return
 				}
 				c.Token = token
@@ -1083,6 +1092,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 			return
 		}
+		r = r.WithContext(readIn(r, c))
 		if rt.method == http.MethodGet {
 			// From here on lists come from memory (kept); who may read was
 			// decided on the cluster itself.
@@ -1246,9 +1256,11 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 	if c.Role == RoleNone {
 		yours = "you have none"
 	}
+	admin, admins := s.team(r.Context()).anAdmin(c.Username)
 	return &Error{Status: http.StatusForbidden, Code: "forbidden", Msg: "This is for those who run the IT here",
 		Detail: fmt.Sprintf("It takes the role %s, and %s. Nothing was done.", need, yours),
-		Next:   []Step{{Text: "Hand it to them: say what you want to reach.", Operation: "createTask"}, {Text: "Should you be able to do it yourself? Ask an admin for the role."}}}
+		Next: []Step{{Text: "Hand it to them: say what you want to reach.", Operation: "createTask"},
+			{Text: "Should you be able to do it yourself? Ask " + admin + " for the role.", People: admins}}}
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -1317,6 +1329,11 @@ type Step struct {
 	Text string `json:"text"`
 	// Operation is the OpenAPI operationId that does the step.
 	Operation string `json:"operation,omitempty"`
+	// Link is the page outside the cell where the person does the step, such
+	// as their account at a provider (E-1138).
+	Link string `json:"link,omitempty"`
+	// People are who else can do it, by the names people have.
+	People []string `json:"people,omitempty"`
 }
 
 // Error is all of it but the technical text, for whoever passes it on as
@@ -1330,7 +1347,8 @@ func (e *Error) Error() string {
 
 // errorf is a failure in one line, its parts in the order a person asks
 // (E-730): "What happened | Why | What to do (operationId) | raw: technical
-// text". Ids of tasks, deploys and the like, status codes and an upstream's
+// text"; a step done outside the cell ends in its page instead,
+// "(https://…)". Ids of tasks, deploys and the like, status codes and an upstream's
 // words belong into raw. What only a program can cause may stay one sentence
 // that names the field.
 func errorf(status int, format string, args ...any) *Error {
@@ -1376,12 +1394,19 @@ func inParts(status int, asked, parts []string) *Error {
 // small and bring its own full stop.
 var causeGiven = regexp.MustCompile(`^%(\[\d\])?[sv]\.( |$)`)
 
-var stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+var (
+	stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+	stepLink      = regexp.MustCompile(` \((https://[^ ()]+)\)$`)
+)
 
-// stepOf reads a step that may end in the operation that does it.
+// stepOf reads a step that may end in the operation that does it, or in the
+// page outside the cell where the person does.
 func stepOf(text string) Step {
 	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
 		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+	}
+	if m := stepLink.FindStringSubmatchIndex(text); m != nil {
+		return Step{Text: text[:m[0]] + ".", Link: text[m[2]:m[3]]}
 	}
 	return Step{Text: text}
 }

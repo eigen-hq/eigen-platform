@@ -97,9 +97,11 @@ type catalogEntry struct {
 	Manifest json.RawMessage `json:"manifest,omitempty"`
 }
 
-func viewEntry(a *cellv1.App, full bool) (catalogEntry, error) {
-	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, UsedFor: a.Spec.UsedFor, Version: a.Spec.Version, Source: "image",
-		Description: a.Annotations[cellv1.AnnotationDescription], Category: a.Annotations[cellv1.AnnotationCategory],
+// viewEntry is entry a for someone who reads lang (E-1135).
+func viewEntry(a *cellv1.App, lang string, full bool) (catalogEntry, error) {
+	says := entryWords(a, lang)
+	e := catalogEntry{Name: a.Name, Title: a.Spec.Title, UsedFor: says.UsedFor, Version: a.Spec.Version, Source: "image",
+		Description: says.Description, Category: a.Annotations[cellv1.AnnotationCategory],
 		Auth: a.Spec.Access.Auth.Mode, Subdomain: a.Spec.Access.Subdomain, Bucket: a.Spec.Needs.Bucket, Knowledge: a.Spec.Needs.Context,
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), Capabilities: jobsOf(catalogJobs(a)), PerPerson: a.Annotations[cellv1.AnnotationPerPerson] == "true"}
 	if a.Spec.Source.Helm != nil {
@@ -202,7 +204,7 @@ func (s *Server) listCatalog(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	out := []catalogEntry{}
 	for i := range apps {
-		e, err := viewEntry(&apps[i], false)
+		e, err := viewEntry(&apps[i], languageOf(r.Context()), false)
 		if err != nil {
 			return err
 		}
@@ -220,7 +222,7 @@ func (s *Server) getCatalogEntry(w http.ResponseWriter, r *http.Request, _ *Call
 	if err != nil {
 		return err
 	}
-	e, err := viewEntry(app, true)
+	e, err := viewEntry(app, languageOf(r.Context()), true)
 	if err != nil {
 		return err
 	}

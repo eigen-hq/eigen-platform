@@ -130,10 +130,11 @@ func (op *callable) asTool() (assistantTool, error) {
 		}
 	}
 	slices.Sort(required)
-	schema := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	schema := map[string]any{"type": "object", "properties": props}
 	if len(required) > 0 {
 		schema["required"] = required
 	}
+	schema = modeltext.Lean(schema)
 	if left != len(a.Without) {
 		return assistantTool{}, fmt.Errorf("x-assistant leaves out %v, which it does not take", a.Without)
 	}
@@ -230,6 +231,7 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 	if err := json.Unmarshal(modeltext.Args(t.view.InputSchema, raw), &args); len(raw) > 0 && err != nil {
 		return p, errorf(http.StatusBadRequest, "The arguments cannot be read | Each stands under its name. Nothing was done. | Call it again with that. | raw: %v", err)
 	}
+	needs, _ := t.view.InputSchema["required"].([]string)
 	for name, raw := range args {
 		if string(raw) == "null" {
 			continue // an argument it left out, as some models write it
@@ -247,14 +249,17 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 		case "body":
 			p.Body[at.name] = raw
 		default:
-			return p, errorf(http.StatusBadRequest, "This tool has no argument %q | %s takes %s. Nothing was done. | Call it again without it.",
-				name, t.view.Name, cmp.Or(strings.Join(slices.Sorted(maps.Keys(t.in)), ", "), "nothing"))
+			again := "Call it again without it."
+			if i := slices.IndexFunc(needs, func(n string) bool { return args[n] == nil }); i >= 0 {
+				again = fmt.Sprintf("Call it again with %s%s in its place.", needs[i], t.about(needs[i]))
+			}
+			return p, errorf(http.StatusBadRequest, "This tool has no argument %q | %s takes %s%s. Nothing was done. | %s",
+				name, t.view.Name, cmp.Or(strings.Join(slices.Sorted(maps.Keys(t.in)), ", "), "nothing"), meant(t.view.InputSchema, name), again)
 		}
 		if err != nil {
 			return p, errorf(http.StatusBadRequest, "The argument %s does not fit | %s takes one word or one number there. Nothing was done. | Call it again with that.", name, t.view.Name)
 		}
 	}
-	needs, _ := t.view.InputSchema["required"].([]string)
 	for _, name := range needs {
 		if at := t.in[name]; p.Path[at.name] == "" && p.Query[at.name] == "" && p.Body[at.name] == nil {
 			return p, errorf(http.StatusBadRequest, "The argument %s is missing | %s needs it%s. Nothing was done. | Call it again with it.", name, t.view.Name, t.about(name))

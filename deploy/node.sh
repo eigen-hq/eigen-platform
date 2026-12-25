@@ -161,8 +161,8 @@ k3s_current || ahead /k3s-io/k3s/
 
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
-packages=(curl nftables bzip2 openssl)
-[ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
+packages=(curl nftables bzip2 openssl) behind=()
+[ "$CELL_STORAGE" != longhorn ] || behind+=(open-iscsi nfs-common)
 # The codes of people's phones, certificates and the backup storage need the
 # right time (E-1063). A machine that nothing sets the clock of gets Ubuntu's own
 # service for it, once: how its owner sets it later stays.
@@ -174,29 +174,44 @@ fi
 # machine's says nothing. Only the question is asked: the package's own service
 # stays off, unless the machine's owner runs it already.
 if ! systemd-detect-virt -q && ! dpkg -s smartmontools >/dev/null 2>&1; then
-  packages+=(smartmontools)
+  behind+=(smartmontools)
   smart=1
 fi
-missing=()
-for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
-if [ "${#missing[@]}" -gt 0 ]; then
-  progress "installing ${missing[*]}"
-  apt-get update -q
+# not_here <package>... prints those the machine does not have.
+not_here() { local p; for p in "$@"; do dpkg -s "$p" >/dev/null 2>&1 || echo "$p"; done; }
+# add_packages <package>... installs them.
+add_packages() {
+  local was users
+  progress "installing $*"
+  # The installer may just have done so (install.sh).
+  [ -n "$(find /run/cell-packages-known -mmin -30 2>/dev/null)" ] || apt-get update -q
   # cell-remove takes off what the cell added with what they pulled in, and
   # only that (E-615).
   was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
   users=$(cut -d: -f1 /etc/passwd | sort)
-  apt-get install -yq "${missing[@]}"
+  apt-get install -yq "$@"
   mkdir -p /var/lib/cell
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
   comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users
+}
+mapfile -t missing < <(not_here "${packages[@]}")
+if [ "${#missing[@]}" -gt 0 ]; then
+  mapfile -t missing < <(not_here "${packages[@]}" ${behind[@]+"${behind[@]}"})
+  add_packages "${missing[@]}"
 fi
 [ -z "${clock:-}" ] || timedatectl set-ntp true || note "nothing sets this machine's clock: its hoster has to"
-[ -z "${smart:-}" ] || systemctl -q mask --now smartmontools.service smartd.service 2>/dev/null || true
-# nfs-common pulls in rpcbind, which answers on port 111 from the internet.
-# Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
-# service it does not use.
-! dpkg -s rpcbind >/dev/null 2>&1 || systemctl -q mask --now rpcbind.socket rpcbind.service
+# disk_tools brings what the volumes and the watch over the disk need.
+disk_tools() {
+  local missing
+  mapfile -t missing < <(not_here ${behind[@]+"${behind[@]}"})
+  [ "${#missing[@]}" -eq 0 ] || add_packages "${missing[@]}"
+  [ -z "${smart:-}" ] || systemctl -q mask --now smartmontools.service smartd.service 2>/dev/null || true
+  # nfs-common pulls in rpcbind, which answers on port 111 from the internet.
+  # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
+  # service it does not use.
+  ! dpkg -s rpcbind >/dev/null 2>&1 || systemctl -q mask --now rpcbind.socket rpcbind.service
+  [ "$CELL_STORAGE" != longhorn ] || volume_tools
+}
 # The apps' call servers (LiveKit, E-448) ask for 5 MB of UDP receive buffer,
 # so a burst of media loses no packets; Ubuntu 24.04 allows 208 KB. A higher
 # limit stays.
@@ -214,7 +229,7 @@ if [ "$(sysctl -n fs.inotify.max_user_instances)" -lt 1024 ] || [ "$(sysctl -n f
     "$(( $(sysctl -n fs.inotify.max_user_watches) > 524288 ? $(sysctl -n fs.inotify.max_user_watches) : 524288 ))" >/etc/sysctl.d/90-cell-inotify.conf
   sysctl -q -p /etc/sysctl.d/90-cell-inotify.conf
 fi
-if [ "$CELL_STORAGE" = longhorn ]; then
+volume_tools() {
   # Longhorn needs iSCSI; multipathd must not grab its block devices.
   # cell-remove puts /etc/iscsi and iscsid back as they were (E-615).
   if [ ! -e /var/lib/cell/iscsi/enabled ]; then
@@ -242,6 +257,23 @@ if [ "$CELL_STORAGE" = longhorn ]; then
     printf '# cell: longhorn\nblacklist {\n  devnode "^sd[a-z0-9]+"\n}\n' >>/etc/multipath.conf
     systemctl restart multipathd
   fi
+}
+if command -v k3s >/dev/null || [ "$role" != server ]; then
+  disk_tools
+  rm -f /run/cell-node.tools
+else
+  # On a new cell they come beside everything that needs no volume, and the
+  # storage waits for the file to go (bootstrap.sh, E-1224). On a machine that
+  # joins, the storage starts with k3s.
+  echo coming >/run/cell-node.tools
+  (
+    trap - ERR
+    for _ in 1 2; do
+      disk_tools &
+      ! wait $! || exec rm -f /run/cell-node.tools
+    done
+    echo failed >/run/cell-node.tools
+  ) </dev/null >/run/cell-node.tools.log 2>&1 &
 fi
 
 # The cell's ports must be free on its address: never take them over.

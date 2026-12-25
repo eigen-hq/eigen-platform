@@ -51,7 +51,7 @@ const (
 	// and stripMiddle drops the login's headers a visitor sends.
 	insideMiddle = "inside"
 	stripMiddle  = "no-login-headers"
-	loginProxy   = "login-proxy"
+	loginProxy   = cell.LoginProxy
 	loginPort    = 4180
 	// componentLabel marks the login proxy's pods and those of the jobs
 	// that reach the backup gateway (backupClient).

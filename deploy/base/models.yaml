@@ -25,10 +25,15 @@ spec:
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
       automountServiceAccountToken: false
+      # An answer under way ends before the pod does, five minutes at most
+      # (E-1241): the gateway alone cuts it off after five seconds.
+      terminationGracePeriodSeconds: 310
       containers:
         - name: gateway
           image: cr.agentgateway.dev/agentgateway:${AGENTGATEWAY_VERSION}
           args: [-f, /config/config.yaml]
+          env:
+            - {name: CONNECTION_TERMINATION_DEADLINE, value: 5m}
           ports:
             - name: http
               containerPort: 3000

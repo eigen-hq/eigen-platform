@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, guestsOf, justInvited, letsIn, loudest, marks, reach, staffOf, swayed, swayWords, untilWords, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, guestsOf, justInvited, letsIn, loudest, marks, reach, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -28,6 +28,9 @@ test("a person not in yet: the invitation says why", () => {
   const inv = (state: string, more = {}) => ({ lastLogin: undefined, invite: { state, sentAt: "2026-12-10T09:00:00Z", ...more } });
   assert.equal(marks(user("a", [], inv("pending", { expires: "2026-12-17T09:00:00Z" })), sec, now)[0]?.short, "invited");
   assert.equal(marks(user("a", [], inv("expired", { expires: "2026-12-17T09:00:00Z" })), sec, now)[0]?.tone, "warn");
+  // An account nobody told them of: one click invites them (E-1136).
+  assert.equal(marks(user("a", [], { lastLogin: undefined }), sec, now)[0]?.short, "not invited yet");
+  assert.deepEqual([{}, { lastLogin: "2026-12-14T08:00:00Z" }, { machine: true }, { active: false }, inv("pending")].map((more) => uninvited(user("a", [], { lastLogin: undefined, ...more }))), [true, false, false, false, false]);
 });
 
 test("someone invited a moment ago needs no reminder yet", () => {

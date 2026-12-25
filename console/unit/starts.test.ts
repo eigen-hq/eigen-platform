@@ -56,3 +56,16 @@ test("any other answer comes back at once, and so does a read", async () => {
   assert.equal((await untilStarted(post(), async () => down(), no, () => assert.fail("it says it waits"), no)).status, 503);
   assert.equal((await untilStarted(new Request("https://console.cell.test/v0/mail"), async () => starts(), no, () => assert.fail("it says it waits"), no)).status, 503);
 });
+
+test("whoever comes too fast comes back when it is their turn (E-437), and reads only of a limit that is long", async () => {
+  const fast = (after: number) => new Response('{"error":"Too many calls","code":"rate-limited"}', { status: 429, headers: { "Retry-After": String(after) } });
+  const no = async () => assert.fail("it waits"), quiet = () => assert.fail("it says it waits");
+  for (const [call, body] of [[new Request("https://console.cell.test/v0/apps"), ""], [post(), '{"name":"contact"}']] as const) {
+    const answers = [fast(2), fast(1), new Response("[]")], bodies: string[] = [], paused: number[] = [];
+    const a = await untilStarted(call, async (r) => (bodies.push(await r.text()), answers.shift()!), async () => {}, quiet, async (ms) => void paused.push(ms));
+    assert.equal(a.status, 200);
+    assert.deepEqual(bodies, [body, body, body]);
+    assert.ok(paused.length === 2 && paused[0]! >= 2000 && paused[0]! <= 3000 && paused[1]! >= 1000 && paused[1]! <= 2000, `no longer than told, and not all at once: ${paused}`);
+  }
+  assert.equal((await untilStarted(post(), async () => fast(3600), no, quiet, no)).status, 429, "300 invitations a day are for the person to read");
+});

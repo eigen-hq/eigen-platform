@@ -4,14 +4,15 @@
   // answer. A sentence about the company becomes the apps that fit it; while
   // they are set up, the cell asks for the few logins only a person has, and
   // for the people. What it can find out or decide by itself is never asked.
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { say, turned } from "@cell/ui/keyboard";
+  import { say } from "@cell/ui/keyboard";
   import type { Mood } from "@cell/ui/mascot";
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { goesOn, isKey, KEYS, missing, sceneOf, SCENES, TITLES, type Guest, type Key, type Scene } from "../../lib/onboard";
+  import { nowhere } from "../../lib/fits";
+  import { callOf, goesOn, isKey, KEYS, listed, missing, sceneOf, SCENES, TITLES, type Guest, type Key, type Scene } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { isStep, type StepId } from "../../lib/setup";
   import { firstName } from "../../lib/team";
@@ -31,6 +32,7 @@
   import People from "./People.svelte";
   import Plan from "./Plan.svelte";
   import Ready from "./Ready.svelte";
+  import Waits from "./Waits.svelte";
 
   type S = components["schemas"];
   let { me, onnavigate }: { me: Caller; onnavigate: (href: string) => void } = $props();
@@ -61,7 +63,7 @@
       keys = KEYS.filter((k) => on.steps.some((s) => s.id === k && s.state !== "done"));
       const hash = decodeURIComponent(location.hash.slice(1));
       if (!scene) {
-        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh);
+        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh, on.named.length > 0);
         // An address left behind by a question that is answered now leads on to the next one.
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
         const to = over ? went : (sceneOf(hash) ?? went);
@@ -91,9 +93,7 @@
     show();
     history.replaceState(null, "", to === "keys" && key ? `#${key}` : to === "people" || to === "move" ? `#${to}` : location.pathname);
     if (to === "ready") pic?.beat(3.4);
-    // Loaded like any page: its name is read out, and the keyboard starts at the question.
-    if (first) return void tick().then(() => turned());
-    scrollTo({ top: 0 });
+    if (!first) scrollTo({ top: 0 });
     // The new question is read out, and Tab goes on from it.
     requestAnimationFrame(() => document.activeElement?.matches("input, textarea") || title?.focus({ preventScroll: true }));
   }
@@ -101,7 +101,7 @@
   let asked = "";
   $effect(() => {
     const now = scene === "keys" ? `keys/${key}` : scene;
-    if (asked && now !== asked) requestAnimationFrame(() => say(title?.previousElementSibling?.textContent?.trim() ?? ""));
+    if (now && now !== asked) requestAnimationFrame(() => say(title?.previousElementSibling?.textContent?.trim() ?? ""));
     asked = now;
   });
   // The address follows the question, so a page loaded again stands where it stood.
@@ -123,9 +123,12 @@
   const show = () => run(async () => (say("Reading …"), await on.read(), go("plan")));
   const yes = () => run(async () => {
     say("Starting …");
+    // What no machine here can run was said to stay out.
+    const waits = on.waiting.filter((a) => !nowhere(on.weighed?.wishes.find((w) => w.name === a.name))).map(callOf);
+    const receipt = waits.length ? `${on.chosen.length ? "I am setting up the rest. " : ""}${listed(waits)} ${waits.length === 1 ? "starts by itself" : "start by themselves"} once there is room.` : "";
     await on.begin();
     pic?.beat(2.8);
-    go(missing(on.steps).length ? "keys" : on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready");
+    go(missing(on.steps).length ? "keys" : on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready", receipt);
   });
   const afterKeys = () => go(on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready", said);
   const finish = (to = "/") => run(async () => (await on.keep({ finished: true }), sessionStorage.removeItem("cell.setup.said"), onnavigate(to)));
@@ -197,6 +200,10 @@
 
   const mine = $derived(on.users.find((u) => u.username === me.username));
   const first = $derived(me.username === "admin" || !mine?.name ? "" : firstName(mine));
+  const calls = (username: string) => {
+    const u = on.users.find((x) => x.username === username);
+    return u?.name ? firstName(u) : username;
+  };
   const ONE: Record<Key, string> = { models: "Your AI", backups: "Your backups", mail: "Your mail" };
   const stops = $derived(SCENES.filter((s) => s !== "keys" || keys.length));
   const named = (s: (typeof SCENES)[number]) => (s === "keys" && keys.length === 1 ? ONE[keys[0]!] : TITLES[s]);
@@ -227,6 +234,7 @@
     {#if !scene}
       {#if failed}<Failure error={failed} doing="reading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
     {:else}
+      <Waits first={calls} onall={look} />
       {#key scene}
         <section class="scene">
           {#if scene === "hello"}
@@ -238,7 +246,7 @@
           {:else if scene === "people"}
             <People {on} bind:title me={me.username} bind:door bind:inside {said} onnext={() => go("ready")} />
           {:else if scene === "ready"}
-            <Ready {on} bind:title {busy} {grow} ondone={finish} onstep={toStep} />
+            <Ready {on} bind:title {busy} {grow} {said} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
             <p class="over">{move?.run ? (moving ? "You need not wait for it." : "Everything came along.") : "You have a cell already."}</p>
             <h1 bind:this={title} tabindex="-1">{moves ? moves : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>

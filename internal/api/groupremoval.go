@@ -291,6 +291,7 @@ func (s *Server) deleteGroup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := s.Identity.DeleteGroup(ctx, name); err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(ctx)
 	actionDetail(ctx, fmt.Sprintf("removed; %d app changes", len(rm.Changes)))
 	writeJSON(w, http.StatusOK, rm)
 	return nil
@@ -334,38 +335,37 @@ func removalStopped(err error, group, app string) error {
 	return &out
 }
 
-// removalSays is the removal in the platform's words, for the person who
-// approves a plan.
-func removalSays(rm *groupRemoval) string {
-	says := fmt.Sprintf("Remove the %s %s", rm.Kind, rm.Name)
-	var parts []string
-	if n := len(rm.Members); n > 0 {
-		stay := fmt.Sprintf("%d people stay", n)
-		if n == 1 {
-			stay = "1 person stays"
-		}
-		parts = append(parts, stay+" in the cell with their accounts")
+// deed is the removal in the platform's words, for the person who decides.
+func (rm *groupRemoval) deed(now peopleNow) deed {
+	d := deed{Says: "Remove the " + rm.Kind + " " + now.called("group/"+rm.Name)}
+	var out []string
+	switch n := len(rm.Members); n {
+	case 0:
+	case 1:
+		out = append(out, now.called("user/"+rm.Members[0])+" stays in the company")
+	default:
+		out = append(out, fmt.Sprintf("Its %d people stay in the company", n))
 	}
 	for _, a := range rm.Apps {
 		switch {
 		case a.Effect == removalAdmins:
-			parts = append(parts, a.Title+" opens only to admins afterwards")
-		case len(a.Lose) > 0:
-			parts = append(parts, strings.Join(a.Lose, ", ")+" lose "+a.Title)
+			out = append(out, a.Title+" opens only to admins afterwards")
+		case len(a.Lose) == 1:
+			out = append(out, now.called("user/"+a.Lose[0])+" loses "+a.Title)
+		case len(a.Lose) > 1:
+			out = append(out, fmt.Sprintf("%d of them lose %s", len(a.Lose), a.Title))
 		}
 	}
 	for _, t := range rm.Tools {
 		if t.Ends {
-			parts = append(parts, t.Title+" stops using the tools of "+t.UsesTitle+" for it")
+			out = append(out, t.Title+" no longer works with "+t.UsesTitle+" for it")
 		}
 	}
 	for _, r := range rm.Rules {
 		if r.Ends {
-			parts = append(parts, "the rule "+r.Rule+" of "+r.Title+" goes")
+			out = append(out, "The rule "+r.Rule+" of "+r.Title+" goes with it")
 		}
 	}
-	if len(parts) > 0 {
-		says += ": " + strings.Join(parts, "; ")
-	}
-	return says
+	d.Means = strings.Join(append(out, "A new one of this name starts empty"), ". ") + "."
+	return d
 }

@@ -10,7 +10,7 @@
 # With `power` instead of the first, the power goes twice in the middle of the
 # second, and the update goes on by itself each time the machine is back.
 #
-#   sudo test/update.sh <image> [power]    on a fresh Ubuntu machine it may keep
+#   sudo CELL_TEST_MACHINE=throwaway test/update.sh <image> [power]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. The releases come
 # from a server on this machine and are signed with a key made here: nothing
@@ -246,6 +246,15 @@ for i in 1 2 3; do
   gone=$(seconds "a removed key still works" refused "$key") || exit 1
   echo "let in after $took s, refused after $gone s"
 done
+
+log "another model is taken without a restart, which would cut answers off"
+gateway() { kc -n cell-system get pods -l app.kubernetes.io/name=cell-models -o jsonpath='{range .items[*]}{.metadata.uid}{.status.containerStatuses[0].restartCount}{end}'; }
+runs=$(gateway)
+kc -n cell-system create secret generic cell-agent-llm --from-literal=order=anthropic --from-literal=anthropic.apiKey="sk-$(rand)" >/dev/null
+chosen() { kc -n cell-system get configmap cell-models-status -o jsonpath='{.data.models\.json}' | grep -q '"configured":true'; }
+took=$(seconds "the gateway does not take another model" chosen) || exit 1
+[ "$(gateway)" = "$runs" ] || fail "the gateway started again for another model"
+echo "taken after $took s, by the same gateway"
 
 if [ "$mode" = power ]; then log "passed: $base updated itself to $good, though the power went twice"
 else log "passed: $base went back from $bad and updated itself to $good"; fi

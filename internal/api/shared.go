@@ -86,7 +86,8 @@ const (
 	toldRequests = "requests"
 	// toldMeaning: an admin chose another model for the search.
 	toldMeaning = "meaning"
-	// toldAccess <username>: what a person may do changed.
+	// toldAccess [<username> ...]: what these people may do or open changed,
+	// without a name everybody's.
 	toldAccess = "access"
 )
 
@@ -128,7 +129,14 @@ func (s *Server) Heard(msg string) {
 		default:
 		}
 	case toldAccess:
-		s.rights.forget(rest, s.now())
+		who := strings.Fields(rest)
+		if len(who) == 0 {
+			who = []string{""}
+		}
+		for _, name := range who {
+			s.rights.forget(name, s.now())
+			s.reach.send(name)
+		}
 	}
 }
 
@@ -144,6 +152,7 @@ func (s *Server) Lost(err error) {
 	}
 	s.turns.drop()
 	s.grown.drop()
+	s.reach.drop()
 }
 
 // Leads marks this pod as the one that runs the passes over the cell until

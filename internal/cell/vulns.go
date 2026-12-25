@@ -6,6 +6,7 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/vulns"
 )
 
@@ -26,7 +27,14 @@ const (
 	VulnDBLayerType = "application/vnd.aquasec.trivy.db.layer.v1.tar+gzip"
 )
 
-// VulnState is how current the cell's vulnerability database is.
+// VulnScanned is whether the images app runs are scanned: a copy and a
+// database on its own run nothing of a stranger's.
+func VulnScanned(app *cellv1.App) bool {
+	return app.DeletionTimestamp == nil && app.Spec.CopyOf == nil && !app.Block()
+}
+
+// VulnState is how current the cell's vulnerability database is; zero while
+// no app needs one.
 type VulnState struct {
 	// Database is when the copy in the cell was built upstream, zero
 	// without one.

@@ -15,8 +15,8 @@ Before you start: everyone who works here can ask the agent (Guide: Get help fro
 
 1. Ask Ops on Agents, `https://console.{{domain}}/agents`, in your own words. Name the app.
 2. Ops reads first, as you: what is there, and how the app does the job, from its tools, its own API or its command line.
-3. Everything that changes or deletes comes as one card, **Carry out a plan**: each step says what happens in which app. Where the app can say it itself, you read the app's own words, such as "Send invoice 2026-041 to Bakery Sommer".
-4. Press **Yes, apply it**.
+3. Everything that changes or deletes comes as one card that says what happens in which app; more than one thing stands there step by step, under **Carry out a plan**. Where the app can say it itself, you read the app's own words, such as "Send invoice 2026-041 to Bakery Sommer".
+4. Press **Yes, do it**.
 
 Result: the steps run as you. Ops answers with what the app made or changed (numbers, titles), taken from the app's own answer.
 
@@ -29,7 +29,7 @@ When Ops fixes the same thing in an app again and again, such as enabling an acc
 1. On the plan's card, under the step, tick **From now on, let calls like this run in** the app **without asking**. When the plan holds several calls alike, such as enabling two people, one tick covers them all and says which steps.
 2. The call shows part by part. Every part stays exactly as it is unless you press it: a pressed part reads **any** and may differ next time. For "enable jonas" press jonas, and Ops may enable other people by itself, never do anything else. Where alike steps differ, that part is already open.
 3. Read the three lines below the parts: what the rule allows, that the app is backed up before each run, and what it never allows. By approving, you vouch that such calls give nobody more rights and move no money: the platform cannot see that in a call.
-4. Press **Yes, apply it**.
+4. Press **Yes, do it**.
 
 Result: the plan runs, and from then on a call like it runs as the person the task is for, as a change: the app is backed up first, then the call goes, then the app's health is checked. Each one is in the change log under Changes, `https://console.{{domain}}/changes`, with the app's answer and the backup from right before it, and Ops names both in its answer. The app's page lists the rule under **What agents do here without asking** (open **Show for technicians**); **Take back** makes such calls wait for you again. If you leave the tick off, the same call is not offered again for 30 days.
 
@@ -44,7 +44,7 @@ Several apps from the catalog make you a key by themselves the first time an age
 Some apps take only keys you make in them yourself: Forgejo, for example, or an app you brought. Ops then says so and asks for one, once per app:
 
 1. In the app, make a key in your own settings: an API token, access token or app password, with the rights the jobs need.
-2. Ops's card has a field for it: paste the key there and press **Yes, apply it**. The key goes to the app only; Ops never sees it.
+2. Ops's card has a field for it: paste the key there and press **Yes, do it**. The key goes to the app only; Ops never sees it.
 
 Result: from then on, agents and your own assistant work in that app as you, with that key. Deleting the key in the app ends it.
 

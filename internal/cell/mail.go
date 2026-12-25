@@ -358,6 +358,8 @@ type Undelivered struct {
 	At      time.Time `json:"at"`
 	Tried   time.Time `json:"tried"`
 	Waits   bool      `json:"waits,omitempty"`
+	// Alone: only for the people whose addresses are Left.
+	Alone bool `json:"alone,omitempty"`
 	// Nobody: no way has taken it yet.
 	Nobody bool `json:"nobody,omitempty"`
 	// Left are the ways that have not: ByMail, ByMail and one address the

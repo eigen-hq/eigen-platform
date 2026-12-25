@@ -20,6 +20,7 @@ import (
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -1305,9 +1306,19 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 		// The news of a change is answered with a receipt (E-109); a plain
-		// result would end the task as if the change were seen to.
+		// result would end the task as if the change were seen to. For one
+		// that went well the platform writes it (E-1036).
 		if news := t.Status.Reply; req.Answer == nil && !req.Failed && !req.Waiting && news != nil && news.Change != "" {
-			return errorf(http.StatusBadRequest, "the news of change %s needs an answer with a receipt for it", news.Change)
+			cr, err := s.taskChange(r.Context(), t, news.Change)
+			if err != nil {
+				return err
+			}
+			outcome := wentWell(cr)
+			if outcome == "" || strings.TrimSpace(req.Result) == "" {
+				return errorf(http.StatusBadRequest, "the news of change %s needs an answer with a receipt for it", news.Change)
+			}
+			req.Answer = &cellv1.TaskAnswer{Summary: begin(req.Result, 1900), Receipt: &cellv1.TaskReceipt{Change: cr.Name, Outcome: outcome}}
+			req.Result = ""
 		}
 		result := req.Result
 		if req.Answer != nil {
@@ -1469,7 +1480,7 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 		if err := long(fmt.Sprintf("finding %d's quote", i+1), f.Quote, 300); err != nil {
 			return err
 		}
-		if f.Quote != "" && !slices.ContainsFunc(f.Steps, func(n int32) bool { return quoted(all[n-1].Excerpt, f.Quote) }) {
+		if f.Quote != "" && !slices.ContainsFunc(f.Steps, func(n int32) bool { return quoted(all[n-1], f.Quote) }) {
 			return bad("finding %d quotes what none of its steps' results holds: quote word for word from the start or end of a result, or drop the quote", i+1)
 		}
 	}
@@ -1595,18 +1606,51 @@ func (s *Server) checkReceipt(ctx context.Context, t *cellv1.Task, rc *cellv1.Ta
 	return nil
 }
 
-// quoted tells whether excerpt holds quote, whitespace aside (a model
-// spaces JSON as it likes), as the model read it or as it stands in the
-// JSON of the result.
-func quoted(excerpt, quote string) bool {
+// wentWell is what the platform itself can say in a receipt for cr: it
+// worked, or its watch still goes on. Empty where somebody has to look: it
+// did not succeed, or one of its checks failed or saw too little.
+func wentWell(cr *cellv1.ChangeRequest) string {
+	if cr == nil || cr.Status.Phase != cellv1.RunSucceeded {
+		return ""
+	}
+	outcome := "worked"
+	if len(cr.Status.Checks) < len(cr.Spec.Checks) {
+		outcome = "unclear"
+	}
+	for _, c := range cr.Status.Checks {
+		switch c.State {
+		case "Failed", "Inconclusive":
+			return ""
+		case "Passed":
+		default:
+			outcome = "unclear"
+		}
+	}
+	return outcome
+}
+
+// quoted tells whether the step's result holds quote, whitespace aside (a
+// model spaces JSON as it likes): as it stands in the JSON the API answered,
+// or as the model read it, without what is empty in between.
+func quoted(st store.Step, quote string) bool {
 	flat := func(s string) string { return strings.Join(strings.Fields(s), "") }
-	e, q := flat(excerpt), flat(quote)
+	q := flat(asWritten.Replace(quote))
 	if q == "" {
 		return false
 	}
 	j := strconv.Quote(q)
-	return strings.Contains(e, q) || strings.Contains(e, j[1:len(j)-1])
+	method, path, _ := strings.Cut(st.Call, " ")
+	for _, read := range []string{st.Excerpt, apidoc.Told(method, path, []byte(st.Excerpt), 2*len(st.Excerpt))} {
+		e := flat(asWritten.Replace(read))
+		if strings.Contains(e, q) || strings.Contains(e, j[1:len(j)-1]) {
+			return true
+		}
+	}
+	return false
 }
+
+// asWritten takes back what JSON escapes for HTML's sake alone.
+var asWritten = strings.NewReplacer(`\u003c`, "<", `\u003e`, ">", `\u0026`, "&")
 
 // taskChange is change name if task t proposed it, or nil. A change that
 // does not exist and one of another task look the same: an agent learns no

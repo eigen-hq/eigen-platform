@@ -11,17 +11,17 @@ The console is for you, who look after the cell. Everyone else begins at the sta
 
 ## What is on it
 
-- Their apps, by what they are for: "Files" instead of a product's name. An app they asked for shows there while it is set up, and one that is down says so, so nobody has to report it.
+- Their apps, by what they are for: "Files" instead of a product's name. An app they asked for shows there while it is set up, with who of you decides about it. One you open to them appears within seconds, also while the page is open, and one that is down says so, so nobody has to report it.
 - One line. It opens an app, finds what is written in the apps you brought into Knowledge, answers a question and takes a task: "What do we pay for flour?", "Write to the Brandts that 80 tarts are fine". What reaches outside or cannot be undone waits for their yes. Without an AI model the line still opens and finds.
 - Their computer, once your company's computers join the cell: its name, whether all is well, and what to do when it is not. When it is lost they lock it there themselves, from their phone too (Guide: Look after everyone's computers).
 - Themselves, behind their initials: password and phone, the address the cell writes to, quiet hours, what the agent keeps in mind about them, and their own assistant.
 
-It speaks German and English, as their browser does, and works on a phone.
+It speaks German and English, each person's own language, and works on a phone.
 
 ## What you can change
 
 - Who sees which app: the page shows what someone may open (Guide: Sort people into groups).
-- What an app is for: the word under its icon is the one on the app's own page in the console.
+- What an app is for: the word under its icon is the one on the app's own page in the console. The catalog's words come in each person's language, a word of yours is the same for everyone (Guide: Install an app).
 - Whether they can speak instead of type: that comes with voice input, under Machines in the console (Guide: Add a machine).
 - Your company's name at the top (Guide: Name your company).
 

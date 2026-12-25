@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -53,8 +54,10 @@ const (
 type software struct {
 	State string `json:"state"`
 	// Name is the app's, or the catalog entry's for an available one.
-	Name         string `json:"name"`
-	Title        string `json:"title"`
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	// UsedFor is what people call it, in the reader's language.
+	UsedFor      string `json:"usedFor,omitempty"`
 	Description  string `json:"description,omitempty"`
 	URL          string `json:"url,omitempty"`
 	Capabilities []job  `json:"capabilities"`
@@ -106,7 +109,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		Items     []software    `json:"items"`
 		Audiences []requestFor  `json:"audiences"`
 		Ask       createRequest `json:"ask"`
-	}{Items: []software{}, Audiences: audiencesOf(c), Ask: createRequest{Kind: cellv1.RequestApp}}
+	}{Items: []software{}, Audiences: audiencesOf(c, now.apps, s.groupTitles(ctx)), Ask: createRequest{Kind: cellv1.RequestApp}}
 	runs := map[string]bool{}
 	for _, name := range now.names {
 		a := now.apps[name]
@@ -120,10 +123,10 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		jobs := does(a).seenBy(&Caller{Role: RoleNone}).Capabilities
 		byName := named(a)
-		if !asks(a, jobs) && !byName {
+		if !asks(a, jobs, now.entries) && !byName {
 			continue
 		}
-		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), Capabilities: jobs, URL: a.Status.URL}
+		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), UsedFor: now.usedFor(a), Capabilities: jobs, URL: a.Status.URL}
 		ok, err := s.opens(ctx, c.Username, a)
 		if err != nil {
 			return err
@@ -140,11 +143,11 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 	for i := range now.entries {
 		e := &now.entries[i]
 		jobs := jobsOf(catalogJobs(e))
-		if runs[e.Name] || !asks(e, jobs) {
+		if runs[e.Name] || !asks(e, jobs, now.entries) {
 			continue
 		}
-		out.Items = append(out.Items, software{State: softwareAvailable, Name: e.Name, Title: titleOf(e), Capabilities: jobs,
-			Description: e.Annotations[cellv1.AnnotationDescription], Ask: &createRequest{Kind: cellv1.RequestApp, Catalog: e.Name},
+		out.Items = append(out.Items, software{State: softwareAvailable, Name: e.Name, Title: titleOf(e), UsedFor: now.usedFor(e), Capabilities: jobs,
+			Description: entryWords(e, languageOf(ctx)).Description, Ask: &createRequest{Kind: cellv1.RequestApp, Catalog: e.Name},
 			Request: mine[target{Way: wayCatalog, Entry: e}.key(nil)]})
 	}
 	order := []string{softwareOpen, softwareClosed, softwareAvailable}
@@ -212,11 +215,13 @@ func calledTo(username string, a *cellv1.App) string {
 }
 
 // audiencesOf are those c may ask for: themselves, groups they are in, all.
-func audiencesOf(c *Caller) []requestFor {
+func audiencesOf(c *Caller, apps map[string]*cellv1.App, titles map[string]string) []requestFor {
 	out := []requestFor{{For: "me", Title: "Just me"}}
 	for _, g := range c.Groups {
-		if ofCompany(g) {
-			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: g})
+		// Who opens one app one by one is no group to ask for.
+		m := singlesName.FindStringSubmatch(g)
+		if own := m != nil && apps[m[1]] != nil && slices.Contains(apps[m[1]].Spec.Access.Groups, g); ofCompany(g) && !own {
+			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: cmp.Or(titles[g], g)})
 		}
 	}
 	return append(out, requestFor{For: "everyone", Title: "Everyone in the company"})
@@ -251,13 +256,19 @@ type myRequest struct {
 	Says string   `json:"says"`
 	Next []string `json:"next"`
 	// Why is the reason of a no.
-	Why     string           `json:"why,omitempty"`
-	App     *requestedApp    `json:"app,omitempty"`
-	What    string           `json:"what,omitempty"`
-	For     string           `json:"for"`
-	Groups  []string         `json:"groups,omitempty"`
-	Until   string           `json:"until,omitempty"`
-	Product string           `json:"product,omitempty"`
+	Why string `json:"why,omitempty"`
+	// Deciders are the people who can say yes, by name, while it waits for
+	// one: without the person themselves.
+	Deciders []string      `json:"deciders,omitempty"`
+	App      *requestedApp `json:"app,omitempty"`
+	What     string        `json:"what,omitempty"`
+	For      string        `json:"for"`
+	Groups   []string      `json:"groups,omitempty"`
+	Until    string        `json:"until,omitempty"`
+	Product  string        `json:"product,omitempty"`
+	// Catalog is the entry of the catalog it is about, by name: its logo,
+	// before there is an app.
+	Catalog string           `json:"catalog,omitempty"`
 	Message []requestMessage `json:"messages"`
 	// Others is how many more people asked for the same.
 	Others    int       `json:"others"`
@@ -266,11 +277,12 @@ type myRequest struct {
 }
 
 func (n *requestsNow) mine(q *cellv1.Request) myRequest {
+	who := n.who()
 	v := myRequest{ID: q.Name, Kind: q.Spec.Kind, Title: n.title(q), State: q.Status.State, Why: q.Status.Why, What: q.Spec.What, For: q.Spec.For,
-		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Message: messagesOf(q), Next: []string{},
+		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Catalog: cmp.Or(q.Spec.Catalog, foundCatalog(q)), Message: messagesOf(q, who), Next: []string{},
 		CreatedAt: q.CreationTimestamp.UTC(), ChangedAt: q.Status.ChangedAt.UTC()}
 	if a := n.apps[cmp.Or(q.Status.App, q.Spec.App)]; a != nil {
-		v.App = &requestedApp{Name: a.Name, Title: titleOf(a)}
+		v.App = &requestedApp{Name: a.Name, Title: n.called(a)}
 		if q.Status.State == cellv1.RequestReady {
 			v.App.URL = a.Status.URL
 		}
@@ -284,9 +296,11 @@ func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	v.Others = len(people)
 	switch q.Status.State {
 	case cellv1.RequestSent:
-		v.Says, v.Next = "Sent. An admin of your company looks at it next.", []string{"add", "withdraw"}
+		v.Deciders, v.Next = who.others(q.Spec.Person.Name), []string{"add", "withdraw"}
+		v.Says = "Sent. " + whoDecides(v.Deciders, slices.Contains(who.admins, q.Spec.Person.Name))
 	case cellv1.RequestLooking:
-		v.Says, v.Next = "It is being looked at.", []string{"add", "withdraw"}
+		v.Deciders, v.Next = who.others(q.Spec.Person.Name), []string{"add", "withdraw"}
+		v.Says = "It is being looked at. " + whoDecides(v.Deciders, slices.Contains(who.admins, q.Spec.Person.Name))
 		if q.Status.Failed != "" {
 			v.Says = "Setting it up did not work at the first try. An admin looks at it again."
 		}
@@ -315,14 +329,27 @@ func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	return v
 }
 
-func messagesOf(q *cellv1.Request) []requestMessage {
+// whoDecides says who says yes or no, and what comes after a yes. An admin who
+// asks can do it themselves.
+func whoDecides(names []string, admin bool) string {
+	who := "An admin of your company decides about it."
+	switch {
+	case admin:
+		who = "You are an admin and can decide about it yourself."
+	case len(names) > 0:
+		who = oneOf(names) + " decides about it."
+	}
+	return who + " With a yes the rest happens by itself, and you hear of it."
+}
+
+func messagesOf(q *cellv1.Request, who team) []requestMessage {
 	out := []requestMessage{}
 	for _, m := range q.Status.Messages {
 		from := "you"
 		if m.Admin {
 			from = "admin"
 		}
-		out = append(out, requestMessage{At: m.At.UTC(), From: from, Name: m.By, Text: m.Text})
+		out = append(out, requestMessage{At: m.At.UTC(), From: from, Name: who.called(m.By), Text: m.Text})
 	}
 	return out
 }
@@ -371,7 +398,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 		for _, g := range spec.Groups {
 			if !ofCompany(g) || !slices.Contains(c.Groups, g) {
-				return errorf(http.StatusBadRequest, "You are not in the group %s | You can ask only for your own groups. | Say in your own words who else needs it.", g)
+				return errorf(http.StatusBadRequest, "You are not in %s | You can ask only for your own groups. | Say in your own words who else needs it.", s.titled(ctx)([]string{g})[0])
 			}
 		}
 	default:
@@ -406,10 +433,10 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 					return err
 				}
 				if ok {
-					return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
+					return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", now.called(a), a.Status.URL)
 				}
 				if mapped(a) {
-					return errorf(http.StatusConflict, "%s runs here already | You only cannot open it yet. | Ask for access to it instead of a new app. | raw: ask with kind access and app %s", titleOf(a), a.Name)
+					return errorf(http.StatusConflict, "%s runs here already | You only cannot open it yet. | Ask for access to it instead of a new app. | raw: ask with kind access and app %s", now.called(a), a.Name)
 				}
 			}
 		}
@@ -422,7 +449,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return err
 		}
 		if ok {
-			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
+			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", now.called(a), a.Status.URL)
 		}
 		if !mapped(a) || a.Status.URL == "" {
 			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
@@ -433,10 +460,10 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return errorf(http.StatusNotFound, "You have no such app of your own | %q belongs to someone else, or is gone. | See what is yours under Your own apps. | raw: listMyApps marks yours with personal", req.App)
 		}
 		if spec.For == "me" {
-			return errorf(http.StatusBadRequest, "%s is yours already | You asked to share it, but not with whom. | Choose some groups or everyone.", titleOf(a))
+			return errorf(http.StatusBadRequest, "%s is yours already | You asked to share it, but not with whom. | Choose some groups or everyone.", now.called(a))
 		}
 		if a.Spec.IsAssistant() {
-			return errorf(http.StatusBadRequest, "%s is for you alone | It is your assistant and knows your mail and your notes. | A colleague can get one of their own.", titleOf(a))
+			return errorf(http.StatusBadRequest, "%s is for you alone | It is your assistant and knows your mail and your notes. | A colleague can get one of their own.", now.called(a))
 		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)
 	default:
@@ -742,6 +769,10 @@ type requestsNow struct {
 	apps    map[string]*cellv1.App
 	names   []string // of apps, sorted
 	entries []cellv1.App
+	// who are the people, asked for once somebody's name is needed.
+	who func() team
+	// lang is the language the answer is read in.
+	lang string
 }
 
 func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
@@ -754,7 +785,7 @@ func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
 
 // requestsFrom is requestsNow for requests already read.
 func (s *Server) requestsFrom(ctx context.Context, reqs cellv1.RequestList) (*requestsNow, error) {
-	n := &requestsNow{apps: map[string]*cellv1.App{}}
+	n := &requestsNow{apps: map[string]*cellv1.App{}, who: sync.OnceValue(func() team { return s.team(ctx) }), lang: languageOf(ctx)}
 	var err error
 	if n.entries, err = s.catalog(); err != nil {
 		return nil, err
@@ -894,6 +925,21 @@ func (n *requestsNow) group(q *cellv1.Request) []*cellv1.Request {
 	return out
 }
 
+// usedFor is the short word for what a, an app or an entry of the catalog, is
+// for, in the reader's language.
+func (n *requestsNow) usedFor(a *cellv1.App) string { return appWords(n.entries).usedFor(a, n.lang) }
+
+// called names a in one go, for whoever knows only one of its names: what
+// people call it and, beside that, the product, such as Passwords
+// (Vaultwarden).
+func (n *requestsNow) called(a *cellv1.App) string {
+	word, title := n.usedFor(a), titleOf(a)
+	if word == "" || strings.EqualFold(word, title) {
+		return title
+	}
+	return word + " (" + title + ")"
+}
+
 // title names a request in a few words: the app, the product, or the start
 // of what the person wrote.
 func (n *requestsNow) title(q *cellv1.Request) string {
@@ -905,13 +951,13 @@ func (n *requestsNow) title(q *cellv1.Request) string {
 func (n *requestsNow) titled(q *cellv1.Request, other string) string {
 	what := func() string {
 		if a := n.apps[q.Status.App]; a != nil {
-			return titleOf(a)
+			return n.called(a)
 		}
 		switch t := n.target(q); {
 		case t.App != nil:
-			return titleOf(t.App)
+			return n.called(t.App)
 		case t.Entry != nil && (q.Spec.Catalog != "" || q.Spec.Product != "" || foundCatalog(q) != ""):
-			return titleOf(t.Entry)
+			return n.called(t.Entry)
 		}
 		return other
 	}()

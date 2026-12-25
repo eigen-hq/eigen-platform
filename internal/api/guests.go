@@ -24,11 +24,14 @@ import (
 const GroupGuests = cell.GuestGroup
 
 // guestCalls are what the API answers someone from outside: who they are,
-// their apps, and their own sign-in, address and preferences.
+// their apps and what waits for them there, and their own sign-in, address
+// and preferences.
 var guestCalls = map[string]bool{
 	"GET /v0/whoami":                    true,
 	"GET /v0/me/apps":                   true,
 	"POST " + appToolPath:               true,
+	"GET /v0/inbox":                     true,
+	"POST /v0/inbox/snooze":             true,
 	"POST " + toolsPath:                 true,
 	"GET /v0/me/preferences":            true,
 	"PUT /v0/me/preferences":            true,
@@ -233,7 +236,7 @@ func (s *Server) guestsByApp(ctx context.Context, users []keycloak.User) (map[st
 func (s *Server) guestFits(ctx context.Context, req *userRequest) ([]*cellv1.App, error) {
 	if !req.Guest {
 		if len(req.Apps) > 0 {
-			return nil, errorf(http.StatusBadRequest, "Single apps are for people from outside | Who works here opens what their groups open. | Add them to a group, or say that they are from outside. | raw: apps goes with guest")
+			return nil, errorf(http.StatusBadRequest, "Single apps go with someone from outside here | Who works here opens what everyone opens and what their groups open. | Leave the apps out, and give them single ones once they are here (setAccess). | raw: apps goes with guest")
 		}
 		return nil, nil
 	}
@@ -293,8 +296,8 @@ func (s *Server) setGuestApps(w http.ResponseWriter, r *http.Request, _ *Caller)
 	}
 	if !isGuest(u.Groups) {
 		return &Error{Status: http.StatusConflict, Code: "works-here", Msg: cmp.Or(u.Name, name) + " works here",
-			Detail: "They open what everyone here opens, and what their groups open. Single apps are for people from outside.",
-			Next:   []Step{{Text: "Open the app to one of their groups.", Operation: "setAccess"}, {Text: "Add them to a group that opens it.", Operation: "changeGroupMembers"}}}
+			Detail: "They open what everyone here opens and what their groups open. This list is for people from outside.",
+			Next:   []Step{{Text: "Give them the app itself: it names them among its people.", Operation: "setAccess"}, {Text: "Add them to a group that opens it.", Operation: "changeGroupMembers"}}}
 	}
 	have, err := s.Identity.GuestApps(ctx, name)
 	if err != nil {

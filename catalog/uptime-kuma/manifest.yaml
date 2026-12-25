@@ -21,6 +21,10 @@ metadata:
 spec:
   title: Uptime Kuma
   usedFor: Status checks
+  words:
+    de:
+      usedFor: Erreichbarkeit
+      description: Behält deine Webseiten und Dienste rund um die Uhr im Blick, und du siehst sofort, wenn etwas ausfällt.
   version: "2.5.13"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

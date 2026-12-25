@@ -29,7 +29,7 @@ RUN npm ls --omit=dev --all --parseable | tail -n +2 | while read -r dir; do \
 # The start page (E-981), built and released by its own repo. The checksum
 # pins the file: a release that changes it stops the build.
 FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS start
-ADD --checksum=sha256:ee37d95f174046f22b8690f4c435f8d1bdec45234f9f9a52e4b0c18e20e9dbeb https://github.com/eigen-hq/eigen-start/releases/download/v0.1.12/start.tar.gz /start.tar.gz
+ADD --checksum=sha256:b723a5466e3afdc999cb8a3ec4506c57d11cad18821e5cd92da0f216ede2848e https://github.com/eigen-hq/eigen-start/releases/download/v0.1.14/start.tar.gz /start.tar.gz
 RUN tar -xzf /start.tar.gz -C /
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS build
@@ -72,6 +72,9 @@ ENTRYPOINT ["/bridge"]
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS operator
 LABEL org.opencontainers.image.source=https://github.com/eigen-hq/eigen-platform \
       org.opencontainers.image.licenses=AGPL-3.0-only
+# What a new cell's list of malicious packages starts from (E-1228).
+COPY internal/malware/index.gz /malware-index.gz
+COPY internal/malware/index.NOTICE /notices/malware-index/NOTICE
 COPY --from=build /out/platform /platform
 COPY --from=build /out/helpers /helpers
 COPY --from=build /out/light /light

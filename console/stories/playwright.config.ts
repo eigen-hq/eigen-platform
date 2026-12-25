@@ -7,7 +7,8 @@ import { chromium, defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: ".",
   outputDir: "../test-results/stories",
-  timeout: 120_000,
+  // A way with Tab has many stops.
+  timeout: process.env.KEYS ? 300_000 : 120_000,
   expect: { timeout: 15_000 },
   // One cell for all: a story may change what the next one meets.
   workers: 1,

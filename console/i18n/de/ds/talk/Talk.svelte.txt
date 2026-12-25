@@ -7,6 +7,9 @@ This is over: ${s.why}.
 Stopped by ${byWhom(s.by)}.
   Gestoppt von ${byWhom(s.by)}.
 
+This waits for you: ${waits.map((x) => plain(x)).join(". ")}
+  Das wartet auf dich: ${waits.map((x) => plain(x)).join(". ")}
+
 ${text}\n\n(Asked about ${place})
   =
 
@@ -49,17 +52,41 @@ The agent is thinking
 I could not take this on.
   Das konnte ich nicht annehmen.
 
+handing the question to the agent
+  die Übergabe deiner Frage an den Agenten
+
 Reading what you wrote
   Ich lese, was du geschrieben hast
 
 That turn ended without an answer.
   Darauf kam keine Antwort mehr.
 
+I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}
+  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)}` : "Gleich"} versuche ich es von selbst noch einmal und mache da weiter, wo ich war.{need ? (admin ? "" : " Die Menschen, die sich um eure IT kümmern, wissen Bescheid.") : " Du musst nichts tun."}
+
+See the limit
+  Limit ansehen
+
+Try again now
+  Versuch es jetzt noch einmal
+
+Try now
+  Jetzt versuchen
+
+Stopping
+  Wird gestoppt
+
+Stop
+  Stoppen
+
 stopping the agent
   das Stoppen des Agenten
 
 I could not finish this.
   Das habe ich nicht geschafft.
+
+answering
+  die Antwort
 
 I left no answer.
   Ich habe keine Antwort hinterlassen.
@@ -163,6 +190,12 @@ What you may want next
 What people often ask here
   Was hier oft gefragt wird
 
+Start a new conversation
+  Neues Gespräch beginnen
+
+Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
+  Hier antwortet nur {personName(t?.requester.name ?? "")}: Im Gespräch steht, was nur diese Person lesen darf.
+
 How thoroughly
   Wie gründlich
 
@@ -193,8 +226,14 @@ Talk to a person
 About {bound.about.title}
   Zu {bound.about.title}
 
+Not about {bound.about.title}
+  Nicht zu {bound.about.title}
+
 : not sent
   : nicht gesendet
+
+Remove {x.file.name}
+  {x.file.name} entfernen
 
 Message to the agent
   Nachricht an den Agenten
@@ -222,15 +261,3 @@ using voice input
 
 See Machines ›
   Server ansehen ›
-
-handing the question to the agent
-  die Übergabe deiner Frage an den Agenten
-
-answering
-  die Antwort
-
-Not about {bound.about.title}
-  Nicht zu {bound.about.title}
-
-Remove {x.file.name}
-  {x.file.name} entfernen

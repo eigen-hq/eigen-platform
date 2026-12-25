@@ -15,9 +15,9 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | An app of the catalog keeps what people put into it: over an update, and from its backup alone | its lines in `console/stories/keeps/apps.ts` | `make catalog-test APP=paperless`, weekly the workflow `catalog-test` | 5 to 15 min an app |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
-| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
+| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
-| Everyone can use it | `console/a11y`, `console/a11y/signin` | `make a11y`, `make a11y-signin` | 4 min, 1 min |
+| Everyone can use it | `console/a11y`, `console/a11y/signin`; a way without a mouse and by ear is the story itself, told with `KEYS=1` | `make a11y`, `make a11y-signin`, `make stories RUN=B1 KEYS=1` | 4 min, 1 min, 2 min |
 | An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
@@ -76,6 +76,12 @@ story("B6", async ({ must, as }) => {
 
 A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`; in a product of ours, `within(page, "hr", "listStaff")`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
 
+### Without a mouse, by ear
+
+`make stories RUN=B1 KEYS=1` tells the same story to somebody who sees nothing and has no mouse (`console/stories/keys.ts`): each click becomes a way there with Tab and the arrows, and a press. It fails where that way does not lead, where the keyboard falls back to the top of the page after a press, and where a press says nothing to a screen reader. Run it when you changed what a story presses; there is nothing to write for it. What is said it does not judge: whether it can be understood, listen to yourself (Orca on Linux, VoiceOver on a Mac, NVDA on Windows).
+
+The page may say a sentence a second time, in a line only a screen reader reads. So look a text up where a person sees it: `page.locator("main").getByText(…)`, or by its role.
+
 ## An app of the catalog
 
 `console/stories/keeps` proves for each app that a company can trust it with its work. People work in the version before, with a file among it; the cell updates the app by itself, backs it up, and removes it with everything; then it brings the app back from the backup alone, and everything is there and can be worked with. The steps are the same for every app and stand in `keeps.spec.ts`. An app brings three things in `apps.ts`:
@@ -83,6 +89,7 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 - `before`: the version before the one in the catalog. Raise it whenever the catalog's version goes up.
 - `fill`: puts in what the app is for (an invoice, a signed document, a password), always with a file, and answers what it put in. It goes in over the cell's sign-in and then talks to the app as its own page does.
 - `see`: finds it again, for the people who should see it, and not for those who should not.
+- `fetches`, only where an app gets something from the internet at its first start, which the cell of the test does not have (Nextcloud its add-ons, Umami its countries): the test fetches it and lays it into the app's volume.
 
 `make catalog-test APP=paperless` takes one app, in a new world or the one that is up; `KEEP=1` leaves it there to look at. A computer has room for one heavy app at a time. A new entry of the catalog gets its lines here before it goes in: they found that ERPNext did not come up after a restart, and that Documenso's description came out of a backup damaged.
 

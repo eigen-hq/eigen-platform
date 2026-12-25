@@ -31,8 +31,9 @@ const (
 	// titles are what the technical roles read of every app: its title, why
 	// it was backed up and changed.
 	titles = "backupbensdiary backuphr hrtitle owntitle reasonbensdiary reasonhr"
-	// bens is what is ben's alone.
-	bens = "benmail benstaskanswer benstaskinput benstaskitem benstaskpromise benstaskrating benstaskresult benstaskstep benstasktodo " +
+	// bens is what is ben's alone; his name also reads who gets something he
+	// shares (E-1135).
+	bens = "benmail benname benstaskanswer benstaskinput benstaskitem benstaskpromise benstaskrating benstaskresult benstaskstep benstasktodo " +
 		"ctxbodycheck ctxbodyhrgroup ctxbodyonlyben ctxcheck ctxhrgroup ctxonlyben " +
 		"hrtitle msgbensdiary noteperson outputbensdiary owntitle patchbensdiary reasonbensdiary reqwhat"
 	// theWork is what the operations open to assistants and apps show an
@@ -77,12 +78,12 @@ var everyCaller = []struct{ name, who, reads, changes string }{
 	{"a guest", "guest:lena", "", open + " setMyPreferences"},
 	{"staff without a role", "none", "hrtitle", staff},
 	{"their own assistant", "staffs-assistant", "hrtitle", own},
-	{"staff of the group HR", "colleague", "ctxbodyhrgroup ctxhrgroup hrtitle", staff},
+	{"staff of the group HR", "colleague", "benname ctxbodyhrgroup ctxhrgroup hrtitle", staff},
 	{"ben himself", "ben", bens, staff + bensOwn},
 	{"a viewer", "viewer", titles, staff},
 	{"an auditor", "auditor", titles + " alertreason benmail benname command program", staff},
 	{"who looks after Sales", "manager:Sales", titles, staff},
-	{"who looks after HR", "manager:HR", titles + " ctxbodyhrgroup ctxhrgroup", staff},
+	{"who looks after HR", "manager:HR", titles + " benname ctxbodyhrgroup ctxhrgroup", staff},
 	{"support that looks", "support:looks", titles, open},
 	{"support that fixes", "support:fixes", titles, open + " createBackup restartApp restoreApp"},
 	{"an app for staff", "member-app:notes", "", open},

@@ -9,7 +9,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { project, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, guestsOf, initials, isRoleGroup, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, untilWords, type App, type Mark, type User } from "../../lib/team";
+  import { AGENTS, appsOf, chart, firstName, guestsOf, initials, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, teamsOf, uninvited, untilWords, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -101,7 +101,7 @@
   // Admins read the agents themselves; an auditor sees their accounts.
   const agents = $derived(d?.agents ? d.agents.map((a) => ({ key: a.name, name: `Agent ${a.name}`, paused: !!a.paused })) : agentUsers.map((u) => ({ key: u.username.replace(/^agent-/, ""), name: nameOf(u), paused: false })));
   const admins = $derived(new Set(d?.security ? [...d.security.admins, ...d.security.adminScripts] : d?.groups.find((g) => g.name === "cell-admins")?.members ?? []));
-  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && !(justInvited(x.u) && x.m.every((m) => m.kind === "new"))) : []);
+  const out = $derived(d ? people.map((u) => ({ u, m: marks(u, d!.security, undefined, d!.revoking) })).filter((x) => x.m.length && (did[x.u.username] || !(justInvited(x.u) && x.m.every((m) => m.kind === "new")))) : []);
   // A set date is news, not a call for help, unless it did not go through.
   const hands = $derived(out.filter((x) => x.m.some((m) => m.kind !== "leave" || m.tone === "warn")).length);
   const outside = $derived(here.filter((u) => !u.active || !u.lastLogin));
@@ -146,7 +146,7 @@
       ...(agents.length ? [{ key: "/agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
     ];
   });
-  const groupsLine = (u: User) => u.guest ? `From outside${u.leave ? `, ${untilWords(u)}` : ""}` : [groupNames(u.groups.filter((g) => !isRoleGroup(g))).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
+  const groupsLine = (u: User) => u.guest ? `From outside${u.leave ? `, ${untilWords(u)}` : ""}` : [groupNames(teamsOf(d?.groups ?? []).filter((g) => u.groups.includes(g.name)).map((g) => g.name)).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
   const pick = (key: string) => onnavigate(itemPath("/team", key));
 
   // The latest thing done to people or groups, from the record.
@@ -158,6 +158,8 @@
   let slipped = $state<{ who: string; error: unknown; again: () => void } | null>(null);
   let handed = $state<{ who: string; label: string; value: string; note: string } | null>(null);
   const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Remind", leave: "Stays" };
+  // Nobody can be reminded of an account they never heard of.
+  const quickly = (u: User, k: Mark["kind"]) => (k === "new" && uninvited(u) ? "Invite" : QUICK[k]);
   async function quick(u: User, kind: Mark["kind"]) {
     const path = { params: { path: { name: u.username } } };
     doing = u.username;
@@ -289,7 +291,7 @@
                 <b>{firstName(u)}</b>{" "}<small>{loudest(m)!.short}</small>
               </button>
               {#if did[u.username]}<span class="ok" role="status"><Icon name="check" size={14} />{did[u.username]}</span>
-              {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${QUICK[k]} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : QUICK[k]}</button>{/if}
+              {:else if admin && QUICK[k] && !(k === "leave" && (u.leave?.failed || u.username === me.username))}<button class="b sm" disabled={!!doing} aria-label={k === "leave" ? `${firstName(u)} stays` : `${quickly(u, k)} ${firstName(u)}`} onclick={() => quick(u, k)}>{doing === u.username ? "…" : k === "leave" ? `${firstName(u)} stays` : quickly(u, k)}</button>{/if}
             </li>
           {/each}
         </ul>

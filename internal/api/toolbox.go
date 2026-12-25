@@ -384,33 +384,46 @@ func namesOf(offers []appOffer) []appCan {
 // the app would refuse them in words of its own, and one that takes a wrong
 // name for none does something else than was asked.
 func (t *appTool) fits(app *cellv1.App, args map[string]json.RawMessage) error {
-	var schema struct {
-		Properties map[string]json.RawMessage `json:"properties"`
-		Required   []string                   `json:"required"`
-		More       any                        `json:"additionalProperties"`
-	}
-	if json.Unmarshal(t.raw["inputSchema"], &schema) != nil {
+	schema := t.schema()
+	if schema == nil {
 		return nil // the app knows
 	}
 	var wrong []string
-	for _, name := range schema.Required {
-		if args[name] == nil {
+	required, _ := schema["required"].([]any)
+	for _, r := range required {
+		if name, _ := r.(string); args[name] == nil {
 			wrong = append(wrong, name+" is missing")
 		}
 	}
-	if schema.More == false {
+	if props, _ := schema["properties"].(map[string]any); schema["additionalProperties"] == false {
 		for _, name := range slices.Sorted(maps.Keys(args)) {
-			if schema.Properties[name] == nil {
-				wrong = append(wrong, "there is no "+name)
+			if props[name] == nil {
+				wrong = append(wrong, "there is no "+name+meant(schema, name))
 			}
 		}
 	}
 	if len(wrong) == 0 {
 		return nil
 	}
+	takes, cut := modeltext.Shape(schema, maxTakesAgain)
+	next := []Step{{Text: "Call it again with arguments as it takes them: " + takes, Operation: callTool}}
+	if cut {
+		next = append(next, Step{Text: `Where … stands, something is left out: ask with operation "` + app.Name + " " + t.name + `" for all of it.`, Operation: "findOperation"})
+	}
 	return &Error{Status: http.StatusBadRequest, Code: "arguments", Msg: fmt.Sprintf("%s of %s takes other arguments", t.name, titleOf(app)),
-		Detail: "Nothing was done: " + strings.Join(wrong, ", ") + ".",
-		Next:   []Step{{Text: "Call it again with arguments as it takes them: " + t.takes(), Operation: callTool}}}
+		Detail: "Nothing was done: " + strings.Join(wrong, ", ") + ".", Next: next}
+}
+
+// maxTakesAgain is about how many bytes of what a tool or an operation takes
+// the answer to a wrong call says: whoever calls it read it before.
+const maxTakesAgain = 2000
+
+// meant is where the field stands that was given as name, in brackets.
+func meant(schema map[string]any, name string) string {
+	if at := modeltext.Place(schema, name); at != "" {
+		return " (did you mean " + at + "?)"
+	}
+	return ""
 }
 
 // view is the tool among an assistant's own.

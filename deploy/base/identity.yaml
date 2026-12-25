@@ -520,7 +520,11 @@ metadata:
   labels: {app.kubernetes.io/name: keycloak}
 spec:
   replicas: 1
-  strategy: {type: Recreate}
+  # An update of the platform brings the new one up beside the old one where
+  # that is safe and there is room, so people can sign in all the while
+  # (bootstrap.sh, E-1225). The null takes away what Kubernetes filled in for
+  # the one way, which it refuses with the other.
+  strategy: {type: "${IDENTITY_STRATEGY}", rollingUpdate: null}
   selector:
     matchLabels: {app.kubernetes.io/name: keycloak}
   template:
@@ -677,6 +681,11 @@ spec:
           livenessProbe:
             httpGet: {path: /health/live, port: management}
             timeoutSeconds: 10
+          # The ingress hears a moment later that this one goes, on a busy
+          # machine more than five seconds later.
+          lifecycle:
+            preStop:
+              sleep: {seconds: 10}
           resources:
             # It uses about 610 MiB after 2,400 sign-ins of 300 people (E-992):
             # the kubelet stops a pod past its request first, whatever its

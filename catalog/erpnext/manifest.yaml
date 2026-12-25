@@ -23,6 +23,10 @@ metadata:
 spec:
   title: ERPNext
   usedFor: Stock and books
+  words:
+    de:
+      usedFor: Lager und Buchhaltung
+      description: Das ganze Geschäft an einem Ort, vom Angebot und vom Lager bis zur Rechnung, zur Zahlung und zu den Büchern. Für Firmen, die einkaufen, lagern oder herstellen.
   version: "16.63.0"
   autoUpdate: true
   digests:

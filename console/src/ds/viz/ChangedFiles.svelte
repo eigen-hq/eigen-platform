@@ -14,7 +14,12 @@
   type File = { path: string; shown: string; change: "changed" | "deleted" };
   let { files, trail }: { files: File[]; trail: Snippet<[File]> } = $props();
 
-  const top = $derived(commonFolder(files.map((f) => f.shown)));
+  const shared = $derived(commonFolder(files.map((f) => f.shown)));
+  // Where all that is missing lay in one folder, that folder has a line too:
+  // it may be what was deleted. A path starts with its volume, and a volume
+  // comes back with its app alone.
+  const lost = $derived(files.filter((f) => f.change === "deleted").length > 1 && commonFolder(files.map((f) => f.path)).includes("/"));
+  const top = $derived(lost ? shared.slice(0, shared.lastIndexOf("/")) : shared);
   const byRel = $derived(new Map(files.map((f) => [f.shown.slice(top.length).replace(/^\//, ""), f])));
   const tree = $derived(treeOf([...byRel.keys()].map((path) => ({ path, kind: "file" as const }))));
   // Few files: every folder open; many: the first level. flip holds the

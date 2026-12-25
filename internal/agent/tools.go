@@ -58,7 +58,7 @@ var answerSchema = sync.OnceValues(func() (map[string]any, error) {
 	delete(m, "description") // the tool's own
 	props, _ := m["properties"].(map[string]any)
 	delete(props, "sources") // the platform's to fill
-	return m, nil
+	return modeltext.Lean(m), nil
 })
 
 // operations are the agents' tools in the contract, sorted by name so the
@@ -125,7 +125,7 @@ var everything = sync.OnceValues(func() ([]offer, error) {
 // (x-asked-for in the contract, E-690); it goes in AskedForHeader.
 const (
 	askedFor     = "askedFor"
-	askedForSays = "The person's own words that ask for exactly this, copied from their message, names included, or their answer to your question about it: their yes."
+	askedForSays = "The person's own sentence that asks for exactly this, word for word with its names, or their yes to your question about it."
 )
 
 func parseOperation(doc map[string]any, method, path string, item, o map[string]any) (operation, error) {
@@ -190,10 +190,11 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 		}
 	}
 	slices.Sort(required)
-	op.Params = map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	op.Params = map[string]any{"type": "object", "properties": props}
 	if len(required) > 0 {
 		op.Params["required"] = required
 	}
+	op.Params = modeltext.Lean(op.Params)
 	return op, nil
 }
 

@@ -4,9 +4,6 @@ It gave no reason.
 Details: ${raw}
   =
 
-${said} Details: ${message.trim()}
-  =
-
 ${t ? kindTitle(t) : "The target"} did not answer the last check.
   Das Ziel${t?.kind ? ` (${kindTitle(t)})` : ""} hat bei der letzten Prüfung nicht geantwortet.
 

@@ -3,9 +3,9 @@
   // the path picks.
   import { onMount, tick } from "svelte";
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, ApiError, must, noAnswer, setCaller, type Caller } from "./lib/api/client";
+  import { api, ApiError, isEnded, must, noAnswer, onEnded, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
-  import { turned } from "@cell/ui/keyboard";
+  import { say, turned } from "@cell/ui/keyboard";
   import { onAway } from "./lib/api/starts";
   import { newest, STALE } from "@cell/ui/newest";
   import { speak } from "./lib/languages";
@@ -37,7 +37,7 @@
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -50,15 +50,15 @@
     admin: { is: "Admin, runs the cell", not: "" },
     manager: {
       is: "Manager, decides for their departments",
-      not: "You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin (cell-admins).",
+      not: "You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin.",
     },
     auditor: {
       is: "Auditor, reads the cell and its record",
-      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).",
+      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins.",
     },
     viewer: {
       is: "Viewer, reads the cell",
-      not: "You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins (cell-admins), as are all changes.",
+      not: "You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins, as are all changes.",
     },
   };
   // People without a role run nothing; they share knowledge (E-147).
@@ -190,8 +190,13 @@
   // then the console says so instead of staying as it was.
   function broke(x: unknown) {
     const e = noAnswer(x);
+    if (isEnded(e)) {
+      const { error, detail, next } = e.problem;
+      return void (screen = { kind: "error", title: `${error}.`, message: [detail, next?.[0]?.text].filter(Boolean).join(" ") });
+    }
     screen = { kind: "error", message: e.message.split(" Details: ")[0]!, away: e instanceof ApiError && e.problem.code === "unavailable" };
   }
+  onEnded(broke);
   $effect(() => {
     if (screen.kind !== "error" || !screen.away) return;
     const t = setInterval(() => fetch("/v0/login").then((r) => r.ok && location.reload(), () => {}), 10_000); // not there yet: again in ten seconds
@@ -330,25 +335,38 @@
   };
   bring(location.pathname); // beside the sign-in, not after it
 
+  /** The first setup has the screen to itself, and speaks for itself. */
+  const first = $derived(admin && (section === "/setup" || (section === "/" && setup.opens)));
+  // Loaded by the browser, the console has its name and its page only a while later: then both are said.
+  onMount(() => {
+    const t = setInterval(() => {
+      const head = document.querySelector("main h1");
+      if (screen.kind !== "ready" || (!click && !first && (!head || head.closest("[aria-busy=true]")))) return;
+      clearInterval(t);
+      if (!click && !first) say(`${document.title}. ${head!.textContent!.trim()}`);
+    }, 250);
+    return () => clearInterval(t);
+  });
+
   const page = $derived(PAGES[section] && (!PAGES[section]!.for || PAGES[section]!.for!.includes(role)) ? PAGES[section]!.page : undefined);
 </script>
 
 {#if screen.kind === "loading"}
-  <div class="notice" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
+  <div class="notice alone" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
 {:else if screen.kind === "new"}
   {@const { token } = screen}
   <Page of={WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
 {:else if screen.kind === "error"}
-  <div class="notice" role="alert">
+  <div class="notice alone" role="alert">
     <Mascot mood="worry" size={48} />
-    <h1>I could not open the console.</h1>
+    <h1>{screen.title ?? "I could not open the console."}</h1>
     <p>{screen.message}</p>
     {#if screen.away}
       <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>
       <button class="b p" onclick={() => location.reload()}>Try again</button>
     {:else}<button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>{/if}
   </div>
-{:else if admin && (section === "/setup" || (section === "/" && setup.opens))}
+{:else if first}
   <!-- The first setup has the screen to itself (E-680). -->
   {@const me = screen.me}
   <Page of={SETUP}>{#snippet children(P)}<P {me} onnavigate={navigate} />{/snippet}</Page>

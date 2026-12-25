@@ -20,7 +20,7 @@ test("a tap reads as what it said, not as what the platform told the agent", () 
     ["anna will not do to-do 3: Set the MX record. It is off the list. Go on without it, and say in your answer what that means. They say: We move next week", "We leave this out: Set the MX record. We move next week"],
     ["anna gave you the right to read the logs of wiki, in this task only. Make the call again and go on with the task.", "Yes, for this."],
     ["anna said no to your request to restart wiki. Do not ask for it again: go on without it, and say in your answer what that means.", "No, you may not."],
-    ["Approved your proposal of step 4: setMail is applied.", "Yes, apply it."],
+    ["Approved your proposal of step 4: setMail is applied.", "Yes, do it."],
     ["Rejected.", "No."],
     ["Rejected your change wiki-fix (update of wiki): not today", "No, not this change. not today"],
     ["Go with option 2: Move it to m2", "Go with this: Move it to m2"],

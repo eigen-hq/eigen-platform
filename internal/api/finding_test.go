@@ -20,7 +20,7 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	jobs, first, named := 0, 0, 0
+	jobs, first, named, clear := 0, 0, 0, 0
 	for line := range strings.Lines(string(raw)) {
 		if strings.HasPrefix(line, "#") {
 			continue
@@ -32,9 +32,12 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 				t.Errorf("%q: there is no operation %s", job, id)
 			}
 		}
-		hits := found(ops, job, []string{"nextcloud", "forgejo", "odoo", "wordpress"})
+		hits, sure := found(ops, job, []string{"nextcloud", "forgejo", "odoo", "wordpress"})
 		at := slices.IndexFunc(hits, func(op *callable) bool { return slices.Contains(wants, op.ID) })
 		jobs++
+		if sure {
+			clear++
+		}
 		if at >= 0 {
 			named++
 		}
@@ -52,13 +55,23 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		t.Errorf("of %d jobs %d find what does them among the first %d and %d at all: 96 and 98 of 100 should", jobs, first, maxTakes, named)
 	}
 
+	if clear*100 < jobs*94 {
+		t.Errorf("only %d of %d jobs say what takes to do them at once", clear, jobs)
+	}
+	// Work inside an app is no job of the platform, whatever word of it stands here.
+	for _, job := range []string{"met mrs schulz at the trade fair yesterday", "we won the kitchen job at Hoffmann, mark it", "remind the bakery that they still have to pay", "write down that I worked six hours for the Lang project"} {
+		if hits, sure := found(ops, job, nil); sure {
+			t.Errorf("%q is taken for %s", job, hits[0].ID)
+		}
+	}
+
 	// An app by its name is an app, also one nobody wrote a word about.
 	for job, want := range map[string]string{"zulip is down": "getApp", "uninstall zulip": "removeApp", "let sales into zulip": "setAccess"} {
-		if hits := found(ops, job, []string{"zulip"}); !slices.ContainsFunc(hits[:maxTakes], func(op *callable) bool { return op.ID == want }) {
+		if hits, sure := found(ops, job, []string{"zulip"}); !sure || !slices.ContainsFunc(hits[:maxTakes], func(op *callable) bool { return op.ID == want }) {
 			t.Errorf("%q should find %s, not %s first", job, want, hits[0].ID)
 		}
 	}
-	if hits := found(ops, "xylophone quartz", nil); len(hits) > 0 {
+	if hits, _ := found(ops, "xylophone quartz", nil); len(hits) > 0 {
 		t.Errorf("found %s for nonsense", hits[0].ID)
 	}
 }
@@ -94,6 +107,12 @@ func TestFindOperationIsBrief(t *testing.T) {
 	hits, body, _ = ask("assistant", "operation=setAppSetup")
 	if takes, _ := field(hits[0], "takes", "body").(string); !strings.Contains(takes, "engine?: 'postgres' | 'mariadb'") || strings.Contains(takes, "…") || field(body, "next") != nil {
 		t.Errorf("by its name setAppSetup takes %s, next %v", takes, field(body, "next"))
+	}
+
+	// What nothing here clearly does is named in brief, and said.
+	hits, body, size := ask("assistant", "for="+url.QueryEscape("remind the bakery that they still have to pay"))
+	if len(hits) == 0 || len(hits) > maxTakes || field(hits[0], "takes") != nil || size > 2000 || !strings.Contains(string(mustJSON(field(body, "next"))), "clearly") {
+		t.Errorf("work inside an app: %d bytes, %v", size, body)
 	}
 
 	// Without words, the names of everything.

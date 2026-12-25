@@ -2036,6 +2036,13 @@ spec:
                     type: array
                     x-kubernetes-list-type: set
                 type: object
+              sealed:
+                description: |-
+                  Sealed says that what a person keeps only for themselves in the app is
+                  locked with a key only they have, as in a password vault: once they
+                  are gone nobody opens it, the app's admins and the platform included.
+                  Whoever sees someone off reads it in time (E-627).
+                type: boolean
               secondCopy:
                 description: |-
                   SecondCopy keeps a second copy of each of the app's volumes, its
@@ -2995,6 +3002,28 @@ spec:
                   }}.
                 minLength: 1
                 type: string
+              words:
+                additionalProperties:
+                  description: Words are what an app is for, in one language.
+                  properties:
+                    description:
+                      description: |-
+                        Description is the catalog's sentence on what the app does
+                        (AnnotationDescription) in it.
+                      maxLength: 300
+                      type: string
+                    usedFor:
+                      description: UsedFor is AppSpec.UsedFor in it.
+                      maxLength: 40
+                      type: string
+                  type: object
+                description: |-
+                  Words are what the app is for in other languages, by language tag,
+                  such as de (E-1135): whoever reads one of them gets these words, and
+                  finds the app by them. A person who names what the app is for says it
+                  for every language, so their word drops these.
+                maxProperties: 16
+                type: object
             required:
             - access
             - source

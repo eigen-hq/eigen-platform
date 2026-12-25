@@ -152,7 +152,7 @@ func movesData(cur, next AppSpec) bool {
 // is a person's: a request says by it which app it means (E-690).
 func settled(cur, next AppSpec) AppSpec {
 	n := *next.DeepCopy()
-	n.Version, n.Digests, n.Architectures = cur.Version, cur.Digests, cur.Architectures
+	n.Version, n.Digests, n.Architectures, n.Words, n.Sealed = cur.Version, cur.Digests, cur.Architectures, cur.Words, cur.Sealed
 	// A site or trusted machines are a person's choice wherever they stand
 	// (E-350): setting one is the agent's, moving off it is not.
 	if cur.Placement.Site == "" {
@@ -376,7 +376,7 @@ func (s ChangeRequestSpec) AroundApp(before AppSpec) bool {
 	// is: a full one does not wait for its backup (E-942).
 	keys := changedKeys(before, asRoomy(before, next))
 	return (len(keys) > 0 || len(Grown(before, next)) > 0) && !slices.ContainsFunc(keys, func(k string) bool {
-		return !slices.ContainsFunc([]string{"title", "usedFor", "autoUpdate", "safeConfig", "rules", "knowledge", "access.groups", "access.reach", "access.limits"}, func(of string) bool {
+		return !slices.ContainsFunc([]string{"title", "usedFor", "words", "sealed", "autoUpdate", "safeConfig", "rules", "knowledge", "access.groups", "access.reach", "access.limits"}, func(of string) bool {
 			return k == of || strings.HasPrefix(k, of+".")
 		})
 	})
@@ -566,7 +566,7 @@ func inWords(keys []string) string {
 		{"needs.volumes", "how much room the app has"}, {"needs.database", "how much room the app has"}, {"needs.outbound", "what the app reaches outside"},
 		{"needs.internet", "what the app reaches outside"}, {"needs.mailboxes", "whether the app reads people's mail"}, {"needs.bandwidth", "how much the app sends"}, {"needs", "what the app gets from the cell"},
 		{"placement", "where the app runs"}, {"paused", "whether the app runs"}, {"traceModels", "who sees what people write to the app's AI"}, {"knowledge", "what of the app goes to Knowledge"}, {"version", "the version it stays at"}, {"digests", "the version it stays at"}, {"autoUpdate", "whether it updates by itself"},
-		{"title", "the app's name"}, {"usedFor", "the app's name"}, {"secondCopy", "whether it keeps a second copy"}, {"health", "how the platform checks the app"},
+		{"title", "the app's name"}, {"usedFor", "the app's name"}, {"words", "the app's name"}, {"sealed", "who can open what a person keeps in the app"}, {"secondCopy", "whether it keeps a second copy"}, {"health", "how the platform checks the app"},
 		{"source.image.env", "the app's settings"}, {"source.image.files", "the app's settings"}, {"source.helm.values", "the app's settings"},
 		{"source", "what the app runs"},
 	}

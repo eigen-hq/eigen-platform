@@ -1,6 +1,7 @@
 // The weeks and months after. Who and what comes and goes here is a story's own.
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
+import { slide } from "./keys.ts";
 import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
@@ -59,6 +60,10 @@ story("C1", async ({ must, as, browser, undo }) => {
   await hers.getByRole("button", { name: tom.name }).first().click();
   const sheet = hers.getByRole("dialog");
   await sheet.getByRole("button", { name: "Tom is leaving" }).click();
+  await must("Before that, Anna reads what stays closed once he is gone, and what he has to share first.", async () => {
+    await expect(sheet).toContainText("Only Tom can unlock it. Nobody opens it once Tom is gone, not even an admin.");
+    await expect(sheet).toContainText("What the company needs from it, Tom shares there first.");
+  });
   await sheet.getByRole("button", { name: /^\w+ 31 \w+ 18:00$/ }).click();
   await sheet.getByRole("button", { name: "Lea reads it on" }).click();
   await sheet.getByRole("button", { name: "Set the date" }).click();
@@ -68,7 +73,7 @@ story("C1", async ({ must, as, browser, undo }) => {
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
-    await expect(assistant.call("whoami")).rejects.toThrow("signed-out");
+    await expect(assistant.call("whoami")).rejects.toThrow("account-closed");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
     const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");
@@ -101,8 +106,8 @@ story("C2", async ({ must, as }) => {
   await night();
   // Somebody tidies up too much, and everyone works on.
   rmSync(offers, { recursive: true });
-  writeFileSync(notes, "Kran ab Dienstag\n");
   await night();
+  writeFileSync(notes, "Kran ab Dienstag\n");
 
   await must("Anna finds the night before it went and brings back that one folder.", async () => {
     await page.goto("/backups");
@@ -197,10 +202,7 @@ story("C10", async ({ must, as, browser, undo }) => {
     // She slides the lock to its other end.
     const lock = phone.getByRole("button", { name: "Leas ThinkPad sperren" });
     await forget(lea); // it signs her out everywhere
-    await lock.hover();
-    await phone.mouse.down();
-    await phone.mouse.move(phone.viewportSize()!.width, (await lock.boundingBox())!.y, { steps: 5 });
-    await phone.mouse.up();
+    await slide(lock);
     await expect(phone.getByRole("heading", { name: "Dein Computer ist zu." })).toBeVisible();
     await laptop.goto(app("passwords"));
     await expect(laptop.locator("#username")).toBeVisible();

@@ -1,16 +1,22 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"html"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	discoveryv1 "k8s.io/api/discovery/v1"
+	networkingv1 "k8s.io/api/networking/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -73,7 +79,9 @@ func TestDoor(t *testing.T) {
 			a.Status.URL, a.Status.Hosts = "https://other.x", []cellv1.HostStatus{{Address: "notes.x"}}
 		}), mark: "restarting", says: []string{"Notes is starting again"}},
 	} {
-		d := &Door{Kube: fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app)...).Build(), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Now: func() time.Time { return now }}
+		// Nothing answers behind the app's address.
+		silent := &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Name: "notes", Namespace: "app-notes"}, Spec: networkingv1.IngressSpec{Rules: []networkingv1.IngressRule{leads("notes.x", "notes")}}}
+		d := &Door{Kube: asTheAPI(t, fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app, silent)...).Build()), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Now: func() time.Time { return now }}
 		ask := func(method, accept string, more ...string) *httptest.ResponseRecorder {
 			r := httptest.NewRequest(method, "https://notes.x/some/page?of=it", nil)
 			r.Header.Set("Accept", accept)
@@ -115,10 +123,79 @@ func TestDoor(t *testing.T) {
 		}
 	}
 	for lang, says := range doorSays {
+		if slices.Contains(says.signIn[:], "") {
+			t.Errorf("%s has no words for the sign-in", lang)
+		}
 		for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused, appResting} {
 			if says.title[state] == "" || says.why[state] == "" {
 				t.Errorf("%s has no words for %s", lang, state)
 			}
 		}
 	}
+}
+
+func leads(host, service string) networkingv1.IngressRule {
+	return networkingv1.IngressRule{Host: host, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{
+		Paths: []networkingv1.HTTPIngressPath{{Backend: networkingv1.IngressBackend{Service: &networkingv1.IngressServiceBackend{Name: service}}}}}}}
+}
+
+// The page at the sign-in's address says that signing in works again soon.
+// It goes, there and at an app's, once something answers behind it, also
+// while the operator that put it there is away.
+func TestDoorGoesWhenSomethingAnswers(t *testing.T) {
+	now := time.Date(2026, 12, 25, 9, 30, 0, 0, time.UTC)
+	route := func(name string) *unstructured.Unstructured {
+		return &unstructured.Unstructured{Object: map[string]any{"apiVersion": "traefik.io/v1alpha1", "kind": "IngressRoute",
+			"metadata": map[string]any{"name": name, "namespace": cell.SystemNamespace}}}
+	}
+	behind := func(ns, service string, ready bool) *discoveryv1.EndpointSlice {
+		return &discoveryv1.EndpointSlice{ObjectMeta: metav1.ObjectMeta{Name: service + "-1", Namespace: ns, Labels: map[string]string{discoveryv1.LabelServiceName: service}},
+			Endpoints: []discoveryv1.Endpoint{{Addresses: []string{"10.42.0.9"}, Conditions: discoveryv1.EndpointConditions{Ready: &ready}}}}
+	}
+	kube := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady, URL: "https://notes.x", Hosts: []cellv1.HostStatus{{Address: "files.x"}}}},
+		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Name: "notes", Namespace: "app-notes"},
+			Spec: networkingv1.IngressSpec{Rules: []networkingv1.IngressRule{leads("notes.x", "notes"), leads("files.x", "notes-files")}}},
+		behind("app-notes", "notes", true), behind("app-notes", "notes-files", false), behind(cell.SystemNamespace, cell.SignInService, false),
+		route(cell.AppDoor("notes")), route(cell.SignInDoor)).Build()
+	d := &Door{Kube: asTheAPI(t, kube), Log: slog.New(slog.DiscardHandler), SignIn: "auth.x", Now: func() time.Time { return now }}
+	ask := func(address string) string {
+		r := httptest.NewRequest("GET", address, nil)
+		r.Header.Set("Accept", "text/html")
+		w := httptest.NewRecorder()
+		d.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	stands := func(name string, want bool) {
+		t.Helper()
+		err := kube.Get(context.Background(), client.ObjectKeyFromObject(route(name)), route(name))
+		if client.IgnoreNotFound(err) != nil {
+			t.Fatal(err)
+		}
+		if apierrors.IsNotFound(err) == want {
+			t.Errorf("%s stands: %v", name, !want)
+		}
+	}
+	if page := ask("https://auth.x/realms/cell/protocol/openid-connect/auth?client_id=notes"); !strings.Contains(page, "<h1>"+doorSays["en"].signIn[0]) || !strings.Contains(page, `fetch("/realms/cell"`) || strings.Contains(page, "client_id") {
+		t.Errorf("the page of the sign-in: %s", page)
+	}
+	ask("https://notes.x/")
+	stands(cell.SignInDoor, true)
+	stands(cell.AppDoor("notes"), true) // its files are not there yet
+	for _, s := range []*discoveryv1.EndpointSlice{behind("app-notes", "notes-files", false), behind(cell.SystemNamespace, cell.SignInService, false)} {
+		if err := kube.Get(context.Background(), client.ObjectKeyFromObject(s), s); err != nil {
+			t.Fatal(err)
+		}
+		*s.Endpoints[0].Conditions.Ready = true
+		if err := kube.Update(context.Background(), s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ask("https://auth.x/realms/cell")
+	stands(cell.SignInDoor, true) // it looked a moment ago
+	now = now.Add(doorLook)
+	ask("https://auth.x/realms/cell")
+	ask("https://notes.x/")
+	stands(cell.SignInDoor, false)
+	stands(cell.AppDoor("notes"), false)
 }

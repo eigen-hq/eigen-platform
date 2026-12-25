@@ -161,7 +161,7 @@ func (s *Server) dormant(u keycloak.User) (last time.Time, long bool) {
 
 // waitingLong is what waits for the admins for more than waitsLong.
 func (s *Server) waitingLong(ctx context.Context, c *Caller) ([]noticed, error) {
-	items, err := s.waiting(ctx, c, &Caller{Role: RoleAdmin})
+	items, _, err := s.waiting(ctx, c, &Caller{Role: RoleAdmin})
 	if err != nil {
 		return nil, err
 	}

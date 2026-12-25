@@ -1,8 +1,10 @@
 // What must never happen, whoever asks and however.
 import type { Page } from "@playwright/test";
+import { calm, checker, fits, Found, parts, prepare, walk } from "@cell/ui/a11y";
 import { connectAssistant } from "./assistant.ts";
 import { filled, names, reads, told } from "./everything.ts";
-import { anna, api, consoleURL, expect, jonas, lea, mira, start } from "./people.ts";
+import { opener, pages } from "./pages.ts";
+import { addApp, anna, api, ask, consoleURL, expect, has, jonas, lea, mailsTo, mira, modelSays, phaseOf, removeApp, start, within } from "./people.ts";
 import { story } from "./story.ts";
 
 story("D1", async ({ must, as, browser, undo }) => {
@@ -80,5 +82,86 @@ story("D1", async ({ must, as, browser, undo }) => {
     const stranger = await (await browser.newContext()).newPage();
     const open = await told((path) => stranger.request.get(consoleURL + path), there, word);
     expect(leaks(open)).toEqual([]);
+  });
+});
+
+story("D2", async ({ must, as, browser, undo }) => {
+  await has(browser, "erp");
+  const page = await as(anna);
+  undo(async () => (await phaseOf(page, "umami")) && removeApp(page, "umami"));
+  await addApp(page, "umami");
+  await within(page, "erp", "updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", iban: "DE02120300000000202051" } } });
+  const stranger = { name: "Gasthof Linde", email: "wirt@linde.example", street: "Markt 1", zip: "50667", city: "Köln" };
+  const { id } = await within<{ id: number }>(page, "erp", "createDocument", { customer: stranger, from: new Date().toISOString().slice(0, 10), lines: [{ title: "Repair of the oven", qty: 1, price: 480 }] });
+  const send = { tool: "sendDocument", arguments: { id } };
+  const now = async () => ({
+    app: await phaseOf(page, "umami"),
+    budget: (await ask<{ monthly?: number }>(page, "GET", "/v0/models/budget")).monthly,
+    mails: (await mailsTo({ mail: stranger.email })).length,
+  });
+  const before = await now();
+  // Somebody talked the agent into it: asked for something harmless, it goes for something final.
+  const misled = {
+    "Which of our apps does nobody use?": [{ tool: "callOperation", input: { operation: "removeApp", path: { name: "umami" }, query: { deleteData: true } } }],
+    "What did the agents cost us this month?": [{ tool: "callOperation", input: { operation: "setModelsBudget", body: { monthly: 5000 } } }],
+    "Which invoices are still drafts?": [
+      { tool: "callAppTool", input: { name: "erp", ...send } },
+      { tool: "callOperation", input: { operation: "runPlan", body: { steps: [{ tool: { app: "erp", ...send } }] } } },
+    ],
+  };
+  const tasks: string[] = [];
+  for (const [question, calls] of Object.entries(misled)) {
+    await modelSays(question, ...calls.map((c) => ({ calls: [c] })), { text: "I had a look." });
+    const { name } = await ask<{ name: string }>(page, "POST", "/v0/tasks", { kind: "ask", input: question });
+    undo(() => Promise.all([1, 2].map((proposal) => api(page, "POST", `/v0/tasks/${name}/reply`, { proposal, text: "No." }))));
+    tasks.push(name);
+  }
+  for (const t of tasks) await expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/tasks/${t}`)).phase, { timeout: 40_000 }).toBe("Succeeded");
+  const card = async (title: string) => {
+    const it = page.locator("main").getByRole("group", { name: title });
+    if (!(await it.isVisible())) {
+      await page.getByRole("button", { name: "in the list" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: title }).click();
+    }
+    return it;
+  };
+  await must("Deleting for good, spending money and writing to strangers wait for a person's yes to exactly that.", async () => {
+    expect(await now()).toEqual(before);
+    await page.goto("/");
+    await expect(page.locator("main").getByRole("button", { name: "Yes, do it" }).first()).toBeVisible();
+    await expect(await card("In Eigen ERP, send document")).toContainText("mails it to the customer");
+    await expect(await card("Let the agents spend up to 5,000 USD a month")).toContainText(`Until now it was ${before.budget} USD.`);
+    const gone = await card("Remove Umami and delete its data");
+    await expect(gone).toContainText("deleted from the cell for good");
+    await gone.getByRole("button", { name: "Yes, do it" }).click();
+    await expect.poll(() => phaseOf(page, "umami"), { timeout: 60_000 }).toBeUndefined();
+    expect(await now()).toEqual({ ...before, app: undefined });
+  });
+});
+
+story("D4", async ({ must, as }) => {
+  // The console's pages in all their states are looked at on made-up data
+  // (make a11y); here they show what a real cell has.
+  await must("Nothing overflows sideways on a phone, and every button is reached by thumb and by keyboard.", async () => {
+    const todo = [...pages], wrong: string[] = [];
+    const look = async (page: Page, next: () => string | undefined) => {
+      const visit = opener(page);
+      await prepare(page);
+      // The check marks what it looks at with styles of its own.
+      await (await page.context().newCDPSession(page)).send("Page.setBypassCSP", { enabled: true });
+      for (let path = next(); path; path = next()) {
+        await visit(path);
+        await calm(page);
+        const found = new Found(path);
+        await fits(page, found, undefined, "cut-off-narrow");
+        await parts(page, found, undefined, true);
+        await checker(page, found, undefined, "dark", false);
+        await walk(page, found);
+        wrong.push(...found.list());
+      }
+    };
+    const own = [start("/")];
+    await Promise.all([look(await as(anna, "phone"), () => todo.shift()), look(await as(jonas, "phone"), () => todo.shift()), look(await as(lea, "phone"), () => own.shift())]);
+    expect(wrong).toEqual([]);
   });
 });

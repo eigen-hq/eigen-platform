@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -14,9 +13,9 @@ import (
 )
 
 // Brief is what an AI gets of an answer that holds far more than it needs to
-// go on (x-brief, E-1201), of each entry when it is a list, and the operation
-// that has all of one. An operation has one, or the shared response it
-// answers with.
+// go on (x-brief, E-1201), of each entry when it is a list: the fields, "a.b"
+// for b of each a, and the operation that has all of one, if there is one. An
+// operation has a brief, or the shared response it answers with.
 type Brief struct {
 	Keep  []string `json:"keep"`
 	Whole string   `json:"whole"`
@@ -87,12 +86,33 @@ func Told(method, path string, body []byte, n int) string {
 		return ofTool(body, n)
 	}
 	said := modeltext.None(path, body)
-	if b := briefOf(method, path); b != nil {
-		if short, ok := b.of(body); ok {
-			said, body = said+fmt.Sprintf("[in short, without what is empty or no: %s has all of one]\n", b.Whole), short
+	if b := briefOf(method, path); b != nil && !refused(body) {
+		if short, left := modeltext.Light(body, modeltext.Keep(b.Keep)); left {
+			note := "[in short, without what is empty or no"
+			if b.Whole != "" {
+				note += ": " + b.Whole + " has all of one"
+			}
+			return said + note + "]\n" + modeltext.Answer(short, n)
 		}
 	}
+	// Said only where it saves more than it costs to say.
+	const note = "[without the fields that hold nothing]\n"
+	short, left := modeltext.Light(body, nil)
+	switch {
+	case !left:
+		body = short
+	case len(body)-len(short) > 2*len(note):
+		said, body = said+note, short
+	}
 	return said + modeltext.Answer(body, n)
+}
+
+// refused tells an answer that says no.
+func refused(body []byte) bool {
+	var no struct {
+		Error any `json:"error"`
+	}
+	return json.Unmarshal(body, &no) == nil && no.Error != nil
 }
 
 // toolCalled tells a call of a tool of an app or of an outside MCP server, by
@@ -122,29 +142,4 @@ func ofTool(res []byte, n int) string {
 	default:
 		return modeltext.Answer(out, n)
 	}
-}
-
-// of is an answer with what b keeps of it, or of each entry of a list, without
-// what is empty. A refusal stays as it is.
-func (b *Brief) of(body []byte) ([]byte, bool) {
-	var list []map[string]json.RawMessage
-	var one map[string]json.RawMessage
-	var out any = &list
-	if json.Unmarshal(body, &one) == nil && one["error"] == nil {
-		list, out = append(list, one), one
-	} else if json.Unmarshal(body, &list) != nil {
-		return nil, false
-	}
-	if len(list) == 0 {
-		return nil, false
-	}
-	for _, entry := range list {
-		for k, v := range entry {
-			if !slices.Contains(b.Keep, k) || slices.Contains([]string{"null", "[]", "{}", `""`, "false"}, string(v)) {
-				delete(entry, k)
-			}
-		}
-	}
-	short, err := json.Marshal(out)
-	return short, err == nil
 }

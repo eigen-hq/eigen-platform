@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -21,6 +23,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 	"sigs.k8s.io/yaml"
@@ -41,6 +44,33 @@ type ModelsReconciler struct {
 	OpenModelImage string
 	// PlatformKey is the API's own key (cell.PlatformModelKey).
 	PlatformKey string
+	// Lists asks the running gateway for the models the platform may use
+	// (GatewayModels); nil asks nobody.
+	Lists func(ctx context.Context) (string, error)
+	// asked is the route the gateway was last asked for, since when.
+	asked      string
+	askedSince time.Time
+}
+
+// GatewayModels asks the running model gateway for its list of models, with
+// the platform's key.
+func GatewayModels(key string) func(context.Context) (string, error) {
+	return func(ctx context.Context) (string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, cell.ModelsURL+"/v1/models", nil)
+		if err != nil {
+			return "", err
+		}
+		req.Header.Set("Authorization", "Bearer "+key)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return "", err
+		}
+		defer func() { _ = resp.Body.Close() }()
+		raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		return string(raw), err
+	}
 }
 
 func (r *ModelsReconciler) SetupWithManager(mgr ctrl.Manager) error {
@@ -172,7 +202,18 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	keys = append(keys, modelsKey{account: cell.PlatformAccount, key: []byte(r.PlatformKey)})
 	own.Items = slices.DeleteFunc(own.Items, func(m cellv1.Model) bool { return m.DeletionTimestamp != nil })
 	slices.SortFunc(own.Items, func(a, b cellv1.Model) int { return strings.Compare(a.Name, b.Name) })
-	conf, err := modelsConfig(m, keys, own.Items, answers)
+	// The key is part of the route: a running gateway may hold the key
+	// before, which the provider no longer takes after a rotation.
+	var route []string
+	for _, p := range m.Providers {
+		route = append(route, p.Name, p.Provider, p.BaseURL, p.Model, p.APIKey)
+		if p.Fast != "" {
+			route = append(route, "fast", p.Fast)
+		}
+	}
+	h := sha256.Sum256([]byte(strings.Join(route, " ")))
+	mark := routeMark + hex.EncodeToString(h[:])[:16]
+	conf, err := modelsConfig(m, keys, own.Items, answers, mark)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -196,38 +237,32 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	if err := r.tellGateway(ctx, conf); err != nil {
 		return ctrl.Result{}, err
 	}
-	// The key is part of the route: a running gateway may hold the key
-	// before, which the provider no longer takes after a rotation.
-	var route []string
-	for _, p := range m.Providers {
-		route = append(route, p.Name, p.Provider, p.BaseURL, p.Model, p.APIKey)
-		if p.Fast != "" {
-			route = append(route, "fast", p.Fast)
-		}
-	}
-	rolled, err := r.rollGateway(ctx, strings.Join(route, " "))
+	taken, err := r.taken(ctx, mark)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	// A provider counts once the gateway runs its route: no agent takes a
 	// task before. The open model also once it answers.
-	view.Configured = rolled && (view.Configured || answers)
+	view.Configured = taken && (view.Configured || answers)
 	view.Pending = routed && !view.Configured
 	raw, err := json.Marshal(view)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
 	// Nothing changes when the reload time is up: look again.
-	if view.Pending && (wait.RequeueAfter == 0 || wait.RequeueAfter > 15*time.Second) {
-		wait.RequeueAfter = 15 * time.Second
+	if again := 15 * time.Second; view.Pending && (wait.RequeueAfter == 0 || wait.RequeueAfter > again) {
+		if !taken {
+			again = 2 * time.Second
+		}
+		wait.RequeueAfter = again
 	}
 	cm := corev1ac.ConfigMap(cell.ModelsStatus, cell.SystemNamespace).WithData(map[string]string{cell.ModelsStatusKey: string(raw), cell.ModelsVersionKey: settings.ResourceVersion})
 	return wait, r.Apply(ctx, cm, client.FieldOwner(fieldOwner), client.ForceOwnership)
 }
 
 // modelGateway is the model gateway's Deployment; annotationRoute on its
-// pods is a hash of the route they were started with, annotationConfig one
-// of the configuration they were last told of.
+// pods is the route they were restarted for, annotationConfig a hash of the
+// configuration they were last told of.
 var (
 	modelGateway     = cell.ModelsSecret
 	annotationRoute  = cellv1.GroupVersion.Group + "/route"
@@ -259,22 +294,41 @@ func (r *ModelsReconciler) tellGateway(ctx context.Context, conf []byte) error {
 	return nil
 }
 
-// rollGateway restarts the model gateway when its route changed: a mounted
-// Secret reaches a running pod only within the kubelet's sync period, a new
-// pod reads it at its start. It tells whether every pod runs the route.
-func (r *ModelsReconciler) rollGateway(ctx context.Context, route string) (bool, error) {
+// routeMark begins the name of a model that says which route the running
+// gateway has: only the platform sees it in the list, and it answers nobody.
+const routeMark = cell.LocalModelPrefix + "route-"
+
+// routePatience is how long the gateway may take for a new route: the kubelet
+// brings one it was not told of within a minute and a half.
+const routePatience = 3 * time.Minute
+
+// taken tells whether the running gateway has the route with mark. It takes
+// a changed one by itself within a second (tellGateway), so nobody's answer
+// is cut off when an admin picks another model (E-1241). One that does not is
+// restarted, once: the agents wait for it.
+func (r *ModelsReconciler) taken(ctx context.Context, mark string) (bool, error) {
+	if r.Lists == nil {
+		return false, nil
+	}
+	list, err := r.Lists(ctx)
+	if err == nil && strings.Contains(list, `"`+mark+`"`) {
+		r.asked = ""
+		return true, nil
+	}
+	if r.asked != mark {
+		r.asked, r.askedSince = mark, time.Now()
+	}
+	if time.Since(r.askedSince) < routePatience {
+		return false, nil
+	}
 	var gw appsv1.Deployment
-	if err := r.Get(ctx, system(modelGateway), &gw); err != nil {
-		return false, client.IgnoreNotFound(err) // not there yet: it reads the Secret at its start
+	if err := r.Get(ctx, system(modelGateway), &gw); err != nil || gw.Spec.Template.Annotations[annotationRoute] == mark {
+		return false, client.IgnoreNotFound(err)
 	}
-	h := sha256.Sum256([]byte(route))
-	sum := hex.EncodeToString(h[:])[:16]
-	if gw.Spec.Template.Annotations[annotationRoute] != sum {
-		patch := client.MergeFrom(gw.DeepCopy())
-		metav1.SetMetaDataAnnotation(&gw.Spec.Template.ObjectMeta, annotationRoute, sum)
-		return false, r.Patch(ctx, &gw, patch)
-	}
-	return rolledOut(&gw), nil
+	log.FromContext(ctx).Info("the model gateway does not take its new route: it starts again", "error", err)
+	patch := client.MergeFrom(gw.DeepCopy())
+	metav1.SetMetaDataAnnotation(&gw.Spec.Template.ObjectMeta, annotationRoute, mark)
+	return false, r.Patch(ctx, &gw, patch)
 }
 
 // nowhere is an address nothing in the gateway's pod listens on: a request
@@ -442,7 +496,7 @@ func modelCatalog(m cell.Models, accounts []modelsKey) []any {
 // tokens count for its account. Without a provider the gateway serves
 // only the cell's models. They are not part of the route a change of which
 // restarts the gateway: it reloads them, and agents go on.
-func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openAnswers bool) ([]byte, error) {
+func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openAnswers bool, mark string) ([]byte, error) {
 	keys := []any{}
 	for _, a := range accounts {
 		hash := a.hash
@@ -640,6 +694,10 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	for _, name := range []string{cell.TranscriptionModel, cell.SpeechModel} {
 		models = append(models, map[string]any{"name": name, "provider": "openAI", "params": map[string]any{"baseUrl": nowhere},
 			"authorization": map[string]any{"rules": []any{map[string]any{"allow": `request.method == "POST"`}}}})
+	}
+	if mark != "" { // which route this is, for the platform alone to see (taken)
+		models = append(models, map[string]any{"name": mark, "provider": "openAI", "params": map[string]any{"baseUrl": nowhere},
+			"authorization": map[string]any{"rules": []any{map[string]any{"allow": fmt.Sprintf("apiKey.account == %q", cell.PlatformAccount)}}}})
 	}
 	llm := map[string]any{
 		"port":     3000,

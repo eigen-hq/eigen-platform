@@ -19,6 +19,9 @@ The last check failed.
 checking the backup target
   die Prüfung des Ziels
 
+That place did not pass.
+  Dieses Ziel hat die Prüfung nicht bestanden.
+
 The new target did not pass. Nothing changed: backups go where they went before.
   Das neue Ziel hat die Prüfung nicht bestanden. Geändert hat sich nichts: Die Backups gehen weiter ans bisherige Ziel.
 

@@ -1,15 +1,14 @@
 # What a cell must live through without help (E-1058): killed parts, a power
 # cut without internet, a backup target that is away, a full database, a full
 # disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory
-# left, a second machine that dies. Weekly on main, by hand with the parts to
-# run, and on a pull request that changes the test: it takes a machine for about
-# an hour and a half.
+# left, a second machine that dies. Each night on main, and by hand with the
+# parts to run, on a branch too. Not with a pull request: it is merged long
+# before six machines are done, and those of a few of them kept every other
+# workflow waiting.
 name: outage-test
 on:
   schedule:
-    - cron: '11 4 * * 6'
-  pull_request:
-    paths: [test/outage.sh, test/machine.sh, test/second.sh, .github/workflows/outage-test.yml]
+    - cron: '11 4 * * *'
   workflow_dispatch:
     inputs:
       parts:
@@ -23,8 +22,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   outage:
-    # A fork's pull request may not push the image the test needs.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
@@ -34,8 +31,6 @@ jobs:
         parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full", "damaged failing", "older memory", "second"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: The platform image of this commit, on a bare machine
         id: machine
         uses: ./.github/actions/cell-machine
@@ -45,7 +40,7 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           PARTS: ${{ matrix.parts }}
-        run: sudo test/outage.sh "$IMAGE" $PARTS # words on purpose
+        run: sudo CELL_TEST_MACHINE=throwaway test/outage.sh "$IMAGE" $PARTS # words on purpose
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true

@@ -185,7 +185,8 @@ func near(ops map[string]*callable, id string) string {
 		return "" // an app and its tool
 	}
 	var names []string
-	for _, op := range found(ops, apart(id), nil) {
+	hits, _ := found(ops, apart(id), nil)
+	for _, op := range hits {
 		if len(names) < maxTakes {
 			names = append(names, op.ID)
 		}
@@ -244,9 +245,13 @@ type operationCall struct {
 // enter are the fields the person enters later.
 func (op *callable) check(p planOperation, enter []string) error {
 	misfit := func(format string, args ...any) error {
-		takes, _ := json.Marshal(op.takes)
+		var takes []string
+		for _, in := range slices.Sorted(maps.Keys(op.takes)) {
+			text, _ := modeltext.Shape(op.takes[in].(map[string]any), maxTakesAgain)
+			takes = append(takes, in+" "+text)
+		}
 		return &Error{Status: http.StatusBadRequest, Code: "misfit", Msg: op.ID + ": " + fmt.Sprintf(format, args...),
-			Detail: "It takes: " + begin(string(takes), 4000)}
+			Detail: "It takes: " + cmp.Or(strings.Join(takes, "; "), "nothing")}
 	}
 	switch {
 	case p.File != nil && !op.file:
@@ -268,7 +273,7 @@ func (op *callable) check(p planOperation, enter []string) error {
 				return errorf(http.StatusBadRequest, "%s: only the person enters it; name it in enter, and they get a link", name)
 			}
 			if _, ok := props[name]; !ok && (props != nil || schema == nil) {
-				return misfit("it takes no %s in %s", name, in)
+				return misfit("it takes no %s in %s%s", name, in, meant(schema, name))
 			}
 		}
 		required, _ := schema["required"].([]any)
@@ -369,19 +374,12 @@ func onOff(p planOperation) (string, bool) {
 	return "", false
 }
 
-// waitsForYou begins what says adds for a call that needs them.
-const waitsForYou = ". It waits for you: "
-
 // says is the call for the person who decides on it: what the operation
-// does, with what, and why it needs them.
+// does, and with what. One that needs a yes has words of its own (deedOf).
 func (op *callable) says(p planOperation) string {
 	out := op.inWords()
 	if on, ok := onOff(p); ok {
-		out += ": " + on
-		if op.NeedsYes != "" {
-			out += waitsForYou + op.NeedsYes
-		}
-		return out
+		return out + ": " + on
 	}
 	var with []string
 	for _, k := range slices.Sorted(maps.Keys(p.Path)) {
@@ -408,9 +406,6 @@ func (op *callable) says(p planOperation) string {
 	}
 	if len(with) > 0 {
 		out += " (" + strings.Join(with, "; ") + ")"
-	}
-	if op.NeedsYes != "" {
-		out += waitsForYou + op.NeedsYes
 	}
 	return out
 }
@@ -475,7 +470,7 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			return s.handOff(w, r, op, p, in.Enter, handoff{Account: c.ID, By: c.Via})
 		}
 		if op.NeedsYes != "" && !in.Confirmed {
-			return saidYes(r.Context(), c, op.says(p))
+			return saidYes(r.Context(), c, s.deedOf(r.Context(), c, op, p).whole())
 		}
 	}
 	if in.Confirmed {
@@ -513,12 +508,13 @@ func forGood(p *cellv1.TaskProposal) string {
 	}
 	var out []string
 	for _, st := range pl.Steps {
+		does := deed{st.Says, st.Means}.whole()
 		if st.Command != nil && st.Command.Effect == cellv1.EffectDelete {
-			out = append(out, st.Says)
+			out = append(out, does)
 		}
 		if st.Operation != nil {
 			if op, err := callableOf(st.Operation.Operation); err == nil && op.NeedsYes != "" {
-				out = append(out, st.Says)
+				out = append(out, does)
 			}
 		}
 	}
@@ -677,39 +673,42 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 
 // checkOperation checks an operation step of a plan as far as it goes
 // before it runs, and says it in the platform's words.
-func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (string, error) {
+func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (deed, error) {
+	var none deed
 	op, err := callableOf(p.Operation)
 	if err != nil {
-		return "", err
+		return none, err
 	}
 	hand, err := s.byHand(ctx, op, *p, nil)
 	if err != nil {
-		return "", err
+		return none, err
 	}
 	switch {
 	case op.Method == http.MethodGet:
-		return "", errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
 	case op.ID == "runPlan" || op.ID == "callOperation":
-		return "", errorf(http.StatusBadRequest, "%s is no step of a plan", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s is no step of a plan", op.ID)
 	case hand:
-		return "", errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
 	case c.Via != "" && op.Closed != "":
-		return "", errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
+		return none, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
 	case c.Via != "" && op.NeedsYes != "" && ctx.Value(confirmedKey{}) == nil:
-		return "", errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
 	}
+	as := c
 	if c.Role == RoleAgent {
-		if _, err := s.mayCallFor(ctx, c, op, *p); err != nil {
-			return "", err
+		if as, err = s.mayCallFor(ctx, c, op, *p); err != nil {
+			return none, err
 		}
 	}
 	if err := op.check(*p, nil); err != nil {
-		return "", err
+		return none, err
 	}
 	if op.ID == "undoAction" {
-		return s.undoSays(ctx, p.Path["id"])
+		says, err := s.undoSays(ctx, p.Path["id"])
+		return deed{Says: says}, err
 	}
-	return op.says(*p), nil
+	return s.deedOf(ctx, as, op, *p), nil
 }
 
 // perform runs an operation as person c inside the call or the decision
@@ -892,19 +891,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		return s.undoAsked(ctx, q, p.Path["id"])
 	}
 	if op.ID == "setAccess" {
-		// As the same change through updateApp or a plan: the groups that
-		// had the app already need no word (E-795).
-		var groups []string
-		if err := json.Unmarshal(p.Body["groups"], &groups); err != nil {
-			return false, nil
-		}
-		app, err := s.app(ctx, p.Path["name"])
-		if err != nil {
-			return false, err
-		}
-		next := app.Spec
-		next.Access.Groups = groups
-		return q.about(app.Name, app.Spec.Title) && q.opens(cellv1.Widens(app.Name, app.Spec, next)), nil
+		return s.accessAsked(ctx, q, p)
 	}
 	if tellsOthers[op.ID] && op.ID != "createMyRequest" {
 		// What a private task read goes to others only after its person saw
@@ -986,6 +973,26 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 	}
 	return all && q.means(op.ID) && (named > 0 || !op.Opens), nil
+}
+
+// accessAsked tells whether request q names the app and everyone who gets it
+// with p, as for the same change through updateApp or a plan: the groups that
+// had the app already need no word (E-795).
+func (s *Server) accessAsked(ctx context.Context, q request, p *planOperation) (bool, error) {
+	var a planAccess
+	if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &a) != nil {
+		return false, nil
+	}
+	app, err := s.app(ctx, p.Path["name"])
+	if err != nil {
+		return false, err
+	}
+	for _, u := range a.People.all() {
+		if ways, err := s.waysToSay(ctx, u); err != nil || !q.names(ways...) {
+			return false, err
+		}
+	}
+	return q.about(app.Name, app.Spec.Title) && q.opens(a.widens(app)), nil
 }
 
 // inCell are the cell's people, groups, apps and computers, each with every
@@ -1190,18 +1197,29 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 		return &Error{Status: lost.Status, Code: lost.Code, Msg: lost.Msg, Next: out.Next}
 	}
 	if len(names) == 0 {
-		for i, op := range found(ops, job, appNames) {
-			if i < maxTakes {
+		hits, sure := found(ops, job, appNames)
+		if !sure {
+			hits = hits[:min(len(hits), maxTakes)]
+		}
+		for i, op := range hits {
+			if sure && i < maxTakes {
 				out.Found = append(out.Found, view(op, maxSays, maxTaken))
 			} else {
 				out.Found = append(out.Found, view(op, 0, 0))
 			}
 		}
-		if len(out.Found) == 0 {
+		switch {
+		case len(hits) == 0:
 			out.Areas, theirs = areasOf(ops, can), theirs && who.Role == RoleAdmin
-		} else {
+		case sure:
 			// No table knows all words: whoever asks picks from all there is.
 			out.Next = append(out.Next, Step{Text: "Does none of these do it? Ask without words for the names of everything there is.", Operation: "findOperation"})
+		default:
+			out.Next = append(out.Next, Step{Text: "None of these clearly does it. Ask for one by its name for what it takes, or without words for the names of everything there is.", Operation: "findOperation"})
+		}
+		open := slices.ContainsFunc(out.Found, func(f operationFound) bool { return f.Closed == "" })
+		if len(offers) > 0 && c.Via == ViaAssistant && (!sure || !open) {
+			out.Next = append(out.Next, Step{Text: "Is it work inside an app, such as " + titleOf(offers[0].app) + "? Then one of the app's own tools does it: you know them by name.", Operation: callTool})
 		}
 		if len(offers) > 0 && c.Via != ViaAssistant { // an assistant has them already
 			out.Apps = namesOf(offers)

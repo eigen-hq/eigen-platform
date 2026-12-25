@@ -793,7 +793,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	}
 	if b.OwnApps > 0 {
 		for _, name := range slices.Sorted(maps.Keys(sp.People)) {
-			add("person/"+name, "The own apps of "+name, sp.People[name], b.OwnApps)
+			add("person/"+name, "The own apps of "+s.team(ctx).called(name), sp.People[name], b.OwnApps)
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(b.Departments)) {

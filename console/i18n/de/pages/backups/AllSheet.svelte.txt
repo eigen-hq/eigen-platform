@@ -10,6 +10,9 @@ no backup
 No copy
   Keine Kopie
 
+[failed] Failed
+  Nicht geklappt
+
 Late
   Überfällig
 
@@ -204,9 +207,6 @@ No backup ran yet.
 
 [wait] running
   läuft
-
-[failed] Failed
-  Nicht geklappt
 
 [keepNote] kept
   bleibt

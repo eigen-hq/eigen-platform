@@ -4,11 +4,17 @@ by name
 ${firstName(u)} is from outside: this opens ${title(g.app)} alone.
   ${firstName(u)} ist von außen und bekommt nur ${title(g.app)}.
 
-join ${x}
-  in ${x} aufnehmen
+only ${firstName(u)}
+  nur ${firstName(u)}
 
-${firstName(u)} gets ${x}'s other apps too.
-  ${firstName(u)} bekommt damit auch die anderen Apps von ${x}.
+${firstName(u)} opens ${title(g.app)}, and nothing else changes.
+  ${firstName(u)} kann ${title(g.app)} öffnen, sonst ändert sich nichts.
+
+join ${groupName(x)}
+  in ${groupName(x)} aufnehmen
+
+${firstName(u)} gets ${groupName(x)}'s other apps too.
+  ${firstName(u)} bekommt damit auch die anderen Apps von ${groupName(x)}.
 
 all of ${x.title}
   für alle in ${x.title}
@@ -21,6 +27,9 @@ ${firstName(u)} opens ${title(a)} now.
 
 ${title(a)} is closed for ${firstName(u)}.
   ${firstName(u)} kann ${title(a)} nicht mehr öffnen.
+
+${on ? "opened to" : "closed for"} ${nameOf(u)}, from an agent's answer in the console
+  ${on ? "geöffnet" : "geschlossen"} für ${nameOf(u)}, aus der Antwort eines Agenten in der Console
 
 ${firstName(u)} is in ${groupName(w.group)} now and opens ${title(a)} from the next sign-in.
   ${firstName(u)} gehört jetzt zu ${groupName(w.group)} und kann ${title(a)} ab der nächsten Anmeldung öffnen.

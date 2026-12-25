@@ -319,7 +319,7 @@ export function cell(now: number, domain: string): Cell {
       usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], here: true, tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
-    app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
+    app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance", "paperless-users"], {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
@@ -508,11 +508,11 @@ export function cell(now: number, domain: string): Cell {
   const catalog: S["CatalogEntry"][] = [
     entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.2.1", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.2.1", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.4.0", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
-    entry("hr", "Eigen HR", "People", "Staff files, leave, sick notes, working time by project, contracts and applicants. It does the paperwork and asks only where a person has to decide.", "0.1.5", "hr", { database: undefined, storage: "5Gi" }),
+    entry("hr", "Eigen HR", "People", "Staff files, leave, sick notes, working time and shift plans, contracts and applicants. It does the paperwork and asks only where a person has to decide.", "0.2.0", "hr", { database: undefined, storage: "5Gi" }),
     entry("kaneo", "Kaneo", "Teamwork", "Plan projects on boards, in lists and on a timeline, and see at a glance who does what and what is late. Your AI can work in it too.", "2.53.0", "projects", { bucket: true }),
     entry("langfuse", "Langfuse", "Development", "See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.", "4.103.0", "langfuse", { storage: "10Gi", bucket: true }),
     entry("listmonk", "listmonk", "Marketing", "Write newsletters, send them to your lists and see who opened them. People sign up and leave by themselves, and the addresses stay with you.", "6.2.0", "newsletter", { storage: "2Gi" }),
@@ -537,6 +537,8 @@ export function cell(now: number, domain: string): Cell {
   // The short word for what each app is for (E-562).
   const usedFor: Record<string, string> = { crm: "Customers and sales", hr: "People and working time", nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices, expenses and projects", listmonk: "Newsletters", penpot: "Design", erpnext: "Stock and books", service: "Customer service" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
+  // A vault opens with the password of its person alone (E-627).
+  for (const x of apps) if (x.name === "vaultwarden") x.sealed = true;
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
     const open = phase === "WaitingForApproval" || phase === "Running" || phase === "Pending";
@@ -1093,9 +1095,9 @@ export function cell(now: number, domain: string): Cell {
             { group: { name: "Sales", kind: "department" }, says: "Make Sales a department" },
             { group: { name: "Support", kind: "department" }, says: "Create Support as a department" },
             { group: { name: "Finance", kind: "department" }, says: "Create Finance as a department" },
-            { members: { group: "Finance", add: ["anna"] }, says: "Add anna to Finance", why: "Anna moves from Sales to Finance" },
-            { members: { group: "Sales", remove: ["anna"] }, says: "Take anna out of Sales" },
-            { access: { app: "crm", groups: ["Sales"] }, says: "Open crm to Sales (now: everyone)" },
+            { members: { group: "Finance", add: ["anna"] }, says: "Add Anna Weber to Finance", why: "Anna moves from Sales to Finance" },
+            { members: { group: "Sales", remove: ["anna"] }, says: "Take Anna Weber out of Sales" },
+            { access: { app: "crm", groups: ["Sales"] }, says: "Open CRM to Sales (now: everyone)" },
             {
               command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
               says: "In nextcloud, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to change)",
@@ -1106,6 +1108,46 @@ export function cell(now: number, domain: string): Cell {
         credentials: [],
         step: 4,
         at: at(MIN),
+      },
+    }),
+    // A few steps: the start page shows each before the yes (E-1035).
+    task("ask-mia-starts-n8wd", "ask", "", "WaitingForInput", 7 * MIN, {
+      input: "Mia Krüger starts on Monday in accounting. Get everything ready, and Paul's old exports can go",
+      result: "Everything is ready for Mia's first day. She gets her invite on Sunday evening.",
+      steps: [
+        { at: at(7 * MIN), call: "GET /v0/users" },
+        { at: at(6 * MIN), call: "POST /v0/plans" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          steps: [
+            { person: { username: "mia", name: "Mia Krüger", email: "mia@example.com", invite: true }, says: "Create an account for Mia Krüger (mia, mia@example.com) and mail an invite" },
+            { members: { group: "finance", add: ["mia"] }, says: "Add Mia Krüger to Finance" },
+            { operation: { operation: "deleteExport", path: { folder: "example.com-2026-05-04-080000" } }, says: "Delete the export of 2026-05-04 08:00 UTC", means: "It is gone from the backup storage for good.", why: "Paul left, and nobody has fetched it" },
+          ],
+        },
+        credentials: [],
+        step: 2,
+        at: at(6 * MIN),
+      },
+    }),
+    // What nothing takes back: the card says it before the yes.
+    task("ask-tom-mailbox-z4hn", "ask", "", "WaitingForInput", 9 * MIN, {
+      input: "Tom left in May. Clean up what he left behind",
+      result: "Tom's mailbox is the last thing left. Nobody has opened it since June, and his open invoices are with Lea.",
+      steps: [
+        { at: at(9 * MIN), call: "GET /v0/mail/boxes" },
+        { at: at(8 * MIN), call: "POST /v0/operations/removeMailbox" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          steps: [{ operation: { operation: "removeMailbox", path: { name: "tom" } }, says: "Delete the mailbox of Tom Brandt with all its mail", means: "Nothing brings it back, and mail to it bounces from then on." }],
+        },
+        credentials: [],
+        step: 2,
+        at: at(8 * MIN),
       },
     }),
     // A plan nobody answered before its app was removed: the platform took it back.
@@ -1148,7 +1190,7 @@ export function cell(now: number, domain: string): Cell {
       steps: [{ at: at(6 * DAY), call: "POST /v0/plans" }],
       proposal: {
         operation: "runPlan",
-        values: { summary: "Marketing sees the board.", steps: [{ access: { app: "kanboard", groups: ["Marketing"] }, says: "Open kanboard to Marketing (now: nobody)" }] },
+        values: { summary: "Marketing sees the board.", steps: [{ access: { app: "kanboard", groups: ["Marketing"] }, says: "Open Kanboard to Marketing (now: nobody)" }] },
         credentials: [],
         step: 1,
         at: at(6 * DAY),
@@ -2000,7 +2042,7 @@ export function cell(now: number, domain: string): Cell {
   const users: S["User"][] = [
     { username: "anna", name: "Anna Weber", email: "anna@example.com", groups: ["cell-admins", "engineering"], active: true, lastLogin: at(2 * HOUR) },
     { username: "jonas", name: "Jonas Keller", email: "jonas@example.com", groups: ["cell-admins", "finance"], active: true, lastLogin: at(DAY) },
-    { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering"], active: true, lastLogin: at(3 * HOUR) },
+    { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering", "paperless-users"], active: true, lastLogin: at(3 * HOUR) },
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
     { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR), leave: { at: new Date(closings().at(-1)!).toISOString(), mailbox: "shared", reader: "mira", by: "jonas" } },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
@@ -2013,10 +2055,13 @@ export function cell(now: number, domain: string): Cell {
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,
-    title: name.startsWith("cell-") ? name : name.replace(/^./, (x) => x.toUpperCase()),
+    title: name.replace("cell-", "").replace(/^./, (x) => x.toUpperCase()),
     members: users.filter((u) => u.groups.includes(name)).map((u) => u.username),
     kind: name.startsWith("cell-") ? "group" : "department",
+    ...(name.startsWith("cell-") ? { platform: true } : {}),
   }));
+  // Mira opens Paperless beside Finance: one person, no group for them (E-1137).
+  groups.push({ name: "paperless-users", title: "Mira Schulz", members: ["mira"], kind: "group", app: "paperless" });
 
   // One healthy pod per app; Nextcloud runs close to its memory limit,
   // Vaultwarden crashes in a loop, Forgejo has two pods, one with a sidecar.

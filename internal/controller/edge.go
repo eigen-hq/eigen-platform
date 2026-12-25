@@ -31,14 +31,12 @@ import (
 const (
 	// anubis is the check (Anubis) in front of an app under attack: it
 	// passes a visitor on to the app once their browser solved it.
-	anubis     = "anubis"
+	anubis     = cell.AttackCheck
 	anubisPort = 8923
 	// edgeLabel marks an app's routes and middlewares for its paths, so
 	// those of a path it no longer has go.
-	edgeLabel = "cell.internal/edge"
-	// edgeService names the app's own service on its Ingress while its
-	// routes lead to the check.
-	edgeService = "cell.internal/service"
+	edgeLabel   = "cell.internal/edge"
+	edgeService = cell.EdgeService
 	// refusedPage turns a refusal of a limit (413, 429) into a page that
 	// says why, or JSON for a script (deploy/base/api.yaml).
 	refusedPage = "cell-system-cell-refused@kubernetescrd"
