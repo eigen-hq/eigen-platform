@@ -36,7 +36,7 @@ A listed sender's address adds 4 to a mail's spam score and a listed domain in i
 
 - Mail limits: Each sender sends at most 100 mails an hour and 500 a day. Past that, the rest waits in the queue and goes later; nothing is lost.
 - Holding a sender: A mailbox that suddenly sends far more than usual, whose mail bounces a lot, or that sends more while the cell is on a blocklist, is held: its outgoing mail waits, mail to it still arrives. You get one item in your inbox: release it if it was wanted (a newsletter), or lock the mailbox if someone took it over.
-- Bandwidth: Each app sends out at most 50 Mbit/s, so an app someone took over cannot flood others. An app that needs more gets it under **The door**, **How much**.
+- Bandwidth: Each app sends out at most 50 Mbit/s, so an app someone took over cannot flood others. An app that needs more gets it under **The door**, **How much**. A new number starts the apps anew, so those that run take it on in the next update window, usually at night; one app you change under **The door** takes it at once.
 - Fan-out: An app that reaches more than 1,000 servers on the internet in a minute is cut off from the network at once, as a scan or a flood does that and an app at its work does not.
 
 ## What you decide

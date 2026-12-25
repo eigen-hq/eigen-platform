@@ -511,6 +511,10 @@ status.domain.record6.value string required
 status.domain.state string enum=Issuing|Live|Waiting required
 status.expiresAt string
 status.expiryWarned string
+status.fromCell object
+status.fromCell.bandwidth integer
+status.fromCell.company string
+status.fromCell.language string
 status.hosts array
 status.hosts[] object
 status.hosts[].address string required

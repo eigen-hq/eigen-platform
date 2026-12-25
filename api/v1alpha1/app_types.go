@@ -1889,6 +1889,15 @@ const (
 	PhasePaused Phase = "Paused"
 )
 
+// FromCell are the settings for the whole cell that an app's pods carry, so a
+// new one restarts them.
+type FromCell struct {
+	Company  string `json:"company,omitempty"`
+	Language string `json:"language,omitempty"`
+	// Bandwidth is what it sends out at most, in Mbit/s, 0 for no cap.
+	Bandwidth int32 `json:"bandwidth,omitempty"`
+}
+
 type AppStatus struct {
 	Phase              Phase  `json:"phase,omitempty"`
 	Version            string `json:"version,omitempty"`
@@ -1918,6 +1927,9 @@ type AppStatus struct {
 	// workloads for (for Helm apps: and Flux applied) since the app was last
 	// paused; 0 while paused.
 	WorkloadGeneration int64 `json:"workloadGeneration,omitempty"`
+	// FromCell is what of the settings for the whole cell its pods run with:
+	// what people set since then waits for the night (E-1247).
+	FromCell *FromCell `json:"fromCell,omitempty"`
 	// MCPEndpoint is where the cell's gateway reaches the app's MCP
 	// endpoint; set once the app's service is up.
 	MCPEndpoint string `json:"mcpEndpoint,omitempty"`

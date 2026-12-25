@@ -83,10 +83,8 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 	}
 	// What it sends out at most (E-541): the CNI's bandwidth plugin shapes
 	// the traffic of each pod, a chart's too.
-	if mbit, err := r.bandwidth(ctx, app); err != nil {
-		return false, "", err
-	} else if mbit > 0 {
-		restart[egressBandwidth] = fmt.Sprintf("%dM", mbit)
+	if of := app.Status.FromCell; of != nil && of.Bandwidth > 0 {
+		restart[egressBandwidth] = fmt.Sprintf("%dM", of.Bandwidth)
 	}
 	if src.Image != nil {
 		img, err := cell.Render(*src.Image, data)
