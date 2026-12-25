@@ -181,9 +181,18 @@ func (p *backupPass) load(ctx context.Context) (ctrl.Result, error) {
 			Next: "Set one under Backups"}.String())
 	}
 	if p.app == nil {
+		if p.b.Status.Phase == cellv1.RunPending {
+			return p.drop(ctx)
+		}
 		return p.fail(ctx, "app "+p.b.Spec.App+" does not exist")
 	}
 	return ctrl.Result{}, errNext
+}
+
+// drop forgets a backup that still waits while its app goes: the change that
+// removes the app made one already, and one that failed would only alarm.
+func (p *backupPass) drop(ctx context.Context) (ctrl.Result, error) {
+	return ctrl.Result{}, client.IgnoreNotFound(p.Delete(ctx, p.b))
 }
 
 // begin starts a backup that waits, once nothing else holds the app or
@@ -193,7 +202,7 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 		return ctrl.Result{}, errNext
 	}
 	if !p.app.DeletionTimestamp.IsZero() {
-		return p.fail(ctx, "app "+p.app.Name+" is being removed")
+		return p.drop(ctx)
 	}
 	if p.app.Spec.OwnTrial() {
 		// Its database archives nothing, so a backup would wait forever.
