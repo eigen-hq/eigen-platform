@@ -1,3 +1,6 @@
+It was stopped three times before it was done: this machine is short of memory, or it went off. Nothing is lost. Pause an app nobody needs right now or give the cell a larger machine, then deploy it again.
+  Das wurde dreimal unterbrochen, bevor es fertig war: Auf dieser Maschine ist der Arbeitsspeicher knapp, oder sie war aus. Verloren ist nichts. Pausiere eine App, die gerade niemand braucht, oder gib der Plattform eine größere Maschine. Starte es dann noch einmal.
+
 This app describes itself in too many words. The cell cannot keep a description that long. Make it shorter.
   Die Beschreibung dieser App ist zu lang. So viel Text kann die Plattform nicht speichern. Kürze sie.
 
