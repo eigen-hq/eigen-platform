@@ -9204,6 +9204,7 @@ paths:
                         path: {type: string}
                         summary: {type: string}
                         params: {type: array, items: {type: object, properties: {name: {type: string}, in: {type: string}, type: {type: string}, required: {type: boolean}}}}
+                        moreParams: {type: array, items: {type: string}, description: "The names of further parameters, for an operation that has many."}
                         body: {type: object, additionalProperties: {type: string}, description: "Field to type; * marks a required one."}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}

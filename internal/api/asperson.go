@@ -284,8 +284,16 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	if err != nil {
 		return "", err
 	}
+	if key == nil || key.For != nil {
+		if key, err = s.madeKey(ctx, app, p, key); err != nil {
+			return "", err
+		}
+	}
 	if key != nil {
-		req.Header.Set("Authorization", key.header())
+		req.Header.Set("Authorization", appKeyHeader(key))
+		if key.For != nil {
+			return onWord(madeKeyHow, word), nil
+		}
 		return onWord(p.Username+"'s own key", word), nil
 	}
 	// Then the key the platform made for the app's admin, for those who
@@ -441,6 +449,12 @@ func refusedSignIn(app *cellv1.App, username string, status int, how string) *Er
 			Detail: titleOf(app) + " takes that key at its start; it was removed in the app since, or the app has not started with it yet.",
 			Next:   []Step{{Text: "Restart the app: its start puts the key back.", Operation: "restartApp"}}}
 	}
+	if strings.HasPrefix(how, madeKeyHow) {
+		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
+			Msg:    fmt.Sprintf("%s refused a key it had just made for %s (%d)", titleOf(app), username, status),
+			Detail: "The cell has the app make a new one when it refuses the old; it refused that one too.",
+			Next:   []Step{{Text: "Read in the app's logs why it refuses the key.", Operation: "appLogs"}}}
+	}
 	if strings.HasPrefix(how, username+"'s own key") {
 		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
 			Msg:    fmt.Sprintf("%s refused %s's key (%d)", titleOf(app), username, status),
@@ -455,37 +469,24 @@ func refusedSignIn(app *cellv1.App, username string, status int, how string) *Er
 			{Text: "Or do the job with the app's CLI as an admin (readAppHelp, runAppCommand)."}}}
 }
 
-// AppKeys is the Secret (in the system namespace) that holds the keys people
-// gave the platform for apps, one entry per app and account id.
-const AppKeys = "cell-app-keys"
-
-// appKey is a person's own key for an app (E-535).
-type appKey struct {
-	// Scheme is how the app takes it: Bearer, token, Token or Basic.
-	Scheme string `json:"scheme"`
-	Key    string `json:"key"`
-	At     string `json:"at"`
-}
-
-func (k *appKey) header() string {
+// appKeyHeader is the Authorization header with a person's key for an app.
+func appKeyHeader(k *cell.AppKey) string {
 	if k.Scheme == "Basic" {
 		return "Basic " + base64.StdEncoding.EncodeToString([]byte(k.Key))
 	}
 	return k.Scheme + " " + k.Key
 }
 
-func appKeyName(app, id string) string { return app + "." + id }
-
 func (s *Server) appKeys(ctx context.Context) (*corev1.Secret, error) {
 	var sec corev1.Secret
-	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: AppKeys}, &sec); err != nil {
-		return nil, fmt.Errorf("people's keys for apps (secret %s): %w", AppKeys, err)
+	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.AppKeys}, &sec); err != nil {
+		return nil, fmt.Errorf("people's keys for apps (secret %s): %w", cell.AppKeys, err)
 	}
 	return &sec, nil
 }
 
 // appKey is p's key for app; nil when they gave none.
-func (s *Server) appKey(ctx context.Context, app, id string) (*appKey, error) {
+func (s *Server) appKey(ctx context.Context, app, id string) (*cell.AppKey, error) {
 	if id == "" {
 		return nil, nil
 	}
@@ -496,11 +497,11 @@ func (s *Server) appKey(ctx context.Context, app, id string) (*appKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	raw, ok := sec.Data[appKeyName(app, id)]
+	raw, ok := sec.Data[cell.AppKeyName(app, id)]
 	if !ok {
 		return nil, nil
 	}
-	var k appKey
+	var k cell.AppKey
 	if err := json.Unmarshal(raw, &k); err != nil {
 		return nil, fmt.Errorf("key of %s for %s: %w", id, app, err)
 	}
@@ -531,7 +532,7 @@ func (s *Server) forgetAppKeys(ctx context.Context, id string) error {
 		return err
 	}
 	if err := s.Kube.Patch(ctx, sec, client.RawPatch(types.MergePatchType, patch)); err != nil {
-		return fmt.Errorf("secret %s: %w", AppKeys, err)
+		return fmt.Errorf("secret %s: %w", cell.AppKeys, err)
 	}
 	return nil
 }

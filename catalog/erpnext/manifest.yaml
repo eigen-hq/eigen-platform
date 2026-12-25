@@ -99,6 +99,8 @@ spec:
               key: password
         - name: MODELS_URL
           value: "{{ .models.openaiUrl }}"
+        - name: COMPANY_LANGUAGE
+          value: "{{ .cell.language }}"
         - name: MODEL
           value: "{{ .models.names.default }}"
         - name: MODELS_KEY
@@ -173,7 +175,7 @@ spec:
               realtime) exec node apps/frappe/socketio.js ;;
               worker) exec bench worker --queue long,default,short ;;
               scheduler) exec bench schedule ;;
-              assistant) rm -f flow-server/flow.sock; exec bench flow-server serve ;;
+              assistant) rm -f flow-server/flow.sock flow-server/daemon.pid; exec bench flow-server serve ;;
             esac
             ln -sfn "$PWD/assets" sites/assets
             ls -1 apps > sites/apps.txt
@@ -254,6 +256,10 @@ spec:
             # Its assistant (Flow) thinks with the cell's model.
             save("Flow Provider", "custom_openai", provider="custom_openai", enabled=1, base_url=env["MODELS_URL"], api_key=env["MODELS_KEY"])
             save("Flow Model", "Cell model", title="Cell model", provider="custom_openai", model_id=env["MODEL"], enabled=1)
+            # Its setup, and whoever comes before it, reads the company's language.
+            if not frappe.is_setup_complete():
+                frappe.db.set_single_value("System Settings", "language", env["COMPANY_LANGUAGE"])
+                frappe.db.set_default("lang", env["COMPANY_LANGUAGE"])
             # Whoever signs in reaches the desk; what they may do there, an admin says.
             if not frappe.db.exists("Role", "Staff"):
                 save("Role", "Staff", role_name="Staff", desk_access=1)
@@ -265,10 +271,13 @@ spec:
             frappe.db.commit()
         - path: /cell/signin.py
           content: |
-            """ERPNext as it ships, with one thing added to its sign-in: the cell's
-            admins are its admins, everybody else starts without rights to the books."""
+            """ERPNext as it ships, with three things added to its sign-in: the cell's
+            admins are its admins, everybody else starts without rights to the books;
+            nobody has to press the only button of its sign-in page; and who comes
+            before an admin has set the company up reads that, not a refusal."""
             import frappe
             from frappe.utils import oauth
+            from frappe.www import desk, login
 
             theirs = oauth.update_oauth_user
 
@@ -288,15 +297,63 @@ spec:
                 return done
 
             oauth.update_oauth_user = update_oauth_user
+            page = login.get_context
+
+            def get_context(context):
+                context = page(context)
+                ways = context["provider_logins"]
+                if len(ways) == 1 and context["disable_user_pass_login"]:
+                    frappe.local.flags.redirect_location = ways[0]["auth_url"]
+                    raise frappe.Redirect(302)
+                return context
+
+            login.get_context = get_context
+            open_desk = desk.get_context
+            early = {
+                "de": ("Fast fertig", "Zuerst richtet ein Admin die Firma in ERPNext ein. Das dauert ein paar Minuten, danach geht es hier für dich weiter.", "Noch einmal öffnen"),
+                "en": ("Almost ready", "An admin sets the company up in ERPNext first. It takes a few minutes, and then you go on here.", "Open it again"),
+            }
+
+            def get_desk(context):
+                if frappe.session.user != "Guest" and not frappe.is_setup_complete() and "System Manager" not in frappe.get_roles():
+                    title, text, again = early["de" if (frappe.local.lang or "").startswith("de") else "en"]
+                    frappe.redirect_to_message(title, text, context={"primary_action": "/desk", "primary_label": again}, indicator_color="blue")
+                    frappe.local.flags.redirect_location = frappe.local.response["location"]
+                    raise frappe.Redirect(302)
+                return open_desk(context)
+
+            desk.get_context = get_desk
 
             from frappe.app import application
+        - path: /cell/key.py
+          content: |
+            """A person's key for the API, the one they have or a new one."""
+            import sys
+            import frappe
+            from frappe.utils.password import get_decrypted_password
+
+            _, email, _ = sys.stdin.read().splitlines()
+            frappe.init("company")
+            frappe.connect()
+            frappe.set_user("Administrator")
+            user = frappe.db.get_value("User", {"email": email, "enabled": 1})
+            if user:
+                doc = frappe.get_doc("User", user)
+                secret = doc.api_key and get_decrypted_password("User", user, "api_secret", raise_exception=False)
+                if not secret:
+                    secret = frappe.generate_hash(length=32)
+                    doc.api_key = doc.api_key or frappe.generate_hash(length=15)
+                    doc.api_secret = secret
+                    doc.save(ignore_permissions=True)
+                    frappe.db.commit()
+                print(f"{doc.api_key}:{secret}")
       resources:
         requests: {memory: 32Mi}
         limits: {memory: 128Mi}
   needs:
     database:
       engine: mariadb
-      size: 10Gi
+      size: 3Gi
     cache: {}
     volumes:
       - name: sites
@@ -318,6 +375,11 @@ spec:
       mode: oidc
       redirectPaths:
         - /api/method/frappe.integrations.oauth2_logins.custom/cell_account
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        scheme: token
+        container: backend
+        command: [bash, -c, cd sites && exec ../env/bin/python /cell/key.py]
   health:
     path: /api/method/ping
     timeoutSeconds: 1200

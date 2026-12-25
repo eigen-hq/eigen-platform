@@ -1,0 +1,29 @@
+{titleOf} takes longer than usual to let {username}'s agents in
+  {titleOf} braucht länger als sonst, um die Agenten von {username} hereinzulassen
+
+It makes them a key of their own, once. Nothing was done in it yet.
+  Die App erzeugt dafür einmalig einen eigenen Schlüssel. Bisher wurde dort nichts verändert.
+
+{titleOf} does not know {username} yet
+  {titleOf} kennt {username} noch nicht
+
+An app knows people from the first time they open it. After that, agents and assistants work in it for them.
+  Eine App kennt Menschen, sobald sie sie zum ersten Mal öffnen. Danach arbeiten Agenten und Assistenten dort in ihrem Namen.
+
+{username} opens {titleOf} once: {url}
+  {username} öffnet {titleOf} einmal: {url}
+
+Then try again.
+  Versuche es danach noch einmal.
+
+{titleOf} could not let {username}'s agents in
+  {titleOf} konnte die Agenten von {username} nicht hereinlassen
+
+The app makes them a key of their own the first time, and that did not work. Nothing was done in it.
+  Beim ersten Mal erzeugt die App dafür einen eigenen Schlüssel, und das hat nicht geklappt. Dort wurde nichts verändert.
+
+Then read in the app's logs what went wrong.
+  Lies danach in den Logs der App, was schiefgegangen ist.
+
+Or {username} makes a key in the app's own settings and gives it to the platform once.
+  Oder {username} erzeugt in den Einstellungen der App einen Schlüssel und hinterlegt ihn einmal hier.

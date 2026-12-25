@@ -52,7 +52,11 @@ const auth: Middleware = {
     }
     return signIn();
   },
-  onError: ({ error }) => noAnswer(error),
+  onError: ({ request, error }) => {
+    const e = noAnswer(error);
+    if (e instanceof ApiError) e.away = request.method === "GET";
+    return e;
+  },
 };
 
 const signed = async (r: Request) => {
@@ -91,6 +95,8 @@ export type Problem = components["schemas"]["Error"];
  */
 export class ApiError extends Error {
   readonly problem: Problem;
+  /** Nothing answered what was only read: asking again does no harm, so Failure.svelte does it by itself. */
+  away = false;
   constructor(problem: Problem) {
     super(sentences(problem.error, problem.detail, ...(problem.next ?? []).map((s) => s.text)));
     this.problem = problem;

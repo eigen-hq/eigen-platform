@@ -90,7 +90,7 @@ func TestLimitedDatabaseLoad(t *testing.T) {
 		job := &batchv1.Job{Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{
 			Containers: []corev1.Container{{Name: "database", Command: []string{"sh", "-c", "load"}}}}}}}
 		limited(job, copyLimit, true, restore)
-		watched := job.Spec.Template.Spec.Containers[0].Command[2] == watchdogScript
+		watched := job.Spec.Template.Spec.Containers[0].Command[2] == literal(watchdogScript)
 		if watched == restore || *job.Spec.ActiveDeadlineSeconds != int64(copyLimit/time.Second) {
 			t.Errorf("restore %v: watched %v, deadline %d", restore, watched, *job.Spec.ActiveDeadlineSeconds)
 		}
@@ -129,7 +129,7 @@ func TestBackupStopsAtTimeLimit(t *testing.T) {
 		if job.Spec.ActiveDeadlineSeconds == nil || *job.Spec.ActiveDeadlineSeconds != int64(copyLimit/time.Second) || job.Spec.PodFailurePolicy == nil {
 			t.Fatalf("the backup's Job has no limits: %+v", job.Spec)
 		}
-		if cmd := job.Spec.Template.Spec.Containers[0].Command; len(cmd) < 5 || cmd[2] != watchdogScript || cmd[4] != "reaching the backup target" {
+		if cmd := job.Spec.Template.Spec.Containers[0].Command; len(cmd) < 5 || cmd[2] != literal(watchdogScript) || cmd[4] != "reaching the backup target" {
 			t.Fatalf("the copy runs without the watchdog: %q", cmd)
 		}
 		clock = now.Add(30 * time.Minute)

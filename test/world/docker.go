@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/netip"
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -23,6 +25,57 @@ func docker(ctx context.Context, args ...string) (string, error) {
 		return "", fmt.Errorf("docker %s: %w: %s", args[0], err, strings.TrimSpace(errs.String()))
 	}
 	return strings.TrimSpace(out.String()), nil
+}
+
+// state is what Docker says of a container: whether it runs, how it ended and
+// its address, where it has one of its own.
+type state struct {
+	up   bool
+	code int
+	ip   string
+}
+
+// states answers for all containers of the world at once: each start of the
+// docker command costs more than what it asks, and every pod looks four times
+// a second.
+type states struct {
+	mu    sync.Mutex
+	asked time.Time
+	all   map[string]state
+}
+
+// of is how a container is now, never how it was before the call: a caller
+// takes the answer of another only when that one asked later.
+func (s *states) of(ctx context.Context, name string) (state, error) {
+	called := time.Now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.asked.After(called) {
+		asked := time.Now()
+		ids, err := docker(ctx, "ps", "-aq", "--no-trunc", "--filter", "label="+label)
+		if err != nil {
+			return state{}, err
+		}
+		out, err := exec.CommandContext(ctx, "docker", append([]string{"inspect", "-f", "{{.Name}} {{.State.Running}} {{.State.ExitCode}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"}, strings.Fields(ids)...)...).Output()
+		if err != nil && len(out) == 0 { // one that went in between is no failure of the others
+			return state{}, err
+		}
+		s.asked, s.all = asked, map[string]state{}
+		for line := range strings.Lines(string(out)) {
+			f := append(strings.Fields(line), "", "", "")
+			one := state{up: f[1] == "true"}
+			one.code, _ = strconv.Atoi(f[2])
+			if _, err := netip.ParseAddr(f[3]); err == nil { // an ended container has none
+				one.ip = f[3]
+			}
+			s.all[strings.TrimPrefix(f[0], "/")] = one
+		}
+	}
+	one, ok := s.all[name]
+	if !ok {
+		return state{}, fmt.Errorf("no container %s", name)
+	}
+	return one, nil
 }
 
 // logs are the last lines a container wrote, on either of its outputs.
