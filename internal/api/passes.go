@@ -104,16 +104,11 @@ func (s *Server) passes(db Upkeep) []repeated {
 
 // repeat makes a pass until ctx ends.
 func (s *Server) repeat(ctx context.Context, p repeated) {
-	cell.Every(ctx, func(ctx context.Context) time.Duration {
-		if err := p.run(p.in(ctx)); err != nil && ctx.Err() == nil {
-			level := slog.LevelError
-			if p.waits {
-				level = slog.LevelWarn
-			}
-			s.log().Log(ctx, level, p.what, "error", err)
-		}
-		return p.every
-	})
+	level := slog.LevelError
+	if p.waits {
+		level = slog.LevelWarn
+	}
+	cell.Every(p.in(ctx), p.run, func() time.Duration { return p.every }, func(err error) { s.log().Log(ctx, level, p.what, "error", err) })
 }
 
 // once does what a release does once after it starts, and tries again until it
@@ -132,7 +127,7 @@ func (s *Server) once(ctx context.Context, what string, f func(context.Context) 
 // be starting).
 func Retry(ctx context.Context, log *slog.Logger, what string, f func() error) error {
 	for {
-		err := f()
+		err := cell.Try(ctx, func(context.Context) error { return f() })
 		if err == nil {
 			return nil
 		}

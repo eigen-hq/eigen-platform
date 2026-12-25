@@ -46,6 +46,10 @@ type kept struct {
 // writes before it asks the cluster instead.
 const catchUp = 2 * time.Second
 
+// firstWait is how long the memory waits before it asks a cluster again that
+// did not say how to watch it; each time twice as long, up to a minute.
+const firstWait = time.Second
+
 // replay is how far back an event stream that opens tells what moved: what
 // a page read just before it opened may miss it.
 const replay = 10 * time.Second
@@ -127,10 +131,18 @@ func Keep(ctx context.Context, log *slog.Logger, cfg *rest.Config, scheme *runti
 		return nil, err
 	}
 	go func() {
-		for _, o := range keptKinds {
-			if _, err := k.cache.GetInformer(ctx, o, cache.BlockUntilSynced(false)); err != nil {
-				log.Error("the platform's objects are not kept in memory", "error", err)
+		// A cluster that does not answer for a moment, or does not know a kind
+		// yet, costs the memory only until it does.
+		for wait := firstWait; ; wait = min(2*wait, time.Minute) {
+			err := k.watchKinds(ctx)
+			if err == nil {
+				break
+			}
+			log.Error("the platform's objects are not kept in memory yet", "error", err)
+			select {
+			case <-ctx.Done():
 				return
+			case <-time.After(wait):
 			}
 		}
 		go func() {
@@ -145,6 +157,16 @@ func Keep(ctx context.Context, log *slog.Logger, cfg *rest.Config, scheme *runti
 		}
 	}()
 	return k, nil
+}
+
+// watchKinds asks for a watch of each kind kept in memory; the cache starts them.
+func (k *kept) watchKinds(ctx context.Context) error {
+	for _, o := range keptKinds {
+		if _, err := k.cache.GetInformer(ctx, o, cache.BlockUntilSynced(false)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Filled waits until the memory behind kube is filled, at most as long as

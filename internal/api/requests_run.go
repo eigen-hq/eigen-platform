@@ -67,10 +67,10 @@ func (s *Server) keepRequests(ctx context.Context) {
 		if all = all || time.Since(looked) > time.Minute; all {
 			looked = time.Now()
 		}
-		if err := s.moveRequests(ctx, all); err != nil && ctx.Err() == nil {
+		if err := cell.Try(ctx, func(ctx context.Context) error { return s.moveRequests(ctx, all) }); err != nil && ctx.Err() == nil {
 			s.log().Error("moving requests on", "error", err)
 		}
-		if err := s.tellRequests(ctx); err != nil && ctx.Err() == nil {
+		if err := cell.Try(ctx, s.tellRequests); err != nil && ctx.Err() == nil {
 			s.log().Error("telling of requests", "error", err)
 		}
 		select {

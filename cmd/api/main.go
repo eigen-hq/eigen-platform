@@ -532,36 +532,26 @@ func lead(ctx context.Context, log *slog.Logger, cfg *rest.Config, passes func(c
 // revocation.
 func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.Context) error, every time.Duration) {
 	go repeat(ctx, log, "mail passwords not revoked", drain, every)
-	for {
-		wait := 10 * time.Minute
-		if err := setup(ctx); err != nil {
-			// Asleep, it is looked at as often: it is set up once it starts.
-			if !errors.Is(err, stalwart.ErrAsleep) {
-				log.Info("mail server setup", "error", err)
-			}
-			wait = every
+	wait := every
+	cell.Every(ctx, func(ctx context.Context) error {
+		wait = every
+		err := setup(ctx)
+		if err == nil {
+			wait = 10 * time.Minute
 		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(wait):
+		return err
+	}, func() time.Duration { return wait }, func(err error) {
+		// Asleep, it is looked at as often: it is set up once it starts.
+		if !errors.Is(err, stalwart.ErrAsleep) {
+			log.Info("mail server setup", "error", err)
 		}
-	}
+	})
 }
 
 // repeat runs f now and after every pause until ctx ends and logs its errors
 // as what.
 func repeat(ctx context.Context, log *slog.Logger, what string, f func(context.Context) error, every time.Duration) {
-	for {
-		if err := f(ctx); err != nil {
-			log.Error(what, "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
+	cell.Every(ctx, f, func() time.Duration { return every }, func(err error) { log.Error(what, "error", err) })
 }
 
 func env(key, def string) string {

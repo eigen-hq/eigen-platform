@@ -295,7 +295,9 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 func assistants(identity *keycloak.Client, secret string) manager.RunnableFunc {
 	return func(ctx context.Context) error {
 		for {
-			err := identity.EnsureAssistants(ctx, controller.GatewayClient, secret)
+			err := cell.Try(ctx, func(ctx context.Context) error {
+				return identity.EnsureAssistants(ctx, controller.GatewayClient, secret)
+			})
 			if err == nil {
 				return nil
 			}
