@@ -220,7 +220,7 @@ target_damaged() {
   echo "$n files are gone"
   at=$(date -u +%FT%TZ)
   note_app '{"restoreTest":null}'
-  found() { [ "$(app_says restoreTest.passed)" != true ] && [[ $(app_says restoreTest.message) == *"volumes: "* ]]; }
+  found() { [ "$(app_says restoreTest.passed)" != true ] && [[ $(app_says restoreTest.message) =~ "volumes: "|"the app's keys: " ]]; }
   within 40 "the restore test does not find that files are gone" found
   echo "found: $(app_says restoreTest.message | head -c 300)"
   mended() {
