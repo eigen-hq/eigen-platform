@@ -89,21 +89,24 @@ target_down() { kill "$s3" 2>/dev/null || true; }
 box_new() {
   useradd -M -d / -s /usr/sbin/nologin box
   usermod -p '*' box # without a password, not locked
-  mkdir -p "$work/box/files" /run/sshd
-  chmod 755 "$work/box"
-  chown box "$work/box/files"
+  # sshd locks someone in only below folders that nobody else may write to,
+  # which /tmp is not.
+  mkdir -p /srv/box/files /run/sshd
+  chown box /srv/box/files
   ssh-keygen -q -t ed25519 -N '' -f "$work/box-host"
   ssh-keygen -q -t ed25519 -N '' -f "$work/box-key"
+  # sshd reads it as box, who cannot look into $work.
+  install -m 644 "$work/box-key.pub" /srv/box-key.pub
   cat >"$work/sshd" <<SSHD
 Port 8022
 HostKey $work/box-host
-AuthorizedKeysFile $work/box-key.pub
+AuthorizedKeysFile /srv/box-key.pub
 StrictModes no
 UsePAM no
 PasswordAuthentication no
 AllowUsers box
 PidFile none
-ChrootDirectory $work/box
+ChrootDirectory /srv/box
 Subsystem sftp internal-sftp
 ForceCommand internal-sftp
 SSHD

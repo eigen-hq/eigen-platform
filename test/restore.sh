@@ -20,13 +20,14 @@ source "$(dirname "$0")/machine.sh"
 fail_more() {
   kc -n cell-system get configmap cell-move-in cell-found-backups -o yaml || true
   kc -n cell-system logs deploy/keycloak -c database --tail=20 || true
+  person ask GET /v0/backup-target || true
   tail -n 20 "$work/sshd.log" 2>/dev/null || true
 }
 
 log "a backup target beside the cell"
 if [ "${2:-}" = sftp ]; then
   box_new
-  stored=$work/box/files/backups/$domain
+  stored=/srv/box/files/backups/$domain
 else
   target_new
   stored=$work/target/cell-backups/$domain
