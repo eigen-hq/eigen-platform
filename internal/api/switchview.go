@@ -269,6 +269,9 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 			m.Records = append(m.Records, n)
 		}
 	}
+	if !mail || !hasMail(v) {
+		m.Proven = true // no mail comes along, so nothing has to be proven
+	}
 	if v.Stage == switchChoose {
 		room, err := s.switchRoom(ctx, v)
 		if err != nil {
@@ -277,7 +280,7 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 		m.Room = room
 	}
 	if v.runs() && v.Stage != switchConnect && v.Stage != switchLook {
-		app, _, err := s.filesApp(ctx)
+		app, _, err := s.filesApp(ctx, v.App)
 		if err != nil {
 			return nil, err
 		}

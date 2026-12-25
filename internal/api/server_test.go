@@ -53,6 +53,8 @@ import (
 
 type fakeIdentity struct {
 	replaced []string // passwords ended by replacePassword
+	// ended are those whose sessions ended, signedOut whose assistants did.
+	ended, signedOut []string
 	// docs are the clients made from assistants' documents (E-438).
 	docs   map[string]keycloak.Document
 	mu     sync.Mutex

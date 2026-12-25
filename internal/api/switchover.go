@@ -385,7 +385,7 @@ func providerSaid(p string, err error) error {
 		return errorf(http.StatusConflict, "The key does not work any more | Somebody removed it at %s, or it ran out. | Let the cell in again (startSwitchover) | raw: %v", there, err)
 	case switchover.SwitchedOff:
 		return errorf(http.StatusConflict, "One part of Google is still switched off for the key | The script switches it on; that takes a minute or two to count. | Wait a little: the platform tries by itself. | raw: %v", err)
-	case switchover.Unreachable:
+	case switchover.Unreachable, switchover.TooFast:
 		return errorf(http.StatusBadGateway, "%s does not answer | Nothing is lost. | The platform tries again by itself. | raw: %v", there, err)
 	case "":
 		return err
@@ -648,7 +648,7 @@ func (s *Server) runMover(ctx context.Context, v *switchRun) error {
 func (v *switchRun) mailRoom() int64 {
 	var n int64
 	for _, p := range v.People {
-		if p.Take {
+		if p.Take && v.mails(&p) {
 			n += p.MailBytes
 		}
 	}

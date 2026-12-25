@@ -634,7 +634,7 @@ func (c *Client) Delete(ctx context.Context, slug string) error {
 		}
 	}
 	// A later app of the name is not theirs to open.
-	if err := c.deleteGone(ctx, "roles/"+esc(guestOf+slug)); err != nil {
+	if err := c.deleteGone(ctx, "roles/"+esc(GuestOf+slug)); err != nil {
 		return err
 	}
 	fid, err := c.flowID(ctx, appFlow+" "+slug)
@@ -688,7 +688,7 @@ func (c *Client) CheckAccess(ctx context.Context, slug, username string) (bool, 
 			return false, err
 		}
 		holds := func(name string) bool { return slices.ContainsFunc(rs, func(r role) bool { return r.Name == name }) }
-		return !holds(guestRole) || holds(guestOf+strings.TrimPrefix(slug, cell.SetupClient(""))), nil
+		return !holds(guestRole) || holds(GuestOf+strings.TrimPrefix(slug, cell.SetupClient(""))), nil
 	} else if err != nil {
 		return false, err
 	}

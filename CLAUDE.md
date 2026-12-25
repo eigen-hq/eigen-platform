@@ -122,6 +122,8 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | Doc | What it holds |
 |---|---|
 | `docs/status.md` | What runs today, one line per capability |
+| `docs/stories.md` | What the product promises its people, line by line; `make stories` proves it (E-1030) |
+| `docs/testing.md` | Which test belongs where, how to run it, the rules. Read it before you write a test |
 | `docs/architecture.md` | Components and how they fit |
 | `docs/app-manifest.md` | The app manifest format |
 | `docs/backlog.md` | Features to build, platform vs. office UI |
@@ -145,6 +147,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 ## Speed: minimal checks, straight to main
 
 - Run only `make check`: format, vet, lint, unit tests and build for the packages the change touched, never their dependents; it must finish within a few minutes. Run it once on the finished work and again only after a fix. No full suite, no cell, no CI, unless the user asks. Helpers when useful: `make test-pkg PKG=... RUN=...` (envtest), `make console-mock` (console look, `http://localhost:5210`).
+- Changed what a person meets? Run its story too (`make stories RUN=B1`), or `make smoke` when it has none: two minutes, on your computer, with a whole cell (`docs/testing.md`). A new promise starts with a line in `docs/stories.md`.
 - When the work is done, commit, open the pull request and merge it into `main` yourself.
 - The real test happens when the user deploys `main` to the VPS. The nightly review catches the rest, and we fix what turns up then.
 

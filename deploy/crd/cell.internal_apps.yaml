@@ -244,7 +244,8 @@ spec:
                   groups:
                     description: |-
                       Groups of the identity whose members may use the app; empty means
-                      every user of the cell.
+                      everyone who works here. Someone from outside opens it only once let in
+                      (E-939).
                     items:
                       type: string
                     maxItems: 32

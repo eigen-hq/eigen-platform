@@ -2,7 +2,7 @@
   // Search (E-552): a place, an app, or, when nothing fits, a question for
   // the agent. Arrows move, Enter opens, Esc closes.
   import { onMount } from "svelte";
-  import { dialog } from "../ds/dialog";
+  import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import { api } from "../lib/api/client";

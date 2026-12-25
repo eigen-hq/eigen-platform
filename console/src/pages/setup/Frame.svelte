@@ -20,7 +20,7 @@
     <div class="pic">{@render picture()}</div>
   </aside>
 
-  <main use:alive>{@render children()}</main>
+  <main use:alive tabindex="-1">{@render children()}</main>
 </div>
 
 <style>

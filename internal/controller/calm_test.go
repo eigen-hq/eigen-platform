@@ -136,7 +136,9 @@ func TestCalmApp(t *testing.T) {
 	whole("someone entered a credential anew")
 
 	// An app that stops answering shows it with the next look, not after five
-	// minutes.
+	// minutes. It is the real time again: an operator ahead of the suite's
+	// would find the app ill for long at once.
+	now = time.Now()
 	answers = errors.New("connection refused")
 	healthy.Store("calm", false) // the suite's operator finds the same
 	look()

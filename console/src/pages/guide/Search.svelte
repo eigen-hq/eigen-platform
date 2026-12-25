@@ -5,7 +5,7 @@
   // nothing typed, the start path and the concepts.
   import { search, startPath, type Guide, type Hit } from "../../lib/guide";
   import { ask } from "../../shell/ask.svelte";
-  import { dialog } from "../../ds/dialog";
+  import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import { icon } from "./icons";
 

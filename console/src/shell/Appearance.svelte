@@ -3,7 +3,7 @@
   // browser. Three choices first (light or dark, how lively, which look),
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.
-  import { dialog } from "../ds/dialog";
+  import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import { derive } from "@cell/ui/derive";

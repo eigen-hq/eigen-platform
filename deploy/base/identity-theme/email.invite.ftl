@@ -1,6 +1,8 @@
 <#-- What an invite says, for the mail's page and its plain text: who sent
      it, for which company, and what it opens. The API leaves these on the
-     account (internal/keycloak, signInvite). -->
+     account (internal/keycloak, signInvite). The day it ends is written in
+     the language of the mail. -->
+<#setting locale=locale.language>
 <#assign first = ((user.attributes["cell-first"])!"") == "true">
 <#assign inviter = (user.attributes["cell-inviter"])!"">
 <#assign place = (user.attributes["cell-inviter-company"])!realmName>

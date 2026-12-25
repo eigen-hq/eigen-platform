@@ -2,12 +2,14 @@
   // Who works here (E-680): everyone at once, as they stand in a mail or a
   // list. Each one shows up at the door while the person types, and comes in
   // with their invite; what no mail brings is ready to hand over.
+  import { tick } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { signOut } from "../../lib/api/auth";
   import { guests, listed, note, type Guest } from "../../lib/onboard";
   import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import { setup } from "../../shell/setup.svelte";
   import type { TeamData } from "../team/data";
   import Invite from "../team/Invite.svelte";
@@ -30,6 +32,14 @@
   const company = $derived(on.called);
   const called = (g: Guest) => g.name.split(/\s+/)[0] ?? g.name;
   const joined = $derived(sent.filter((s) => !s.failed));
+  const went = $derived(!joined.length ? "" : joined.every((s) => s.mailed) ? (joined.length === 1 ? "The invite is on its way." : "The invites are on their way.") : joined.length === 1 ? "The invite is ready." : "The invites are ready.");
+  // Whom the page makes of what was typed shows while they type; said once they pause.
+  $effect(() => {
+    if (!all.length) return;
+    const who = `${all.length === 1 ? "One person" : `${all.length} people`}: ${listed(all.map((g) => (g.here ? `${g.name} is here already` : g.name)))}.`;
+    const t = setTimeout(() => say(who), 900);
+    return () => clearTimeout(t);
+  });
 
   async function invite(list: Guest[]) {
     busy = true;
@@ -54,6 +64,9 @@
     text = "";
     busy = false;
     scrollTo({ top: 0 }); // where they come in, and what is next
+    await tick();
+    title?.focus({ preventScroll: true });
+    if (went) say(went);
     void setup.load().catch(() => {}); // the end says what is still open; it looks again by itself
   }
   const hand = $derived(sent.filter((s) => !s.mailed && !s.failed));
@@ -65,8 +78,10 @@
     try {
       await navigator.clipboard.writeText(note(s, company, s.link, s.password));
       copied = s.username;
+      say("Copied.");
     } catch {
       copied = `!${s.username}`; // the values stand there to select
+      say("Select it instead.");
     }
   }
   const star = (n: string) => (runs = runs.includes(n) ? runs.filter((x) => x !== n) : [...runs, n]);
@@ -90,7 +105,7 @@
 </script>
 
 {#if nobody}
-  <p class="over" role="status">{said || "Before the others come:"}</p>
+  <p class="over">{said || "Before the others come:"}</p>
   <h1 bind:this={title} tabindex="-1">Who are you?</h1>
   <p class="why">You are signed in with the account the installation made. Make one in your own name: it runs the cell too, and the record then says who did what.</p>
   <div class="dsec">
@@ -100,21 +115,21 @@
   </div>
   {#if !mine}<div class="act"><button class="b big" onclick={() => (skip = true)}>Later</button></div><p class="note">Until then, nobody can tell later who changed what.</p>{/if}
 {:else}
-  <p class="over" role="status">{#if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{joined.every((s) => s.mailed) ? (joined.length === 1 ? "The invite is on its way." : "The invites are on their way.") : joined.length === 1 ? "The invite is ready." : "The invites are ready."}{:else}Nobody is in yet.{/if}</p>
-  <h1 bind:this={title} tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
-  <p class="why">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
+  <p class="over">{#if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{went}{:else}Nobody is in yet.{/if}</p>
+  <h1 bind:this={title} id="names-who" tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
+  <p class="why" id="names-how">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
 
   <form onsubmit={(e) => (e.preventDefault(), invite(coming))}>
     <label class="vh" for="names">Names or mail addresses</label>
     <!-- svelte-ignore a11y_autofocus -->
-    <div class="names tell"><textarea id="names" bind:value={text} rows={Math.min(12, Math.max(sent.length ? 2 : 4, text.split("\n").length))} placeholder={sent.length ? "Someone else?" : "Jana Mueller <jana@example.com>\ntom@example.com\nLea Brandt"} spellcheck="false" autofocus></textarea></div>
+    <div class="names tell"><textarea id="names" aria-describedby="names-who names-how" bind:value={text} rows={Math.min(12, Math.max(sent.length ? 2 : 4, text.split("\n").length))} placeholder={sent.length ? "Someone else?" : "Jana Mueller <jana@example.com>\ntom@example.com\nLea Brandt"} spellcheck="false" autofocus></textarea></div>
     {#if all.length}
       <ul class="who">
         {#each all as g (g.username)}
           <li class:here={g.here}>
             <span class="f" data-i={initials(g.name)} aria-hidden="true"></span>
             <span class="n"><b>{g.name}</b><small>{g.here ? "is here already" : (g.email || `signs in as ${g.username}`)}</small></span>
-            {#if !g.here}<button type="button" class="star" aria-pressed={runs.includes(g.username)} onclick={() => star(g.username)}><Icon name={runs.includes(g.username) ? "check" : "key"} size={12} />Runs the cell too</button>{/if}
+            {#if !g.here}<button type="button" class="star" aria-pressed={runs.includes(g.username)} onclick={() => star(g.username)}><Icon name={runs.includes(g.username) ? "check" : "key"} size={12} />Runs the cell too<span class="vh">: {g.name}</span></button>{/if}
           </li>
         {/each}
       </ul>
@@ -131,7 +146,7 @@
       <p class="lead"><b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> {on.mailStarts ? "Your mail server is still starting." : `I cannot send mail to ${hand.length === 1 ? "this person" : "them"} yet.`} {hand.length === 1 ? "The" : "Each"} password works once and shows only now.</p>
       <ul class="hand">
         {#each hand as s (s.username)}
-          <li><span class="n"><b>{s.name}</b><small>{s.username}</small></span><code>{s.password}</code><button type="button" class="b sm" onclick={() => copy(s)}><Icon name={copied === s.username ? "check" : "copy"} size={13} />{copied === s.username ? "Copied" : copied === `!${s.username}` ? "Select it instead" : "Copy a message"}</button></li>
+          <li><span class="n"><b>{s.name}</b><small>{s.username}</small></span><code>{s.password}</code><button type="button" class="b sm" onclick={() => copy(s)}><Icon name={copied === s.username ? "check" : "copy"} size={13} />{copied === s.username ? "Copied" : copied === `!${s.username}` ? "Select it instead" : "Copy a message"}<span class="vh">: {s.name}</span></button></li>
         {/each}
       </ul>
     </div>

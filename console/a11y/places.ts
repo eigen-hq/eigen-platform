@@ -3,19 +3,16 @@
 // line here, and what opens over or inside them.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
+import type { Place as Seen } from "@cell/ui/a11y";
 import { AREAS, SETTINGS, START_TABS, type Place as Nav } from "../src/shell/nav";
 
-export type Place = {
-  name: string;
-  path: string;
+export type Place = Seen & {
   /** What a person presses to open it; left out, the page itself is looked at. */
   opener?: (page: Page) => Locator;
   /** What is looked at once it is open. */
   scope?: string;
   /** Only where it exists. */
   only?: "desktop" | "phone";
-  /** The page as a document of its own, not from the console. */
-  html?: string;
 };
 
 const nav: Nav[] = [...START_TABS, ...AREAS.flatMap((a) => (typeof a === "string" ? [] : a.tabs.length ? a.tabs : [a])), SETTINGS];
@@ -67,8 +64,10 @@ export const OPENED: Place[] = [
   { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/), scope: DIALOG },
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
   { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/), scope: "main" },
-  { name: "Devices, adding one", path: "/devices", opener: button(/^Add (your|another)/), scope: DIALOG },
+  { name: "Devices, adding one", path: "/devices", opener: button(/^(Add your|Add another|Another of yours)/), scope: DIALOG },
   { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/), scope: DIALOG },
 ];
 
-export const PLACES: Place[] = [...PAGES, ...OPENED, { name: "Refused visitor", path: "/refused", html: refused() }];
+// The headlines of a page that did not open.
+const failed = /^(Nothing lives here|This page is for|I could not open)/;
+export const PLACES: Place[] = [...PAGES, ...OPENED, { name: "Refused visitor", path: "/refused", html: refused() }].map((p) => ({ ...p, ready: "main h1:not([aria-busy=true])", failed }));

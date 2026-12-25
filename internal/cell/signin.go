@@ -27,7 +27,7 @@ func SetupClient(app string) string { return "cell-setup-" + app }
 func NativeClient(app, name string) string { return app + "_" + name }
 
 // OpensTo are the groups whose people the app opens to right now, none for
-// everyone with an account: the cell's admins alone while it waits for its
+// everyone who works here: the cell's admins alone while it waits for its
 // setup (E-420), whomever its access already names. Whatever asks who may
 // see something of an app asks this, never the access groups themselves.
 func OpensTo(app *cellv1.AppSpec) []string {

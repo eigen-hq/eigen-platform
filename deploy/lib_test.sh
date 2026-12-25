@@ -1835,6 +1835,8 @@ printf 'git\ngit-man\nnfs-common\nrpcbind\n' >"$REMOVE_PACKAGES_FILE"
 check "cell-remove purges no package the machine's own software needs" $'nfs-common\nrpcbind' "$(remove_purgeable)"
 unset -f apt-get; unset REMOVE_PACKAGES_FILE
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
+check "and brings along every function it calls" "" "$(script=$(remove_script)
+  for f in $(compgen -A function remove_); do ! grep -qw "$f" <<<"$script" || grep -q "^$f ()" <<<"$script" || echo "$f"; done)"
 # Every file node.sh puts on a machine is one cell-remove takes off: a new
 # one without a line in remove_paths fails here, not first on a machine.
 uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/^ *put +"?//' | sort -u | while read -r f; do

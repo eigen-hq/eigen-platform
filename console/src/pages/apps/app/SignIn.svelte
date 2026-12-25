@@ -87,7 +87,7 @@
   };
   const an = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
   // Who reaches it once its setup is done, in words.
-  const after = $derived(app.open ? "anyone with its address" : app.groups.length ? `members of ${groupNames(app.groups).join(", ")}` : "everyone with a cell account");
+  const after = $derived(app.open ? "anyone with its address" : app.groups.length ? `members of ${groupNames(app.groups).join(", ")}` : "everyone who works here");
 
   // What the person does to become its admin, in the app's terms.
   const how = $derived.by(() => {

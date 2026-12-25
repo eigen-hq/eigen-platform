@@ -201,18 +201,20 @@ if [ "$CELL_STORAGE" = longhorn ]; then
     cp -a /etc/iscsi /var/lib/cell/iscsi/etc
     systemctl is-enabled iscsid.service >/var/lib/cell/iscsi/enabled 2>/dev/null || true
   fi
-  systemctl enable --now iscsid >/dev/null 2>&1
   # A session whose instance manager died tries to reconnect forever by
   # default, and nothing can log it out meanwhile: its volume never attaches
   # on this machine again. iscsid gives up within about 20 minutes (E-242);
   # it reads the limit of running sessions when it starts, and its restart
-  # keeps them.
+  # keeps them. On a new machine it starts with the limit in place: one that
+  # is told to stop while it is still starting misses that, and systemd waits
+  # 90 seconds before it ends it (E-1118).
   if ! grep -qx 'node.session.reopen_max = 150' /etc/iscsi/iscsid.conf; then
     sed -i '/^node\.session\.reopen_max/d' /etc/iscsi/iscsid.conf
     echo 'node.session.reopen_max = 150' >>/etc/iscsi/iscsid.conf
     ! iscsiadm -m node >/dev/null 2>&1 || iscsiadm -m node -o update -n node.session.reopen_max -v 150
-    systemctl restart iscsid
+    systemctl -q try-restart iscsid
   fi
+  systemctl enable --now iscsid >/dev/null 2>&1
   echo iscsi_tcp >/etc/modules-load.d/cell-longhorn.conf
   modprobe iscsi_tcp
   if systemctl is-active -q multipathd && ! grep -q 'cell: longhorn' /etc/multipath.conf 2>/dev/null; then
