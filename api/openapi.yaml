@@ -14583,6 +14583,16 @@ components:
             by: {type: string}
             at: {type: string, format: date-time}
             why: {type: string, description: "Why the platform ended it by itself, such as the app it is about was removed."}
+        waits:
+          type: object
+          additionalProperties: false
+          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once."
+          required: [for, reason, since, until]
+          properties:
+            for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}
+            reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut], description: "refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
+            since: {type: string, format: date-time}
+            until: {type: string, format: date-time, description: When it is tried again.}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
         lastStep:
           allOf: [{$ref: "#/components/schemas/TaskStep"}]
@@ -15090,6 +15100,12 @@ components:
             inputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
             cachedTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider read from its cache, at its lower price."}
             outputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
+        answered: {type: string, description: The AI provider that answered the last model call.}
+        refused: {$ref: "#/components/schemas/RefusedProviders"}
+    RefusedProviders:
+      type: object
+      additionalProperties: {type: string, enum: [refused, credit, unknown]}
+      description: "The AI providers that refused a model call for a reason only a person can end, by name: the key, the account's credit or the model (E-1055). An admin hears of it."
     TaskResult:
       type: object
       additionalProperties: false
@@ -15097,6 +15113,15 @@ components:
         result: {type: string}
         failed: {type: boolean, default: false}
         waiting: {type: boolean, default: false, description: "The result is a question to the person; the task waits for a reply. Not together with failed."}
+        again:
+          type: object
+          additionalProperties: false
+          description: "With failed: what stopped the run may pass (E-1055). The task waits, longer each time, and goes on where it was; the result is what it ends with if that takes too long."
+          required: [reason]
+          properties:
+            reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut]}
+            after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
+        refused: {$ref: "#/components/schemas/RefusedProviders"}
         answer: {$ref: "#/components/schemas/TaskAnswer"}
         check: {type: boolean, default: false, description: "Only check the answer; the task stays as it is."}
     TaskAnswer:
@@ -15800,7 +15825,7 @@ components:
         model: {type: string, description: "The cell's model, which agents get by default: the first provider's, by its name in the gateway (<provider>/<model>, or the open model's)."}
         providers:
           type: array
-          description: "The providers in their order (E-280): the first serves the cell's model; while it fails (5xx, 429 or no connection twice in a row) it pauses a minute and the next one serves it."
+          description: "The providers in their order (E-280): the first serves the cell's model; while it fails (5xx, 429, 401, 402, 403, no connection or nine minutes without a word, twice in a row) it pauses a minute and the next one serves it."
           items: {$ref: "#/components/schemas/ModelProviderView"}
         tokensPerHour: {type: integer, format: int64, description: "Tokens each agent and app may use per hour; absent means no limit."}
         longContext: {$ref: "#/components/schemas/LongContext"}
@@ -15817,6 +15842,16 @@ components:
         baseUrl: {type: string}
         model: {type: string, description: "Its usual model, which serves the cell's model (default)."}
         fast: {type: string, description: "Its model for short, simple work, which serves fast; absent, the usual one does (E-485)."}
+        refused:
+          type: object
+          additionalProperties: false
+          description: "Only to a person, while it refuses the cell for a reason only a person can end (E-1055)."
+          required: [reason, since, detail, next]
+          properties:
+            reason: {type: string, enum: [refused, credit, unknown], description: "The key, the account's credit or the model."}
+            since: {type: string, format: date-time}
+            detail: {type: string, description: What is wrong and what it means.}
+            next: {type: string, description: What to do.}
     LongContext:
       type: object
       additionalProperties: false

@@ -412,11 +412,12 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-knowledge-search]
     verbs: [get, patch]
-  # The update window (E-380), how often an agent makes its round (E-891) and
-  # whose assistant does the agents' work (E-893).
+  # The update window (E-380), how often an agent makes its round (E-891),
+  # whose assistant does the agents' work (E-893) and which AI provider
+  # refuses the cell (E-1055).
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-updates, cell-platform-updates, cell-rounds, cell-duty]
+    resourceNames: [cell-updates, cell-platform-updates, cell-rounds, cell-duty, cell-models-refused]
     verbs: [get, patch]
   # What admins said an app is for (E-464).
   - apiGroups: [""]
@@ -669,6 +670,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-duty
+  namespace: cell-system
+---
+# Which AI provider refuses the cell, with why (E-1055); ships without data,
+# so an update keeps what the agents met.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-models-refused
   namespace: cell-system
 ---
 # How the cell takes the platform's own releases (E-750): the operator's

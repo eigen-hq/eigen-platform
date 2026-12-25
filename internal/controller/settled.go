@@ -122,6 +122,60 @@ func (r *TodoReconciler) solved(ctx context.Context, t *cellv1.Task, now time.Ti
 	return "", nil
 }
 
+// A diagnosis the platform asked for that failed is looked into again while
+// its problem is open (E-1055): lookAgainAfter its end, maxLooks times. One
+// that failed longer than lookedFor ago is left to the person who heard of it.
+const (
+	lookAgainAfter = time.Hour
+	lookedFor      = 24 * time.Hour
+	maxLooks       = 2
+)
+
+// mayLookAgain tells whether t is such a diagnosis.
+func mayLookAgain(t *cellv1.Task, now time.Time) bool {
+	if !ours(t) || t.Status.Phase != cellv1.RunFailed || t.Status.Stopped != nil || t.Status.FinishedAt == nil || now.Sub(t.Status.FinishedAt.Time) > lookedFor {
+		return false
+	}
+	failed := 0
+	for _, run := range t.Status.Runs {
+		if run.Phase == cellv1.RunFailed {
+			failed++
+		}
+	}
+	return failed < maxLooks
+}
+
+// onHold tells whether t is a diagnosis the platform asked for that waits for
+// its next try, such as for an AI provider: it ends with its problem too.
+func onHold(t *cellv1.Task) bool {
+	return ours(t) && t.Status.Phase == cellv1.RunPending && t.Status.Waits != nil
+}
+
+// lookAgain has the agent of t go on once it is time and its problem is
+// certainly open. It says whether t changed.
+func (r *TodoReconciler) lookAgain(ctx context.Context, t *cellv1.Task, now time.Time) (bool, error) {
+	if !mayLookAgain(t, now) || now.Sub(t.Status.FinishedAt.Time) < lookAgainAfter {
+		return false, nil
+	}
+	if finding := t.Annotations[cellv1.AnnotationFinding]; finding != "" || t.Spec.App == "" {
+		st, err := health.Load(ctx, r.Reader, now)
+		if err != nil || st.Stale() || finding == "" && st.State != health.StateDegraded {
+			return false, err
+		}
+	} else if strings.HasPrefix(causeOfTask(t), healthFails) {
+		var app cellv1.App
+		if err := r.Get(ctx, client.ObjectKey{Name: t.Spec.App}, &app); err != nil || app.Status.Phase != cellv1.PhaseNeedsAttention {
+			return false, client.IgnoreNotFound(err)
+		}
+	}
+	if why, err := cell.CannotGoOn(ctx, r, t); err != nil || why != "" {
+		return false, err
+	}
+	t.Status.GoOn(&cellv1.TaskReply{By: operatorName, At: metav1.NewTime(now),
+		Text: "The problem is still there, and your last look at it ended before an answer. Go on from what you know, check how it is now, and answer."})
+	return true, nil
+}
+
 // madeUp says that a later change of app did what the failed change name was
 // for: a newer version or build went in.
 func (r *TodoReconciler) madeUp(ctx context.Context, app, name string) (string, error) {
@@ -200,6 +254,11 @@ func (r *TodoReconciler) takeBack(ctx context.Context, t *cellv1.Task, changes [
 		if err := r.Update(ctx, cr); err != nil {
 			return false, client.IgnoreNotFound(err)
 		}
+	}
+	if onHold(t) {
+		t.Status.Phase, t.Status.FinishedAt, t.Status.Waits = cellv1.RunFailed, &at, nil
+		t.Status.Stopped = &cellv1.TaskStop{By: "the platform", At: at, Why: why}
+		return true, nil
 	}
 	if !asks(t) {
 		return false, nil

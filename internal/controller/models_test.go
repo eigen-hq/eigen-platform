@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/cel-go/cel"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -93,11 +94,13 @@ func TestModelsConfig(t *testing.T) {
 				Name, Visibility string
 				Provider         any
 				Params           map[string]string
+				ResponseHeaders  struct{ Set map[string]string }
 				PromptCaching    *struct{}
 				Authorization    struct{ Rules []struct{ Allow string } }
 				Transformation   map[string]string
 				Health           *struct {
-					Eviction struct {
+					UnhealthyExpression string `json:"unhealthyExpression"`
+					Eviction            struct {
 						ConsecutiveFailures int `json:"consecutiveFailures"`
 					}
 				}
@@ -120,6 +123,9 @@ func TestModelsConfig(t *testing.T) {
 						KeyHash string `json:"keyHash"`
 					}
 				} `json:"apiKey"`
+				Timeout struct {
+					RequestTimeout string `json:"requestTimeout"`
+				}
 			}
 		} `json:"llm"`
 	}
@@ -143,6 +149,12 @@ func TestModelsConfig(t *testing.T) {
 		t.Fatalf("models %+v", m)
 	}
 	m = m[1:]
+	// Each answer says whose it is (E-1055).
+	for _, x := range m[:3] {
+		if x.ResponseHeaders.Set[cell.ProviderHeader] != "anthropic" {
+			t.Errorf("answers of %s come from %v", x.Name, x.ResponseHeaders.Set)
+		}
+	}
 	if m[0].Name != "default:anthropic" || m[0].Visibility != "internal" || m[1].Name != "anthropic/*" || m[2].Name != "*" {
 		t.Fatalf("models %+v", m)
 	}
@@ -224,6 +236,29 @@ func TestModelsConfig(t *testing.T) {
 		if m[e].Health == nil || m[e].Health.Eviction.ConsecutiveFailures != failuresBeforePause {
 			t.Errorf("model %+v pauses not", m[e])
 		}
+	}
+	// It fails where it gives no answer, and where it refuses the key or the
+	// account; what is wrong with one call is no reason to pause it (E-1055).
+	env, err := cel.NewEnv(cel.Variable("response", cel.MapType(cel.StringType, cel.IntType)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ast, iss := env.Compile(m[0].Health.UnhealthyExpression)
+	if iss.Err() != nil {
+		t.Fatal(iss.Err())
+	}
+	program, err := env.Program(ast)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for code, fails := range map[int]bool{200: false, 400: false, 401: true, 402: true, 403: true, 404: false, 413: false, 429: true, 500: true, 503: true, 504: true, 529: true} {
+		if out, _, err := program.Eval(map[string]any{"response": map[string]int{"code": code}}); err != nil || out.Value() != fails {
+			t.Errorf("an answer with %d counts as a failure: %v, %v", code, out, err)
+		}
+	}
+	// One that says nothing gets a 504 of the gateway before its caller leaves.
+	if d, err := time.ParseDuration(conf.LLM.Policies.Timeout.RequestTimeout); err != nil || d < 5*time.Minute || d >= 10*time.Minute {
+		t.Errorf("a silent provider fails after %q", conf.LLM.Policies.Timeout.RequestTimeout)
 	}
 	if tg := conf.LLM.VirtualModels[0].Routing.Failover.Targets; len(tg) != 2 || tg[0].Model != "default:main" || tg[1].Model != "default:spare" || tg[1].Priority <= tg[0].Priority {
 		t.Errorf("failover %+v", tg)

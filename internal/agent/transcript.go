@@ -126,6 +126,11 @@ type transcript struct {
 	// ponytail: a call that fails, or a task that ends without a post
 	// after it, is not counted.
 	used usage
+	// answered and refused are what the last call met (Model): the next post
+	// tells it, so that an admin hears of a provider that refuses though
+	// another took over (E-1055).
+	answered string
+	refused  map[string]string
 }
 
 // postSize bounds the items of one post: the API reads at most 1 MiB, and
@@ -133,7 +138,7 @@ type transcript struct {
 const postSize = 512 << 10
 
 // add records turns, in posts of at most postSize. The positions make a
-// repeated call harmless, so it tries again for about a minute while the
+// repeated call harmless, so it tries again for a few minutes while the
 // API fails.
 func (tr *transcript) add(ctx context.Context, turns ...message) error {
 	var items []item
@@ -156,10 +161,16 @@ func (tr *transcript) add(ctx context.Context, turns ...message) error {
 		if tr.used != (usage{}) {
 			post["usage"] = tr.used
 		}
-		if err := tr.a.send(ctx, tr.path, post, http.StatusNoContent, 7); err != nil {
+		if tr.answered != "" {
+			post["answered"] = tr.answered
+		}
+		if len(tr.refused) > 0 {
+			post["refused"] = tr.refused
+		}
+		if err := tr.a.send(ctx, tr.path, post, http.StatusNoContent, 9); err != nil {
 			return fmt.Errorf("transcript: %w", err)
 		}
-		tr.next, tr.used = tr.next+n, usage{}
+		tr.next, tr.used, tr.answered, tr.refused = tr.next+n, usage{}, "", nil
 		items = items[n:]
 	}
 	return nil
@@ -176,7 +187,7 @@ func (a *Agent) send(ctx context.Context, path string, in any, ok, tries int) er
 			return nil
 		}
 		if err == nil {
-			err = fmt.Errorf("HTTP %d: %s", code, body)
+			err = &platformError{code, fmt.Errorf("HTTP %d: %s", code, body)}
 			if code < http.StatusInternalServerError {
 				return fmt.Errorf("POST %s: %w", path, err)
 			}

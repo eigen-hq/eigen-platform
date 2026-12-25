@@ -37,7 +37,7 @@ func (m *Model) sumUp(ctx context.Context, msgs []message, tools []tool, effort 
 	ask := message{Role: "user", Text: sumUpAsk}
 	reply, stop, used, err := m.complete(ctx, append(slices.Clone(msgs), ask), tools, effort, nil)
 	// Reasoning made under another prompt is refused, as in work.
-	if refused(err) && unreason(msgs) {
+	if unfit(err) && unreason(msgs) {
 		reply, stop, used, err = m.complete(ctx, append(slices.Clone(msgs), ask), tools, effort, nil)
 	}
 	if err != nil {

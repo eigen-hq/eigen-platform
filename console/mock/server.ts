@@ -26,7 +26,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
-import { ai } from "./ai.ts";
+import { ai, awayAI } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
@@ -47,6 +47,7 @@ type S = components["schemas"];
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
 // MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
 // MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
+// MOCK_MODELS=away, refused, credit or unknown shows an AI provider that does not answer, or refuses (E-1055, ai.ts).
 // MOCK_FOUND=microsoft or google shows a company whose mail is there today (E-960, switchover.ts).
 // MOCK_ROLE=viewer, manager, auditor, none (a person without a console role) or guest (someone from outside, E-939) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
@@ -3129,6 +3130,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         if (approved || body.proposal !== undefined) throw new Refused(409, `task ${task.name} is ${task.phase}`);
         task.queued = [...(task.queued ?? []), { by: me.username, at: now, text: String(body.text ?? "") }];
         tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+        // One that waits for the AI provider tries at once (E-1055).
+        if (task.waits) (delete task.waits, play(task, c.items, tell, String(body.text ?? "")));
         return task;
       }
       const step = approved ? body.step : body.proposal;
@@ -3232,6 +3235,7 @@ export function mock(): Plugin {
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
           withoutModel(state);
+          if (process.env.MOCK_MODELS) awayAI(state, process.env.MOCK_MODELS as Parameters<typeof awayAI>[1]);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);

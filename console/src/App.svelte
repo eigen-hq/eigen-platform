@@ -97,7 +97,7 @@
       const tasks = t ? must(t) : [];
       if (screen.kind === "ready") tell(tasks, screen.me.username);
       // The cell's own work: a question somebody asks for themselves is none of it (E-892).
-      const busy = (admin ? tasks : []).filter((x) => x.phase === "Pending" || x.phase === "Running");
+      const busy = (admin ? tasks : []).filter((x) => (x.phase === "Pending" && !x.waits) || x.phase === "Running");
       const down = must(a).filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));

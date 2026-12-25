@@ -129,6 +129,10 @@ type appendItemsRequest struct {
 	Items []item `json:"items"`
 	// Usage is what the model calls since the last post used (E-169).
 	Usage *tokens `json:"usage"`
+	// Answered is the provider that answered the last model call, Refused
+	// the ones that refused one before it, with why (E-1055).
+	Answered string            `json:"answered"`
+	Refused  map[string]string `json:"refused"`
 }
 
 func (s *Server) transcripts() (Transcripts, error) {
@@ -210,6 +214,7 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	s.warnLater(r.Context())
+	s.noteProviders(r.Context(), req.Answered, req.Refused)
 	if t.Status.Phase != cellv1.RunRunning {
 		return errorf(http.StatusConflict, "task %s is not running for you (phase %s, assignee %q)", t.Name, t.Status.Phase, t.Status.Assignee)
 	}

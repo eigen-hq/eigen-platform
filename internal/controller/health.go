@@ -117,9 +117,10 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	}
 	marked, warnErr := h.handOver(ctx, &st, now)
 	missed, dutyErr := h.mailDuty(ctx, &st, now)
+	refused, modelsErr := h.mailModels(ctx, &st, now)
 	again, againErr := h.remind(ctx, &st, now)
-	err = errors.Join(err, warnErr, dutyErr, againErr)
-	if marked || missed || again {
+	err = errors.Join(err, warnErr, dutyErr, modelsErr, againErr)
+	if marked || missed || refused || again {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
 	}
 	return errors.Join(err, h.ping(ctx, now))
@@ -175,6 +176,41 @@ func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now tim
 	}
 	f.Warned = warned
 	return warned != "", nil
+}
+
+// mailModels tells the admins once of each AI provider that refuses the cell
+// (E-1055). No task: only a person can end it, and the agents' own model may
+// be the one. It says whether it changed st.
+func (h *HealthChecker) mailModels(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
+	open := func(f health.Finding) bool { return strings.HasPrefix(f.ID, health.ModelsID) && f.Warned == "" }
+	if !slices.ContainsFunc(st.Findings, open) {
+		return false, nil
+	}
+	refused, err := cell.RefusedProviders(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	cfg, err := cell.LoadConfig(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	changed := false
+	for i := range st.Findings {
+		f := &st.Findings[i]
+		at := slices.IndexFunc(refused, func(p cell.RefusedProvider) bool { return f.ID == health.ModelsID+p.Name })
+		if at < 0 || !open(*f) {
+			continue
+		}
+		p := refused[at]
+		body := cell.Letter{Say: []string{health.Refuses(p), health.RefusedMeans(p), health.RefusedHelp(p)},
+			See: "Open AI", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
+		warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, health.Headline(f.Result), body, now, true)
+		if err != nil {
+			return changed, fmt.Errorf("telling that %s refuses the cell: %w", p.Name, err)
+		}
+		f.Warned, changed = warned, changed || warned != ""
+	}
+	return changed, nil
 }
 
 // sweepEvicted removes the pods of the apps and the platform that the

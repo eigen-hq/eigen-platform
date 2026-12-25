@@ -37,9 +37,9 @@ export const ask = {
   set duty(v: string) {
     duty = v;
   },
-  /** The tasks an agent is at, or gets to by itself: without a model nobody starts one, so no page says that it is being repaired. */
-  atWork<T extends { phase: string }>(tasks: T[]): T[] {
-    return brain || duty ? tasks : tasks.filter((t) => t.phase === "Running");
+  /** The tasks an agent is at, or gets to by itself: without a model nobody starts one, and one that waits for the provider rests (E-1055), so no page says that it is being repaired. */
+  atWork<T extends { phase: string; waits?: unknown }>(tasks: T[]): T[] {
+    return tasks.filter((t) => (brain || duty ? !t.waits : t.phase === "Running"));
   },
   /** The page that is open, as the shell tells it. */
   get path() {

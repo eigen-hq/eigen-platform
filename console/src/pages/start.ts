@@ -261,10 +261,12 @@ function ai(d: Data): TileModel | null {
   const sofar = [0, ...s.thisMonth.map((x) => (sum += budget ? x.agents : x.all))];
   const month = now.toLocaleDateString("en", { month: "long" });
   const agents = s.thisMonth.reduce((q, x) => q + x.agents, 0);
+  // A provider that refuses its key, its account or its model waits for a person (E-1055).
+  const refuses = d.findings?.all.find((f) => f.id.startsWith("models/"));
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
-    hero: money(sum), caption: budget ? `of ${money(budget)} for the agents` : `in ${month}, no budget set`,
-    tone: budget && sum > budget ? "bad" : undefined,
+    hero: money(sum), caption: refuses ? what(refuses) : budget ? `of ${money(budget)} for the agents` : `in ${month}, no budget set`,
+    tone: budget && sum > budget ? "bad" : undefined, state: refuses ? "bad" : undefined, flag: refuses ? "Needs you" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },
   };
@@ -377,12 +379,16 @@ export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
 export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };
 
 /** What waits for you and is no item of the inbox: an app cut off, own
- * changes that do not fit, the malware scanner, the next step of the setup. Each is answered on its page. */
+ * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
 export function waits(d: Data, admin: boolean): Wait[] {
   const t = title(d);
   const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
     key: `cut/${a.name}`, lead: { icon: "shield" }, head: "Cut off from the network",
     question: `${t(a.name)} brought a malicious package.`, sub: "It runs, but reaches nothing until the package is gone.", href: "/malware", go: "See what to do",
+  })) : [];
+  // An AI provider that refuses (E-1055): the agents' work waits for it, and none of them can end that.
+  const refuses = admin ? (d.findings?.all ?? []).filter((f) => f.id.startsWith("models/")).map((f): Wait => ({
+    key: f.id, lead: { icon: "ai" }, head: "The brain of your agents", question: what(f), sub: (f.detail ?? "").split(" What to do:")[0]!, href: "/ai", go: "See what to do",
   })) : [];
   // Own changes that do not fit a new version (E-497).
   const misfit = d.apps.filter((a) => a.adapted && misfits(a.adapted.state)).map((a): Wait => ({
@@ -417,7 +423,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   // The emergency sheet (E-905): only a person can keep it outside the cell. After the setup, so one thing is asked at a time.
   const gap = !next && sheetGap(d.target?.sheet);
   const sheet: Wait[] = admin && gap ? [{ key: `sheet/${d.target!.sheet!.at ?? ""}`, lead: { icon: "backup" }, head: "For an emergency", question: gap.say, sub: gap.why, href: "/backups", go: gap.yes }] : [];
-  return [...cut, ...full, ...scanner, ...misfit, ...move, ...set, ...sheet];
+  return [...cut, ...refuses, ...full, ...scanner, ...misfit, ...move, ...set, ...sheet];
 }
 
 /** What happened since the person was last here (E-552, the soul): the

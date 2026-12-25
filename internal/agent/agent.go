@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -115,6 +116,12 @@ type task struct {
 	Attempt int  `json:"attempt"`
 	// Desk is set while someone's own assistant does the work (E-893).
 	Desk *struct{} `json:"desk"`
+	// Waits is set on a pending task that something stopped on the way: it
+	// goes on at Until (E-1055). waited is a run that goes on so.
+	Waits *struct {
+		Until time.Time `json:"until"`
+	} `json:"waits"`
+	waited bool
 }
 
 type person struct {
@@ -217,19 +224,36 @@ func notesPrompt(notes []note) string {
 // answer tool, E-100), why the task failed, or the model's question to the
 // person, whose reply it needs to go on (E-99).
 type answer struct {
-	Result  string          `json:"result"`
-	Failed  bool            `json:"failed"`
-	Waiting bool            `json:"waiting"`
-	Answer  json.RawMessage `json:"answer,omitempty"`
+	Result  string `json:"result"`
+	Failed  bool   `json:"failed"`
+	Waiting bool   `json:"waiting"`
+	// Again says that what stopped the run may pass: the task waits and goes
+	// on where it was (E-1055).
+	Again *later `json:"again,omitempty"`
+	// Refused are the providers that refused the run's last call, with why.
+	Refused map[string]string `json:"refused,omitempty"`
+	Answer  json.RawMessage   `json:"answer,omitempty"`
+}
+
+// later is why a task is tried again, and after how many seconds if somebody
+// said so.
+type later struct {
+	Reason string `json:"reason"`
+	After  int    `json:"after,omitempty"`
 }
 
 func failed(why string) answer { return answer{Result: why, Failed: true} }
 
 // stuck ends a task the platform kept from going on; what it said stays in
-// the details, for whoever looks into it (E-519).
+// the details, for whoever looks into it (E-519). While the platform is only
+// away, the task waits for it.
 func stuck(err error) answer {
-	return failed(platform.Failure{What: "The agent stopped before an answer", Why: "something on the platform's side went wrong",
+	a := failed(platform.Failure{What: "The agent stopped before an answer", Why: "something on the platform's side went wrong",
 		Next: "Reply to let it try again", Raw: err.Error()}.String())
+	if passing(err) {
+		a.Again = &later{Reason: cellv1.WaitPlatform}
+	}
+	return a
 }
 
 // Run works on tasks until ctx ends: as soon as the event stream tells of
@@ -455,7 +479,8 @@ func (a *Agent) models(ctx context.Context, running string, long bool) (modelsSt
 // resume takes up again the tasks of this agent that are still running
 // between two polls (E-184): an earlier run of the agent left them, or the
 // answer to a claim got lost. A run the API does not give back fails; the
-// transcript keeps what was said, and a reply goes on from there.
+// transcript keeps what was said, and a reply goes on from there. One whose
+// claim goes wrong otherwise waits for the next poll and holds up no other.
 func (a *Agent) resume(ctx context.Context, done chan<- struct{}) error {
 	// Read before the list. Only Run claims, as resume does, so no task
 	// is claimed in between.
@@ -492,14 +517,19 @@ func (a *Agent) resume(ctx context.Context, done chan<- struct{}) error {
 		a.isMine(r, true)
 		t, err := a.claim(ctx, r.Name, r.Attempt)
 		if errors.Is(err, errTaken) {
-			err = a.finish(withAttempt(ctx, r.Attempt), r.Name, failed(platform.Failure{What: "The agent stopped before it finished", Why: "it restarted or lost the platform's answer, and could not take the task up again",
-				Next: "Reply to let it go on, or ask again", Raw: err.Error()}.String()))
+			end := failed(platform.Failure{What: "The agent stopped before it finished", Why: "it restarted or lost the platform's answer, and could not take the task up again",
+				Next: "Reply to let it go on, or ask again", Raw: err.Error()}.String())
+			if err = a.send(withAttempt(ctx, r.Attempt), finishPath(r.Name), end, http.StatusOK, 3); err != nil {
+				a.mu.Lock()
+				a.mark(r.Name, r.Attempt, r.Attempt)
+				a.mu.Unlock()
+			}
 		} else if err == nil {
 			n++
 			a.spawn(ctx, t, done)
 		}
 		if err != nil {
-			return err
+			a.Log.Error("a running task is taken up again later", "task", r.Name, "error", err)
 		}
 	}
 	return nil
@@ -529,7 +559,7 @@ func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 	}
 	busy := a.busy()
 	pending = slices.DeleteFunc(pending, func(t task) bool {
-		return busy[t.Name] || t.Assignee != "" && t.Assignee != a.API.Username
+		return busy[t.Name] || t.Assignee != "" && t.Assignee != a.API.Username || t.Waits != nil && time.Now().Before(t.Waits.Until)
 	})
 	if len(pending) == 0 {
 		return 0, nil
@@ -558,8 +588,10 @@ func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 			continue
 		}
 		if err != nil {
-			return n, err
+			a.Log.Error("a pending task is taken later", "task", p.Name, "error", err)
+			continue
 		}
+		t.waited = p.Waits != nil
 		n++
 		a.spawn(ctx, t, done)
 	}
@@ -799,8 +831,10 @@ func (a *Agent) lost(ctx context.Context, name string) bool {
 // to keep the answer; a task it cannot end stays running, and resume takes
 // it up again.
 func (a *Agent) finish(ctx context.Context, name string, ans answer) error {
-	return a.send(ctx, "/v0/tasks/"+url.PathEscape(name)+"/finish", ans, http.StatusOK, 0)
+	return a.send(ctx, finishPath(name), ans, http.StatusOK, 0)
 }
+
+func finishPath(name string) string { return "/v0/tasks/" + url.PathEscape(name) + "/finish" }
 
 // circleNote and stockNote are the harness's own words to a model that works
 // on: they carry no name, so nobody takes them for a person's (E-890).
@@ -942,7 +976,7 @@ func (a *Agent) act(ctx context.Context, tools []tool, tr *transcript, calls []t
 	results := make([]string, len(calls))
 	var wg sync.WaitGroup
 	for i := len(had); i < len(calls); i++ {
-		wg.Go(func() { results[i] = run(withCall(ctx, at+i), tools, calls[i]) })
+		wg.Go(func() { results[i] = a.run(withCall(ctx, at+i), tools, calls[i]) })
 	}
 	wg.Wait()
 	all := slices.Clone(had)
@@ -1336,18 +1370,42 @@ func question(args json.RawMessage) (string, error) {
 // cutNote tells the model that its last turn was cut.
 const cutNote = "Your last turn was cut off (%s) and dropped: none of its tool calls ran and its text is lost. Do it again in smaller steps."
 
+// toolLimit is how long one tool call may take: longer than its call of the
+// platform waits for one that is away.
+const toolLimit = 6 * time.Minute
+
 // run runs one tool call. A failure goes back to the model as the result,
-// marked "ERROR ", so it can correct itself.
-func run(ctx context.Context, tools []tool, c toolCall) string {
+// marked "ERROR ", so it can correct itself. A tool that panics or never comes
+// back is a failure like any other: it runs apart, so neither takes the other
+// tasks along (E-1055).
+func (a *Agent) run(ctx context.Context, tools []tool, c toolCall) string {
 	i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == c.Name })
 	if i < 0 {
 		return "ERROR no tool " + c.Name
 	}
-	out, err := tools[i].Run(ctx, listed(tools[i].Params, c.Args))
-	if err != nil {
-		return "ERROR " + err.Error()
+	ctx, cancel := context.WithTimeout(ctx, toolLimit)
+	defer cancel()
+	result := make(chan string, 1)
+	go func() {
+		defer func() {
+			if p := recover(); p != nil {
+				a.Log.Error("a tool broke", "tool", c.Name, "panic", p, "stack", string(debug.Stack()))
+				result <- "ERROR the tool broke, which is a fault of the platform and not of your input. What it was to do may be done: look before you do it again, or take another way"
+			}
+		}()
+		out, err := tools[i].Run(ctx, listed(tools[i].Params, c.Args))
+		if err != nil {
+			out = "ERROR " + err.Error()
+		}
+		result <- out
+	}()
+	select {
+	case out := <-result:
+		return out
+	// One that heeds its ctx has answered by then.
+	case <-time.After(toolLimit + time.Second):
+		return "ERROR no answer within " + platform.Took(toolLimit) + ". What it was to do may be done: look before you do it again"
 	}
-	return out
 }
 
 // brief is the task as the model reads it.
@@ -1382,7 +1440,7 @@ func (c *API) JSON(ctx context.Context, method, path, task string, in, out any) 
 		return err
 	}
 	if code >= 300 {
-		return fmt.Errorf("%s %s: HTTP %d: %s", method, path, code, body)
+		return &platformError{code, fmt.Errorf("%s %s: HTTP %d: %s", method, path, code, body)}
 	}
 	return json.Unmarshal(body, out)
 }

@@ -12,4 +12,5 @@ test("a finding outside an app names the part of the platform, not its namespace
   assert.equal(f("admin-mail", "platform", "mail"), "An admin gets no mail from the cell");
   assert.equal(f("reboot/m1", "machine", "m1"), "m1 waits for a restart");
   assert.equal(f("system-updates/m1", "machine", "m1"), "m1 does not update its system by itself");
+  assert.equal(f("models/anthropic", "platform", "anthropic"), "The AI provider anthropic refuses the cell");
 });

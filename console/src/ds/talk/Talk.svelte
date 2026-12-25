@@ -16,6 +16,7 @@
   import { itemPath } from "../../lib/route";
   import { heard, newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
+  import { clock24 } from "../../lib/time";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
   import { voiceAway, voiceOff, type Extra } from "../../lib/extras";
@@ -344,7 +345,7 @@
   const ideas = $derived(sending || closed || pending ? [] : task ? follow : suggest);
 
   $effect(() => {
-    mood = mic ? "listen" : sending || (t && running(t)) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
+    mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
   });
 
   /** Starts the box with words; send sends them at once. */
@@ -421,7 +422,15 @@
 
       {#key running(t)}
       <div class="tk-a" class:came={!running(t)}>
-        {#if running(t)}
+        {#if t.waits}
+          {@const need = ["refused", "credit", "unknown"].includes(t.waits.reason)}
+          <span class="tx">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
+          <div class="btns">
+            {#if need && admin}<a class="b sm p" href="/ai">See what to do</a>{/if}
+            {#if !closed}<button type="button" class="b sm" disabled={sending} onclick={() => send("Try again now")}>Try now</button><button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
+          </div>
+          {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
+        {:else if running(t)}
           <Trail trail={path} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
