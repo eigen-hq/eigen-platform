@@ -10641,6 +10641,8 @@ paths:
       - {$ref: "#/components/parameters/name"}
     patch:
       operationId: updateAgent
+      x-brief:
+        keep: [name, kinds, apps, tools, instructions, paused, maxTasks, model, askFirst, withoutKinds, withoutTools, rights]
       x-asked: >-
         pause an agent; agent should ask first; agent works by itself; turn an agent off; instructions for
         an agent; other model for an agent; stop the agent from doing things on its own; agent does too much

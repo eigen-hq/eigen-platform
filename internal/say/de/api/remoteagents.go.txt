@@ -10,8 +10,8 @@ Copy it again from the service.
 This is not a whole token
   Dieses Token ist nicht vollständig
 
-This outside agent is not there any more
-  Diesen Agenten von außen gibt es nicht mehr
+There is no outside agent called {name}
+  Es gibt keinen Agenten von außen namens {name}
 
 The address of {name} changed
   Die Adresse von {name} hat sich geändert

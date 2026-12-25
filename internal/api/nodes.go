@@ -292,7 +292,7 @@ func (s *Server) describeMachine(w http.ResponseWriter, r *http.Request, _ *Call
 	}
 	var node corev1.Node
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
+		return errorf(http.StatusNotFound, "There is no machine called %s | It was removed, or it has another name. | See what is there (listNodes)", name)
 	} else if err != nil {
 		return err
 	}
@@ -369,7 +369,7 @@ func (s *Server) setPlanned(w http.ResponseWriter, r *http.Request, window *cell
 	name := r.PathValue("name")
 	var node corev1.Node
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
+		return errorf(http.StatusNotFound, "There is no machine called %s | It was removed, or it has another name. | See what is there (listNodes)", name)
 	} else if err != nil {
 		return err
 	}
@@ -521,7 +521,7 @@ func (s *Server) declareGone(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	switch {
 	case node == nil:
-		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
+		return errorf(http.StatusNotFound, "There is no machine called %s | It was removed, or it has another name. | See what is there (listNodes)", name)
 	case node.Role == "server":
 		return errorf(http.StatusConflict, "This machine cannot go | %s is the one the cell runs on. | To change servers, move the whole cell: Backups, Take it along.", name)
 	case node.Ready:

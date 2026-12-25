@@ -45,6 +45,9 @@ func (d deed) whole() string {
 	return d.Says + ". " + d.Means
 }
 
+// sameBudget is a budget for AI put as it already stands, which needs no yes.
+var sameBudget = deed{"Leave the budget for AI as it is", "Nothing changes."}
+
 // deedOf says what op does with p, as far as c may know it.
 func (s *Server) deedOf(ctx context.Context, c *Caller, op *callable, p planOperation) deed {
 	if op.NeedsYes == "" {
@@ -440,7 +443,7 @@ func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
 		out = append(out, d)
 	}
 	if len(out) == 0 {
-		return deed{"Leave the budget for AI as it is", "Nothing changes."}
+		return sameBudget
 	}
 	d := out[0]
 	for _, more := range out[1:] {

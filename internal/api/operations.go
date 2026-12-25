@@ -256,11 +256,7 @@ func (op *callable) place(p *planOperation) {
 		p.Body = map[string]json.RawMessage{}
 	}
 	moves := func(in, name string, v json.RawMessage) bool {
-		i := slices.IndexFunc([]string{"path", "query", "body"}, func(part string) bool {
-			schema, _ := op.takes[part].(map[string]any)
-			props, _ := schema["properties"].(map[string]any)
-			return props[name] != nil
-		})
+		i := slices.IndexFunc([]string{"path", "query", "body"}, func(part string) bool { return op.takesIn(part, name) })
 		text, err := asText(v)
 		switch {
 		case i == 0 && in != "path" && p.Path[name] == "" && err == nil:
@@ -274,15 +270,45 @@ func (op *callable) place(p *planOperation) {
 		}
 		return true
 	}
+	// What the operation knows under another name: app for its name.
+	known := func(in, name string, v json.RawMessage) bool {
+		for _, part := range []string{"path", "query"} {
+			schema, _ := op.takes[part].(map[string]any)
+			props, _ := schema["properties"].(map[string]any)
+			has := func(name string) bool { return p.Path[name] != "" || p.Query[name] != "" }
+			if as := modeltext.OwnName(props, has, name); as != "" && !op.takesIn("body", name) && moves(in, as, v) {
+				return true
+			}
+		}
+		return moves(in, name, v)
+	}
 	text := func(in string) func(name, v string) bool {
 		return func(name, v string) bool {
 			raw, err := json.Marshal(v)
-			return err == nil && moves(in, name, raw)
+			return err == nil && known(in, name, raw)
 		}
 	}
 	maps.DeleteFunc(p.Path, text("path"))
 	maps.DeleteFunc(p.Query, text("query"))
-	maps.DeleteFunc(p.Body, func(name string, v json.RawMessage) bool { return moves("body", name, v) })
+	maps.DeleteFunc(p.Body, func(name string, v json.RawMessage) bool { return known("body", name, v) })
+	// The rest as a tool of its own takes it: a list's only item without the
+	// list, a number in quotes, what belongs into the one field that is not
+	// there. A field only the person enters is refused as it was given.
+	if schema, _ := op.takes["body"].(map[string]any); schema != nil && len(p.Body) > 0 && !slices.ContainsFunc(slices.Collect(maps.Keys(p.Body)), op.credentialField) {
+		if raw, err := json.Marshal(p.Body); err == nil {
+			var body map[string]json.RawMessage
+			if json.Unmarshal(modeltext.OwnArgs(schema, raw), &body) == nil {
+				p.Body = body
+			}
+		}
+	}
+}
+
+// takesIn tells whether the operation takes name in this part of a call.
+func (op *callable) takesIn(part, name string) bool {
+	schema, _ := op.takes[part].(map[string]any)
+	props, _ := schema["properties"].(map[string]any)
+	return props[name] != nil
 }
 
 // check refuses a call that does not fit op, before anyone is asked for it.
@@ -519,7 +545,10 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			if err := s.noYesHelps(r.Context(), c, op, p); err != nil {
 				return err
 			}
-			return saidYes(r.Context(), c, s.deedOf(r.Context(), c, op, p).whole())
+			if d := s.deedOf(r.Context(), c, op, p); d != sameBudget {
+				return saidYes(r.Context(), c, d.whole())
+			}
+			in.Confirmed = true
 		}
 	}
 	if in.Confirmed {

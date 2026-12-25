@@ -10,9 +10,6 @@
 "{name}" was removed already.
   „{name}“ wurde schon entfernt.
 
-"{name}" was removed or renamed.
-  „{name}“ wurde entfernt oder umbenannt.
-
 "{username}" does not work as a username
   „{username}“ geht nicht als Anmeldename
 
@@ -282,6 +279,9 @@ It takes {&~names}.
 
 It was older than you keep them, or deleted.
   Es war älter, als du Backups aufbewahrst, oder wurde gelöscht.
+
+It was removed, or it has another name.
+  Das gibt es nicht mehr, oder es heißt anders.
 
 It was renamed, or there is a typo.
   Vielleicht hat sich der Name geändert, oder ein Tippfehler steckt darin.
@@ -618,14 +618,17 @@ The value for {name} is empty or too long
 There is already an app of this name
   Eine App mit diesem Namen gibt es schon
 
+There is no agent called {agent}
+  Es gibt keinen Agenten namens {agent}
+
 There is no group {name}
   Die Gruppe {name} gibt es nicht
 
+There is no machine called {name}
+  Es gibt keinen Server namens {name}
+
 There is no place "{name}"
   Einen Ort „{name}“ gibt es nicht
-
-There is no such agent
-  Diesen Agenten gibt es nicht
 
 There is no such app
   Diese App gibt es nicht
@@ -722,9 +725,6 @@ This key does not work
 
 This limit does not work
   Diese Grenze geht nicht
-
-This machine is not there any more
-  Diesen Server gibt es nicht mehr
 
 This moment has not come yet
   Dieser Zeitpunkt liegt in der Zukunft
@@ -1257,9 +1257,6 @@ warn
 
 {name} was removed
   {name} wurde entfernt
-
-{name} was removed or renamed.
-  {name} wurde entfernt oder umbenannt.
 
 {titleOf} did not answer
   {titleOf} hat nicht geantwortet
