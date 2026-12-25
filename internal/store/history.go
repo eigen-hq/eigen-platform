@@ -83,65 +83,6 @@ func (d *DB) Past(ctx context.Context, f PastFilter) ([]Past, error) {
 	})
 }
 
-// How long the record of what ended stays, for all who read it no longer:
-// a year of conversations and of what the models used, three years of
-// changes, the round most auditors come in, and ten of the audit log, as
-// long as a company keeps its books.
-const (
-	TalksKept   = 366 * 24 * time.Hour
-	ChangesKept = 3 * 366 * 24 * time.Hour
-	ActionsKept = 10 * 366 * 24 * time.Hour
-)
-
-// forgets are what goes when its time is over, a batch at a time: $1 is the
-// time, $2 the batch. A conversation goes whole, and only from history or
-// from a lost cell: one whose task the cluster has keeps every word.
-var forgets = []struct {
-	sql   string
-	kept  time.Duration
-	batch int
-}{
-	{`with old as (
-			(select uid from history where kind = 'task' and ended_at < $1
-				and uid not in (select h.uid from task_headers h, cell_identity c where h.cell = c.id) limit $2) union
-			(select h.uid from task_headers h, cell_identity c where h.cell <> c.id and h.at < $1 limit $2)),
-		a as (delete from task_items where task in (select uid from old)),
-		b as (delete from task_steps where task in (select uid from old)),
-		c as (delete from task_ratings where task in (select uid from old)),
-		d as (delete from web_seen where task in (select uid from old)),
-		e as (delete from history where uid in (select uid from old)),
-		f as (delete from task_headers where uid in (select uid from old))
-		select uid from old`, TalksKept, 50},
-	{"delete from promises where id in (select id from promises where state <> 'open' and ended_at < $1 limit $2)", TalksKept, 1000},
-	{"delete from model_usage where ctid in (select ctid from model_usage where at < $1 limit $2)", TalksKept, 5000},
-	{"delete from gateway_usage where ctid in (select ctid from gateway_usage where at < $1 limit $2)", TalksKept, 5000},
-	{"delete from history where uid in (select uid from history where kind = 'change' and ended_at < $1 limit $2)", ChangesKept, 500},
-	// Which machines joined stays, a row each: whoever joined and is gone
-	// has left (recordRuns).
-	{`delete from actions where id in (select id from actions where started_at < $1
-		and (key is null or not (starts_with(key, 'join/') or starts_with(key, 'leave/'))) limit $2)`, ActionsKept, 5000},
-}
-
-// Forget lets go of what is kept longer than its time; the API runs it every
-// hour.
-func (d *DB) Forget(ctx context.Context) error {
-	if err := d.migrate(ctx); err != nil {
-		return err
-	}
-	for _, f := range forgets {
-		for {
-			tag, err := d.pool.Exec(ctx, f.sql, time.Now().Add(-f.kept), f.batch)
-			if err != nil {
-				return err
-			}
-			if tag.RowsAffected() == 0 {
-				break
-			}
-		}
-	}
-	return nil
-}
-
 // The same, in memory.
 
 func (m *Memory) KeepPast(_ context.Context, ps []Past) error {
