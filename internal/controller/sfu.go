@@ -219,7 +219,7 @@ func (r *AppReconciler) ensureSFU(ctx context.Context, app *cellv1.App, cfg cell
 		return "call server: starting", nil
 	}
 	if c := findKind(applied, "Certificate"); c != nil {
-		if ok, msg, err := r.issued(ctx, c); err != nil || !ok {
+		if ok, msg, err := r.issued(ctx, app, c); err != nil || !ok {
 			return "call server certificate: " + msg, err
 		}
 	}

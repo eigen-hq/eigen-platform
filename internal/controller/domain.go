@@ -80,7 +80,7 @@ func (s ownServed) names() []string {
 // whatever DNS does.
 func (r *AppReconciler) ensureDomains(ctx context.Context, app *cellv1.App, cfg cell.Config) (out ownServed, err error) {
 	app.Status.Domain, app.Status.Aliases = nil, nil
-	ch := &challenges{rd: apiReader(r.Reader, r), ns: Namespace(app.Name), now: r.now()}
+	ch := &challenges{rd: apiReader(r.Reader, r), ns: Namespace(app.Name), now: r.now(), cutOff: app.CutOff()}
 	var want []string
 	if d := app.Spec.Access.Domain; d != "" {
 		if app.Status.Domain, err = r.serveName(ctx, app, cfg, d, ch); err != nil {
@@ -138,6 +138,7 @@ type challenges struct {
 	rd     client.Reader
 	ns     string
 	now    time.Time
+	cutOff bool // the app is cut off from the network, and the answer to a check with it
 	items  []unstructured.Unstructured
 	loaded bool
 }
@@ -287,6 +288,12 @@ func selfCheckProblem(name string) string {
 	return "the cell cannot reach itself at " + name + " on port 80, so it has not asked Let's Encrypt yet: a proxy or CDN in front of the name, or a firewall that lets port 443 through but not port 80, usually holds it up; point the name straight at the cell and open port 80; the cell tries again by itself"
 }
 
+// cutOffProblem says why no check of name comes through while its app is cut
+// off (E-463, E-516): a closed port or a proxy would be the wrong trail.
+func cutOffProblem(name string) string {
+	return "the cell cut the app off from the network, so Let's Encrypt cannot check " + name + " and gives out no certificate; nothing is wrong with the name, a proxy or a firewall; see on the app's page why it was cut off and decide how it comes back; the certificate then follows by itself"
+}
+
 // aliasRoute forwards people from the app's aliases to its address, path
 // and query kept: a Middleware and an Ingress of the app's, which never
 // reach its pods. The redirect is temporary (302, 307 for methods other
@@ -386,7 +393,7 @@ func (r *AppReconciler) ensureAppCert(ctx context.Context, app *cellv1.App, cfg 
 		if err != nil {
 			return nil, "", err
 		}
-		ok, why, err := r.issued(ctx, findKind(published, "Certificate"))
+		ok, why, err := r.issued(ctx, app, findKind(published, "Certificate"))
 		if err != nil {
 			return nil, "", err
 		}
