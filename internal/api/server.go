@@ -657,6 +657,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/sign-ins", RoleAgent, s.getSignIns},
 		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},
 		{"GET", "/v0/actions/{id}/impact", RoleAdmin, s.actionImpact},
+		{"POST", "/v0/actions/{id}/undo", RoleAdmin, s.undoAction},
 		{"GET", "/v0/login-policy", RoleAdmin, s.getLoginPolicy},
 		{"PUT", "/v0/login-policy", RoleAdmin, s.setLoginPolicy},
 		{"GET", "/v0/mail", RoleAgent, s.getMail},

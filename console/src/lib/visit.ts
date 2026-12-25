@@ -1,8 +1,17 @@
 // Opening a page (E-584): it shows what it last knew at once and asks again
 // behind it; what it will need is asked as soon as a person points at it.
 import { api, recalled, type Api } from "./api/client";
-import { needs, opens, pages } from "./api/memory";
+import { changed, needs, opens, pages } from "./api/memory";
 import { coalesce } from "@cell/ui/newest";
+
+// The loads of what is open: the page, and a sheet over it.
+const shown = new Set<() => unknown>();
+
+/** Something was done that no click on the page did, such as by an agent asked there: it shows at once, not with the page's next look. */
+export function lookAgain() {
+  changed();
+  for (const run of shown) void run();
+}
 
 /**
  * coalesce for a page's own load: the first run takes what is kept in
@@ -11,7 +20,7 @@ import { coalesce } from "@cell/ui/newest";
  */
 export function visit(load: (from: Api) => Promise<void>) {
   let first = true;
-  return coalesce(async () => {
+  const page = coalesce(async () => {
     if (!first) return load(api);
     first = false;
     opens(location.pathname);
@@ -19,6 +28,14 @@ export function visit(load: (from: Api) => Promise<void>) {
     await load(known.first);
     if (known.old()) await load(known.then);
   });
+  shown.add(page.run);
+  return {
+    run: page.run,
+    stop() {
+      shown.delete(page.run);
+      page.stop();
+    },
+  };
 }
 
 // One after another, so the cell does not answer ten pages at once.

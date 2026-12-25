@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 	"time"
 )
@@ -27,19 +26,7 @@ func TestMemoryAttachments(t *testing.T) {
 }
 
 func TestDBAttachments(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists history, context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version"); err != nil {
-		t.Fatal(err)
-	}
+	db, ctx := testDB(t), t.Context()
 	testAttachments(t, db, func(id string, by time.Duration) {
 		if _, err := db.pool.Exec(ctx, "update attachments set at = at - make_interval(secs => $2) where id = $1", id, by.Seconds()); err != nil {
 			t.Fatal(err)

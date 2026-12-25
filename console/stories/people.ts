@@ -42,6 +42,8 @@ export const mira = person("mira", "Mira Schulz");
 export const tom = person("tom", "Tom Becker");
 /** The tax adviser, from outside. */
 export const carla = person("carla", "Carla Neumann", { mail: "carla@neumann-steuer.example" });
+/** Who starts on Monday (B2). */
+export const ben = person("ben", "Ben Krause");
 
 export type Device = "desk" | "phone";
 const devices = {

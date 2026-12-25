@@ -382,6 +382,9 @@ var migrations = []string{
 	// nobody speaks for any more was cut off (E-1056).
 	`alter table actions add column alive_at timestamptz not null default now();
 	create index actions_running on actions (alive_at) where ended_at is null`,
+	// What an action did, thing by thing, each with the call that takes it
+	// back, and the action that did take it back (E-1033).
+	`alter table actions add column parts jsonb, add column undone_by bigint`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
