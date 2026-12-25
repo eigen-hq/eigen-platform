@@ -91,7 +91,7 @@ The agent never changes what it may do by itself. When it has learned something,
 
 ## Give an app your own key
 
-Most apps know you by your cell account, and the agents and your assistant work there as you without anything to set up. Some apps keep a sign-in of their own. For one of those, give a key you make in the app.
+Most apps know you by your cell account, and the agents and your assistant work there as you without anything to set up. Where an app wants a key, the ones from the catalog make it for you the first time. For an app that cannot, give a key you make in the app.
 
 1. In Settings, under **Your own app keys**, press **Add a key** and pick the app. **Your assistant** has the same card.
 2. Make the key in the app, where it lists access tokens or app passwords. When you do not find it, press **Show me how**: the agent looks it up.

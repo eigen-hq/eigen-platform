@@ -44,7 +44,7 @@ func TestCatalogRenders(t *testing.T) {
 				"platformApi": map[string]any{"url": "https://api.cell.test", "audience": "a", "scope": "s"}, "appTools": map[string]any{"url": "", "scope": ""}},
 			"cache":  map[string]any{"host": "cache", "port": "6379", "secretName": "cache"},
 			"mail":   map[string]any{"host": "mail", "port": "465", "imapHost": "mail.cell.test", "imapPort": "993", "username": "x@cell.test", "from": "x@cell.test", "secretName": "mail"},
-			"models": map[string]any{"names": map[string]any{"assistant": "m", "default": "m", "fast": "m"}, "openaiUrl": "http://models/v1", "secretName": "models"},
+			"models": map[string]any{"names": map[string]any{"assistant": "m", "default": "m", "create": "m", "fast": "m"}, "openaiUrl": "http://models/v1", "secretName": "models"},
 			"speech": map[string]any{"url": "http://models/v1", "secretName": "models", "transcriptionModel": cell.TranscriptionModel, "speechModel": cell.SpeechModel},
 			"assistant": map[string]any{"name": "Ada", "client": "c", "mcpUrl": "https://mcp.cell.test/mcp", "person": "p@cell.test", "allowed": "p@cell.test", "personName": "P", "language": "de",
 				"quietFrom": "20:00", "quietTo": "07:00", "briefCron": "0 7 * * 1-5", "timeZone": "UTC"},

@@ -2,8 +2,12 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -39,7 +43,11 @@ func (f *fakeIdentity) EnsureCompany(_ context.Context, name, language string) e
 func TestLanguage(t *testing.T) {
 	asked, alert := pendingTask("ask-lang"), pendingTask("alert-lang")
 	asked.Spec.Kind, asked.Spec.Requester = "ask", cellv1.Requester{Kind: "Human", Name: "viewer-user", ID: "uid-viewer-user"}
-	h := newHarness(t, asked, alert, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: cell.Company, Namespace: cell.SystemNamespace}, Data: map[string]string{"name": "Mueller Bau"}})
+	board := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
+	board.Spec.Source.Image = &cellv1.ImageSource{Env: []corev1.EnvVar{{Name: "TITLE", Value: "{{ .cell.company }}"}}}
+	far := (time.Now().UTC().Hour() + 12) % 24
+	night := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: cell.Updates, Namespace: cell.SystemNamespace}, Data: map[string]string{"start": strconv.Itoa(far), "hours": "1"}}
+	h := newHarness(t, asked, alert, board, night, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: cell.Company, Namespace: cell.SystemNamespace}, Data: map[string]string{"name": "Mueller Bau"}})
 	f := h.server.Identity.(*fakeIdentity)
 	f.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Active: true, Groups: []string{GroupViewers}}
 	comesBy := func(token, reads string) {
@@ -99,5 +107,14 @@ func TestLanguage(t *testing.T) {
 		if code, body := h.do("PUT", "/v0/company", "admin", c.body); code != c.code || company() != c.want {
 			t.Errorf("%v: %d %v, the company %v", c.body, code, body, company())
 		}
+	}
+
+	// An app that shows the name starts anew for it, so it waits for the
+	// night, and the answer says when that is (E-1247).
+	if _, body := h.do("PUT", "/v0/company", "admin", map[string]any{"name": "Mueller Bau", "language": "de"}); field(body, "appsFrom") != nil {
+		t.Errorf("no app speaks the company's language, and one waits: %v", body)
+	}
+	if _, body := h.do("PUT", "/v0/company", "admin", map[string]any{"name": "Mueller"}); !strings.Contains(fmt.Sprint(field(body, "appsFrom")), fmt.Sprintf("T%02d:00:00Z", far)) {
+		t.Errorf("the app takes the name on at %v, not when the window opens", field(body, "appsFrom"))
 	}
 }

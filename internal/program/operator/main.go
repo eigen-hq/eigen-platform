@@ -171,6 +171,8 @@ type pods struct {
 	// command's input (E-635).
 	command      controller.Run
 	commandInput controller.RunInput
+	// input has an app make a person's key (E-1196): the key is its output.
+	input controller.RunInput
 }
 
 func reachPods(cfg *rest.Config) (p pods, err error) {
@@ -189,7 +191,10 @@ func reachPods(cfg *rest.Config) (p pods, err error) {
 	if p.command, err = controller.PodCommand(cfg); err != nil {
 		return p, err
 	}
-	p.commandInput, err = controller.PodCommandInput(cfg)
+	if p.commandInput, err = controller.PodCommandInput(cfg); err != nil {
+		return p, err
+	}
+	p.input, err = controller.PodInput(cfg)
 	return p, err
 }
 
@@ -230,6 +235,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.ExpiryReconciler{Client: kube, Reader: live, LastUse: identity.LastUse, Email: to.of},
 		&controller.ModelsReconciler{Client: kube, OpenModelImage: os.Getenv("LLM_IMAGE"), PlatformKey: cell.PlatformModelKey(s.secret), Lists: controller.GatewayModels(cell.PlatformModelKey(s.secret))},
 		&controller.OfferedReconciler{Client: kube},
+		&controller.PersonKeyReconciler{Client: kube, Reader: live, Input: in.input},
 		&controller.ModelReconciler{Client: kube, Image: os.Getenv("LLM_IMAGE")},
 		idle,
 		&controller.SearchReconciler{Client: kube, Image: os.Getenv("SEARCH_IMAGE")},

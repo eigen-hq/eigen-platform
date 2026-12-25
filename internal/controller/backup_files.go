@@ -178,7 +178,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		}
 		j := resticJob(app, r.ResticImage, key.Name, script, []string{claim}, false,
 			corev1.EnvVar{Name: "SNAPSHOT", Value: b.Status.VolumesSnapshot}, corev1.EnvVar{Name: "CLAIM", Value: claim},
-			corev1.EnvVar{Name: "REL", Value: rel}, corev1.EnvVar{Name: "INCLUDE", Value: restoreInclude(rel)},
+			corev1.EnvVar{Name: "REL", Value: literal(rel)}, corev1.EnvVar{Name: "INCLUDE", Value: literal(restoreInclude(rel))},
 			corev1.EnvVar{Name: "STAMP", Value: stamp}, corev1.EnvVar{Name: "ID", Value: cr.Name})
 		j.Spec.BackoffLimit = ptr(int32(0))
 		// On the machine that holds the volume (RWO), where the app runs.

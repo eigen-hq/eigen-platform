@@ -75,6 +75,10 @@ func PodCommand(cfg *rest.Config) (Run, error) { return withoutInput(podRun(cfg,
 // PodCommandInput is PodCommand that gives the command input (E-635).
 func PodCommandInput(cfg *rest.Config) (RunInput, error) { return podRun(cfg, true) }
 
+// PodInput is PodCommandInput that leaves out what the command wrote to its
+// errors.
+func PodInput(cfg *rest.Config) (RunInput, error) { return podRun(cfg, false) }
+
 func withoutInput(run RunInput, err error) (Run, error) {
 	return func(ctx context.Context, ns, pod, container string, command []string, limit int64) ([]byte, error) {
 		return run(ctx, ns, pod, container, command, "", limit)

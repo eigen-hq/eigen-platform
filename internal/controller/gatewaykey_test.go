@@ -213,7 +213,7 @@ func TestGatewayProxy(t *testing.T) {
 	// A new cell reads every app's backups of its folder to find a lost
 	// cell's apps (E-522), and writes none.
 	lost, err := proxy("cell-backups")
-	if err != nil || lost["type"] != "union" || lost["upstreams"] != `"target:bucket/cell/apps:ro" :memory::ro` || lost["_secret_access_key"] != gk.appSecret("cell-backups") {
+	if err != nil || lost["type"] != "union" || lost["upstreams"] != `"target:bucket/cell/apps:ro" ":combine,upstreams='""cell-apps=target:bucket/cell/apps""'::ro"` || lost["_secret_access_key"] != gk.appSecret("cell-backups") {
 		t.Errorf("backups key: %v %v", lost, err)
 	}
 	// The liveness probe's key opens nothing of the target's, so a target
@@ -255,6 +255,9 @@ func TestGatewayProxy(t *testing.T) {
 	plain, err = proxy("notes")
 	if err != nil || plain["remote"] != `target:my "bucket"/O'Reilly\x/apps/notes` {
 		t.Errorf("app key under a root with quotes: %v %v", plain, err)
+	}
+	if lost, err := proxy("cell-backups"); err != nil || lost["upstreams"] != `"target:my ""bucket""/O'Reilly\x/apps:ro" ":combine,upstreams='""cell-apps=target:my """"bucket""""/O''Reilly\x/apps""'::ro"` {
+		t.Errorf("backups key under a root with quotes: %v %v", lost, err)
 	}
 	if db, err := proxy("notes.db"); err != nil || db["upstreams"] != upstream(`my ""bucket""/O''Reilly\x`) {
 		t.Errorf("database key under a root with quotes: %v %v", db, err)

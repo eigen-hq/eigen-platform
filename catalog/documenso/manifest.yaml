@@ -72,6 +72,10 @@ spec:
             secretKeyRef:
               name: "{{ .auth.secretName }}"
               key: clientSecret
+        # Upstream asks for the password again ("login") from people who are
+        # signed in to the cell already.
+        - name: NEXT_PRIVATE_OIDC_PROMPT
+          value: select_account
         - name: NEXT_PRIVATE_OIDC_PROVIDER_LABEL
           value: Cell account
         - name: NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNUP
@@ -115,12 +119,13 @@ spec:
           content: |
             set -e
             # The seal on every signed document: a certificate of the
-            # company's own, kept until the company's name changes. What was
-            # signed before carries its old seal along and stays valid.
+            # company's own, kept until the company's name changes, or made anew
+            # when its key is gone: without one no document gets finished. What
+            # was signed before carries its old seal along and stays valid.
             name=$(node -p '[...(process.env.CELL_COMPANY || "Documenso").replace(/[\/\\\n]/g, "")].slice(0, 60).join("").trim()')
             sealed=$(openssl pkcs12 -in "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" -passin env:NEXT_PRIVATE_SIGNING_PASSPHRASE -nokeys 2>/dev/null |
               openssl x509 -noout -subject -nameopt multiline,utf8,-esc_msb 2>/dev/null | sed -n 's/^ *commonName *= //p') || true
-            if [ ! -s "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" ] || { [ -n "$CELL_COMPANY" ] && [ -n "$sealed" ] && [ "$sealed" != "$name" ]; }; then
+            if [ -z "$sealed" ] || { [ -n "$CELL_COMPANY" ] && [ "$sealed" != "$name" ]; }; then
               cd /cert
               umask 077
               openssl req -x509 -newkey rsa:3072 -nodes -days 7300 -utf8 -subj "/CN=$(printf %s "$name" | sed 's/+/\\+/g')" -keyout key.pem -out cert.pem 2>/dev/null
@@ -201,6 +206,22 @@ spec:
               await prisma.$executeRaw`UPDATE cell_company SET name = ${name}`;
             }
             process.exit(0);
+        # A person's key for the API, in the company's area.
+        - path: /cell/key.mjs
+          content: |
+            import { createHash, randomBytes } from "node:crypto";
+            import { readFileSync } from "node:fs";
+            const { prisma } = await import("/app/apps/remix/build/server/hono/packages/prisma/index.js");
+            const [, email] = readFileSync(0, "utf8").split("\n");
+            const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, disabled: false } });
+            const team = await prisma.team.findFirst({ where: { url: "company" } });
+            if (user && team) {
+              const name = "Agents and assistants", key = "api_" + randomBytes(16).toString("hex");
+              await prisma.apiToken.deleteMany({ where: { name, userId: user.id } });
+              await prisma.apiToken.create({ data: { name, token: createHash("sha512").update(key).digest("hex"), userId: user.id, teamId: team.id } });
+              console.log(key);
+            }
+            process.exit(0);
         - path: /cell/admins.sql
           content: |
             CREATE TABLE IF NOT EXISTS cell_company (organisation text NOT NULL, name text NOT NULL);
@@ -245,7 +266,7 @@ spec:
   needs:
     database:
       engine: postgres
-      size: 10Gi
+      size: 2Gi
     volumes:
       - name: cert
         size: 1Gi
@@ -281,6 +302,10 @@ spec:
       mode: oidc
       redirectPaths:
         - /api/auth/callback/oidc
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        command: [node, /cell/key.mjs]
+    apiDocs: /api/v2/openapi.json
   health:
     path: /api/health
     timeoutSeconds: 600

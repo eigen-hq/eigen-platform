@@ -19,6 +19,9 @@
   // The small forms under the gates, one at a time.
   let form = $state<"" | "office" | "lists">("");
 
+  // A new cap starts every app anew, so those that run get it in the update window (E-1247).
+  const NIGHT = "Saved. For this every app starts anew, so I do it in tonight's quiet hours.";
+  const heard = (g: Guard, said: string) => (g.key === "bandwidth" ? NIGHT : said);
   let busy = $state("");
   let sure = $state("");
   let draft = $state<Partial<Record<Field, string>>>({});
@@ -43,15 +46,15 @@
   }
   const held = (g: Guard) => g.fields.some((f) => ceiling(protection, f.key) > 0);
   function flip(g: Guard) {
-    if (isOn(s, g.key)) return g.extra ? void put(g.key, g.off, "It is open.", was(s, g)) : void (sure = sure === g.key ? "" : g.key);
+    if (isOn(s, g.key)) return g.extra ? void put(g.key, g.off, heard(g, "It is open."), was(s, g)) : void (sure = sure === g.key ? "" : g.key);
     // Known attacks are caught by the same watch that bans, so it goes on with it.
     const on = g.key === "appSec" && !s.bans ? { ...g.on, bans: true } : g.on;
-    void put(g.key, on, "Closed, for every app within a minute.", was(s, g));
+    void put(g.key, on, heard(g, "Closed, for every app within a minute."), was(s, g));
   }
   const value = (f: Field) => draft[f] ?? String(s[f]);
   const changed = (g: Guard) => g.fields.some((f) => draft[f.key] !== undefined && Number(draft[f.key]) !== s[f.key]);
   const valid = (g: Guard) => g.fields.every((f) => /^\d+$/.test(value(f.key)) && Number(value(f.key)) > 0);
-  const save = (g: Guard) => put(g.key, Object.fromEntries(g.fields.map((f) => [f.key, Number(value(f.key))])), "Saved. It holds within a minute.", was(s, g));
+  const save = (g: Guard) => put(g.key, Object.fromEntries(g.fields.map((f) => [f.key, Number(value(f.key))])), heard(g, "Saved. It holds within a minute."), was(s, g));
 
   // The office: addresses that are never refused.
   let address = $state("");
@@ -85,7 +88,7 @@
 <Gates {s} {only} {admin} caught={edgeToday(protection).caught} {busy} most={(f) => ceiling(protection, f)} {value} onflip={flip} oninput={(f, v) => (draft[f] = v)}>
   {#snippet after(g)}
     {#if changed(g)}<div class="acts"><button type="button" class="b p" disabled={busy === g.key || !valid(g)} onclick={() => save(g)}>Save</button><button type="button" class="b" onclick={() => (draft = {})}>Discard</button></div>{/if}
-    {#if sure === g.key}<div class="cfm"><span>{g.risk}</span><button type="button" class="b p" disabled={busy === g.key} onclick={() => put(g.key, g.off, "It is open.", was(s, g))}>Open it</button><button type="button" class="b" onclick={() => (sure = "")}>Keep it closed</button></div>{/if}
+    {#if sure === g.key}<div class="cfm"><span>{g.risk}</span><button type="button" class="b p" disabled={busy === g.key} onclick={() => put(g.key, g.off, heard(g, "It is open."), was(s, g))}>Open it</button><button type="button" class="b" onclick={() => (sure = "")}>Keep it closed</button></div>{/if}
     {@render outcome(g.key)}
   {/snippet}
 </Gates>

@@ -2,6 +2,7 @@ spec object
 spec.access object required
 spec.access.aliases array
 spec.access.aliases[] string
+spec.access.apiDocs string
 spec.access.appTools array
 spec.access.appTools[] object
 spec.access.appTools[].app string required
@@ -15,6 +16,11 @@ spec.access.auth.backchannelLogout object
 spec.access.auth.backchannelLogout.path string required
 spec.access.auth.backchannelLogout.sessionRequired boolean
 spec.access.auth.mode string enum=none|oidc|proxy required
+spec.access.auth.personKey object
+spec.access.auth.personKey.command array required
+spec.access.auth.personKey.command[] string
+spec.access.auth.personKey.container string
+spec.access.auth.personKey.scheme string enum=Basic|Bearer|Token|token
 spec.access.auth.redirectPaths array
 spec.access.auth.redirectPaths[] string
 spec.access.auth.secretKeys object
@@ -505,6 +511,10 @@ status.domain.record6.value string required
 status.domain.state string enum=Issuing|Live|Waiting required
 status.expiresAt string
 status.expiryWarned string
+status.fromCell object
+status.fromCell.bandwidth integer
+status.fromCell.company string
+status.fromCell.language string
 status.hosts array
 status.hosts[] object
 status.hosts[].address string required

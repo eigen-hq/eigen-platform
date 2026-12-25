@@ -139,11 +139,14 @@ spec:
             from cell_people import share_labels
             from guardian.shortcuts import assign_perm
 
-            group, new = Group.objects.get_or_create(name="Everyone")
-            if new:
-                daily = ["document", "tag", "correspondent", "documenttype", "storagepath", "savedview", "note", "customfield", "customfieldinstance", "uisettings", "sharelink", "sharelinkbundle", "paperlesstask"]
-                group.permissions.set(Permission.objects.filter(content_type__app_label__in=["documents", "paperless"], content_type__model__in=daily))
-                print("cell: the group Everyone may do the daily work")
+            # Both or neither: a start that is cut off in between must not leave
+            # a group that may do nothing, which the next one would take for done.
+            with transaction.atomic():
+                group, new = Group.objects.get_or_create(name="Everyone")
+                if new or not group.permissions.exists():
+                    daily = ["document", "tag", "correspondent", "documenttype", "storagepath", "savedview", "note", "customfield", "customfieldinstance", "uisettings", "sharelink", "sharelinkbundle", "paperlesstask"]
+                    group.permissions.set(Permission.objects.filter(content_type__app_label__in=["documents", "paperless"], content_type__model__in=daily))
+                    print("cell: the group Everyone may do the daily work")
 
 
             def share_new_documents():
@@ -299,6 +302,21 @@ spec:
       mode: oidc
       redirectPaths:
         - /accounts/oidc/cell/login/callback/
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        scheme: Token
+        command:
+          - python3
+          - -c
+          - |
+            import os, secrets, sys, psycopg
+            username = sys.stdin.readline().strip()
+            env = lambda name: os.environ["PAPERLESS_DB" + name]
+            with psycopg.connect(host=env("HOST"), port=env("PORT"), dbname=env("NAME"), user=env("USER"), password=env("PASS"), sslmode=env("SSLMODE")) as db:
+                for (key,) in db.execute("""INSERT INTO authtoken_token (key, created, user_id) SELECT %s, now(), id FROM auth_user WHERE username = %s AND is_active
+                                            ON CONFLICT (user_id) DO UPDATE SET key = authtoken_token.key RETURNING key""", (secrets.token_hex(20), username)):
+                    print(key)
+    apiDocs: /api/schema/
   health:
     path: /accounts/login/
     timeoutSeconds: 900

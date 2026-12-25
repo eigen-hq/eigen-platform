@@ -1,5 +1,14 @@
+It starts them anew, so I wait until ${whenAt(from)}, when nobody works in them.
+  Dafür starten sie neu. Ich warte damit bis ${whenAt(from).replace(/ (?=\d\d?:)/, " um ")} Uhr, wenn niemand darin arbeitet.
+
+Saved. Your apps show it soon. ${wait}
+  Gespeichert. Deine Apps zeigen den Namen bald. ${wait}
+
 Your apps show it within a minute.
   Deine Apps zeigen den Namen in einer Minute.
+
+Saved. Your apps show their own name again soon. ${wait}
+  Gespeichert. Jede App zeigt bald wieder ihren eigenen Namen. ${wait}
 
 Apps show their own name again.
   Jede App zeigt wieder ihren eigenen Namen.

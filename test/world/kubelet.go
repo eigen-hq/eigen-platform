@@ -80,10 +80,10 @@ func (m *machine) open(ctx context.Context, ln net.Listener) error {
 // container is the container a request means, "" for one that is played.
 func (m *machine) container(r *http.Request) (string, error) {
 	var p corev1.Pod
-	if err := m.seen.Get(r.Context(), client.ObjectKey{Namespace: r.PathValue("namespace"), Name: r.PathValue("pod")}, &p); err != nil || !runsReal(&p) {
+	if err := m.seen.Get(r.Context(), client.ObjectKey{Namespace: r.PathValue("namespace"), Name: r.PathValue("pod")}, &p); err != nil || !m.w.runsReal(&p) {
 		return "", err
 	}
-	return label + "-" + p.Name, nil
+	return containerOf(&p, r.PathValue("container")), nil
 }
 
 // exec runs a command in a container, with its input and outputs as streams
