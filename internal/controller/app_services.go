@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"slices"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -64,9 +63,6 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); !sameOwner(roles, app) {
 		spec["managed"] = map[string]any{"roles": []any{ownerRole(app)}}
 	}
-	if hba, _, _ := unstructured.NestedStringSlice(cluster.Object, "spec", "postgresql", "pg_hba"); !slices.Equal(hba, []string{outsideTLS}) {
-		spec["postgresql"] = map[string]any{"pg_hba": []any{outsideTLS}}
-	}
 	// CloudNativePG fills in the rest of monitoring: only the queries count.
 	if q, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "monitoring", "customQueriesConfigMap"); !equality.Semantic.DeepEqual(q, dbQueriesMonitoring()["customQueriesConfigMap"]) {
 		spec["monitoring"] = dbQueriesMonitoring()
@@ -103,8 +99,8 @@ func sameOwner(roles []any, app *cellv1.App) bool {
 
 // databaseChanges adds to the merge patch spec what the app asks of its
 // database cluster and the cluster lacks: more room (it only grows,
-// E-383), other memory, the app's placement (E-350), and how it stops and
-// leads. The rest of the cluster stays as created.
+// E-383), other memory, the app's placement (E-350), its settings, and how it
+// stops and leads. The rest of the cluster stays as created.
 func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec map[string]any) {
 	want := database(app, "").Object["spec"].(map[string]any)
 	room := app.Spec.Needs.Database.Room()
@@ -120,10 +116,11 @@ func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec m
 	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
 		spec["resources"] = wantRes // nil removes them
 	}
-	// Neither restarts the database: it takes the lease's times with its
-	// next start, and reads how long to wait when it stops.
+	// None restarts the database: it reads its settings anew, takes the
+	// lease's times with its next start, and reads how long to wait when it
+	// stops.
 	have, _, _ := unstructured.NestedMap(cluster.Object, "spec")
-	for _, k := range []string{"primaryLease", "smartShutdownTimeout"} {
+	for _, k := range []string{"postgresql", "primaryLease", "smartShutdownTimeout"} {
 		if !hasAll(have[k], want[k]) {
 			spec[k] = want[k]
 		}

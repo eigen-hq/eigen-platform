@@ -675,8 +675,13 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 			"database": dbName(app), "owner": dbName(app),
 			"secret": map[string]any{"name": dbCredentials},
 		}},
-		"managed":    map[string]any{"roles": []any{ownerRole(app)}},
-		"postgresql": map[string]any{"pg_hba": []any{outsideTLS}},
+		"managed": map[string]any{"roles": []any{ownerRole(app)}},
+		"postgresql": map[string]any{
+			"pg_hba": []any{outsideTLS},
+			// No standby will ever ask for the 512 MB of its log that
+			// CloudNativePG keeps for one: half of a volume of 1 GiB.
+			"parameters": map[string]any{"wal_keep_size": "0"},
+		},
 	}
 	if PostgresImage != "" {
 		spec["imageName"] = PostgresImage

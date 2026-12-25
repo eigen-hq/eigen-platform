@@ -467,7 +467,13 @@ func platformSpec(machines int) map[string]any {
 		// for room (E-601).
 		"priorityClassName": "system-cluster-critical",
 		"postgresql": map[string]any{
-			"parameters":  map[string]any{"shared_buffers": "64MB"},
+			"parameters": map[string]any{
+				"shared_buffers": "64MB",
+				// An API pod whose machine died says no goodbye, and what
+				// it locked (store.Lock) stays locked while its connection
+				// counts: 25 seconds instead of two hours.
+				"tcp_keepalives_idle": "10", "tcp_keepalives_interval": "5", "tcp_keepalives_count": "3",
+			},
 			"synchronous": sync,
 		},
 	}

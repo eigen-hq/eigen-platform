@@ -181,6 +181,11 @@ func TestPlatformDBKeep(t *testing.T) {
 	if n, ok, _ := unstructured.NestedInt64(u.Object, "spec", "smartShutdownTimeout"); !ok || n != 0 {
 		t.Errorf("smart shutdown %d %v", n, ok)
 	}
+	// The lock of an API pod whose machine died goes within half a minute
+	// (E-1050).
+	if s, _, _ := unstructured.NestedStringMap(u.Object, "spec", "postgresql", "parameters"); s["tcp_keepalives_idle"] != "10" || s["tcp_keepalives_count"] != "3" {
+		t.Errorf("parameters %v", s)
+	}
 	// The standby takes over soon after the first machine goes; without one
 	// the database writes its lease a fifth as often.
 	every := func(u *unstructured.Unstructured) int64 {
