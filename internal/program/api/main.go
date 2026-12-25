@@ -440,7 +440,7 @@ func (s *setup) wire(cfg *rest.Config) error {
 	p.A2A = &cellapi.A2A{URL: "https://" + s.cell.Host("api"), OpenIDConfig: issuer + "/.well-known/openid-configuration"}
 	p.Catalog, p.OpenAPI = catalog.FS, api.OpenAPI
 	p.APIHost, p.DeviceDir = s.cell.Host("api"), os.Getenv("DEVICE_DIR")
-	p.Promises, p.Devices, p.Transcripts, p.Notes, p.Usage, p.Actions = s.db, s.db, s.db, s.db, s.db, s.db
+	p.Promises, p.Notices, p.Devices, p.Transcripts, p.Notes, p.Usage, p.Actions = s.db, s.db, s.db, s.db, s.db, s.db, s.db
 	p.ContextIndex, p.Attachments, p.Finds, p.Lookups, p.Traffic, p.Traces = s.db, s.db, s.db, s.db, s.db, s.db
 	p.ModelKey = cell.PlatformModelKey(s.secret)
 	if pw := os.Getenv("REGISTRY_PASSWORD"); pw != "" {

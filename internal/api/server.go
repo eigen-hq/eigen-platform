@@ -294,6 +294,12 @@ type Server struct {
 	// Promises keeps what agents promised to come back to (E-555); nil
 	// answers 503 and wakes nobody.
 	Promises Promises
+	// Notices keeps the browsers people connected to hear what waits for
+	// them (E-1140); nil answers 503 and tells nobody.
+	Notices Notices
+	// lookedAt is what each person saw waiting when they last looked, by their
+	// id: a page that asks again writes nothing.
+	lookedAt sync.Map
 	// Devices keeps people's computers (E-623); nil answers 503.
 	Devices Devices
 	// DeviceDir holds the program for people's computers per system and
@@ -800,6 +806,10 @@ func (s *Server) routes() []route {
 		// How a person wants to be spoken to and when (E-554).
 		{"GET", "/v0/me/preferences", RoleNone, s.getMyPreferences},
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
+		{"GET", "/v0/me/notices", RoleNone, s.getMyNotices},
+		{"POST", "/v0/me/notices", RoleNone, s.connectMyNotices},
+		{"DELETE", "/v0/me/notices/{id}", RoleNone, s.disconnectMyNotices},
+		{"POST", "/v0/me/notices/{id}/try", RoleNone, s.tryMyNotices},
 		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
 		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
 		// Their own password and phones, without an admin (E-933).

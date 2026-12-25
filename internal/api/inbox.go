@@ -107,6 +107,7 @@ func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
+	s.sees(r.Context(), c, v)
 	writeJSON(w, http.StatusOK, v)
 	return nil
 }
