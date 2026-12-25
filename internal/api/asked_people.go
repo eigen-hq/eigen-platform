@@ -15,6 +15,7 @@ func (q request) asksOf(p *planOperation, known inCell) bool {
 	var b struct {
 		Add, Remove, Groups []string
 		Username, Name      string
+		Guest               bool
 	}
 	if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &b) != nil {
 		return false
@@ -23,7 +24,7 @@ func (q request) asksOf(p *planOperation, known inCell) bool {
 	case "changeGroupMembers":
 		return q.changesMembers(p.Path["name"], b.Add, b.Remove, known)
 	case "createUser":
-		return !slices.ContainsFunc(b.Groups, adminGroup) || q.makesAdmin(known, b.Username, b.Name)
+		return q.asGuest(b.Guest) && (!slices.ContainsFunc(b.Groups, adminGroup) || q.makesAdmin(known, b.Username, b.Name))
 	}
 	return true
 }
@@ -36,6 +37,13 @@ func adminGroup(name string) bool { return strings.EqualFold(strings.TrimSpace(n
 func (q request) changesMembers(group string, add, remove []string, known inCell) bool {
 	return (len(remove) == 0 || outOf.MatchString(spoken(q.Words)) || outOf.MatchString(spoken(q.Seen))) &&
 		(!adminGroup(group) || !slices.ContainsFunc(add, func(who string) bool { return !q.makesAdmin(known, who) }))
+}
+
+// asGuest tells whether an account is of the kind the request asks for. Who is
+// from outside opens the apps they were let in to; an account like everyone's
+// opens what all people here open, too (E-939).
+func (q request) asGuest(guest bool) bool {
+	return guest || !fromOutside.MatchString(spoken(q.Words)) && !fromOutside.MatchString(spoken(q.Seen))
 }
 
 // makesAdmin tells whether the request says that who, also called ways,

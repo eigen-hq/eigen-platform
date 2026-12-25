@@ -574,7 +574,7 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 				kind = "update"
 			}
 		case st.Person != nil:
-			ok = q.names(st.Person.Username, st.Person.Name) && (st.Person.Email == "" || q.names(st.Person.Email))
+			ok = q.names(st.Person.Username, st.Person.Name) && (st.Person.Email == "" || q.names(st.Person.Email)) && q.asGuest(st.Person.Guest)
 			for _, name := range st.Person.Apps {
 				app, e := s.app(ctx, name)
 				if e != nil {

@@ -144,6 +144,8 @@ var (
 		`let (?:\S+ ){1,4}(?:in|send)|(?:is|are|comes?|coming|came|brings?|brought|let|have|has) (?:\S+ ){0,3}back|` +
 		`entsperr\p{L}*|freischalt\p{L}*|frei(?:geb|gegeb)\p{L}*|reaktivier\p{L}*|aufheb\p{L}*|erlaub\p{L}*|ausnahme\p{L}*|trotzdem|gefunden|aufgetaucht|` +
 		`zurück(?:gebracht|gegeben|bekommen|geholt|gekommen)|(?:lass\p{L}*|ist|kommt|darf) (?:\S+ ){0,3}(?:rein|herein|zurück|wieder (?:da|rein|hier))) `)
+	// fromOutside says that somebody does not work here.
+	fromOutside = anyOf(`guests? external\p{L}* outside outsiders? freelance\p{L}* contractors? gast gäste\p{L}* gast\p{L}*konto extern\p{L}* freiberuf\p{L}*`)
 	// toAdmin says that _ becomes an admin of the cell; + is somebody else.
 	// The word also stands in "the admin password", "tell the admin", "an
 	// admin of Notes" and "Ben and the admins": between what makes somebody
