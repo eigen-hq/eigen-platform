@@ -360,17 +360,10 @@ func (r *AppReconciler) mailSleeps(ctx context.Context) (bool, error) {
 }
 
 // removeMail takes the app's account off the mail server, if there is one.
-// While the server sleeps, no app has any: one that never got its login must
-// not wait for a server that nothing starts (E-1243).
 func (r *AppReconciler) removeMail(ctx context.Context, app *cellv1.App) error {
 	domain, err := r.mailDomain(ctx)
 	if err != nil || domain == "" {
 		return err
-	}
-	if app.Status.Mail == nil {
-		if asleep, err := r.mailSleeps(ctx); err != nil || asleep {
-			return err
-		}
 	}
 	r.Mail.SetDomain(domain)
 	return r.Mail.RemoveApp(ctx, app.Name)

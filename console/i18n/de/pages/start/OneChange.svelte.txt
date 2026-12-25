@@ -145,8 +145,8 @@ ${c.risk} risk
 Backup before
   Backup davor
 
-nothing to back up
-  nichts zu sichern
+none was made
+  keins
 
 Brings back
   Holt zurück

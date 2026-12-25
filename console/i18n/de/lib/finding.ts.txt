@@ -22,11 +22,17 @@ Login certificate
 Certificate of every address
   Zertifikat für alle Adressen
 
+[storage] Storage
+  Speicher
+
 Volumes
   Datenträger
 
 Backup target
   Ziel der Backups
+
+The place for the backups deletes them by itself
+  Das Ziel der Backups löscht sie von selbst
 
 Health checks
   Prüfungen der Plattform
@@ -61,6 +67,15 @@ The naming service does not take the cell's address
 Another server holds the cell's name
   Ein anderer Server belegt den Namen der Plattform
 
+The platform cannot update itself
+  Die Plattform kann sich nicht aktualisieren
+
+Something the cell began does not end
+  Etwas, das die Plattform begonnen hat, endet nicht
+
+An admin gets no mail from the cell
+  Bei jemandem aus der Administration kommt keine Mail an
+
 The mail server takes no mail from the cell
   Der Mailserver nimmt nichts mehr an
 
@@ -73,8 +88,14 @@ The room for files is nearly used up
 The mailboxes have no working backup
   Die Postfächer haben kein funktionierendes Backup
 
+Copies of the mailboxes are damaged at the backup target
+  Kopien der Postfächer sind am Ziel der Backups beschädigt
+
 The naming service's addresses have no working backup
   Die Adressen des Namensdienstes haben kein funktionierendes Backup
+
+Changes in some apps do not reach the backup target
+  Änderungen in einigen Apps erreichen das Ziel der Backups nicht
 
 the platform
   die Plattform
@@ -97,6 +118,9 @@ Containers on ${machineName(name)}
 Disk of ${machineName(name)} fills up
   Die Platte von ${machineName(name)} wird voll
 
+System's disk of ${machineName(name)} fills up
+  Die Systemplatte von ${machineName(name)} wird voll
+
 Services of ${part(name)}
   Dienste für ${part(name)}
 
@@ -118,6 +142,18 @@ ${who} was stopped: its machine ran short
 ${machineName(name)} is short of memory
   ${machineName(name)} hat zu wenig Arbeitsspeicher
 
+${machineName(name)} does not update its system by itself
+  ${machineName(name)} aktualisiert sein System nicht von selbst
+
+${machineName(name)} waits for a restart
+  ${machineName(name)} wartet auf einen Neustart
+
+A disk of ${machineName(name)} is failing
+  Eine Platte von ${machineName(name)} geht kaputt
+
+Nothing sets the clock of ${machineName(name)}
+  Niemand stellt die Uhr von ${machineName(name)}
+
 Certificate ${f.id.split("/")[2] ?? ""} not renewed
   Zertifikat ${f.id.split("/")[2] ?? ""} nicht erneuert
 
@@ -126,6 +162,9 @@ The copy of the backups to ${f.id.slice("backup/place-".length)} is behind
 
 ${who} has no working backup
   ${who} hat kein funktionierendes Backup
+
+${who}'s backup could not be tried out for weeks
+  Das Backup von ${who} ließ sich seit Wochen nicht ausprobieren
 
 ${who}'s backup did not come back as a working app
   ${who} kam im Probelauf aus dem Backup nicht zum Laufen
@@ -145,11 +184,11 @@ The cell's mail is at risk
 The channel ${name} takes no messages from the cell
   Im Kanal ${name} kommt nichts mehr an
 
+The AI provider ${name} refuses the cell
+  Der KI-Anbieter ${name} weist die Plattform ab
+
 Backup target failed its check
   Das Ziel der Backups hat die Prüfung nicht bestanden
-
-[storage] Storage
-  Speicher
 
 [cert-manager] certificates
   die Zertifikatsverwaltung

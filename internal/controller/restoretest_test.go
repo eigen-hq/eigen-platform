@@ -105,6 +105,29 @@ func TestRestoreTester(t *testing.T) {
 	if err := c.Status().Update(ctx, busy); err != nil {
 		t.Fatal(err)
 	}
+	// Nor while an install waits for it, unless it has for a day: that one may
+	// be forgotten (E-1243).
+	waits := func(name string, since time.Duration) *cellv1.ChangeRequest {
+		t.Helper()
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(now.Add(-since))}, Spec: cellv1.ChangeRequestSpec{App: name, Action: "install"}}
+		if err := c.Create(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+		cr.Status.Phase, cr.Status.Code = cellv1.RunPending, cellv1.CodeNoRoom
+		if err := c.Status().Update(ctx, cr); err != nil {
+			t.Fatal(err)
+		}
+		return cr
+	}
+	waits("forgotten", 25*time.Hour)
+	wished := waits("wished", time.Hour)
+	test()
+	if len(copies()) != 0 {
+		t.Fatal("a test beside an install that waits for room")
+	}
+	if err := c.Delete(ctx, wished); err != nil {
+		t.Fatal(err)
+	}
 	test()
 	test()
 	cs := copies()

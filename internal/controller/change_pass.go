@@ -573,7 +573,11 @@ func (p *changePass) backUp(ctx context.Context) (ctrl.Result, error) {
 			p.cr.Status.Backup, p.cr.Status.Message = "none", "no copy of the app as it is could be made; going on without"
 			return ctrl.Result{RequeueAfter: time.Second}, p.Status().Update(ctx, p.cr)
 		}
-		return p.end(ctx, cellv1.RunFailed, cell.Failure{What: subject(p.cr, p.app) + " did not start", Why: "the backup before it failed", State: "Nothing changed"}.String()+" "+b.Status.Message)
+		f := cell.Failure{What: subject(p.cr, p.app) + " did not start", Why: "the backup before it failed", State: "Nothing changed"}
+		if p.action == actionRemove {
+			f.Next = "Remove it and keep its data. If you are sure that nobody needs the data, delete it afterwards under Storage"
+		}
+		return p.end(ctx, cellv1.RunFailed, f.String()+" "+b.Status.Message)
 	default:
 		return p.set(ctx, cellv1.RunRunning, "backing up", changeWait)
 	}
@@ -589,9 +593,8 @@ func (p *changePass) goesWithout() bool {
 	case actionRestore:
 		return broken
 	case actionRemove:
-		// What is removed stays in the cell, unless its data goes too: then
-		// an earlier backup has to hold it.
-		return !spec.DeleteData || broken && p.app.Status.LastBackup != nil
+		// What is removed stays in the cell, unless its data goes too.
+		return !spec.DeleteData
 	}
 	if spec.NeedsCopy(p.app) {
 		return false

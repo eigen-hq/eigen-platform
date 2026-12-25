@@ -514,7 +514,8 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	plain := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "plain"}}
 	lock := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: gatewayLock}, Data: map[string]string{lockUsers: `["backup/notes-1"]`}}
 	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, req, running, gateway, notes, plain, lock).WithStatusSubresource(&cellv1.Backup{}).Build()
-	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test"}
+	now := time.Date(2026, 11, 25, 10, 5, 0, 0, time.UTC)
+	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	reconcileStatus := func() cell.BackupCheck {
 		t.Helper()
 		if _, err := r.Reconcile(ctx, ctrl.Request{}); err != nil {
@@ -545,8 +546,22 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if ch := reconcileStatus(); ch.State != cell.CheckRunning || !strings.Contains(ch.Message, "1 running") {
+	if ch := reconcileStatus(); ch.State != cell.CheckRunning || !strings.Contains(ch.Message, "backup notes-1") {
 		t.Fatalf("while a backup runs: %+v", ch)
+	}
+	// New runs wait for the switch, for an hour: then a run that lasts holds up
+	// the switch alone (E-1243).
+	if why, err := acquireGateway(ctx, c, c, "backup/later"); err != nil || why != waitingForSwitch {
+		t.Fatalf("a new run: %q %v", why, err)
+	}
+	now = now.Add(switchWithin)
+	for range 2 {
+		if ch := reconcileStatus(); ch.State != cell.CheckRunning || !strings.Contains(ch.Message, "backup notes-1") {
+			t.Fatalf("while a backup runs for long: %+v", ch)
+		}
+		if why, err := acquireGateway(ctx, c, c, "backup/later"); err != nil || why != "" {
+			t.Fatalf("a new run after an hour: %q %v", why, err)
+		}
 	}
 	if err := c.Get(ctx, client.ObjectKeyFromObject(target), target); err != nil || string(target.Data["rclone.conf"]) != "[old]\n" {
 		t.Fatalf("switched while a backup runs: %v %q", err, target.Data["rclone.conf"])

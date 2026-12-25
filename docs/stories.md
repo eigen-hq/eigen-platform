@@ -113,6 +113,7 @@ Lea opens an app that does not run.
 - Her start page says so too.
 - The cell starts it again by itself, and the page she left open is the app again.
 - Anna reads what happened, not a log.
+- What does not run can still be brought back, paused or removed, also when it cannot be backed up any more. (real cell)
 
 ### B5 A new version breaks an app
 
