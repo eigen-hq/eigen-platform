@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -92,12 +93,18 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// Once a week a part of what the target holds is read back, and every
+	// night the one that was damaged, until it is as written again.
+	part := ""
+	if !st.At.IsZero() && (st.Damage != "" || now.Sub(st.Read) >= 7*24*time.Hour) {
+		part = fmt.Sprintf("%d/%d", st.Part+1, mailParts)
+	}
 	// Noted first: a Job made twice has the same name.
 	st.Tried = now
 	if err := m.saveStatus(ctx, &status, st); err != nil {
 		return err
 	}
-	return client.IgnoreAlreadyExists(m.Client.Create(ctx, mailBackupJob(m.ResticImage, now, days, copies)))
+	return client.IgnoreAlreadyExists(m.Client.Create(ctx, mailBackupJob(m.ResticImage, now, days, copies, part)))
 }
 
 // follow records the result of the upload that started last, once it
@@ -119,6 +126,13 @@ func (m *MailBackup) follow(ctx context.Context, status *corev1.ConfigMap, st ce
 	}
 	st.Done, st.Error = st.Tried, ""
 	// The copy it took, then the copies the target holds.
+	msg, read, checked := strings.Cut(msg, "\nread back: ")
+	if checked {
+		st.Read, st.Damage = st.Tried, strings.TrimSpace(read)
+		if st.Damage == "ok" {
+			st.Part, st.Damage = (st.Part+1)%mailParts, ""
+		}
+	}
 	msg, cleanup, _ := strings.Cut(msg, "\ncleanup failed: ")
 	lines := strings.Fields(msg)
 	lines = append(lines, "")
@@ -169,8 +183,9 @@ func mailBackupJobName(run time.Time) string {
 // volume (E-1051). Its message is the copy's name, none while the server
 // wrote none, then the copies the target holds, newest first, for a restore
 // to pick from (at most 100: 2.5 KB of the message's 4096 bytes), then why
-// the forget failed. A run after that one adds no second snapshot of the
-// copy.
+// the forget failed, then how reading PART back went: damage is what restic
+// itself calls so, twice, not a target that went away meanwhile. A run after
+// a failed forget adds no second snapshot of the copy.
 const mailBackupScript = `set -eu
 [ -d /data/backup ] || exit 0
 cd /data/backup
@@ -185,10 +200,21 @@ for d in $older; do rm -rf "$d"; done
 clean=0
 restic forget --host cell-mail --group-by host --keep-within "${KEEP_DAYS}d" --keep-last "$KEEP_COPIES" --prune >/dev/null 2> /tmp/forget.err || clean=$?
 { echo "$newest"; restic snapshots --no-lock --host cell-mail --json | grep -oE 'backup-[0-9]{8}T[0-9]{6}Z' | sort -ru | head -n 100; } > /dev/termination-log
-[ "$clean" -eq 0 ] || printf 'cleanup failed: exit %s: %s\n' "$clean" "$(tail -c 500 /tmp/forget.err)" >> /dev/termination-log`
+[ "$clean" -eq 0 ] || printf 'cleanup failed: exit %s: %s\n' "$clean" "$(tail -c 500 /tmp/forget.err)" >> /dev/termination-log
+[ -n "$PART" ] || exit 0
+readback() { timeout 7200 restic check --no-lock --read-data-subset="$PART" > /dev/null 2> /tmp/check.err; }
+if readback || readback; then
+  echo 'read back: ok' >> /dev/termination-log
+elif grep -q 'repository contains errors' /tmp/check.err; then
+  printf 'read back: %s\n' "$(head -c 500 /tmp/check.err)" >> /dev/termination-log
+fi`
+
+// mailParts is in how many parts the copies are read back, one a week: all
+// of them take five months, each a night's traffic of a twentieth.
+const mailParts = 20
 
 // mailBackupJob runs the upload next to the mail server, on its volume.
-func mailBackupJob(image string, run time.Time, days, copies int) *batchv1.Job {
+func mailBackupJob(image string, run time.Time, days, copies int, part string) *batchv1.Job {
 	secret := func(key string) corev1.EnvVar {
 		return corev1.EnvVar{Name: key, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: mailBackupSecret}, Key: key}}}
@@ -223,6 +249,7 @@ func mailBackupJob(image string, run time.Time, days, copies int) *batchv1.Job {
 							{Name: "HOME", Value: "/tmp"},
 							{Name: "KEEP_DAYS", Value: strconv.Itoa(days)},
 							{Name: "KEEP_COPIES", Value: strconv.Itoa(copies)},
+							{Name: "PART", Value: part},
 							secret("RESTIC_PASSWORD"), secret("AWS_ACCESS_KEY_ID"), secret("AWS_SECRET_ACCESS_KEY"), secret("AWS_DEFAULT_REGION"),
 						},
 						VolumeMounts: []corev1.VolumeMount{{Name: "data", MountPath: "/data"}, {Name: "tmp", MountPath: "/tmp"}},
