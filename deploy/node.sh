@@ -156,7 +156,7 @@ fi
 
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
-packages=(curl nftables bzip2)
+packages=(curl nftables bzip2 openssl)
 [ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
@@ -250,9 +250,10 @@ fi
 
 step "Kubernetes (k3s ${K3S_VERSION%%+*})"
 # The machines talk on their node addresses only, in one network (E-57):
-# pod traffic through WireGuard, images between machines through the embedded mirror, the
-# platform's own under registry.cell.internal (E-42), the apps the cell builds
-# under apps.cell.internal (E-188).
+# pod traffic through WireGuard, the apps the cell builds from its own registry
+# under apps.cell.internal (E-188). A platform image that came as an archive is
+# in no registry: k3s' mirror hands it to the other machines (E-42), and only
+# then runs (E-1115).
 mkdir -p /etc/rancher/k3s
 # With IPv6, pods get addresses from fd42::/56 and services from
 # fd43::/112, the IPv6 twins of k3s's defaults (cellv1.CellRanges), and
@@ -268,7 +269,8 @@ if [ "$role" = server ]; then
   # No ServiceLB: it takes 80 and 443 on every address of every machine;
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
-  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\nembedded-registry: true\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  [ -z "${OPERATOR_IMAGE_TAR:-}" ] || want+=$'\nembedded-registry: true'
   [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\ncluster-dns: 10.43.0.10\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
   want=$(printf 'node-ip: %s\nflannel-iface: %s\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
@@ -346,23 +348,24 @@ apparmor_script() {
 # k3s starts. One that fails leaves k3s to start all the same.
 apparmor_unit() { printf '[Unit]\nDescription=Names k3s'"'"' runc for AppArmor before k3s starts\nAfter=apparmor.service\nBefore=k3s.service k3s-agent.service\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/cell-apparmor\n\n[Install]\nWantedBy=multi-user.target\n'; }
 k3s_apparmor /etc/apparmor.d
-# The machines share the images of these registries (Spegel, E-42); ghcr.io
-# holds the platform image (E-216). Apps the cell builds come from its own
-# registry at a fixed address (deploy/base/build.yaml, A-28), in plain HTTP
-# inside the cell.
-mirrors=$(printf 'mirrors:\n  ghcr.io:\n  registry.cell.internal:\n  apps.cell.internal:\n    endpoint:\n      - http://10.43.0.50:5000\n')
+# A platform image that came as an archive comes from another machine (E-42).
+# Apps the cell builds come from its own registry at a fixed address
+# (deploy/base/build.yaml, A-28), in plain HTTP inside the cell.
+mirrors=$(printf 'mirrors:\n  registry.cell.internal:\n  apps.cell.internal:\n    endpoint:\n      - http://10.43.0.50:5000\n')
 if [ "$(cat /etc/rancher/k3s/registries.yaml 2>/dev/null)" != "$mirrors" ]; then
   printf '%s\n' "$mirrors" >/etc/rancher/k3s/registries.yaml
   changed=1
 fi
-# The kubelet keeps unused images until 85 % disk use, Longhorn stops at 75 %
-# (25 % free) and faults volumes: images go earlier, and after a week unused
+# The kubelet keeps unused images until 85 % disk use, and the cell puts no new
+# app or data on a disk past 75 %: images go earlier, and after a week unused
 # (E-104). The age has no flag, so a drop-in, merged after k3s' own. One pod
 # takes at most a quarter of the threads a machine of 8 GB has (E-490); the
 # most any pod of the cell needs is Longhorn's, about 45 per volume. The
 # machine names all its images, not only 50: the disk's forecast leaves out
-# those nothing uses.
-kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\nnodeStatusMaxImages: -1\npodPidsLimit: 16384\n'; }
+# those nothing uses. A container that fails starts again after a minute at
+# most, not five (E-1053): after a power cut every app starts before its
+# database.
+kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\nnodeStatusMaxImages: -1\npodPidsLimit: 16384\ncrashLoopBackOff:\n  maxContainerRestartPeriod: 60s\n'; }
 # Room for the machine itself (E-601): the kubelet holds back what k3s and
 # the system use, GKE's share by size (25 % of the first 4 GiB of memory,
 # 20 % of the next 4, 10 % of the next 8, 6 % up to 128 GiB, 2 % above; 6 %
@@ -372,8 +375,9 @@ kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: Kubele
 # get no more (enforce-node-allocatable stays pods), and the kubelet stops
 # pods, the lowest priority first, while 4 % of the memory is still free
 # (256 MiB to 1 GiB), and after a minute at twice that: long before the
-# kernel must kill. k3s' own disk lines stay as they are; naming one line
-# replaces all of k3s'.
+# kernel must kill. k3s' own disk lines stay as they are. The kubelet's own
+# for a disk that can hold no more files, however much room it has, count
+# only when named here (E-1053): k3s' list leaves them out.
 # kubelet_room <role> <memory in KiB> <cores> prints that drop-in.
 kubelet_room() {
   awk -v role="$1" -v kib="$2" -v cores="$3" 'BEGIN {
@@ -386,7 +390,7 @@ kubelet_room() {
     if (role == "server") { mem += 1024; cpu += 250 }
     hard = mib * 0.04; if (hard < 256) hard = 256; if (hard > 1024) hard = 1024
     printf "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nkubeReserved:\n  cpu: %dm\n  memory: %dMi\n", cpu, mem
-    printf "evictionHard:\n  memory.available: %dMi\n  nodefs.available: 5%%\n  imagefs.available: 5%%\n", hard
+    printf "evictionHard:\n  memory.available: %dMi\n  nodefs.available: 5%%\n  imagefs.available: 5%%\n  nodefs.inodesFree: 5%%\n  imagefs.inodesFree: 5%%\n", hard
     printf "evictionSoft:\n  memory.available: %dMi\nevictionSoftGracePeriod:\n  memory.available: 1m\nevictionMaxPodGracePeriod: 30\n", 2 * hard
   }'
 }
@@ -465,6 +469,16 @@ if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
   sandbox_runtime "$sandbox" >"$runtimes"
   changed=1
 fi
+# An image's layers lie on the disk once, unpacked: containerd would keep them
+# packed too, which is half as much again. It also asks every container each
+# second for its processor time, for a statistic the kubelet does not read
+# (E-1115).
+frugal=${runtimes%/*}/cell-frugal.toml unpack=
+frugal_containerd() { printf "version = 3\n\n[plugins.'io.containerd.cri.v1.images']\n  discard_unpacked_layers = true\n\n[plugins.'io.containerd.cri.v1.runtime']\n  stats_collect_period = '1m'\n"; }
+if [ "$(cat "$frugal" 2>/dev/null)" != "$(frugal_containerd)" ]; then
+  frugal_containerd >"$frugal"
+  changed=1 unpack=1
+fi
 sweep_sandboxes "$sandboxes" "$sandbox"
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
@@ -504,6 +518,9 @@ if [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" != "$K3S_VERSION" ] 
   install_k3s "$role" /usr/local/bin
 elif [ "$changed" = 1 ]; then
   systemctl restart "$service"
+  # The packed layers a machine of before still has go too, unless another
+  # machine may want them.
+  if [ -n "$unpack" ] && [ -z "${OPERATOR_IMAGE_TAR:-}" ]; then k3s ctr -n k8s.io content prune references --async >/dev/null || true; fi
 fi
 
 # The machine's watchdog (E-212): cell-watchdog.timer runs watchdog_run
@@ -513,8 +530,9 @@ fi
 # there that do not stop (a runtime that lost track of its containers, which
 # answers all the same): "<began> <checked>", renewed with every check, so a
 # mark older than 5 minutes is no longer the operator's. It heals in steps: restart k3s; if that did not
-# heal within 10 minutes, reboot. node.sh writes the watchdog from these
-# functions; lib_test.sh tests watchdog_next.
+# heal within 10 minutes, reboot, but never with a full disk (disk_full).
+# node.sh writes the watchdog from these functions; lib_test.sh tests
+# watchdog_next.
 #
 # watchdog_next <now> <failures> <restarted> prints what the watchdog does
 # about a problem <failures> checks in a row found: wait, restart, reboot, or
@@ -561,6 +579,26 @@ planned_work() {
     echo shutdown
   fi
 }
+# disk_full <root> tells whether less than 5 % of the disk under k3s or the
+# volumes is free, room or files. A reboot frees none of it, and at that
+# line Longhorn brings no volume back after one (storage-longhorn.yaml): the
+# apps would stay down until a person made room (E-1053).
+disk_full() { { df --output=pcent,ipcent "$1/var/lib/rancher" "$1/var/lib/longhorn" 2>/dev/null || :; } | tr -d % | awk '$1 + 0 > 95 || $2 + 0 > 95 {full = 1} END {exit !full}'; }
+# certificate_ends <root> prints the first of k3s' own certificates that ends
+# within 100 days, nothing when none does. k3s renews them only as it starts
+# (a joined machine's each time, the server's from 120 days before they end):
+# a machine that ran for a year without one would lose the cell, or the
+# server its own API (E-1053). The authorities last ten years, and no start
+# renews them.
+certificate_ends() {
+  local k3s=$1/var/lib/rancher/k3s crt
+  for crt in "$k3s"/agent/client-kubelet.crt "$k3s"/server/tls/{client,serving}-*.crt; do
+    if [[ $crt != *-ca.* ]] && [ "$(openssl x509 -noout -checkend 8640000 -in "$crt" 2>/dev/null)" = "Certificate will expire" ]; then
+      echo "$crt"
+      return
+    fi
+  done
+}
 # machine_addresses6 prints the machine's own stable IPv6 addresses, on
 # all its interfaces (E-435), the internet's first, space-separated, "none"
 # when it has none: the cell reads from them which addresses and sites are
@@ -577,6 +615,28 @@ stable_ip6s() {
   awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); if (a[1] !~ /^fd4[234]:/ && !seen[a[1]]++) print (a[1] ~ /^[23]/ ? 0 : 1), a[1]}' |
     sort -s -k1,1n | awk '{printf "%s%s", sep, $2; sep = " "}'
 }
+# system_state <root> <folder until the next boot> prints how the machine's own
+# system is kept up to date (E-1053): whether it installs security updates by
+# itself (on, off, or unknown without apt), and since when an update waits
+# for a restart (unix seconds, 0 for none). Every further update writes its
+# file anew, so the first sight of it is kept.
+system_state() {
+  local updates=unknown since=0
+  if command -v apt-config >/dev/null; then
+    updates=off
+    if command -v unattended-upgrade >/dev/null && systemctl is-enabled -q apt-daily-upgrade.timer 2>/dev/null &&
+      apt-config dump --format '%f=%v%n' APT::Periodic | awk -F= '{v[$1] = $2} END {exit !(v["APT::Periodic::Enable"] != "0" && v["APT::Periodic::Unattended-Upgrade"] !~ /^0?$/)}'; then
+      updates=on
+    fi
+  fi
+  if [ -e "$1/run/reboot-required" ]; then
+    [ -s "$2/restart-since" ] || date -r "$1/run/reboot-required" +%s >"$2/restart-since"
+    since=$(cat "$2/restart-since")
+  else
+    rm -f "$2/restart-since"
+  fi
+  echo "$updates ${since:-0}"
+}
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to
 # the server of watchdog_run directly: the kubelet's own address is a proxy
@@ -585,13 +645,14 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 # watchdog_run <k3s service> [server] checks once and takes the next step.
 # On a machine that joined, server is the k3s server's address: while it
 # does not answer, a restart here cannot bring k3s back, and the server's
-# machine heals itself. What it did (a reboot, or a stop at its limit) it
+# machine heals itself. What it did (a reboot, or a stop at its limit or on a
+# full disk) it
 # leaves on its Node for the operator to mail (E-212). WATCHDOG_ROOT moves
 # its files for lib_test.sh.
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs system renewed ends next
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -605,10 +666,12 @@ watchdog_run() {
     tail -n +2 "$state/reports" >"$state/reports.new" && mv "$state/reports.new" "$state/reports"
   fi
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
-  # The machine's own IPv6 addresses, when they changed (E-435).
+  # The machine's own IPv6 addresses (E-435) and the state of its system,
+  # when they changed.
   addrs=$(machine_addresses6)
-  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}' 2>/dev/null)" != "$addrs" ]; then
-    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" >/dev/null 2>&1
+  system=$(system_state "$root" "$run")
+  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$system" ]; then
+    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/system=$system" >/dev/null 2>&1
   fi
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
@@ -669,7 +732,18 @@ watchdog_run() {
     fi
   fi
   if [ -z "$problem" ]; then
-    rm -f "$run/failures" "$run/restarted" "$run/stopped" "$run/mark"
+    rm -f "$run/failures" "$run/restarted" "$run/stopped" "$run/full" "$run/mark"
+    # Between 5 and 6, past the window for updates, a start renews k3s'
+    # certificates in time. One that did not help is tried again a week
+    # later: the API is away for a moment each time.
+    renewed=$(cat "$state/renewed" 2>/dev/null)
+    if [ "$(date +%H)" = 05 ] && [ $((now - ${renewed:-0})) -ge 604800 ]; then
+      ends=$(certificate_ends "$root")
+      if [ -n "$ends" ] && echo "$now" >"$state/renewed"; then
+        echo "$ends ends within 100 days: restarting $service, which renews it"
+        systemctl --no-block restart "$service"
+      fi
+    fi
     return 0
   fi
   # Stopped at its limits, it leaves the machine to a person until a check
@@ -683,7 +757,17 @@ watchdog_run() {
   echo "$failures" >"$run/failures"
   restarted=$(cat "$run/restarted" 2>/dev/null || echo 0)
   [ -e "$state/reboots" ] || : >"$state/reboots"
-  case $(watchdog_next "$now" "$failures" "$restarted" <"$state/reboots") in
+  next=$(watchdog_next "$now" "$failures" "$restarted" <"$state/reboots")
+  # On a full disk it waits for a person instead of rebooting, and starts
+  # over with k3s once there is room.
+  if [ "$next" = reboot ] && disk_full "$root"; then
+    [ ! -e "$run/full" ] || return 0
+    next=full
+  elif [ "$next" = reboot ] && [ -e "$run/full" ]; then
+    rm "$run/full"
+    next=restart
+  fi
+  case $next in
     restart)
       echo "$problem: restarting $service"
       echo "$now" >"$run/restarted"
@@ -699,6 +783,14 @@ watchdog_run() {
       echo "$problem: restarting $service did not heal it, rebooting"
       # A shutdown that hangs: systemd forces the reboot after 30 minutes.
       systemctl reboot
+      ;;
+    full)
+      touch "$run/full"
+      # A disk with no room at all takes no report: then it goes to the Node
+      # right away.
+      echo "$now full $problem" >>"$state/reports" ||
+        watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$now full $problem" >/dev/null
+      echo "$problem: no reboot, the disk is full"
       ;;
     stop)
       touch "$run/stopped"
@@ -720,7 +812,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a

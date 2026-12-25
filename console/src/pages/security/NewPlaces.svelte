@@ -8,6 +8,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Ok from "../../ds/page/Ok.svelte";
@@ -28,6 +29,7 @@
     try {
       must(await api.PUT("/v0/apps/{name}/expected-hosts", { params: { path: { name: a.name } }, body: { hosts: [...a.expected, ...hosts] } }));
       marked[a.name] = hosts.length;
+      say("I will not ask again.");
       onchanged();
     } catch (e) {
       tried[a.name] = e;
@@ -46,7 +48,7 @@
     {/each}
     {#each fresh as { a, hosts } (a.name)}
       {@const m = mark(hostLogo(hosts[0]!))}
-      <div class="way">
+      <div class="way" role="group" aria-label="{a.title}: {hosts[0]}">
         {@render logo(a.name, a.title)}
         <span class="ln"><Chain links={["warn"]} gap={2} /></span>
         <span class="to">{#if m}<AppIcon title={hosts[0]!} mark={m} size={18} />{:else}<Icon name="globe" size={18} />{/if}</span>

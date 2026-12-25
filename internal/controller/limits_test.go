@@ -16,6 +16,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -190,6 +191,43 @@ func TestBackupStopsAtTimeLimit(t *testing.T) {
 			t.Error("the Job that never started stays")
 		}
 	})
+}
+
+// A backup of an app whose database stopped full, or paused its archive, ends
+// at once and says how it goes on (E-1050): it would hold the change that
+// gives the database its room.
+func TestBackupOfADatabaseWithoutRoom(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 25, 3, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		db   *unstructured.Unstructured
+		says []string
+	}{
+		{pausedDatabase("app-quill", now.Add(-2*time.Hour)), []string{"on 2026-12-25 01:00 UTC its database stopped collecting", "its newest backup, from 2026-12-24 03:00 UTC", "go on by themselves"}},
+		{stoppedFull(postgresAt("app-quill", dbCluster, "1Gi", "crypt-20261201t030000")), []string{"its database ran out of room and stopped. It gets more room"}},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", UID: "quill-uid"},
+			Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
+		good := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-0"}, Spec: cellv1.BackupSpec{App: "quill"},
+			Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: ptr(metav1.NewTime(now.Add(-24 * time.Hour)))}}
+		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
+		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app, good, b, tc.db).
+			WithStatusSubresource(&cellv1.Backup{}).Build()
+		r := &BackupReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
+		for range 5 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(b)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(b), b); err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range append(tc.says, "The backup of Quill did not run") {
+			if b.Status.Phase != cellv1.RunFailed || !strings.Contains(b.Status.Message, want) {
+				t.Errorf("%s: %q, without %q", b.Status.Phase, b.Status.Message, want)
+			}
+		}
+	}
 }
 
 // An export's part that made no progress ends Failed with what happened,

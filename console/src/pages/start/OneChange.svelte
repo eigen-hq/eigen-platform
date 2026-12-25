@@ -134,7 +134,7 @@
 
 <div class="dgrid top">
   <section class="dsec wide">
-    <div class="ch"><span class="ct"><Icon name="log" /><span>{open(c) ? "What changes" : "What changed"}</span></span><span class="pc">{when}</span></div>
+    <div class="ch"><span class="ct"><Icon name="log" /><h2>{open(c) ? "What changes" : "What changed"}</h2></span><span class="pc">{when}</span></div>
     <div class="ds-b"><b>{stands}</b>{#if open(c)}<span>{safety(c)}.</span>{/if}</div>
     <Turn change={c} turn={turned} title={name} {app} />
     {#if bad && c.message}

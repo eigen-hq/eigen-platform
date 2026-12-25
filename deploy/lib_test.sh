@@ -150,13 +150,14 @@ check "a second IPv6 address is no move" "" "$(moved "$at4 $at6" 10.0.0.5 2001:d
 check "IPv6 that comes and goes" "CELL_INGRESS_IP6=2001:db8::5 CELL_INGRESS_IP6=none" "$(moved "$at4 ip6= found6=" 10.0.0.5 2001:db8::5 "" 10.0.0.5) $(moved "$at4 $at6" 10.0.0.5 "" "" 10.0.0.5)"
 check "the router's new address" "CELL_PUBLIC_IP=192.0.2.7" "$(moved "$at4 ip6= found6= public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" 192.0.2.7 10.0.0.5)"
 check "no router named, a naming service that does not answer" "|" "$(moved "$at4 public= foundpublic=" 10.0.0.5 "" 192.0.2.7 10.0.0.5)|$(moved "$at4 public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" "" 10.0.0.5)"
-# The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
+# The kubelet removes unused images before the cell's line at 75 % used (E-104).
 eval "$(functions "$here/node.sh" kubelet_conf)"
 gc=$(kubelet_conf 2>/dev/null) || true
 high=$(awk '$1 == "imageGCHighThresholdPercent:" {print $2}' <<<"$gc")
 low=$(awk '$1 == "imageGCLowThresholdPercent:" {print $2}' <<<"$gc")
-check "image GC starts before Longhorn stops" yes "$([ "${high:-100}" -lt 75 ] && [ "${low:-100}" -lt "${high:-0}" ] && echo yes || echo no)"
+check "image GC starts before the cell's line" yes "$([ "${high:-100}" -lt 75 ] && [ "${low:-100}" -lt "${high:-0}" ] && echo yes || echo no)"
 check "a machine names all its images" 1 "$(grep -c '^nodeStatusMaxImages: -1$' <<<"$gc")"
+check "a failed container starts again within a minute" "crashLoopBackOff: maxContainerRestartPeriod: 60s" "$(grep -A 1 '^crashLoopBackOff:$' <<<"$gc" | xargs)"
 check "unused images go after an age" 1 "$(grep -c '^imageMaximumGCAge: [1-9][0-9]*h$' <<<"$gc")"
 # The kubelet holds memory back for k3s and stops pods before the kernel
 # must (E-601).
@@ -165,6 +166,7 @@ room=$(kubelet_room server 8388608 4)
 check "an 8 GiB server holds back GKE's share and the control plane's" "330m 2867Mi" "$(awk '$1 == "cpu:" {c = $2} $1 == "memory:" && !m {m = $2} END {print c, m}' <<<"$room")"
 check "pods stop at 4 % free, gently at 8 % after a minute" "327Mi 655Mi 1m" "$(awk '$1 == "memory.available:" {printf "%s%s", s, $2; s = " "}' <<<"$room")"
 check "k3s' disk lines stay" 2 "$(grep -c '^  \(nodefs\|imagefs\).available: 5%$' <<<"$room")"
+check "a disk that can hold no more files stops pods too" 2 "$(grep -c '^  \(nodefs\|imagefs\).inodesFree: 5%$' <<<"$room")"
 check "a joining machine holds back no control plane" "1843Mi" "$(kubelet_room agent 8388608 4 | awk '$1 == "memory:" {print $2; exit}')"
 check "a small machine keeps 256 MiB free" "256Mi" "$(kubelet_room agent 2097152 1 | awk '$1 == "memory.available:" {print $2; exit}')"
 mkdir -p "$tmp/net/eth0/device" "$tmp/net/enp7s0/device" "$tmp/net/docker0"
@@ -452,6 +454,36 @@ check "wait_ready waits until no old pod is left" "1" "$rc"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
 check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
 check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
+# Longhorn (E-1052): the release before names an older one, which Longhorn
+# refuses, and during an update the version before is ready too.
+longhorn() { # <version asked for> <function> [argument]: with the DaemonSet's version in $DS, "<node> <ready>" in $NODES, "<node> <version> <ready>" in $PODS
+  (
+    kubectl() {
+      case "$*" in
+        *"get daemonset"*jsonpath*) printf '%s' "${DS:+longhornio/longhorn-manager:v$DS}" ;;
+        *"get daemonset"*) echo "DaemonSet longhornio/longhorn-manager:v$DS" ;;
+        *"get nodes"*) printf "$NODES" | sed 's/^/Node /' ;;
+        *"get pods"*) printf "$PODS" | sed -E 's,^([^ ]+) ,Pod \1 docker.io/longhornio/longhorn-manager:v,' ;;
+        *logs*) echo "pre-upgrade hooks failed" ;;
+      esac
+    }
+    : >"$CELL_STEP_FILE"
+    export LONGHORN_VERSION=$1
+    shift
+    "$@" 2>&1 && echo "goes on with $LONGHORN_VERSION" || echo "exit $?"
+  ) | paste -sd'|' - | tr -s ' '
+}
+check "a new cell gets the release's Longhorn" "goes on with 1.13.0" "$(DS="" longhorn 1.13.0 longhorn_kept)"
+check "a newer one is taken" "goes on with 1.13.0" "$(DS=1.9.2 longhorn 1.13.0 longhorn_kept)"
+check "an older one is never put in its place, and the run says so" "1:goes on with 1.14.0" \
+  "$(DS=1.14.0 longhorn 1.13.0 longhorn_kept | awk -F'|' '{print ($1 ~ /stays on 1.14.0: it cannot go back to 1.13.0/) ":" $NF}')"
+check "Longhorn runs once every machine that is ready has it" "goes on with 1.13.0" \
+  "$(DS=1.13.0 NODES='a True\nb True\naway Unknown\n' PODS='a 1.13.0 True\nb 1.13.0 True\naway 1.12.0 False\n' longhorn 1.13.0 longhorn_runs 0)"
+check "not while its job has not got through, though the old one is ready" "1:1" \
+  "$(DS=1.12.0 NODES='a True\n' PODS='a 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | tr '|' '\n' | awk '/did not get to version 1.13.0.*its installation has not begun/ {a++} /pre-upgrade hooks failed/ {b++} END {print a + 0 ":" b + 0}')"
+check "nor while a machine still runs the old one" 1 \
+  "$(DS=1.13.0 NODES='a True\nb True\n' PODS='a 1.13.0 True\nb 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | grep -c '1 of 2 machines run it')"
+unset -f longhorn
 # database_serves waits for a database the operator makes (E-871) and says
 # why it does not, in the operator's words about that one.
 served() {
@@ -514,12 +546,36 @@ out=$(: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m 00
 check "fetch refuses another file and keeps none of it" "1:0:1:" "$rc:$(grep -c 'kind: List' <<<"$out"):$(grep -c 'not the pinned file' <<<"$out"):$(ls "$tmp/fetch")"
 out=$( (: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" >&- || exit) 2>&1) && rc=0 || rc=$?
 check "fetch fails when it cannot pass the file on" "1:1:" "$rc:$(grep -c 'could not pass on' <<<"$out"):$(ls "$tmp/fetch")"
+mkdir "$tmp/downloads"
+echo damaged >"$tmp/downloads/$pin"
+check "a damaged file on the disk is downloaded again" "kind: List" "$(CELL_DOWNLOADS=$tmp/downloads TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1)"
 curl() { return 22; }
+cp "$tmp/served" "$tmp/downloads/$pin"
+check "what get.sh had ahead needs no internet (E-1052)" "kind: List" "$(CELL_DOWNLOADS=$tmp/downloads TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1)"
 out=$(: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1) && rc=0 || rc=$?
 check "fetch fails when the download fails" "1:1:" "$rc:$(grep -c 'could not download' <<<"$out"):$(ls "$tmp/fetch")"
 unset -f curl
 check "the installer downloads from GitHub only through fetch" "" \
   "$(grep -nE 'https://(github\.com|raw\.githubusercontent\.com)' "$here"/{node,bootstrap,install,lib,ui}.sh | grep -vE ':[0-9]+:[[:space:]]*#|fetch "https|\?ref=\$EXTERNAL_SNAPSHOTTER_COMMIT"' || true)"
+# What they fetch, with the addresses downloads.sh names (E-1052).
+called() {
+  (source "$here/versions.env"
+    uname() { echo x86_64; }
+    file=k3s arch=amd64 sum="" flux_sum=""
+    kubectl() { echo "x $2"; }
+    export CELL_DOWNLOADS=$tmp/none
+    grep -hoE 'fetch "https[^"]*" "[^"]*"|\bsnapshotter [a-z][a-z/-]+' "$here"/{node,bootstrap,install}.sh | while read -r c; do
+      fetch() { echo "$2 $1"; }
+      eval "$c"
+    done)
+}
+names() { (uname() { echo x86_64; }; export -f uname; CELL_STORAGE=$1 bash "$here/downloads.sh"); }
+check "downloads.sh names all the installer downloads" "$(called | awk '{print $NF}' | sort)" "$(names longhorn | awk '{print $2}' | sort)"
+check "each with its pin" "" "$(comm -23 <(called | grep -E '^[0-9a-f]{64} ' | sort) <(names longhorn | awk '{print $1, $2}' | sort))"
+check "the snapshots' manifests only where Longhorn runs" "0 2" "$(names local-path | grep -c '?ref=' || true) $(names "" | grep -c '?ref=')"
+printf 'kind: CRD\n' >"$tmp/downloads/$(names longhorn | sed -n 's/^\([^ ]*-crd\) .*/\1/p')"
+check "and bootstrap.sh finds them by the same name" "kind: CRD" "$(source "$here/versions.env"; CELL_DOWNLOADS=$tmp/downloads snapshotter client/config/crd)"
+unset -f called names
 
 # install_k3s replaces k3s only when its binary and install script both
 # match their pins; a failed download keeps the old one, so a rerun
@@ -584,7 +640,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-eval "$(functions "$here/node.sh" watchdog_next planned_work machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
+eval "$(functions "$here/node.sh" watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -610,7 +666,7 @@ check "the written watchdog is valid bash" 0 "$(bash -n <(watchdog_script) && ec
 export WATCHDOG_ROOT=$tmp/wd
 wlog=$tmp/wd.log
 mkdir -p "$WATCHDOG_ROOT/run"
-date() { echo "$n"; }
+date() { case $* in +%H) echo "${HOUR:-12}" ;; *) echo "$n" ;; esac; }
 hostname() { echo Slider-1; }
 sync() { :; }
 timeout() { shift; "$@"; }
@@ -622,6 +678,12 @@ systemctl() {
     *) echo "systemctl $*" >>"$wlog" ;;
   esac
 }
+# PERIODIC is what apt does by itself.
+unattended-upgrade() { :; }
+apt-config() { printf 'APT::Periodic::%s\n' ${PERIODIC:-Update-Package-Lists=1 Unattended-Upgrade=1}; }
+# FULL is the use of the disk's room and of its files, in percent.
+# Like df where one of the folders is missing, it fails all the same.
+df() { printf 'Use%% IUse%%\n%s\n' "${FULL:- 60%   3%}"; return 1; }
 curl() {
   case $* in
     *healthz) [ -z "${HUNG:-}" ] ;;
@@ -634,8 +696,8 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
-    *cell.internal/addresses6=*) printf '%s' "${*: -1}" >"$tmp/addresses6" ;;
-    *addresses6*) [ ! -f "$tmp/addresses6" ] || sed 's/^[^=]*=//' "$tmp/addresses6" ;;
+    *cell.internal/addresses6=*) echo "${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -1}" >>"$tmp/states" ;;
+    *addresses6*) [ ! -f "$tmp/state" ] || sed 's/cell[^=]*=//g' "$tmp/state" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
     *planned-until*) printf '%s' "${UNTIL:-}" ;;
     *annotate*) [ "${*: -1}" = "cell.internal/watchdog=$report" ] || { report=${*: -1} && report=${report#*=} && echo "annotate ${*: -1}" >>"$wlog"; } ;;
@@ -657,12 +719,12 @@ did() { xargs <"$wlog"; }
 HUNG=1
 watch 2
 check "2 failed checks do nothing yet" "" "$(did)"
-check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 ADDR6="2001:db8::5 fd00::5" watch 1
-check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cat "$tmp/addresses6")"
-rm "$tmp/addresses6"
+check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cut -d'|' -f1 "$tmp/state")"
+rm "$tmp/state"
 watch 1
-check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 HUNG='' watch 1
 HUNG=1
 watch 2
@@ -768,6 +830,68 @@ sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
 unset DOWN
+# The machine's own system (E-1053): the Node hears of a change, once.
+rm "$tmp/state" "$tmp/states"
+watch 3
+check "a system that updates itself, told once" "cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+PERIODIC="Unattended-Upgrade=0" watch 1
+PERIODIC="Enable=0 Unattended-Upgrade=1" watch 1
+check "updates switched off, or all that apt does by itself" "cell.internal/system=off 0" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+t=$n
+touch "$WATCHDOG_ROOT/run/reboot-required"
+watch 3
+rm "$WATCHDOG_ROOT/run/reboot-required"
+watch 1
+check "one waits for a restart since it was first seen, then none" "cell.internal/system=on $t cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+# A full disk (E-1053): k3s restarts, the machine never, until there is room.
+rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
+FULL=' 96%   3%' HUNG=1
+watch 3
+check "on a full disk k3s restarts as ever" "systemctl --no-block restart k3s-agent" "$(did)"
+t=$((n + 540))
+watch 13
+check "but the machine does not, and says why, once" "annotate cell.internal/watchdog=$t full the kubelet does not answer" "$(did)"
+MAILED=$report
+FULL=' 40% 100%' watch 3
+check "a disk that can hold no more files is full too" "" "$(did)"
+unset FULL
+watch 1
+check "once there is room it starts over with k3s" "systemctl --no-block restart k3s-agent" "$(did)"
+watch 10
+check "and reboots when that did not help" "systemctl reboot" "$(did)"
+unset HUNG
+rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
+# Certificates that end within 100 days (E-1053): one start of k3s at night
+# renews them.
+tls=$WATCHDOG_ROOT/var/lib/rancher/k3s
+mkdir -p "$tls/agent" "$tls/server/tls"
+cert() { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=test -days "$2" -keyout /dev/null -out "$tls/$1" 2>/dev/null; }
+cert agent/client-kubelet.crt 101
+cert server/tls/client-ca.crt 50
+HOUR=05 watch 3
+check "certificates that last start nothing, nor does an authority's" "" "$(did)"
+cert agent/client-kubelet.crt 99
+watch 3
+check "one that ends within 100 days waits for the night" "" "$(did)"
+HOUR=05 UNTIL=$((n + 3600)) watch 3
+check "and for planned work to end" "" "$(did)"
+watch 1
+HOUR=05 HUNG=1 watch 1
+check "and for k3s to be well" "" "$(did)"
+HOUR=05 watch 3
+check "then k3s restarts once" "systemctl --no-block restart k3s-agent" "$(did)"
+n=$((n + 86400))
+HOUR=05 watch 1
+check "a restart that did not help is not repeated the next night" "" "$(did)"
+cert agent/client-kubelet.crt 364
+cert server/tls/serving-kube-apiserver.crt 99
+n=$((n + 604800))
+HOUR=05 watch 1
+check "the server's own certificates count too" "systemctl --no-block restart k3s-agent" "$(did)"
+rm -r "$tls"
+unset -f cert
 # Planned work (E-421): it holds still, says so on its Node, and starts
 # over once the work ended.
 check "no planned work" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
@@ -821,7 +945,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl curl k3s watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config system_state watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.
@@ -977,6 +1101,17 @@ mv "$pub/SHA256SUMS.sig" "$rel/sig"
 check "a release without signature is refused" "1:no" "$(installs v9.9.9)"
 mv "$rel/sig" "$pub/SHA256SUMS.sig"
 check "a release under another name is refused" "1:no" "$(cp -R "$pub" "$pub/../v9.9.10" && mv "$pub/../v9.9.10/cell-v9.9.9.tar.gz" "$pub/../v9.9.10/cell-v9.9.10.tar.gz" && installs v9.9.10)"
+# An update that did not finish goes on without the internet, with the release
+# it checked before; nothing else does.
+source <(sed -n '/^bring()/,/^}/p' "$here/../get.sh")
+brings() { (dir=$rel/cell; rm -rf "$rel/new"; mkdir "$rel/new"; bring "$1" "$(mktemp -d "$rel/dl.XXXXXX")" "$rel/new") >"$rel/out" 2>&1 && cat "$rel/new/README" || echo "exit $?"; }
+mkdir -p "$rel/cell"
+echo v9.9.6 >"$rel/cell/VERSION" && echo checked >"$rel/cell/README"
+check "without the internet nothing is installed" "exit 1" "$(brings v9.9.6)"
+mkdir "$rel/cell.old"
+check "but an update that did not finish goes on" checked "$(brings v9.9.6)"
+check "only with its own release" "exit 1" "$(brings v9.9.5)"
+unset -f bring brings
 signers=$(signer "$rel/other.pub")
 check "a release signed with another key is refused" "1:no:1" "$(installs v9.9.9):$(grep -c 'does not match the release key' "$rel/out")"
 
@@ -1014,9 +1149,11 @@ unset -f curl had_curl fail setting pick picks
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
 # the command and ends so.
-eval "$(functions "$here/../get.sh" say run_install update)"
+eval "$(functions "$here/../get.sh" fail setting load ahead say run_install update)"
 on_terminal() { false; }
 upd=$(mktemp -d)
+downloads=$upd/downloads
+sync() { echo "$* before $(cat "$upd/cell/VERSION" 2>/dev/null)" >"$upd/synced"; }
 settings=$upd/install.env
 result=$upd/install.json
 release() {
@@ -1040,6 +1177,7 @@ updates() {
 }
 release "$upd/cell" v1 0
 check "a healthy update keeps no release before it" "0:v2:v2:cell" "$(updates v2 0)"
+check "a release is on the disk before it takes its place" "-f cell.X before v1" "$(sed -E "s,$upd/,,; s,cell\..{6},cell.X," "$upd/synced")"
 check "a failed update goes back and installs the release before again" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "a failed update says where it went" "1:1:1" "$(grep -c 'the update to v3 failed: going back to v2' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/log")"
 echo '{"state": "failed"}' >"$result"
@@ -1094,8 +1232,67 @@ release "$upd/cell" v2 1
 echo CELL_DOMAIN=b >"$settings"
 check "the release before, installed by hand after an update that did not finish, comes back" "0:v1:v1:cell" "$(updates v1 0 "cat $settings >$upd/seen")"
 check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/seen")"
+# What an update needs is on the disk before the release takes its place, for
+# the way back too (E-1052). aheads <file or program the new release names>...
+# runs it next to a release that names cm1, k3s1 and flux1.
+rm -rf "$upd"/cell* "$downloads"
+curl() { [ -e "$upd/net" ] && echo "${*: -1}" >>"$upd/asked" && basename "${*: -1}" >"$5"; }
+kubectl() { [ -e "$upd/net" ] && echo "kustomized $2"; }
+k3s() { case "$2" in version) [ ! -e "$upd/nok3s" ] ;; inspecti) false ;; pull) echo "${*: -1}" >>"$upd/asked"; [ -e "$upd/registry" ] ;; esac; }
+sum_of_name() { echo "$1" >"$upd/sum"; sha256 "$upd/sum"; }
+# has <release> <name>... makes its downloads.sh: k3s1 and flux1 are programs.
+has() {
+  local to=$1/deploy/downloads.sh f
+  shift
+  { echo '#!/bin/sh'
+    for f in "$@"; do case $f in
+      git*) echo "echo '$(printf '%040d' 1)-$f https://x/$f?ref=1'" ;;
+      cm*) echo "echo '$(sum_of_name "$f") https://x/$f'" ;;
+      *) echo "echo '$(sum_of_name "$f") https://x/$f once'" ;;
+    esac; done; } >"$to"
+  chmod +x "$to"
+}
+kept() { local f; for f in "$downloads"/*; do cat "$f"; done | sort | paste -sd, -; }
+aheads() {
+  : >"$upd/asked"
+  new=$upd/cell.new
+  rm -rf "$new"
+  release "$new" v2 0
+  echo image@sha256:2 >"$new/IMAGE"
+  has "$new" "$@"
+  (dir=$upd/cell; ahead) >"$upd/out" 2>&1 && echo "goes on:$(kept)" || echo "stays:$(kept)"
+}
+release "$upd/cell" v1 0
+has "$upd/cell" cm1 k3s1 flux1
+touch "$upd/net" "$upd/registry"
+check "what both releases need is had ahead, but no program they share" "goes on:cm1,cm2,k3s1,k3s2,kustomized https://x/git1?ref=1" "$(aheads cm2 k3s2 flux1 git1)"
+check "and the platform's image" 1 "$(grep -c 'image@sha256:2' "$upd/asked")"
+echo half >"$downloads/.new"
+check "what is there stays, also after a run that was cut off" "goes on:cm1,cm2,k3s1,k3s2,kustomized https://x/git1?ref=1" "$(aheads cm2 k3s2 flux1 git1)"
+check "and is not downloaded again" "image@sha256:2" "$(cat "$upd/asked")"
+check "what neither names any more goes" "goes on:cm1,cm3" "$(aheads cm3 k3s1 flux1)"
+echo damaged >"$downloads/$(sum_of_name cm1)"
+check "a damaged one is downloaded again" "goes on:cm1,cm3" "$(aheads cm3 k3s1 flux1)"
+rm "$upd/registry"
+check "an image that cannot be had stops it before anything changed" "stays:cm1,cm3:1" "$(aheads cm3 k3s1 flux1):$(grep -c 'could not pull image$' "$upd/out")"
+touch "$upd/nok3s"
+check "not where k3s does not answer: the update may be the cure" "goes on:cm1,cm3" "$(aheads cm3 k3s1 flux1)"
+rm "$upd/net"
+check "so does a file" "stays:cm1,cm3:1" "$(aheads cm4 k3s1 flux1):$(grep -c 'could not download https://x/cm4' "$upd/out")"
+check "nor does it take part of what kustomize said" "stays:cm1,cm3" "$(aheads git1 k3s1 flux1)"
+mv "$upd/cell" "$upd/cell.old"
+release "$upd/cell" v2 0
+check "an update that did not finish goes on without what it cannot have" "goes on:cm1,cm3:1" "$(aheads cm4 k3s1 flux1):$(grep -c 'could not download https://x/cm4' "$upd/out")"
+touch "$upd/net"
+check "its way back is the release before" "goes on:cm1,cm4" "$(aheads cm4 k3s1 flux1)"
+rm -rf "$upd"/cell*
+check "a new cell has nothing to go back to" "goes on:cm1,cm4" "$(aheads cm5)"
+rm -rf "$upd/cell.new"
+release "$upd/cell" v1 0
+updates v2 0 >/dev/null
+check "after the update the programs go" "" "$(ls "$downloads")"
 rm -rf "$upd"
-unset -f on_terminal release say run_install update
+unset -f on_terminal release say run_install update sync fail setting load ahead has kept aheads sum_of_name curl kubectl k3s
 
 # update.sh takes the release the operator picked (E-750), on a machine below
 # $UPDATE_ROOT whose get.sh does what $up/get says.
@@ -1165,7 +1362,20 @@ rm "$up/away"
 echo 1 >"$up/again"
 check "it tries again to go back" "again|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
 check "once an hour" "|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+# A newer release may be the cure: it is taken at once, and one that cannot
+# be had leaves the cell as stuck as it was.
+asks v0.7.2
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "  error: could not download"; exit 1' >"$up/get"
+check "a stuck cell that cannot have the newer release stays stuck" "v0.7.2|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
 rm "$up/run/cell-update.tried"
+asks v0.7.3
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"' >"$up/get"
+check "a stuck cell takes the newer release the operator asks for" "again,v0.7.3|v0.7.3|updated:" "$(upd8)"
+echo v0.6.0 >"$up/opt/cell/VERSION"
+failed failed
+asks v0.7.4
+rm "$up/run/cell-update.tried"
+check "a way back that failed once more" "v0.7.4|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
 echo 0 >"$up/again"
 check "until the release before runs" "again|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
 check "and the cell hears of it" 1 "$(grep -c wentBack "$up/told")"
@@ -1174,11 +1384,50 @@ echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "  error: could not download"; exi
 asks v0.7.2
 check "a release that cannot be had" "v0.7.2|v0.6.0|notLoaded:could not download" "$(upd8)"
 # The machine went down in the middle: it goes on with the same release.
-echo '{"state": "running", "version": "v0.7.2", "from": "v0.6.0", "run": "x"}' >"$up/var/lib/cell/update.json"
-mkdir "$up/opt/cell.old"
-echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rmdir "$up/opt/cell.old"' >"$up/get"
-asks ""
-check "an update a power cut stopped goes on" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+halfway() { # <state> <release in cell, what the power cut left of it>
+  echo '{"state": "'"$1"'", "version": "v0.7.2", "from": "v0.6.0", "run": "x"}' >"$up/var/lib/cell/update.json"
+  mkdir -p "$up/opt/cell.old"
+  echo v0.6.0 >"$up/opt/cell.old/VERSION"
+  echo "$2" >"$up/opt/cell/VERSION"
+  echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rm -rf "$up/opt/cell.old"' >"$up/get"
+  asks ""
+}
+halfway running v0.7.2
+check "an update a power cut stopped goes on, on a full disk too" "v0.7.2|v0.7.2|updated:" "$(CELL_UPDATE_DISK=9999999 upd8)"
+check "a new one does not begin on a full disk" "|v0.7.2|notLoaded:this machine has only" "$(asks v0.7.3; CELL_UPDATE_DISK=9999999 upd8 | cut -d' ' -f1-4)"
+halfway running ""
+cp "$up/opt/cell/get.sh" "$up/opt/cell.old/get.sh"
+: >"$up/opt/cell/get.sh"
+check "also when the power cut emptied its files" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+printf '#!/bin/sh\n. "%s/get"\n' "$up" >"$up/opt/cell/get.sh"
+halfway notLoaded v0.7.2
+check "one that was stopped leaves an hour to whoever stopped it" "|v0.7.2|notLoaded:" "$(upd8)"
+touch -t 202601010000 "$up/run/cell-update.stopped"
+check "then it goes on by itself" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+halfway notLoaded v0.7.2
+touch -t 202601010000 "$up/run/cell-update.stopped"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; exit 143' >"$up/get"
+check "stopped again, it says when it goes on" "v0.7.2|v0.7.2|notLoaded:it was stopped on the machine. It goes on by itself in an hour" "$(upd8)"
+# A run by hand of the release that runs already failed: a newer one still comes.
+echo v0.7.2 >"$up/opt/cell.old/VERSION"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rm -rf "$up/opt/cell.old"' >"$up/get"
+asks v0.7.3
+check "a run by hand that failed keeps no newer release away" "v0.7.3|v0.7.3|updated:" "$(upd8)"
+# What the unit runs: the release's own update.sh, or the one before's while
+# this one's is empty or broken.
+start=$(update_start "$up/opt/cell" | sed 's/^ExecStart=//')
+begins() { bash -c "$start" 2>/dev/null || echo "exit $?"; }
+mkdir -p "$up/opt/cell.old/deploy"
+echo 'echo new' >"$up/opt/cell/deploy/update.sh" && echo 'echo before' >"$up/opt/cell.old/deploy/update.sh"
+check "the unit runs the release's update.sh" new "$(begins)"
+echo 'exit 3' >"$up/opt/cell/deploy/update.sh"
+check "and no other one after it" "exit 3" "$(begins)"
+: >"$up/opt/cell/deploy/update.sh"
+check "an empty one gives way to the release before" before "$(begins)"
+echo 'if' >"$up/opt/cell/deploy/update.sh"
+check "a broken one too" before "$(begins)"
+rm -rf "$up/opt/cell.old"
+check "without either the unit fails" "exit 127" "$(begins)"
 # The operator is silent: the machine looks itself, after two days.
 echo v0.6.0 >"$up/opt/cell/VERSION"
 echo '{}' >"$up/var/lib/cell/update.json"
@@ -1190,7 +1439,7 @@ check "without the operator an admin's word still counts" "|v0.6.0|:" "$(upd8)"
 asks "" 0 3000
 check "without the operator for two days the machine takes the newest release" "v0.7.0|v0.7.0|updated:" "$(upd8)"
 rm -rf "$up"
-unset -f asks upd8 failed
+unset -f asks upd8 failed halfway begins
 unset up
 
 # What ran before an update runs after it (E-750).
@@ -1199,6 +1448,14 @@ sleep() { :; }
 kubectl() { printf '%s\n' "files Ready" "chat ${FAKE_CHAT:-Ready}" "wiki NeedsAttention" "old ${FAKE_OLD:-Paused}"; }
 printf '%s\n' files chat old gone >"$tmp/ran-before"
 check "apps that run well are noted" "chat,files" "$(apps_ready | paste -sd, -)"
+# An update that goes on after a power cut: the apps are not back yet.
+mkdir -p "$tmp/rel" "$tmp/rel.old" "$tmp/first"
+CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel" >/dev/null
+check "an update that goes on keeps the apps its first run found" "chat,files" "$(paste -sd, "$(FAKE_CHAT=Installing CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")")"
+rm -rf "$tmp/rel" && mv "$tmp/rel.old" "$tmp/rel"
+check "the next update looks anew" "files" "$(mkdir "$tmp/rel.old"; paste -sd, "$(FAKE_CHAT=Installing CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")")"
+rmdir "$tmp/rel.old" 2>/dev/null || rm -rf "$tmp/rel.old"
+check "a first run or one by hand keeps its list to itself" "chat,files:no" "$(paste -sd, "$(CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")"):$([ -e "$tmp/rel/.ran" ] && echo yes || echo no)"
 check "a release under which everything runs again works" "0:" "$(CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 && echo 0:)"
 check "an app that ran before and does not now is named" "these apps ran before and do not now: chat:1" "$(FAKE_CHAT=NeedsAttention CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
 check "a sign-in that does not answer is named" "auth.c.x does not answer:1" "$(FAKE_DOWN=auth. CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"

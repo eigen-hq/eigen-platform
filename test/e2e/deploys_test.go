@@ -585,8 +585,10 @@ func TestDeployAssistant(t *testing.T) {
 		if code != http.StatusOK || field(msg, "result", "isError") == true || len(content) == 0 {
 			t.Fatalf("%s: HTTP %d %v", tool, code, msg)
 		}
+		// How long its lists are stands before it.
 		var out map[string]any
-		if err := json.Unmarshal([]byte(fmt.Sprint(field(content[0], "text"))), &out); err != nil {
+		text := fmt.Sprint(field(content[0], "text"))
+		if err := json.Unmarshal([]byte(text[max(strings.Index(text, "{"), 0):]), &out); err != nil {
 			t.Fatalf("%s answered %v: %v", tool, content, err)
 		}
 		return out
@@ -597,23 +599,21 @@ func TestDeployAssistant(t *testing.T) {
 		if !slices.Contains(names, "cell-api_createDeploy") || !slices.Contains(names, "cell-api_startDeploy") {
 			return fmt.Errorf("the assistant sees %v", names)
 		}
-		for _, closed := range []string{"cell-api_setDeployCredentials", "cell-api_approveChange"} {
-			if slices.Contains(names, closed) {
-				t.Fatalf("the assistant sees %s", closed)
-			}
+		if slices.Contains(names, "cell-api_setDeployCredentials") {
+			t.Fatal("the assistant sees setDeployCredentials")
 		}
 		return nil
 	})
 
-	name, _ := call("createDeploy", map[string]any{"body": map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"}})["name"].(string)
+	name, _ := call("createDeploy", map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"})["name"].(string)
 	if name == "" {
 		t.Fatal("createDeploy named no deploy")
 	}
 	r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
-	if got := call("getDeploy", map[string]any{"path": map[string]any{"name": name}}); got["stage"] != "Understood" {
+	if got := call("getDeploy", map[string]any{"name": name}); got["stage"] != "Understood" {
 		t.Fatalf("getDeploy: %v", got)
 	}
-	call("startDeploy", map[string]any{"path": map[string]any{"name": name}, "body": map[string]any{"name": app, "mode": "personal"}})
+	call("startDeploy", map[string]any{"deploy": name, "name": app, "mode": "personal"})
 	r.started(t, r.owner, name, app, "personal")
 	d := r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
 	if owner := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.owner}"); owner != r.owner.username {

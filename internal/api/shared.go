@@ -86,6 +86,8 @@ const (
 	toldRequests = "requests"
 	// toldMeaning: an admin chose another model for the search.
 	toldMeaning = "meaning"
+	// toldAccess <username>: what a person may do changed.
+	toldAccess = "access"
 )
 
 // Heard takes what an API pod told.
@@ -125,6 +127,8 @@ func (s *Server) Heard(msg string) {
 		case s.meaningWake() <- struct{}{}:
 		default:
 		}
+	case toldAccess:
+		s.rights.forget(rest, s.now())
 	}
 }
 

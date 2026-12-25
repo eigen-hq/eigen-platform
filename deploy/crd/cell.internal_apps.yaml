@@ -424,7 +424,7 @@ spec:
                         refuse the ports the cell's own services take on the address (the web,
                         mail, the TURN server and its relay ports, the mesh relay, node ports,
                         E-252); a port the machine itself listens on (SSH, the cluster, its
-                        network) stays closed by the live report of cmd/hostports (E-214).
+                        network) stays closed by the live report of internal/program/hostports (E-214).
                       properties:
                         description:
                           description: Description tells people what the port is for.
@@ -1211,8 +1211,8 @@ spec:
                         - type: string
                         description: |-
                           Memory the database server gets, requested and its limit. Empty:
-                          Postgres runs without a limit, MariaDB and MySQL get 256Mi and may
-                          grow to 1Gi.
+                          Postgres gets 128Mi, MariaDB and MySQL 256Mi, and each may grow to
+                          1Gi.
                         pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                         x-kubernetes-int-or-string: true
                       size:
@@ -3086,6 +3086,13 @@ spec:
                     backup target.
                   properties:
                     name:
+                      type: string
+                    paused:
+                      description: |-
+                        Paused is when the database stopped writing to it to keep running: the
+                        changes the backup target did not take filled its volume (E-1050). It
+                        goes on in a new archive.
+                      format: date-time
                       type: string
                     since:
                       format: date-time

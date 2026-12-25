@@ -287,6 +287,11 @@ func (s *Server) memberMay(r *http.Request, c *Caller, rt route) bool {
 	return err == nil && memberOwns(d, c)
 }
 
+// ownerCalls are what the owner of an own app calls beyond their role.
+var ownerCalls = map[string]bool{
+	"DELETE /v0/apps/{name}": true, "GET /v0/changes/{name}": true, "POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true,
+}
+
 // ownerMay lets a person remove an own app of theirs, and read and decide on
 // its changes, whatever their role and whoever may start own apps now (E-500,
 // E-892): it takes only what is theirs. Not an app acting for them: removing
@@ -296,17 +301,16 @@ func (s *Server) ownerMay(r *http.Request, c *Caller, rt route) bool {
 	if c.Support != "" || c.Via == ViaApp || c.Role == RoleAgent {
 		return false
 	}
+	if !ownerCalls[call] {
+		return false
+	}
 	name := r.PathValue("name")
-	switch call {
-	case "DELETE /v0/apps/{name}":
-	case "GET /v0/changes/{name}", "POST /v0/changes/{name}/approve", "POST /v0/changes/{name}/reject":
+	if call != "DELETE /v0/apps/{name}" {
 		cr, err := s.change(r.Context(), name)
 		if err != nil {
 			return false
 		}
 		name = cr.Spec.App
-	default:
-		return false
 	}
 	app, err := s.app(r.Context(), name)
 	return err == nil && app.Spec.Owner == c.Username && !app.Spec.IsAssistant()

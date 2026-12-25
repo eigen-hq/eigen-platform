@@ -6,17 +6,22 @@
   import { ago } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { ask } from "../../../shell/ask.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Thread from "../../../ds/viz/Thread.svelte";
   import { cap } from "../../ai/words";
 
-  let { ports, doing, oncheck }: { ports?: components["schemas"]["OutsidePorts"]; doing: Doing; oncheck: () => void } = $props();
+  let { ports, doing, oncheck }: { ports?: components["schemas"]["OutsidePorts"]; doing: Doing; oncheck: () => Promise<boolean> } = $props();
   const closed = $derived((ports?.ports ?? []).filter((p) => p.state !== "open"));
+  const head = $derived(!ports ? "Not checked yet" : closed.length ? `The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}` : "The internet reaches your cell");
+  const check = async () => {
+    if (await oncheck()) say(head);
+  };
 </script>
 
-<Section icon="net" title="From outside" statement={!ports ? "Not checked yet" : closed.length ? `The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}` : "The internet reaches your cell"} need={closed.length > 0}>
+<Section icon="net" title="From outside" statement={head} need={closed.length > 0}>
   {#snippet link()}{#if ports}<span class="cap2">{ago(ports.checked)}</span>{/if}{/snippet}
   {#if ports?.ports?.length}
     <ul class="prt">
@@ -28,7 +33,7 @@
   {/if}
   {#if doing.tried.ports}<div class="tfail"><Failure error={doing.tried.ports.error} onretry={doing.tried.ports.again} /></div>{/if}
   <div class="pline0 end">
-    <button class="b" disabled={doing.busy === "ports"} onclick={oncheck}>{doing.busy === "ports" ? "Checking …" : "Check now"}</button>
+    <button class="b" disabled={doing.busy === "ports"} onclick={check}>{doing.busy === "ports" ? "Checking …" : "Check now"}</button>
     {#if closed.length && ask.can}<button class="lk" onclick={() => ask.open(`From outside, the internet does not reach ${closed.map((p) => `port ${p.port} (${p.for})`).join(", ")}: `, "Addresses")}>Fix with me</button>{/if}
   </div>
   {#if ports}<Tech cells={[["Checked from", `${ports.from}, at ${ports.address}`], ...(ports.ports ?? []).map((p): [string, string] => [`Port ${p.port}, ${p.for}`, p.state === "open" ? "reached" : p.says])]} />{/if}

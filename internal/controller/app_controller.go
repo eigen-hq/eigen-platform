@@ -121,6 +121,9 @@ type AppReconciler struct {
 	RcloneImage string
 	// Probe checks an app's health endpoint; nil means HTTP GET.
 	Probe func(ctx context.Context, url, host string) error
+	// Gathered is told what each app's placeholders are filled with, for the
+	// tests: App.Unfilled says it beforehand (E-1171).
+	Gathered func(app *cellv1.App, values map[string]any)
 	// LookupHost resolves an app's own domain; nil means the system's
 	// resolver.
 	LookupHost func(ctx context.Context, host string) ([]string, error)
@@ -394,7 +397,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		// A restore owns the app's workloads and data until it is done; the
 		// app has to pass its health check again afterwards.
 		app.Status.Phase, app.Status.PausedBy, app.Status.WorkloadGeneration = act.phase, act.pausedBy, 0
-		r.condition(&app, condReady, false, string(act.phase), act.reason)
+		r.condition(&app, condReady, false, string(act.phase), act.reason+act.again)
 		// The next restore waits for the backup credentials and stores to
 		// match the target (backupReady), also those an update added (E-67).
 		if target, err := appTarget(ctx, r, &app, r.now()); err != nil {

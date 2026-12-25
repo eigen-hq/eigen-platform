@@ -11,7 +11,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/yaml"
 
-	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -50,7 +49,7 @@ func TestGatewayConfig(t *testing.T) {
 		mcpApp("pending", ""), // not up yet
 		leaving, plain,
 	}
-	out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, apps)
+	out, err := gatewayConfig(cell.Config{Domain: "cell.test", Release: "v0.7.0"}, "Müller\nBau $1", apps)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,14 +69,11 @@ func TestGatewayConfig(t *testing.T) {
 			Backends []struct {
 				MCP struct {
 					StatefulMode, FailureMode, PrefixMode string
+					Server                                struct{ Name, Version, Title, Instructions string }
 					Targets                               []struct {
-						Name    string
-						MCP     struct{ Host string }
-						OpenAPI struct {
-							Host   string
-							Schema struct{ File string }
-						} `json:"openapi"`
-						Pol struct {
+						Name string
+						MCP  struct{ Host string }
+						Pol  struct {
 							BackendAuth struct {
 								Passthrough        *struct{}
 								OAuthTokenExchange *struct {
@@ -162,7 +158,7 @@ func TestGatewayConfig(t *testing.T) {
 	backend := route.Backends[0].MCP
 	var targets []string
 	for _, tg := range backend.Targets {
-		targets = append(targets, tg.Name+"="+tg.MCP.Host+tg.OpenAPI.Host)
+		targets = append(targets, tg.Name+"="+tg.MCP.Host)
 		// Only the API gets the person's token back.
 		if (tg.Pol.BackendAuth.Passthrough != nil) != (tg.Name == "cell-api") {
 			t.Errorf("target %s passes the token: %v", tg.Name, tg.Pol.BackendAuth.Passthrough != nil)
@@ -188,13 +184,18 @@ func TestGatewayConfig(t *testing.T) {
 	}
 	want := []string{
 		"journal=http://journal.app-journal.svc.cluster.local:5230/mcp", "notes=http://notes.app-notes.svc.cluster.local:5230/mcp",
-		"cell-api=http://cell-api.cell-system.svc.cluster.local:80",
+		"cell-api=http://cell-api.cell-system.svc.cluster.local:80/v0/mcp",
 	}
-	if !slices.Equal(targets, want) || backend.Targets[2].OpenAPI.Schema.File != "/config/api.yaml" {
+	if !slices.Equal(targets, want) {
 		t.Errorf("targets %v, want %v", targets, want)
 	}
 	if backend.StatefulMode != "stateless" || backend.FailureMode != "failOpen" || backend.PrefixMode != "always" {
 		t.Errorf("backend modes: %+v", backend)
+	}
+	// Whose cell it is, before the first tool; $ would be a variable of the
+	// gateway's.
+	if v := backend.Server; v.Name != "cell" || v.Version != "v0.7.0" || v.Title != "Müller Bau 1" || !strings.Contains(v.Instructions, "Müller Bau 1") || strings.Contains(v.Instructions, "$") {
+		t.Errorf("server: %+v", v)
 	}
 	issuer, jwks := "https://auth.cell.test/realms/cell", "http://keycloak.cell-system.svc.cluster.local:8080/realms/cell/protocol/openid-connect/certs"
 	// The login check is the route's only token check: the gateway turns
@@ -300,111 +301,6 @@ func TestGatewayConfig(t *testing.T) {
 	}
 }
 
-// The API's tools are the operations the contract opens to assistants,
-// in a form the gateway can turn into tools.
-func TestAssistantContract(t *testing.T) {
-	out, err := assistantContract()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc, full struct {
-		Servers    []any
-		Paths      map[string]map[string]any
-		Components struct{ Parameters map[string]map[string]any }
-	}
-	if err := yaml.Unmarshal([]byte(out), &doc); err != nil {
-		t.Fatal(err)
-	}
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &full); err != nil {
-		t.Fatal(err)
-	}
-	if doc.Servers != nil {
-		t.Errorf("servers left: %v", doc.Servers)
-	}
-	ids := func(d map[string]map[string]any, keep func(op map[string]any) bool) []string {
-		var ids []string
-		for _, item := range d {
-			for method, v := range item {
-				if op, ok := v.(map[string]any); ok && method != "parameters" && keep(op) {
-					id, _ := op["operationId"].(string)
-					ids = append(ids, id)
-				}
-			}
-		}
-		slices.Sort(ids)
-		return ids
-	}
-	// A tool sends JSON: an operation that takes a file is no tool.
-	marked := func(op map[string]any) bool { return op["x-assistant"] == true && !takesFile(op) }
-	got := ids(doc.Paths, func(map[string]any) bool { return true })
-	if want := ids(full.Paths, marked); len(want) == 0 || !slices.Equal(got, want) || slices.Contains(got, "") || slices.Contains(got, "uploadDeploy") {
-		t.Errorf("operations %v, want %v", got, want)
-	}
-	// The gateway resolves parameter refs and schema refs inside the
-	// input, and takes no cookies.
-	var walk func(v any)
-	walk = func(v any) {
-		switch v := v.(type) {
-		case map[string]any:
-			if ref, ok := v["$ref"].(string); ok {
-				if name, ok := strings.CutPrefix(ref, "#/components/parameters/"); ok {
-					walk(full.Components.Parameters[name])
-				} else if !strings.HasPrefix(ref, "#/components/schemas/") {
-					t.Errorf("input ref %s", ref)
-				}
-			}
-			if v["in"] == "cookie" {
-				t.Errorf("cookie parameter %v", v["name"])
-			}
-			for _, e := range v {
-				walk(e)
-			}
-		case []any:
-			for _, e := range v {
-				walk(e)
-			}
-		}
-	}
-	for _, item := range doc.Paths {
-		walk(item["parameters"])
-		for _, v := range item {
-			if op, ok := v.(map[string]any); ok {
-				walk(op["parameters"])
-				walk(op["requestBody"])
-			}
-		}
-	}
-}
-
-// YAML reads an unquoted off, on, yes or no as true or false: the gateway
-// refuses the contract then and does not start.
-func TestAssistantContractWords(t *testing.T) {
-	var doc any
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		t.Fatal(err)
-	}
-	var walk func(path string, v any)
-	walk = func(path string, v any) {
-		switch v := v.(type) {
-		case map[string]any:
-			for k, e := range v {
-				if k == "true" || k == "false" {
-					t.Errorf("%s: a name YAML reads as %s, quote it", path, k)
-				}
-				walk(path+"/"+k, e)
-			}
-		case []any:
-			for _, e := range v {
-				if _, ok := e.(bool); ok && (strings.HasSuffix(path, "/required") || strings.HasSuffix(path, "/enum")) {
-					t.Errorf("%s: a word YAML reads as %v, quote it", path, e)
-				}
-				walk(path, e)
-			}
-		}
-	}
-	walk("", doc)
-}
-
 // An app whose tools take the key of its admin is not in people's tool
 // list, which has no key for it; the API's listener still reaches it
 // (E-596).
@@ -417,7 +313,7 @@ func TestGatewayLeavesKeyAppsToTheAPI(t *testing.T) {
 			app.Spec.MCP = &cellv1.MCP{Path: "/mcp"}
 			app.Spec.Access.Auth = cellv1.Auth{Mode: mode, AdminKey: &cellv1.AdminKey{Scheme: "Bearer"}}
 			app.Status.MCPEndpoint = "http://insights.app-insights.svc.cluster.local:3000/mcp"
-			out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, []cellv1.App{app})
+			out, err := gatewayConfig(cell.Config{Domain: "cell.test"}, "", []cellv1.App{app})
 			if err != nil {
 				t.Fatal(err)
 			}

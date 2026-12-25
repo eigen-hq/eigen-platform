@@ -94,6 +94,7 @@
     font-weight: 600;
     cursor: pointer;
     text-overflow: ellipsis;
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .walk {
     position: relative;

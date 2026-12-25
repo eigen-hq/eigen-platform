@@ -80,6 +80,7 @@ func TestEvictedWarning(t *testing.T) {
 	out := checkEvicted([]corev1.Pod{
 		evicted("app-forgejo", "runner-1", memory, 3*time.Minute),
 		evicted("app-wiki", "wiki-1", disk, 30*time.Minute),
+		evicted("app-many", "many-1", "The node was low on resource: inodes. Threshold quantity: 98304, available: 90112. ", time.Minute),
 		evicted("app-old", "old-1", memory, 2*time.Hour),
 		evicted("app-odd", "odd-1", "Pod was rejected: anything an app could say", time.Minute),
 		{ObjectMeta: metav1.ObjectMeta{Namespace: "app-ok", Name: "ok-1"}, Status: corev1.PodStatus{Phase: corev1.PodFailed, Reason: "Error"}},
@@ -91,6 +92,9 @@ func TestEvictedWarning(t *testing.T) {
 	}
 	if w := byID(out, "evicted/app-wiki"); !w.Hold || !strings.HasSuffix(w.Detail, "the machine ran short of disk") {
 		t.Errorf("stopped for disk half an hour ago: %+v", w)
+	}
+	if m := byID(out, "evicted/app-many"); !strings.HasSuffix(m.Detail, "the machine ran short of room for more files on its disk") {
+		t.Errorf("stopped for too many files: %+v", m)
 	}
 	if o := byID(out, "evicted/app-odd"); strings.Contains(o.Detail, "anything") || !strings.HasSuffix(o.Detail, "ran short of memory or disk") {
 		t.Errorf("only the kubelet's words count: %+v", o)

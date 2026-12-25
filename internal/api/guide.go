@@ -145,7 +145,7 @@ func (s *Server) reference() ([]store.ContextEntry, error) {
 				Description string `json:"description"`
 				Summary     string `json:"summary"`
 				Agent       bool   `json:"x-agent"`
-				Assistant   bool   `json:"x-assistant"`
+				Assistant   any    `json:"x-assistant"`
 			}
 			if method == "parameters" || json.Unmarshal(raw, &op) != nil || op.ID == "" {
 				continue
@@ -155,7 +155,7 @@ func (s *Server) reference() ([]store.ContextEntry, error) {
 			if op.Agent {
 				who = append(who, "a tool of the cell's agents")
 			}
-			if op.Assistant {
+			if op.Assistant != nil {
 				who = append(who, "open to people's own assistants")
 			}
 			text := strings.Join(strings.Fields(cmp.Or(op.Description, op.Summary)), " ")

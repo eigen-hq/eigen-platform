@@ -521,6 +521,9 @@ func (p *installPass) workload(ctx context.Context) (string, error) {
 	if err := p.copyWithout(ctx, p.app, p.data); err != nil {
 		return "", err
 	}
+	if p.Gathered != nil {
+		p.Gathered(p.app, p.data)
+	}
 	if err := p.clearVolumes(ctx, p.app); err != nil {
 		return "", err
 	}
@@ -789,7 +792,7 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 		p.app.Status.URL = "https://" + p.addr
 	}
 	if c := findKind(p.published, "Certificate"); c != nil {
-		if ok, msg, err := p.issued(ctx, c); err != nil || !ok {
+		if ok, msg, err := p.issued(ctx, p.app, c); err != nil || !ok {
 			return certPrefix + msg, err
 		}
 	}

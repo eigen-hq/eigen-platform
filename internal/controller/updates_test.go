@@ -256,6 +256,10 @@ func TestAssistantForm(t *testing.T) {
 	if why := updatePolicy(cr, false, first, now); why != "" {
 		t.Errorf("refused: %s", why)
 	}
+	// One that breaks minutes later goes back too (E-1052).
+	if !slices.Equal(cr.Spec.Checks, []cellv1.Check{{Kind: "noRestarts", For: 600}}) {
+		t.Errorf("checks %+v", cr.Spec.Checks)
+	}
 	spec := func(a *cellv1.App, cr *cellv1.ChangeRequest) cellv1.AppSpec {
 		t.Helper()
 		raw, err := json.Marshal(a.Spec)

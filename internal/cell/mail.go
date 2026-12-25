@@ -87,7 +87,7 @@ const OwnMailApp = "mail"
 // passwords the API is revoking or could not revoke yet (E-215); the API
 // writes a name there before it changes the person. Key MailRevokeNames
 // holds their usernames as a JSON array. The own mail server reads it at
-// every start (cmd/mailgate) and starts in recovery mode, closed to mail
+// every start (internal/program/mailgate) and starts in recovery mode, closed to mail
 // apps, unless MailClosed says otherwise. Key MailRevokeCheck is set by a
 // restore of the mail server's store (E-276): the copy brings back mail
 // passwords revoked since, so the API revokes them again before it lets go
@@ -163,11 +163,16 @@ func MailCopyTime(name string) (time.Time, bool) {
 // MailBackup is how the upload of the mail server's copies goes: when
 // the last one that worked started (At) and which copy it took, when the
 // last one started and ended, and its error. Copies are the copies the
-// backup target held after the last upload that worked, newest first.
+// backup target held after the last upload that worked, newest first. Read
+// is when a part of them was read back last, Part how many parts have passed
+// in this round, and Damage what was not as written (E-1051).
 type MailBackup struct {
 	At, Tried, Done time.Time
 	Copy, Error     string
 	Copies          []string
+	Read            time.Time
+	Part            int
+	Damage          string
 }
 
 // ReadMailBackup reads MailBackupStatus's data; a missing or garbled
@@ -177,14 +182,15 @@ func ReadMailBackup(data map[string]string) MailBackup {
 		t, _ := time.Parse(time.RFC3339, data[k])
 		return t
 	}
+	part, _ := strconv.Atoi(data["part"])
 	return MailBackup{At: at("at"), Tried: at("tried"), Done: at("done"), Copy: data["copy"], Error: data["error"],
-		Copies: strings.Fields(data["copies"])}
+		Copies: strings.Fields(data["copies"]), Read: at("read"), Part: part, Damage: data["damage"]}
 }
 
 // Data is the MailBackup as MailBackupStatus's data.
 func (b MailBackup) Data() map[string]string {
-	out := map[string]string{"copy": b.Copy, "error": b.Error, "copies": strings.Join(b.Copies, "\n")}
-	for k, t := range map[string]time.Time{"at": b.At, "tried": b.Tried, "done": b.Done} {
+	out := map[string]string{"copy": b.Copy, "error": b.Error, "copies": strings.Join(b.Copies, "\n"), "part": strconv.Itoa(b.Part), "damage": b.Damage}
+	for k, t := range map[string]time.Time{"at": b.At, "tried": b.Tried, "done": b.Done, "read": b.Read} {
 		if !t.IsZero() {
 			out[k] = t.UTC().Format(time.RFC3339)
 		}

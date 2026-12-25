@@ -11,6 +11,29 @@ deletionPolicy: Delete
 parameters:
   type: snap
 ---
+# What people delete gets free on the machine's disk too (E-1053): a volume
+# keeps every block an app ever wrote until its filesystem says which ones are
+# empty again (fstrim). Each night by the machine's clock, one volume after the
+# other, each that is in use: Longhorn puts every volume without a job of its
+# own into the group default. The same run removes the snapshot that growing a
+# volume leaves behind. One that somebody took stays, with what it holds
+# (remove-snapshots-during-filesystem-trim is off by default). All fields are
+# set, so Longhorn's webhook fills in none.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: cell-trim
+  namespace: longhorn-system
+spec:
+  name: cell-trim
+  task: filesystem-trim
+  cron: "40 0 * * *"
+  groups: [default]
+  concurrency: 1
+  retain: 0
+  labels: {}
+  parameters: {}
+---
 # The platform API reads the machines' disks (E-70) and what each app's
 # volumes take on them (E-564).
 apiVersion: rbac.authorization.k8s.io/v1

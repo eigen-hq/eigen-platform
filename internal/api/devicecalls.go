@@ -297,6 +297,7 @@ func (s *Server) signOutEverywhere(ctx context.Context, name string) error {
 	}
 	_, err1 := s.Identity.EndSessions(ctx, name)
 	_, err2 := s.Identity.SignOutAssistants(ctx, name)
+	s.accessChanged(ctx, name)
 	_, err3 := s.revokeMail(ctx, name, name+" is signed out")
 	return errors.Join(err1, err2, err3)
 }

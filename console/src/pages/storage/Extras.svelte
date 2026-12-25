@@ -8,6 +8,7 @@
   import { gib } from "../../lib/malware";
   import { EXTRAS, extraPath, extraSaid, extrasHead, squeezes, turning, waits, type Extra } from "../../lib/extras";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Section from "../../ds/page/Section.svelte";
@@ -17,13 +18,16 @@
   const d = new Doing(() => onload());
   // One question at a time: what "anyway" or "off" means for the others.
   let sure = $state("");
-  const set = (x: Extra, mode: Extra["mode"]) =>
-    d.act(x.name, async () => {
+  const set = async (x: Extra, mode: Extra["mode"]) => {
+    const done = await d.act(x.name, async () => {
       if (x.name === "malware-scan") must(await api.PUT("/v0/malware/scanner", { body: { mode } }));
       else must(await api.PUT("/v0/extras/{name}", { params: { path: { name: x.name } }, body: { mode } }));
       sure = "";
       return "";
     });
+    const is = all.find((e) => e.name === x.name);
+    if (done && is) say(`${EXTRAS[is.name].title}: ${extraSaid(is)}`);
+  };
   const short = $derived(all.some(waits));
 </script>
 

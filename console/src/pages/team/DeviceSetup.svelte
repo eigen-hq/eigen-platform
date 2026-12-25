@@ -209,8 +209,8 @@
     flex: 0 1 calc(var(--d) * 62%);
     display: grid;
     align-items: center;
-    min-width: 150px;
-    height: 32px;
+    min-width: 9.5rem;
+    min-height: 32px;
     padding: 0 14px;
     border-radius: var(--r-pill);
     background: var(--bg-page);

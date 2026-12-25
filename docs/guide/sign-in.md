@@ -68,6 +68,6 @@ It counts sign-ins, not use: a person who stays signed in, or an app that keeps 
 ## Details
 
 - Opening `https://console.{{domain}}` sends people to the sign-in page when they are not signed in, and back to the page they came from after.
-- Session times are as the cell ships. Access tokens last 5 minutes and are renewed behind the scenes. After a lock, a role change or a group change, the API takes up to 30 seconds to notice.
+- Session times are as the cell ships. Access tokens last 5 minutes and are renewed behind the scenes. A lock, a role change or a group change made in the platform counts at once; one made in the identity's own console, up to 30 seconds later.
 - An app may keep its own session after a sign-out. **Sign out everywhere**, by an admin, ends the cell's sessions (Guide: Remove a person, or bring them back).
 - The sign-in rules are for people. A script's machine account signs in with an app password and no second factor; agents and apps sign in with tokens of their own.

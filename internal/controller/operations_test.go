@@ -443,6 +443,84 @@ func TestSelfAppliedRollbackKeepsData(t *testing.T) {
 	}
 }
 
+// A change after which the app would read what the cell has no value for ends
+// before its backup: the app runs on, Ready, and takes the next one (E-1171).
+func TestUnfilledChangeTouchesNothing(t *testing.T) {
+	ctx := context.Background()
+	app := readyDataApp(t, "inkwell")
+	defer removeApp(t, app)
+	was := app.Generation
+	if err := k8s.Create(ctx, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "inkwell-form"},
+		Spec: cellv1.ChangeRequestSpec{
+			App: "inkwell", Action: "update", Requester: cellv1.Requester{Kind: "Operator", Name: operatorName}, Reason: "update",
+			Patch:    rawJSON(t, map[string]any{"source": map[string]any{"image": map[string]any{"env": []corev1.EnvVar{{Name: "ISSUER", Value: "{{ .auth.issuer }}"}}}}}),
+			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "admin"},
+		}}); err != nil {
+		t.Fatal(err)
+	}
+	cr := changePhase(t, "inkwell-form", cellv1.RunFailed)
+	if m := cr.Status.Message; !strings.HasPrefix(m, "Nothing was changed, and ") || !strings.Contains(m, "the cell's sign-in") || cr.Status.StartedAt != nil || cr.Status.Backup != "" {
+		t.Errorf("ended %+v", cr.Status)
+	}
+	eventually(t, func() error { // the change ends first and lets go of the app right after
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil || app.Generation != was || app.Status.Phase != cellv1.PhaseReady || app.Annotations[lockKey] != "" {
+			return fmt.Errorf("app at generation %d (was %d), %s, held by %q: %v", app.Generation, was, app.Status.Phase, app.Annotations[lockKey], err)
+		}
+		return nil
+	})
+}
+
+// A rollback whose data is back ends too when the app still does not come
+// up: it lets go of the app, an agent looks, and the platform's own update
+// no longer waits for it.
+func TestRestoredRollbackEnds(t *testing.T) {
+	ctx := context.Background()
+	start := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
+	prev := cellv1.AppSpec{Title: "Shop", Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x/shop"}}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop", UID: "a1", Generation: 3, Annotations: map[string]string{lockKey: "ChangeRequest/u"}}, Spec: prev}
+	app.Status.ObservedGeneration, app.Status.WorkloadGeneration, app.Status.Version = 3, 3, "1"
+	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", Message: "deployment rolling out: 1 updated, 0 available", ObservedGeneration: 3, LastTransitionTime: metav1.NewTime(start)}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "u", UID: "c1", Finalizers: []string{changeFinalizer}},
+		Spec: cellv1.ChangeRequestSpec{App: "shop", Action: actionUpdate, Patch: rawJSON(t, map[string]string{"version": "2"})},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Message: "The update of Shop stopped. " + rollingBack, AppUID: "a1", AppliedAt: ptr(metav1.NewTime(start.Add(-time.Hour))), AppliedGeneration: 2, BaseGeneration: 1,
+			PreviousSpec: rawJSON(t, prev), Backup: "u-pre", Restore: "u-rollback", HealthFrom: ptr(metav1.NewTime(start.Add(-time.Hour)))}}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "u-rollback", Labels: map[string]string{labelRun: "c1"}}, Spec: cellv1.RestoreSpec{App: "shop", Backup: "u-pre", Change: "u"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunCompleted, CompletedAt: ptr(metav1.NewTime(start))}}
+	c := fakeClient(k8s.Scheme(), app, cr, rs)
+	look := func(after time.Duration) string {
+		t.Helper()
+		r := &ChangeReconciler{Client: c, Now: func() time.Time { return start.Add(after) }}
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := errors.Join(c.Get(ctx, client.ObjectKeyFromObject(cr), cr), c.Get(ctx, client.ObjectKeyFromObject(app), app)); err != nil {
+			t.Fatal(err)
+		}
+		waits, err := (&PlatformUpdater{Client: c, Reader: c}).busy(ctx, start.Add(after), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return waits
+	}
+	// The window starts with the data, not with the change that failed.
+	if waits := look(fluxGrace + 4*time.Minute); cr.Status.Phase != cellv1.RunRunning || waits == "" {
+		t.Fatalf("before its time is up: %s, the platform waits for %q", cr.Status.Phase, waits)
+	}
+	if waits := look(fluxGrace + 5*time.Minute); cr.Status.Phase != cellv1.RunFailed || !strings.Contains(cr.Status.Message, "not healthy either") || app.Annotations[lockKey] != "" || waits != "" {
+		t.Fatalf("after it: %s %q, held by %q, the platform waits for %q", cr.Status.Phase, cr.Status.Message, app.Annotations[lockKey], waits)
+	}
+	r := &AppReconciler{Client: c}
+	act, err := r.activity(ctx, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.setPhase(app, false, "still down", act)
+	var tasks cellv1.TaskList
+	if err := errors.Join(r.askAgent(ctx, app, act), c.List(ctx, &tasks)); err != nil || len(tasks.Items) == 0 || !strings.Contains(tasks.Items[0].Spec.Input, "change u: Failed") {
+		t.Errorf("no agent looks (%s): %v %+v", app.Status.Phase, err, tasks.Items)
+	}
+}
+
 // diagnosed waits for the operator's diagnose task for app whose input
 // names cause.
 func diagnosed(t *testing.T, app, cause string) {
@@ -1661,25 +1739,30 @@ func removeApp(t *testing.T, app *cellv1.App) {
 
 // A restore stops what else writes to the app's volumes: CronJobs are
 // suspended (and resumed only if they were active), the app's own Jobs
-// finish first. The operator's Jobs and the database do not count.
+// finish first, unless they cannot or take too long. The operator's Jobs and the database do not count.
 func TestRestoreStopsAppJobs(t *testing.T) {
 	ctx := context.Background()
 	ns := "app-cron"
 	running := func(name string, labels map[string]string) (*batchv1.Job, *corev1.Pod) {
-		return &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, Labels: labels}},
-			&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-x", Labels: map[string]string{"job-name": name}},
+		return &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, UID: types.UID("u-" + name), Labels: labels}},
+			&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-x", Labels: map[string]string{"job-name": name, "batch.kubernetes.io/controller-uid": "u-" + name}},
 				Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	}
 	appJob, appPod := running("cleanup", nil)
+	slowJob, slowPod := running("report", nil)
+	// A migration whose image does not come never ends (E-1051).
+	stuckJob, stuckPod := running("migrate", nil)
+	stuckPod.Status = corev1.PodStatus{Phase: corev1.PodPending, ContainerStatuses: []corev1.ContainerStatus{{State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ImagePullBackOff"}}}}}
 	opJob, opPod := running("restore-cron-r", map[string]string{labelRun: "some-run"})
 	db := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "db-1", Labels: map[string]string{"cnpg.io/cluster": "db"}},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	nightly := &batchv1.CronJob{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "nightly"}}
 	paused := &batchv1.CronJob{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "paused"}, Spec: batchv1.CronJobSpec{Suspend: ptr(true)}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cron"}, Status: cellv1.AppStatus{PausedBy: "cron-r"}}
-	c := fakeClient(k8s.Scheme(), app, appJob, appPod, opJob, opPod, db, nightly, paused)
-	r := &RestoreReconciler{Client: c}
-	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "cron-r"}, Spec: cellv1.RestoreSpec{App: "cron"}}
+	c := fakeClient(k8s.Scheme(), app, appJob, appPod, slowJob, slowPod, stuckJob, stuckPod, opJob, opPod, db, nightly, paused)
+	now := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
+	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "cron-r"}, Spec: cellv1.RestoreSpec{App: "cron"}, Status: cellv1.RestoreStatus{StartedAt: ptr(metav1.NewTime(now))}}
 	if err := c.Create(ctx, rs); err != nil {
 		t.Fatal(err)
 	}
@@ -1696,6 +1779,14 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 	if !suspended("nightly") {
 		t.Error("cron job not suspended")
 	}
+	exists := func(o client.Object) bool { return c.Get(ctx, client.ObjectKeyFromObject(o), o) == nil }
+	if exists(stuckJob) || !exists(appJob) {
+		t.Fatal("a job whose pod never ran goes at once, one that runs may finish")
+	}
+	// The garbage collector of a real cluster takes the pod with its job.
+	if err := c.Delete(ctx, stuckPod); err != nil {
+		t.Fatal(err)
+	}
 	appJob.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobComplete, Status: corev1.ConditionTrue}}
 	appPod.Status.Phase = corev1.PodSucceeded
 	for _, o := range []client.Object{appJob, appPod} {
@@ -1703,8 +1794,19 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// One that never ends keeps the app stopped no longer than this.
+	if stopped, err := r.stop(ctx, rs, ns); err != nil || stopped || !exists(slowJob) {
+		t.Fatalf("a running job was not waited for: %v %v", stopped, err)
+	}
+	now = now.Add(stopWithin + time.Minute)
+	if stopped, err := r.stop(ctx, rs, ns); err != nil || stopped || exists(slowJob) || rs.Status.Message != "waiting for the app to stop" {
+		t.Fatalf("a job that never ends: %v %v %q", stopped, err, rs.Status.Message)
+	}
+	if err := c.Delete(ctx, slowPod); err != nil {
+		t.Fatal(err)
+	}
 	if stopped, err := r.stop(ctx, rs, ns); err != nil || !stopped {
-		t.Fatalf("not stopped after the app's job finished: %v %v %q", stopped, err, rs.Status.Message)
+		t.Fatalf("not stopped after the app's jobs ended: %v %v %q", stopped, err, rs.Status.Message)
 	}
 	if err := r.start(ctx, rs, ns); err != nil {
 		t.Fatal(err)
@@ -2168,9 +2270,9 @@ func TestLookupScript(t *testing.T) {
 	}
 	script := resticPrelude + strings.ReplaceAll(lookupScript, "/dev/termination-log", `"$DIR/out"`)
 	for env, want := range map[string]string{
-		"SNAPSHOT=snap-1": "snapshots --json snap-1",
-		"BACKUP=latest":   "snapshots --json --host notes --latest 1",
-		"BACKUP=nightly":  "snapshots --json --host notes --tag backup=nightly --latest 1",
+		"SNAPSHOT=snap-1": "snapshots --no-lock --json snap-1",
+		"BACKUP=latest":   "snapshots --no-lock --json --host notes --latest 1",
+		"BACKUP=nightly":  "snapshots --no-lock --json --host notes --tag backup=nightly --latest 1",
 	} {
 		cmd := exec.Command("sh", "-c", script)
 		cmd.Env = []string{"PATH=" + dir + ":" + os.Getenv("PATH"), "DIR=" + dir, "APP=notes", env}

@@ -7,7 +7,7 @@ icon: restart
 page: /updates
 ---
 
-Apps from the catalog update by themselves at night, in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards (Guide: How changes happen).
+Apps from the catalog update by themselves at night, in a window you choose. Every update takes a backup first and rolls back by itself if the app is not healthy afterwards, or crashes within the ten minutes after (Guide: How changes happen). The new version is downloaded while the old one still runs: if it cannot be had, nothing changes, the app stays up, and the update tries again the next night.
 
 ## See what updates this week
 
@@ -59,6 +59,8 @@ Your assistant can do all of this for you: "keep the platform as it is until Jan
 An app installed from the catalog takes new versions by itself, one update a night. The cell asks once an hour whether the project has published one, and takes it once it has been out for a few days, so that a bad release is found before it reaches you. A bigger step, such as a new major version, comes with an update of the platform, once its way over is checked. **Versions** on the app's page says under **Where new versions come from** which rule the app has, what is out and when it comes.
 
 An update brings what the new version needs with it, such as a new setting or more space. What you set yourself stays. When the new version could do more than the app may do now, such as using another app in people's names or reaching something outside the cell, the app works on without that and an admin is asked: "Let Eigen HR do more since its update" stands under **Waits for you** on Start, with what is new. Press **Yes** or **No**. A no stands, and the question does not come back.
+
+An app you set up otherwise than the catalog does, such as one that keeps its own sign-in instead of the cell's, gets the new version alone and runs on the way you set it up. When a change asks for something the app does not have, the cell says so before it touches the app.
 
 Apps you brought yourself, personal apps and copies do not do this, and neither does an app that has left the catalog: it keeps running with its data and people, but takes no new versions by itself. **Update now** still works with a version you name, or move it to its repository (below). A version that rolled back is not tried again: you decide. Under **Who decides** an admin taps an app to move it between **By itself** and **Ask me first**, or sets all at once with **All by themselves** or **Ask me for all**. Once a day the admins get a mail of what applied itself.
 
@@ -122,7 +124,9 @@ Result: a new update puts back the settings the update replaced, with a backup f
 - The switch to a repository is refused because its release is older than what runs: take a newer release, or follow its commits. When the repository wants another kind of database, the data cannot move: ask whoever makes the app.
 
 - **The platform itself** says that it stayed on its version: the new one did not start here and went back. Nothing is lost, and the next version comes as usual. **Try it again now** takes the same one once more.
-- **The platform itself** says that the last update got stuck: going back failed too. The first machine tries again every hour; on it, `sudo journalctl -u cell-update` says why.
+- **The platform itself** says that the last update got stuck: going back failed too. The first machine tries again every hour; on it, `sudo journalctl -u cell-update` says why. A newer version may solve it: the cell takes one as soon as it is out, and **Update now** starts it at once.
+- A warning says that the platform cannot update itself: its update did not even begin three nights in a row. The warning names the reason and what to do: free room on the first machine or give it a larger disk, let it reach github.com and ghcr.io, or switch its updates on again (`sudo systemctl enable --now cell-update.timer`). Everything runs on the version before meanwhile.
+- The power went out in the middle of a platform update: nothing to do. It goes on by itself when the machine is back, and if it does not work, the version before returns.
 
 ## Details
 

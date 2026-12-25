@@ -135,13 +135,14 @@ func baseBackups(app *cellv1.App, backups []cellv1.Backup) []*cellv1.Backup {
 
 // restoreSpans are, per WAL archive of the app's database, the minutes a
 // restore reaches (E-534): from the archive's oldest base backup to its
-// newest, or to now for the archive the database writes to. Each restore
+// newest, or to now for the archive the database writes to, unless it paused
+// (E-1050). Each restore
 // starts a new archive (E-25), whose first base backup comes with the
 // app's next backup: between the two is a gap.
 func restoreSpans(app *cellv1.App, backups []cellv1.Backup, now time.Time) []restoreSpan {
-	current := ""
+	current, paused := "", false
 	if n := len(app.Status.Archives); n > 0 {
-		current = app.Status.Archives[n-1].Name
+		current, paused = app.Status.Archives[n-1].Name, app.Status.Archives[n-1].Paused != nil
 	}
 	spans := []restoreSpan{}
 	at := map[string]int{}
@@ -160,7 +161,7 @@ func restoreSpans(app *cellv1.App, backups []cellv1.Backup, now time.Time) []res
 		current = spans[n-1].archive
 	}
 	for i := range spans {
-		if spans[i].archive == current {
+		if spans[i].archive == current && !paused {
 			spans[i].To, spans[i].Now = now, true
 		}
 	}

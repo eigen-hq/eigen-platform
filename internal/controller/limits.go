@@ -222,18 +222,20 @@ func notStarted(ctx context.Context, rd client.Reader, job *batchv1.Job, now tim
 	if err != nil {
 		return "", err
 	}
-	for _, p := range pods {
-		if p.Status.Phase != corev1.PodPending {
-			return "", nil
-		}
-		for _, st := range append(p.Status.InitContainerStatuses, p.Status.ContainerStatuses...) {
-			if st.State.Running != nil || st.State.Terminated != nil {
-				return "", nil
-			}
-		}
+	if ran(pods) {
+		return "", nil
 	}
 	why, err := podWarning(ctx, rd, job.Namespace, job.Name)
 	return "its job did not start within " + cell.Took(startWithin) + ": " + cmp.Or(why, "no machine took it"), err
+}
+
+// ran tells whether a container of one of pods has started.
+func ran(pods []corev1.Pod) bool {
+	return slices.ContainsFunc(pods, func(p corev1.Pod) bool {
+		return p.Status.Phase != corev1.PodPending || slices.ContainsFunc(append(p.Status.InitContainerStatuses, p.Status.ContainerStatuses...), func(st corev1.ContainerStatus) bool {
+			return st.State.Running != nil || st.State.Terminated != nil
+		})
+	})
 }
 
 // jobEvidence is what the Job left to show why: the last lines of each

@@ -17,6 +17,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -113,14 +114,14 @@ func (r *AppReconciler) takeCertificates(ctx context.Context, objs ...client.Obj
 // minutes on a busy cell.
 const beingIssued = "being issued"
 
-// issued tells whether certificate c is there, and if not why in plain
+// issued tells whether certificate c of app is there, and if not why in plain
 // words.
-func (r *AppReconciler) issued(ctx context.Context, c *unstructured.Unstructured) (bool, string, error) {
+func (r *AppReconciler) issued(ctx context.Context, app *cellv1.App, c *unstructured.Unstructured) (bool, string, error) {
 	ok, _, err := readyCondition(c)
 	if err != nil || ok {
 		return ok, "", err
 	}
-	msg, detail, err := notIssued(ctx, c, &challenges{rd: apiReader(r.Reader, r), ns: c.GetNamespace(), now: r.now()})
+	msg, detail, err := notIssued(ctx, c, &challenges{rd: apiReader(r.Reader, r), ns: c.GetNamespace(), now: r.now(), cutOff: app.CutOff()})
 	switch msg {
 	case "":
 		msg = beingIssued
@@ -138,11 +139,17 @@ func notIssued(ctx context.Context, c *unstructured.Unstructured, ch *challenges
 		return "", "", err
 	}
 	if detail != "" && len(names) > 0 {
+		if ch.cutOff && certCauseOf(detail) == causeReach {
+			return cutOffProblem(names[0]), detail, nil
+		}
 		return issueProblem(names[0], detail, nextTry(c, detail)), detail, nil
 	}
 	// Let's Encrypt was not asked yet: the cell's own check holds a name up.
 	for _, name := range names {
 		if detail, err = ch.reason(ctx, name); err != nil || detail != "" {
+			if ch.cutOff {
+				return cutOffProblem(name), detail, err
+			}
 			return selfCheckProblem(name), detail, err
 		}
 	}

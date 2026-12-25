@@ -596,6 +596,9 @@ func (s *Server) setAccess(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if _, err := checkPatch(app, patch); err != nil {
 		return err
 	}
+	if err := s.accessFits(r.Context(), app, *req.Groups); err != nil {
+		return err
+	}
 	if req.Reason == "" {
 		req.Reason = "set who may use the app"
 	}

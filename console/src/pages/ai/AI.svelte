@@ -12,6 +12,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -151,6 +152,7 @@
       await setBudget(draft);
       draft = null;
       saved = true;
+      say("Saved");
       setTimeout(() => (saved = false), 4000);
     } catch (e) {
       saveFailed = e;
@@ -277,7 +279,7 @@
     {/if}
   </div>
   {:else}
-  <div class="dh"><span class="ct"><Icon name="ai" /><span>Where {name}'s money goes</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="ai" /><h2>Where {name}'s money goes</h2></span></div>
   <div class="dwrap">
     <section class="dsec">
       <Money {d} all={everyone} {total} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
@@ -286,7 +288,7 @@
 
   <div class="dgrid">
     <section class="dsec wide" class:need={reached}>
-      <div class="ch"><span class="ct"><Icon name="sliders" /><span>How much may it cost</span></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
+      <div class="ch"><span class="ct"><Icon name="sliders" /><h2>How much may it cost</h2></span><button class="lk" onclick={() => (deeper = "budgets")}>Each one's limit ›</button></div>
       <div class="cost">
         <div>
           <div class="ds-b"><b>{statement}</b></div>
@@ -363,14 +365,14 @@
     {#if d.remote}
       {@const r = d.remote}
       <Section icon="robot" title="Outside agents" statement={r.length ? `${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours` : "Your agents work alone"}>
-        {#snippet link()}<button class="lk" onclick={() => (deeper = "agents")}>{r.length ? "Open ›" : "Add ›"}</button>{/snippet}
+        {#snippet link()}<button class="lk" aria-label="{r.length ? "Open" : "Add"} outside agents" onclick={() => (deeper = "agents")}>{r.length ? "Open ›" : "Add ›"}</button>{/snippet}
         <Lend icon="robot" eg="say, a supplier's order desk" label="The outside agents yours may ask" items={r.map((x) => ({ title: x.name }))} />
       </Section>
     {/if}
     {#if d.mcp}
       {@const t = d.mcp}
       <Section icon="tools" title="Outside tools" need={failing.length > 0} statement={failing.length ? `${failing[0]!.name} did not answer` : t.length ? `${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools` : "Only the cell's own tools"}>
-        {#snippet link()}<button class="lk" onclick={() => (deeper = "tools")}>{t.length ? "Open ›" : "Add ›"}</button>{/snippet}
+        {#snippet link()}<button class="lk" aria-label="{t.length ? "Open" : "Add"} outside tools" onclick={() => (deeper = "tools")}>{t.length ? "Open ›" : "Add ›"}</button>{/snippet}
         <Lend icon="tools" eg="say, your ticket desk" label="The systems that lend their tools" items={t.map((x) => ({ title: x.name, note: x.lastCall && !x.lastCall.ok ? "did not answer" : x.readOnly.length ? plural(x.readOnly.length, "tool") : "no tool yet", bad: !!x.lastCall && !x.lastCall.ok }))} />
       </Section>
     {/if}

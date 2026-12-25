@@ -38,6 +38,13 @@ import (
 // machine goes; identity-db stays beside Keycloak, which runs on the first
 // machine alone.
 
+// PlatformPostgresImage is their operand image, and VectorImage the
+// extension cell-db gets beside it (E-482), set once at start from
+// PLATFORM_POSTGRES_IMAGE and PGVECTOR_IMAGE. The apps' databases have a
+// larger one with every locale and more extensions (PostgresImage): an app
+// may ask for either, the platform does not (E-1113).
+var PlatformPostgresImage, VectorImage string
+
 // platformDatabase is one of them.
 type platformDatabase struct {
 	// name is its Cluster. name-backup is its ObjectStore and the Secret
@@ -155,6 +162,9 @@ func (p *PlatformDB) stepOf(ctx context.Context, rd client.Reader, db platformDa
 	if err := p.keep(ctx, db, cluster, t, machines); err != nil {
 		return err
 	}
+	if err := growClaims(ctx, rd, p, cluster); err != nil {
+		return err
+	}
 	if t == nil {
 		return nil
 	}
@@ -206,13 +216,18 @@ func accountsFrom(ctx context.Context, rd client.Reader) (from string, there boo
 }
 
 // keep patches in what the cluster lacks: archiving once the cell has a
-// target, the instances its machines allow, placement, memory and image.
-// The rest stays as created.
+// target, after a pause once that answers again, the instances its machines
+// allow, placement, settings, memory and image. The rest stays as created.
 func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *unstructured.Unstructured, t *backupTarget, machines int) error {
 	want := db.spec(machines)
-	spec := map[string]any{}
+	spec, meta := map[string]any{}, map[string]any{}
 	if t != nil && serverName(cluster) == "" {
-		spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
+		if ok, err := mayArchive(ctx, apiReader(p.Reader, p), cluster); err != nil {
+			return err
+		} else if ok {
+			spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
+			meta["annotations"] = map[string]any{cell.ArchivePaused: nil}
+		}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
 	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease"} {
@@ -234,15 +249,15 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 		if wantPG["synchronous"] != nil {
 			syncOK = hasAll(pg["synchronous"], wantPG["synchronous"])
 		}
-		if !hasAll(pg["parameters"], wantPG["parameters"]) || !syncOK {
+		if !syncOK || !hasAll(pg["parameters"], wantPG["parameters"]) || !hasAll(pg["extensions"], wantPG["extensions"]) {
 			// nil drops synchronous replication with the standby.
-			spec["postgresql"] = map[string]any{"parameters": wantPG["parameters"], "synchronous": wantPG["synchronous"]}
+			spec["postgresql"] = wantPG
 		}
 	}
 	if len(spec) == 0 {
 		return nil
 	}
-	raw, err := json.Marshal(map[string]any{"spec": spec})
+	raw, err := json.Marshal(map[string]any{"metadata": meta, "spec": spec})
 	if err != nil {
 		return err
 	}
@@ -445,7 +460,7 @@ func platformSpec(machines int) map[string]any {
 	return map[string]any{
 		"instances":    instances,
 		"primaryLease": primaryLease(instances),
-		"imageName":    PostgresImage,
+		"imageName":    PlatformPostgresImage,
 		"storage":      map[string]any{"size": "2Gi"},
 		// A restart in place does not wait for the API's pooled
 		// connections, which never end by themselves: CloudNativePG 1.30
@@ -467,8 +482,15 @@ func platformSpec(machines int) map[string]any {
 		// for room (E-601).
 		"priorityClassName": "system-cluster-critical",
 		"postgresql": map[string]any{
-			"parameters":  map[string]any{"shared_buffers": "64MB"},
+			"parameters": map[string]any{
+				"shared_buffers": "64MB",
+				// An API pod whose machine died says no goodbye, and what
+				// it locked (store.Lock) stays locked while its connection
+				// counts: 25 seconds instead of two hours.
+				"tcp_keepalives_idle": "10", "tcp_keepalives_interval": "5", "tcp_keepalives_count": "3",
+			},
 			"synchronous": sync,
+			"extensions":  []any{map[string]any{"name": "pgvector", "image": map[string]any{"reference": VectorImage}}},
 		},
 	}
 }
@@ -479,7 +501,7 @@ func identitySpec(int) map[string]any {
 	return map[string]any{
 		"instances":    int64(1),
 		"primaryLease": primaryLease(1),
-		"imageName":    PostgresImage,
+		"imageName":    PlatformPostgresImage,
 		"storage":      map[string]any{"size": "2Gi"},
 		// Keycloak's pooled connections never end by themselves either.
 		"smartShutdownTimeout": int64(0),

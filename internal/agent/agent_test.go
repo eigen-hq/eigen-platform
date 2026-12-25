@@ -951,6 +951,37 @@ func TestUsage(t *testing.T) {
 	}
 }
 
+// A model that refuses the effort it is asked for gets the call again without
+// one and none from then on, another model gets it as before, and a call
+// refused either way fails with the provider's words (E-1059).
+func TestRefusedEffort(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Model, Effort string }
+		b, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(bytes.ReplaceAll(b, []byte("reasoning_effort"), []byte("effort")), &in)
+		got = append(got, in.Model+":"+in.Effort)
+		if in.Model == "none" || in.Model == "new" && in.Effort != "" {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":{"message":"\"thinking.type.enabled\" is not supported for this model."}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	m := &Model{URL: srv.URL, Key: "test", HTTP: http.DefaultClient}
+	for _, name := range []string{"new", "new", "old", "none"} {
+		m.Name = name
+		if _, _, _, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); (err != nil) != (name == "none") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if want := []string{"new:high", "new:", "new:", "old:high", "none:high", "none:"}; !slices.Equal(got, want) {
+		t.Errorf("calls %q, want %q", got, want)
+	}
+}
+
 // A streamed answer comes out as the unstreamed one: text, reasoning and
 // signature joined, tool calls joined by index, the last usage. The deltas
 // reach the callback as they come; a stream that breaks off (no usage) is
@@ -1648,7 +1679,7 @@ func TestResume(t *testing.T) {
 // A reply's run taken up again after a restart sends its reasoning back as
 // recorded; under instructions an admin edited meanwhile, Claude refuses
 // thinking made under another system prompt, and the run goes on without
-// any (E-201).
+// any (E-201), after a try without the effort (E-1059).
 func TestResumeAReply(t *testing.T) {
 	tk := askTask("Which version runs?")
 	from := int32(3)
@@ -1687,7 +1718,7 @@ func TestResumeAReply(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.agent.wg.Wait()
-	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Port 8080." || refused.Load() != 1 {
+	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Port 8080." || refused.Load() != 2 {
 		t.Errorf("task %+v, refused %d", got.Status, refused.Load())
 	}
 }

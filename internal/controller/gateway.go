@@ -1,12 +1,14 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 
+	corev1 "k8s.io/api/core/v1"
 	corev1ac "k8s.io/client-go/applyconfigurations/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -16,7 +18,6 @@ import (
 	crsource "sigs.k8s.io/controller-runtime/pkg/source"
 	"sigs.k8s.io/yaml"
 
-	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -32,9 +33,8 @@ const (
 	// apiTarget names the platform API among the gateway's targets. No
 	// app is called that: app names never start with "cell-".
 	apiTarget = "cell-api"
-	// apiContract is the ConfigMap key of the API contract the gateway
-	// turns into the API's tools.
-	apiContract = "api.yaml"
+	// apiTools is where the platform API serves its tools (E-1200).
+	apiTools = "http://cell-api." + cell.SystemNamespace + ".svc.cluster.local:80/v0/mcp"
 	// GatewaySecret holds the secret of the gateway's client (key
 	// client-secret), with which it exchanges a person's token (E-445);
 	// the gateway reads it as a file.
@@ -71,11 +71,11 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	if err := r.List(ctx, &apps); err != nil {
 		return ctrl.Result{}, err
 	}
-	conf, err := gatewayConfig(cfg, apps.Items)
+	company, err := cell.ReadCompany(ctx, r)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	contract, err := assistantContract()
+	conf, err := gatewayConfig(cfg, company, apps.Items)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -85,7 +85,6 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	}
 	cm := corev1ac.ConfigMap(GatewayConfig, cell.SystemNamespace).WithData(map[string]string{
 		"config.yaml":         conf,
-		apiContract:           contract,
 		"ca-certificates.crt": trustBundle(r.SystemCAs, cellCA),
 	})
 	if err := r.Apply(ctx, cm, client.FieldOwner(fieldOwner), client.ForceOwnership); err != nil {
@@ -124,6 +123,8 @@ func (r *GatewayReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("gateway").
 		Watches(&cellv1.App{}, one).
+		// The company's name.
+		Watches(&corev1.ConfigMap{}, one, named(cell.Company)).
 		WatchesRawSource(crsource.Channel(start, one)).
 		Complete(r)
 }
@@ -133,7 +134,7 @@ func (r *GatewayReconciler) SetupWithManager(mgr ctrl.Manager) error {
 // accounts with the app's access role (if it has none, to everyone who works
 // here and to those from outside who were let in, E-939), the rule the app's
 // login follows. Tool names start with the app's name.
-func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
+func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, error) {
 	apps = slices.Clone(apps)
 	slices.SortFunc(apps, func(a, b cellv1.App) int { return strings.Compare(a.Name, b.Name) })
 	targets := []any{}
@@ -214,14 +215,12 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		rule += " && (" + strings.Join(append([]string{notApp}, grants[app.Name]...), " || ") + ")"
 		rules = append(rules, rule)
 	}
-	// The platform API as tools for a person's own assistant (E-142): the
-	// operations the contract opens to assistants, called with the
-	// person's token, which the API checks as for any other call. The
-	// contract is a file of its own: the gateway expands $ in its
-	// configuration, and the contract's $ref would break it.
+	// The platform API as tools for a person's own assistant (E-142,
+	// E-1200): it answers with the person's token, so each gets the tools
+	// they can use, and checks every call as any other.
 	targets = append(targets, map[string]any{
 		"name":     apiTarget,
-		"openapi":  map[string]any{"host": "http://cell-api." + cell.SystemNamespace + ".svc.cluster.local:80", "schema": map[string]any{"file": "/config/" + apiContract}},
+		"mcp":      map[string]any{"host": apiTools},
 		"policies": map[string]any{"backendAuth": map[string]any{"passthrough": map[string]any{}}},
 	})
 	// An app calls the API directly, for the operations its manifest
@@ -265,6 +264,7 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 				// Tool names keep their app prefix however many apps there are.
 				"prefixMode": "always",
 				"targets":    targets,
+				"server":     gatewaySelf(cfg, company),
 			}}},
 			"policies": map[string]any{
 				// The login check: every request needs a valid token from
@@ -307,6 +307,17 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	}
 	out, err := yaml.Marshal(conf)
 	return string(out), err
+}
+
+// gatewaySelf is what an assistant's program reads of the cell before its
+// first tool: whose it is, and what the names of the tools say. $ would start
+// a variable in the gateway's configuration.
+func gatewaySelf(cfg cell.Config, company string) map[string]any {
+	whose := cmp.Or(strings.ReplaceAll(strings.Join(strings.Fields(company), " "), "$", ""), cfg.Domain)
+	return map[string]any{
+		"name": "cell", "title": whose, "version": cmp.Or(cfg.Release, "0"),
+		"instructions": "The software " + whose + " works with. The name of a tool starts with the app it belongs to; " + apiTarget + " is the platform that runs them all, and the way to everything else.",
+	}
 }
 
 // appGrants reads which apps use which other apps' tools for people
@@ -353,79 +364,6 @@ const keycloakHost = "keycloak." + cell.SystemNamespace + ".svc.cluster.local:80
 func exchanged(app *cellv1.App) bool {
 	return app.Spec.MCP != nil && app.Status.MCPEndpoint != "" && app.DeletionTimestamp.IsZero() && app.Spec.Access.Auth.Mode == "oidc" &&
 		app.Spec.Access.Auth.AdminKey == nil
-}
-
-// assistantContract is the API contract cut down to the operations it
-// marks for assistants (x-assistant), without servers: the gateway calls
-// the API's in-cluster address. Every other operation goes through
-// callOperation (E-710). A credential only the person enters is no
-// argument of a tool.
-func assistantContract() (string, error) {
-	var doc map[string]any
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return "", err
-	}
-	delete(doc, "servers")
-	paths, _ := doc["paths"].(map[string]any)
-	for path, v := range paths {
-		item, _ := v.(map[string]any)
-		ops := 0
-		for method, op := range item {
-			if !slices.Contains([]string{"get", "put", "post", "delete", "patch", "head", "options", "trace"}, method) {
-				continue
-			}
-			// A tool sends JSON: an operation that takes a file is for apps
-			// acting for a person (E-500).
-			if o, _ := op.(map[string]any); o["x-assistant"] == true && !takesFile(o) {
-				ops++
-			} else {
-				delete(item, method)
-			}
-		}
-		if ops == 0 {
-			delete(paths, path)
-		}
-	}
-	dropCredentials(doc)
-	out, err := yaml.Marshal(doc)
-	return string(out), err
-}
-
-// dropCredentials takes the fields only a person enters (x-credential) out
-// of every schema in v.
-func dropCredentials(v any) {
-	switch v := v.(type) {
-	case map[string]any:
-		if props, ok := v["properties"].(map[string]any); ok {
-			for name, p := range props {
-				if m, _ := p.(map[string]any); m["x-credential"] == true {
-					delete(props, name)
-					if req, ok := v["required"].([]any); ok {
-						v["required"] = slices.DeleteFunc(req, func(r any) bool { return r == name })
-					}
-				}
-			}
-		}
-		for _, x := range v {
-			dropCredentials(x)
-		}
-	case []any:
-		for _, x := range v {
-			dropCredentials(x)
-		}
-	}
-}
-
-// takesFile tells whether an operation's body is anything but JSON.
-func takesFile(op map[string]any) bool {
-	body, _ := op["requestBody"].(map[string]any)
-	content, _ := body["content"].(map[string]any)
-	for t := range content {
-		if t != "application/json" {
-			return true
-		}
-	}
-	return false
 }
 
 // trustBundle is the public roots and, on a self-signed cell, the cell CA.

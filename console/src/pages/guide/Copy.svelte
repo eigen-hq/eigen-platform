@@ -3,13 +3,14 @@
   // or as a box of its own with what it is. The text stays selectable when
   // the browser refuses the clipboard.
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { value, box = false, prose = false, label = "" }: { value: string; box?: boolean; /** Words to say to someone, not a command: read like text, the button below. */ prose?: boolean; label?: string } = $props();
   let copied = $state(false);
   let refused = $state(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await toClipboard(value);
       copied = true;
       refused = false;
       setTimeout(() => (copied = false), 1600);

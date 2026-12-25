@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -268,8 +269,11 @@ func TestBackupTargetRecheck(t *testing.T) {
 	ctx := context.Background()
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3\naccess_key_id = AKID\nsecret_access_key = s3cr3t"), "root": []byte("bkt/cell.test")}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target).Build()
 	now := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+	// A restore the outage broke halfway: tried again once a check passed.
+	down := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-restore"}, Spec: cellv1.RestoreSpec{App: "wren", Backup: "old"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepDatabase, CompletedAt: ptr(metav1.NewTime(now))}}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wren"}}, down).Build()
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	step := func() (*cell.BackupCheck, time.Duration) {
 		t.Helper()
@@ -318,12 +322,118 @@ func TestBackupTargetRecheck(t *testing.T) {
 	if rc, _ = step(); rc.State != cell.CheckFailed || jobs() != 1 {
 		t.Fatalf("again: %+v %d jobs", rc, jobs())
 	}
+	again := client.ObjectKey{Name: "wren-restore-again-1"}
+	if err := c.Get(ctx, again, &cellv1.Restore{}); !apierrors.IsNotFound(err) {
+		t.Errorf("restored again while the target is away: %v", err)
+	}
 	finishJob(t, c, recheckJobName, true, "")
 	if s := confSecrets("[target]\ntype = smb\npass = " + cell.Obscure("hunter2")); !slices.Contains(s, "hunter2") {
 		t.Errorf("secrets of the conf: %q", s)
 	}
-	if rc, after = step(); rc.State != cell.CheckPassed || !rc.At.Equal(now) || after != recheckEvery || jobs() != 0 {
+	if rc, after = step(); rc.State != cell.CheckPassed || !rc.At.Equal(now) || after != recheckAgain || jobs() != 0 {
 		t.Fatalf("passed: %+v %v", rc, after)
+	}
+	if err := c.Get(ctx, again, &cellv1.Restore{}); err != nil {
+		t.Errorf("not restored again: %v", err)
+	}
+	// It has an hour now, unless a database waits for it (E-1050).
+	now = now.Add(20 * time.Minute)
+	if rc, after = step(); after != recheckAgain || jobs() != 0 {
+		t.Fatalf("20 minutes after it passed: %+v %v %d jobs", rc, after, jobs())
+	}
+	if err := c.Create(ctx, pausedDatabase("app-wiki", now)); err != nil {
+		t.Fatal(err)
+	}
+	if step(); jobs() != 1 {
+		t.Fatal("a database paused, and the target is not checked")
+	}
+	finishJob(t, c, recheckJobName, true, "")
+	now = now.Add(time.Minute)
+	step()
+	now = now.Add(20 * time.Minute)
+	if rc, _ = step(); rc.State != cell.CheckPassed || jobs() != 0 {
+		t.Errorf("checked again though it passed since the pause: %+v, %d jobs", rc, jobs())
+	}
+}
+
+// An app that a restore left stopped halfway, with the target away for the
+// rollback too, gets its way back again after each check of the target that
+// passed since, a few times (E-1051). An app somebody works on, one that
+// runs and a copy get none, and a try that finds the data back leaves it.
+func TestBringBack(t *testing.T) {
+	ctx := context.Background()
+	at := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+	var objs []client.Object
+	restore := func(app, name, backup string, phase cellv1.RunPhase, step string, end time.Time) {
+		objs = append(objs, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.RestoreSpec{App: app, Backup: backup, Change: "up"},
+			Status: cellv1.RestoreStatus{Phase: phase, Step: step, CompletedAt: ptr(metav1.NewTime(end))}})
+	}
+	for _, name := range []string{"wren", "busy", "fine", "copy"} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}}
+		restore(name, name+"-restore", "old", cellv1.RunFailed, stepDatabase, at)
+		switch name {
+		case "busy":
+			app.Annotations = map[string]string{lockKey: "change/other"}
+		case "fine":
+			restore(name, name+"-rollback", name+"-pre", cellv1.RunCompleted, stepStart, at.Add(time.Minute))
+		case "copy":
+			app.Spec.CopyOf = &cellv1.CopyOf{}
+		}
+		objs = append(objs, app)
+	}
+	restore("wren", "wren-rollback", "wren-pre", cellv1.RunFailed, stepLookup, at.Add(time.Minute))
+	// Somebody's own try, of a backup the target does not have.
+	objs = append(objs, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-typo"}, Spec: cellv1.RestoreSpec{App: "wren", Backup: "gone"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepLookup, CompletedAt: ptr(metav1.NewTime(at.Add(2 * time.Minute)))}})
+	c := fakeClient(k8s.Scheme(), objs...)
+	r := &BackupTargetReconciler{Client: c}
+	again := func(passed time.Time) (names []string) {
+		t.Helper()
+		if err := r.bringBack(ctx, passed); err != nil {
+			t.Fatal(err)
+		}
+		var all cellv1.RestoreList
+		if err := c.List(ctx, &all); err != nil {
+			t.Fatal(err)
+		}
+		for _, rs := range all.Items {
+			if rs.Labels[labelAgain] == "" {
+				continue
+			}
+			if names = append(names, rs.Name); rs.Spec.App != "wren" || rs.Spec.Backup != "wren-pre" || rs.Spec.Change != "" {
+				t.Errorf("tries %+v", rs.Spec)
+			}
+			if rs.Status.Phase == "" {
+				rs.Status.Phase, rs.Status.Step, rs.Status.CompletedAt = cellv1.RunFailed, stepVolumes, ptr(metav1.NewTime(passed.Add(time.Minute)))
+				if err := c.Status().Update(ctx, &rs); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		return names
+	}
+	if got := again(at); len(got) != 0 {
+		t.Fatalf("tried after a check from before the failure: %v", got)
+	}
+	for i := 1; i <= againMost+1; i++ {
+		// The operator may look twice at one check.
+		passed := at.Add(time.Duration(i) * time.Hour)
+		again(passed)
+		if got := again(passed); len(got) != min(i, againMost) {
+			t.Fatalf("after check %d: %v", i, got)
+		}
+	}
+
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "fine-restore-again-1", Labels: map[string]string{labelAgain: "1"}}, Spec: cellv1.RestoreSpec{App: "fine"}}
+	fine := &cellv1.App{}
+	if err := errors.Join(c.Create(ctx, rs), c.Get(ctx, client.ObjectKey{Name: "fine"}, fine)); err != nil {
+		t.Fatal(err)
+	}
+	fine.Spec.Needs.Bucket = true
+	fine.Status.Conditions = []metav1.Condition{{Type: condWorkload}}
+	p := &restorePass{RestoreReconciler: &RestoreReconciler{Client: c}, rs: rs, app: fine, holder: "Restore/" + rs.Name, noBackup: true}
+	if _, err := p.begin(ctx); err != nil || rs.Status.Phase != cellv1.RunCompleted || rs.Status.Step != "" {
+		t.Errorf("a try over data that is back: %+v %v", rs.Status, err)
 	}
 }
 

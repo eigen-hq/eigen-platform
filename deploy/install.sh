@@ -302,8 +302,7 @@ if [ -f "$names" ]; then
     -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
 # What runs well before the update has to run well after it (E-750).
-ran=$CELL_STEP_DIR/ran
-KUBECONFIG=/etc/rancher/k3s/k3s.yaml apps_ready >"$ran" 2>/dev/null || : >"$ran"
+ran=$(ran_before "$repo")
 K3S_VERSION=$K3S_VERSION K3S_INSTALL_SHA256=$K3S_INSTALL_SHA256 K3S_SHA256_AMD64=$K3S_SHA256_AMD64 K3S_SHA256_ARM64=$K3S_SHA256_ARM64 GVISOR_VERSION=$GVISOR_VERSION GVISOR_SHA256_AMD64=$GVISOR_SHA256_AMD64 GVISOR_SHA256_ARM64=$GVISOR_SHA256_ARM64 "$here/node.sh"
 mkdir -p /etc/cell
 save_settings "$settings" "${saved[@]}"
@@ -463,7 +462,7 @@ printf '[Unit]\nDescription=Takes a new address of the cell\n\n[Service]\nType=o
 printf '[Unit]\nDescription=Looks for a new address of the cell, every 3 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitInactiveSec=3min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-address.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-address.timer; } || note "could not turn on the look for a new address: the next update tries again"
 # The platform's next releases come by themselves (E-750).
-printf '[Unit]\nDescription=Installs the release of the platform whose time has come\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\nExecStart="%s/update.sh"\n' "$here" >/etc/systemd/system/cell-update.service
+printf '[Unit]\nDescription=Installs the release of the platform whose time has come\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\n%s\n' "$(update_start "$repo")" >/etc/systemd/system/cell-update.service
 printf '[Unit]\nDescription=Looks whether a release of the platform is due, every 2 minutes\n\n[Timer]\nOnBootSec=3min\nOnUnitInactiveSec=2min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-update.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-update.timer; } || note "could not turn on the updates of the platform: run the installation again"
 step_end

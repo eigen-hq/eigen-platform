@@ -2145,7 +2145,7 @@ func TestDeployRoom(t *testing.T) {
 	if err := cl.Create(ctx, node); err != nil {
 		t.Fatal(err)
 	}
-	for size, why := range map[string]string{"20Gi": "", "30Gi": "It needs 30 GB of disk in one piece, and the disks have at most 25 GB free for it"} {
+	for size, why := range map[string]string{"20Gi": "", "30Gi": "One part of its data alone needs 30 GB of disk, and no disk has more than 25 GB free for it"} {
 		s := app("128Mi")
 		s.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}, {Name: "files", Size: resource.MustParse(size)}}
 		if got, err := r.room(ctx, "app", s); err != nil || why == "" && got != "" || !strings.Contains(got, why) {

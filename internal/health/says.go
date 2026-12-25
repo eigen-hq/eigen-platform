@@ -104,7 +104,7 @@ type area struct {
 // other kinds.
 var areas = []area{
 	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup", "identity-db-backup"}},
-	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
+	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "system-updates", "reboot", "disk", "system-disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
@@ -202,12 +202,18 @@ func Headline(r Result) string {
 	switch r.ID {
 	case "backup/mail":
 		return "The mailboxes have no working backup"
+	case "backup/mail-damaged":
+		return "Copies of the mailboxes are damaged at the backup target"
 	case "backup/names":
 		return "The naming service's addresses have no working backup"
+	case "backup/log":
+		return "Changes in some apps do not reach the backup target"
 	case "names-address":
 		return "The naming service does not take the cell's address"
 	case "names/held":
 		return "Another server holds the cell's name"
+	case "platform-update":
+		return "The platform cannot update itself"
 	case "mail/paused":
 		return "Mail from outside waits at its senders"
 	case "capacity":
@@ -261,14 +267,23 @@ func Headline(r Result) string {
 		return who + " was stopped: its machine ran short"
 	case "pressure":
 		return "Machine " + rest + " is short of memory"
+	case "system-updates":
+		return "Machine " + rest + " does not update its system by itself"
+	case "reboot":
+		return "Machine " + rest + " waits for a restart"
 	case "cert":
 		_, name, _ := strings.Cut(rest, "/")
 		return "Certificate " + name + " is not renewed"
 	case "disk":
 		return "The disk of machine " + rest + " fills up"
+	case "system-disk":
+		return "The system's disk of machine " + rest + " fills up"
 	case "backup":
 		return who + " has no working backup"
 	case "restore-test":
+		if strings.HasPrefix(rest, "held-") {
+			return who + "'s backup could not be tried out for weeks"
+		}
 		return who + "'s backup did not come back as a working app"
 	case "vulns":
 		return who + " has known vulnerabilities, and an update waits"
@@ -300,6 +315,8 @@ func Matters(id string) string {
 		return "People may not reach the cell or some of its apps."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
+	case "platform-update":
+		return "Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them."
 	case DutyID:
 		return "Everything the platform does by itself goes on: updates, backups, checks and undoing what went wrong. But what needs someone to think waits until somebody comes by."
 	case "capacity":
@@ -316,13 +333,17 @@ func Matters(id string) string {
 		return "There was not enough room for everything on the machine, so this app had to make way for a moment."
 	case "pressure":
 		return "Everything runs. If it gets tighter, apps on this machine are stopped to make room."
+	case "system-updates", "reboot":
+		return "Everything runs. But someone could use a known hole in the machine's system to get in."
 	case "cert":
 		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
 	case "volume":
 		return "It still runs. Once its room is full it cannot save anything new, and it may stop."
+	case "system-disk":
+		return "The apps' data lies on another disk. But once this one is full, apps on the machine stop."
 	case "disk", "files":
 		return "Once it is full, apps cannot save anything new."
-	case "backup", "backup-target":
+	case "backup", "backup-target", "platform-db-backup", "identity-db-backup":
 		return "Nothing is lost now. But if something broke today, the newest data could not be brought back."
 	case "restore-test":
 		return "The cell tries out backups to be sure of them. This one is there, but do not rely on it yet."

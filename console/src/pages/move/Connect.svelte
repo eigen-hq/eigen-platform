@@ -7,6 +7,7 @@
   import Notice from "../../lib/ui/Notice.svelte";
   import { clock24 } from "../../lib/time";
   import type { Give, Move } from "../../lib/switchover";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { m, busy, onway, ongive }: { m: Move; busy: boolean; /** Another way in, or a fresh code. */ onway: (way: "code" | "link" | "key") => void; ongive: (body: Give) => void } = $props();
   const c = $derived(m.connect!);
@@ -20,7 +21,7 @@
   // The page opens in either case; without the clipboard the value stands there to select.
   function go(value: string) {
     went = true;
-    navigator.clipboard?.writeText(value).then(() => (refused = false), () => (refused = true)) ?? (refused = true);
+    toClipboard(value).then(() => (refused = false), () => (refused = true));
   }
   let address = $state("");
   let tenant = $state(""), client = $state(""), secret = $state("");

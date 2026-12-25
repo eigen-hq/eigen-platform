@@ -35,7 +35,9 @@ type Tokens struct {
 	Secret     string
 	ClientIDs  []string
 	HTTP       *http.Client
-	// TTL of a checked token in the cache; group changes take this long.
+	// TTL of a checked token in the cache; what changes in the identity
+	// itself takes this long, what the platform changes counts at once
+	// (Server.caller).
 	TTL time.Duration
 	Now func() time.Time
 
@@ -47,6 +49,10 @@ type cachedCaller struct {
 	caller  Caller
 	expires time.Time
 }
+
+// anew marks a call that asks the identity about a token again, however
+// short ago it answered.
+type anew struct{}
 
 func (t *Tokens) now() time.Time {
 	if t.Now != nil {
@@ -72,7 +78,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	key := sha256.Sum256([]byte(token))
 	now := t.now()
 	t.mu.Lock()
-	if c, ok := t.cache[key]; ok && now.Before(c.expires) {
+	if c, ok := t.cache[key]; ok && now.Before(c.expires) && ctx.Value(anew{}) == nil {
 		t.mu.Unlock()
 		caller := c.caller
 		return &caller, nil

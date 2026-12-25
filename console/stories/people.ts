@@ -1,7 +1,7 @@
 // The people of docs/stories.md, each with a browser of their own, and how
 // they come into the cell: over the same pages as everyone.
 import { createHmac } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
@@ -17,17 +17,31 @@ export const start = (path: string) => startURL + path;
 /** Where the company has its mail, at a provider. */
 export const mailDomain = "mueller-bau.example";
 
-export type Person = { id: string; name: string; mail: string; home: string };
-const person = (id: string, name: string, home = startURL): Person => ({ id, name, mail: `${id}@${mailDomain}`, home });
+export type Person = {
+  id: string;
+  name: string;
+  mail: string;
+  /** Where they are once they are signed in. */
+  home: string;
+  /** What their browser speaks. */
+  language: string;
+};
+const person = (id: string, name: string, more: Partial<Person> = {}): Person => ({ id, name, mail: `${id}@${mailDomain}`, home: startURL, language: "de-DE", ...more });
+// Who runs the cell reads the console in the words its code has.
+const admin = { home: consoleURL, language: "en-GB" };
 
 /** Runs the company, and the cell. */
-export const anna = person("anna", "Anna Weber", consoleURL);
+export const anna = person("anna", "Anna Weber", admin);
 /** Keeps the books and runs the cell with her. */
-export const jonas = person("jonas", "Jonas Keller", consoleURL);
+export const jonas = person("jonas", "Jonas Keller", admin);
 /** Works in the office. */
 export const lea = person("lea", "Lea Hoffmann");
 /** Works on site, with a phone. */
 export const mira = person("mira", "Mira Schulz");
+/** Works in the office until the 31st. */
+export const tom = person("tom", "Tom Becker");
+/** The tax adviser, from outside. */
+export const carla = person("carla", "Carla Neumann", { mail: "carla@neumann-steuer.example" });
 
 export type Device = "desk" | "phone";
 const devices = {
@@ -58,12 +72,19 @@ function keep(who: Person, more: Partial<Keys>) {
 /** Whether this person has come into the cell already. */
 export const isIn = (who: Person) => existsSync(memory(who)) || existsSync(ring(who));
 
+const came = new Map<Person, number>();
+/** Somebody of one story only comes from here on: what an earlier account of theirs left goes, and its mails no longer count. */
+export function newcomer(who: Person) {
+  for (const of of [memory, ring]) rmSync(of(who), { force: true });
+  came.set(who, Date.now());
+}
+
 /** This person's phone is gone, and with it the codes. */
 export const losePhone = (who: Person) => keep(who, { key: undefined, used: undefined });
 
 /** An empty page in this person's browser, on their computer or their phone. */
 export async function fresh(browser: Browser, who: Person, device: Device = "desk"): Promise<Page> {
-  const context = await browser.newContext({ ...devices[device], locale: "de-DE", storageState: existsSync(memory(who)) ? memory(who) : undefined });
+  const context = await browser.newContext({ ...devices[device], locale: who.language, storageState: existsSync(memory(who)) ? memory(who) : undefined });
   return context.newPage();
 }
 
@@ -94,15 +115,17 @@ export const linksTo = async (who: Person) => (await mailsTo(who)).flatMap((m) =
 
 /** The way in from the mail that invites someone, up to their first page. */
 export async function comeIn(page: Page, who: Person) {
-  const invite = (await linksTo(who)).at(-1);
-  if (!invite) throw new Error(`nobody invited ${who.name} yet`);
-  await page.goto(invite);
-  await page.getByRole("link", { name: "Passwort wählen" }).click();
+  let invite: string | undefined;
+  await expect.poll(async () => (invite = (await linksTo(who)).at(-1)), { message: `a mail that invites ${who.name}` }).toBeTruthy();
+  await page.goto(invite!);
+  await page.getByRole("link", { name: /^(Passwort wählen|Set your password)$/ }).click();
   await setPassword(page, who);
-  await page.getByRole("link", { name: "Weiter" }).click();
+  await page.getByRole("link", { name: /^(Weiter|Go on)$/ }).click();
   await signIn(page, who);
   await connectPhone(page, who);
   await page.waitForURL((u) => u.href.startsWith(who.home));
+  // The console loads once more to speak their language: a page opened before that would lose to it.
+  await page.locator("main h1:not([aria-busy=true])").first().waitFor();
 }
 
 /** The six digits a person's phone shows for a key (RFC 6238). */
@@ -150,13 +173,28 @@ export async function setPassword(page: Page, who: Person) {
   await done(page);
 }
 
-/** Signs in with name, password and, where the cell asks, the phone. */
-export async function signIn(page: Page, who: Person) {
+/** Types name and password on the sign-in's page. */
+async function knock(page: Page, who: Person) {
   await page.locator("#username").fill(who.id);
   await page.locator("#password").fill(keys(who).password);
   await done(page);
+}
+
+/** Signs in with name, password and, where the cell asks, the phone. */
+export async function signIn(page: Page, who: Person) {
+  await knock(page, who);
   // The last digit sends the form by itself.
   if (keys(who).key) await page.locator("#otp").fill(await digits(who));
+}
+
+/** Their day has come: the app asks who they are, and their account opens nothing. The platform looks once a minute. */
+export async function shutOut(page: Page, who: Person, from: string) {
+  await expect(async () => {
+    await page.goto(app(from));
+    await expect(page.locator("#username")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 90_000 });
+  await knock(page, who);
+  await expect(page.getByRole("alert")).toHaveText("Dieses Konto ist gesperrt. Deine IT kann es wieder öffnen.");
 }
 
 const signedIn = new WeakMap<BrowserContext, { at: number; headers: Record<string, string> }>();
@@ -193,5 +231,6 @@ export type Mail = { at: string; to: string[]; subject: string; text: string; ht
 
 /** The mails a person got at their provider, the newest last. */
 export async function mailsTo(who: Person): Promise<Mail[]> {
-  return (await fetch(`${process.env.WORLD_CONTROL}/mails?to=${encodeURIComponent(who.mail)}`)).json() as Promise<Mail[]>;
+  const mails = (await (await fetch(`${process.env.WORLD_CONTROL}/mails?to=${encodeURIComponent(who.mail)}`)).json()) as Mail[];
+  return mails.filter((m) => Date.parse(m.at) >= (came.get(who) ?? 0));
 }

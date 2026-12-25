@@ -217,13 +217,13 @@ func (f *fakeMailboxes) RevokePasswords(ctx context.Context, names ...string) ma
 	return failed
 }
 
-// restart starts the server on its kept data the way cmd/mailgate does: in
+// restart starts the server on its kept data the way internal/program/mailgate does: in
 // recovery mode unless Secret cell.MailRevoke is gone or holds nobody.
 func (f *fakeMailboxes) restart(t *testing.T, kube client.Client) {
 	t.Helper()
 	var sec corev1.Secret
 	err := kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, &sec)
-	// As cmd/mailgate: an error is logged and closes.
+	// As internal/program/mailgate: an error is logged and closes.
 	closed, err := cell.MailClosed(&sec, err)
 	if err != nil {
 		t.Log(err)

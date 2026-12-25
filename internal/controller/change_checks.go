@@ -479,6 +479,8 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 	for i, c := range cr.Spec.Checks {
 		res := cr.Status.Checks[i]
 		switch {
+		case res.State == checkFailed && c.Kind == checkRestarts:
+			return fail(ctx, cell.Failure{What: subject(cr, app) + " failed while it was checked", Why: "the app stopped and started again by itself", Raw: res.Message})
 		case res.State == checkFailed:
 			return fail(ctx, cell.Failure{What: fmt.Sprintf("%s failed its check %s", subject(cr, app), describe(c)), Why: res.Message})
 		case res.State == "" && checkSpan(c) <= verifyWindow:
@@ -497,7 +499,12 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		} else {
 			// The task that proposed the change hears of it instead (E-109).
 			for i, res := range cr.Status.Checks {
-				if res.State == checkInconclusive && cr.Spec.Task == "" {
+				// Nobody asked for the check of the operator's own update: a
+				// store that does not answer is news of its own, not of every
+				// app that updated that night (E-1052).
+				if res.State == checkInconclusive && cr.Spec.Approval.By == cellv1.PolicyUpdates {
+					cr.Status.Checks[i].State = checkEnded
+				} else if res.State == checkInconclusive && cr.Spec.Task == "" {
 					if err := r.diagnoseCheck(ctx, cr, i); err != nil {
 						return ctrl.Result{}, err
 					}

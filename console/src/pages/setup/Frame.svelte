@@ -161,7 +161,7 @@
   .ob :global(.tell) {
     border: 1.5px solid transparent;
     border-radius: var(--r-lg);
-    background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(var(--line), var(--line)) border-box;
+    background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
   }
   .ob :global(.tell:focus-within) {
     outline: 0;

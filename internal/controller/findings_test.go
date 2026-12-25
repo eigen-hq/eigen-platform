@@ -35,7 +35,7 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 	st := health.Status{State: health.StateDegraded, Findings: []health.Finding{
 		warning("mail/dns/MX/example.com", health.Platform, "mail", now), warning("mail/dns/TXT/example.com", health.Platform, "mail", now),
 		warning("backup-target", health.Platform, "backups", now), warning("backup/app-wiki", health.App, "wiki", now), warning("backup/mail", health.Platform, "mail", now),
-		early}}
+		early, warning("platform-db-backup", health.Platform, "cell-db", now), warning("identity-db-backup", health.Platform, "identity-db", now)}}
 	count := func() int {
 		t.Helper()
 		if _, err := h.handOver(ctx, &st, now); err != nil {
@@ -55,8 +55,14 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 		t.Fatalf("%d tasks, want one for the mail and one for the target: %+v", n, st.Findings)
 	}
 	f := st.Findings
-	if f[0].Task == "" || f[0].Task != f[1].Task || f[2].Task == "" || f[3].Task != f[2].Task || f[4].Task != f[2].Task || f[5].Task != "" {
+	if f[0].Task == "" || f[0].Task != f[1].Task || f[2].Task == "" || f[3].Task != f[2].Task || f[4].Task != f[2].Task || f[5].Task != "" ||
+		f[6].Task != f[2].Task || f[7].Task != f[2].Task {
 		t.Errorf("tasks of the findings: %+v", f)
+	}
+	// With a target that answers, the platform's databases share one.
+	own := health.Status{State: health.StateOK, Findings: []health.Finding{warning("platform-db-backup", health.Platform, "cell-db", now), warning("identity-db-backup", health.Platform, "identity-db", now)}}
+	if _, err := (&HealthChecker{Client: fakeClient(healthScheme())}).handOver(ctx, &own, now); err != nil || own.Findings[0].Task == "" || own.Findings[0].Task != own.Findings[1].Task {
+		t.Errorf("the platform's databases: %v %+v", err, own.Findings)
 	}
 	var mail cellv1.Task
 	if err := c.Get(ctx, client.ObjectKey{Name: f[0].Task}, &mail); err != nil || mail.Spec.App != "" || mail.Annotations[cellv1.AnnotationFinding] == "" ||

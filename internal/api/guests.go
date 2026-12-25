@@ -28,6 +28,7 @@ const GroupGuests = cell.GuestGroup
 var guestCalls = map[string]bool{
 	"GET /v0/whoami":                    true,
 	"GET /v0/me/apps":                   true,
+	"POST " + toolsPath:                 true,
 	"GET /v0/me/preferences":            true,
 	"PUT /v0/me/preferences":            true,
 	"GET /v0/me/mail-address":           true,
@@ -95,7 +96,7 @@ func (s *Server) letGuestIn(ctx context.Context, a *cellv1.App, username string)
 	if err := s.Identity.LetIn(ctx, a.Name, signInClients(a), cell.OpensTo(&a.Spec), username); err != nil {
 		return identityError(err)
 	}
-	s.rights.forget(username)
+	s.accessChanged(ctx, username)
 	return nil
 }
 
@@ -104,7 +105,7 @@ func (s *Server) shutOut(ctx context.Context, username string, apps []string) er
 	if len(apps) == 0 {
 		return nil
 	}
-	defer s.rights.forget(username)
+	defer s.accessChanged(ctx, username)
 	for _, a := range apps {
 		if err := s.Identity.ShutOut(ctx, a, username); err != nil {
 			return identityError(err)
@@ -122,9 +123,9 @@ func (s *Server) shutOut(ctx context.Context, username string, apps []string) er
 func (s *Server) nowOutside(ctx context.Context, usernames []string) error {
 	var errs []error
 	for _, name := range usernames {
-		s.rights.forget(name)
 		_, err1 := s.Identity.EndSessions(ctx, name)
 		_, err2 := s.Identity.SignOutAssistants(ctx, name)
+		s.accessChanged(ctx, name)
 		errs = append(errs, err1, err2)
 	}
 	if err := errors.Join(errs...); err != nil {

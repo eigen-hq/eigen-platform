@@ -27,10 +27,13 @@ const names: Record<string, string> = {
   duty: "The assistant that looks after the cell stays away",
   "names-address": "The naming service does not take the cell's address",
   "names/held": "Another server holds the cell's name",
+  "platform-update": "The platform cannot update itself",
   "mail/paused": "Mail from outside waits at its senders",
   "files/room": "The room for files is nearly used up",
   "backup/mail": "The mailboxes have no working backup",
+  "backup/mail-damaged": "Copies of the mailboxes are damaged at the backup target",
   "backup/names": "The naming service's addresses have no working backup",
+  "backup/log": "Changes in some apps do not reach the backup target",
 };
 
 // The parts of the platform by their namespace, as people know them.
@@ -54,6 +57,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "machine") return `Machine ${machineName(name)}`;
   if (kind === "runtime") return `Containers on ${machineName(name)}`;
   if (kind === "disk") return `Disk of ${machineName(name)} fills up`;
+  if (kind === "system-disk") return `System's disk of ${machineName(name)} fills up`;
   if (kind === "workloads") return `Services of ${part(name)}`;
   if (kind === "oom") return `${who} ran out of memory`;
   if (kind === "restarts") return `${who} restarts again and again`;
@@ -61,9 +65,12 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "volume") return `${who} is running out of room`;
   if (kind === "evicted") return `${who} was stopped: its machine ran short`;
   if (kind === "pressure") return `${machineName(name)} is short of memory`;
+  if (kind === "system-updates") return `${machineName(name)} does not update its system by itself`;
+  if (kind === "reboot") return `${machineName(name)} waits for a restart`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
   if (f.id.startsWith("backup/place-")) return `The copy of the backups to ${f.id.slice("backup/place-".length)} is behind`;
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
+  if (f.id.startsWith("restore-test/held-")) return `${who}'s backup could not be tried out for weeks`;
   if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
   if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
   if (kind === "vulns") return `${who} has serious holes, and an update waits`;

@@ -40,7 +40,7 @@ Sees the apps their groups give them, Knowledge, where people share how-tos, pol
 
 Access shows the same under **Console roles** as stairs: the higher the step, the more someone may do, with the people who have the role on it. Press a step to tap people in or out.
 
-Result: the role works within about 30 seconds; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins (Guide: Read the audit log).
+Result: the role works at once; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins (Guide: Read the audit log).
 
 ## Details
 
@@ -52,5 +52,5 @@ Result: the role works within about 30 seconds; the console's tabs follow at its
 - Admins cannot lock, remove or sign out themselves: another admin does it. **Console roles** on Access names every account that can change everything.
 - The console does not let you change your own role: another admin does it. A new admin, an admin removed and a changed admin role are security events.
 - Machine accounts for scripts get the role of their groups (Guide: Add a person). Agent accounts (`cell-agents`) are the platform's own, with a role of their own: do not put people there. A support account has no role of its own; its grant gives it one for a while (Guide: Let outside support in).
-- The message "... is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins" means the person has no role and tried a page or call that needs one. "needs role admin, you are manager" means the button is for admins, or the app is open to more than the manager's departments.
+- "You cannot open this yet" means that the person has no role and tried a page or call that needs one. "You cannot do this" names the role it takes and theirs: it is for admins, or the app is open to more than the manager's departments.
 - A role change that does not show: wait half a minute, and sign in again.

@@ -38,6 +38,8 @@ type Model struct {
 	// then: a gateway that restarts for another provider cuts calls (E-211),
 	// and the agent's own model may change meanwhile (E-201).
 	Wait func(context.Context) (string, error)
+	// plain is the model that refused an effort: it gets none (E-1059).
+	plain string
 }
 
 // message is one turn of a conversation.
@@ -201,10 +203,10 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		Messages      []wireMessage `json:"messages"`
 		Tools         []wireTool    `json:"tools,omitempty"`
 		MaxTokens     int           `json:"max_completion_tokens"`
-		Effort        string        `json:"reasoning_effort"`
+		Effort        string        `json:"reasoning_effort,omitempty"`
 		Stream        bool          `json:"stream"`
 		StreamOptions streamOptions `json:"stream_options"`
-	}{Model: m.Name, MaxTokens: 16000, Effort: effort, Stream: true, StreamOptions: streamOptions{IncludeUsage: true}}
+	}{MaxTokens: 16000, Stream: true, StreamOptions: streamOptions{IncludeUsage: true}}
 	sent := map[string]bool{}
 	for _, msg := range msgs {
 		w := wireMessage{Role: msg.Role, Content: content(msg, sent), ToolCallID: msg.CallID,
@@ -225,11 +227,26 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		on = func(delta) {}
 	}
 	var body []byte
-	res, err := m.post(ctx, func() ([]byte, error) {
-		req.Model = m.Name
+	render := func() ([]byte, error) {
+		req.Model, req.Effort = m.Name, effort
+		if m.plain == m.Name {
+			req.Effort = ""
+		}
 		body, err = json.Marshal(req)
 		return body, err
-	}, on)
+	}
+	res, err := m.post(ctx, render, on)
+	// Each generation of models says how hard to think in its own way, and
+	// the gateway knows a new one only later: one that refuses the call gets
+	// it once without, and thinks as hard as it does by itself. A refused
+	// call costs nothing.
+	if refused(err) && req.Effort != "" {
+		before := m.plain
+		m.plain = m.Name
+		if res, err = m.post(ctx, render, on); err != nil {
+			m.plain = before
+		}
+	}
 	if err != nil {
 		return message{}, "", usage{}, err
 	}
@@ -260,6 +277,12 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		used.Cached = min(max(u.CacheRead, u.Details.Cached), u.Input)
 	}
 	return reply, res.Choices[0].FinishReason, used, nil
+}
+
+// refused tells whether a provider refused the call as it was put.
+func refused(err error) bool {
+	var se *statusError
+	return errors.As(err, &se) && (se.Code == http.StatusBadRequest || se.Code == http.StatusUnprocessableEntity)
 }
 
 // errIdle cuts a call whose answer stopped coming.

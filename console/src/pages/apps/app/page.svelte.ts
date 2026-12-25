@@ -4,6 +4,7 @@
 // never read the same thing twice. Every change of the app is a change
 // request: approved, backed up and recorded like any other.
 import { untrack } from "svelte";
+import { say } from "@cell/ui/keyboard";
 import { api, ApiError, must, type Api } from "../../../lib/api/client";
 import type { components } from "../../../lib/api/schema";
 import { outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
@@ -25,6 +26,7 @@ import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
 import { groupNames } from "../../../lib/groupname";
 import { settle } from "../../../lib/settle";
+import { toClipboard } from "../../../lib/clipboard";
 
 const ON_ITS_WAY = "On its way. It takes a moment.";
 
@@ -374,7 +376,7 @@ export class AppPage {
   // The address to hand out, copied in one click.
   copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await toClipboard(text);
       this.copied = text;
       setTimeout(() => this.copied === text && (this.copied = ""), 1600);
     } catch (e) {
@@ -390,6 +392,7 @@ export class AppPage {
       if (yes) must(await api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } }));
       else must(await api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } }));
       this.said[c.name] = { word: yes ? "Approved" : "Declined" };
+      say(this.said[c.name]!.word);
       this.note = null; // "Sent for approval" is over
       await this.reload.run();
     } catch (e) {

@@ -227,7 +227,7 @@ var scenarios = []Scenario{
 			warn := func(id string, layer health.Layer, component, detail, task, warned string) {
 				w.Findings = append(w.Findings, health.Finding{Result: health.Result{ID: id, Layer: layer, Component: component, Severity: health.Warn, Detail: detail}, Since: w.Now.Add(-50 * time.Hour), Task: task, Warned: warned})
 			}
-			warn("disk/cell-1", health.Machine, "cell-1", "66% of 480 GiB used and 6 GiB more a day; past 75% no new data fits there", "diagnose-disk-1", "nobody: solved without you")
+			warn("disk/cell-1", health.Machine, "cell-1", "66% of 480 GiB used and 6 GiB more a day; past 75% it takes no new app and gives none more room", "diagnose-disk-1", "nobody: solved without you")
 			warn("pressure/cell-1", health.Machine, "cell-1", "28.1 GiB of 31.3 GiB in use for 10 minutes (90 %)", "diagnose-pressure-1", "")
 			warn("memory/app-nextcloud", health.App, "nextcloud", "nextcloud at 470 MiB of 512 MiB", "nextcloud-diagnose-1", "")
 			warn("backup/app-memos", health.App, "memos", "the last backup failed: restic: no answer", "memos-diagnose-1", w.Now.Add(-40*time.Hour).Format(time.RFC3339))
