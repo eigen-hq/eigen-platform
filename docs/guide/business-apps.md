@@ -28,6 +28,8 @@ It reads the mail you write with customers and keeps everything about them by it
 
 In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet. If your website has a form of its own that sends you mails, keep it: what people write there counts as an enquiry too, once the mailbox it goes to is connected.
 
+If you keep your days at Google, Outlook or Apple, connect that calendar in the settings under "Your calendar". Paste its secret address; where to find it stands right below the field. Then nobody books a time that is taken, and your meetings with customers are prepared as well. Of everything else it keeps only when you have no time. It looks there every 15 minutes; how soon a change shows at that address is up to the provider.
+
 After a visit, say into the line how it went, for up to an hour, or drop in the recording your phone made. It writes it down and keeps what matters. This needs the cell's speech model.
 
 It is made for a phone too: put it on the home screen, and it opens without a network as well. What you tell it there arrives later.
