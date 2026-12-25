@@ -138,7 +138,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 		return w, err
 	}
 	for _, old := range []string{"pods", "claims", "logs", "people", "archive"} {
-		if err := os.RemoveAll(filepath.Join(w.dir, old)); err != nil {
+		if err := w.remove(old); err != nil {
 			return w, err
 		}
 	}
@@ -452,6 +452,25 @@ func (w *World) kubernetes(ctx context.Context) error {
 		}
 	}
 	return fmt.Errorf("k3s does not come up: %w\n%s", last, logs(ctx, label+"-k3s", 20))
+}
+
+// remove deletes a folder of the world's own, named by its parts below
+// bin/world. It refuses an empty part, which would name the folder above, and
+// what lies outside: no path and no link leads it out of there.
+func (w *World) remove(parts ...string) error {
+	if len(parts) == 0 || slices.ContainsFunc(parts, func(p string) bool {
+		return p == "" || p == "." || p == ".." || strings.ContainsRune(p, filepath.Separator)
+	}) {
+		return fmt.Errorf("not deleted, this names no folder of its own: %q", parts)
+	}
+	own, err := os.OpenRoot(w.dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	defer func() { _ = own.Close() }()
+	return own.RemoveAll(filepath.Join(parts...))
 }
 
 // access is how this computer reaches the cell's Kubernetes, as its owner.

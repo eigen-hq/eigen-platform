@@ -8,7 +8,10 @@ import { anna, app as at, ask, expect, lea, open, phaseOf, removeApp, runsForRea
 import { test } from "../story.ts";
 import { apps } from "./apps.ts";
 
-const kubectl = (args: string[], input?: string) => execFileSync("../bin/kubectl", args, { input, encoding: "utf8", cwd: new URL("../..", import.meta.url).pathname });
+// Named here, since what this test deletes may only ever be in the world: never
+// in the cell another setting on this computer points to.
+const world = new URL("../../../bin/world/kubeconfig", import.meta.url).pathname;
+const kubectl = (args: string[], input?: string) => execFileSync("../bin/kubectl", ["--kubeconfig", world, ...args], { input, encoding: "utf8", cwd: new URL("../..", import.meta.url).pathname });
 
 type App = {
   metadata: { name: string };

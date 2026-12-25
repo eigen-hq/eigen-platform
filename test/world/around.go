@@ -373,7 +373,7 @@ func (a *around) volumes(ctx context.Context) error {
 		// A new volume is empty: what an app before it kept under the same
 		// name went with that one's volume.
 		if !a.cleared[c.UID] {
-			if err := os.RemoveAll(a.w.claim(c.Namespace, c.Name)); err != nil {
+			if err := a.w.remove("claims", c.Namespace, c.Name); err != nil {
 				return err
 			}
 			a.cleared[c.UID] = true
