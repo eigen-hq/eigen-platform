@@ -45,10 +45,11 @@ function fetchImages({ spec }: App) {
 
 /** Lays what the app fetches at its first start into its volume, as soon as it is there. */
 function lay(name: string, { image, volume, into, from, as }: NonNullable<Work["fetches"]>) {
-  const to = new URL(`../../../bin/world/claims/app-${name}/${volume}`, import.meta.url).pathname;
-  const put = `until [ -d /to/${into} ]; do sleep 1; done; ${as ? `cat >/to/${into}/${as}` : `tar xz -C /to/${into}`}`;
-  const fetched = 'curl -fsSL "$1" | docker run --rm -i -u 0 --entrypoint sh -v "$2:/to" "$3" -c "$4"';
-  for (const url of from) execFileSync("bash", ["-o", "pipefail", "-c", fetched, "lay", url, to, image, put], { stdio: ["ignore", "ignore", "inherit"] });
+  const claims = new URL("../../../bin/world/claims", import.meta.url).pathname;
+  const to = ["/claims", `app-${name}`, volume, into].filter(Boolean).join("/");
+  const put = `until [ -d ${to} ]; do sleep 1; done; ${as ? `cat >${to}/${as}` : `tar xz -C ${to}`}`;
+  const fetched = 'curl -fsSL "$1" | docker run --rm -i -u 0 --entrypoint sh -v "$2:/claims" "$3" -c "$4"';
+  for (const url of from) execFileSync("bash", ["-o", "pipefail", "-c", fetched, "lay", url, claims, image, put], { stdio: ["ignore", "ignore", "inherit"] });
 }
 
 const wanted = process.env.APP?.split(" ").filter(Boolean) ?? Object.keys(apps);
@@ -72,7 +73,12 @@ for (const name of wanted) {
       return page;
     };
 
-    if (await phaseOf(boss, name)) await removeApp(boss, name); // left by a run with KEEP
+    const remove = async () => {
+      await removeApp(boss, name);
+      await expect.poll(() => kubectl(["get", "namespace", `app-${name}`, "--ignore-not-found", "-o", "name"]), slow).toBe("");
+    };
+
+    if (await phaseOf(boss, name)) await remove(); // left by a run with KEEP
     await runsForReal(`app-${name}`);
     let has: unknown;
     try {
@@ -95,8 +101,7 @@ for (const name of wanted) {
       await test.step("it is backed up, and all of it goes", async () => {
         const { backups } = await ask<{ backups: { name: string }[] }>(boss, "POST", "/v0/backups", { apps: [name] });
         await expect.poll(async () => (await ask<{ name: string; phase: string }[]>(boss, "GET", "/v0/backups")).find((b) => b.name === backups[0]!.name)?.phase, slow).toBe("Completed");
-        await removeApp(boss, name);
-        await expect.poll(() => kubectl(["get", "namespace", `app-${name}`, "--ignore-not-found", "-o", "name"]), slow).toBe("");
+        await remove();
       });
       await test.step("the cell brings it back from the backup alone", async () => {
         await ask(boss, "POST", "/v0/move-in/backups");
