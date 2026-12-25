@@ -71,6 +71,9 @@ a copy needs {bytes} of disk on one machine, and the most any has free is {bytes
 no machine has the memory free for a copy
   kein Server hat genug Arbeitsspeicher für eine Kopie frei
 
+the cell cannot make a copy of it: {firstLine}
+  die Plattform kann keine Kopie davon anlegen: {firstLine}
+
 the deploy ended first
   die Installation war vorher zu Ende
 

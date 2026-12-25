@@ -53,7 +53,7 @@ var (
 // PodsMemory is the memory each pod of a new app of s requests, as the
 // operator makes them and the scheduler counts them: the app's own (its
 // containers, each with its namespace's default where it names none), the
-// cache, a MariaDB or MySQL, a Postgres given memory. A chart's pods show
+// cache, a database with what archives it. A chart's pods show
 // only once they run: its values say what it asks for at least.
 func (s *AppSpec) PodsMemory() []int64 {
 	ask := func(r corev1.ResourceRequirements) int64 {
@@ -86,14 +86,21 @@ func (s *AppSpec) PodsMemory() []int64 {
 		pods = append(pods, cmp.Or(c.Memory.Value(), 256<<20))
 	}
 	if db := s.Needs.Database; db != nil {
+		mysql := db.Engine == "mariadb" || db.Engine == "mysql"
+		names := ask(corev1.ResourceRequirements{}) // what its namespace gives a container that names none
+		var m int64
 		switch {
 		case db.Memory != nil:
-			pods = append(pods, db.Memory.Value())
-		case db.Engine == "mariadb" || db.Engine == "mysql":
-			pods = append(pods, 256<<20)
+			m = db.Memory.Value()
+		case mysql:
+			m = 256 << 20
 		default:
-			pods = append(pods, ask(corev1.ResourceRequirements{})) // what its namespace gives a container that names none
+			m = names
 		}
+		if !mysql && s.Owner == "" {
+			m += names // what archives a Postgres runs beside it
+		}
+		pods = append(pods, m)
 	}
 	return pods
 }

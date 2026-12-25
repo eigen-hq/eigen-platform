@@ -85,7 +85,7 @@ func machineRoom(nodes []corev1.Node, pods []corev1.Pod) []cell.MachineRoom {
 		if r == nil || p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed {
 			continue
 		}
-		need := podMemory(p)
+		need := cell.PodMemory(p)
 		r.Requested += need
 		add := func(to *map[string]int64, name string) {
 			if *to == nil {
@@ -104,20 +104,4 @@ func machineRoom(nodes []corev1.Node, pods []corev1.Pod) []cell.MachineRoom {
 	}
 	slices.SortFunc(out, func(a, b cell.MachineRoom) int { return strings.Compare(a.Name, b.Name) })
 	return out
-}
-
-// podMemory is the memory the scheduler holds for p: what its containers
-// ask for, or its largest init container when that asks more, and its
-// overhead.
-// ponytail: an init container that keeps running (a sidecar) counts as an
-// init container, not on top.
-func podMemory(p *corev1.Pod) int64 {
-	var n int64
-	for _, c := range p.Spec.Containers {
-		n += c.Resources.Requests.Memory().Value()
-	}
-	for _, c := range p.Spec.InitContainers {
-		n = max(n, c.Resources.Requests.Memory().Value())
-	}
-	return n + p.Spec.Overhead.Memory().Value()
 }

@@ -4,6 +4,9 @@ a copy of it needs {bytes} of disk on one machine, and the most any has free for
 there is no room for a copy of it right now.
   für eine Kopie ist gerade kein Platz.
 
+the platform could not make a copy of it to try. That is a mistake of the platform and says nothing about the backup
+  die Plattform konnte keine Kopie davon anlegen, um das Backup zu proben. Das ist ein Fehler der Plattform und sagt nichts über das Backup
+
 the copy came up healthy
   die Kopie ist gestartet und läuft
 
