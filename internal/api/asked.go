@@ -337,6 +337,14 @@ func (q request) person() *Caller {
 	return &Caller{ID: q.By.UID, Username: q.By.Username, Role: q.Role, Groups: capped(q.By.Groups, q.Role)}
 }
 
+// anyonesRef tells whether version ref of a repository may be anyone's. A
+// branch or a release is the project's own. A path such as refs/pull/7/head
+// or a commit may be of whoever asked it to take theirs.
+func anyonesRef(ref string) bool {
+	ref = strings.ToLower(strings.TrimSpace(ref))
+	return strings.Contains(ref, "/") || commitID.MatchString(ref)
+}
+
 // whenAsked are the settings a person's request sets at once, without a
 // proposal, with what the request must name. The others wait: they need a
 // credential, or let someone from outside in.
@@ -353,10 +361,22 @@ var whenAsked = map[string]func(r *http.Request, body map[string]any) []string{
 	// The one thing it can be about: it needs no name, only a word for it.
 	"PUT /v0/platform-update": func(*http.Request, map[string]any) []string { return nil },
 	"POST /v0/deploys": func(_ *http.Request, b map[string]any) []string {
-		if text(b["kind"]) == "catalog" {
+		switch text(b["kind"]) {
+		case "catalog":
 			return []string{text(b["catalog"])}
+		case "image":
+			return []string{cellv1.WholeImage(strings.TrimSpace(text(b["url"])))}
+		case "git":
+			names := []string{text(b["url"])}
+			if p := text(b["project"]); p != "" {
+				names = append(names, p) // its new versions come by themselves
+			}
+			if ref := text(b["ref"]); anyonesRef(ref) {
+				names = append(names, ref)
+			}
+			return names
 		}
-		return []string{text(b["url"])}
+		return []string{""} // nothing an agent brings by itself (proposeDeploy)
 	},
 	"POST /v0/mcp-servers/{name}/tools/{tool}": func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("name")} },
 }

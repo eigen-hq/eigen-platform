@@ -825,6 +825,11 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	if err != nil || op.NeedsYes != "" {
 		return false, err
 	}
+	if p.File != nil && p.File.Attachment == "" {
+		// They attached what they mean. A file the agent wrote, or a text had
+		// it write, they see first: an app's program, say.
+		return false, nil
+	}
 	if op.ID == "approveChange" || op.ID == "rejectChange" {
 		cr, err := s.change(ctx, p.Path["name"])
 		if err != nil {
@@ -931,6 +936,9 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			for _, x := range v {
 				walk(x)
 			}
+			if ref, _ := v["ref"].(string); anyonesRef(ref) {
+				all = all && q.names(ref)
+			}
 		}
 	}
 	for k, v := range p.Query {
@@ -945,7 +953,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return false, err
 		}
-		walk(v)
+		walk(map[string]any{k: v})
 		// What it makes is no one's yet: the name they gave it says which.
 		if name, _ := v.(string); (k == "name" || k == "username" || k == "title") && strings.HasPrefix(op.ID, "create") && q.names(name) {
 			named++

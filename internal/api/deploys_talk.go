@@ -133,17 +133,39 @@ func (s *Server) startAsked(ctx context.Context, q request, p *planOperation) (b
 	if json.Unmarshal(raw, &req) != nil || !installs.MatchString(spoken(q.Words)) && !q.names(req.Name) {
 		return false, nil
 	}
-	if set := req.Setup; set != nil && (set.Login == "none" || len(set.Ports) > 0 || len(set.Hosts) > 0 || req.Mode == "personal" && set.Internet != nil && set.Internet.Use) {
-		return false, nil
+	if set := req.Setup; set != nil {
+		if set.Login == "none" || len(set.Ports) > 0 || len(set.Hosts) > 0 || req.Mode == "personal" && set.Internet != nil && set.Internet.Use {
+			return false, nil
+		}
+		// Where its settings have it write to is named like any address
+		// (E-862).
+		app := cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{}}}
+		set.Apply(&app)
+		if ok, err := s.namesAll(ctx, q, cellv1.SettingsReach(cellv1.AppSpec{}, app)); err != nil || !ok {
+			return false, err
+		}
 	}
 	return s.groupsAsked(ctx, q, req.Groups)
+}
+
+// comesAlong tells whether what change cr runs is what deploy d brings: the
+// rules read it from the source, or a person wrote it. What an agent wrote
+// runs an image of that source or one they named; any other one a person sees
+// first.
+func (q request) comesAlong(d *cellv1.Deploy, cr *cellv1.ChangeRequest, cur, next cellv1.AppSpec) bool {
+	if cr.Spec.Requester.Kind != "Agent" {
+		return true
+	}
+	its := itsImages(d, cr.Spec.App)
+	runs, _ := cellv1.Widens(cr.Spec.App, cellv1.AppSpec{Source: cur.Source}, cellv1.AppSpec{Source: next.Source})
+	return q.opens(slices.DeleteFunc(runs, func(ref string) bool { return slices.Contains(its, repo(ref)) }), nil)
 }
 
 // installAsked tells whether request q is the yes to change cr, which a
 // deploy of its conversation prepared: the person sees what the app gets
 // only where it gets more than an app asked for like this may have.
 func (s *Server) installAsked(ctx context.Context, q request, cr *cellv1.ChangeRequest, app *cellv1.App) (bool, error) {
-	_, here, err := s.deployHere(ctx, cr.Labels[cellv1.LabelDeploy], taskOf(ctx).Name)
+	d, here, err := s.deployHere(ctx, cr.Labels[cellv1.LabelDeploy], taskOf(ctx).Name)
 	if err != nil || !here || lasts(cr.Spec) {
 		return false, err
 	}
@@ -159,6 +181,9 @@ func (s *Server) installAsked(ctx context.Context, q request, cr *cellv1.ChangeR
 	if app != nil {
 		cur = app.Spec
 	} else if next.Open() {
+		return false, nil
+	}
+	if !q.comesAlong(d, cr, cur, next) {
 		return false, nil
 	}
 	cur.Source = next.Source // what it runs is what they asked for
@@ -209,7 +234,7 @@ func deployNews(d *cellv1.Deploy) (text string, awaited, ends bool) {
 			"\n\nTell them in one sentence what is missing and where they give it. A password goes into its field on the install's page, never into this conversation.", true, false
 	case cellv1.DeployWaitingForApproval:
 		return about("is prepared as change "+d.Status.Change) +
-			"\n\nIf they asked for it, that is the yes: call approveChange for this change with their whole message as askedFor, and with the revision if getChange gives one. If it still waits after that, say what the app would get that they did not ask for (getChange), and ask them for a yes right here. " + theyDecide, false, false
+			"\n\nIf they asked for it, that is the yes: call approveChange for this change with their whole message as askedFor, and with the revision if getChange gives one. If it still waits after that, say what the app would get that they did not ask for, another image by its name too (getChange), and ask them for a yes right here. " + theyDecide, false, false
 	case cellv1.DeployReady:
 		at := ""
 		if d.Status.URL != "" {

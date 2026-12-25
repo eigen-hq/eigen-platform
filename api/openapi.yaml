@@ -1834,8 +1834,9 @@ paths:
         An agent gives only kind image (url: the published image with its
         tag), git (url: the repository's https link) or catalog (catalog:
         the entry's name), and the app's official image when there is one.
-        A person who asked for it (askedFor) has said yes to all of it:
-        goesOn says how it goes on. Else it is a question under your answer.
+        A person who asked for it (askedFor) has said yes to what they
+        named: goesOn says how it goes on. Else it is a question under your
+        answer.
         A person's own assistant (E-362) creates it as the person: wait in
         getDeploy until stage Understood, then call startDeploy.
       requestBody:

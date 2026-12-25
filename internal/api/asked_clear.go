@@ -99,6 +99,7 @@ var (
 		"endMachineBudget":  anyOf(`budget\p{L}* machines? servers? money buy\p{L}* book\p{L}* maschinen? geld kauf\p{L}* buch\p{L}* ausgeb\p{L}*`),
 		"removeDeviceWiFi":  regexp.MustCompile(` (?:wifi|wi fi|wlan|wireless|networks?|netz|netzwerke?) `),
 		"takeMailAgain":     anyOf(`e?mail\p{L}*`),
+		"uploadDeploy":      installs,
 		// Who was shut out gets in again.
 		"unlockUser": backIn, "findDevice": backIn, "allowDevice": backIn, "releaseMailSender": backIn, "liftBan": backIn,
 		"cancelLeave": anyOf(`stays? staying keeps? cancel\p{L}* bleib\p{L}* stornier\p{L}* absag\p{L}* abgesagt rückgängig zurückgenommen`),
