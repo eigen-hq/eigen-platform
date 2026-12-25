@@ -58,7 +58,7 @@ const (
 	memoryRaise = 0.9
 	memoryHold  = 0.8
 	// diskRaise and diskHold are the share of a machine's disk in use:
-	// Longhorn stops placing volumes at 75 % (E-104), image cleanup
+	// the cell puts nothing new there past 75 % (Disks), image cleanup
 	// starts at 65 % and frees to 55 %.
 	diskRaise = 0.65
 	diskHold  = 0.60
@@ -71,7 +71,7 @@ const (
 	volumeRaise = 0.90
 	volumeHold  = 0.85
 	volumeGrace = 30 * time.Minute
-	// diskSoon: a disk that reaches Longhorn's line within this at the
+	// diskSoon: a disk that reaches the cell's line within this at the
 	// rate it grows warns now, whatever it holds (E-266).
 	diskSoon = 48 * time.Hour
 )
@@ -376,8 +376,8 @@ func checkRoom(ctx context.Context, query Query) []Result {
 	return out
 }
 
-// checkDisks reports a machine whose disk fills up toward the line where
-// Longhorn stops placing volumes (E-260), from Longhorn's own view of its
+// checkDisks reports a machine whose disk fills up toward the line past
+// which the cell puts nothing new there (E-260), from Longhorn's own view of its
 // disks, and says what takes the space. Images are the kubelet's packed
 // sizes, so the rest holds their unpacked layers too. unused is what images
 // take that nothing uses: the machine removes them before the line, so the
@@ -401,7 +401,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		if size <= 0 {
 			continue
 		}
-		detail := fmt.Sprintf("%d%% of %s used; past 75%% no new data fits there", used*100/size, Bytes(size))
+		detail := fmt.Sprintf("%d%% of %s used; past 75%% it takes no new app and gives none more room", used*100/size, Bytes(size))
 		images := min(unused[n.GetName()], used)
 		if images >= 1<<30 {
 			detail += "; about " + Bytes(images) + " of it are old images, which the machine removes by itself"
@@ -561,18 +561,23 @@ func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error
 	return room, ok, err
 }
 
-// Disk is what one disk takes in new volumes: each has to fit into Free, and
-// together they stay within Promise.
-type Disk struct{ Free, Promise int64 }
+// Disk is what one disk of Machine takes in new volumes: each has to fit into
+// Free, and together they stay within Promise.
+type Disk struct {
+	Machine       string
+	Free, Promise int64
+}
 
 // Room is the largest volume the disk takes.
 func (d Disk) Room() int64 { return max(0, min(d.Free, d.Promise)) }
 
 // Disks are what each disk takes in new volumes, from Longhorn's view of its
-// disks and the two limits its scheduler checks: the free space stays above
-// 25 % (its default), and what volumes ask for together stays within twice
-// the disk less its reserve (over-provisioning 200 %, set in
-// deploy/base/storage-longhorn.yaml, E-487). ok as in Room.
+// disks and two limits: a quarter of the disk stays free for the system and
+// for what the volumes there still write, which is the cell's own rule and
+// nobody else's, as Longhorn places volumes down to 5 % (E-1053); and what
+// volumes ask for together stays within twice the disk less its reserve, as
+// Longhorn checks too (over-provisioning 200 %, E-487). Both are set in
+// deploy/base/storage-longhorn.yaml. ok as in Room.
 func Disks(ctx context.Context, rd client.Reader) (room []Disk, ok bool, err error) {
 	list := &unstructured.UnstructuredList{}
 	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "longhorn.io", Version: "v1beta2", Kind: "NodeList"})
@@ -588,7 +593,7 @@ func Disks(ctx context.Context, rd client.Reader) (room []Disk, ok bool, err err
 			m, _ := d.(map[string]any)
 			size := number(m["storageMaximum"])
 			reserved, _, _ := unstructured.NestedFieldNoCopy(n.Object, "spec", "disks", name, "storageReserved")
-			room = append(room, Disk{number(m["storageAvailable"]) - size/4, 2*(size-number(reserved)) - number(m["storageScheduled"])})
+			room = append(room, Disk{n.GetName(), number(m["storageAvailable"]) - size/4, 2*(size-number(reserved)) - number(m["storageScheduled"])})
 		}
 	}
 	return room, len(list.Items) > 0, nil

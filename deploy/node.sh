@@ -353,8 +353,8 @@ if [ "$(cat /etc/rancher/k3s/registries.yaml 2>/dev/null)" != "$mirrors" ]; then
   printf '%s\n' "$mirrors" >/etc/rancher/k3s/registries.yaml
   changed=1
 fi
-# The kubelet keeps unused images until 85 % disk use, Longhorn stops at 75 %
-# (25 % free) and faults volumes: images go earlier, and after a week unused
+# The kubelet keeps unused images until 85 % disk use, and the cell puts no new
+# app or data on a disk past 75 %: images go earlier, and after a week unused
 # (E-104). The age has no flag, so a drop-in, merged after k3s' own. One pod
 # takes at most a quarter of the threads a machine of 8 GB has (E-490); the
 # most any pod of the cell needs is Longhorn's, about 45 per volume. The

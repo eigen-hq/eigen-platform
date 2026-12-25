@@ -1877,7 +1877,7 @@ const (
 	CopyOff     = "Off"     // one copy of each volume
 	CopyCopying = "Copying" // a second copy is being made
 	CopyOn      = "On"      // each volume has a copy on two machines
-	CopyWaiting = "Waiting" // for a second machine the app can run on
+	CopyWaiting = "Waiting" // for a second machine the app can run on, with room for the copy
 )
 
 // Without is an optional need the app runs without (E-444): mail, turn,

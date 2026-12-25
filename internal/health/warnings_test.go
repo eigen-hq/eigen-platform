@@ -222,7 +222,7 @@ func TestCertificateWarning(t *testing.T) {
 	}
 }
 
-// The disk of a machine warns well before Longhorn's line and says what
+// The disk of a machine warns well before the cell's line and says what
 // takes its space.
 func TestDiskWarning(t *testing.T) {
 	const gib = int64(1) << 30
@@ -247,7 +247,7 @@ func TestDiskWarning(t *testing.T) {
 	).Build()
 	rs := checkDisks(context.Background(), c, nodes, nil, nil)
 	m1 := byID(rs, "disk/m1")
-	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% no new data fits there; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
+	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold {
@@ -259,7 +259,7 @@ func TestDiskWarning(t *testing.T) {
 		t.Errorf("m3: %+v", m3)
 	}
 
-	// A disk that reaches Longhorn's line within two days at its rate
+	// A disk that reaches the cell's line within two days at its rate
 	// warns now; a slow one only says when (E-266).
 	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2}, nil)
 	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GiB a day, past 75% in about 1 day 16 hours") {

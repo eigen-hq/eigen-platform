@@ -286,7 +286,7 @@ func lacks(fits []room.Fit) (need *health.Addition, disk bool) {
 	up := func(n float64) int64 { return int64(math.Ceil(n/(1<<30))) << 30 }
 	need = &health.Addition{Memory: up(float64(memory)/health.Busy + machineItself)}
 	if space > 0 {
-		need.Disk = up(float64(space) / 0.75) // Longhorn's line
+		need.Disk = up(float64(space) / 0.75) // a quarter stays free (health.Disks)
 	}
 	return need, disk
 }

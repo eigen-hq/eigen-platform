@@ -115,6 +115,54 @@ func TestKeepCopies(t *testing.T) {
 	}
 }
 
+// A second copy waits while the other machine's disk would be more than three
+// quarters full with it: Longhorn itself stops only at 95 % (E-1053).
+func TestSecondCopyWaitsForDisk(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: true}}
+	a, b := volume("pv-a", 1, "m1"), volume("pv-b", 1, "m1")
+	for _, v := range []*unstructured.Unstructured{a, b} {
+		if err := unstructured.SetNestedField(v.Object, 6*giB, "status", "actualSize"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	other := longhornNode("m2", 100*giB, 34*giB, 0)
+	c := fakeClient(healthScheme(), longhornCell(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
+		sized(claim("app-notes", "files", "pv-a", nil), "10Gi"), sized(claim("app-notes", "db-1", "pv-b", nil), "10Gi"),
+		a, b, replica("pv-a", "m1", ""), replica("pv-b", "m1", ""), longhornNode("m1", 100*giB, 90*giB, 0), other)
+	r := &AppReconciler{Client: c}
+	// 9 GiB are free above the last quarter: one volume of 6 fits, not both.
+	for _, step := range []struct {
+		free         int64
+		pvA, pvB     int64
+		copyStandsAt string
+	}{{34, 2, 1, cellv1.CopyWaiting}, {44, 2, 2, cellv1.CopyCopying}} {
+		if err := c.Get(ctx, client.ObjectKeyFromObject(other), other); err != nil {
+			t.Fatal(err)
+		}
+		if err := unstructured.SetNestedField(other.Object, step.free*giB, "status", "diskStatus", "d", "storageAvailable"); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Update(ctx, other); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.keepCopies(ctx, app); err != nil {
+			t.Fatal(err)
+		}
+		for v, want := range map[*unstructured.Unstructured]int64{a: step.pvA, b: step.pvB} {
+			if err := c.Get(ctx, client.ObjectKeyFromObject(v), v); err != nil {
+				t.Fatal(err)
+			}
+			if n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas"); n != want {
+				t.Errorf("%d GiB free: %s asks for %d copies, want %d", step.free, v.GetName(), n, want)
+			}
+		}
+		if s := app.Status.Data.SecondCopy; s != step.copyStandsAt {
+			t.Errorf("%d GiB free: the second copy is %s, want %s", step.free, s, step.copyStandsAt)
+		}
+	}
+}
+
 // The operator has the rights the second copy needs, and only where it
 // needs them: Longhorn's volumes and replicas, and the pods of its apps.
 func TestSecondCopyRights(t *testing.T) {

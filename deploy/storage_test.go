@@ -2,6 +2,8 @@ package deploy
 
 import (
 	"encoding/json"
+	"regexp"
+	"strconv"
 	"testing"
 
 	"sigs.k8s.io/yaml"
@@ -24,6 +26,31 @@ func TestLonghornUIOff(t *testing.T) {
 	}
 	if r := values.LonghornUI.Replicas; r == nil || *r != 0 {
 		t.Errorf("longhornUI.replicas = %v, want 0", r)
+	}
+}
+
+// After a hard stop Longhorn brings a volume back only on a disk with more
+// free than this share. The kubelet starts pods down to 5 % free, so at any
+// higher share a disk could run the cell and keep its volumes down (E-1053).
+func TestLonghornHealsOnAFullDisk(t *testing.T) {
+	var chart struct {
+		Spec struct{ ValuesContent string } `json:"spec"`
+	}
+	if err := yaml.Unmarshal([]byte(read(t, "base/storage-longhorn.yaml")), &chart); err != nil {
+		t.Fatal(err)
+	}
+	var values struct {
+		DefaultSettings struct{ StorageMinimalAvailablePercentage *int }
+	}
+	if err := yaml.Unmarshal([]byte(chart.Spec.ValuesContent), &values); err != nil {
+		t.Fatal(err)
+	}
+	kubelet := regexp.MustCompile(`nodefs\.available: (\d+)%`).FindStringSubmatch(read(t, "node.sh"))
+	if kubelet == nil {
+		t.Fatal("node.sh sets no nodefs.available")
+	}
+	if n := values.DefaultSettings.StorageMinimalAvailablePercentage; n == nil || strconv.Itoa(*n) != kubelet[1] {
+		t.Errorf("storageMinimalAvailablePercentage is not the kubelet's line, %s", kubelet[1])
 	}
 }
 

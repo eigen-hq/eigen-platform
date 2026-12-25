@@ -6718,7 +6718,7 @@ paths:
         it needs more than 80 % of its memory or processor at its peak
         (what the pods reserve, or the most the machines used at once over
         the last 7 days), when its disks are more than 65 % full or reach
-        Longhorn's 75 % within 30 days, or when the apps of a joined
+        75 % within 30 days, or when the apps of a joined
         machine would not fit on the others if it failed (`spare`). For
         "do we need to buy more" and "why is the cell slow": tell the admin
         which machine to add (people join it, E-44), or propose moving an
