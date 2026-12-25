@@ -5,7 +5,7 @@
   import { api, ApiError, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
-  import { safety, type Change } from "../lib/change";
+  import { goes, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
   import { follow } from "../lib/live";
@@ -16,7 +16,7 @@
   import { behind } from "../lib/updates";
   import { machineName, plural } from "../lib/text";
   import { plain } from "../lib/prose";
-  import { ago } from "../lib/time";
+  import { ago, localTimes } from "../lib/time";
   import Failure from "../lib/ui/Failure.svelte";
   import Prose from "../lib/ui/Prose.svelte";
   import type { Role } from "../shell/nav";
@@ -43,6 +43,7 @@
   import Spark from "../ds/viz/Spark.svelte";
   import Piles from "../ds/viz/Piles.svelte";
   import { word, Word } from "../lib/soul";
+  import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
   import { named, OUTLINE, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
@@ -286,21 +287,25 @@
   const marked = (i: Item) => i.kind === "question" || i.kind === "todo" || i.kind === "right";
   const flat = (i: Item, q: string) => (marked(i) ? plain(q) : q);
   // An item in the person's words: the question, why, and who asks.
-  function say(i: Item): { q: string; why: string; lead: Row["lead"] } {
+  function say(i: Item): { q: string; means?: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
     const lead: Row["lead"] = i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
-    if (c) return { q: named(c, title(c.app)), why: c.reason || safety(c), lead };
+    if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
     if (i.kind === "request") return { q: i.title, why: i.why || `Asked by ${nameOf(i.by.name)}`, lead };
-    return { q: i.title, why: i.why ?? "", lead };
+    return { q: i.does ? `Shall I do these ${word(i.does.length)} things?` : stepSays({ says: i.title, means: i.means }), means: i.means && localTimes(i.means), why: i.why ?? "", lead };
   }
+  // A plan of a few steps shows each on its card. A longer one is read as a whole before the yes: no button here says it blind (E-1035).
+  const STEPS = 4;
+  const long = (i: Item) => (i.does?.length ?? 0) > STEPS;
+  const here = (i: Item) => i.actions.filter((a) => tap(a) && !(a.answer === "yes" && long(i)));
   // Every card as a row, for the sheet that lists all that waits.
   const rows = $derived(
     cards.filter((k) => !said[k.key]).map((k): Row & { key: string } => {
       if ("w" in k) return { key: k.key, lead: k.w.lead, name: k.w.question, note: k.w.sub };
       const x = say(k.i);
-      return { key: k.key, lead: x.lead, name: flat(k.i, x.q), note: plain(x.why), trail: ago(k.i.at) };
+      return { key: k.key, lead: x.lead, name: k.i.does ? k.i.title : flat(k.i, x.q), note: plain(x.why), trail: ago(k.i.at) };
     }),
   );
 
@@ -512,13 +517,23 @@
         {@const i = card.i}
         {@const x = say(i)}
         {@const t = todoOf(i)}
-        {@const taps = i.actions.filter(tap)}
+        {@const taps = here(i)}
         {@const href = whole(i)}
         <div class="todo" class:open={asking === card.key} role="group" aria-label={flat(i, x.q)}>
           <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{ago(i.at)}</span></div>
           <div class="tq">
             {@render face(x.lead, i.by.name)}
-            <div><a class="qa" {href}><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>{#if x.why}<small><Prose inline text={x.why} /></small>{/if}</div>
+            <div>
+              <a class="qa" {href}><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>
+              {#if x.means}<p class="mn">{x.means}</p>{/if}
+              {#if x.why}<small><Prose inline text={x.why} /></small>{/if}
+              {#if i.does}
+                <ol class="does">
+                  {#each i.does.slice(0, STEPS) as st, n (n)}<li>{stepSays(st)}{#if st.means}<span>{localTimes(st.means)}</span>{/if}</li>{/each}
+                </ol>
+                {#if long(i)}<a class="lk" {href}>And {word(i.does.length - STEPS)} more ›</a>{/if}
+              {/if}
+            </div>
           </div>
           {@render back(card, flat(i, x.q))}
           {@render failure(card.key)}
@@ -526,9 +541,9 @@
             {#if i.kind === "question"}
               {#if asking !== card.key}<button class="b p" onclick={() => (asking = card.key)}>Answer</button>{/if}
             {:else}
-              {#if i.actions.some((a) => primary(a) && !tap(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
+              {#if i.actions.some((a) => primary(a) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
               {#each taps as a (a.answer)}
-                <button class="b" class:p={primary(a)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "change" ? (a.answer === "yes" ? "Yes" : "No") : a.label}</button>
+                <button class="b" class:p={primary(a)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
               {/each}
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
             {/if}
@@ -843,6 +858,33 @@
     color: var(--mute);
     font-size: var(--t-sm);
     margin-top: 4px;
+  }
+  /* What nothing takes back is read whole: it never ends in dots. */
+  .mn {
+    margin: 4px 0 0;
+    font-size: var(--t-sm);
+    color: var(--t2);
+  }
+  .does {
+    margin: var(--s3) 0 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    font-size: var(--t-sm);
+    overflow-wrap: anywhere;
+  }
+  .does li::marker {
+    color: var(--mute);
+    font-variant-numeric: tabular-nums;
+  }
+  .does span {
+    display: block;
+    color: var(--mute);
+  }
+  .does + .lk {
+    display: inline-block;
+    margin: 6px 0 0 18px;
+    font-size: var(--t-sm);
   }
   .btns {
     display: flex;

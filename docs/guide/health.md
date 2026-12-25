@@ -13,7 +13,7 @@ The cell watches itself, so you do not have to. Start, the console's front page,
 
 1. Open Start, `https://console.{{domain}}/`.
 2. Read the headline. It says "Everything is running", or the first thing that is not ("The wiki is down"), with what to do next ("A fix is waiting for your OK") and a link there. A line under it says what the agent works on right now.
-3. Answer the cards under it: a change that waits for your OK (**Yes**, **No**, **Later**), a to-do an agent left for you, a question from an agent, a right it asks for, or a colleague's request. Changes and to-dos are answered in the card; the others open where you answer them. More than two: the link under them lists all.
+3. Answer the cards under it: a change that waits for your OK (**Yes, do it**, **No**, **Later**), a to-do an agent left for you, a question from an agent, a right it asks for, or a colleague's request. Changes and to-dos are answered in the card; the others open where you answer them. More than two: the link under them lists all.
 4. Look at the tiles: Apps, Backups, Security, Team and access, Storage, AI, Addresses and mail, Databases and Changes, each with one statement and a picture. A tile with a gradient frame is one an agent works on; a red one needs you. Press a tile for its detail, and **Open page ›** for the area's page.
 
 Result: you know whether the cell is fine, and if not, what is wrong and who acts on it.

@@ -38,7 +38,7 @@ Result: the model's row shows, for example, "1 of 2 copies answering", and who u
 - A model that **Finds your documents** is the small one that lets the search find by meaning. It answers no questions, and **Knowledge** on its card takes you to where you change it (see Guide: Share knowledge with people and agents).
 - Speech input (the microphone in the ask box) and **Read aloud** run on small models in the cell, never at a provider. They are off until you switch them on under Machines or pick them in the first setup, or an app needs them; then they run while a machine has room for them (Guide: Add a machine).
 
-Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Yes, apply it**.
+Tip: ask the agents "run an open model in the cell". The agent proposes it with **Where a copy fits now**, and you press **Yes, do it**.
 
 ## If it does not work
 
