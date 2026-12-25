@@ -107,13 +107,14 @@ spec:
         - name: gate
           image: ${OPERATOR_IMAGE}
           imagePullPolicy: IfNotPresent
+          # The copy passes through memory, the size of the program (E-1195).
           command: [/mailgate, copy, /gate]
           volumeMounts:
             - name: gate
               mountPath: /gate
           resources:
             requests: {cpu: 10m, memory: 16Mi}
-            limits: {memory: 64Mi}
+            limits: {memory: 256Mi}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

@@ -70,7 +70,8 @@ for (const name of wanted) {
     /** Somebody comes to the app anew, over the cell's sign-in. */
     const comes = async (who = lea) => {
       const page = await open(browser, who);
-      await page.goto(at(now.spec.access.subdomain));
+      // The door still answers for a moment after a change is through (E-1061).
+      await expect(async () => expect((await page.goto(at(now.spec.access.subdomain)))?.headers()["cell-door"]).toBeUndefined()).toPass({ timeout: 120_000 });
       return page;
     };
 
