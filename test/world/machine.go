@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"net"
@@ -910,6 +912,9 @@ func (m *machine) volumes(ctx context.Context, p *corev1.Pod, dir string) error 
 			err = m.contents(ctx, v.Image.Reference, at)
 		default: // an emptyDir or a claim: a directory anyone may write to
 			err = os.Chmod(at, 0o777) //nolint:gosec // throwaway data of a container with another user
+			if errors.Is(err, fs.ErrPermission) {
+				err = nil // an app made it its own, and says itself who may write
+			}
 		}
 		if err != nil {
 			return fmt.Errorf("volume %s: %w", v.Name, err)

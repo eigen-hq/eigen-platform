@@ -139,11 +139,14 @@ spec:
             from cell_people import share_labels
             from guardian.shortcuts import assign_perm
 
-            group, new = Group.objects.get_or_create(name="Everyone")
-            if new:
-                daily = ["document", "tag", "correspondent", "documenttype", "storagepath", "savedview", "note", "customfield", "customfieldinstance", "uisettings", "sharelink", "sharelinkbundle", "paperlesstask"]
-                group.permissions.set(Permission.objects.filter(content_type__app_label__in=["documents", "paperless"], content_type__model__in=daily))
-                print("cell: the group Everyone may do the daily work")
+            # Both or neither: a start that is cut off in between must not leave
+            # a group that may do nothing, which the next one would take for done.
+            with transaction.atomic():
+                group, new = Group.objects.get_or_create(name="Everyone")
+                if new or not group.permissions.exists():
+                    daily = ["document", "tag", "correspondent", "documenttype", "storagepath", "savedview", "note", "customfield", "customfieldinstance", "uisettings", "sharelink", "sharelinkbundle", "paperlesstask"]
+                    group.permissions.set(Permission.objects.filter(content_type__app_label__in=["documents", "paperless"], content_type__model__in=daily))
+                    print("cell: the group Everyone may do the daily work")
 
 
             def share_new_documents():

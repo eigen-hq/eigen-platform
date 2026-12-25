@@ -4,6 +4,7 @@
 // version before, the cell updates it and backs it up, all of it goes, and the
 // cell brings it back from the backup alone.
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { anna, app as at, ask, expect, lea, open, phaseOf, removeApp, runsForReal, tonightsUpdates } from "../people.ts";
 import { test } from "../story.ts";
 import { apps, type Work } from "./apps.ts";
@@ -118,6 +119,18 @@ for (const name of wanted) {
       await test.step("people go on working in it", async () => {
         await see(comes, await fill(comes));
       });
+    } catch (e) {
+      // What the app said goes with it.
+      for (const pod of kubectl(["-n", `app-${name}`, "get", "pods", "-o", "name"]).split("\n").filter(Boolean)) {
+        for (const before of [[], ["--previous"]]) {
+          try {
+            writeFileSync(test.info().outputPath(`${pod.replace("/", "-")}${before.join("")}.log`), kubectl(["-n", `app-${name}`, "logs", pod, "--all-containers", "--tail=400", ...before]));
+          } catch {
+            // One that has not started has said nothing.
+          }
+        }
+      }
+      throw e;
     } finally {
       // What does not go here must not hide what went wrong above; the next run takes it away.
       if (!process.env.KEEP && (await phaseOf(boss, name))) await removeApp(boss, name).catch(console.error);

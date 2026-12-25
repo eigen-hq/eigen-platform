@@ -49,6 +49,10 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/local/share/boost
       - name: The browser
         run: cd console && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      # Each container that starts or ends would give this computer another
+      # address, and Chrome drops what it is loading whenever that happens.
+      - name: A network that stays the same for the browser
+        run: sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
       - name: ${{ matrix.app }} keeps what people put into it
         env:
           APP: ${{ matrix.app }}
