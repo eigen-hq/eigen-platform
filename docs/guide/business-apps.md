@@ -95,6 +95,8 @@ Customers can also ask at `https://service.{{domain}}/ask`, without an account. 
 
 When an answer does not reach a customer, it says so. Where only their mailbox is full, it tries again by itself for three days. Where the address does not exist, the answer comes back to you with the address they probably meant.
 
+With Eigen CRM or Eigen ERP in the cell, you can ask in the line at the bottom who a customer is and which invoice is open. It looks there as you, and none of it goes into an answer unless you ask for it and read the answer first. To stop it, take the link away (Guide: Let one app use another app's data).
+
 It needs a model in the cell (Guide: Choose the AI models).
 
 ## Passwords: Vaultwarden
