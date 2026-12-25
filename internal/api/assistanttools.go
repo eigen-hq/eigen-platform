@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -349,7 +350,7 @@ func (s *Server) callTool(r *http.Request, c *Caller, t assistantTool, args json
 // asTold is an answer of the API as an assistant reads it. A refusal says that
 // it is one: it holds what to do next, and the assistant goes on from there.
 func asTold(code int, path string, body []byte) map[string]any {
-	text := modeltext.None(path, body) + modeltext.Answer(bytes.TrimSpace(body), maxToolAnswer)
+	text := apidoc.Told(path, bytes.TrimSpace(body), maxToolAnswer)
 	if text == "" {
 		text = "Done."
 	}

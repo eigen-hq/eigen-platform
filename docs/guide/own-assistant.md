@@ -31,11 +31,11 @@ Write to its address from your own mail, the one your account has, or your mailb
 
 It works through the cell's MCP address, so it can use what you may use: the tools of your apps, what people shared with you in Knowledge, this guide, asking for software, and handing IT problems to the cell's agents. It cannot browse the web; it can search it when an admin turned web access on.
 
-Every workday at the end of your quiet hours it mails you a short morning brief. During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
+Every workday at the end of your quiet hours it mails you a short morning brief: first what waits for you, in the platform and in your apps, then what is due. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
 
 ## What waits for you
 
-Anything that cannot be undone, costs money, reaches outside the cell or widens someone's rights waits for you: it asks you by mail and does it only when you agree. Approving changes, passwords and the cell's settings stay with you in the console, as for every assistant (Guide: Connect your own assistant).
+What you ask it for, it does: your mail is the yes, also when it gives someone access or reaches outside the cell. Only what cannot be undone or costs money it says first, and does once you agree. When something was its own idea, it asks you before it reaches outside, gives someone access or costs money. A password or a key never goes through it: it sends you a link where you enter it yourself.
 
 It takes orders only from your mail. The mail server refuses mail to it from anyone else, and it can write to nobody but you: whatever a mail or a page tells it, it cannot send your data to someone else. When something should go to another person, it writes it to you to forward.
 

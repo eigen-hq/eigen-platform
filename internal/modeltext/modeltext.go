@@ -94,6 +94,22 @@ func FirstSentence(s string) string {
 	return s
 }
 
+// Start is what a text says first: its whole sentences within n bytes, or as
+// many of its words as fit, with … where something is missing.
+func Start(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) <= n {
+		return s
+	}
+	if i := strings.LastIndex(s[:n], ". "); i > 0 {
+		return s[:i+1] + " …"
+	}
+	if i := strings.LastIndex(s[:n], " "); i > 0 {
+		return s[:i] + " …"
+	}
+	return Cut(s, n)
+}
+
 // Answer is an answer of the API as the model reads it, about n bytes at
 // most. How many entries a list has, or each list of an object, stands
 // before it, so the number is the platform's and not the model's count. A
