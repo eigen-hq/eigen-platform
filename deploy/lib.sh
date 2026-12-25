@@ -149,6 +149,22 @@ without_pods() {
   kubectl kustomize "$d" && rm -rf "$d"
 }
 
+# keep_pods <namespace> <deployment>... gives these Deployments of the manifests
+# on stdin the pods they have, and none when they are new: the operator says
+# how many they need (E-1129).
+keep_pods() {
+  local ns=$1 d name pods
+  shift
+  d=$(mktemp -d)
+  cat >"$d/all.yaml"
+  printf 'resources: [all.yaml]\nreplicas:\n' >"$d/kustomization.yaml"
+  for name in "$@"; do
+    pods=$(kubectl -n "$ns" get deployment "$name" --ignore-not-found -o 'jsonpath={.spec.replicas}') || return
+    printf '  - {name: %s, count: %d}\n' "$name" "${pods:-0}" >>"$d/kustomization.yaml"
+  done
+  kubectl kustomize "$d" && rm -rf "$d"
+}
+
 # bring_format runs base/format.yaml to its end, takes away what the release
 # no longer runs, and the job with its rights again. The change policies let
 # the job through, so this release's come first; a new cell has none to pass.

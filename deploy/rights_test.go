@@ -72,7 +72,8 @@ var roleNamespaces = map[string][]string{
 	// which the operator copies and brings back (E-872).
 	// cell-credentials: what people enter for their apps (E-199).
 	// cert-manager: the API reads the one Secret with the cell's name (E-651).
-	"cell-operator": {"cell-system", "cert-manager", "kube-system", "cell-build", "cell-credentials"},
+	// flux-system: the operator says how many pods Flux has (E-1129).
+	"cell-operator": {"cell-system", "cert-manager", "flux-system", "kube-system", "cell-build", "cell-credentials"},
 	"cell-api":      {"cell-system", "kube-system", "longhorn-system", "cell-build", "cell-credentials", "cert-manager"},
 }
 

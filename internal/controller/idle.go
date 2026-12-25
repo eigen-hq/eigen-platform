@@ -3,16 +3,20 @@ package controller
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	autoscalingv1 "k8s.io/api/autoscaling/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -50,7 +54,15 @@ type IdleReconciler struct {
 	Reader client.Reader
 	// Mail is the cell's own mail server, nil on a cell without one.
 	Mail MailHeld
+	// noCharts is since when no app comes as a Helm chart, as far as this
+	// operator saw.
+	noCharts time.Time
 }
+
+// Flux installs the apps that come as a Helm chart, and serves nothing else.
+const fluxNamespace = "flux-system"
+
+var fluxParts = []string{"source-controller", "helm-controller"}
 
 // MailHeld is what the own mail server keeps for people; *stalwart.Client.
 type MailHeld interface {
@@ -65,8 +77,12 @@ func (r *IdleReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	for _, s := range idleServices {
 		names = append(names, s.name)
 	}
+	flux := builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+		return o.GetNamespace() == fluxNamespace && slices.Contains(fluxParts, o.GetName())
+	}))
 	return ctrl.NewControllerManagedBy(mgr).Named("idle").
 		For(&appsv1.Deployment{}, named(names...)).
+		Watches(&appsv1.Deployment{}, one, flux).
 		Watches(&cellv1.App{}, one).
 		// What else uses the mail server (mailUsed).
 		Watches(&corev1.ConfigMap{}, one, named(cell.OwnMail, cell.MailboxOwners, cell.SharedMailboxes)).
@@ -121,6 +137,13 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 			}
 		}
 	}
+	flux, err := r.syncFlux(ctx, apps.Items, now)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if flux > 0 {
+		next = shortest(next, flux)
+	}
 	mail, err := r.syncMail(ctx, apps.Items, now)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -129,6 +152,46 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 		next = shortest(next, mail)
 	}
 	return ctrl.Result{RequeueAfter: next}, nil
+}
+
+// syncFlux runs Flux only while an app comes as a Helm chart (E-1129), and
+// returns when to look again. An app still being removed counts: Flux takes
+// its chart off. The operator may set how many pods they have and nothing else
+// of them, since the installer of charts may do anything in the cluster.
+func (r *IdleReconciler) syncFlux(ctx context.Context, apps []cellv1.App, now time.Time) (next time.Duration, err error) {
+	used := slices.ContainsFunc(apps, func(a cellv1.App) bool { return a.Spec.Source.Helm != nil })
+	switch {
+	case used:
+		r.noCharts = time.Time{}
+	case r.noCharts.IsZero():
+		r.noCharts = now
+	}
+	for _, name := range fluxParts {
+		var d appsv1.Deployment
+		if err := r.Get(ctx, types.NamespacedName{Namespace: fluxNamespace, Name: name}, &d); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return 0, err
+		}
+		runs := d.Spec.Replicas == nil || *d.Spec.Replicas > 0
+		if used == runs {
+			continue
+		}
+		if left := r.noCharts.Add(idleGrace).Sub(now); runs && left > 0 {
+			next = left
+			continue
+		}
+		pods := 0
+		if used {
+			pods = 1
+		}
+		ctrl.LoggerFrom(ctx).Info("setting how many pods Flux has: it serves the apps that come as a chart", "part", name, "pods", pods)
+		if err := r.SubResource("scale").Patch(ctx, &d, client.RawPatch(types.MergePatchType, fmt.Appendf(nil, `{"spec":{"replicas":%d}}`, pods)),
+			client.WithSubResourceBody(&autoscalingv1.Scale{})); client.IgnoreNotFound(err) != nil {
+			return 0, err
+		}
+	}
+	return next, nil
 }
 
 // syncMail runs the cell's own mail server only while something uses it

@@ -66,6 +66,55 @@ func TestIdleServicesPauseAndWake(t *testing.T) {
 	}
 }
 
+// Flux runs only while an app comes as a Helm chart (E-1129), with the one
+// right the operator has over it: how many pods.
+func TestFluxSleepsUntilAnAppIsAChart(t *testing.T) {
+	ctx := context.Background()
+	operator, err := client.New(as(operatorAccount), client.Options{Scheme: k8s.Scheme()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, labels := int32(1), map[string]string{"app": "flux"}
+	for _, name := range fluxParts {
+		d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: fluxNamespace, Name: name}, Spec: appsv1.DeploymentSpec{
+			Replicas: &one, Selector: &metav1.LabelSelector{MatchLabels: labels}, Template: corev1.PodTemplateSpec{
+				ObjectMeta: metav1.ObjectMeta{Labels: labels}, Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "x", Image: "x"}}}}}}
+		if err := k8s.Create(ctx, d); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = k8s.Delete(ctx, d) })
+	}
+	r := &IdleReconciler{Client: operator}
+	now := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
+	chart := []cellv1.App{{}, {Spec: cellv1.AppSpec{Source: cellv1.Source{Helm: &cellv1.HelmSource{}}}}}
+	for _, s := range []struct {
+		name string
+		apps []cellv1.App
+		at   time.Duration
+		next time.Duration
+		pods int32
+	}{
+		{"no chart yet", chart[:1], 0, idleGrace, 1},
+		{"before the grace ran out", chart[:1], idleGrace - time.Minute, time.Minute, 1},
+		{"nothing to install", chart[:1], idleGrace, 0, 0},
+		{"still asleep", chart[:1], 2 * idleGrace, 0, 0},
+		{"an app comes as a chart", chart, 3 * idleGrace, 0, 1},
+		{"it stays while the app does", chart, 9 * idleGrace, 0, 1},
+		{"the app went", nil, 10 * idleGrace, idleGrace, 1},
+	} {
+		next, err := r.syncFlux(ctx, s.apps, now.Add(s.at))
+		if err != nil || next != s.next {
+			t.Errorf("%s: look again in %v, %v; want %v", s.name, next, err, s.next)
+		}
+		for _, name := range fluxParts {
+			var d appsv1.Deployment
+			if err := k8s.Get(ctx, client.ObjectKey{Namespace: fluxNamespace, Name: name}, &d); err != nil || *d.Spec.Replicas != s.pods {
+				t.Errorf("%s: %s has %d pods, want %d (%v)", s.name, name, *d.Spec.Replicas, s.pods, err)
+			}
+		}
+	}
+}
+
 type heldMail struct {
 	holds bool
 	err   error

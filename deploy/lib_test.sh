@@ -628,6 +628,23 @@ check "Flux's program is downloaded once a version" \
   "manifest install --version=v$FLUX_VERSION --components=source-controller,helm-controller --export:1:flux-$FLUX_VERSION.yaml" "$(fluxes)"
 unset -f fluxes
 
+# keep_pods (E-1129): what the operator made of them stays, a new one waits.
+kept_pods() { # <pods of the one that is there>
+  (
+    kubectl() {
+      case "$*" in
+        *kustomize*) cat "$2/all.yaml" "$2/kustomization.yaml" ;;
+        *" there "*) printf %s "$have" ;;
+      esac
+    }
+    have=$1
+    echo manifest | keep_pods ns there new | tr '\n' ' '
+  )
+}
+check "Flux keeps the pods it has, and gets none on a new cell" \
+  "manifest resources: [all.yaml] replicas:   - {name: there, count: 1}   - {name: new, count: 0} " "$(kept_pods 1)"
+unset -f kept_pods
+
 # alone (E-1121): the building blocks' three ways to elect a leader, and what
 # must stay as it is.
 elected() { # <kind> <argument> [<line under spec>]: the argument afterwards, and how the update goes
