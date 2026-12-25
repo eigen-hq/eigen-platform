@@ -1,0 +1,42 @@
+null
+  =
+
+true or false
+  true oder false
+
+text
+  Text
+
+a list
+  eine Liste
+
+an object
+  ein Objekt
+
+a number
+  eine Zahl
+
+a whole number
+  eine ganze Zahl
+
+this is no JSON
+  das ist kein JSON
+
+// {at}: this
+{~at} is {is}, not one of {takes}
+  {at} ist {is}, möglich ist: {takes}
+
+{name} is missing
+  {name} fehlt
+
+there is no {name}{meant}
+  {name} gibt es nicht{meant}
+
+// {at}: this
+// {inWords}: a list | a number | a whole number | an object | null | text | true or false
+// {words}: a list | a number | a whole number | an object | null | text | true or false
+{~at} is {~inWords}, not {~words}
+  {at} ist {inWords}, nicht {words}
+
+this
+  das hier

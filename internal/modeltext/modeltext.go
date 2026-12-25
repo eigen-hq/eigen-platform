@@ -15,51 +15,6 @@ import (
 	"unicode/utf8"
 )
 
-// Args is args with each list or object a model wrote as text made one: as
-// JSON in a string, or a list's only item (E-937). Everything else stays as
-// sent, for the API to judge.
-func Args(schema map[string]any, args json.RawMessage) json.RawMessage {
-	props, _ := schema["properties"].(map[string]any)
-	var in map[string]json.RawMessage
-	if json.Unmarshal(args, &in) != nil {
-		return args
-	}
-	mended := false
-	for name, raw := range in {
-		p, _ := props[name].(map[string]any)
-		var s string
-		if p["type"] != "array" && p["type"] != "object" || json.Unmarshal(raw, &s) != nil {
-			continue
-		}
-		var list []json.RawMessage
-		var object map[string]json.RawMessage
-		items, _ := p["items"].(map[string]any)
-		switch s = strings.TrimSpace(s); {
-		case p["type"] == "object" && json.Unmarshal([]byte(s), &object) == nil, p["type"] == "array" && json.Unmarshal([]byte(s), &list) == nil:
-			in[name] = json.RawMessage(s)
-		case p["type"] == "object" && s == "":
-			in[name] = json.RawMessage("{}")
-		case p["type"] == "object":
-			continue
-		case s == "":
-			in[name] = json.RawMessage("[]")
-		case items["type"] == "string":
-			in[name], _ = json.Marshal([]string{s})
-		default:
-			continue
-		}
-		mended = true
-	}
-	if !mended {
-		return args
-	}
-	out, err := json.Marshal(in)
-	if err != nil {
-		return args
-	}
-	return out
-}
-
 // None says of an empty list that a filter made it so, or "": a model
 // takes nothing found for nothing there (E-845).
 func None(path string, body []byte) string {

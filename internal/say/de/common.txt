@@ -1105,6 +1105,9 @@ warn
 {#n} files collide
   {n} Dateien überschneiden sich
 
+{#n} more
+  =
+
 {#n} people
   {n} Personen
 

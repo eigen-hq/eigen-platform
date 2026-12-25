@@ -273,7 +273,7 @@ func (op *callable) check(p planOperation, enter []string) error {
 				return errorf(http.StatusBadRequest, "%s: only the person enters it; name it in enter, and they get a link", name)
 			}
 			if _, ok := props[name]; !ok && (props != nil || schema == nil) {
-				return misfit("it takes no %s in %s%s", name, in, meant(schema, name))
+				return misfit("it takes no %s in %s%s", name, in, modeltext.Meant(schema, name))
 			}
 		}
 		required, _ := schema["required"].([]any)
