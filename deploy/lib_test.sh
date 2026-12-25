@@ -534,6 +534,7 @@ out=$(pin_images strict <<<$'image: quay.io/x/y:v1\nimage: ghcr.io/o/new:v2' 2>/
 check "pin_images strict prints nothing for rejected input" "" "$out"
 out=$(pin_images strict <<<'image: quay.io/x/y:v1' 2>&1) && rc=0 || rc=$?
 check "pin_images strict accepts a listed image" "0" "$rc"
+check "what is pinned starts without its registry" $'image: quay.io/x/y:v1@'"$sum"$'\n  imagePullPolicy: IfNotPresent\n  imagePullPolicy:' "$(pin_images strict <<<$'image: quay.io/x/y:v1\n  imagePullPolicy: Always\n  imagePullPolicy:')"
 unset CELL_IMAGES_LOCK
 
 # fetch passes on a download only when it matches its pin (E-65).
