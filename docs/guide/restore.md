@@ -1,6 +1,6 @@
 ---
 title: "Restore data from a backup"
-summary: "Put an app's data back to an earlier backup, bring back one file, bring a database back to a minute, look into a backup first, or restore the mailboxes."
+summary: "Put an app's data back to an earlier backup, bring back one file or folder, bring a database back to a minute, look into a backup first, or restore the mailboxes."
 area: Data and backups
 order: 4
 icon: restore
@@ -37,16 +37,16 @@ Tip: or ask Ops in the ask box, for example "someone deleted the orders in the s
 
 Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. The same holds after a time when the backup target did not answer and the database stopped collecting changes for it (Guide: How backups keep your data safe). MariaDB and MySQL come back only as a whole backup.
 
-## Bring back one file
+## Bring back one file or folder
 
-When someone deleted or overwrote a file, bring back how it was on a night. It comes back next to the original; nothing is overwritten and the app keeps running.
+When someone deleted or overwrote a file, or deleted a whole folder, bring back how it was on a night. Nothing that is there gets overwritten, and the app keeps running.
 
-1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file**, then the app that held it.
+1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **A file or folder**, then the app that held it.
 2. Drag the line of time to the last backup before the mistake.
 3. The cell compares that backup with the app's newest one, which takes from seconds to a few minutes. Then the files deleted or changed since show as a tree: open the folders to find the file.
-4. Press **Bring back** on the file. That is your approval, so it starts at once.
+4. Press **Bring back** on the file, or on the folder for everything that is missing in it. That is your approval, so it starts at once.
 
-Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name.
+Result: a file that was deleted comes back where it was. A file that is still there stays untouched, and the old version comes back next to it, with the day of the backup in its name, such as `Offer (2026-12-12).docx`. The page says under which name. A folder comes back where it was with every file that was deleted from it; files that are still there stay as they are, also those somebody changed.
 
 Tip: a note, a card, an order or a contact is usually no file: the app keeps it in its database. When the page says that no file changed, press **Open a copy** there and take the entry from the copy, or bring the database back to a minute.
 
@@ -54,7 +54,7 @@ Note: the list shows what changed up to the app's newest backup. If you changed 
 
 Note: some apps keep their own list of files, such as a file sync app or a document archive. They show the file only after they next look through their files, by their own schedule or when an admin of the app asks them to.
 
-Tip: only admins see this list, since the names of files are what the apps hold. An agent does the same with `restoreApp` and a `path` from `getBackupChanges`, by itself: the file comes back next to the original.
+Tip: only admins see this list, since the names of files are what the apps hold. An agent does the same with `restoreApp` and a `path` from `getBackupChanges`, by itself; with a `/` at its end the path is a folder. The file comes back next to the original.
 
 ## Look into a backup as a copy
 

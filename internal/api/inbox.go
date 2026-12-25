@@ -304,7 +304,9 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 		}
 		return "Remove " + title + ", keep its data"
 	case "restore":
-		if cr.Spec.Path != "" {
+		if strings.HasSuffix(cr.Spec.Path, "/") {
+			return "Bring back a folder of " + title + " from a backup"
+		} else if cr.Spec.Path != "" {
 			return "Bring back a file of " + title + " from a backup"
 		}
 		return "Bring back " + title + " from a backup"

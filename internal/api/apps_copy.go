@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 
@@ -56,8 +57,8 @@ func (s *Server) restoreApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 }
 
 // restoreFile proposes to bring back one file of a backup next to the
-// original (E-570). The file's name stays out of the reason, which every
-// role reads.
+// original (E-570), or what is missing in one folder (E-1032). Its name stays
+// out of the reason, which every role reads.
 func (s *Server) restoreFile(w http.ResponseWriter, r *http.Request, c *Caller, app *cellv1.App, req restoreRequest) error {
 	if req.Backup == "" {
 		return errorf(http.StatusBadRequest, "backup: name the backup the file comes back from (getBackupChanges lists its files)")
@@ -74,6 +75,9 @@ func (s *Server) restoreFile(w http.ResponseWriter, r *http.Request, c *Caller, 
 	}
 	if req.Reason == "" {
 		req.Reason = "bring back one file of backup " + b.Name + " next to the original"
+		if strings.HasSuffix(req.Path, "/") {
+			req.Reason = "bring back what is missing in one folder, from backup " + b.Name
+		}
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "restore", Reason: req.Reason, Risk: "low", Backup: b.Name, Path: req.Path})
 }

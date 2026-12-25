@@ -423,6 +423,7 @@ func catchUp(ctx context.Context, rd client.Reader, missed []*later, now time.Ti
 type Admin struct {
 	Email       string           `json:"email"`
 	Preferences cell.Preferences `json:"preferences"`
+	Username    string           `json:"username,omitempty"`
 }
 
 // Urgent: an emergency is mailed to them, also in their quiet hours, unless
@@ -448,7 +449,7 @@ func Admins(ctx context.Context, c client.Client, list func(context.Context) ([]
 	for _, u := range users {
 		// A locked or removed admin gets no warnings (E-271).
 		if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) {
-			admins = append(admins, Admin{u.Email, u.Preferences})
+			admins = append(admins, Admin{u.Email, u.Preferences, u.Username})
 		}
 	}
 	slices.SortFunc(admins, func(a, b Admin) int { return cmp.Compare(a.Email, b.Email) })

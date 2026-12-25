@@ -28,23 +28,28 @@ How a page looks in all its states is looked at, in `make console-mock`. The moc
 
 `make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down. Before each run they bring what you changed in the platform's programs and the console into it, so it stays up while you work; only a change of the installer, of `deploy/base` or of the world itself needs a new one. A computer holds one world: a second waits until the first is gone.
 
-- **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, the agents, the gateways for models and tools, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell, and their own assistant connects as Claude does.
-- **Played:** the apps (each one signs people in with the cell's real identity and then says who it sees), their databases, volumes and snapshots, certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, every mail lands in one mailbox a test reads, and the AI provider says what a test told it, so no test costs money.
-- So it cannot show what an app does, what a backup holds or how a disk behaves. That is a *(real cell)* line.
+- **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, the agents, the gateways for models and tools, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell, and their own assistant connects as Claude does. Real too: our own products (CRM, ERP, HR, customer service), and restic with the cell's gateway, so the files of an app go to a storage provider and come back.
+- **Played:** every other app (each one signs people in with the cell's real identity, says who it sees and keeps a few papers of the company in its volume), their databases and what is backed up of them, the machine with its disk (Longhorn), certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, every mail lands in one mailbox a test reads, the AI provider says what a test told it, so no test costs money, and a storage provider (`https://s3.provider.example`) and Microsoft 365 answer as the real ones do.
+- So it cannot show what somebody else's app does, what a database's backup holds or how a disk behaves that fails. That is a *(real cell)* line.
 
 A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 
 | Lever | Does |
 |---|---|
-| `POST $WORLD_CONTROL/break?namespace=app-office` | everything in it falls over and stays down; with `&workload=` one of its programs, such as `cell-system` and `keycloak` |
+| `POST $WORLD_CONTROL/break?namespace=app-office` | everything in it falls over and stays down; with `&workload=` one of its programs, such as `cell-system` and `keycloak`. Healed at once, it has started again |
 | `POST $WORLD_CONTROL/hold?namespace=…` | what starts in it goes on starting, so a test sees the time in between |
 | `POST $WORLD_CONTROL/heal?namespace=…` | ends either, without a workload for all of the namespace |
+| `POST $WORLD_CONTROL/machine?memory=8Gi&disk=40Gi` | makes the machine that large; without a size it is the usual one again (32 GiB, 480 GiB) |
+| `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
+| `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
+| `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there |
+| `$WORLD_FILES/<namespace>/<claim>` | the files an app keeps, as they lie in its volume: a test deletes or changes one as a person would in the app |
 | `GET $WORLD_CONTROL/mails?to=…` | the mails someone got |
 | `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`; `GET` answers what it was asked |
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
 
-Go tests take the same with `world.Running` or bring up their own with `world.Up`. When something does not come up, look into `bin/world/logs`.
+To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`. When something does not come up, look into `bin/world/logs`.
 
 ## Write a story
 

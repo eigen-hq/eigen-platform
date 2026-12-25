@@ -663,9 +663,6 @@ func checkMessage(job *batchv1.Job, out string, secrets ...string) string {
 		}
 		return "It failed without saying why. Try again in a few minutes."
 	}
-	if r := []rune(line); len(r) > 300 {
-		line = string(r[:300]) + "..."
-	}
 	return cell.StorageCause(line)
 }
 

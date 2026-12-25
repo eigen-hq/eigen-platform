@@ -109,8 +109,14 @@ Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
 Each night shows here once the backups have a place.
   Sobald die Backups einen Ort haben, siehst du hier jede Nacht.
 
-The first backup runs tonight.
-  Das erste Backup läuft heute Nacht.
+The first backup is being made right now.
+  Das erste Backup läuft gerade.
+
+The first backup comes as soon as an app runs.
+  Das erste Backup kommt, sobald eine App läuft.
+
+There is no backup of it yet.
+  Davon gibt es noch kein Backup.
 
 Lost something?
   Fehlt etwas?

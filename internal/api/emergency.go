@@ -5,8 +5,11 @@ import (
 	"cmp"
 	"compress/gzip"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -89,7 +92,7 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 	if err := emergencyPage.Execute(&page, sheet); err != nil {
 		return err
 	}
-	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: cfg.PublicAddress}); err != nil {
+	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: sheetFor(cfg, sec.Data)}); err != nil {
 		return err
 	}
 	affects(ctx, "backup-target")
@@ -172,10 +175,19 @@ func (s *Server) hostOf(ctx context.Context, t cell.BackupTarget) (string, error
 	return h.PlanName, nil
 }
 
+// sheetFor is what a sheet leads to: the machine the cell runs on now (a cell
+// brought back runs on another), and the place of the backups with its login.
+// Only the sheet itself may tell that login, so this is a fingerprint of it.
+func sheetFor(cfg cell.Config, target map[string][]byte) string {
+	mac := hmac.New(sha256.New, target["password"])
+	for _, v := range [][]byte{[]byte(cfg.PublicAddress), target["rclone.conf"], target["root"], target["prefix"], target["knownHosts"], target["privateKey"]} {
+		_, _ = fmt.Fprintf(mac, "%d:%s", len(v), v)
+	}
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
 // sheetOf tells whether the cell needs an emergency sheet and has one that
-// still works: made after the place of the backups last changed, for the
-// machine the cell runs on now (a cell brought back runs on another). Nil while
-// there are no backups, or while a host keeps them.
+// still works. Nil while there are no backups, or while a host keeps them.
 func (s *Server) sheetOf(ctx context.Context, t cell.BackupTarget) (*cell.EmergencySheet, error) {
 	if !t.Configured {
 		return nil, nil
@@ -190,12 +202,15 @@ func (s *Server) sheetOf(ctx context.Context, t cell.BackupTarget) (*cell.Emerge
 	}
 	if at, err := time.Parse(time.RFC3339, cm.Data[cell.SheetAtKey]); err == nil {
 		sheet.At, sheet.By = &at, cm.Data[cell.SheetByKey]
-		changed := t.Check != nil && t.Check.State == cell.CheckPassed && t.Check.At.After(at)
 		cfg, err := cell.LoadConfig(ctx, s.Kube)
 		if err != nil {
 			return nil, err
 		}
-		sheet.Current = !changed && cm.Data[cell.SheetForKey] == cfg.PublicAddress
+		var sec corev1.Secret
+		if err := s.Kube.Get(ctx, types.NamespacedName{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret}, &sec); err != nil {
+			return nil, err
+		}
+		sheet.Current = cm.Data[cell.SheetForKey] == sheetFor(cfg, sec.Data)
 	}
 	return sheet, nil
 }

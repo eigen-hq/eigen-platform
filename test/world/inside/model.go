@@ -62,10 +62,28 @@ func (m *model) next(c agenttest.Conversation) (agenttest.Turn, error) {
 	m.asked = append(m.asked, c)
 	for _, q := range slices.Backward(m.cues) {
 		if q.when.MatchString(c.Last) && c.Since < len(q.Turns) {
-			return q.Turns[c.Since], nil
+			return read(q.Turns[c.Since], c.Results), nil
 		}
 	}
 	return agenttest.Turn{Text: "I have nothing to add."}, nil
+}
+
+// blank is a name in what the model says, such as {{left}}.
+var blank = regexp.MustCompile(`{{(\w+)}}`)
+
+// read is a turn with its blanks filled from what the tools answered just
+// now: {{left}} is the value they gave under "left". So what a person reads
+// comes from the app, as it does from a real model.
+func read(t agenttest.Turn, results []string) agenttest.Turn {
+	answers := strings.ReplaceAll(strings.Join(results, "\n"), `\"`, `"`)
+	t.Text = blank.ReplaceAllStringFunc(t.Text, func(b string) string {
+		got := regexp.MustCompile(`"` + strings.Trim(b, "{}") + `"\s*:\s*(?:"([^"]*)"|([^",}\]\s]+))`).FindStringSubmatch(answers)
+		if got == nil {
+			return b
+		}
+		return got[1] + got[2]
+	})
+	return t
 }
 
 // cue takes what the model is to say from now on; a later one comes first.

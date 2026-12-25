@@ -82,8 +82,8 @@ ${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.
 No backup yet
   Noch kein Backup
 
-The first one runs tonight; then a night appears here each day.
-  Das erste läuft heute Nacht. Dann kommt hier jeden Tag eine Nacht dazu.
+The first one comes as soon as an app runs; then a night appears here each day.
+  Das erste kommt, sobald eine App läuft. Dann kommt hier jeden Tag eine Nacht dazu.
 
 ${w.slice(0, -1).join(", ")} and ${w.at(-1)}
   ${w.slice(0, -1).join(", ")} und ${w.at(-1)}
@@ -178,8 +178,8 @@ ${late.length} copies of the backups are behind.
 No backup yet.
   Noch kein Backup.
 
-The first one runs tonight.
-  Das erste läuft heute Nacht.
+The first one comes as soon as an app runs.
+  Das erste kommt, sobald eine App läuft.
 
 Almost everything is backed up.
   Fast alles ist gesichert.
