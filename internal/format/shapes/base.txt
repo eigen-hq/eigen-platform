@@ -43,6 +43,7 @@ ConfigMap/cell-system/cell-mailboxes name
 ConfigMap/cell-system/cell-mesh name
 ConfigMap/cell-system/cell-metrics-collector name
 ConfigMap/cell-system/cell-model-keys name
+ConfigMap/cell-system/cell-models-refused name
 ConfigMap/cell-system/cell-names-dns name
 ConfigMap/cell-system/cell-own-apps name
 ConfigMap/cell-system/cell-places name

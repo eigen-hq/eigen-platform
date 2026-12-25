@@ -44,6 +44,10 @@ type Model struct {
 	// then: a gateway that restarts for another provider cuts calls (E-211),
 	// and the agent's own model may change meanwhile (E-201).
 	Wait func(context.Context) (string, error)
+	// answered is the provider of the last answer, refused the ones that
+	// refused a call since for a reason only a person ends, with why.
+	answered string
+	refused  map[string]string
 }
 
 // message is one turn of a conversation.
@@ -292,6 +296,12 @@ func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(d
 			return res, nil
 		}
 		why := troubleOf(err)
+		if why.provider != "" && slices.Contains([]string{cellv1.WaitRefused, cellv1.WaitCredit, cellv1.WaitUnknown}, why.reason) {
+			if m.refused == nil {
+				m.refused = map[string]string{}
+			}
+			m.refused[why.provider] = why.reason
+		}
 		wait := pause(attempt)
 		if why.after >= 0 {
 			wait = why.after
@@ -420,6 +430,9 @@ func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delt
 		return nil, broke(err, cellv1.WaitPlatform) // the gateway is the cell's own
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusOK {
+		m.answered = resp.Header.Get(platform.ProviderHeader)
+	}
 	r := &idleReader{r: resp.Body, timer: timer, idle: idle}
 	if resp.StatusCode != http.StatusOK {
 		out, err := io.ReadAll(r)

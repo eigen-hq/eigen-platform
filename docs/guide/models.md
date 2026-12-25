@@ -67,6 +67,7 @@ Tip: you can ask the agents, for example "use Anthropic for the agents". The age
 
 - **Waiting for an agent** on tasks: no provider works yet, the switch after a save still runs (wait a minute), an open model still downloads, the agent is paused (see Guide: Ask the agents), or its budget is reached (see Guide: Set budgets for AI).
 - "The AI provider does not take this key": often a part is missing at the start or the end, or the key was deleted there. Copy it once more, or make a new one. Nothing was saved.
+- "The AI provider ... refuses the cell" on Start and in a mail: a provider that worked no longer takes the key, has no credit left for you, or no longer has the model. The text says which, and what to do. The agents' work waits, or the next provider in the order answers; it goes on by itself once this is solved.
 - "The AI provider does not answer": the cell got no list of models from its address. Check the address, or try again in a minute.
 - A provider cannot be changed or removed, and the message names agents: they run on one of its models. Give them another model first.
 - "the model providers changed meanwhile": someone else saved at the same time. Open the provider again, give the key again and save.

@@ -15037,6 +15037,12 @@ components:
             inputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
             cachedTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider read from its cache, at its lower price."}
             outputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
+        answered: {type: string, description: The AI provider that answered the last model call.}
+        refused: {$ref: "#/components/schemas/RefusedProviders"}
+    RefusedProviders:
+      type: object
+      additionalProperties: {type: string, enum: [refused, credit, unknown]}
+      description: "The AI providers that refused a model call for a reason only a person can end, by name: the key, the account's credit or the model (E-1055). An admin hears of it."
     TaskResult:
       type: object
       additionalProperties: false
@@ -15052,6 +15058,7 @@ components:
           properties:
             reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut]}
             after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
+        refused: {$ref: "#/components/schemas/RefusedProviders"}
         answer: {$ref: "#/components/schemas/TaskAnswer"}
         check: {type: boolean, default: false, description: "Only check the answer; the task stays as it is."}
     TaskAnswer:

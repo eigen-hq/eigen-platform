@@ -126,6 +126,11 @@ type transcript struct {
 	// ponytail: a call that fails, or a task that ends without a post
 	// after it, is not counted.
 	used usage
+	// answered and refused are what the last call met (Model): the next post
+	// tells it, so that an admin hears of a provider that refuses though
+	// another took over (E-1055).
+	answered string
+	refused  map[string]string
 }
 
 // postSize bounds the items of one post: the API reads at most 1 MiB, and
@@ -156,10 +161,16 @@ func (tr *transcript) add(ctx context.Context, turns ...message) error {
 		if tr.used != (usage{}) {
 			post["usage"] = tr.used
 		}
+		if tr.answered != "" {
+			post["answered"] = tr.answered
+		}
+		if len(tr.refused) > 0 {
+			post["refused"] = tr.refused
+		}
 		if err := tr.a.send(ctx, tr.path, post, http.StatusNoContent, 9); err != nil {
 			return fmt.Errorf("transcript: %w", err)
 		}
-		tr.next, tr.used = tr.next+n, usage{}
+		tr.next, tr.used, tr.answered, tr.refused = tr.next+n, usage{}, "", nil
 		items = items[n:]
 	}
 	return nil

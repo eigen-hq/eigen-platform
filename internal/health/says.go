@@ -123,7 +123,7 @@ func (st Status) Fine() []string {
 	open := map[string]bool{}
 	for _, f := range st.Findings {
 		kind, _, _ := strings.Cut(f.ID, "/")
-		if kind == DutyID {
+		if kind == DutyID || kind == "models" {
 			continue // who does the work, not whether the services run
 		}
 		i := slices.IndexFunc(areas, func(a area) bool { return slices.Contains(a.kinds, kind) })
@@ -172,7 +172,7 @@ func (f Finding) needsPerson() bool {
 		return false
 	}
 	kind, _, _ := strings.Cut(f.ID, "/")
-	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == DutyID || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
+	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == DutyID || kind == "models" || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
 }
 
 // rank orders by what is lost by waiting: a failure, an attack, data,
@@ -186,7 +186,7 @@ func rank(f Finding) int {
 		return 1
 	case DataAtRisk(f.ID):
 		return 2
-	case slices.Contains([]string{"cert", "restarts", "oom", "names", "names-address", "mail", "files"}, kind):
+	case slices.Contains([]string{"cert", "restarts", "oom", "names", "names-address", "mail", "files", "models"}, kind):
 		return 3
 	}
 	return 4
@@ -271,6 +271,8 @@ func Headline(r Result) string {
 		return "Machine " + rest + " does not update its system by itself"
 	case "reboot":
 		return "Machine " + rest + " waits for a restart"
+	case "models":
+		return "The AI provider " + rest + " refuses the cell"
 	case "cert":
 		_, name, _ := strings.Cut(rest, "/")
 		return "Certificate " + name + " is not renewed"
@@ -323,6 +325,8 @@ func Matters(id string) string {
 		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
 	}
 	switch kind {
+	case "models":
+		return "What the agents work on waits for it, or the next provider answers, if there is one. Nothing is lost."
 	case "oom":
 		return "It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment."
 	case "restarts":

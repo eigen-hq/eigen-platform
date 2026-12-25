@@ -564,6 +564,60 @@ func TestOutage(t *testing.T) {
 	}
 }
 
+// The first provider refuses the key and the next one takes over (E-280): the
+// task goes on as if nothing were, and the cell keeps who refused, for an
+// admin (E-1055), until that provider answers again. Where nobody answers, the
+// task waits for the person.
+func TestProviderRefuses(t *testing.T) {
+	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
+		return agenttest.Turn{Text: "Nothing to do."}, nil
+	}, board.DeepCopy(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: platform.ModelsRefused}})
+	target, err := url.Parse(c.model.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls, refusals atomic.Int32
+	next := "second"
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(platform.ProviderHeader, "first")
+		if calls.Add(1) <= refusals.Load() {
+			w.Header().Set("Retry-After", "0")
+			http.Error(w, `{"error":{"type":"authentication_error"}}`, http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set(platform.ProviderHeader, next)
+		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+	}))
+	t.Cleanup(gateway.Close)
+	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 2
+	for i, tc := range []struct {
+		refuse int32
+		next   string
+		phase  cellv1.RunPhase
+		kept   bool
+	}{{2, "second", cellv1.RunSucceeded, true}, {0, "second", cellv1.RunSucceeded, true}, {0, "first", cellv1.RunSucceeded, false}, {9, "", cellv1.RunPending, true}} {
+		calls.Store(0)
+		refusals.Store(tc.refuse)
+		next = tc.next
+		task := askTask("Anything to do?")
+		task.Name = fmt.Sprintf("ask-%d", i)
+		if err := c.kube.Create(context.Background(), task); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.agent.Once(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: platform.ModelsRefused}, &cm); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := c.task(t, task.Name)
+		if kept := strings.Contains(cm.Data["first"], `"reason":"refused"`); got.Status.Phase != tc.phase || kept != tc.kept || len(cm.Data) > 1 {
+			t.Errorf("task %d: %s %+v, refused %v", i, got.Status.Phase, got.Status.Waits, cm.Data)
+		}
+	}
+}
+
 // Why a model did not answer says whether to ask again and what the task
 // waits for (E-1055): what costs nothing is asked again for a while, what was
 // refused or broke off only as often as it takes to reach the next provider.

@@ -1136,6 +1136,9 @@ type finishTaskRequest struct {
 	// Again says that what failed may pass (E-1055): the task waits and goes
 	// on where it was. Result is what it ends with if that takes too long.
 	Again *waitRequest `json:"again"`
+	// Refused are the providers that refused the run's last model call, with
+	// why (E-1055).
+	Refused map[string]string `json:"refused"`
 	// Answer is the answer in parts (E-100), in place of Result.
 	Answer *cellv1.TaskAnswer `json:"answer"`
 	// Check only checks Answer against the task and leaves the task as it
@@ -1340,6 +1343,7 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
+	s.noteProviders(r.Context(), "", req.Refused)
 	writeJSON(w, http.StatusOK, viewTask(t))
 	return nil
 }

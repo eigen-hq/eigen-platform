@@ -355,7 +355,11 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			return err
 		}
 	}
-	return s.writeModels(w, r, data, version, before, next)
+	if err := s.writeModels(w, r, data, version, before, next); err != nil {
+		return err
+	}
+	s.noteProviders(r.Context(), p.Name, nil) // the next call tells anew
+	return nil
 }
 
 // pricedFor is the budget with the list's prices of p's models, so their
@@ -482,6 +486,37 @@ func (s *Server) writeModels(w http.ResponseWriter, r *http.Request, data map[st
 	return nil
 }
 
+// noteProviders keeps which providers refuse the cell for a reason only a
+// person ends, for the health check to tell them (E-1055), and forgets one
+// that answered. It is told again at the next call, so a failure only waits.
+func (s *Server) noteProviders(ctx context.Context, answered string, refused map[string]string) {
+	if answered == "" && len(refused) == 0 {
+		return
+	}
+	var cm corev1.ConfigMap
+	err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRefused}, &cm)
+	note := map[string]any{}
+	if cm.Data[answered] != "" {
+		note[answered] = nil
+	}
+	for name, reason := range refused {
+		var had cell.Refusal
+		_ = json.Unmarshal([]byte(cm.Data[name]), &had)
+		if name == answered || had.Reason == reason || !cell.ProviderName.MatchString(name) ||
+			!slices.Contains([]string{cellv1.WaitRefused, cellv1.WaitCredit, cellv1.WaitUnknown}, reason) {
+			continue
+		}
+		raw, _ := json.Marshal(cell.Refusal{Reason: reason, Since: s.now().UTC()})
+		note[name] = string(raw)
+	}
+	if err == nil && len(note) > 0 {
+		err = s.patchConfig(ctx, cell.ModelsRefused, note)
+	}
+	if err != nil {
+		s.log().Warn("which AI provider refuses the cell is not kept", "error", err)
+	}
+}
+
 // removeModelProvider takes a provider out (E-280); calls to the cell's
 // model go to the next one.
 func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -513,7 +548,11 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	for _, f := range []string{"provider", "baseUrl", "model", "fast", "apiKey"} {
 		data[name+"."+f] = nil
 	}
-	return s.writeModels(w, r, data, version, before, next)
+	if err := s.writeModels(w, r, data, version, before, next); err != nil {
+		return err
+	}
+	s.noteProviders(r.Context(), name, nil)
+	return nil
 }
 
 type routingRequest struct {

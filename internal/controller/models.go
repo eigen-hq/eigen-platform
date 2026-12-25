@@ -485,6 +485,10 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	// system prompt after them names the task, so without it every task pays
 	// for them in full, and again when it opens a topic (E-776).
 	caching := map[string]any{"cacheTools": true}
+	// Whose answer it is, so that a refusal names its provider (E-1055).
+	from := func(provider string) map[string]any {
+		return map[string]any{"set": map[string]string{cell.ProviderHeader: provider}}
+	}
 	// What serves each alias, in the providers' order.
 	targets := map[string][]any{}
 	for i, p := range m.Providers {
@@ -492,7 +496,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		serves := func(alias, model string) {
 			pinned := maps.Clone(params)
 			pinned["model"] = model
-			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching}
+			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching, "responseHeaders": from(p.Name)}
 			if len(m.Providers) > 1 {
 				target["health"] = map[string]any{"unhealthyExpression": "response.code == 429 || response.code >= 500",
 					"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
@@ -515,7 +519,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		// An agent's own model (E-201) and any model a key from outside
 		// asks for (E-231) go by name, so a new one needs no new
 		// configuration and no reload; the provider gets its own name.
-		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": caching,
+		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(p.Name),
 			"transformation": map[string]any{"model": fmt.Sprintf("llmRequest.model.regexReplace(%q, \"\")", "^"+p.Name+"/")},
 			"authorization":  named})
 	}
@@ -581,7 +585,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	}
 	if hosted != nil {
 		kind, params := gatewayProvider(*hosted, routes)
-		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": caching, "authorization": agents})
+		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(hosted.Name), "authorization": agents})
 	}
 	// Any other key asking for the speech names fails in the gateway
 	// instead of falling through to a hosted provider with the recording.

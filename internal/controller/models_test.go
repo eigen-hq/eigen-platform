@@ -92,6 +92,7 @@ func TestModelsConfig(t *testing.T) {
 				Name, Visibility string
 				Provider         any
 				Params           map[string]string
+				ResponseHeaders  struct{ Set map[string]string }
 				PromptCaching    *struct{}
 				Authorization    struct{ Rules []struct{ Allow string } }
 				Transformation   map[string]string
@@ -142,6 +143,12 @@ func TestModelsConfig(t *testing.T) {
 		t.Fatalf("models %+v", m)
 	}
 	m = m[1:]
+	// Each answer says whose it is (E-1055).
+	for _, x := range m[:3] {
+		if x.ResponseHeaders.Set[cell.ProviderHeader] != "anthropic" {
+			t.Errorf("answers of %s come from %v", x.Name, x.ResponseHeaders.Set)
+		}
+	}
 	if m[0].Name != "default:anthropic" || m[0].Visibility != "internal" || m[1].Name != "anthropic/*" || m[2].Name != "*" {
 		t.Fatalf("models %+v", m)
 	}

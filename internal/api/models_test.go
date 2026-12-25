@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -23,7 +24,10 @@ import (
 // An admin sets providers by name; a kept key stays, another provider's
 // goes; the order decides which serves the cell's model (E-280).
 func TestSetModels(t *testing.T) {
-	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}})
+	waiting := pendingTask("waiting")
+	waiting.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Waits: &cellv1.TaskWaits{Reason: cellv1.WaitCredit, Until: metav1.NewTime(time.Now().Add(time.Hour))}}
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}, waiting,
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsRefused}, Data: map[string]string{"anthropic": `{"reason":"credit"}`, "other": `{"reason":"refused"}`}})
 	ctx := context.Background()
 	// An agent gets budgetReached even then: it tells that usage counts.
 	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || field(body, "configured") != false || field(body, "budgetReached") != "" {
@@ -69,6 +73,14 @@ func TestSetModels(t *testing.T) {
 	settings := func() map[string][]byte { return secret().Data }
 	if d := settings(); string(d["anthropic.apiKey"]) != "k1" || string(d["anthropic.provider"]) != "anthropic" || string(d["order"]) != "anthropic" {
 		t.Errorf("settings %v", d)
+	}
+	// What refused before starts anew, and what waits tries now (E-1055).
+	var kept corev1.ConfigMap
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRefused}, &kept); err != nil || kept.Data["anthropic"] != "" || kept.Data["other"] == "" {
+		t.Errorf("refusals after a save: %v, %v", kept.Data, err)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(waiting), waiting); err != nil || waiting.Status.Waits.Until.After(time.Now()) {
+		t.Errorf("a waiting task after a save: %+v, %v", waiting.Status.Waits, err)
 	}
 	// What the operator would tell.
 	tell := func(v cell.ModelsView) {

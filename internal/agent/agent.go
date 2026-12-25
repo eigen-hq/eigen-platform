@@ -228,8 +228,10 @@ type answer struct {
 	Waiting bool   `json:"waiting"`
 	// Again says that what stopped the run may pass: the task waits and goes
 	// on where it was (E-1055).
-	Again  *later          `json:"again,omitempty"`
-	Answer json.RawMessage `json:"answer,omitempty"`
+	Again *later `json:"again,omitempty"`
+	// Refused are the providers that refused the run's last call, with why.
+	Refused map[string]string `json:"refused,omitempty"`
+	Answer  json.RawMessage   `json:"answer,omitempty"`
 }
 
 // later is why a task is tried again, and after how many seconds if somebody

@@ -173,7 +173,9 @@ func (s *session) turn(ctx context.Context) *answer {
 	}
 	reply, stop, err := s.ask(ctx, see, fits)
 	if err != nil {
-		return over(noAnswer(err))
+		end := noAnswer(err)
+		end.Refused = s.model.refused
+		return &end
 	}
 	s.calls++
 	if stop != "stop" && (stop != "tool_calls" || len(reply.Calls) == 0) {
@@ -323,6 +325,7 @@ func (s *session) ask(ctx context.Context, see []tool, fits int) (reply message,
 		return reply, stop, err
 	}
 	s.tr.count(used, s.billed)
+	s.tr.answered, s.tr.refused, s.model.refused = s.model.answered, s.model.refused, nil
 	s.model.Patience = s.a.Model.Patience
 	return reply, stop, nil
 }
