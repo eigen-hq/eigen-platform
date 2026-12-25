@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -26,6 +27,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // approvedChange creates a change that an admin already approved (in a
@@ -897,6 +899,123 @@ func TestRestoreChange(t *testing.T) {
 		t.Errorf("change log %q", done.Status.Message)
 	}
 	phase(t, "vault", cellv1.PhaseReady)
+}
+
+// An app whose database is broken cannot be backed up, and is brought back all
+// the same (E-1243): the change says that nothing holds what was there.
+func TestRestoreChangeOfABrokenApp(t *testing.T) {
+	ctx := context.Background()
+	app := readyDataApp(t, "ruin")
+	defer removeApp(t, app)
+	keep := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "ruin-keep"}, Spec: cellv1.BackupSpec{App: "ruin", Reason: "manual"}}
+	if err := k8s.Create(ctx, keep); err != nil {
+		t.Fatal(err)
+	}
+	completeBackup(t, "app-ruin", "ruin-keep", "keep-ruin", "snap-keep-ruin")
+	noCopy := func(change string) {
+		t.Helper()
+		var pg *unstructured.Unstructured
+		eventually(t, func() (err error) { pg, err = get(ctx, gvkCNPGBackup, "app-ruin", change+"-pre"); return err })
+		_ = unstructured.SetNestedField(pg.Object, "failed", "status", "phase")
+		if err := k8s.Status().Update(ctx, pg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// While it runs, the backup before a restore has to work.
+	approvedChange(t, "restore-ruin-early", cellv1.ChangeRequestSpec{App: "ruin", Action: "restore", Backup: "ruin-keep"})
+	noCopy("restore-ruin-early")
+	if cr := changePhase(t, "restore-ruin-early", cellv1.RunFailed); !strings.Contains(cr.Status.Message, "Nothing changed") {
+		t.Errorf("of an app that runs: %q", cr.Status.Message)
+	}
+	d := kubelet(t, "app-ruin", "ruin")
+	d.Status.ReadyReplicas, d.Status.AvailableReplicas = 0, 0
+	if err := k8s.Status().Update(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "ruin"}, app); err != nil || isReady(app) {
+			return fmt.Errorf("the app is still ready (%v)", err)
+		}
+		return nil
+	})
+	approvedChange(t, "restore-ruin", cellv1.ChangeRequestSpec{App: "ruin", Action: "restore", Backup: "ruin-keep"})
+	noCopy("restore-ruin")
+	lookedUp(t, "app-ruin", "restore-ruin-restore")
+	completeJob(t, "app-ruin", jobName("restore", "restore-ruin-restore"), "[]")
+	setReady(t, recoveredBy(t, "ruin", "restore-ruin-restore"))
+	eventually(t, func() error {
+		if n := replicasOf(t, "app-ruin", "ruin"); n != 1 {
+			return fmt.Errorf("app not started again (%d replicas)", n)
+		}
+		return nil
+	})
+	kubelet(t, "app-ruin", "ruin")
+	cr := changePhase(t, "restore-ruin", cellv1.RunSucceeded)
+	if cr.Status.Backup != "none" || !strings.Contains(cr.Status.Message, "app healthy; what was there before did not run and could not be copied") {
+		t.Errorf("change log %q, backup %q", cr.Status.Message, cr.Status.Backup)
+	}
+
+	// Which other changes go on without a copy of an app that runs or not.
+	setting, pause, build := `{"env":{"A":"b"}}`, `{"paused":true}`, `{"version":"9"}`
+	for name, c := range map[string]struct {
+		action, patch   string
+		data            bool
+		running, broken bool
+	}{
+		"a setting":               {patch: setting, broken: true},
+		"a pause":                 {patch: pause, running: true, broken: true},
+		"another version":         {patch: build},
+		"a removal":               {action: "remove", running: true, broken: true},
+		"a removal with its data": {action: "remove", data: true},
+		"a command":               {action: "command"},
+	} {
+		for ready, want := range map[bool]bool{true: c.running, false: c.broken} {
+			app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse}}
+			if ready {
+				app.Status.Conditions[0].Status = metav1.ConditionTrue
+			}
+			p := &changePass{app: app, action: cmp.Or(c.action, actionUpdate), cr: &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "ruin", Action: c.action, DeleteData: c.data}}}
+			if c.patch != "" {
+				p.cr.Spec.Patch = &apiextensionsv1.JSON{Raw: []byte(c.patch)}
+			}
+			if got := p.goesWithout(); got != want {
+				t.Errorf("%s, app ready %v: %v", name, ready, got)
+			}
+		}
+	}
+}
+
+// A removal that a part of the app holds up ends its change after an hour and
+// keeps nobody from the backup target meanwhile (E-1243).
+func TestRemovalThatDoesNotEnd(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "clog", UID: "u-clog", Finalizers: []string{finalizer}, DeletionTimestamp: ptr(metav1.NewTime(now)),
+		Annotations: map[string]string{lockKey: "ChangeRequest/remove-clog"}}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "remove-clog", Finalizers: []string{changeFinalizer}},
+		Spec:   cellv1.ChangeRequestSpec{App: "clog", Action: "remove", Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "bob"}},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, StartedAt: ptr(metav1.NewTime(now)), AppliedAt: ptr(metav1.NewTime(now)), AppUID: "u-clog", Backup: "none"}}
+	lock := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: gatewayLock}, Data: map[string]string{lockUsers: `["change/remove-clog"]`}}
+	c := fakeClient(k8s.Scheme(), app, cr, lock)
+	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}
+	look := func() {
+		t.Helper()
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	look()
+	if l, err := readLock(ctx, c); err != nil || len(l.users) != 0 || cr.Status.Phase != cellv1.RunRunning {
+		t.Fatalf("while the app goes: %+v %v, change %s", l, err, cr.Status.Phase)
+	}
+	now = now.Add(removeWithin + time.Minute)
+	look()
+	if cr.Status.Phase != cellv1.RunFailed || !strings.Contains(cr.Status.Message, "keeps trying to remove the rest") {
+		t.Fatalf("after an hour: %s %q", cr.Status.Phase, cr.Status.Message)
+	}
 }
 
 // A restore to a minute (E-534) brings back the database alone: no

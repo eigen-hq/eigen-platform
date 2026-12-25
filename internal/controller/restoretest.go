@@ -100,13 +100,14 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 		return nil
 	}
 	// What somebody asked for goes first: a test beside it takes the room and
-	// the disks' speed from it (E-909).
+	// the disks' speed from it (E-909). An install that has waited for room for
+	// a day may be forgotten: the backups are looked after all the same (E-1243).
 	var changes cellv1.ChangeRequestList
 	if err := t.Client.List(ctx, &changes); err != nil {
 		return err
 	}
 	for _, c := range changes.Items {
-		if c.Status.Phase == cellv1.RunRunning || c.Status.Phase == cellv1.RunPending && c.Status.Code == cellv1.CodeNoRoom {
+		if c.Status.Phase == cellv1.RunRunning || c.Status.Phase == cellv1.RunPending && c.Status.Code == cellv1.CodeNoRoom && now.Sub(c.CreationTimestamp.Time) < 24*time.Hour {
 			return nil
 		}
 	}

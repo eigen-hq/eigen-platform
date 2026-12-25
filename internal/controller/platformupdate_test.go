@@ -165,6 +165,23 @@ func TestPlatformUpdater(t *testing.T) {
 	if err := c.Status().Update(ctx, b); err != nil {
 		t.Fatal(err)
 	}
+	// It waits for an app that is built, not for those that wait themselves:
+	// for room, for memory, for a certificate, for as long as it takes (E-1243).
+	building := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild}}
+	for name, st := range map[string]cellv1.DeployStatus{"room": {Stage: cellv1.DeployStartStage}, "cert": {Stage: cellv1.DeployCheck}, "memory": {Stage: cellv1.DeployBuild, NeedsMemory: 1 << 29}} {
+		if err := c.Create(ctx, &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name}, Status: st}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Create(ctx, building); err != nil {
+		t.Fatal(err)
+	}
+	if r := until(time.Hour); r != nil || read().State.Waits != "an app is being set up" {
+		t.Fatalf("beside a build: %+v, %q", r, read().State.Waits)
+	}
+	if err := c.Delete(ctx, building); err != nil {
+		t.Fatal(err)
+	}
 	if r := until(time.Hour); r == nil || r.Version != "v0.6.1" || read().State.Urgent != "closes a hole in sign-in" {
 		t.Fatalf("an urgent release: %+v, %+v", r, read().State)
 	}

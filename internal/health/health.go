@@ -24,6 +24,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -213,6 +214,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkAccountsBackup(ctx, rd)...)
 	out = append(out, checkPlatformUpdate(ctx, rd)...)
 	out = append(out, CheckBackupTarget(ctx, rd))
+	out = append(out, checkRuns(ctx, rd, now)...)
 	out = append(out, checkBackups(ctx, rd, now)...)
 	out = checkMalware(ctx, rd, now, out)
 	out = append(out, checkVulns(ctx, rd, now)...)
@@ -1111,6 +1113,48 @@ func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 	}
 	r.Detail = "the platform's update to " + u.Result.Version + " failed, and so did going back to " + u.Result.From + ": " + u.Result.Error +
 		". The first machine tries again every hour; sudo journalctl -u cell-update on it says more"
+	return []Result{r}
+}
+
+// runsWithin is how long a backup, a restore, an export or a change may run:
+// each copy in one has 12 hours, and a change that goes back makes two.
+const runsWithin = 36 * time.Hour
+
+// checkRuns warns of what began and does not end (E-1243): the platform's
+// updates and the tests of the backups wait for it, unseen.
+func checkRuns(ctx context.Context, rd client.Reader, now time.Time) []Result {
+	r := Result{ID: "runs", Layer: Platform, Component: "operator", Severity: Warn}
+	var changes cellv1.ChangeRequestList
+	var backups cellv1.BackupList
+	var restores cellv1.RestoreList
+	var exports cellv1.ExportList
+	if err := errors.Join(rd.List(ctx, &changes), rd.List(ctx, &backups), rd.List(ctx, &restores), rd.List(ctx, &exports)); err != nil {
+		r.Detail = "reading what runs: " + err.Error()
+		return []Result{r}
+	}
+	var long []string
+	add := func(phase cellv1.RunPhase, since *metav1.Time, what, message string) {
+		if phase == cellv1.RunRunning && since != nil && now.Sub(since.Time) > runsWithin {
+			long = append(long, what+" since "+since.UTC().Format(cell.Stamp)+" ("+cmp.Or(message, "no news")+")")
+		}
+	}
+	for _, c := range changes.Items {
+		add(c.Status.Phase, c.Status.StartedAt, "change "+c.Name+" of "+c.Spec.App, c.Status.Message)
+	}
+	for _, b := range backups.Items {
+		add(b.Status.Phase, b.Status.StartedAt, "backup "+b.Name+" of "+b.Spec.App, b.Status.Message)
+	}
+	for _, x := range restores.Items {
+		add(x.Status.Phase, x.Status.StartedAt, "restore "+x.Name+" of "+x.Spec.App, x.Status.Message)
+	}
+	for _, e := range exports.Items {
+		add(e.Status.Phase, e.Status.StartedAt, "export "+e.Name, e.Status.Message)
+	}
+	if len(long) == 0 {
+		return nil
+	}
+	r.Notify = true
+	r.Detail = "still running: " + strings.Join(long, "; ") + ". The platform's updates and the tests of the backups wait for it"
 	return []Result{r}
 }
 

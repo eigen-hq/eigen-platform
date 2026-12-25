@@ -10,6 +10,7 @@ import (
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -32,6 +33,10 @@ func steps(ctx context.Context, all ...func(context.Context) (ctrl.Result, error
 	}
 	return ctrl.Result{}, errNext
 }
+
+// removeWithin is how long a change waits for its app to be gone: longer than
+// a chart's uninstall may take, with what it retries.
+const removeWithin = time.Hour
 
 // changeWait is how long a change waits for what it cannot watch.
 const changeWait = 5 * time.Second
@@ -464,9 +469,16 @@ func (p *changePass) resume(ctx context.Context) (ctrl.Result, error) {
 		return p.end(ctx, cellv1.RunFailed, "This was meant for the "+p.app.Name+" from before. It was removed and installed again meanwhile. If you still want this, start it again.")
 	}
 	if p.removed && p.removing {
-		// Removal waits for running operations: let go of the app.
-		if err := releaseApp(ctx, p, p.app.Name, p.holder); err != nil {
+		// Removal waits for running operations: let go of the app, and of the
+		// backup target, which it needs no more.
+		if err := p.release(ctx); err != nil {
 			return ctrl.Result{}, err
+		}
+		// What the app's own uninstall holds up may never come: the change
+		// ends, the operator goes on with the removal (E-1243).
+		if p.now().Sub(p.app.DeletionTimestamp.Time) > removeWithin {
+			return p.end(ctx, cellv1.RunFailed, cell.Failure{What: subject(p.cr, p.app) + " did not finish", Why: "a part of it has not gone within " + cell.Took(removeWithin),
+				State: "Its data is still there, and the platform keeps trying to remove the rest", Next: "Ask an agent what holds it up"}.String())
 		}
 		return p.set(ctx, cellv1.RunRunning, "waiting for the app to be removed", changeWait)
 	}
@@ -557,11 +569,47 @@ func (p *changePass) backUp(ctx context.Context) (ctrl.Result, error) {
 	switch b.Status.Phase {
 	case cellv1.RunCompleted:
 	case cellv1.RunFailed:
-		return p.end(ctx, cellv1.RunFailed, cell.Failure{What: subject(p.cr, p.app) + " did not start", Why: "the backup before it failed", State: "Nothing changed"}.String()+" "+b.Status.Message)
+		if p.goesWithout() {
+			p.cr.Status.Backup, p.cr.Status.Message = "none", "no copy of the app as it is could be made; going on without"
+			return ctrl.Result{RequeueAfter: time.Second}, p.Status().Update(ctx, p.cr)
+		}
+		f := cell.Failure{What: subject(p.cr, p.app) + " did not start", Why: "the backup before it failed", State: "Nothing changed"}
+		if p.action == actionRemove {
+			f.Next = "Remove it and keep its data. If you are sure that nobody needs the data, delete it afterwards under Storage"
+		}
+		return p.end(ctx, cellv1.RunFailed, f.String()+" "+b.Status.Message)
 	default:
 		return p.set(ctx, cellv1.RunRunning, "backing up", changeWait)
 	}
 	return ctrl.Result{}, errNext
+}
+
+// goesWithout tells whether the change goes on though the backup before it
+// failed (E-1243): an app that does not run cannot always be backed up, and it
+// is brought back, set right, paused or removed because it does not run.
+func (p *changePass) goesWithout() bool {
+	broken, spec := !isReady(p.app), p.cr.Spec
+	switch p.action {
+	case actionRestore:
+		return broken
+	case actionRemove:
+		// What is removed stays in the cell, unless its data goes too.
+		return !spec.DeleteData
+	}
+	if spec.NeedsCopy(p.app) {
+		return false
+	}
+	if spec.Patch != nil {
+		if paused, ok := cellv1.PausePatch(spec.Patch.Raw); ok && paused {
+			return true
+		}
+	}
+	return broken
+}
+
+// isReady tells whether the app passed its last health check.
+func isReady(app *cellv1.App) bool {
+	return apimeta.IsStatusConditionTrue(app.Status.Conditions, condReady)
 }
 
 // act runs the actions that are no change of the spec.

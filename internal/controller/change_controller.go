@@ -608,7 +608,11 @@ func (r *ChangeReconciler) restore(ctx context.Context, cr *cellv1.ChangeRequest
 		return end(ctx, cellv1.RunFailed, restored+", but app "+app.Name+" was removed")
 	}
 	if appReadyAt(app, app.Generation) {
-		return end(ctx, done, restored+", app healthy")
+		restored += ", app healthy"
+		if cr.Status.Backup == "none" {
+			restored += "; what was there before did not run and could not be copied"
+		}
+		return end(ctx, done, restored)
 	}
 	timeout := healthDeadline(app, app.Generation)
 	if rs.Status.CompletedAt != nil && r.now().Sub(rs.Status.CompletedAt.Time) > timeout {
@@ -617,8 +621,12 @@ func (r *ChangeReconciler) restore(ctx context.Context, cr *cellv1.ChangeRequest
 			reason = c.Message
 		}
 		why, raw := cell.PlainCause(reason)
+		state := "Backup " + cr.Status.Backup + " holds the state before the restore"
+		if cr.Status.Backup == "none" {
+			state = "Its other backups are as they were"
+		}
 		return end(ctx, cellv1.RunFailed, cell.Failure{What: fmt.Sprintf("%s, but the app is not healthy after %s", restored, cell.Took(timeout)), Why: why,
-			State: "Backup " + cr.Status.Backup + " holds the state before the restore", Next: "Ask an agent why the app does not start", Raw: raw}.String())
+			State: state, Next: "Ask an agent why the app does not start", Raw: raw}.String())
 	}
 	if rollback {
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil

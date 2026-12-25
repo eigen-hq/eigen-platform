@@ -246,6 +246,20 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 	return ctrl.Result{}, client.IgnoreNotFound(r.Delete(ctx, &req, client.Preconditions{UID: &uid}))
 }
 
+// switchWithin is how long a switch of the target holds off new runs while it
+// waits for those that began before.
+const switchWithin = time.Hour
+
+// switchesAfter says what a switch waits for: the runs by their names.
+func switchesAfter(live []string) string {
+	names := make([]string, len(live))
+	for i, u := range live {
+		kind, name, _ := strings.Cut(u, "/")
+		names[i] = kind + " " + name
+	}
+	return "switching once what runs is done: " + strings.Join(names, ", ")
+}
+
 func (r *BackupTargetReconciler) clearSwitching(ctx context.Context) error {
 	l, err := readLock(ctx, r.Reader)
 	if err != nil || l.switching == "" {
@@ -366,9 +380,18 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	switched := string(target.Data["rclone.conf"]) == conf && string(target.Data["root"]) == root &&
 		bytes.Equal(target.Data["knownHosts"], known) && bytes.Equal(target.Data["privateKey"], key)
 	if l.switching != uid && (!switched || l.switching != "") {
+		live, err := liveUsers(ctx, r.Reader, l)
+		if err != nil {
+			return nil, false, err
+		}
 		// Only one request exists: another request's switching is stale.
 		// Taken first, so no new run starts: a steady stream of runs cannot
-		// hold the switch off.
+		// hold the switch off. One that lasts very long holds it off all the
+		// same, and nothing else could be backed up, brought back or changed
+		// for as long: then the switch waits for a moment without any (E-1243).
+		if len(live) > 0 && r.now().Sub(running.At) >= switchWithin {
+			return waiting(switchesAfter(live))
+		}
 		l.switching = uid
 		if err := l.write(ctx, r); err != nil {
 			return nil, false, err
@@ -376,24 +399,22 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	if l.switching == uid {
 		// Runs that started before wait to the end.
-		var live []string
-		for _, u := range l.users {
-			in, err := usesGateway(ctx, r.Reader, u)
-			if err != nil {
-				return nil, false, err
-			}
-			if in {
-				live = append(live, u)
-			}
+		live, err := liveUsers(ctx, r.Reader, l)
+		if err != nil {
+			return nil, false, err
 		}
-		if len(live) != len(l.users) {
+		late := len(live) > 0 && r.now().Sub(running.At) >= switchWithin
+		if late {
+			l.switching = ""
+		}
+		if late || len(live) != len(l.users) {
 			l.users = live
 			if err := l.write(ctx, r); err != nil {
 				return nil, false, err
 			}
 		}
 		if len(live) > 0 {
-			return waiting(fmt.Sprintf("switching once %d running backups, restores or changes are done", len(live)))
+			return waiting(switchesAfter(live))
 		}
 		// The target the gateway and bootstrap read, with the password and
 		// gateway key kept (they derive the apps' keys and encrypt backups).
