@@ -19,7 +19,7 @@ story("A1", async ({ must, browser, skip }) => {
     await setPassword(page, anna);
   });
   await must("Then she is in the setup, and it knows her name.", async () => {
-    await expect(page.getByText(/^Hello, Anna/)).toBeVisible();
+    await expect(page.locator("main").getByText(/^Hello, Anna/)).toBeVisible();
     expect(page.url()).toBe(`${consoleURL}/setup`);
   });
   await remember(page, anna);
@@ -84,7 +84,7 @@ story("A4", async ({ must, as, skip }) => {
   };
   await must("The wrong key is refused, with the reason in plain words, and nothing is saved.", async () => {
     await connect("sk-wrong-one");
-    await expect(page.getByText("OpenAI does not take this key")).toBeVisible();
+    await expect(page.locator("main").getByText("OpenAI does not take this key")).toBeVisible();
     await expect(page.getByRole("link", { name: /^Make a new key at OpenAI/ })).toBeVisible();
     expect((await ai()).providers).toEqual([]);
   });
@@ -122,7 +122,7 @@ story("A9", async ({ must, as, skip }) => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(next);
   });
   await must("What she put off with Later stays put off.", async () => {
-    await expect(page.getByText("One thing only you have.")).toBeVisible();
+    await expect(page.locator("main").getByText("One thing only you have.")).toBeVisible();
   });
 });
 
@@ -138,11 +138,11 @@ story("A5", async ({ must, as, skip }) => {
     await page.getByLabel("Access key").fill("mueller-bau");
     await page.getByLabel("Secret key").fill(secret);
     await page.getByRole("button", { name: "Use this place" }).click();
-    await expect(page.getByText("I am trying that place …")).toBeVisible();
+    await expect(page.locator("main").getByText("I am trying that place …")).toBeVisible();
   };
   await must("A wrong password is named as the cause.", async () => {
     await use("a-wrong-key");
-    await expect(page.getByText(/It does not accept the access key or password/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("main").getByText(/It does not accept the access key or password/)).toBeVisible({ timeout: 60_000 });
   });
   await must("With the right one the cell checks the place and says when the first backup comes.", async () => {
     await page.getByRole("button", { name: "Try another place" }).click();
@@ -214,7 +214,7 @@ story("A7", async ({ must, browser, skip }) => {
   });
   await must("Then she is on her start page, in German, with the apps she may open.", async () => {
     await expect(page.getByRole("heading", { name: "Willkommen bei Mueller Bau." })).toBeVisible();
-    await expect(page.getByText("2 Apps stehen für dich bereit.")).toBeVisible();
+    await expect(page.locator("main").getByText("2 Apps stehen für dich bereit.")).toBeVisible();
     for (const name of ["office", "passwords"]) await expect(page.locator(`a[href="${app(name)}"]`)).toBeVisible();
   });
   await must("She sees no console, and no word from it.", async () => {

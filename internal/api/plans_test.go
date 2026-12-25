@@ -26,6 +26,7 @@ func TestPlan(t *testing.T) {
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	crm := installed("crm", "oidc")
+	crm.Spec.Title = "CRM"
 	own := crm.DeepCopy()
 	own.Name, own.Spec.Owner = "bens-crm", "ben"
 	h := newHarness(t, job, crm, own)
@@ -47,7 +48,7 @@ func TestPlan(t *testing.T) {
 	}
 	// The platform's role groups stay; who is in them a plan changes, in words.
 	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"members": map[string]any{"group": "cell-admins", "add": []string{"anna"}}}}}); code != 202 ||
-		field(nth(field(body, "values", "steps"), 0), "says") != "Make anna an admin of the cell" {
+		field(nth(field(body, "values", "steps"), 0), "says") != "Make Anna an admin of the cell" {
 		t.Errorf("a role in a plan: %d %v", code, body)
 	}
 	for _, st := range []map[string]any{
@@ -84,7 +85,7 @@ func TestPlan(t *testing.T) {
 	}}
 	code, body := h.do("POST", "/v0/plans", "agent", plan)
 	if code != 202 || field(body, "operation") != "runPlan" || field(nth(field(body, "values", "steps"), 0), "says") != "Create Finance as a department" ||
-		field(nth(field(body, "values", "steps"), 3), "says") != "Open crm to Finance (now: everyone)" {
+		field(nth(field(body, "values", "steps"), 3), "says") != "Open CRM to Finance (now: everyone)" {
 		t.Fatalf("plan: %d %v", code, body)
 	}
 	if _, ok := ident.groups["Finance"]; ok {
@@ -100,12 +101,12 @@ func TestPlan(t *testing.T) {
 	}
 	code, body = h.do("POST", "/v0/tasks/job/proposal/approve", "admin", map[string]any{"step": field(body, "step")})
 	reply := fmt.Sprint(field(body, "reply", "text"))
-	if code != 200 || !strings.Contains(reply, "1. Create Finance as a department: done") || !strings.Contains(reply, "4. Open crm to Finance (now: everyone): started as change") {
+	if code != 200 || !strings.Contains(reply, "1. Create Finance as a department: done") || !strings.Contains(reply, "4. Open CRM to Finance (now: everyone): started as change") {
 		t.Fatalf("approve: %d %v", code, body)
 	}
 	// The record keeps how each step went.
 	if all, err := mem.Actions(ctx, store.ActionFilter{Limit: 50}); err != nil || !slices.ContainsFunc(all, func(a store.Action) bool {
-		return strings.Contains(a.Detail, "applied runPlan") && strings.Contains(a.Detail, "3. Take anna out of Sales: done")
+		return strings.Contains(a.Detail, "applied runPlan") && strings.Contains(a.Detail, "3. Take Anna out of Sales: done")
 	}) {
 		t.Errorf("the record of the plan: %v %+v", err, all)
 	}
@@ -275,5 +276,39 @@ func TestPlanCommandFollowed(t *testing.T) {
 	cc, err := planCommandOf(app, commandRequest{Argv: []string{"/var/www/html/occ", "group:add", "finance"}, Effect: cellv1.EffectAdd})
 	if err != nil || cc.Trusted || cc.Quiet() {
 		t.Fatalf("plan command: %+v %v", cc, err)
+	}
+}
+
+// A step names people and apps as everybody does, each of them, and tells two
+// people of one name apart: what an admin says yes to is not to be guessed.
+func TestStepsNameWhoTheyMean(t *testing.T) {
+	k := &planKnows{
+		users:  []keycloak.User{{Username: "anna", Name: "Anna Berg"}, {Username: "anna2", Name: "Anna Berg"}, {Username: "ben", Name: "Ben Krause"}, {Username: "mia"}},
+		groups: []keycloak.Group{{Name: "sales", Title: "Sales"}},
+	}
+	members := func(group string, add, remove []string) string {
+		return membersSays(&planMembers{Group: group, Add: add, Remove: remove}, k)
+	}
+	for got, want := range map[string]string{
+		members("sales", []string{"ben", "mia"}, nil):                    "Add Ben Krause and mia to Sales",
+		members("sales", []string{"ben"}, []string{"anna2"}):             "Add Ben Krause to Sales; take Anna Berg (anna2) out of Sales",
+		members("cell-admins", []string{"ben"}, nil):                     "Make Ben Krause an admin of the cell",
+		members("cell-auditors", []string{"ben", "mia"}, nil):            "Make Ben Krause and mia auditors of the cell",
+		members("cell-viewers", nil, []string{"ben"}):                    "Ben Krause is no longer a viewer of the cell",
+		members("cell-managers", nil, []string{"ben", "mia"}):            "Ben Krause and mia are no longer managers of the cell",
+		members(GroupGuests, []string{"ben"}, []string{"mia"}):           "Count Ben Krause as from outside: they open only the apps they are let in to; count mia as working here from now on",
+		peopleNow{users: k.users, groups: k.groups}.called("user/anna"):  "Anna Berg (anna)",
+		peopleNow{users: k.users, groups: k.groups}.called("user/ben"):   "Ben Krause",
+		peopleNow{users: k.users, groups: k.groups}.called("user/ghost"): "ghost",
+	} {
+		if got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
+	}
+	app := installed("wiki", "oidc")
+	app.Spec.Title = "Wiki"
+	let := &planAccess{App: "wiki", People: &memberChange{Add: []string{"ben", "anna", "mia"}}}
+	if got := accessSays(let, app, k); got != "Let Ben Krause, Anna Berg (anna) and mia open Wiki (now: everyone)" {
+		t.Errorf("who comes in: %q", got)
 	}
 }

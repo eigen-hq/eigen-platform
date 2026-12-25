@@ -323,7 +323,7 @@ A cell with a host (`CELL_BOOKING_URL`) tells it every hour, and right after an 
 
 ### For whoever publishes releases
 
-`make release VERSION=vX.Y.Z` signs and publishes the tag once its update test passed (workflow `update-test`), as a pre-release: only cells with `CELL_UPDATES=early` take it. The workflow `releases` asks the address in `RELEASE_VERDICT` every hour, `GET <address>/<version>`, and expects `{"verdict": "go", "why": "..."}`: `go` makes the release the latest, which every cell and every new installation takes, `stop` puts the one before back, `wait` and no answer change nothing. `URGENT="closes a hole in the sign-in" make release ...` lets the cells take it in their next window. Nothing else is done by hand; to give a release to everyone without that address, mark it as the latest on GitHub.
+Before the tag, `make malware-index` brings the list of malicious packages in the platform's image up to date (E-1228), so a new cell has little to catch up on. `make release VERSION=vX.Y.Z` signs and publishes the tag once its update test passed (workflow `update-test`), as a pre-release: only cells with `CELL_UPDATES=early` take it. The workflow `releases` asks the address in `RELEASE_VERDICT` every hour, `GET <address>/<version>`, and expects `{"verdict": "go", "why": "..."}`: `go` makes the release the latest, which every cell and every new installation takes, `stop` puts the one before back, `wait` and no answer change nothing. `URGENT="closes a hole in the sign-in" make release ...` lets the cells take it in their next window. Nothing else is done by hand; to give a release to everyone without that address, mark it as the latest on GitHub.
 
 ## Remove the cell
 

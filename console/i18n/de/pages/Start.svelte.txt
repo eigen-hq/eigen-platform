@@ -52,6 +52,9 @@ For ${t.who}.
 Asked by ${nameOf(i.by.name)}
   Von ${nameOf(i.by.name)}
 
+Shall I do these ${word(i.does.length)} things?
+  Soll ich diese ${word(i.does.length)} Dinge machen?
+
 [word] yes
   =
 
@@ -223,6 +226,9 @@ Undo
 Next
   Weiter
 
+And {word(i.does.length - STEPS)} more ›
+  Und {word(i.does.length - STEPS)} weitere ›
+
 Answer
   Antworten
 
@@ -235,8 +241,8 @@ Look and decide
 It's done
   Ist erledigt
 
-Yes
-  Ja
+Yes, do it
+  Ja, mach das
 
 No
   Nein

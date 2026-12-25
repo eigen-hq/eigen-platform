@@ -1,5 +1,5 @@
 # What a part of the platform holds or downloads without using it stays away
-# (E-1121). Rules the cluster applies to what is made new, instead of a change
+# (E-1121), and what starts is noticed at once. Rules the cluster applies to what is made new, instead of a change
 # to each project's own manifests, some of whose pods Longhorn and CloudNativePG
 # make themselves. A pod that runs already takes them with its next start; if
 # a rule fails, the pod starts as its project ships it.
@@ -110,3 +110,50 @@ metadata:
   name: cell-lean-elections
 spec:
   policyName: cell-lean-elections
+---
+# The projects ask their own programs every ten seconds whether they are ready,
+# one of them not before the tenth: during an installation and an update the
+# cell waits for each (E-1226). Like the platform's own parts and the apps
+# (E-1123) they are asked every second until they are ready for the first time,
+# and then as their project says. The program is the pod's first container; one
+# that is not ready after ten minutes starts again.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cell-early-ready
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [kube-system, cert-manager, cnpg-system, flux-system, longhorn-system]
+    resourceRules:
+      - {apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods]}
+  matchConditions:
+    - name: asked-seldom
+      expression: >-
+        has(object.spec.containers[0].readinessProbe) && !has(object.spec.containers[0].startupProbe) &&
+        (has(object.spec.containers[0].readinessProbe.tcpSocket) || has(object.spec.containers[0].readinessProbe.httpGet) &&
+        !has(object.spec.containers[0].readinessProbe.httpGet.host) && !has(object.spec.containers[0].readinessProbe.httpGet.httpHeaders))
+  variables:
+    - {name: ready, expression: "object.spec.containers[0].readinessProbe"}
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          [JSONPatch{op: 'add', path: '/spec/containers/0/startupProbe', value: has(variables.ready.httpGet) ?
+            Object.spec.containers.startupProbe{periodSeconds: 1, failureThreshold: 600, successThreshold: 1, timeoutSeconds: variables.ready.timeoutSeconds,
+              httpGet: Object.spec.containers.startupProbe.httpGet{path: variables.ready.httpGet.path, port: variables.ready.httpGet.port, scheme: variables.ready.httpGet.scheme}} :
+            Object.spec.containers.startupProbe{periodSeconds: 1, failureThreshold: 600, successThreshold: 1, timeoutSeconds: variables.ready.timeoutSeconds,
+              tcpSocket: Object.spec.containers.startupProbe.tcpSocket{port: variables.ready.tcpSocket.port}}},
+           JSONPatch{op: 'add', path: '/spec/containers/0/readinessProbe/initialDelaySeconds', value: 0}]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cell-early-ready
+spec:
+  policyName: cell-early-ready

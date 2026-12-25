@@ -17,7 +17,9 @@ import (
 type a2aWait struct {
 	ID      string      `json:"id"`
 	Title   string      `json:"title"`
+	Means   string      `json:"means,omitempty"`
 	Why     string      `json:"why,omitempty"`
+	Does    []inboxStep `json:"does,omitempty"`
 	App     string      `json:"app,omitempty"`
 	Answers []a2aAnswer `json:"answers"`
 }
@@ -85,7 +87,7 @@ func (s *Server) withDecisions(v a2aTask, t *cellv1.Task, n int32, changes []inb
 	}
 	waits := []a2aWait{}
 	for _, it := range s.decisionsOf(t, changes) {
-		w := a2aWait{ID: it.ID, Title: it.Title, Why: it.Why, App: it.App}
+		w := a2aWait{ID: it.ID, Title: it.Title, Means: it.Means, Why: it.Why, Does: it.Does, App: it.App}
 		for _, a := range it.Actions {
 			w.Answers = append(w.Answers, a2aAnswer{Answer: a.Answer, Label: a.Label, Input: a.Input})
 		}

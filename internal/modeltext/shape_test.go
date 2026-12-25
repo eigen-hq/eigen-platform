@@ -79,3 +79,18 @@ func TestLean(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", got, w)
 	}
 }
+
+func TestPlace(t *testing.T) {
+	var schema map[string]any
+	if err := json.Unmarshal([]byte(`{"type":"object","properties":{
+		"companyId":{"type":"integer"},"title":{"type":"string"},
+		"lines":{"type":"array","items":{"type":"object","properties":{"price":{"type":"number"},"note":{"type":"string"}}}},
+		"change":{"type":"object","properties":{"seller":{"type":"object","properties":{"city":{"type":"string"},"note":{"type":"string"}}}}}}}`), &schema); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"company_id": "companyId", "company": "companyId", "titel": "title", "price": "lines[].price", "city": "change.seller.city", "note": "change.seller.note or lines[].note", "colour": ""} {
+		if at := Place(schema, name); at != want {
+			t.Errorf("%s stands at %q, not at %q", name, at, want)
+		}
+	}
+}

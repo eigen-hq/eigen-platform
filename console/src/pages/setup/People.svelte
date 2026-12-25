@@ -134,7 +134,7 @@
         {/each}
       </ul>
     {/if}
-    {#if coming.length}
+    {#if coming.length || busy}
       <div class="act"><button class="b p big" disabled={busy}>{busy ? "Inviting …" : `Invite ${coming.length === 1 ? called(coming[0]!) : coming.length === 2 ? "both" : `all ${coming.length}`}`}</button></div>
       {#if !runs.length && !on.users.some((u) => u.username !== me && u.username !== "admin" && u.groups.includes(ADMINS))}<p class="note">I recommend that one of them runs the cell with you. Then it never depends on you alone.</p>{/if}
     {/if}

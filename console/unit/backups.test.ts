@@ -1,7 +1,7 @@
 // Unit checks of the Backups page's headline (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copiesLine, head, nextTry, nightSays, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
+import { copiesLine, head, nextTry, nightSays, nightsOf, placeName, placeTag, quoted } from "../src/pages/backups/backups.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const wiki = { name: "wiki", title: "Wiki" } as never;
@@ -93,4 +93,11 @@ test("a night says which apps are backed up, which are not and when it is tried 
   assert.equal(nextTry(failed, "hourly"), Date.parse("2026-12-14T02:41:00Z"));
   assert.equal(nextTry(again, "hourly"), Date.parse("2026-12-14T11:00:00Z"));
   assert.equal(nextTry(again, "none"), undefined);
+});
+
+test("a failure names its cause right after what happened, and keeps the evidence apart", () => {
+  const said = "backup.example.com did not pass its check. Nothing was added: fix it and try again.";
+  assert.equal(quoted(said, "it does not accept the password Details: 403 Forbidden"), "backup.example.com did not pass its check. It does not accept the password. Nothing was added: fix it and try again. Details: 403 Forbidden");
+  assert.equal(quoted("The last check failed.", "Nobody answers there."), "The last check failed. Nobody answers there.");
+  assert.equal(quoted(said), said);
 });

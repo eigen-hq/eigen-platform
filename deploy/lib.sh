@@ -257,6 +257,36 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
   done
 }
 
+# identity_strategy says how the sign-in changes to its new form: the new one
+# comes up beside the old one, which answers until then (E-1225). That needs
+# the same version of Keycloak, since a newer one may change the database under
+# the old one, and room for a second one on the first machine, or Kubernetes
+# would stop an app for it. Otherwise the old one stops first.
+identity_strategy() {
+  local runs
+  runs=$(kubectl -n cell-system get deployment keycloak --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}') || runs=""
+  runs=${runs%@*}
+  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && [ "$(mib_free)" -ge 1024 ]; then
+    echo RollingUpdate
+  else
+    echo Recreate
+  fi
+}
+# mib_free prints how much memory the first machine has left for one more
+# part: what no pod asked for yet, or what is free right now if that is less.
+mib_free() {
+  local asked now
+  asked=$(kubectl describe node -l node-role.kubernetes.io/control-plane=true 2>/dev/null | awk '
+    /^Allocatable:/ {in_all = 1}
+    in_all && $1 == "memory:" {all = $2; in_all = 0}
+    /^Allocated resources:/ {in_asked = 1}
+    in_asked && $1 == "memory" && match($0, /\([0-9]+%\)/) {used = substr($0, RSTART + 1, RLENGTH - 3); in_asked = 0}
+    END {if (all ~ /Ki$/ && used != "") printf "%d\n", all / 1024 * (100 - used) / 100; else print 0}')
+  now=$(awk '/^MemAvailable:/ {printf "%d\n", $2 / 1024}' "${MEMINFO:-/proc/meminfo}" 2>/dev/null) || now=0
+  asked=${asked:-0} now=${now:-0}
+  echo $((asked < now ? asked : now))
+}
+
 # snapshotter <folder> prints the manifests external-snapshotter has there, as
 # kustomize puts them together: from the disk like fetch (downloads.sh), else
 # from its git repository, pinned by the commit.

@@ -8,7 +8,8 @@
 //	source image <ref> <file>       an image's layers as one file, to be read
 //	source packages <scan> <tag>    the package list the scanner made of it
 //	source list <dir> <tag> [path]  the package list the scanner made of a source
-//	source malware <dir>            a fresh copy of the malware index (E-463)
+//	source malware <dir>            the malware index, up to date (E-463, E-1228)
+//	source malware-file <file>      the malware index for the platform's image
 //	source vulndb <dir>             a fresh copy of the vulnerability database (E-606)
 //	source vulnfetch <dir> <tag>... the database and the SBOMs of images to scan
 //	source vulns <dir> <tag>...     the reports of the scan of those images
@@ -86,6 +87,8 @@ func run(args []string) error {
 		return sourcePackages(ctx, registry(), args[0], args[1], strings.Join(args[2:], ""))
 	case cmd == "malware" && len(args) == 1:
 		return index(ctx, registry(), args[0])
+	case cmd == "malware-file" && len(args) == 1:
+		return indexFile(ctx, args[0])
 	case cmd == "vulndb" && len(args) == 1:
 		return vulndb(ctx, registry(), args[0])
 	case cmd == "vulnfetch" && len(args) >= 2:

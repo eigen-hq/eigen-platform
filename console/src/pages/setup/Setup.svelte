@@ -4,14 +4,15 @@
   // answer. A sentence about the company becomes the apps that fit it; while
   // they are set up, the cell asks for the few logins only a person has, and
   // for the people. What it can find out or decide by itself is never asked.
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { say, turned } from "@cell/ui/keyboard";
+  import { say } from "@cell/ui/keyboard";
   import type { Mood } from "@cell/ui/mascot";
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { goesOn, isKey, KEYS, missing, sceneOf, SCENES, TITLES, type Guest, type Key, type Scene } from "../../lib/onboard";
+  import { nowhere } from "../../lib/fits";
+  import { callOf, goesOn, isKey, KEYS, listed, missing, sceneOf, SCENES, TITLES, type Guest, type Key, type Scene } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { isStep, type StepId } from "../../lib/setup";
   import { firstName } from "../../lib/team";
@@ -92,9 +93,7 @@
     show();
     history.replaceState(null, "", to === "keys" && key ? `#${key}` : to === "people" || to === "move" ? `#${to}` : location.pathname);
     if (to === "ready") pic?.beat(3.4);
-    // Loaded like any page: its name is read out, and the keyboard starts at the question.
-    if (first) return void tick().then(() => turned());
-    scrollTo({ top: 0 });
+    if (!first) scrollTo({ top: 0 });
     // The new question is read out, and Tab goes on from it.
     requestAnimationFrame(() => document.activeElement?.matches("input, textarea") || title?.focus({ preventScroll: true }));
   }
@@ -102,7 +101,7 @@
   let asked = "";
   $effect(() => {
     const now = scene === "keys" ? `keys/${key}` : scene;
-    if (asked && now !== asked) requestAnimationFrame(() => say(title?.previousElementSibling?.textContent?.trim() ?? ""));
+    if (now && now !== asked) requestAnimationFrame(() => say(title?.previousElementSibling?.textContent?.trim() ?? ""));
     asked = now;
   });
   // The address follows the question, so a page loaded again stands where it stood.
@@ -124,9 +123,12 @@
   const show = () => run(async () => (say("Reading …"), await on.read(), go("plan")));
   const yes = () => run(async () => {
     say("Starting …");
+    // What no machine here can run was said to stay out.
+    const waits = on.waiting.filter((a) => !nowhere(on.weighed?.wishes.find((w) => w.name === a.name))).map(callOf);
+    const receipt = waits.length ? `${on.chosen.length ? "I am setting up the rest. " : ""}${listed(waits)} ${waits.length === 1 ? "starts by itself" : "start by themselves"} once there is room.` : "";
     await on.begin();
     pic?.beat(2.8);
-    go(missing(on.steps).length ? "keys" : on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready");
+    go(missing(on.steps).length ? "keys" : on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready", receipt);
   });
   const afterKeys = () => go(on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready", said);
   const finish = (to = "/") => run(async () => (await on.keep({ finished: true }), sessionStorage.removeItem("cell.setup.said"), onnavigate(to)));

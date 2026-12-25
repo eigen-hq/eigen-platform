@@ -126,7 +126,7 @@
         <form onsubmit={ask}>
           <label for="mail-new"><b>{near?.error ?? "Another address"}</b></label>
           {#if near?.detail}<small role="alert">{near.detail}</small>{/if}
-          <span><input id="mail-new" class:no={near} aria-invalid={!!near} type="email" bind:value={typed} onkeydown={stop} use:focus required autocomplete="email" placeholder="you@example.com" /><button class="b p" disabled={busy || !typed.trim()}>{busy ? "…" : v.sendsMail ? "Send me a code" : "Use it"}</button></span>
+          <span><input id="mail-new" class:no={near} aria-invalid={!!near} type="email" spellcheck="false" bind:value={typed} onkeydown={stop} use:focus required autocomplete="email" placeholder="you@example.com" /><button class="b p" disabled={busy || !typed.trim()}>{busy ? "…" : v.sendsMail ? "Send me a code" : "Use it"}</button></span>
         </form>
       </li>
     {:else}

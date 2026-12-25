@@ -16,7 +16,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Moon from "../../ds/viz/Moon.svelte";
-  import { backedUp, gapLine, plainOf, quoted, running, sentenceOf } from "./backups";
+  import { backedUp, gapLine, plainOf, quoted, running } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
@@ -316,7 +316,7 @@
             {#if b.phase === "Failed"}<span class="bad"><Icon name="warn" size={14} />failed</span>{:else if b.phase !== "Completed"}<span class="okm">{phases[b.phase]}</span>{/if}
           {/snippet}
         </Row>
-        {#if b.phase === "Failed" && b.message}<div class="tf"><Failure error={quoted(`The backup of ${title(b.app)} failed.`, b.message)} doing={`the backup of ${title(b.app)}`} onretry={admin ? () => again(b.app) : undefined} /><p class="hint">{sentenceOf(plainOf(b.message))}</p></div>{/if}
+        {#if b.phase === "Failed" && b.message}<div class="tf"><Failure error={quoted(`The backup of ${title(b.app)} failed.`, b.message)} doing={`the backup of ${title(b.app)}`} onretry={admin ? () => again(b.app) : undefined} /></div>{/if}
         {@render failure(`keep:${b.name}`)}
       {/each}
     </details>

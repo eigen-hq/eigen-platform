@@ -233,6 +233,7 @@ for p in curl git openssl perl python3; do dpkg -s "$p" >/dev/null 2>&1 || missi
 if [ "${#missing[@]}" -gt 0 ]; then
   progress "installing ${missing[*]}"
   apt-get update -q
+  touch /run/cell-packages-known
   # cell-remove takes off what the cell added with what they pulled in, and
   # only that (E-615).
   was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
@@ -301,12 +302,12 @@ save_settings "$settings" "${saved[@]}"
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 progress "waiting for the machine"
 retry kubectl wait node --all --for=condition=Ready --timeout=10s >/dev/null
-# On a new cell its two largest images come already now, a third of all it
-# downloads (E-1120): the storage and the sign-in ask for theirs only once
+# On a new cell its largest images come already now, more than a third of all
+# it downloads (E-1120): the storage and the sign-in ask for theirs only once
 # smaller parts run, and everything else waits for them.
 if [ "$action" = Installing ]; then
   large=("$(grep -m1 '^quay.io/keycloak/keycloak:' "$here/images.lock")")
-  [ "$CELL_STORAGE" != longhorn ] || large+=("docker.io/longhornio/longhorn-instance-manager:v${LONGHORN_VERSION#v}")
+  [ "$CELL_STORAGE" != longhorn ] || large+=("docker.io/longhornio/longhorn-"{manager,instance-manager}":v${LONGHORN_VERSION#v}")
   for image in "${large[@]}"; do (trap - ERR && exec k3s crictl pull "$image") </dev/null >/dev/null 2>&1 & done
 fi
 

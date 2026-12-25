@@ -1,6 +1,7 @@
 // A setting, a call or a plan an agent proposed in its task (E-202, E-203,
 // E-531), in the platform's words.
 import type { Task } from "../../lib/task";
+import { localTimes } from "../../lib/time.ts";
 
 export type Proposal = NonNullable<Task["proposal"]>;
 
@@ -30,6 +31,8 @@ type StepCall = { app: string; method: string; path: string; headers?: Record<st
 type StepTool = { app: string; tool: string; arguments?: Record<string, unknown>; /** What the app itself asks first, in its words (E-1205). */ asks?: string };
 export type PlanStep = {
   says?: string;
+  /** What follows from it that nothing takes back (E-1035). */
+  means?: string;
   why?: string;
   group?: unknown;
   members?: unknown;
@@ -49,9 +52,18 @@ export const onlyStep = (p: Proposal) => {
   const steps = planSteps(p);
   return steps.length === 1 && steps[0]!.says ? steps[0]! : undefined;
 };
+/** What a step does, its moments in the person's own time; one that something can take back may hold a command, which stays to the letter. */
+export const stepSays = (st: { says?: string; means?: string }) => (st.means ? localTimes(st.says ?? "") : (st.says ?? ""));
 /** What a proposal does, in a line. */
 export const proposalSays = (p: Proposal) => onlyStep(p)?.says ?? proposalTitle[p.operation];
 export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
+
+/** What of a task waits for a person, each by its title: a plan by its steps. */
+export const waiting = (t: Task): string[] => [
+  ...(t.proposal && proposed(t) && !t.proposal.sent ? [planSteps(t.proposal).flatMap((x) => x.says ?? []).join(", ") || proposalTitle[t.proposal.operation]] : []),
+  ...t.rights.filter((r) => r.state === "open").map((r) => r.what),
+  ...t.todos.filter((d) => d.state === "open").map((d) => d.title),
+];
 
 // A call or tool step part by part, each with its place as a rule names it
 // (path/2, query/page, body/title, arguments/id) and what stands before it.

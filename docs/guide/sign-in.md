@@ -49,7 +49,7 @@ A second factor is a 6-digit code from an authenticator app on the person's phon
 
 A sign-in ends after 12 hours without use, and after 7 days at the most. Then people sign in again. Apps keep their own sessions, which can last longer than the cell's.
 
-While the sign-in itself restarts, such as during an update of the cell, nobody is signed out. The console says so and goes on by itself, usually within two minutes. What you wrote to the agent, or were about to share under Knowledge, waits in that browser tab until you send it, close it or sign out, also when the page loads again. Only someone who wants to sign in just then has to wait.
+While the sign-in itself restarts, nobody is signed out. Most updates of the cell do without it: the new sign-in starts beside the old one. A bigger one, or a full machine, does not. The console says so and goes on by itself, usually within two minutes. What you wrote to the agent, or were about to share under Knowledge, waits in that browser tab until you send it, close it or sign out, also when the page loads again. Only someone who wants to sign in just then has to wait.
 
 ## Who sees what
 

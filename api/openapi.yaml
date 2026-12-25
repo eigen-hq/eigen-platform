@@ -6047,26 +6047,37 @@ paths:
       x-assistant:
         title: What waits for them
         says: >-
-          Everything that waits for the person to decide or do: changes,
-          requests of colleagues, an agent's question, proposal or to-do,
-          alerts, mail that is held. Each says what it is about, who asked, and
-          the calls that answer it with their body; one that is no tool of yours
-          goes through callOperation. Name the few that matter with what you
-          recommend, and answer them as the person says. An item tells how
-          things were at its time: name its problem as today's only when
-          cellHealth or getApp shows it now.
+          Everything that waits for the person to decide or do, in the platform
+          and inside their apps (kind app): an approval, a colleague's request, an
+          agent's question, an invoice to send, leave to approve. Each brings the
+          calls that answer it with their body; one that is no tool of yours goes
+          through callOperation. Of an app's answers the first is what the app
+          recommends; without any it is done on its page (url). Name the few that
+          matter with what you recommend, and answer them as the person says. Apps
+          in unreached gave no answer: say that what waits there is missing. What
+          the platform lists tells how things were at its time: name a problem as
+          today's only when cellHealth or getApp shows it now.
       description: |
         Everything that waits for you, or for the person of your task, to decide
         or do (E-532): changes to approve, what staff asked for, an agent's
         question, proposal, right or to-do, an alert, mail from outside that
-        waits at its sender. Each says what it is about, who asked and when, and
-        the calls that open and answer it with their body; one that is no tool
-        of yours goes through callOperation, and what you still give is in
-        input. count is what waits now, later what was put off (snoozeInbox). An
-        item says how things were at `at`: name its problem as today's only when
-        cellHealth or getApp shows it now. An admin sees all, a manager the
-        changes of their departments' apps, a task about one app only that
-        app's.
+        waits at its sender, and what waits inside your apps (E-1210, kind app).
+        Each says what it is about, who asked and when, and the calls that open
+        and answer it with their body; one that is no tool of yours goes through
+        callOperation, and what you still give is in input. What is urgent comes
+        first, what can wait longest last. count is what waits now, later what
+        was put off (snoozeInbox). An item of the platform says how things were
+        at `at`: name its problem as today's only when cellHealth or getApp shows
+        it now. An admin sees all, a manager the changes of their departments'
+        apps, a task about one app only that app's, and everybody what waits for
+        them in the apps they may open and what they are asked about their own
+        requests.
+
+        An app lists what waits when its manifest names the tool for it
+        (mcp.waiting). All are asked at once, as you, and what they said counts
+        for 20 seconds, or until something is done in them through the platform.
+        One that does not answer within 2 seconds keeps nobody from the others:
+        its last answer stands for up to 10 minutes, then it is in unreached.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -13063,6 +13074,7 @@ components:
             headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers the app's API asks for (such as OCS-APIRequest: true); never a sign-in."}
             body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
+        means: {type: string, readOnly: true, description: "What follows from it that nothing takes back, in the platform's words: only for a step that needs the person's yes to exactly it."}
         offer:
           type: object
           readOnly: true
@@ -15060,11 +15072,21 @@ components:
     Inbox:
       type: object
       additionalProperties: false
-      required: [count, items, later]
+      required: [count, items, later, unreached]
       properties:
         count: {type: integer, description: "How many items wait now: the length of items."}
-        items: {type: array, description: "What waits now, newest first.", items: {$ref: "#/components/schemas/InboxItem"}}
+        items: {type: array, description: "What waits now: the urgent first, what can wait longest last, and the newest first among them.", items: {$ref: "#/components/schemas/InboxItem"}}
         later: {type: array, description: "What you put off, until its time.", items: {$ref: "#/components/schemas/InboxItem"}}
+        unreached:
+          type: array
+          description: "Your apps that did not say what waits in them just now: it is missing in items."
+          items:
+            type: object
+            additionalProperties: false
+            required: [app, title]
+            properties:
+              app: {type: string}
+              title: {type: string, description: "What people call it."}
     OperationsFound:
       type: object
       additionalProperties: false
@@ -15165,10 +15187,17 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause]}
-        title: {type: string, description: "What it is about, in plain words."}
-        why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844)."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause, app], description: "app: it waits inside an app, which says so itself."}
+        title: {type: string, description: "What it is about, in plain words; for kind app in the app's words and language."}
+        means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
+        why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
+        does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
         app: {type: string, description: "The app it is about; none for the cell."}
+        appTitle: {type: string, description: "What people call the app; only for kind app."}
+        uid: {type: string, description: "The app's own name for it, the same as long as it is the same matter; only for kind app."}
+        priority: {type: integer, minimum: 1, maximum: 9, description: "1 is urgent and worth telling at once, 5 is usual, 9 can wait longest; only for kind app."}
+        due: {type: string, format: date-time, description: "By when it is to be done, where there is such a time; only for kind app."}
+        url: {type: string, description: "The page of the app that shows it; only for kind app."}
         task: {type: string, description: "The task it came up in, if one."}
         by:
           type: object
@@ -15176,12 +15205,19 @@ components:
           required: [kind, name]
           description: "Who asked."
           properties:
-            kind: {type: string, enum: [person, agent, operator]}
+            kind: {type: string, enum: [person, agent, operator, app]}
             name: {type: string}
-        at: {type: string, format: date-time, description: "When it was asked."}
+        at: {type: string, format: date-time, description: "When it was asked; for kind app when it last changed there."}
         open: {allOf: [{$ref: "#/components/schemas/InboxCall"}], description: "The call that reads the item; left out where you may not make it."}
         actions: {type: array, description: "The answers you may give, each one call.", items: {$ref: "#/components/schemas/InboxAction"}}
         later: {type: string, format: date-time, description: "Until when you put it off; only in later."}
+    InboxStep:
+      type: object
+      additionalProperties: false
+      required: [says]
+      properties:
+        says: {type: string, description: "What the step does, in the platform's words."}
+        means: {type: string, description: "What follows from it that nothing takes back."}
     InboxCall:
       type: object
       additionalProperties: false
@@ -15196,7 +15232,7 @@ components:
       required: [answer, label, operation]
       description: "An answer to an item: one call of this API."
       properties:
-        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, delete, release, lock, "off", day], description: "What the answer says."}
+        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, delete, release, lock, "off", day, do], description: "What the answer says. do is one of an app's own answers: its label says what it does, and the first is what the app recommends."}
         label: {type: string, description: "The answer in a word or two, for a button."}
         operation: {type: string}
         params: {type: object, additionalProperties: {type: string}}

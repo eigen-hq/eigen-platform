@@ -14,7 +14,7 @@ Before you start: you need an admin role. The website can run anywhere, in the c
 ## Ask Ops
 
 1. On Agents, `https://console.{{domain}}/agents`, write what you want, such as "show me who visits shop.example.com".
-2. Ops installs Umami from the catalog if the cell has none, and adds your website to it. Adding it is one card: press **Yes, apply it**.
+2. Ops installs Umami from the catalog if the cell has none, and adds your website to it. Adding it is one card: press **Yes, do it**.
 3. Ops answers with one line of code for your website and where it goes: into every page's `<head>`, or into the field a website builder has for it (WordPress, Ghost and the like call it header code or code injection). Whoever looks after the website pastes it once.
 
 Result: from the next visit on, the numbers come in. Ask Ops "how many visitors last week, and from where?" and it answers with Umami's figures.

@@ -4,10 +4,19 @@ a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), 
 ${PRESS}, [tabindex]
   =
 
+${HIDDEN}, label, ${WAYS}, ${LIVE}
+  =
+
 [role=status], [role=alert], [role=log], [aria-live]
   =
 
 [aria-hidden=true], script, style
+  =
+
+button, summary, a.b
+  =
+
+${HIDDEN}, a, button, .vh
   =
 
 [role="radiogroup"], [role="tablist"]

@@ -34,7 +34,7 @@ Note: what an agent sends leaves the cell. Check what you allow it to ask about.
 5. Press **Tools** on the system. The cell asks it for its tools.
 6. Tick the tools that only read, and press **Save the marks**.
 
-Result: agents call the tools you marked. A call of any other tool becomes a proposal on the task: **Yes, apply it** sends it once, as you, and **No** tells the agent. Such a call may change things outside the cell, which the cell cannot undo.
+Result: agents call the tools you marked. A call of any other tool becomes a proposal on the task: **Yes, do it** sends it once, as you, and **No** tells the agent. Such a call may change things outside the cell, which the cell cannot undo.
 
 ## Let an outside agent ask the cell
 
