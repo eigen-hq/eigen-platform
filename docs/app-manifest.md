@@ -189,7 +189,7 @@ mcp:
   waiting: listWaiting
 ```
 
-The name is the app's own. The tool takes no arguments, only reads (`readOnlyHint`), answers as the person and only with what this person may decide, quickly and without a model: it is asked every few minutes. It answers `{"tasks": [...]}` as `structuredContent` (or as JSON in its text), each a Task of JSCalendar (RFC 8984), the most important first:
+The name is the app's own. The tool takes no arguments, only reads (`readOnlyHint`), answers as the person and only with what this person may decide, quickly and without a model: it is asked each time somebody looks, at most every 20 seconds for each person, and whoever looks waits 2 seconds for it at most. `listInbox` then has it beside what waits in the platform. It answers `{"tasks": [...]}` as `structuredContent` (or as JSON in its text), each a Task of JSCalendar (RFC 8984), the most important first:
 
 ```json
 {
@@ -218,7 +218,7 @@ The name is the app's own. The tool takes no arguments, only reads (`readOnlyHin
 | `priority` | 1 is urgent and tells the person at once, 5 is usual, 9 can wait longest; without it 5 |
 | `due` | Only where there really is a date; with `timeZone`, or the person's own time |
 | `links.open` | The page of the app that shows exactly this, also once it is decided; only on the app's own address |
-| `cell.internal:actions` | At most three buttons, the first is what the app recommends. Each calls a tool of the same app as the person who pressed it. Leave them out where title and description are not enough to decide, as with a letter to a customer: then the person opens the app |
+| `cell.internal:actions` | At most three buttons, the first is what the app recommends. Each calls a tool of the same app as the person who pressed it. Leave them out where title and description are not enough to decide, as with a letter to a customer: then the person opens the app. One that names a tool the app does not have, or arguments it does not take, hides them all |
 
 What was put off is missing until it is due again. An app sends no notices of its own for what it lists here: the platform tells people once for all their apps.
 

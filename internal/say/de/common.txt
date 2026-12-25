@@ -58,6 +58,9 @@ An app
 An app asked for it in your name.
   Eine App wollte das in deinem Namen tun.
 
+App {name} did not answer as it should
+  Die App {name} hat nicht so geantwortet, wie sie soll
+
 App {name} is gone.
   Die App {name} gibt es nicht mehr.
 

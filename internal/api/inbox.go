@@ -37,10 +37,13 @@ type inboxRef struct {
 // platform knows it, and the fields the person still gives.
 type inboxAction struct {
 	Answer string `json:"answer"`
-	Label  string `json:"label" said:"platform"`
+	Label  string `json:"label" said:"platform,Ours"`
 	inboxRef
 	Body  map[string]any `json:"body,omitempty"`
 	Input []string       `json:"input,omitempty"`
+
+	// Ours says that the platform wrote the label, not an app.
+	Ours bool `json:"-"`
 }
 
 type inboxBy struct {
@@ -61,6 +64,13 @@ type inboxItem struct {
 	// yes to a list they have not seen.
 	Does []inboxStep `json:"does,omitempty"`
 	App  string      `json:"app,omitempty"`
+	// AppTitle, UID, Priority, Due and URL are those of what waits in an app
+	// (E-1210): UID is the app's own name for it, URL its page there.
+	AppTitle string     `json:"appTitle,omitempty"`
+	UID      string     `json:"uid,omitempty"`
+	Priority int        `json:"priority,omitempty"`
+	Due      *time.Time `json:"due,omitempty"`
+	URL      string     `json:"url,omitempty"`
 	// Task is the task it came up in.
 	Task    string        `json:"task,omitempty"`
 	By      inboxBy       `json:"by"`
@@ -88,6 +98,8 @@ type inboxView struct {
 	Count int         `json:"count"`
 	Items []inboxItem `json:"items"`
 	Later []inboxItem `json:"later"`
+	// Unreached are the apps that did not say what waits in them.
+	Unreached []quietApp `json:"unreached"`
 }
 
 func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -103,7 +115,7 @@ func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) er
 // its task works for, as the role the task ran under, with their snoozes.
 // An operator's task works for nobody, so nothing waits for its agent.
 func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
-	out := inboxView{Items: []inboxItem{}, Later: []inboxItem{}}
+	out := inboxView{Items: []inboxItem{}, Later: []inboxItem{}, Unreached: []quietApp{}}
 	who := c
 	if task := taskOf(ctx); c.Role == RoleAgent {
 		switch {
@@ -122,7 +134,7 @@ func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 	var items []inboxItem
 	var later *corev1.ConfigMap
 	if err := sideBySide(ctx,
-		func(ctx context.Context) (err error) { items, err = s.waiting(ctx, c, who); return },
+		func(ctx context.Context) (err error) { items, out.Unreached, err = s.waiting(ctx, c, who); return },
 		func(ctx context.Context) (err error) { later, err = s.systemConfig(ctx, inboxLater); return },
 	); err != nil {
 		return out, err
@@ -151,15 +163,19 @@ func laterOf(cm *corev1.ConfigMap, person, item string) string {
 	return cm.Data[laterKey(person, item)]
 }
 
-// waiting are the items who must decide or do, as c may read them: a model
-// reads what staff wrote only for an admin who talks to it, never another
-// task's private conversation, and an agent in a task about one app
-// only that app's.
-func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, error) {
+// waiting are the items who must decide or do, as c may read them, and the
+// apps that did not say: a model reads what staff wrote only for an admin who
+// talks to it, never another task's private conversation, and an agent in a
+// task about one app only that app's.
+func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, []quietApp, error) {
 	model := c.Role == RoleAgent || c.Via != ""
 	hides, err := s.hidesWords(ctx, c)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	offered, err := s.offeredTo(ctx, c)
+	if err != nil {
+		return nil, nil, err
 	}
 	type from func(context.Context, func(inboxItem)) error
 	sources := []from{func(ctx context.Context, add func(inboxItem)) error { return s.waitingChanges(ctx, who, add) }}
@@ -169,17 +185,32 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingInTasks(ctx, c, who, add) },
 			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks)
 	}
+	// What waits for this one person: what others ask them, and what their
+	// apps list. An agent the platform set to work reads neither for them.
+	quiet := []quietApp{}
+	if who.ID != "" && who.Support == "" && (c.Role != RoleAgent || !hides) {
+		sources = append(sources,
+			func(ctx context.Context, add func(inboxItem)) error { return s.askedOf(ctx, who, add) },
+			func(ctx context.Context, add func(inboxItem)) (err error) {
+				var items []inboxItem
+				items, quiet, err = s.waitsInApps(ctx, whom{ID: who.ID, Username: who.Username, Token: who.Token}, taskOf(ctx).only())
+				for _, it := range items {
+					add(it)
+				}
+				return err
+			})
+	}
 	var mu sync.Mutex
 	var out []inboxItem
 	add := func(it inboxItem) {
 		if app := taskOf(ctx).only(); c.Role == RoleAgent && app != "" && it.App != app {
 			return
 		}
-		if model && it.Why != "" {
+		if model && it.Why != "" && it.Kind != "app" { // an app says how it is now
 			it.Why = saidThen(it.Why, it.At)
 		}
-		it.Actions = slices.DeleteFunc(it.Actions, func(a inboxAction) bool { return !offered(c, a.Operation) })
-		if it.Open != nil && !offered(c, it.Open.Operation) {
+		it.Actions = slices.DeleteFunc(slices.Clone(it.Actions), func(a inboxAction) bool { return !offered(a.Operation) })
+		if it.Open != nil && !offered(it.Open.Operation) {
 			it.Open = nil
 		}
 		mu.Lock()
@@ -191,10 +222,24 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 		reads[i] = func(ctx context.Context) error { return read(ctx, add) }
 	}
 	if err := sideBySide(ctx, reads...); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	slices.SortFunc(out, func(a, b inboxItem) int { return cmp.Or(b.At.Compare(a.At), strings.Compare(a.ID, b.ID)) })
-	return out, nil
+	slices.SortFunc(out, func(a, b inboxItem) int {
+		return cmp.Or(a.when()-b.when(), b.At.Compare(a.At), strings.Compare(a.ID, b.ID))
+	})
+	return out, quiet, nil
+}
+
+// when is whether an item comes first, as what is urgent does, among the
+// usual or last: within each the newest is first.
+func (it *inboxItem) when() int {
+	switch {
+	case it.Kind == "alert", it.Kind == "attack", it.Priority == 1:
+		return 0
+	case it.Priority > usualPriority:
+		return 2
+	}
+	return 1
 }
 
 // saidThen gives a model an agent's or a person's reason as words of their
@@ -204,23 +249,34 @@ func saidThen(why string, at time.Time) string {
 	return "Written on " + at.UTC().Format(time.DateOnly) + ", how things were then: “" + why + "”"
 }
 
-// offered tells whether c may make the call: a model every operation the
-// contract does not close, with callOperation where it is no tool of its
-// own (E-710).
-func offered(c *Caller, id string) bool {
+// offeredTo tells which calls c may make: a model every operation the
+// contract does not close, with callOperation where it is no tool of its own
+// (E-710), an app acting for a person those its manifest names (E-445).
+func (s *Server) offeredTo(ctx context.Context, c *Caller) (func(id string) bool, error) {
 	if c.Role != RoleAgent && c.Via == "" {
-		return true
+		return func(string) bool { return true }, nil
 	}
 	ops, err := operations()
 	if err != nil {
-		return false
+		return nil, err
 	}
+	var named []string
+	if c.Via == ViaApp {
+		app, err := s.app(ctx, c.App)
+		if err != nil {
+			return nil, err
+		}
+		named = app.Spec.Access.PlatformAPI
+	}
+	may := map[string]bool{}
 	for _, o := range ops {
-		if o.ID == id {
-			return o.Closed == "" && c.Via != ViaApp
+		if c.Via == ViaApp {
+			may[o.ID] = forApps(o) && slices.Contains(named, o.ID)
+		} else {
+			may[o.ID] = o.Closed == ""
 		}
 	}
-	return false
+	return func(id string) bool { return may[id] }, nil
 }
 
 func byOf(r cellv1.Requester) inboxBy {
@@ -247,7 +303,7 @@ func refp(op string, kv ...string) *inboxRef {
 }
 
 func act(answer, label string, r inboxRef, body map[string]any, input ...string) inboxAction {
-	return inboxAction{Answer: answer, Label: label, inboxRef: r, Body: body, Input: input}
+	return inboxAction{Answer: answer, Label: label, inboxRef: r, Body: body, Input: input, Ours: true}
 }
 
 // waitingChanges are the changes who decides that wait for a decision.
@@ -500,6 +556,31 @@ func (s *Server) waitingRequests(ctx context.Context, hides bool, add func(inbox
 				act("yes", "Yes", with(id, "decideRequest"), map[string]any{"outcome": "yes"}, "revision"),
 				act("no", "No", with(id, "decideRequest"), map[string]any{"outcome": "no"}),
 			}})
+	}
+	return nil
+}
+
+// askedOf are the questions others have about what who asked for (E-494).
+func (s *Server) askedOf(ctx context.Context, who *Caller, add func(inboxItem)) error {
+	n, err := s.requestsNow(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range n.reqs {
+		q := &n.reqs[i]
+		if q.Spec.Person.ID != who.ID || q.Status.State != cellv1.RequestQuestion {
+			continue
+		}
+		for _, m := range slices.Backward(q.Status.Messages) {
+			if !m.Admin {
+				continue
+			}
+			id := ref("", "id", q.Name)
+			add(inboxItem{ID: "asked:" + q.Name + ":" + strconv.FormatInt(m.At.Unix(), 10), Kind: "question", Title: begin(m.Text, 200), Why: "About what you asked for: " + n.title(q), App: q.Status.App,
+				By: inboxBy{Kind: "person", Name: m.By}, At: m.At.UTC(), Open: refp("getMyRequest", "id", q.Name),
+				Actions: []inboxAction{act("reply", "Reply", with(id, "answerMyRequest"), nil, "text")}})
+			break
+		}
 	}
 	return nil
 }

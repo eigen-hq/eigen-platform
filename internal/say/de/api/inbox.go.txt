@@ -115,6 +115,13 @@ Drop the second copy of the data of {title}
 No
   Nein
 
+// {title}: An app | …
+About what you asked for: {~title}
+  Zu deiner Anfrage: {title}
+
+Reply
+  Antworten
+
 Set the backup target
   Ort für Backups festlegen
 
@@ -159,9 +166,6 @@ Give a mail sender a limit of its own
 
 The agent asks you something
   Der Agent fragt dich etwas
-
-Reply
-  Antworten
 
 Yes, for this task
   Ja, für diese Aufgabe

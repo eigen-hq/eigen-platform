@@ -1,0 +1,45 @@
+---
+title: "Look after your staff with Eigen HR"
+summary: "Staff files, leave, sick notes, working time, shift plans, contracts, applicants and payslips: the first steps with Eigen HR and what it takes off your hands."
+area: Apps
+order: 22
+icon: users
+page: /catalog/hr
+---
+
+Eigen HR does the paperwork around the people who work for you, and asks only where a person has to decide. It is made for companies in Germany. It hands the month to whoever does your payroll and does not work out pay itself.
+
+## The first steps
+
+1. Install Eigen HR (Guide: Install an app), open `https://hr.{{domain}}` as an admin and say who looks after your staff. Only they see files and pay from then on; being an admin of the cell is no reason to.
+2. Bring in the list your payroll office has, as Excel, PDF or a photo. Everyone's file is there at once, and you look it over. For an account of nobody who works here, such as your IT partner's or your tax advisor's, press "Does not work here", and it does not ask again.
+3. Everyone who works here opens the same address, says once a day whether the proposed hours are right, and asks for leave there. Leave that is in nobody's way is settled at once.
+4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself. If an answer to an applicant does not arrive, Eigen HR tells you and helps to correct the address. This needs the cell's mail (Guide: Set up the cell's mail).
+
+When someone starts, it makes their account and sends the invite; when they leave, the account closes with their last day. An admin of the cell presses the button for both. Groups stay with you (Guide: Add a person).
+
+## What else it does for you
+
+Say it in the line at the bottom, or find it on its pages.
+
+- Shifts. Say what a team needs, and it writes the plan from how you worked, who is off and what the law allows. When someone falls ill it says who can step in, and asks them once you say yes.
+- A clock for people without a computer. In its settings, put up a clock and scan its code with a tablet or an old phone. People tap their name and type four digits of their own. It works without a network too.
+- When life happens. A child on its way, a sick child, a relative who needs care, an accident at work: one sentence is enough. It knows what the law wants and by when, and writes the letters.
+- Interviews. The applicant gets a link, picks one of the times that suit you, and it stands in both calendars.
+- An inspection. Say what your company does, and it knows which proofs and briefings you need, asks people for them in time and makes the list to show.
+- Many at once. Close for some days, raise pay or give everyone their payslip: you see what it means for each person first, and one yes does it.
+
+People outside the cell use the links for interviews, your page with open jobs and the one where the payroll office hands in the payslips only while the cell can be reached from the internet (Guide: Say who reaches an app and where it connects).
+
+## Who sees what, and for how long
+
+Colleagues see that someone is away, never why. Whoever leads a team sees its leave and hours, not its pay. Everyone sees in their own file on which days someone else opened it.
+
+When someone who left, or an applicant, wants their data deleted, open them and choose "Delete on request". It says what goes, what the law makes you keep and until when. Everything else goes by itself when its time is over.
+
+Everyone's own assistant can do for them what they can do on the pages. What gives rights, leaves the company or is gone for good waits for a yes (Guide: Connect your own assistant).
+
+## If it does not work
+
+- Someone new does not show up in Eigen HR: open them under People and check that they may open the app (Guide: Choose who can open an app).
+- A letter or an answer does not go out: mail has to work first (Guide: Set up the cell's mail). Then send it again from the person or the applicant.

@@ -36,9 +36,6 @@ Or its CLI.
 for {username}, with {~how}
   für {username}: {how}
 
-App {name} did not answer as it should
-  Die App {name} hat nicht so geantwortet, wie sie soll
-
 {titleOf} is not ready for this yet
   {titleOf} ist dafür noch nicht bereit
 

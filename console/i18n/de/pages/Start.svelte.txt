@@ -100,11 +100,23 @@ The check is off. Visitors get in as before.
 It stays on for a day. I watch it.
   Sie bleibt noch einen Tag an. Ich behalte es im Blick.
 
+I told ${card.i.appTitle}: ${a.label}.
+  Weitergegeben an ${card.i.appTitle}: ${a.label}.
+
+Thanks, I passed it on. You hear when it goes on.
+  Danke, ich habe es weitergegeben. Du hörst von mir, wenn es weitergeht.
+
 Taken back. I am putting it the way it was.
   Zurückgenommen. Ich stelle alles wieder her, wie es war.
 
 [word] later
   =
+
+due ${ago(iso)}
+  Frist war ${ago(iso)}
+
+by ${left < 6 * 86_400_000 ? when(iso) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+  bis ${left < 6 * 86_400_000 ? when(iso) : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
 
 I would delete its data
   Ich würde die Daten löschen
@@ -139,6 +151,9 @@ Mail waits
 Protection
   Schutz
 
+In an app
+  In einer App
+
 {v.more} more apps
   {v.more} weitere Apps
 
@@ -172,11 +187,20 @@ Read my letter ›
 , and ${plural(working.length - 1, "more thing", "more things")}
   , und ${plural(working.length - 1, "weitere Sache", "weitere Sachen")}
 
+{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.
+  {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort wartet, fehlt deshalb hier.
+
 I could not read everything just now. What is missing comes back by itself. <button>Try again</button>
   Ich konnte gerade nicht alles lesen. Was fehlt, kommt von selbst wieder. <button>Noch einmal versuchen</button>
 
+Your answer
+  Deine Antwort
+
 Your answer …
   Deine Antwort …
+
+Send
+  Senden
 
 Ask back …
   Rückfrage …
@@ -231,6 +255,9 @@ And {word(i.does.length - STEPS)} more ›
 
 Answer
   Antworten
+
+Open {i.appTitle}
+  {i.appTitle} öffnen
 
 Look at it
   Ansehen
