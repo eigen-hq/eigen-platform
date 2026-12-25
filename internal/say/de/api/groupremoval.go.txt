@@ -62,10 +62,10 @@ Its {#n} people stay in the company
 
 // {called}: …
 {~called} loses {title}
-  {called} verliert den Zugang zu {title}
+  {called} verliert den Zugriff auf {title}
 
 {#lose} of them lose {title}
-  {lose} von ihnen verlieren den Zugang zu {title}
+  {lose} von ihnen verlieren den Zugriff auf {title}
 
 {title} no longer works with {usesTitle} for it
   {title} arbeitet für diese Gruppe nicht mehr mit {usesTitle} zusammen
