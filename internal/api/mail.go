@@ -866,7 +866,7 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 
 // invite mails the person an invite link valid for the given time, or
 // gives a one-time password where the cell sends no mail or no mail reaches
-// them: they have no address, or theirs is on the cell's own mail server. A
+// them: they have no address, or the cell's own mail server keeps theirs. A
 // mailbox here opens with the sign-in the invite is for, and its mail
 // passwords end with a lost second factor (E-785).
 func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (keycloak.Invite, error) {
@@ -895,16 +895,51 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 		}
 		ctx = keycloak.WithLetIn(ctx, apps, until)
 	}
-	inv, err := s.Identity.InviteUser(ctx, name, valid, !o.holds(u.Email))
+	kept, err := s.keepsMail(ctx, o, u.Email)
+	if err != nil {
+		return keycloak.Invite{}, err
+	}
+	inv, err := s.Identity.InviteUser(ctx, name, valid, !kept)
 	if err != nil {
 		return keycloak.Invite{}, identityError(err)
 	}
 	return inv, nil
 }
 
-// holds tells whether an address is on the cell's own mail server: a
-// person's mailbox here, or nobody's.
+// holds tells whether an address is on a domain of the cell's own mail
+// server.
 func (o *ownMail) holds(address string) bool {
 	_, d, _ := strings.Cut(address, "@")
 	return o != nil && d != "" && (strings.EqualFold(d, o.domain) || strings.EqualFold(d, o.cellDomain))
+}
+
+// keepsMail tells whether mail to an address ends here: in a mailbox of the
+// cell's own mail server, or with nobody. A company can run its cell under
+// the domain its mailboxes at a provider have: then the domain's MX names the
+// provider, and what the cell sends through another server gets there. Its
+// own server would look for the mailbox at home.
+func (s *Server) keepsMail(ctx context.Context, o *ownMail, address string) (bool, error) {
+	if !o.holds(address) {
+		return false, nil
+	}
+	m, err := s.Identity.GetMail(ctx)
+	if err != nil {
+		return false, identityError(err)
+	}
+	if m == nil || m.Own() {
+		return true, nil
+	}
+	if at := s.mailAtOf(ctx, address); at == nil || strings.EqualFold(at.At, o.host()) {
+		return true, nil
+	}
+	if s.Mailboxes == nil {
+		return false, nil
+	}
+	boxes, err := s.Mailboxes.List(ctx)
+	if err != nil {
+		s.log().Info("whose mailbox an address is was not checked, so it counts as one here", "error", err)
+		return true, nil
+	}
+	name, _, _ := strings.Cut(address, "@")
+	return slices.ContainsFunc(boxes, func(b stalwart.Mailbox) bool { return strings.EqualFold(b.Name, name) }), nil
 }

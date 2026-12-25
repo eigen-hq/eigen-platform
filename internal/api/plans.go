@@ -482,13 +482,17 @@ func (s *Server) mailsInvites(ctx context.Context, username, email string) error
 	if err != nil {
 		return err
 	}
+	kept, err := s.keepsMail(ctx, o, email)
+	if err != nil {
+		return err
+	}
 	why := ""
 	switch {
 	case m == nil:
 		why = "the cell sends no mail yet"
 	case email == "":
 		why = username + " has no mail address in the plan"
-	case o.holds(email):
+	case kept:
 		why = email + " is a mailbox in the cell, which opens only once " + username + " can sign in"
 	default:
 		return nil

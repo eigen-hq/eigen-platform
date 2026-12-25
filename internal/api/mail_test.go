@@ -100,6 +100,50 @@ func TestMailAndInvites(t *testing.T) {
 	}
 }
 
+// A company that runs its cell under the domain its mail at a provider has:
+// an invite goes by mail to whom the provider keeps the mailbox, and is handed
+// over where the cell's own server has it or nobody.
+func TestInviteWhereTheMailIs(t *testing.T) {
+	h := newHarness(t)
+	cm := &corev1.ConfigMap{}
+	cm.Namespace, cm.Name = "cell-system", cell.OwnMail
+	cm.Data = map[string]string{"domain": "example.org", "address": "192.0.2.1", "selector": "mail", "dkim": "KEY"}
+	if err := h.kube.Create(context.Background(), cm); err != nil {
+		t.Fatal(err)
+	}
+	f := h.server.Identity.(*fakeIdentity)
+	h.server.Mailboxes = &fakeMailboxes{boxes: map[string]*stalwart.Mailbox{"bob": {Name: "bob", Address: "bob@example.org"}}}
+	for _, name := range []string{"lea", "bob"} {
+		if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": name, "name": name, "email": name + "@example.org"}); code != 201 {
+			t.Fatalf("create %s: %d %v", name, code, body)
+		}
+	}
+	provider := keycloak.Mail{Host: "smtp.provider.example", Port: 587, From: "it@example.org"}
+	for _, c := range []struct {
+		why    string
+		mail   keycloak.Mail
+		mx     []string
+		mailed map[string]bool
+	}{
+		{"the provider has the mailboxes", provider, []string{"mx1.provider.example."}, map[string]bool{"lea": true, "bob": false}},
+		{"the cell's own server has them", provider, []string{"mail.example.org."}, map[string]bool{"lea": false, "bob": false}},
+		{"nobody takes mail for the domain", provider, nil, map[string]bool{"lea": false}},
+		{"the own server sends, and looks at home", keycloak.Mail{Host: cell.OwnMailHost, Port: cell.OwnMailPort, From: "cell@example.org"}, []string{"mx1.provider.example."}, map[string]bool{"lea": false}},
+	} {
+		f.setMail(c.mail)
+		dns := fakeDNS{}
+		if c.mx != nil {
+			dns["mx:example.org"] = c.mx
+		}
+		h.server.DNS, h.server.mailLooks.at = dns, nil
+		for name, want := range c.mailed {
+			if code, body := h.do("POST", "/v0/users/"+name+"/invite", "admin", nil); code != 201 || field(body, "mailed") != want {
+				t.Errorf("%s: invite of %s: %d %v, want mailed %v", c.why, name, code, body, want)
+			}
+		}
+	}
+}
+
 // Admins remove people, but not themselves, superusers or service accounts.
 // DELETE ?now=true deletes a person at once.
 func TestRemoveUser(t *testing.T) {

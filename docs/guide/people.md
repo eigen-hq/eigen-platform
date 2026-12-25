@@ -49,13 +49,14 @@ To send an invite again, open the person and press **Send the link again**, or *
 - After signing in, someone without a role in the cell is on the start page, with the apps they may open and one line for everything else (Guide: Show your people where they start). An app that is still being set up comes up there by itself.
 - Apps that take their people from the cell have a new person within a minute, before their first sign-in, so coworkers can already share with them.
 - Agents add people, put them in groups, give a role and lock someone out as soon as an admin asks for it and names everyone and every group it is about (Guide: Ask the agents). When something is not clear or they add something themselves, it waits for your yes. Removing a person always does. Passwords never pass through them: you get a link that only you can open.
+- The cell can run under the same domain as your company's mail, while the mailboxes stay at your mail provider. Invites to those addresses then go by mail like any other: the cell looks up who takes the domain's mail.
 - Someone stuck at sign-in: Guide: Help someone who cannot sign in. Someone leaving: Guide: Remove a person, or bring them back.
 
 ## If it does not work
 
 - The username is taken: by a person, an agent, or a removed person not yet deleted. Restore them, or **Delete now** on their sheet frees the name.
 - A personal app holds the username: it still owns one, or one is being installed. Remove or cancel it first. Removing a person takes their own apps along; while such a removal runs, the message names that change, and the name is free once it ends.
-- The email is refused: it is the address an app sends mail from. Or the cell runs its own mail server and the address is on `{{domain}}` but is not `<username>@{{domain}}`: such an address belongs to that person's mailbox only.
+- The email is refused: it is the address an app sends mail from, or a shared mailbox several people read.
 - The invite is refused for a locked person: unlock them first (Guide: Help someone who cannot sign in).
 - The buttons are missing: only admins add and change people. Auditors only read Team.
 
