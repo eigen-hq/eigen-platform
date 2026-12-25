@@ -510,7 +510,7 @@ func (r *DeployReconciler) runJob(ctx context.Context, d *cellv1.Deploy, job *ba
 		return false, "", err
 	}
 	if why, _ := unplaced(pods); strings.Contains(why, noMemory) {
-		d.Status.NeedsMemory = podMemory(&pods[0])
+		d.Status.NeedsMemory = cell.PodMemory(&pods[0])
 		// The time a Job may take runs while it waits, too: it starts anew
 		// before that is over, so what waits for room does not fail for it.
 		if most := have.Spec.ActiveDeadlineSeconds; most != nil && r.now().Sub(have.CreationTimestamp.Time) > time.Duration(*most)*time.Second/2 {
@@ -756,7 +756,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	// Both parts run at once, each in a sandbox, so nothing starts before
 	// there is room for both: the first would hold its memory and wait for
 	// the second, which waits for that memory (E-1240).
-	needs := podMemory(daemon) + podMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
+	needs := cell.PodMemory(daemon) + cell.PodMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
 	building := func() { r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".") }
 	var runs corev1.Pod
 	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs); apierrors.IsNotFound(err) {

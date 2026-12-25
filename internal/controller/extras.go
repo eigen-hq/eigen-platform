@@ -71,11 +71,11 @@ func (e *Extras) Sync(ctx context.Context) error {
 			return err
 		}
 		before, forced := was[x.Name], mode[x.Name] == cell.ScanOn
-		st := cell.ExtraState{Phase: cell.ScanPhaseStarting, Need: podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), Since: before.Since}
+		st := cell.ExtraState{Phase: cell.ScanPhaseStarting, Need: cell.PodMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), Since: before.Since}
 		p := podOf(pods.Items, x.Service)
 		// Judged as if it did not run: its own memory is no reason to stop it.
 		if onMachine(p) {
-			hold(machines, p.Spec.NodeName, -podMemory(p))
+			hold(machines, p.Spec.NodeName, -cell.PodMemory(p))
 		}
 		share := health.Busy
 		if before.Phase == cell.ScanPhaseStarting || before.Phase == cell.ScanPhaseOn {

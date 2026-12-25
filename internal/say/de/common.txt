@@ -1026,9 +1026,6 @@ the app is not installed
 the app's spec cannot be read
   das Manifest der App lässt sich nicht lesen
 
-the cell cannot make a copy of it: {error}
-  die Plattform kann keine Kopie davon anlegen: {error}
-
 the cell has no backup target
   die Plattform hat kein Ziel für Backups
 
