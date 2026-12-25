@@ -102,6 +102,14 @@ story("B4", async ({ must, as, undo }) => {
   const back = () => lever("heal", "app-vaultwarden", "vaultwarden");
   undo(back);
   await lever("break", "app-vaultwarden", "vaultwarden");
+  const hers = await as(lea);
+  await must("She reads in plain words that it is down and that it is being looked after.", async () => {
+    await expect(async () => {
+      await hers.goto(app("passwords"));
+      await expect(hers.getByRole("heading", { name: /^Vaultwarden (startet gerade neu|geht gerade nicht)$/ })).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(hers.getByText("Du musst nichts tun: Sobald es wieder da ist, öffnet diese Seite es von selbst.")).toBeVisible();
+  });
   await must("Anna reads what happened, not a log.", async () => {
     const page = await as(anna);
     for (const at of ["/", "/apps/vaultwarden"]) {
@@ -111,12 +119,8 @@ story("B4", async ({ must, as, undo }) => {
   });
   // What kept it from starting is over; nobody does anything about the app.
   await back();
-  await must("The cell starts it again by itself.", async () => {
-    const page = await as(lea);
-    await expect(async () => {
-      await page.goto(app("passwords"));
-      await expect(page.getByText(`Signed in as ${lea.name}`)).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 60_000 });
+  await must("The cell starts it again by itself, and the page she left open is the app again.", async () => {
+    await expect(hers.getByText(`Signed in as ${lea.name}`)).toBeVisible({ timeout: 90_000 });
   });
 });
 

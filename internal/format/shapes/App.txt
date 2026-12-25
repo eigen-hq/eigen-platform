@@ -446,6 +446,7 @@ status.archives[] object
 status.archives[].name string required
 status.archives[].paused string
 status.archives[].since string required
+status.away string
 status.certificate object
 status.certificate.message string
 status.certificate.names array required

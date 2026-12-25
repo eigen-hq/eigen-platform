@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>{{.Title}}</title>
+<noscript><meta http-equiv="refresh" content="20"></noscript>
+<style nonce="{{.Nonce}}">
+*{box-sizing:border-box}
+:root{color-scheme:dark light;--bg:#0c0d0f;--ink:#f1f1f3;--mute:#a4a5a9;--glow:#27354d}
+@media (prefers-color-scheme:light){:root{--bg:#fdfdff;--ink:#0e0f12;--mute:#595b60;--glow:#dcebfa}}
+body{margin:0;min-height:100vh;display:grid;align-content:center;background:radial-gradient(60% 70% at 72% 50%,var(--glow),transparent 72%),var(--bg);color:var(--ink);font:400 1.125rem/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{width:min(35rem,100vw - 3rem);margin-left:clamp(1.5rem,7.5vw,8rem);padding:3rem 0}
+svg{display:block;width:7.5rem;height:7.5rem;margin:0 0 1.75rem -0.5rem;overflow:visible}
+h1{margin:0 0 1.25rem;font-size:clamp(2.25rem,4.4vw,3.75rem);line-height:1.05;letter-spacing:-.035em;text-wrap:balance;overflow-wrap:anywhere}
+p{margin:0 0 0.875rem;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
+time{font-variant-numeric:tabular-nums}
+a{display:inline-block;margin:0.875rem 0 0;padding:0.75rem 1.5rem;border-radius:999px;background:var(--ink);color:var(--bg);font-size:1rem;font-weight:600;text-decoration:none}
+a:focus-visible{outline:3px solid #4fb0e8;outline-offset:3px}
+@media (forced-colors:active){a{border:1px solid}svg{forced-color-adjust:none}}
+@media (prefers-reduced-motion:no-preference){
+.look{animation:look 7s cubic-bezier(.4,0,.2,1) infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.rest{animation:rest 5s ease-in-out infinite}
+}
+@keyframes look{0%,28%{transform:none}36%,60%{transform:translate(-13px,3px)}68%,100%{transform:none}}
+@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.12)}}
+@keyframes rest{50%{transform:translateY(3px)}}
+</style></head><body><main>
+<svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="140" y2="0"><stop stop-color="#4fb0e8"/><stop offset=".45" stop-color="#b68be8"/><stop offset=".75" stop-color="#ee7f9c"/><stop offset="1" stop-color="#f0a03c"/></linearGradient></defs><g fill="url(#g)">
+{{- if eq .Face "sleep"}}<g class="rest"><rect x="37.7" y="59" width="28.6" height="5.8" rx="2.9"/><rect x="93.7" y="59" width="28.6" height="5.8" rx="2.9"/><path d="M58.7 125.7 80 131 101.3 125.7" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>
+{{- else if eq .Face "sorry"}}<g transform="rotate(-9 80 80)"><rect class="eye" x="36.8" y="42.2" width="26" height="45.2" rx="13"/><rect class="eye" x="92.8" y="42.2" width="26" height="45.2" rx="13"/><path d="M48.9 138.6 78.7 134.4 108.4 138.6" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>
+{{- else}}<g class="look"><rect class="eye" x="47.1" y="24.5" width="26" height="52.2" rx="13"/><rect class="eye" x="103.1" y="24.5" width="26" height="52.2" rx="13"/></g><path d="M58.5 121.6 84.9 127.3 111.3 121.6" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+{{- end}}</g></svg>
+<h1>{{.Title}}</h1>
+<p class="why">{{.Why}}</p>
+{{range .Text}}<p>{{.}}</p>{{end}}
+{{if or .Since .Took}}<p>{{if .Since}}<span id="since" hidden>{{.SinceWord}} <time datetime="{{.Since}}"></time>. </span>{{end}}{{.Took}}</p>{{end}}
+{{if .Others}}<a href="{{.Others}}">{{.OthersWord}}</a>{{end}}
+</main><script nonce="{{.Nonce}}">
+(function () {
+  var since = document.getElementById("since"), at = since && new Date({{.Since}});
+  if (since) {
+    var today = at.toDateString() === new Date().toDateString();
+    since.lastElementChild.textContent = at.toLocaleString({{.Lang}}, today ? {hour: "2-digit", minute: "2-digit"} : {weekday: "long", hour: "2-digit", minute: "2-digit"});
+    since.hidden = false;
+  }
+  // The app's own root, not this address: a link that works once is not used up.
+  var was = {{.Mark}}, asks = 0, odd = 0, timer;
+  function look() {
+    clearTimeout(timer);
+    fetch("/", {method: "HEAD", cache: "no-store", redirect: "manual", credentials: "omit"}).then(function (r) {
+      var now = r.headers.get("Cell-Door");
+      // The moment between the app and this page: the ingress answers alone.
+      if (now === was || !now && /^50[234]$/.test(r.status) && /^text\/plain|^$/.test(r.headers.get("Content-Type") || "") && odd++ < 10) return later();
+      if ({{.Again}}) location.reload(); else location.replace(location.pathname + location.search);
+    }, later);
+  }
+  function later() { timer = setTimeout(look, asks++ < 100 ? 3000 : 10000); }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) look(); });
+  later();
+})();
+</script></body></html>

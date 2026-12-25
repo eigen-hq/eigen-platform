@@ -1,0 +1,116 @@
+package api
+
+import (
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+// The page at the address of an app that does not answer (E-1061) says in the
+// reader's language what is going on, and never more than that.
+func TestDoor(t *testing.T) {
+	now := time.Date(2026, 12, 25, 9, 30, 0, 0, time.UTC)
+	away := &metav1.Time{Time: now.Add(-4 * time.Minute)}
+	app := func(phase cellv1.Phase, change ...func(*cellv1.App)) *cellv1.App {
+		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", UID: "n"},
+			Spec:   cellv1.AppSpec{Title: "Notes", Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}},
+			Status: cellv1.AppStatus{Phase: phase, URL: "https://notes.x", Away: away}}
+		for _, f := range change {
+			f(a)
+		}
+		return a
+	}
+	run := func(name string, phase cellv1.RunPhase, at time.Time, took time.Duration) *cellv1.ChangeRequest {
+		c := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "update"},
+			Status: cellv1.ChangeRequestStatus{Phase: phase, AppUID: "n"}}
+		if took > 0 {
+			c.Status.AppliedAt, c.Status.CheckedFrom = &metav1.Time{Time: at}, &metav1.Time{Time: at.Add(took)}
+		}
+		return c
+	}
+	updating := []client.Object{run("c1", cellv1.RunSucceeded, now.Add(-90*time.Hour), 9*time.Minute),
+		run("c2", cellv1.RunSucceeded, now.Add(-50*time.Hour), 150*time.Second), run("c3", cellv1.RunRunning, now, 0)}
+	open := func(a *cellv1.App) { a.Spec.Access.Auth.Mode = "none" }
+	for name, c := range map[string]struct {
+		app        *cellv1.App
+		has        []client.Object
+		mark, lang string
+		says, not  []string
+	}{
+		"an update":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", says: []string{"Notes is being updated", "What you saved in it stays", "Last time it took about 3 minutes", `datetime="2026-12-25T09:26:00Z"`, "https://start.x/"}},
+		"in German":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", lang: "de-DE,de;q=0.9,en;q=0.5", says: []string{`lang="de"`, "Notes wird gerade aktualisiert", "Beim letzten Mal hat es etwa 3 Minuten gedauert"}},
+		"in no language of ours": {app: app(cellv1.PhaseUpdating), mark: "updating", lang: "fr", says: []string{`lang="en"`}},
+		"an update that hangs": {app: app(cellv1.PhaseUpdating, func(a *cellv1.App) { a.Status.Away = &metav1.Time{Time: now.Add(-11 * time.Minute)} }), has: updating, mark: "updating-slow",
+			says: []string{"goes back to the one before by itself"}, not: []string{"Last time"}},
+		"its first start": {app: app(cellv1.PhaseInstalling), mark: "starting", says: []string{"Notes is getting ready", "as soon as it is ready"}},
+		"a restore":       {app: app(cellv1.PhaseRestoring), mark: "restoring", says: []string{"coming back from a backup"}},
+		"a crash":         {app: app(cellv1.PhaseReady), mark: "restarting", says: []string{"Notes is starting again", "The platform noticed"}, not: []string{"Last time"}},
+		"a restart somebody asked for": {app: app(cellv1.PhaseReady), has: []client.Object{run("c3", cellv1.RunRunning, now, 0)}, mark: "restarting",
+			says: []string{"usually takes a minute or two"}, not: []string{"noticed"}},
+		"down":   {app: app(cellv1.PhaseNeedsAttention), mark: "down", says: []string{"Notes is not working right now", "knows about it", "cannot wait"}},
+		"paused": {app: app(cellv1.PhasePaused, func(a *cellv1.App) { a.Status.Away = nil }), mark: "paused", says: []string{"Notes is switched off", "ask them to start it again"}, not: []string{"<time"}},
+		// Visitors of a page without a sign-in: nothing about the company.
+		"the company's website":      {app: app(cellv1.PhaseUpdating, open), has: updating, mark: "updating", says: []string{"This page is back in a moment"}, not: []string{"Notes", "Since", "IT", "start.x", "Last time"}},
+		"the company's website down": {app: app(cellv1.PhaseNeedsAttention, open), mark: "down", says: []string{"not available right now", "come back later"}, not: []string{"Notes", "IT", "start.x"}},
+		"no app at this address":     {app: app(cellv1.PhaseReady, func(a *cellv1.App) { a.Status.URL = "https://other.x" }), mark: "restarting", says: []string{"This page is back in a moment"}, not: []string{"Notes"}},
+		"a second address": {app: app(cellv1.PhaseReady, func(a *cellv1.App) {
+			a.Status.URL, a.Status.Hosts = "https://other.x", []cellv1.HostStatus{{Address: "notes.x"}}
+		}), mark: "restarting", says: []string{"Notes is starting again"}},
+	} {
+		d := &Door{Kube: fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app)...).Build(), Log: slog.New(slog.DiscardHandler), Start: "start.x", Now: func() time.Time { return now }}
+		ask := func(method, accept string, more ...string) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(method, "https://notes.x/some/page?of=it", nil)
+			r.Header.Set("Accept", accept)
+			r.Header.Set("Accept-Language", c.lang)
+			for i := 0; i < len(more); i += 2 {
+				r.Header.Set(more[i], more[i+1])
+			}
+			w := httptest.NewRecorder()
+			d.ServeHTTP(w, r)
+			if w.Code != http.StatusServiceUnavailable || w.Header().Get("Cell-Door") != c.mark || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Retry-After") == "" {
+				t.Errorf("%s: %d %v", name, w.Code, w.Header())
+			}
+			return w
+		}
+		page := ask("GET", "text/html,*/*;q=0.8", "Sec-Fetch-Mode", "navigate").Body.String()
+		for _, s := range c.says {
+			if !strings.Contains(page, s) {
+				t.Errorf("%s: the page lacks %q:\n%s", name, s, page[strings.Index(page, "<h1>"):strings.Index(page, "<script")])
+			}
+		}
+		for _, s := range c.not {
+			if strings.Contains(page[strings.Index(page, "<body>"):strings.Index(page, "<script")], s) {
+				t.Errorf("%s: the page says %q", name, s)
+			}
+		}
+		if strings.Contains(page, "some/page") {
+			t.Errorf("%s: the page repeats what it was asked for", name)
+		}
+		// A program gets words it can read, not a page: the app's own page
+		// that is still open, a sync, a picture.
+		for _, w := range []*httptest.ResponseRecorder{ask("GET", "application/json"), ask("GET", "text/html", "Sec-Fetch-Mode", "cors"), ask("PUT", "text/html")} {
+			if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") || !strings.Contains(w.Body.String(), "does not answer") {
+				t.Errorf("%s: a program gets %s %s", name, ct, w.Body)
+			}
+		}
+		if w := ask("HEAD", "text/html"); w.Body.Len() > 0 {
+			t.Errorf("%s: an answer to HEAD has a body", name)
+		}
+	}
+	for lang, says := range doorSays {
+		for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused} {
+			if says.title[state] == "" || says.why[state] == "" {
+				t.Errorf("%s has no words for %s", lang, state)
+			}
+		}
+	}
+}

@@ -10778,6 +10778,7 @@ components:
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
         down: {type: boolean, description: "It has a problem right now, for everyone: the platform knows and is at it, so nobody has to report it."}
+        state: {type: string, enum: [starting, updating, restoring, restarting, down, paused], description: "Why nobody can use it right now (E-1061); absent while it runs. starting: its first start; updating: it is being changed; restoring: its data comes from a backup; restarting: it stopped and is started again; down: it did not come back by itself; paused: an admin switched it off. Its address shows a page that says so and opens the app once it is back."}
         logo: {type: string, description: "The product's short name, such as nextcloud, by which a start page finds its logo; the app's title may be the company's own word for it."}
     MyWorkplace:
       type: object
