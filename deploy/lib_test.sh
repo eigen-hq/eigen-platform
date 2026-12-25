@@ -518,6 +518,17 @@ check "not while its job has not got through, though the old one is ready" "1:1"
   "$(DS=1.12.0 NODES='a True\n' PODS='a 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | tr '|' '\n' | awk '/did not get to version 1.13.0.*its installation has not begun/ {a++} /pre-upgrade hooks failed/ {b++} END {print a + 0 ":" b + 0}')"
 check "nor while a machine still runs the old one" 1 \
   "$(DS=1.13.0 NODES='a True\nb True\n' PODS='a 1.13.0 True\nb 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | grep -c '1 of 2 machines run it')"
+# Its helpers that elect a leader for nobody start once more; the others stay.
+check "a helper that elects among one pod starts once more" "said -n longhorn-system rollout restart deployment/csi-attacher" "$(
+  unset -f kubectl
+  mkdir -p "$tmp/alone"
+  printf '#!/bin/sh\ncase "$*" in *json) cat "%s/alone/list" ;; *) echo "said $*" >"%s/alone/did" ;; esac\n' "$tmp" "$tmp" >"$tmp/alone/kubectl"
+  chmod +x "$tmp/alone/kubectl"
+  helper() { printf '{"metadata":{"name":"%s"},"spec":{"replicas":%s,"template":{"spec":{"containers":[{"args":["--v=2"%s]}]}}}}' "$@"; }
+  echo "{\"items\":[$(helper csi-attacher 1 ',"--leader-election"'),$(helper csi-resizer 2 ',"--leader-election"'),$(helper longhorn-ui 1 '')]}" >"$tmp/alone/list"
+  PATH=$tmp/alone:$PATH longhorn_alone
+  cat "$tmp/alone/did"
+)"
 unset -f longhorn
 
 # Kinds nothing uses go together, or not at all (E-1223).
