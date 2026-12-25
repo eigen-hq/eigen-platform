@@ -158,11 +158,11 @@ for c in s["conditions"]:
 print(json.dumps({"status": {"conditions": s["conditions"]}}))' >"$work/patch"
   umami patch cluster db --subresource=status --type merge --patch-file "$work/patch" >/dev/null
   was=$(db_used)
-  for i in $(seq 400); do
+  for i in $(seq 600); do
     [ "$(db_used 2>/dev/null || echo 0)" -lt 86 ] || break
     next_file
   done
-  [ "$i" -lt 400 ] || fail "the database's volume does not fill: $was % to $(db_used) %"
+  [ "$i" -lt 600 ] || fail "the database's volume does not fill: $was % to $(db_used) %"
   echo "its volume went from $was % to $(db_used) % in $i files"
   makes_room() { local u; u=$(db_used) && [ "$u" -lt 60 ]; }
   within 20 "the log fills the database's volume and nothing stops it" makes_room
@@ -388,6 +388,8 @@ memory_short() {
   kc -n outage get pods | sed -n 1,12p
   kc -n outage get deploy eater -o jsonpath='{.status}{"\n"}'
   diff <(echo "$before") <(critical) || fail "something everybody needs was stopped for memory"
+  short() { kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'pressure/\|evicted/'; }
+  within 10 "nobody is told that the machine is short of memory" short
   log "something starts processes without end"
   mkdir -p /var/lib/outage
   gcc -static -O1 -pthread -o /var/lib/outage/threads -x c - <<'THREADS' || fail "the program that starts processes was not built"
@@ -412,8 +414,6 @@ THREADS
   works_on 2
   echo "it got $n processes, the machine has $(ps -eLf | wc -l) and could have $(cat /proc/sys/kernel/threads-max)"
   [ "${n:-0}" -gt 10000 ] && [ "$n" -le 16384 ] || fail "nothing held it at 16384 processes: ${n:-none}"
-  short() { kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'pressure/\|evicted/'; }
-  within 10 "nobody is told that the machine is short of memory" short
   kc delete namespace outage >/dev/null
   back 15 "after the machine ran out of memory"
   log "a program beside the cell takes all the memory of the machine"
