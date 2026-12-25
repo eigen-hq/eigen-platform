@@ -121,12 +121,13 @@ spec:
             UPDATE settings SET value = to_jsonb(:'door'::text), updated_at = now()
               WHERE key = 'appearance.public.custom_js' AND (value = '""' OR value::text LIKE '%cell-door%' AND value IS DISTINCT FROM to_jsonb(:'door'::text));
             -- What a person set later, such as a sending service, stays. So does
-            -- the language of its pages: the company's, set once.
+            -- the language of its pages: the company's, set once it has one.
+            -- Without any, listmonk does not start.
             \getenv lang CELL_LANGUAGE
             CREATE TABLE IF NOT EXISTS cell_language (lang text NOT NULL);
-            UPDATE settings SET value = to_jsonb(:'lang'::text), updated_at = now()
-              WHERE key = 'app.lang' AND value = '"en"' AND NOT EXISTS (SELECT 1 FROM cell_language);
-            INSERT INTO cell_language SELECT :'lang' WHERE NOT EXISTS (SELECT 1 FROM cell_language);
+            UPDATE settings SET value = to_jsonb(coalesce(nullif(:'lang', ''), 'en')), updated_at = now()
+              WHERE key = 'app.lang' AND value IN ('"en"', '""') AND NOT EXISTS (SELECT 1 FROM cell_language WHERE lang <> '');
+            INSERT INTO cell_language SELECT :'lang' WHERE :'lang' <> '' AND NOT EXISTS (SELECT 1 FROM cell_language WHERE lang <> '');
             -- Its name follows the company's until somebody changes it here.
             CREATE TABLE IF NOT EXISTS cell_company (name text NOT NULL);
             UPDATE settings SET value = to_jsonb(:'company'::text), updated_at = now()
