@@ -91,6 +91,7 @@
     padding: 0 12px;
     color: var(--mute);
     flex: none;
+    box-shadow: 0 1px 0 var(--edge);
   }
   .in input {
     flex: 1;

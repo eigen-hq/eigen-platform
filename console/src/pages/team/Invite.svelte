@@ -112,7 +112,7 @@
 
 <div class="badge" class:done={!!done} class:blank={!name}>
   <span class="clip" aria-hidden="true"></span>
-  <span class="fa">{#if script}<Icon name="tools" size={26} />{:else if name}{initials(name)}{:else}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
+  <span class="fa" data-i={script || !name ? undefined : initials(name)}>{#if script}<Icon name="tools" size={26} />{:else if !name}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
   <b>{name || (script ? "A script" : "Someone new")}</b>
   <small>{guest ? `From outside${ends ? `, ${ends}` : ""}` : (done?.username ?? (name ? login : " "))}</small>
   <span class="as">{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
@@ -266,7 +266,7 @@
     height: 40px;
     padding: 0 14px;
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;
@@ -277,6 +277,7 @@
     padding: 0 18px;
     font-size: var(--t-lead);
     text-align: center;
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .chips {
     display: flex;

@@ -7,6 +7,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { url, why, onread }: { url: string; why?: string; onread: (a: GitAccess) => void } = $props();
 
@@ -15,7 +16,7 @@
   let copied = $state(false);
   async function copy(v: string) {
     try {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = true;
       setTimeout(() => (copied = false), 1600);
     } catch (e) {
@@ -106,7 +107,7 @@
     border-radius: var(--r-sm);
     background: var(--surface);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--edge);
     font-size: var(--t-sm);
     outline: 0;
   }

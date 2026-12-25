@@ -106,7 +106,7 @@
     {#each inside as u (u.username)}
       {@const self = !!role && u.username === me}
       <button type="button" class="one" aria-pressed="true" disabled={!admin || !!busy || self} title={self ? "Your own role: another admin changes it" : undefined} aria-label={admin && !self ? `Take ${nameOf(u)} out` : nameOf(u)} onclick={() => toggle(u.username, false)}>
-        <span class="fa">{initials(nameOf(u))}{#if admin && !self}<i><Icon name="x" size={10} /></i>{/if}</span><span>{firstName(u)}</span>
+        <span class="fa" data-i={initials(nameOf(u))}>{#if admin && !self}<i><Icon name="x" size={10} /></i>{/if}</span><span>{firstName(u)}</span>
       </button>
     {:else}<span class="none">Nobody yet</span>{/each}
     {#if opens.length}<span class="doors">{#each opens as a (a.name)}<a href={itemPath("/apps", a.name)} aria-label="Opens {a.title || a.name}"><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={32} /></a>{/each}</span>{/if}
@@ -132,9 +132,9 @@
 {/if}
 
 {#snippet kinds()}
-  <div class="kinds" role="radiogroup" aria-label="Kind of group">
+  <div class="kinds" role="group" aria-label="Kind of group">
     {#each KINDS as [k, l, n] (k)}
-      <button type="button" role="radio" aria-checked={kind === k} class:on={kind === k} disabled={k !== "department" && !!g && teams.length > 0} onclick={() => (kind = k)}>
+      <button type="button" aria-pressed={kind === k} class:on={kind === k} disabled={k !== "department" && !!g && teams.length > 0} onclick={() => (kind = k)}>
         <span class="kp {k}" aria-hidden="true"><i></i>{#if k !== "group"}<i></i>{/if}</span><b>{l}</b><small>{n}</small>
       </button>
     {/each}
@@ -362,7 +362,7 @@
     height: 44px;
     padding: 0 14px;
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;

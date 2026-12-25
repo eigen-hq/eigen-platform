@@ -16,6 +16,7 @@
   import Step from "../../ds/page/Step.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import { here, titleOf, type Code, type Device } from "./devices";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { code = $bindable(), joined, onclose, onshow, onwords }: { code: Code | null; /** The computer that came in with this code. */ joined?: Device; onclose: () => void; onshow: (id: string) => void; /** Everything it tells and does, word for word. */ onwords: () => void } = $props();
 
@@ -55,7 +56,7 @@
   let copied = $state<"" | "yes" | "no">("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code!.command);
+      await toClipboard(code!.command);
       copied = "yes";
     } catch {
       copied = "no";

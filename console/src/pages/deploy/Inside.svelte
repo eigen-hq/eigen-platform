@@ -76,7 +76,7 @@
 {#snippet face(s: { name: string; image?: string })}<span class="sv"><AppIcon title={s.name} mark={mark(serviceKeys(s))} size={44} /><small>{s.name}</small></span>{/snippet}
 
 <section class="dsec wide" aria-label="What is inside {name}">
-  <div class="ch"><span class="ct"><Icon name="apps" /><span>What is inside</span></span>{#if services.length}<button class="lk" onclick={() => (open = "services")}>{plural(services.length, "service")} ›</button>{/if}</div>
+  <div class="ch"><span class="ct"><Icon name="apps" /><h2>What is inside</h2></span>{#if services.length}<button class="lk" onclick={() => (open = "services")}>{plural(services.length, "service")} ›</button>{/if}</div>
   {#if inner.length}
     <div class="pic">
       <Wires wires={[{ from: "cell", to: "app", both: true }]} />

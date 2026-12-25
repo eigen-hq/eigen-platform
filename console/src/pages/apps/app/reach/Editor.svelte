@@ -176,6 +176,7 @@
     border-radius: var(--r-pill);
     font-size: var(--t-cap);
     font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--edge);
     cursor: pointer;
   }
   small {

@@ -16,6 +16,7 @@
   import Tech from "../../../ds/page/Tech.svelte";
   import type { AppPage } from "./page.svelte";
   import Sure from "./Sure.svelte";
+  import { toClipboard } from "../../../lib/clipboard";
 
   type SignIn = components["schemas"]["SignInValue"];
 
@@ -116,7 +117,7 @@
 
   async function copy(v: string) {
     try {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = v;
       setTimeout(() => copied === v && (copied = ""), 1600);
     } catch {
@@ -209,7 +210,7 @@
 {/snippet}
 
 {#if pending}
-  <div class="ch"><span class="ct"><Icon name="lock" /><span>Setup</span></span></div>
+  <div class="ch"><span class="ct"><Icon name="lock" /><h2>Setup</h2></span></div>
   <div class="ds-b"><b>Finish setting up {title}</b></div>
   <div class="ax-card">
     <Row title="Open {title}" >

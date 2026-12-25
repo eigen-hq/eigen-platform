@@ -10,6 +10,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let {
     text,
@@ -83,7 +84,7 @@
   async function copy() {
     failed = "";
     try {
-      await navigator.clipboard.writeText(plain(text));
+      await toClipboard(plain(text));
       copied = true;
       setTimeout(() => (copied = false), 1600);
     } catch {
@@ -172,7 +173,7 @@
   .off input {
     min-width: 0;
     padding: 8px 12px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--ink);

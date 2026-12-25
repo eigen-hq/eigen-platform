@@ -53,7 +53,7 @@
   <div class="dlast"><span>What runs in it</span><button class="lk" aria-expanded="false" onclick={() => (open = true)}>Show for technicians</button></div>
 {:else}
   <section class="dsec wide" aria-label="For technicians">
-    <div class="ch"><span class="ct"><Icon name="server" /><span>For technicians</span></span><button class="lk" aria-expanded="true" onclick={() => (open = false)}>Hide technical detail</button></div>
+    <div class="ch"><span class="ct"><Icon name="server" /><h2>For technicians</h2></span><button class="lk" aria-expanded="true" onclick={() => (open = false)}>Hide technical detail</button></div>
     {#if s.admin}
       <div class="ds-b"><b>{all.length ? `${plural(all.length, "container")}${total ? `, ${mb(total)} of memory` : ""}` : s.paused ? "Nothing runs while it is paused" : "Nothing runs right now"}</b></div>
       {#if all.length}
@@ -84,7 +84,7 @@
       </Row>
     {/if}
     {#if app.commandRules.length}
-      <p class="lg-d">What agents do here without asking</p>
+      <h3 class="lg-d">What agents do here without asking</h3>
       {#each app.commandRules as r, i (i)}
         <Row icon={r.call ? "globe" : "tools"} title={r.call ? "A call as the person the task is for, backed up first" : EFFECT[r.effect]} note="{r.like}{r.user ? `, as ${r.user}` : ''}{!r.call && (r.effect === 'change' || r.effect === 'delete') ? '. Backed up first' : ''}{r.call ? '. Only <any> may differ; nothing that deletes or leaves the cell' : ''}">
           {#snippet trail()}{#if s.admin}<button class="b" onclick={() => s.takeBack(i + 1)}>Take back</button>{/if}{/snippet}

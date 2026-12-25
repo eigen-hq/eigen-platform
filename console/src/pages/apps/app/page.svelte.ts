@@ -25,6 +25,7 @@ import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
 import { groupNames } from "../../../lib/groupname";
 import { settle } from "../../../lib/settle";
+import { toClipboard } from "../../../lib/clipboard";
 
 const ON_ITS_WAY = "On its way. It takes a moment.";
 
@@ -374,7 +375,7 @@ export class AppPage {
   // The address to hand out, copied in one click.
   copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await toClipboard(text);
       this.copied = text;
       setTimeout(() => this.copied === text && (this.copied = ""), 1600);
     } catch (e) {

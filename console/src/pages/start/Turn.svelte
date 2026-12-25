@@ -39,7 +39,7 @@
   </div>
   <div class="ar">
     {@render way()}
-    <span class="who">{#if back || off}<Icon name={back ? "undo" : "x"} size={18} />{:else if agent}<Mascot mood={held ? "happy" : runs ? "think" : "ask"} size={34} ring={runs} />{:else}<b>{initials(c.requester.name)}</b>{/if}</span>
+    <span class="who">{#if back || off}<Icon name={back ? "undo" : "x"} size={18} />{:else if agent}<Mascot mood={held ? "happy" : runs ? "think" : "ask"} size={34} ring={runs} />{:else}<b data-i={initials(c.requester.name)}></b>{/if}</span>
     {@render way()}
   </div>
   <div class="sd" class:now={held} class:none={turn.after.none} class:off>
