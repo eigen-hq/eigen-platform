@@ -478,16 +478,26 @@ func (m *Machines) judge(w Wish) Fit {
 	}
 	if m.disks != nil {
 		slices.Sort(disks)
+		most, _ := m.Disk()
+		var placed int64
 		for _, d := range slices.Backward(disks) {
 			have, _ := m.Disk()
 			if have < d {
-				return no(Disk, "It needs %s of disk in one piece, and the disks have at most %s free for it.", health.Size(float64(d)), health.Left(float64(have)))
+				switch {
+				case d <= most:
+					// It would fit alone; the larger parts took the room.
+					return no(Disk, "It needs %s of disk for its data, and there is room for %s of it.", health.Size(float64(f.Disk)), health.Left(float64(placed+max(have, 0))))
+				case d < f.Disk:
+					return no(Disk, "One part of its data alone needs %s of disk, and no disk has more than %s free for it.", health.Size(float64(d)), health.Left(float64(have)))
+				}
+				return no(Disk, "It needs %s of disk for its data, and no disk has more than %s free for it.", health.Size(float64(d)), health.Left(float64(have)))
 			}
 			// ponytail: its copies on other machines are not counted; Longhorn
 			// runs a volume with fewer copies until there is room.
 			if i := m.roomiest(); i >= 0 {
 				m.disks[i].Promise -= d
 			}
+			placed += d
 		}
 	}
 	f.Stops = slices.Sorted(maps.Keys(stops))

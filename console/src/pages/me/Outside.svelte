@@ -42,7 +42,7 @@
   </Section>
   <Looks />
   <section class="dsec wide you">
-    <span class="face">{initials(name)}</span>
+    <span class="face" data-i={initials(name)}></span>
     <div><b>{name}</b><span>{me.outside?.company ? `Guest of ${me.outside.company}` : "Guest"}</span></div>
     <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
   </section>

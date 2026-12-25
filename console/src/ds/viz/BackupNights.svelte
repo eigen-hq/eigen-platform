@@ -10,12 +10,13 @@
   const KEY: [NightState, string][] = [["ok", "Backed up"], ["late", "Backed up after a second try"], ["part", "An app is missing"], ["miss", "No backup"]];
   const key = $derived(nights.every((n) => n.state === "ok") ? [] : KEY.filter(([s]) => nights.some((n) => n.state === s)));
   const full = (t: number) => new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const says = (n: (typeof nights)[number]) => `${full(n.at)}: ${n.label.replace(/^[^:]*: /, "")}`;
 </script>
 
 <div class="nst" role="group" aria-label="Pick a night">
   {#each nights as n, i (n.at)}
-    <button type="button" class="nc {n.state}" class:on={i === pick} aria-pressed={i === pick} title="{full(n.at)}: {n.label.replace(/^[^:]*: /, '')}" onclick={() => (pick = i)}>
-      <small>{wd(n.at)}</small><Moon state={n.state} p={i / Math.max(1, nights.length - 1)} size={24} /><b>{dn(n.at)}</b>
+    <button type="button" class="nc {n.state}" class:on={i === pick} aria-pressed={i === pick} title={says(n)} aria-label={says(n)} onclick={() => (pick = i)}>
+      <small aria-hidden="true">{wd(n.at)}</small><Moon state={n.state} p={i / Math.max(1, nights.length - 1)} size={24} /><b>{dn(n.at)}</b>
     </button>
   {/each}
 </div>

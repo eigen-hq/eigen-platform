@@ -390,7 +390,7 @@
 
 {#snippet lead(r: Row)}
   {#if "app" in r.lead}<AppIcon title={r.lead.app.title} mark={r.lead.app.mark} state={r.lead.app.state} size={32} />
-  {:else if "face" in r.lead}<span class="fa">{r.lead.face}</span>
+  {:else if "face" in r.lead}<span class="fa" data-i={r.lead.face}></span>
   {:else if "icon" in r.lead}<span class="mt"><Icon name={r.lead.icon} size={17} /></span>
   {:else}<Mascot mood={r.lead.sorry ? "sorry" : "neutral"} size={28} />{/if}
 {/snippet}
@@ -489,7 +489,7 @@
       {@const c = "i" in card ? changeOf(card.i) : undefined}
       {#if s}
         <div class="todo done" use:arrived>
-          <div class="th"><span class="ct"><Icon name={s.word === "later" ? "log" : "check"} /><span>{s.word === "later" ? "Put off" : s.word === "no" ? "Declined" : "Done"}</span></span><span class="tm">just now</span></div>
+          <div class="th"><span class="ct"><Icon name={s.word === "later" ? "log" : "check"} /><h2>{s.word === "later" ? "Put off" : s.word === "no" ? "Declined" : "Done"}</h2></span><span class="tm">just now</span></div>
           <div class="tq">
             <Mascot mood={s.word === "later" ? "neutral" : (s.mood ?? "happy")} size={28} />
             <div>
@@ -514,11 +514,11 @@
         {@const t = todoOf(i)}
         {@const taps = i.actions.filter(tap)}
         {@const href = whole(i)}
-        <div class="todo" class:open={asking === card.key}>
+        <div class="todo" class:open={asking === card.key} role="group" aria-label={flat(i, x.q)}>
           <div class="th"><span class="ct"><Icon name="todo" /><span>{kind(i)}</span></span><span class="tm">{ago(i.at)}</span></div>
           <div class="tq">
             {@render face(x.lead, i.by.name)}
-            <div><a class="qa" {href}><b>{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>{#if x.why}<small><Prose inline text={x.why} /></small>{/if}</div>
+            <div><a class="qa" {href}><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>{#if x.why}<small><Prose inline text={x.why} /></small>{/if}</div>
           </div>
           {@render back(card, flat(i, x.q))}
           {@render failure(card.key)}
@@ -538,11 +538,11 @@
         </div>
       {:else}
         {@const w = card.w}
-        <div class="todo" class:open={asking === card.key}>
+        <div class="todo" class:open={asking === card.key} role="group" aria-label={w.question}>
           <div class="th"><span class="ct"><Icon name="todo" /><span>{w.head}</span></span></div>
           <div class="tq">
             {@render face(w.lead)}
-            <div><b>{w.question}</b>{#if w.sub}<small>{w.sub}</small>{/if}</div>
+            <div><b role="heading" aria-level="2">{w.question}</b>{#if w.sub}<small>{w.sub}</small>{/if}</div>
           </div>
           {@render back(card, w.question)}
           <div class="btns">

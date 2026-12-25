@@ -70,7 +70,7 @@
 
   <div class="cell" data-at="cell">
     <span class="cap2">The cell</span>
-    <span class="me">{face}</span>
+    <span class="me" data-i={face}></span>
     <b>In your name</b>
     <small>Your rights, never more</small>
     {#if own}<button type="button" class="own" onclick={onown}><AppIcon title={own.title} mark={own.mark} state={own.state} size={32} /><span>{own.title}</span></button>{/if}

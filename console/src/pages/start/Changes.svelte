@@ -289,7 +289,7 @@
   {:else}
     <span class="ld app">
       {#if c.app === "cell-mail"}<span class="mt neu"><Icon name="mail" /></span>{:else}<AppIcon title={title(c.app)} mark={mark(logoKeys(byName.get(c.app) ?? { name: c.app }))} size={32} />{/if}
-      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}{initials(personName(c.requester.name))}{/if}</span>
+      <span class="by" role="img" aria-label={who(c)} title={who(c)}>{#if byAgent(c)}<Mascot mood="neutral" size={16} />{:else}<i data-i={initials(personName(c.requester.name))}></i>{/if}</span>
     </span>
   {/if}
 {/snippet}
