@@ -10,8 +10,10 @@ WORKDIR /src/console
 COPY console/package.json console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY api/openapi.yaml /src/api/openapi.yaml
-# The mock, which the unit tests run, reads the guide (E-412).
+# The mock, which the unit tests run, reads the guide (E-412), and a unit test
+# reads the problems the product solves (E-1300).
 COPY docs/guide /src/docs/guide
+COPY docs/problems.md /src/docs/problems.md
 # The mock's capability list and the words of the first setup come from the Go
 # source (E-464, E-680).
 COPY internal/capability/capability.go internal/capability/company.go /src/internal/capability/
