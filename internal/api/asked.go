@@ -303,6 +303,9 @@ func (q request) opens(named, kinds []string) bool {
 // takes more than the names in its call.
 func (q request) means(id string) bool {
 	says := saysOperation[id]
+	if says == nil && strings.HasPrefix(id, "remove") {
+		says = takesOff
+	}
 	return says == nil || says.MatchString(spoken(q.Words)) || says.MatchString(spoken(q.Seen))
 }
 
@@ -321,7 +324,7 @@ func (q request) covers(spec cellv1.ChangeRequestSpec, app *cellv1.App) bool {
 	if app == nil {
 		title = next.Title
 	}
-	if !q.about(spec.App, title) {
+	if !q.about(spec.App, title) || spec.Action == "remove" && !q.means("removeApp") {
 		return false
 	}
 	// The catalog's entry is what they asked for by its name; the API holds

@@ -105,6 +105,10 @@ var (
 		"cancelLeave": anyOf(`stays? staying keeps? cancel\p{L}* bleib\p{L}* stornier\p{L}* absag\p{L}* abgesagt rückgängig zurückgenommen`),
 		// They sign in no more until an admin sends them a link.
 		"resetSecondFactor": anyOf(`phones? codes? factors? 2fa mfa authenticat\p{L}* passkeys? handys? telefon\p{L}* smartphones? \p{L}*faktor\p{L}*`),
+		// They are out, and what their apps and mail signed in with is gone.
+		"lockUser": shutsOut, "endSessions": shutsOut, "loseDevice": shutsOut, "loseMyDevice": shutsOut,
+		// Back to the original, which takes nothing away.
+		"removeAdaptation": anyOf(`remove original unchanged undo back changes adaptation entfern\p{L}* original\p{L}* unverändert\p{L}* zurück rückgängig änderungen anpassung\p{L}*`),
 		// Nobody hears any more what goes wrong there.
 		"setSensorAllowed": anyOf(`alarms? alerts? sensor\p{L}* warnings? harmless warnung\p{L}* meldung\p{L}* harmlos\p{L}* fehlalarm\p{L}*`),
 		"planMachine":      anyOf(`maintenance planned upgrad\p{L}* replac\p{L}* swap\p{L}* reboot\p{L}* wartung\p{L}* geplant\p{L}* umbau\p{L}* \p{L}*tausch\p{L}* neustart\p{L}*`),
@@ -114,6 +118,19 @@ var (
 		"updateAgent": regexp.MustCompile(` (?:(?:asks?|asking) (?:\S+ ){0,4}first|asks? me|instructions?|paus\p{L}*|models?|tools?|works? again|` +
 			`mich (?:\S+ ){0,4}frag\p{L}*|anweisung\p{L}*|modelle?|werkzeuge?|weiterarbeiten) `),
 	}
+	// takesOff asks for something to go, where deletes is too narrow: a
+	// connection, a computer on the list, somebody in a mailbox. Every
+	// operation called remove… wants it.
+	takesOff = regexp.MustCompile(` (?:delet\p{L}*|remov\p{L}*|uninstall\p{L}*|eras\p{L}*|wip(?:e|es|ed|ing)|disconnect\p{L}*|detach\p{L}*|unlink\p{L}*|drop|cut|revok\p{L}*|withdraw\p{L}*|retir\p{L}*|get rid|(?:can|should|must) go|` +
+		`(?:take|kick|throw|turn|switch|cut|shut) (?:\S+ ){0,6}(?:off|out|away|down)|` +
+		`l(?:ö|oe)sch\p{L}*|entfern\p{L}*|deinstallier\p{L}*|trenn\p{L}*|k(?:ü|ue)ndig\p{L}*|entzieh\p{L}*|abmeld\p{L}*|abschalt\p{L}*|abklemm\p{L}*|abbau\p{L}*|` +
+		`(?:nimm|nehmt|wirf|schmei(?:ß|ss)|mach|melde|schalte?|h(?:ä|ae)ng|klemm\p{L}*) (?:\S+ ){0,6}(?:raus|heraus|weg|ab|aus|runter|von)|(?:kann|k(?:ö|oe)nnen|soll|sollen|muss|m(?:ü|ue)ssen|darf) (?:\S+ ){0,4}(?:weg|raus)) `)
+	// shutsOut asks that somebody, or whoever has their computer now, gets
+	// in no more.
+	shutsOut = regexp.MustCompile(` (?:lock\p{L}*|block\p{L}*|ban(?:s|ned)?|suspend\p{L}*|disabl\p{L}*|deactivat\p{L}*|lost|lose|loses|losing|stolen|stole|theft|missing|gone|hack\p{L}*|phish\p{L}*|compromis\p{L}*|leak\p{L}*|left behind|` +
+		`(?:sign|log|kick|shut|throw|keep) (?:\S+ ){0,4}out|` +
+		`sperr\p{L}*|aussperr\p{L}*|gesperrt|blockier\p{L}*|deaktivier\p{L}*|abmeld\p{L}*|auslogg\p{L}*|gestohlen|geklaut|verloren|diebstahl|verschwunden|abhanden|vergessen|liegen\p{L}*|gehackt|kompromittiert|` +
+		`(?:melde?|logg?e?|wirf|schmei(?:ß|ss)) (?:\S+ ){0,4}(?:ab|aus|raus)) `)
 	backIn = regexp.MustCompile(` (?:unlock\p{L}*|unblock\p{L}*|unban\p{L}*|releas\p{L}*|reactivat\p{L}*|reinstat\p{L}*|allow\p{L}*|lift\p{L}*|found|turned up|returned|anyway|` +
 		`let (?:\S+ ){1,4}(?:in|send)|(?:is|are|comes?|coming|came|brings?|brought|let|have|has) (?:\S+ ){0,3}back|` +
 		`entsperr\p{L}*|freischalt\p{L}*|frei(?:geb|gegeb)\p{L}*|reaktivier\p{L}*|aufheb\p{L}*|erlaub\p{L}*|ausnahme\p{L}*|trotzdem|gefunden|aufgetaucht|` +
