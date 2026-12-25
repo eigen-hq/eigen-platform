@@ -727,7 +727,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-eval "$(functions "$here/node.sh" watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
+eval "$(functions "$here/node.sh" watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -785,7 +785,7 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
-    *cell.internal/addresses6=*) echo "${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -1}" >>"$tmp/states" ;;
+    *cell.internal/addresses6=*) echo "${*: -3:1}|${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -2:1}" >>"$tmp/disks" && echo "${*: -1}" >>"$tmp/states" ;;
     *addresses6*) [ ! -f "$tmp/state" ] || sed 's/cell[^=]*=//g' "$tmp/state" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
     *planned-until*) printf '%s' "${UNTIL:-}" ;;
@@ -938,6 +938,42 @@ rm "$tmp/states"
 CLOCK=no watch 2
 CLOCK='' watch 1
 check "a clock nothing sets, and one it knows nothing of" "cell.internal/system=on 0 alone cell.internal/system=on 0 unknown" "$(xargs <"$tmp/states")"
+# What is wrong with its disks (E-1066): nothing at first. SMART is the disk
+# that says it fails; it is asked once an hour.
+watch 1
+check "disks that are fine say so" "cell.internal/disks=none" "$(sort -u "$tmp/disks")"
+rm "$tmp/disks"
+smartctl() { echo "$2" >>"$tmp/smart"; [ "$2" != "/dev/${SMART:-}" ] || return 8; }
+sys=$WATCHDOG_ROOT/sys
+disk() { mkdir -p "$sys/block/$1/device" "$sys/fs/ext4/$1" "$sys/class/block"; echo "$2" >"$sys/block/$1/device/vendor"; echo 0 >"$sys/fs/ext4/$1/errors_count"; ln -s "../../block/$1" "$sys/class/block/$1"; }
+disk sda ATA
+disk sdb 'IET     '
+mkdir -p "$sys/block/sda/sda2" "$sys/fs/ext4/sda2" "$sys/block/md0/md" "$sys/block/dm-1/slaves" "$sys/fs/ext4/dm-1" "$WATCHDOG_ROOT/proc"
+ln -s ../../block/sda/sda2 "$sys/class/block/sda2"
+ln -s ../../block/dm-1 "$sys/class/block/dm-1"
+ln -s ../../sdb "$sys/block/dm-1/slaves/sdb"
+echo 0 >"$sys/block/md0/md/degraded"
+echo idle >"$sys/block/md0/md/sync_action"
+# An app's own volumes met damage, plain and encrypted, and an old one here.
+for d in sdb dm-1 sda2; do echo 4 >"$sys/fs/ext4/$d/errors_count"; echo "$n" >"$sys/fs/ext4/$d/last_error_time"; done
+echo $((n - 2600000)) >"$sys/fs/ext4/sda2/last_error_time"
+printf '/dev/sda2 / ext4 rw,relatime,errors=remount-ro 0 0\n/dev/sdb /var/lib/kubelet/x ext4 ro 0 0\n/dev/loop1 /snap/core ro squashfs ro 0 0\n' >"$WATCHDOG_ROOT/proc/mounts"
+watch 2
+check "an app's volume and what was long ago are no fault of the disks" "" "$(cat "$tmp/disks" 2>/dev/null)"
+check "each of its own disks is asked once an hour" "/dev/sda" "$(xargs <"$tmp/smart")"
+t=$n
+echo "$t" >"$sys/fs/ext4/sda2/last_error_time"
+echo 1 >"$sys/block/md0/md/degraded"
+watch 2
+check "errors, and an array that lost a disk" "cell.internal/disks=raid:md0 errors:sda2:$t" "$(cat "$tmp/disks")"
+rm "$tmp/disks" "$WATCHDOG_ROOT/run/cell-watchdog/failing"
+echo recover >"$sys/block/md0/md/sync_action"
+sed -i '1s/ rw,/ ro,/' "$WATCHDOG_ROOT/proc/mounts"
+SMART=sda watch 1
+check "one that is rebuilt, one read-only, and one that says it fails" "cell.internal/disks=errors:sda2:$t readonly:/ failing:sda" "$(cat "$tmp/disks")"
+rm -r "$sys" "$WATCHDOG_ROOT/proc/mounts" "$tmp/smart"
+unset -f disk
+unset sys
 # A full disk (E-1053): k3s restarts, the machine never, until there is room.
 rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
 FULL=' 96%   3%' HUNG=1
@@ -1038,7 +1074,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config timedatectl system_state watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config timedatectl system_state disk_faults smartctl watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.

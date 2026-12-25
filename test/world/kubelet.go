@@ -58,7 +58,7 @@ func (m *machine) open(ctx context.Context, ln net.Listener) error {
 		return err
 	}
 	if theirs == nil {
-		return errors.New("Kubernetes has no certificate to show")
+		return errors.New("the API server shows no certificate")
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /exec/{namespace}/{pod}/{container}", m.exec)

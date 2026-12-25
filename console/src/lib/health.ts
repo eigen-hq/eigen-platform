@@ -10,12 +10,12 @@ export { what } from "./finding";
 export type Health = components["schemas"]["CellHealth"];
 
 /** The warnings no rule solves, which go to the ops agent (E-260, E-460). */
-const defaults = ["oom", "restarts", "memory", "evicted", "pressure", "system-updates", "reboot", "clock", "cert", "disk", "system-disk", "volume", "backup", "backup-target", "platform-db-backup", "identity-db-backup", "names-address", "restore-test", "capacity", "mail", "admin-mail", "mail-server", "channel", "metrics", "vulns", "vuln-db"];
+const defaults = ["oom", "restarts", "memory", "evicted", "pressure", "system-updates", "reboot", "clock", "cert", "disk", "disk-failing", "system-disk", "volume", "backup", "backup-target", "platform-db-backup", "identity-db-backup", "names-address", "restore-test", "capacity", "mail", "admin-mail", "mail-server", "channel", "metrics", "vulns", "vuln-db"];
 export const isDefaultWarning = (f: Finding) => f.severity === "warn" && defaults.includes(f.id.split("/", 1)[0] ?? "");
 
 /** The findings about one machine. */
 export const onMachine = (h: Health | null, name: string) =>
-  h?.findings.filter((f) => [`machine/${name}`, `runtime/${name}`, `disk/${name}`, `system-disk/${name}`, `pressure/${name}`, `system-updates/${name}`, `reboot/${name}`, `clock/${name}`].includes(f.id)) ?? [];
+  h?.findings.filter((f) => [`machine/${name}`, `runtime/${name}`, `disk/${name}`, `system-disk/${name}`, `pressure/${name}`, `system-updates/${name}`, `reboot/${name}`, `clock/${name}`, `disk-failing/${name}`].includes(f.id)) ?? [];
 
 // healthOf reads the findings, or null when they cannot be read: the views
 // show their own data without them.

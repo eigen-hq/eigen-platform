@@ -96,6 +96,13 @@ const (
 // alone or unknown).
 const SystemAnnotation = "cell.internal/system"
 
+// DisksAnnotation is what a machine's watchdog says is wrong with the
+// machine's disks (E-1066), "none" or, space-separated: raid:<array> lost a
+// disk that nothing rebuilds, errors:<disk>:<unix seconds> the file system met
+// damage, the last time then, readonly:<folder> the system stopped writing to
+// it, failing:<disk> the disk says it is about to fail.
+const DisksAnnotation = "cell.internal/disks"
+
 // Planned work holds the healing only this long: a mark not renewed (a
 // machine that does not come back from its reboot), or a package manager
 // at work for longer (an upgrade left at a prompt), counts no more.

@@ -16,6 +16,7 @@ const names: Record<string, string> = {
   storage: "Storage",
   volumes: "Volumes",
   "backup-target": "Backup target",
+  "backup-target/rule": "The place for the backups deletes them by itself",
   "health-checks": "Health checks",
   metrics: "Metrics store",
   certificates: "Certificates",
@@ -69,6 +70,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "pressure") return `${machineName(name)} is short of memory`;
   if (kind === "system-updates") return `${machineName(name)} does not update its system by itself`;
   if (kind === "reboot") return `${machineName(name)} waits for a restart`;
+  if (kind === "disk-failing") return `A disk of ${machineName(name)} is failing`;
   if (kind === "clock") return `Nothing sets the clock of ${machineName(name)}`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
   if (f.id.startsWith("backup/place-")) return `The copy of the backups to ${f.id.slice("backup/place-".length)} is behind`;

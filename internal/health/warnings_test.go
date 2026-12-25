@@ -316,6 +316,32 @@ func TestMergeDisks(t *testing.T) {
 	}
 }
 
+// A machine whose disks fail warns once, with all that is wrong (E-1066); one
+// whose disks are fine, or that says nothing yet, does not.
+func TestDiskFaults(t *testing.T) {
+	node := func(name, says string) corev1.Node {
+		return corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Annotations: map[string]string{cell.DisksAnnotation: says}}}
+	}
+	out := checkFaults([]corev1.Node{node("well", "none"), {ObjectMeta: metav1.ObjectMeta{Name: "old"}}, node("odd", "off; rm -rf x"),
+		node("one", "raid:md0"), node("all", "raid:md0 raid:md1 errors:sda2:1766664000 readonly:/ failing:sda")})
+	if len(out) != 2 || out[0].ID != "disk-failing/one" || out[1].ID != "disk-failing/all" {
+		t.Fatalf("%+v", out)
+	}
+	for _, r := range out {
+		if r.Severity != Warn || !r.Notify || r.Grace != 0 || !DataAtRisk(r.ID) || !strings.Contains(r.Detail, "Have the disk replaced soon") || Headline(r) != "A disk of machine "+r.Component+" is failing" || Matters(r.ID) == "" {
+			t.Errorf("%+v: %q", r, Headline(r))
+		}
+	}
+	d := out[1].Detail
+	for _, part := range []string{"stopped writing", "(sda) says of itself", "(sda2, last on 2025-12-25 12:00 UTC)", "(md0 and md1) failed or is missing"} {
+		i := strings.Index(d, part)
+		if i < 0 {
+			t.Fatalf("%q lacks %q, or has it too early", out[1].Detail, part)
+		}
+		d = d[i:]
+	}
+}
+
 // A machine nobody keeps up to date warns, with the way out in its words;
 // one that says nothing of itself does not (E-1053).
 func TestSystemWarnings(t *testing.T) {

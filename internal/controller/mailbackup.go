@@ -104,7 +104,7 @@ func (m *MailBackup) Run(ctx context.Context) error {
 	if err := m.saveStatus(ctx, &status, st); err != nil {
 		return err
 	}
-	return client.IgnoreAlreadyExists(m.Client.Create(ctx, mailBackupJob(m.ResticImage, now, days, copies, part)))
+	return client.IgnoreAlreadyExists(m.Client.Create(ctx, mailBackupJob(m.ResticImage, now, days, copies, part, st.Damage != "" || strings.Contains(st.Error, packsMissing))))
 }
 
 // follow records the result of the upload that started last, once it
@@ -185,7 +185,8 @@ func mailBackupJobName(run time.Time) string {
 // to pick from (at most 100: 2.5 KB of the message's 4096 bytes), then why
 // the forget failed, then how reading PART back went: damage is what restic
 // itself calls so, twice, not a target that went away meanwhile. A run after
-// a failed forget adds no second snapshot of the copy.
+// a failed forget adds no second snapshot of the copy. One after damage
+// mends it first (E-1064).
 const mailBackupScript = `set -eu
 [ -d /data/backup ] || exit 0
 cd /data/backup
@@ -193,8 +194,8 @@ newest=$(ls -d backup-* 2>/dev/null | sort | tail -n 1)
 [ -n "$newest" ] || exit 0
 # Listed before the upload: a copy the server starts meanwhile stays.
 older=$(ls -d backup-* | grep -vx "$newest" || true)
-` + resticOpen + `# Each copy has its own folder name: grouped by host, not paths.
-restic backup --host cell-mail --tag mail --group-by host --skip-if-unchanged "$newest" >/dev/null 2> /tmp/backup.err ||
+` + resticOpen + resticMend + `# Each copy has its own folder name: grouped by host, not paths.
+restic backup $force --host cell-mail --tag mail --group-by host --skip-if-unchanged "$newest" >/dev/null 2> /tmp/backup.err ||
   { tail -c 1000 /tmp/backup.err > /dev/termination-log; exit 1; }
 for d in $older; do rm -rf "$d"; done
 clean=0
@@ -214,7 +215,11 @@ fi`
 const mailParts = 20
 
 // mailBackupJob runs the upload next to the mail server, on its volume.
-func mailBackupJob(image string, run time.Time, days, copies int, part string) *batchv1.Job {
+func mailBackupJob(image string, run time.Time, days, copies int, part string, damaged bool) *batchv1.Job {
+	mend := ""
+	if damaged {
+		mend = "1"
+	}
 	secret := func(key string) corev1.EnvVar {
 		return corev1.EnvVar{Name: key, ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
 			LocalObjectReference: corev1.LocalObjectReference{Name: mailBackupSecret}, Key: key}}}
@@ -250,6 +255,8 @@ func mailBackupJob(image string, run time.Time, days, copies int, part string) *
 							{Name: "KEEP_DAYS", Value: strconv.Itoa(days)},
 							{Name: "KEEP_COPIES", Value: strconv.Itoa(copies)},
 							{Name: "PART", Value: part},
+							{Name: "MEND", Value: mend},
+							{Name: "READ", Value: "--read-data-subset=" + part},
 							secret("RESTIC_PASSWORD"), secret("AWS_ACCESS_KEY_ID"), secret("AWS_SECRET_ACCESS_KEY"), secret("AWS_DEFAULT_REGION"),
 						},
 						VolumeMounts: []corev1.VolumeMount{{Name: "data", MountPath: "/data"}, {Name: "tmp", MountPath: "/tmp"}},

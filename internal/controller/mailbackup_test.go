@@ -184,6 +184,7 @@ func TestMailBackup(t *testing.T) {
 
 	// Once a week a part of the copies is read back; one that was damaged
 	// again each night until it is whole (E-1051).
+	var was cell.MailBackup
 	for _, night := range []struct {
 		days       int
 		part, says string
@@ -196,7 +197,7 @@ func TestMailBackup(t *testing.T) {
 		{6, "2/20", "", cell.MailBackup{Part: 1}},
 		{1, "2/20", "\nread back: ok\n", cell.MailBackup{Part: 2}},
 	} {
-		now = now.AddDate(0, 0, night.days)
+		now, was = now.AddDate(0, 0, night.days), status()
 		run()
 		if err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: mailBackupJobName(now)}, &j); err != nil {
 			t.Fatal(err)
@@ -204,6 +205,10 @@ func TestMailBackup(t *testing.T) {
 		env := j.Spec.Template.Spec.Containers[0].Env
 		if i := slices.IndexFunc(env, func(e corev1.EnvVar) bool { return e.Name == "PART" }); env[i].Value != night.part {
 			t.Errorf("%s reads back %q, want %q", now, env[i].Value, night.part)
+		}
+		// The night after damage it is mended first (E-1064).
+		if got := jobEnv(&j); (got["MEND"] == "1") != (night.want.Damage == "" && was.Damage != "") || got["READ"] != "--read-data-subset="+night.part {
+			t.Errorf("%s: mends %q, reads %q", now, got["MEND"], got["READ"])
 		}
 		name := now.Format(cell.MailCopyName)
 		end(&j, true, name+"\n"+name+night.says)
