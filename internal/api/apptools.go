@@ -179,7 +179,7 @@ func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) 
 // only the API reaches the listener, and the gateway speaks MCP to the app.
 func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method string, params any) (json.RawMessage, error) {
 	if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" {
-		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", titleOf(app)),
+		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", calledTo(p.Username, app)),
 			Next: []Step{{Text: "Use its own API: find the operation in the description it serves, then call it.", Operation: "findAppApi"},
 				{Text: "Or its CLI.", Operation: "readAppHelp"}}}
 	}
