@@ -44,6 +44,7 @@ func TestNamelessOpeningsAreAskedFor(t *testing.T) {
 		{"Add the import option to the worker of Notes.", beside, true},
 	} {
 		h := yesHarness(t)
+		h.server.Identity.(*fakeIdentity).groups["Sales"] = nil
 		h.ask(c.words)
 		var patch map[string]any
 		if err := json.Unmarshal([]byte(c.patch), &patch); err != nil {

@@ -47,13 +47,16 @@ func (q request) changesMembers(group string, add, remove []string, known inCell
 // moves tells whether the request asks that group be a team of department:
 // everyone in it opens what the department opens. "" is no department.
 func (q request) moves(group, department string, known inCell) bool {
-	under := ""
+	var under []string // where it is now: groups of one name in another case all count
 	for _, c := range known {
 		if c.kind == "groups" && c.is(group) {
-			under = c.under
+			under = append(under, c.under)
 		}
 	}
-	return department == under || q.names(cmp.Or(department, under))
+	if under == nil { // a new one
+		under = []string{""}
+	}
+	return !slices.ContainsFunc(under, func(u string) bool { return u != department && !q.names(cmp.Or(department, u)) })
 }
 
 // asGuest tells whether an account is of the kind the request asks for. Who is

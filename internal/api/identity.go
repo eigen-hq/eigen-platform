@@ -494,9 +494,6 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return err
 		}
-		if err := s.forget(r.Context(), name); err != nil {
-			return err
-		}
 		waits, err := s.deleteUser(r.Context(), name)
 		if err != nil {
 			return err
@@ -681,6 +678,9 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if err := s.forget(ctx, name); err != nil {
+		return false, err
+	}
 	err = s.Identity.RemoveUser(ctx, name)
 	if errors.Is(err, keycloak.ErrServiceAccount) {
 		return false, errorf(http.StatusBadRequest, "This account belongs to an agent | It goes when the agent goes. | Remove the agent instead. | raw: %v", err)
@@ -695,19 +695,24 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 }
 
 // forget deletes what the platform keeps for the person of this name alone:
-// what agents noted about them, knowledge nobody else reads, their ratings.
-// It goes before the account, since nobody could find it after.
+// their keys for apps and the sign-in it kept for agents, which work on
+// without the account, what agents noted about them, knowledge nobody else
+// reads, their ratings. It goes before the account, since nobody could find
+// it after.
 func (s *Server) forget(ctx context.Context, name string) error {
-	if s.Notes == nil {
-		return nil
-	}
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
 		return identityError(err)
 	}
-	u, _ := userNamed(users, name) // nobody of the name: the deletion says so
-	if err := s.Notes.ForgetPerson(ctx, u.UID); err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "%s is still here, because what the platform noted about them could not be deleted", cmp.Or(u.Name, name))
+	u, ok := userNamed(users, name)
+	if !ok || u.UID == "" { // the deletion says so
+		return nil
+	}
+	if err = s.forgetSignIns(ctx, u.UID); err == nil && s.Notes != nil {
+		err = s.Notes.ForgetPerson(ctx, u.UID)
+	}
+	if err != nil {
+		return upstream(http.StatusServiceUnavailable, err, "%s is still here, because what the platform kept about them could not be deleted", cmp.Or(u.Name, name))
 	}
 	return nil
 }

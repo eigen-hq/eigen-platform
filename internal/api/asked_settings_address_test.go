@@ -31,6 +31,7 @@ func TestAnAddressInSettingsIsNamed(t *testing.T) {
 		{"Notes soll auf Deutsch sein.", language, true},
 	} {
 		h := yesHarness(t)
+		h.server.Identity.(*fakeIdentity).groups["Sales"] = nil
 		h.ask(c.words)
 		raw, err := json.Marshal(map[string]any{"patch": json.RawMessage(c.patch), "reason": "as asked"})
 		if err != nil {

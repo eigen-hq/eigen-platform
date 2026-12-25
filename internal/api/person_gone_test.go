@@ -4,13 +4,19 @@ import (
 	"testing"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // What the platform keeps about a person for them alone goes with their
 // account: nobody else may read it, so nobody could ever delete it (GDPR
-// Art. 5 and 17). What they shared stays the company's.
+// Art. 5 and 17), and their keys for apps work on without the account. What
+// they shared stays the company's.
 func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 	for how, gone := range map[string]func(h *harness){
 		"deleted at once": func(h *harness) {
@@ -46,10 +52,25 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		h.server.Actions = &store.Memory{}
+		if err := h.server.setSignIn(ctx, "uid-ben", "bens-refresh-token"); err != nil {
+			t.Fatal(err)
+		}
+		if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: AppKeys},
+			Data: map[string][]byte{appKeyName("notes", "uid-ben"): []byte("{}"), appKeyName("notes", "uid-anna"): []byte("{}")}}); err != nil {
+			t.Fatal(err)
+		}
+
 		gone(h)
 
 		if _, there := h.server.Identity.(*fakeIdentity).users["ben"]; there {
 			t.Fatalf("%s: the account is still there", how)
+		}
+		for name, want := range map[string]int{SignIns: 0, AppKeys: 1} {
+			var left corev1.Secret
+			if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &left); err != nil || len(left.Data) != want {
+				t.Errorf("%s: %d entries in %s, want %d (%v)", how, len(left.Data), name, want, err)
+			}
 		}
 		if notes, err := mem.Notes(ctx, []store.Scope{store.PersonScope("uid-ben")}, true); err != nil || len(notes) != 0 {
 			t.Errorf("%s: what an agent noted about ben stays: %v %v", how, notes, err)

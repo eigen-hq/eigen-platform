@@ -148,7 +148,8 @@ func TestEveryCallerChangesOnlyWhatIsTheirs(t *testing.T) {
 	m := newMatrix(t)
 	read, went := map[string]map[string][]string{}, map[string]map[string][]string{}
 	for op := range theOperations(t) {
-		if op.Method == http.MethodGet || op.ID == "callOperation" {
+		// Two are the way to the others, each of which is checked there again.
+		if op.Method == http.MethodGet || op.ID == "callOperation" || op.ID == "serveTools" {
 			continue
 		}
 		for _, path := range m.everyPath(op) {

@@ -148,10 +148,11 @@ func movesData(cur, next AppSpec) bool {
 }
 
 // settled is next with everything an agent changes by itself as in cur:
-// what is left differs because of something a person starts.
+// what is left differs because of something a person starts. The app's name
+// is a person's: a request says by it which app it means (E-690).
 func settled(cur, next AppSpec) AppSpec {
 	n := *next.DeepCopy()
-	n.Version, n.Digests, n.Architectures, n.Title, n.UsedFor = cur.Version, cur.Digests, cur.Architectures, cur.Title, cur.UsedFor
+	n.Version, n.Digests, n.Architectures = cur.Version, cur.Digests, cur.Architectures
 	// A site or trusted machines are a person's choice wherever they stand
 	// (E-350): setting one is the agent's, moving off it is not.
 	if cur.Placement.Site == "" {
