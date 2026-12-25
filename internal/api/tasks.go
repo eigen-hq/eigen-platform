@@ -85,6 +85,7 @@ type taskKey struct{}
 type taskRef struct {
 	Name, Kind, App string
 	Step            int
+	Run             int32
 	Requester       cellv1.Requester
 	// Parent and Ancestors are the task that asked for this one and the
 	// agents above it (E-165).
@@ -224,7 +225,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	if err != nil {
 		return nil, err
 	}
-	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Person(), Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t)}
+	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Person(), Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t), Run: t.Status.Run()}
 	if ref.ByApp, err = s.viaApp(r.Context(), t.Name); err != nil {
 		return nil, err
 	}
@@ -240,7 +241,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	ref.At = s.now().Truncate(time.Second)
 	// Only the app knows whether its tool reads: callAppTool decides.
 	appTool := r.Pattern == "POST /v0/apps/{name}/tools/{tool}"
-	n, prior, err := ts.AddStep(r.Context(), ref.UID, store.Step{Run: t.Status.Run(), At: ref.At, Call: call, Key: key}, maxSteps, appTool)
+	n, prior, err := ts.AddStep(r.Context(), ref.UID, store.Step{Run: ref.Run, At: ref.At, Call: call, Key: key}, maxSteps, appTool)
 	if errors.Is(err, store.ErrRunFull) {
 		return nil, errorf(http.StatusConflict, "task %s has %d steps in this run, the most a run can have: finish it", name, maxSteps)
 	}

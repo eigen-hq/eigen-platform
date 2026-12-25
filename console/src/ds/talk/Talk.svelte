@@ -519,7 +519,7 @@
         {#if turn.from}{@render opened(turn.from)}{/if}
         <div class="tk-a past">
           {#if turn.outcome}<div class="tx"><Prose text={turn.outcome.text} /></div>{:else}<span class="tx mute">That turn ended without an answer.</span>{/if}
-          {#each f.didIn(turn.start, thread[i + 1]?.start) as a (a.id)}<Changed {a} title={f.title} onback={() => f!.load()} />{/each}
+          {#each f.didIn(turn.start, thread[i + 1]?.start) as go (go[0]!.id)}<Changed {go} title={f.title} onback={() => f!.load()} />{/each}
         </div>
       {/each}
       {#if current?.from}{@render opened(current.from)}

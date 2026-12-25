@@ -49,6 +49,27 @@ export function phrase(action: string, on: string[], word: (target: string) => s
   return out;
 }
 
+// What an agent did for one answer is one go, however many calls it took (E-1040). What is taken back already is apart from what is not.
+const goOf = (a: Action) => (a.run ? `${a.task} ${a.run} ${a.undoneBy ?? ""}` : a.id);
+
+/** Actions as what was done in one go each. */
+export function goes(actions: readonly Action[]): Action[][] {
+  const by = new Map<string, Action[]>();
+  for (const a of actions) by.set(goOf(a), [...(by.get(goOf(a)) ?? []), a]);
+  return [...by.values()];
+}
+
+/** Whether an action is told by the things it did. */
+export const byParts = (a: Deed) => !!a.parts?.length && a.outcome !== "failed";
+/** What a day tells in one breath: all of one go, or the same thing done several times. */
+export const breath = (a: Action) => (byParts(a) ? goOf(a) : `${meant(a).action}|${a.outcome}|${!!a.security}`);
+
+/** A call of any operation is what that operation does. */
+function meant<T extends Deed>(a: T): T {
+  const of = a.action === "callOperation" ? a.targets.find((t) => t.startsWith("operation/")) : undefined;
+  return of ? { ...a, action: of.slice("operation/".length), targets: a.targets.filter((t) => t !== of) } : a;
+}
+
 /** What was done in one go (E-1033), each thing once: people added one by one are one, on all of them. */
 export function things(parts: readonly Part[]): Deed[][] {
   const by = new Map<string, Deed[]>();
@@ -67,10 +88,10 @@ export function things(parts: readonly Part[]): Deed[][] {
  * own or for the next thing in a row.
  */
 export function deed(a: Deed | Deed[], word: (target: string) => string, alone = false): string {
-  const same = Array.isArray(a) ? a : [a], { action, outcome, parts } = same[0]!;
+  const same = (Array.isArray(a) ? a : [a]).map(meant), { action, outcome } = same[0]!;
   // A plan is told by what it did: the new colleague first, then how much more.
-  if (same.length === 1 && parts?.length && outcome !== "failed") {
-    const all = things(parts), first = all.find(([x]) => x!.action === "createUser") ?? all[0]!;
+  if (same.every(byParts)) {
+    const all = things(same.flatMap((x) => x.parts!)), first = all.find(([x]) => x!.action === "createUser") ?? all[0]!;
     return deed(first, word, alone) + (all.length > 1 ? more(all.length - 1) : "");
   }
   if (!/^[a-z][A-Za-z]*$/.test(action)) return called(action, outcome === "failed");

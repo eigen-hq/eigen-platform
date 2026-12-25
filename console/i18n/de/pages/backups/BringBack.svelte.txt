@@ -52,6 +52,9 @@ is there as a copy.
 is back.
   ist zurück.
 
+Backing up …
+  Backup läuft …
+
 ${missed(r)} An admin said no to it.
   ${missed(r)} Ein Admin hat Nein gesagt.
 
@@ -223,6 +226,9 @@ The backups could not be compared.
 comparing the backups of ${called(app)}
   das Vergleichen der Backups von ${called(app)}
 
+No file of {called(app)} was deleted or changed between then and the newest backup, {until}. Did it happen after that? Back {called(app)} up now, then I look again. Was it earlier? Go back further on the line.
+  Zwischen damals und dem neuesten Backup ({until}) wurde keine Datei von {called(app)} gelöscht oder geändert. Ist es danach passiert? Dann sichere {called(app)} jetzt, und ich sehe noch einmal nach. War es früher? Dann geh auf der Linie weiter zurück.
+
 No file of {called(app)} was deleted or changed since then. Was it earlier? Go back further on the line.
   Seitdem wurde keine Datei von {called(app)} gelöscht oder geändert. War es früher? Dann geh auf der Linie weiter zurück.
 
@@ -249,6 +255,9 @@ Bring back {base(f.shown)}
 
 More changed than shown. Not there? Ask me, or open a copy of the whole app.
   Es hat sich mehr geändert, als hier steht. Nicht dabei? Frag mich, oder öffne eine Kopie der ganzen App.
+
+This is what changed up to the newest backup, {until}. Did it happen after that? Back {called(app)} up now, then it stands here too.
+  Das hat sich bis zum neuesten Backup geändert ({until}). Ist es danach passiert? Dann sichere {called(app)} jetzt, und es steht auch hier.
 
 This backup lacks the app's keys
   Diesem Backup fehlen die Schlüssel der App

@@ -137,7 +137,15 @@ apply_stopped() {
   done
   if [ "${#new[@]}" = 0 ]; then apply "$file"; return; fi
   render "$file" | new_claims | without_pods "${new[@]}" | kubectl apply -f - >/dev/null
-  render "$file" | new_claims | kubectl apply set-last-applied -f - >/dev/null
+  # Only the services: what is noted this way looks changed to the next apply,
+  # and a changed configuration starts its service again (E-1234).
+  render "$file" | only_deployments "${new[@]}" | kubectl apply set-last-applied -f - >/dev/null
+}
+# only_deployments <name>... keeps of the manifests on stdin these Deployments.
+only_deployments() {
+  names="$*" perl -0777 -ne '
+    my %want = map { $_ => 1 } split / /, $ENV{names};
+    print map { "---\n$_" } grep { /^kind: Deployment$/m && /^  name: (\S+)$/m && $want{$1} } split /^---\n/m'
 }
 # without_pods <deployment>... gives these Deployments of the manifests on
 # stdin no replicas.
@@ -255,6 +263,25 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
     fi
     sleep 1
   done
+}
+
+# platform_image_here waits until the machine has the platform's image. Here
+# already (a rerun, going back to the release before): no registry needed. Else
+# the workflow builds a new commit of main in a few minutes: wait for it, 30
+# minutes at most, the pulls included.
+platform_image_here() {
+  local end=$((SECONDS + 1800))
+  ! k3s crictl inspecti "$OPERATOR_IMAGE" >/dev/null 2>&1 || return 0
+  progress "pulling ${OPERATOR_IMAGE%@*}"
+  # crictl ends with 1 on Ctrl-C: the trap makes it a stop, no new attempt.
+  trap 'exit 130' INT
+  until k3s crictl pull --pull-timeout "$((end - SECONDS))s" "$OPERATOR_IMAGE" >/dev/null; do
+    # A last attempt gets 30 s at least (0 s would mean no limit).
+    [ "$((end - SECONDS))" -gt 60 ] ||
+      die "could not pull $OPERATOR_IMAGE for 30 minutes. Is the commit pushed, and did the workflow platform-image build it (the repository's Actions on GitHub)?"
+    sleep 30
+  done
+  trap - INT
 }
 
 # identity_strategy says how the sign-in changes to its new form: the new one

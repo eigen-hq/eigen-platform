@@ -40,8 +40,11 @@ An action in the audit log did not go through: "${deedLine(a, word)}", by ${pers
 Why did it not go through, and what should we do?
   Warum hat das nicht geklappt, und was sollen wir tun?
 
-ended {full(a.endedAt)}
-  beendet am {full(a.endedAt)}
+ended {full(over)}
+  beendet am {full(over)}
+
+All that was done in one go
+  Alles, was in einem Zug geschah
 
 What was done
   Was gemacht wurde

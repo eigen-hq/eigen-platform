@@ -195,7 +195,7 @@ func TestRestoreTester(t *testing.T) {
 	}
 	// A failed one is tried again the next day, on a newer backup by then.
 	for after, want := range map[time.Duration]bool{23 * time.Hour: false, 25 * time.Hour: true} {
-		if got := restoreTestDue(&notes, now.Add(3*time.Hour+after)); got != want {
+		if got := restoreTestDue(&notes, now.Add(3*time.Hour+after), time.Time{}); got != want {
 			t.Errorf("due %s after it failed: %v", after, got)
 		}
 	}
@@ -288,9 +288,10 @@ func TestRestoreTestHeld(t *testing.T) {
 			if c.failed != "" && (got.Passed || held != nil || !strings.Contains(got.Message, c.failed)) {
 				t.Errorf("failed: %+v, held %+v, want %q", got, held, c.failed)
 			}
-			// The last result stays, and the next try comes a day later.
+			// The last result stays, and the next try comes a day later, or
+			// once the platform began anew.
 			if c.held != "" && (!got.Passed || got.Backup != "crm-0" || held == nil || !strings.Contains(held.Message, c.held) ||
-				restoreTestDue(app, now.Add(23*time.Hour)) || !restoreTestDue(app, now.Add(25*time.Hour))) {
+				restoreTestDue(app, now.Add(23*time.Hour), now) || !restoreTestDue(app, now.Add(25*time.Hour), now) || !restoreTestDue(app, now.Add(time.Hour), now.Add(time.Minute))) {
 				t.Errorf("held: %+v, last result %+v, want %q", held, got, c.held)
 			}
 		})

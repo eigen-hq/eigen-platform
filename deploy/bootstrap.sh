@@ -603,6 +603,18 @@ kubectl -n kube-system patch deployment coredns --type merge \
 case $dns in *unchanged*) ;; *) kubectl -n kube-system rollout restart deployment/coredns >/dev/null ;; esac
 later wait_ready "Name lookup (CoreDNS)" kube-system 10 coredns
 
+# From here on a new cell mostly waits: for the storage, then for the sign-in.
+# Three images are asked for only after that, when nothing else is left to do,
+# so they come meanwhile (E-1234).
+images_ahead() {
+  local image images=("ghcr.io/cloudnative-pg/postgresql:$POSTGRES_VERSION-minimal-trixie")
+  [ "$CELL_INGRESS_IP" = 127.0.0.1 ] || images+=("headscale/headscale:$HEADSCALE_VERSION")
+  for image in "${images[@]}" "cr.agentgateway.dev/agentgateway:$AGENTGATEWAY_VERSION"; do
+    k3s crictl pull "$(pin_images <<<"$image")" || true
+  done
+}
+[ -z "$new_cell" ] || ! command -v k3s >/dev/null || (trap - ERR && images_ahead) </dev/null >/dev/null 2>&1 &
+
 # The registry the cell builds into and its accounts: the builder's (E-188),
 # whose password cell-system holds for the operator and the API, and the
 # keeper's, who deletes (E-1057), for the operator alone. cell-build holds
@@ -622,6 +634,8 @@ case $changed in *unchanged*) ;; *) kubectl -n cell-build rollout restart deploy
 later wait_ready Registry cell-build 10 cell-registry
 
 step "Operator"
+# A new cell's machine loads it since Kubernetes runs (install.sh).
+! command -v k3s >/dev/null || platform_image_here
 # What the cell stores comes into this release's format before its CRDs:
 # the API server hides a field its CRD no longer names (E-670).
 progress "the cell's data"
@@ -982,15 +996,21 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
 }
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   step "Mesh (Headscale $HEADSCALE_VERSION)"
-  if [ -n "$(kubectl -n cell-system get deployment cell-mesh-router --ignore-not-found -o name)" ]; then
-    out=$(render mesh.yaml | new_claims | kubectl apply -f -)
-    # Headscale reads its configuration (relay address, policy) only at start.
-    if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
+  if [ -n "$new_cell" ]; then
+    # It came up beside the sign-in, with all its settings (E-1234). Its router
+    # takes longest of what is left, so it goes first.
+    waits=(mesh_joins "${waits[@]}")
   else
-    # The router starts once it has its key, below.
-    apply_stopped mesh.yaml cell-mesh-router
+    if [ -n "$(kubectl -n cell-system get deployment cell-mesh-router --ignore-not-found -o name)" ]; then
+      out=$(render mesh.yaml | new_claims | kubectl apply -f -)
+      # Headscale reads its configuration (relay address, policy) only at start.
+      if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
+    else
+      # The router starts once it has its key, below.
+      apply_stopped mesh.yaml cell-mesh-router
+    fi
+    mesh_joins
   fi
-  later mesh_joins
 fi
 
 step "Model gateway and ops agent"

@@ -308,10 +308,12 @@ retry kubectl wait node --all --for=condition=Ready --timeout=10s >/dev/null
 if [ "$action" = Installing ]; then
   large=("$(grep -m1 '^quay.io/keycloak/keycloak:' "$here/images.lock")")
   [ "$CELL_STORAGE" != longhorn ] || large+=("docker.io/longhornio/longhorn-"{manager,instance-manager}":v${LONGHORN_VERSION#v}")
+  # The platform's own too: bootstrap.sh waits for it before its first pod.
+  [ -n "${OPERATOR_IMAGE_TAR:-}" ] || large+=("$OPERATOR_IMAGE")
   for image in "${large[@]}"; do (trap - ERR && exec k3s crictl pull "$image") </dev/null >/dev/null 2>&1 & done
 fi
 
-step "Platform image in the cluster"
+[ "$action" = Installing ] && [ -z "${OPERATOR_IMAGE_TAR:-}" ] || step "Platform image in the cluster"
 images=/var/lib/rancher/k3s/agent/images
 if [ -n "${OPERATOR_IMAGE_TAR:-}" ]; then
   # k3s imports archives from its images folder, also while it runs, and
@@ -327,23 +329,8 @@ if [ -n "${OPERATOR_IMAGE_TAR:-}" ]; then
   elif [[ $first != *[.:]* && $first != localhost ]]; then full=docker.io/$full; fi
   has_image() { k3s ctr -n k8s.io images ls -q | grep -qxF "$full"; }
   retry has_image
-else
-  # Here already (a rerun, going back to the release before): no registry
-  # needed. Else the workflow builds a new commit of main in a few minutes:
-  # wait for it, 30 minutes at most, the pulls included.
-  if ! k3s crictl inspecti "$OPERATOR_IMAGE" >/dev/null 2>&1; then
-    progress "pulling ${OPERATOR_IMAGE%@*}"
-    pull_until=$((SECONDS + 1800))
-    # crictl ends with 1 on Ctrl-C: the trap makes it a stop, no new attempt.
-    trap 'exit 130' INT
-    until k3s crictl pull --pull-timeout "$((pull_until - SECONDS))s" "$OPERATOR_IMAGE" >/dev/null; do
-      # A last attempt gets 30 s at least (0 s would mean no limit).
-      [ "$((pull_until - SECONDS))" -gt 60 ] ||
-        die "could not pull $OPERATOR_IMAGE for 30 minutes. Is the commit pushed, and did the workflow platform-image build it (the repository's Actions on GitHub)?"
-      sleep 30
-    done
-    trap - INT
-  fi
+elif [ "$action" != Installing ]; then
+  platform_image_here
 fi
 
 # The ingress takes the cell's address, which node.sh checked.

@@ -15,8 +15,8 @@ type actions interface {
 	EndAction(ctx context.Context, id int64, at time.Time, outcome, detail string, targets []string) error
 	AddTargets(ctx context.Context, id int64, targets []string) error
 	RecordAction(ctx context.Context, a Action) (bool, error)
-	KeepParts(ctx context.Context, id int64, parts []Part) error
-	TakeBack(ctx context.Context, id, by int64) (bool, error)
+	KeepParts(ctx context.Context, id int64, run int32, parts []Part) error
+	TakeBack(ctx context.Context, ids []int64, by int64) (bool, error)
 	Actions(ctx context.Context, f ActionFilter) ([]Action, error)
 }
 
@@ -182,25 +182,31 @@ func testActions(t *testing.T, s actions) {
 
 	// What an action did is kept with the way back; one that comes second
 	// takes nothing back, and a way back that did not get through opens again.
+	// Several go together or not at all (E-1040).
 	parts := []Part{{Action: "createGroup", Targets: []string{"group/sales"}, Back: json.RawMessage(`{"operation": "deleteGroup"}`)}, {Action: "inviteUser", Targets: []string{"user/bob"}}}
-	if err := s.KeepParts(ctx, id, parts); err != nil {
-		t.Fatal(err)
+	other := all[0].ID
+	for _, x := range []int64{id, other} {
+		if err := s.KeepParts(ctx, x, 2, parts); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, x := range []struct {
+		ids  []int64
 		by   int64
 		took bool
-		now  int64
-	}{{7, true, 7}, {8, false, 7}, {0, true, 0}, {8, true, 8}} {
-		if took, err := s.TakeBack(ctx, id, x.by); err != nil || took != x.took {
-			t.Errorf("take back by %d: %v, %v", x.by, took, err)
+		now  [2]int64
+	}{{[]int64{id}, 7, true, [2]int64{7, 0}}, {[]int64{other, id}, 8, false, [2]int64{7, 0}}, {[]int64{id}, 0, true, [2]int64{}},
+		{[]int64{other, id}, 8, true, [2]int64{8, 8}}, {[]int64{other}, 9, false, [2]int64{8, 8}}} {
+		if took, err := s.TakeBack(ctx, x.ids, x.by); err != nil || took != x.took {
+			t.Errorf("take back %v by %d: %v, %v", x.ids, x.by, took, err)
 		}
-		all, _ := s.Actions(ctx, ActionFilter{Target: "user/bob", Limit: 1})
-		if len(all) != 1 || all[0].UndoneBy != x.now || len(all[0].Parts) != 2 || string(all[0].Parts[0].Back) != string(parts[0].Back) ||
-			all[0].Parts[1].Back != nil || !slices.Equal(all[0].Parts[1].Targets, []string{"user/bob"}) {
-			t.Errorf("after take back by %d: %+v", x.by, all)
+		all, _ := s.Actions(ctx, ActionFilter{Run: 2, Limit: 5})
+		if len(all) != 2 || all[1].ID != id || [2]int64{all[1].UndoneBy, all[0].UndoneBy} != x.now || len(all[1].Parts) != 2 || string(all[1].Parts[0].Back) != string(parts[0].Back) ||
+			all[1].Parts[1].Back != nil || !slices.Equal(all[1].Parts[1].Targets, []string{"user/bob"}) {
+			t.Errorf("after take back %v by %d: %+v", x.ids, x.by, all)
 		}
 	}
-	if err := s.KeepParts(ctx, 1<<40, parts); !errors.Is(err, ErrNoAction) {
+	if err := s.KeepParts(ctx, 1<<40, 0, parts); !errors.Is(err, ErrNoAction) {
 		t.Errorf("parts of no action: %v", err)
 	}
 

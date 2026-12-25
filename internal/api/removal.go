@@ -131,7 +131,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 	}
 	need := map[string]int64{}
 	for _, pod := range pods {
-		mem := requested(&pod)
+		mem := cell.PodMemory(&pod)
 		if _, ok := free[pod.Spec.NodeName]; ok {
 			free[pod.Spec.NodeName] -= mem
 		}
@@ -203,15 +203,6 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 		}
 	}
 	return p, nil
-}
-
-// requested is the memory a pod's containers request.
-func requested(pod *corev1.Pod) int64 {
-	var sum int64
-	for _, c := range pod.Spec.Containers {
-		sum += c.Resources.Requests.Memory().Value()
-	}
-	return sum
 }
 
 // placeWords says where an app may run, in the admin's words.

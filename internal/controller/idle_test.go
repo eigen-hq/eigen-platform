@@ -257,7 +257,7 @@ func TestOwnJobsFitAFullMachine(t *testing.T) {
 	stageIn(restore, "dump", dumpStage, corev1.EnvVar{}, corev1.Container{Name: "load"}, true)
 	for name, j := range map[string]*batchv1.Job{"backup": backup, "restore": restore, "direct": direct, "export": exportJob(app, "rclone", "e", nil),
 		"barman": barmanJob(app, "barman", "k", "true", nil), "purge": purgeJob(app, "rclone", "a")} {
-		if n := podMemory(&corev1.Pod{Spec: j.Spec.Template.Spec}); n == 0 || n > 4<<20 {
+		if n := cell.PodMemory(&corev1.Pod{Spec: j.Spec.Template.Spec}); n == 0 || n > 4<<20 {
 			t.Errorf("%s asks for %d bytes", name, n)
 		}
 		for _, c := range append(j.Spec.Template.Spec.InitContainers, j.Spec.Template.Spec.Containers...) {
