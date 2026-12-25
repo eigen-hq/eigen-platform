@@ -235,9 +235,6 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 	}
 	for i := range v.People {
 		x := v.viewPerson(&v.People[i])
-		if x.State == overTrouble && v.runs() && signsIn(x.Progress) {
-			x.Says = "Has an account here that only they can open. Files and appointments come by themselves once " + x.Name + " signs in at console." + strings.TrimPrefix(s.APIHost, "api.") + "."
-		}
 		m.People = append(m.People, x)
 	}
 	for i := range v.Teams {
@@ -430,21 +427,6 @@ func codeLasts(left time.Duration) string {
 		return " It has run out, so ask for a new one first."
 	}
 	return " It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
-}
-
-// signsIn tells whether what is missing waits for the person's own sign-in.
-func signsIn(p switchover.Progress) bool {
-	waits := false
-	for _, x := range []*switchover.Part{p.Mail, p.Files, p.Dates} {
-		if x == nil || x.State != switchover.Failed {
-			continue
-		}
-		if !strings.Contains(x.Raw, `"`+codeNoSignIn+`"`) {
-			return false
-		}
-		waits = true
-	}
-	return waits
 }
 
 // missing names what does not come over although it was tried.

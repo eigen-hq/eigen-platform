@@ -137,7 +137,7 @@
   const signOut = () =>
     act("sessions", async () => {
       const r = must(await api.DELETE("/v0/users/{name}/sessions", p()));
-      return `${first} is signed out (${plural(r.ended, "session")}). Apps keep theirs until they run out.`;
+      return `${first} is signed out (${plural(r.ended, "session")}). What agents do for them in apps waits until they write again. Apps keep their own sessions until they run out.`;
     });
   const lock = () =>
     act("lock", async () => {

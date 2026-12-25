@@ -66,6 +66,9 @@ type User struct {
 	// LastLogin is when the person last signed in; nil for never (or
 	// before the identity's event log, which keeps 120 days).
 	LastLogin *time.Time
+	// SignedOut is when the person was last signed out everywhere, by
+	// themselves or by an admin; long ago for never.
+	SignedOut time.Time
 	// Joined is when the account was made.
 	Joined time.Time
 	// Superuser accounts hold realm-admin and can change everything in the
@@ -213,7 +216,9 @@ type kuser struct {
 	Enabled  bool  `json:"enabled"`
 	Created  int64 `json:"createdTimestamp"`
 	// TOTP: the account has an authenticator app.
-	TOTP       bool                `json:"totp"`
+	TOTP bool `json:"totp"`
+	// NotBefore is when they were last signed out everywhere, in seconds.
+	NotBefore  int64               `json:"notBefore"`
 	Attributes map[string][]string `json:"attributes"`
 }
 
@@ -223,7 +228,7 @@ func (u kuser) machine() bool {
 
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
 	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.mailedAt(), Address: u.Email, AtMailbox: u.atMailbox(), NewAddress: u.newAddress(), UID: u.ID,
-		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(),
+		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(), SignedOut: time.Unix(u.NotBefore, 0).UTC(),
 		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Invite: u.invite(), Leave: u.leave()}
 }
 

@@ -736,7 +736,7 @@ func (s *Server) forget(ctx context.Context, name string) error {
 	if !ok || u.UID == "" { // the deletion says so
 		return nil
 	}
-	if err = s.forgetSignIns(ctx, u.UID); err == nil && s.Notes != nil {
+	if err = s.forgetAppKeys(ctx, u.UID); err == nil && s.Notes != nil {
 		err = s.Notes.ForgetPerson(ctx, u.UID)
 	}
 	if err != nil {

@@ -262,9 +262,15 @@ func (s *setup) open(ctx context.Context) (err error) {
 	s.authOrigin, s.consoleURL = "https://"+s.cell.Host("auth"), "https://"+s.cell.Host("console")+"/"
 	s.authURL = env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
 	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret, Gateway: os.Getenv("GATEWAY_CLIENT_SECRET"),
+		Issuer: keycloak.Issuer(s.authOrigin), Key: s.platform.BehalfKey,
 		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
 	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
 	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
+	// Ahead of the first use, so that the identity finds it (E-1211).
+	go repeat(ctx, s.log, "the key to act for people with", func(ctx context.Context) error {
+		_, _, err := s.platform.BehalfKey(ctx)
+		return err
+	}, 10*time.Minute)
 	go repeat(ctx, s.log, "the record of what runs", s.db.KeepActions, time.Minute)
 	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
 	files, err := page("START_DIR", "start page")

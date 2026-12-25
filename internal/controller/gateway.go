@@ -29,6 +29,8 @@ const (
 	apiTarget = "cell-api"
 	// apiTools is where the platform API serves its tools (E-1200).
 	apiTools = "http://cell-api." + cell.SystemNamespace + ".svc.cluster.local:80/v0/mcp"
+	// behalfKeys is where the identity reads what the API signs with (E-1211).
+	behalfKeys = "http://cell-api." + cell.SystemNamespace + ".svc.cluster.local:80" + cell.BehalfKeysPath
 	// appToolsWay is where apps reach the tools of other apps (E-529).
 	appToolsWay = "/mcp/apps"
 	// GatewaySecret holds the secret of the gateway's client (key
@@ -48,6 +50,7 @@ type GatewayReconciler struct {
 	// login as the person they work for (E-445, E-535).
 	Identity interface {
 		ActInApps(ctx context.Context, apps []string) error
+		TrustPlatform(ctx context.Context, keys string) error
 	}
 	// SystemCAs are the public roots of the operator image. The gateway
 	// trusts them and the cell CA when it reads the identity's metadata
@@ -91,6 +94,9 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	// own API (E-535).
 	if err := r.Identity.ActInApps(ctx, own); err != nil {
 		return ctrl.Result{}, fmt.Errorf("the tokens for apps: %w", err)
+	}
+	if err := r.Identity.TrustPlatform(ctx, behalfKeys); err != nil {
+		return ctrl.Result{}, fmt.Errorf("acting for people who are not here: %w", err)
 	}
 	return ctrl.Result{}, nil
 }

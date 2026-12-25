@@ -535,6 +535,26 @@ spec:
                 format: int32
                 minimum: 0
                 type: integer
+              lastWord:
+                description: |-
+                  LastWord is when its person last said something in the task or agreed
+                  to what it proposed: for a while from then on its agent works in apps
+                  as them, also when they have signed out (E-1211).
+                properties:
+                  at:
+                    format: date-time
+                    type: string
+                  via:
+                    description: |-
+                      Via is "assistant" or "a2a" when an assistant or an outside agent they
+                      signed in brought it, and With is its client at the identity; both
+                      empty when they wrote it themselves.
+                    type: string
+                  with:
+                    type: string
+                required:
+                - at
+                type: object
               phase:
                 description: |-
                   Pending until an agent claims it, Running while it works, then

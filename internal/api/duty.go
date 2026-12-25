@@ -468,7 +468,7 @@ func (s *Server) giveOn(ctx context.Context, name string) error {
 		if t.Status.Phase != cellv1.RunRunning || deskOf(&t) == nil {
 			return nil
 		}
-		next := cellv1.TaskReply{By: "cell-operator", At: metav1.NewTime(s.now()), Via: ViaPlatform, Text: leftHalfway}
+		next := cellv1.TaskReply{By: cell.OperatorAccount, At: metav1.NewTime(s.now()), Via: ViaPlatform, Text: leftHalfway}
 		// The news of a change still needs its receipt (E-109).
 		if r := t.Status.Reply; r != nil && r.Change != "" {
 			next = *r

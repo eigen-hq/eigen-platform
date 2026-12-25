@@ -2,7 +2,7 @@
 // of its own.
 import type { Page } from "@playwright/test";
 import { connectAssistant } from "./assistant.ts";
-import { anna, api, app, ben, carla, comeIn, expect, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelSaw, modelSays, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
+import { anna, api, app, ben, carla, comeIn, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -293,6 +293,34 @@ story("B8", async ({ must, as, browser }) => {
     const saw = await modelSaw(asks);
     expect(saw).toMatch(/left\W+12\b/);
     expect(saw).not.toMatch(/left\W+23\b/);
+  });
+  await must("She need not wait for it: she signs out, and it is there when she comes back.", async () => {
+    const later = "Sag mir später, wie viel Urlaub mir bleibt.";
+    const looked = async () => (await modelSaw(later)).match(/left\W+12\b/g)?.length ?? 0;
+    const before = await looked();
+    await modelSaysSlowly(
+      4,
+      later,
+      { calls: [{ tool: "findOperation", input: { operation: "hr getLeave" } }] },
+      { calls: [{ tool: "callAppTool", input: { name: "hr", tool: "getLeave", arguments: {} } }] },
+      { text: "Dir bleiben {{left}} Tage." },
+    );
+    await page.goto(start("/"));
+    await page.getByRole("combobox").pressSequentially(later);
+    await page.getByRole("option", { name: /Fragen$/ }).click();
+    await expect.poll(async () => (await modelHeard()).some((h) => h.Last.includes(later))).toBe(true);
+    await forget(mira);
+    await page.getByRole("button", { name: "Du und deine Einstellungen" }).click();
+    await page.getByRole("button", { name: "Abmelden" }).click();
+    await page.getByRole("heading", { name: "Du bist abgemeldet." }).waitFor();
+    // Nothing was looked up yet when she left.
+    expect(await looked()).toBe(before);
+    await expect.poll(looked, { timeout: 30_000 }).toBeGreaterThan(before);
+    const back = await as(mira);
+    await back.goto(start("/"));
+    await back.getByRole("button", { name: "Mich etwas fragen" }).click();
+    await back.getByRole("navigation", { name: "Unsere Gespräche" }).getByText(later).first().click();
+    await expect(back.getByText("Dir bleiben 12 Tage.").first()).toBeVisible();
   });
 });
 

@@ -15,6 +15,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -56,7 +57,7 @@ var unrecorded = map[string]bool{
 }
 
 // operator is the actor of what the operator runs.
-const operator = "cell-operator"
+const operator = cell.OperatorAccount
 
 type actionKey struct{}
 

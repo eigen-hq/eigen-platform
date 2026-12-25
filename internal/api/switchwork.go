@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httputil"
@@ -33,12 +32,9 @@ type switching struct {
 	// looked is when what is named was looked at last (soon).
 	looked map[string]time.Time
 	// signed are the headers that sign somebody in to the app for files, by
-	// their name, again the sign-in to go on with.
+	// their name.
 	signed map[string]signedFrom
-	again  map[string]string
 	one    singleflight.Group
-	// wanted are the ids of people whose own sign-in the move waits for.
-	wanted map[string]bool
 }
 
 type signedFrom struct {
@@ -52,7 +48,7 @@ const signedFor = 3 * time.Minute
 func (w *switching) forget() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.looked, w.signed, w.again, w.wanted = nil, nil, nil, nil
+	w.looked, w.signed = nil, nil
 }
 
 // fromMover refuses who does not hold the key of the move under way, and
@@ -346,15 +342,10 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	if err != nil {
 		return err
 	}
-	if err := s.pathOpen(ctx, app, whom{ID: p.UID, Username: p.Username}, to.Path); err != nil {
+	if err := s.pathOpen(ctx, app, p, to.Path); err != nil {
 		return err
 	}
 	sign, err := s.signInto(ctx, app, p)
-	var no *Error
-	if errors.As(err, &no) && no.Code == codeNoSignIn {
-		// Short, for the mover's report: the page says what to do about it.
-		return &Error{Status: no.Status, Code: no.Code, Msg: "Only their own sign-in opens their account in " + titleOf(app)}
-	}
 	if err != nil {
 		return err
 	}
@@ -388,40 +379,29 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	return nil
 }
 
-// switchWho is somebody the platform signs in as for the move.
-type switchWho struct {
-	Username, UID string
-	// Address is set for an account the move made: its first password is
-	// kept under it. Anyone else's kept sign-in serves.
-	Address string
-}
-
 // whose is whom an errand works for: the person, or who keeps a team's
 // files.
-func (v *switchRun) whose(key string) (*switchWho, error) {
+func (v *switchRun) whose(key string) (whom, error) {
 	if p := v.person(key); p != nil && p.Take && p.Ready && p.Kind == switchover.Person {
 		return v.who(p.Username), nil
 	}
 	if i := slices.IndexFunc(v.Teams, func(t switchTeam) bool { return t.ID == key && t.Take && t.Keeper != "" }); i >= 0 {
 		return v.who(v.Teams[i].Keeper), nil
 	}
-	return nil, errorf(http.StatusNotFound, "Nobody like this moves now | They were left out, or the move is over. | See who comes along (getSwitchover)")
+	return whom{}, errorf(http.StatusNotFound, "Nobody like this moves now | They were left out, or the move is over. | See who comes along (getSwitchover)")
 }
 
-func (v *switchRun) who(username string) *switchWho {
+func (v *switchRun) who(username string) whom {
 	i := slices.IndexFunc(v.People, func(p switchPerson) bool { return p.Kind == switchover.Person && p.Username == username && p.UID != "" })
 	if i < 0 {
-		return &switchWho{Username: v.By, UID: v.ByID}
+		return whom{Username: v.By, ID: v.ByID}
 	}
-	w := &switchWho{Username: username, UID: v.People[i].UID}
-	if v.People[i].Made {
-		w.Address = strings.ToLower(v.People[i].Address)
-	}
-	return w
+	return whom{Username: username, ID: v.People[i].UID}
 }
 
-// signInto are the headers that sign p in to app, kept for a while.
-func (s *Server) signInto(ctx context.Context, app *cellv1.App, p *switchWho) (http.Header, error) {
+// signInto are the headers that sign p in to app, whoever comes along: what
+// is copied is theirs (E-1211). Kept for a while.
+func (s *Server) signInto(ctx context.Context, app *cellv1.App, p whom) (http.Header, error) {
 	h, err, _ := s.switching.one.Do(p.Username, func() (any, error) {
 		s.switching.mu.Lock()
 		have, ok := s.switching.signed[p.Username]
@@ -432,15 +412,11 @@ func (s *Server) signInto(ctx context.Context, app *cellv1.App, p *switchWho) (h
 		// Others wait for this one: it ends when it ends.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
-		w, err := s.switchWhom(ctx, p)
-		if err != nil {
-			return nil, err
-		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://app/", nil)
 		if err != nil {
 			return nil, err
 		}
-		if _, err := s.asPerson(ctx, req, app, w, "/"); err != nil {
+		if _, err := s.asPerson(context.WithValue(ctx, actingFor{}, p.ID), req, app, p, "/"); err != nil {
 			return nil, err
 		}
 		s.switching.mu.Lock()
@@ -457,74 +433,10 @@ func (s *Server) signInto(ctx context.Context, app *cellv1.App, p *switchWho) (h
 	return h.(http.Header), nil
 }
 
-// want notes whose own sign-in the move waits for: whose files or calendars
-// are not over yet, and who had an account here before it or has a password
-// of their own by now.
-func (w *switching) want(v *switchRun) {
-	wanted := map[string]bool{}
-	if v.moves() {
-		for i := range v.People {
-			p := &v.People[i]
-			lacks := func(x *switchover.Part) bool { return x == nil || x.State == switchover.Failed }
-			if p.Take && p.Ready && (!p.Made || v.Stage == switchTrail) && v.files(p) && (lacks(p.Progress.Files) || lacks(p.Progress.Dates)) {
-				wanted[p.UID] = true
-			}
-		}
-	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.wanted = wanted
-}
-
-// keepForMove keeps the sign-in of somebody the move waits for, whatever
-// they came here for.
-func (s *Server) keepForMove(ctx context.Context, c *Caller) {
-	s.switching.mu.Lock()
-	wanted := s.switching.wanted[c.ID]
-	s.switching.mu.Unlock()
-	if wanted && s.soon("sign-in "+c.ID, switchAgain) {
-		s.keepSignIn(ctx, c)
-	}
-}
-
 func (w *switching) unsign(username string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	delete(w.signed, username)
-}
-
-// switchWhom is p with a token of theirs, for an account the move made.
-func (s *Server) switchWhom(ctx context.Context, p *switchWho) (whom, error) {
-	w := whom{ID: p.UID, Username: p.Username}
-	if p.Address == "" || s.Exchange == nil {
-		return w, nil
-	}
-	password, err := s.firstPassword(ctx, p.Address)
-	if err != nil {
-		return w, err
-	}
-	secret, err := s.Identity.SwitchSecret(ctx)
-	if err != nil {
-		return w, identityError(err)
-	}
-	s.switching.mu.Lock()
-	again := s.switching.again[p.Username]
-	s.switching.mu.Unlock()
-	access, next, err := s.Exchange.Switch(ctx, secret, p.Username, password, again)
-	if errors.Is(err, errNotThem) {
-		return w, nil // they chose their own by now
-	}
-	if err != nil {
-		return w, upstream(http.StatusBadGateway, err, "the platform cannot sign in as %s", p.Username)
-	}
-	s.switching.mu.Lock()
-	defer s.switching.mu.Unlock()
-	if s.switching.again == nil {
-		s.switching.again = map[string]string{}
-	}
-	s.switching.again[p.Username] = next
-	w.Token = access
-	return w, nil
 }
 
 // shareTeams lets everyone of a team work in its files, once they are here.
@@ -575,7 +487,7 @@ func (t switchTeam) toShare() bool {
 }
 
 // shareOne lets one more person work in a folder of who keeps it.
-func (s *Server) shareOne(ctx context.Context, app *cellv1.App, dav *davApp, keeper, with *switchWho, folder string) error {
+func (s *Server) shareOne(ctx context.Context, app *cellv1.App, dav *davApp, keeper, with whom, folder string) error {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	// The app has to know them first: it makes their account when they
@@ -595,7 +507,7 @@ func (s *Server) shareOne(ctx context.Context, app *cellv1.App, dav *davApp, kee
 }
 
 // inApp makes one call in app as p.
-func (s *Server) inApp(ctx context.Context, app *cellv1.App, p *switchWho, method, path string, headers map[string]string, body string) error {
+func (s *Server) inApp(ctx context.Context, app *cellv1.App, p whom, method, path string, headers map[string]string, body string) error {
 	base, err := s.appBase(app)
 	if err != nil {
 		return err
@@ -609,11 +521,6 @@ func (s *Server) inApp(ctx context.Context, app *cellv1.App, p *switchWho, metho
 	}
 	publicHost(req, app)
 	sign, err := s.signInto(ctx, app, p)
-	var no *Error
-	if errors.As(err, &no) && no.Code == codeNoSignIn {
-		// Short, for the mover's report: the page says what to do about it.
-		return &Error{Status: no.Status, Code: no.Code, Msg: "Only their own sign-in opens their account in " + titleOf(app)}
-	}
 	if err != nil {
 		return err
 	}

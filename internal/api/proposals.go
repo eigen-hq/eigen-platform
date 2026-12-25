@@ -442,8 +442,6 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err := onlyRequester(ctx, c, t); err != nil {
 		return err
 	}
-	// The agent goes on with the approver's sign-in (E-535).
-	s.keepSignIn(ctx, c)
 	p := t.Status.Proposal
 	if p == nil {
 		return errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)
@@ -544,6 +542,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 			return err
 		}
 		q.ApprovingUntil = &until
+		if c.ID == t.Person().ID && c.Via != ViaApp {
+			t.Status.LastWord = wordOf(c, s.now()) // a yes is a word (E-1211)
+		}
 		return nil
 	}); err != nil {
 		return err
