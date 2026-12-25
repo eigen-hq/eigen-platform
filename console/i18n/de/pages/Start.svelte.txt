@@ -100,6 +100,9 @@ The check is off. Visitors get in as before.
 It stays on for a day. I watch it.
   Sie bleibt noch einen Tag an. Ich behalte es im Blick.
 
+Done. The agents go on where they were.
+  Erledigt. Die Agenten machen da weiter, wo sie waren.
+
 Taken back. I am putting it the way it was.
   Zurückgenommen. Ich stelle alles wieder her, wie es war.
 
@@ -138,6 +141,9 @@ Mail waits
 
 Protection
   Schutz
+
+The agents wait
+  Die Agenten warten
 
 {v.more} more apps
   {v.more} weitere Apps

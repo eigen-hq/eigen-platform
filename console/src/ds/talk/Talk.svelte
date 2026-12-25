@@ -17,10 +17,11 @@
   import { itemPath } from "../../lib/route";
   import { heard, newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
-  import { clock24 } from "../../lib/time";
+  import { clock24, dayMonth } from "../../lib/time";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
   import { renew, TALK } from "../../shell/code.svelte";
+  import { give, inbox, type Answer as Yes } from "../../shell/inbox.svelte";
   import { voiceAway, voiceOff, type Extra } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -134,6 +135,23 @@
   // What the agent does right now and what is behind it, in words.
   const path = $derived(drawn?.trail(current?.steps ?? [], f?.title));
   const waits = $derived(t ? waiting(t) : []);
+  // The yes that raises the used-up budget, unless several are and only their page tells which (E-1037).
+  const broke = $derived(admin && t?.waits?.reason === "budget" ? inbox.items.filter((i) => i.kind === "budget") : []);
+  const raise = $derived(broke.length === 1 ? broke[0]!.actions[0] : undefined);
+  let raising = $state(false);
+  let raiseFailed = $state<unknown>(null);
+  async function more(yes: Yes) {
+    raising = true;
+    raiseFailed = null;
+    try {
+      await give(yes);
+      await Promise.all([inbox.load(), f?.load()]);
+    } catch (e) {
+      raiseFailed = e;
+    } finally {
+      raising = false;
+    }
+  }
 
   // The words of the agent's latest turn: the answer's summary, else what it said.
   const said = $derived.by(() => {
@@ -466,7 +484,19 @@
 
       {#key running(t)}
       <div class="tk-a" class:came={!running(t)}>
-        {#if t.waits}
+        {#if t.waits?.reason === "budget"}
+          {@const ahead = Date.parse(t.waits.until) > Date.now()}
+          <span class="tx" role="status">{#if !ahead}There is AI budget again. I go on in a moment, where I was.{:else if admin}The AI budget for this month is used up, so this waits. As soon as you raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.{:else}The AI budget for this month is used up, so this waits. The people who look after your IT know about it: as soon as they raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.{/if}</span>
+          {#if ahead}
+            <div class="btns">
+              {#if raise}<button type="button" class="b sm p" disabled={raising} onclick={() => more(raise!)}>{raise.label}</button>{/if}
+              {#if admin}<a class="b sm" class:p={!raise} href="/ai">See the budget</a>{/if}
+              {#if !closed}<button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
+            </div>
+          {/if}
+          {#if raiseFailed}<Failure error={raiseFailed} doing="raising the budget" onretry={raise && (() => more(raise!))} />{/if}
+          {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
+        {:else if t.waits}
           {@const need = ["refused", "credit", "unknown"].includes(t.waits.reason)}
           <span class="tx" role="status">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
           <div class="btns">

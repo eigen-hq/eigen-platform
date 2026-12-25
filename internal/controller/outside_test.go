@@ -3,10 +3,15 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
+	"errors"
 	"fmt"
+	"net"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -323,6 +328,31 @@ func TestDatabaseOutsideMySQL(t *testing.T) {
 	logins("map[]")
 	gone(t, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: outsideName}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "port-tcp-3307"}})
+}
+
+// A server that takes the call and never says a word holds the other apps up
+// for a moment, not for good (E-1244).
+func TestSilentMySQL(t *testing.T) {
+	web := httptest.NewTLSServer(nil) // for its certificate
+	defer web.Close()
+	cert := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: web.Certificate().Raw})
+	silent, err := net.Listen("tcp", "127.0.0.1:0") // the kernel takes the call
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = silent.Close() }()
+	mysqlPatience = 200 * time.Millisecond
+	defer func() { mysqlPatience = 30 * time.Second }()
+	ended := make(chan error, 1)
+	go func() { ended <- syncMySQLLogins(t.Context(), silent.Addr().String(), "pw", cert, "app", nil) }()
+	select {
+	case err := <-ended:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("a silent server: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("still waiting for a server that says nothing")
+	}
 }
 
 // A personal app's database opens to its owner's devices (E-431): the

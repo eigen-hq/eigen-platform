@@ -16,8 +16,8 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// At 80 percent of a budget the admins get one mail per budget and month,
-// and the view tells the budget is nearly used.
+// At 80 percent of a budget the admins get one mail per budget and month, and
+// one when it is used up (E-1037); the view tells the budget is nearly used.
 func TestBudgetSoft(t *testing.T) {
 	task := pendingTask("notes-diagnose-1")
 	task.UID = types.UID("u-1")
@@ -78,16 +78,20 @@ func TestBudgetSoft(t *testing.T) {
 		t.Fatalf("a mail again: %v", sent)
 	}
 	danRefused = false
-	post(99_000) // 0.50: ops reached; dan gets his, ann none again
+	post(9_000) // 0.41: dan gets his, ann none again
 	if len(sent) != 2 || !strings.HasPrefix(sent[1], "dan@example.org: ") {
 		t.Fatalf("one mail per budget and admin: %v", sent)
 	}
+	post(90_000) // 0.50: ops used up its budget
+	if len(sent) != 4 || !strings.HasSuffix(sent[2], "used up") || strings.Contains(sent[2]+sent[3], "nearly") {
+		t.Fatalf("one mail more once it is used up: %v", sent)
+	}
 	post(300_000) // 0.80 of all
-	if len(sent) != 4 {
+	if len(sent) != 6 {
 		t.Fatalf("all agents at 80 percent: %v", sent)
 	}
 	post(10_000)
-	if len(sent) != 4 {
+	if len(sent) != 6 {
 		t.Errorf("again: %v", sent)
 	}
 	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "nearly") != true {

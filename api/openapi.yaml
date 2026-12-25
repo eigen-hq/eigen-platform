@@ -5263,8 +5263,10 @@ paths:
         departments, prices) replaces that list. In another currency the
         amounts you leave out are converted, so "50 euros" needs only
         currency and monthly. An agent that reached its own budget or the
-        one of all agents makes no more model calls this month: its task
-        fails, and new tasks wait. Nobody has to enter a price: the cell
+        one of all agents makes no more model calls this month: its tasks
+        wait, and go on with the next month or at once when you raise the
+        budget. How much would last: `spent.enough` of getModelsBudget.
+        Nobody has to enter a price: the cell
         knows those of the usual models, a server of the company's own costs
         nothing, and any other model counts at a guess (`guess`) until an
         admin sets its price.
@@ -15191,7 +15193,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause, app], description: "app: it waits inside an app, which says so itself."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause, app, budget], description: "app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
         title: {type: string, description: "What it is about, in plain words; for kind app in the app's words and language."}
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
@@ -15422,7 +15424,7 @@ components:
           required: [for, reason, since, until]
           properties:
             for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}
-            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut], description: "limit: the cell's own limit of tokens per hour is used up. refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
+            reason: {type: string, enum: [away, busy, limit, platform, budget, refused, credit, unknown, cut], description: "limit: the cell's own limit of tokens per hour is used up. budget: the money for AI this month is spent, so it goes on with the next month, or at once when an admin raises the budget (E-1037). refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
             since: {type: string, format: date-time}
             until: {type: string, format: date-time, description: When it is tried again.}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
@@ -15457,6 +15459,7 @@ components:
               properties:
                 app: {type: string}
                 name: {type: string, description: What its person calls it.}
+        clock: {type: string, description: "Only in the answer to a claim: what the clock shows where the company is (E-945); absent while nobody told the cell where that is."}
         language:
           allOf: [{$ref: "#/components/schemas/Language"}]
           description: "Only in the answer to a claim: the language of who reads the task's answer (E-1130), its person or, for a task nobody asked for, the company."
@@ -15969,7 +15972,7 @@ components:
           description: "With failed: what stopped the run may pass (E-1055). The task waits, longer each time, and goes on where it was; the result is what it ends with if that takes too long."
           required: [reason]
           properties:
-            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut]}
+            reason: {type: string, enum: [away, busy, limit, platform, budget, refused, credit, unknown, cut]}
             after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
         refused: {$ref: "#/components/schemas/RefusedProviders"}
         answer: {$ref: "#/components/schemas/TaskAnswer"}
@@ -16681,6 +16684,7 @@ components:
         tokensPerHour: {type: integer, format: int64, description: "Tokens each agent and app may use per hour; absent means no limit."}
         longContext: {$ref: "#/components/schemas/LongContext"}
         budgetReached: {type: string, description: "Only to an agent, always: why it may make no model call now, or empty (E-169)."}
+        othersMay: {type: boolean, description: "Only to an agent that reached its budget and asks about a task nobody took: another agent may take it and has money left (E-1037)."}
         agentModel: {type: string, description: "Only to an agent: the model its task or it names, which it asks the gateway for at its next call; absent for the cell's model (E-201, E-280)."}
         context: {type: integer, description: "Only to an agent whose next call goes to a model the cell runs: how many tokens that model reads and writes in one call."}
     ModelProviderView:
@@ -16914,7 +16918,7 @@ components:
         spent:
           type: object
           additionalProperties: false
-          required: [since, timeZone, all, agents, keys, apps, unpriced, guess, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
+          required: [since, timeZone, all, agents, keys, apps, unpriced, guess, enough, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
           properties:
             since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
             timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
@@ -16931,6 +16935,7 @@ components:
               properties:
                 input: {type: number}
                 output: {type: number}
+            enough: {type: number, description: "The monthly budget that would last to the end of the month if the agents go on as they did so far, with a tenth to spare: what to set where the one there is does not last."}
             reached: {type: boolean, description: All agents together reached the monthly budget.}
             agentsReached: {type: array, items: {type: string}, description: The agents that reached their own budget.}
             nearly: {type: boolean, description: All agents together spent 80 percent or more of the monthly budget.}

@@ -1444,13 +1444,14 @@ func (c *cell) reply(t *testing.T, name, by, text string) {
 	}
 }
 
-// stop stops the task through the API, as an admin does (E-101).
-func (c *cell) stop(name string) error {
-	req, err := http.NewRequest(http.MethodPost, c.api+"/v0/tasks/"+name+"/stop", nil)
+// admin calls the API as an admin does.
+func (c *cell) admin(method, path, body string) error {
+	req, err := http.NewRequest(method, c.api+path, strings.NewReader(body))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer admin-token")
+	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err
@@ -1458,9 +1459,14 @@ func (c *cell) stop(name string) error {
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		b, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("stop %s: %d %s", name, resp.StatusCode, b)
+		return fmt.Errorf("%s %s: %d %s", method, path, resp.StatusCode, b)
 	}
 	return nil
+}
+
+// stop stops the task (E-101).
+func (c *cell) stop(name string) error {
+	return c.admin(http.MethodPost, "/v0/tasks/"+name+"/stop", "")
 }
 
 func (c *cell) once(t *testing.T) {
@@ -1608,25 +1614,9 @@ func TestMessageWhileWorking(t *testing.T) {
 	}
 }
 
-// send sends a person's message to the task through the API, as an admin
-// does.
+// send sends a person's message to the task.
 func (c *cell) send(name, text string) error {
-	req, err := http.NewRequest(http.MethodPost, c.api+"/v0/tasks/"+name+"/reply", strings.NewReader(fmt.Sprintf(`{"text":%q}`, text)))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer admin-token")
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		b, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("reply: %d %s", resp.StatusCode, b)
-	}
-	return nil
+	return c.admin(http.MethodPost, "/v0/tasks/"+name+"/reply", fmt.Sprintf(`{"text":%q}`, text))
 }
 
 // The files a person sends (E-209) reach the model with the task and each
@@ -1801,18 +1791,8 @@ func TestReplyWithoutTranscript(t *testing.T) {
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
 		return agenttest.Turn{Text: "Done."}, want(conv.Task == task.Spec.Input && slices.Equal(conv.Notes, []string{"Go on."}), "task %q, notes %q", conv.Task, conv.Notes)
 	}, board.DeepCopy(), task)
-	req, err := http.NewRequest(http.MethodPost, c.api+"/v0/tasks/board-ask-1/reply", strings.NewReader(`{"text":"Go on."}`))
-	if err != nil {
+	if err := c.send("board-ask-1", "Go on."); err != nil {
 		t.Fatal(err)
-	}
-	req.Header.Set("Authorization", "Bearer admin-token")
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("reply: %d", res.StatusCode)
 	}
 	c.once(t)
 	if got, _ := c.task(t, "board-ask-1"); got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "Done." {
@@ -2508,9 +2488,10 @@ func TestCall(t *testing.T) {
 	}
 }
 
-// At the budget, a task starts only if its first call passes it: one on a
-// free model of the cell does, a short one on a paid model waits, and a
-// long one goes to a free model for long conversations (E-280).
+// At the budget, a task starts to work only if its first call passes it: one
+// on a free model of the cell does, a short one on a paid model says that it
+// waits for the next month (E-1037), and a long one goes to a free model for
+// long conversations (E-280).
 func TestStartAtBudget(t *testing.T) {
 	defer func(w int) { window = w }(window)
 	all := adminsTools(t)
@@ -2573,8 +2554,11 @@ func TestStartAtBudget(t *testing.T) {
 				t.Errorf("%s: %+v", name, got.Status)
 			}
 		}
+		if got, _ := c.task(t, "short-paid"); got.Status.Waits == nil || got.Status.Waits.Reason != cellv1.WaitBudget || !got.Status.Waits.Until.After(time.Now()) {
+			t.Errorf("short-paid says that it waits: %+v", got.Status.Waits)
+		}
 	}
-	once(map[string]cellv1.RunPhase{"short-paid": "", "on-free": cellv1.RunSucceeded, "long-paid": "", "long-pinned": "", "follow-up": cellv1.RunPending})
+	once(map[string]cellv1.RunPhase{"short-paid": cellv1.RunPending, "on-free": cellv1.RunSucceeded, "long-paid": "", "long-pinned": "", "follow-up": cellv1.RunPending})
 	big.Spec.Replicas = nil
 	if err := c.kube.Update(context.Background(), big); err != nil {
 		t.Fatal(err)
@@ -2583,7 +2567,7 @@ func TestStartAtBudget(t *testing.T) {
 	if err := c.kube.Status().Update(context.Background(), big); err != nil {
 		t.Fatal(err)
 	}
-	once(map[string]cellv1.RunPhase{"short-paid": "", "long-paid": cellv1.RunSucceeded, "long-pinned": cellv1.RunSucceeded, "follow-up": cellv1.RunSucceeded})
+	once(map[string]cellv1.RunPhase{"short-paid": cellv1.RunPending, "long-paid": cellv1.RunSucceeded, "long-pinned": cellv1.RunSucceeded, "follow-up": cellv1.RunSucceeded})
 	slices.Sort(asked)
 	if !slices.Equal(asked, []string{"cell-big", "cell-big", "cell-big", "cell-free"}) {
 		t.Errorf("models asked: %v", asked)

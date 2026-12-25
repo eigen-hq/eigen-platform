@@ -377,6 +377,8 @@ func TestPlatformUpdateWarning(t *testing.T) {
 		{[]string{timer, timer, timer, disk}, "", "4 times in a row. The last one, to v0.7.0: " + timer + ". Everything runs on v0.6.0 as before, and it tries again every night. Switch it on"},
 		{[]string{"could not download cell-v0.7.0.tar.gz of release v0.7.0", disk, disk}, "", "has to reach github.com"},
 		{[]string{disk, disk, disk}, `{"hold":true}`, ""},
+		// One that began and hangs says so, not that its timer is off (E-1244).
+		{[]string{cell.PlatformHangs, disk, disk}, "", "did not finish, 3 times in a row. The last one, to v0.7.0: " + cell.PlatformHangs + ". It is stopped after 6 hours"},
 	} {
 		var st cell.PlatformUpdateState
 		for _, e := range c.errors {
