@@ -27,10 +27,18 @@ To change it, press **One hour more** to extend it or **End now** to end it.
 2. Run the upgrade on the machine, such as `do-release-upgrade` on Ubuntu, and let it reboot.
 3. Check the machine: the mark goes away by itself, or press **End now** once it is.
 
+## Keep the machine's own system up to date
+
+The cell updates itself and the apps. The system of a machine, such as Ubuntu, updates itself, and the cell tells you when that does not work:
+
+- "does not update its system by itself": run `sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades` on the machine and answer Yes. If the warning is still there an hour later, run `sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer`; `apt-config dump APT::Periodic` shows what else holds the updates back.
+- "waits for a restart": an update came in more than 14 days ago, and it works only after a restart. Until then the old version runs, with holes that are known by now. At a quiet hour, run `sudo reboot` on the machine. The apps on it are away for a few minutes, and the cell sees that it is planned.
+
 ## Good to know
 
 - Until it ends, the cell neither restarts nor reboots the machine. What fails on it shows as planned work: no problem on Overview, no task for the ops agent, no mail.
 - It ends by itself, at most 24 hours after you set it, so a forgotten one does not switch the cell's care off for good.
+- A machine that ran for most of a year without a restart renews the certificates its Kubernetes signs in with, early one morning between 5 and 6 by its own clock. The apps go on; the console may be away for a minute.
 - The cell sees two kinds of planned work by itself. **updating**: a package update runs on the machine, such as an automatic security update or an upgrade you started. **restarting**: the machine shuts down or reboots.
 
 ## If it does not work

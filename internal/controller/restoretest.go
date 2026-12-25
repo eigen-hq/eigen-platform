@@ -47,7 +47,7 @@ var copyName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 // the cell, as a copy takes as much memory and disk as its app; none
 // starts while the cell is degraded or under planned work (E-421) or a
 // change runs or waits for room, and an app is tested only while its copy
-// fits: on a machine below Longhorn's 75 % line, and in memory that really
+// fits: on a machine whose disk keeps a quarter free, and in memory that really
 // lies idle (E-909). The result
 // is the app's status.restoreTest; a failed one warns through the health
 // check. A test that could not run is no result: status.restoreTestHeld

@@ -56,7 +56,8 @@ const (
 	HealAnnotation = "cell.internal/heal"
 	// WatchdogAnnotation is what the watchdog did on its own:
 	// "<unix seconds> reboot <problem>", or "... stop <problem>" when it
-	// stopped at its limits; "... address <IPv4> <IPv6 or none>" comes from
+	// stopped at its limits, "... full <problem>" when it did not reboot
+	// because the disk is full (E-1053); "... address <IPv4> <IPv6 or none>" comes from
 	// deploy/address.sh on a cell with a domain of its own (E-453). Its reports wait on the machine, and it sets
 	// the next one once WatchdogMailedAnnotation equals this one.
 	WatchdogAnnotation = "cell.internal/watchdog"
@@ -239,7 +240,7 @@ func (h *HealthChecker) machines(ctx context.Context, st health.Status, now time
 }
 
 // mailWatchdog tells the admins what the watchdog of machine did on its
-// own: "<unix seconds> reboot|stop|address <problem>". It says whether it sent
+// own: "<unix seconds> reboot|stop|full|address <problem>". It says whether it sent
 // the mail: without a mail server or an admin's address the report waits
 // on the machine until there is one.
 func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report string) (bool, error) {
@@ -277,6 +278,11 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s. It restarted itself, and that did not help.", machine, at),
 			"To do no harm, it does not try again for now.",
 			"What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine."}
+	case "full":
+		subject = "The disk of the machine " + machine + " is full"
+		l.See, l.Link = "See what can go", "https://"+cfg.Host("console")+"/storage"
+		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s, and its disk is full. It did not restart itself: that frees no room, and your apps might not come back after it.", machine, at),
+			"What to do: open Storage in the console and remove what nobody needs. If the console does not open, make the disk bigger on your hosting provider's page. As soon as there is room again, the machine goes on by itself."}
 	case "address":
 		keep := "So this does not happen again, ask your internet or server provider for a fixed address."
 		l.See, l.Link, l.Raw = "See the cell", "https://"+cfg.Host("console")+"/", ""

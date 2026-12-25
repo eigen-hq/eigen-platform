@@ -150,13 +150,14 @@ check "a second IPv6 address is no move" "" "$(moved "$at4 $at6" 10.0.0.5 2001:d
 check "IPv6 that comes and goes" "CELL_INGRESS_IP6=2001:db8::5 CELL_INGRESS_IP6=none" "$(moved "$at4 ip6= found6=" 10.0.0.5 2001:db8::5 "" 10.0.0.5) $(moved "$at4 $at6" 10.0.0.5 "" "" 10.0.0.5)"
 check "the router's new address" "CELL_PUBLIC_IP=192.0.2.7" "$(moved "$at4 ip6= found6= public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" 192.0.2.7 10.0.0.5)"
 check "no router named, a naming service that does not answer" "|" "$(moved "$at4 public= foundpublic=" 10.0.0.5 "" 192.0.2.7 10.0.0.5)|$(moved "$at4 public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" "" 10.0.0.5)"
-# The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
+# The kubelet removes unused images before the cell's line at 75 % used (E-104).
 eval "$(functions "$here/node.sh" kubelet_conf)"
 gc=$(kubelet_conf 2>/dev/null) || true
 high=$(awk '$1 == "imageGCHighThresholdPercent:" {print $2}' <<<"$gc")
 low=$(awk '$1 == "imageGCLowThresholdPercent:" {print $2}' <<<"$gc")
-check "image GC starts before Longhorn stops" yes "$([ "${high:-100}" -lt 75 ] && [ "${low:-100}" -lt "${high:-0}" ] && echo yes || echo no)"
+check "image GC starts before the cell's line" yes "$([ "${high:-100}" -lt 75 ] && [ "${low:-100}" -lt "${high:-0}" ] && echo yes || echo no)"
 check "a machine names all its images" 1 "$(grep -c '^nodeStatusMaxImages: -1$' <<<"$gc")"
+check "a failed container starts again within a minute" "crashLoopBackOff: maxContainerRestartPeriod: 60s" "$(grep -A 1 '^crashLoopBackOff:$' <<<"$gc" | xargs)"
 check "unused images go after an age" 1 "$(grep -c '^imageMaximumGCAge: [1-9][0-9]*h$' <<<"$gc")"
 # The kubelet holds memory back for k3s and stops pods before the kernel
 # must (E-601).
@@ -165,6 +166,7 @@ room=$(kubelet_room server 8388608 4)
 check "an 8 GiB server holds back GKE's share and the control plane's" "330m 2867Mi" "$(awk '$1 == "cpu:" {c = $2} $1 == "memory:" && !m {m = $2} END {print c, m}' <<<"$room")"
 check "pods stop at 4 % free, gently at 8 % after a minute" "327Mi 655Mi 1m" "$(awk '$1 == "memory.available:" {printf "%s%s", s, $2; s = " "}' <<<"$room")"
 check "k3s' disk lines stay" 2 "$(grep -c '^  \(nodefs\|imagefs\).available: 5%$' <<<"$room")"
+check "a disk that can hold no more files stops pods too" 2 "$(grep -c '^  \(nodefs\|imagefs\).inodesFree: 5%$' <<<"$room")"
 check "a joining machine holds back no control plane" "1843Mi" "$(kubelet_room agent 8388608 4 | awk '$1 == "memory:" {print $2; exit}')"
 check "a small machine keeps 256 MiB free" "256Mi" "$(kubelet_room agent 2097152 1 | awk '$1 == "memory.available:" {print $2; exit}')"
 mkdir -p "$tmp/net/eth0/device" "$tmp/net/enp7s0/device" "$tmp/net/docker0"
@@ -638,7 +640,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-eval "$(functions "$here/node.sh" watchdog_next planned_work machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
+eval "$(functions "$here/node.sh" watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -664,7 +666,7 @@ check "the written watchdog is valid bash" 0 "$(bash -n <(watchdog_script) && ec
 export WATCHDOG_ROOT=$tmp/wd
 wlog=$tmp/wd.log
 mkdir -p "$WATCHDOG_ROOT/run"
-date() { echo "$n"; }
+date() { case $* in +%H) echo "${HOUR:-12}" ;; *) echo "$n" ;; esac; }
 hostname() { echo Slider-1; }
 sync() { :; }
 timeout() { shift; "$@"; }
@@ -676,6 +678,12 @@ systemctl() {
     *) echo "systemctl $*" >>"$wlog" ;;
   esac
 }
+# PERIODIC is what apt does by itself.
+unattended-upgrade() { :; }
+apt-config() { printf 'APT::Periodic::%s\n' ${PERIODIC:-Update-Package-Lists=1 Unattended-Upgrade=1}; }
+# FULL is the use of the disk's room and of its files, in percent.
+# Like df where one of the folders is missing, it fails all the same.
+df() { printf 'Use%% IUse%%\n%s\n' "${FULL:- 60%   3%}"; return 1; }
 curl() {
   case $* in
     *healthz) [ -z "${HUNG:-}" ] ;;
@@ -688,8 +696,8 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
-    *cell.internal/addresses6=*) printf '%s' "${*: -1}" >"$tmp/addresses6" ;;
-    *addresses6*) [ ! -f "$tmp/addresses6" ] || sed 's/^[^=]*=//' "$tmp/addresses6" ;;
+    *cell.internal/addresses6=*) echo "${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -1}" >>"$tmp/states" ;;
+    *addresses6*) [ ! -f "$tmp/state" ] || sed 's/cell[^=]*=//g' "$tmp/state" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
     *planned-until*) printf '%s' "${UNTIL:-}" ;;
     *annotate*) [ "${*: -1}" = "cell.internal/watchdog=$report" ] || { report=${*: -1} && report=${report#*=} && echo "annotate ${*: -1}" >>"$wlog"; } ;;
@@ -711,12 +719,12 @@ did() { xargs <"$wlog"; }
 HUNG=1
 watch 2
 check "2 failed checks do nothing yet" "" "$(did)"
-check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 ADDR6="2001:db8::5 fd00::5" watch 1
-check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cat "$tmp/addresses6")"
-rm "$tmp/addresses6"
+check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cut -d'|' -f1 "$tmp/state")"
+rm "$tmp/state"
 watch 1
-check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 HUNG='' watch 1
 HUNG=1
 watch 2
@@ -822,6 +830,68 @@ sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
 unset DOWN
+# The machine's own system (E-1053): the Node hears of a change, once.
+rm "$tmp/state" "$tmp/states"
+watch 3
+check "a system that updates itself, told once" "cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+PERIODIC="Unattended-Upgrade=0" watch 1
+PERIODIC="Enable=0 Unattended-Upgrade=1" watch 1
+check "updates switched off, or all that apt does by itself" "cell.internal/system=off 0" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+t=$n
+touch "$WATCHDOG_ROOT/run/reboot-required"
+watch 3
+rm "$WATCHDOG_ROOT/run/reboot-required"
+watch 1
+check "one waits for a restart since it was first seen, then none" "cell.internal/system=on $t cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+# A full disk (E-1053): k3s restarts, the machine never, until there is room.
+rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
+FULL=' 96%   3%' HUNG=1
+watch 3
+check "on a full disk k3s restarts as ever" "systemctl --no-block restart k3s-agent" "$(did)"
+t=$((n + 540))
+watch 13
+check "but the machine does not, and says why, once" "annotate cell.internal/watchdog=$t full the kubelet does not answer" "$(did)"
+MAILED=$report
+FULL=' 40% 100%' watch 3
+check "a disk that can hold no more files is full too" "" "$(did)"
+unset FULL
+watch 1
+check "once there is room it starts over with k3s" "systemctl --no-block restart k3s-agent" "$(did)"
+watch 10
+check "and reboots when that did not help" "systemctl reboot" "$(did)"
+unset HUNG
+rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
+# Certificates that end within 100 days (E-1053): one start of k3s at night
+# renews them.
+tls=$WATCHDOG_ROOT/var/lib/rancher/k3s
+mkdir -p "$tls/agent" "$tls/server/tls"
+cert() { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=test -days "$2" -keyout /dev/null -out "$tls/$1" 2>/dev/null; }
+cert agent/client-kubelet.crt 101
+cert server/tls/client-ca.crt 50
+HOUR=05 watch 3
+check "certificates that last start nothing, nor does an authority's" "" "$(did)"
+cert agent/client-kubelet.crt 99
+watch 3
+check "one that ends within 100 days waits for the night" "" "$(did)"
+HOUR=05 UNTIL=$((n + 3600)) watch 3
+check "and for planned work to end" "" "$(did)"
+watch 1
+HOUR=05 HUNG=1 watch 1
+check "and for k3s to be well" "" "$(did)"
+HOUR=05 watch 3
+check "then k3s restarts once" "systemctl --no-block restart k3s-agent" "$(did)"
+n=$((n + 86400))
+HOUR=05 watch 1
+check "a restart that did not help is not repeated the next night" "" "$(did)"
+cert agent/client-kubelet.crt 364
+cert server/tls/serving-kube-apiserver.crt 99
+n=$((n + 604800))
+HOUR=05 watch 1
+check "the server's own certificates count too" "systemctl --no-block restart k3s-agent" "$(did)"
+rm -r "$tls"
+unset -f cert
 # Planned work (E-421): it holds still, says so on its Node, and starts
 # over once the work ended.
 check "no planned work" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
@@ -875,7 +945,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl curl k3s watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config system_state watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.
@@ -1176,7 +1246,7 @@ has() {
   shift
   { echo '#!/bin/sh'
     for f in "$@"; do case $f in
-      git*) echo "echo '$f https://x/$f?ref=1'" ;;
+      git*) echo "echo '$(printf '%040d' 1)-$f https://x/$f?ref=1'" ;;
       cm*) echo "echo '$(sum_of_name "$f") https://x/$f'" ;;
       *) echo "echo '$(sum_of_name "$f") https://x/$f once'" ;;
     esac; done; } >"$to"

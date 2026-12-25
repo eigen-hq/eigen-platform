@@ -16,6 +16,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 var gvkVolume = gvkReplicaList.GroupVersion().WithKind("Volume")
@@ -49,7 +50,9 @@ func goodCopies(ctx context.Context, rd client.Reader) (map[string]map[string]st
 // keeps: two with spec.secondCopy, else one (E-244); a personal app keeps
 // one. Only claims bound to their volume count, so a claim cannot name
 // another app's volume. Claims made later (a
-// move, a restore) get theirs on the next pass. Turned off, it removes the
+// move, a restore) get theirs on the next pass. A second copy waits while no
+// other machine's disk keeps a quarter free with it: Longhorn would fill the
+// disk to 95 % (E-1053). Turned off, it removes the
 // copy away from the machine the volume is used on, as Longhorn may keep
 // it. It records the app's data in its status. Cells without Longhorn keep
 // one copy on one machine.
@@ -87,6 +90,8 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		want = 2
 	}
 	d := &cellv1.DataStatus{SecondCopy: cellv1.CopyOff}
+	var disks []health.Disk
+	full := false
 	var errs []error
 	for _, p := range pvcs.Items {
 		if p.Status.Phase != corev1.ClaimBound || !p.DeletionTimestamp.IsZero() {
@@ -112,8 +117,23 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 			held[node] = true
 		}
 		spec := map[string]any{}
-		if n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas"); n != want {
+		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
+		if n != want {
 			spec["numberOfReplicas"] = want
+		}
+		// A copy Longhorn still builds takes its room too, which the disk does
+		// not show yet.
+		if want == 2 && len(copies) < 2 {
+			if disks == nil {
+				if disks, _, err = health.Disks(ctx, rd); err != nil {
+					return err
+				}
+			}
+			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
+			if !takeCopy(disks, wholeNumber(holds), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
+				delete(spec, "numberOfReplicas")
+				full = true
+			}
 		}
 		if have, _, _ := unstructured.NestedStringSlice(v.Object, "spec", "nodeSelector"); !slices.Equal(have, sel) && len(have)+len(sel) > 0 {
 			spec["nodeSelector"] = sel
@@ -165,12 +185,32 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 		// A copy is of use only on a machine the app can start on.
 		if n, err := cell.Machines(ctx, rd, &app.Spec); err != nil {
 			errs = append(errs, err)
-		} else if n < 2 {
+		} else if n < 2 || full {
 			d.SecondCopy = cellv1.CopyWaiting
 		}
 	}
 	app.Status.Data = d
 	return errors.Join(errs...)
+}
+
+// takeCopy takes size from the roomiest disk of a machine that may hold the
+// copy, or says that none has so much. Where Longhorn reported no disk yet,
+// it decides.
+func takeCopy(disks []health.Disk, size int64, may func(node string) bool) bool {
+	best := -1
+	for i, d := range disks {
+		if may(d.Machine) && (best < 0 || d.Free > disks[best].Free) {
+			best = i
+		}
+	}
+	if best < 0 {
+		return true
+	}
+	if disks[best].Free < max(size, 1) {
+		return false
+	}
+	disks[best].Free -= size
+	return true
 }
 
 // deleteReplica deletes a Longhorn replica by name.

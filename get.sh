@@ -141,8 +141,10 @@ load() {
     esac
     [ ! -f "$downloads/.new" ] || mv "$downloads/.new" "$downloads/$name"
   done <<<"$list"
-  for r in "$downloads"/*; do
-    grep -qF "${r##*/} " <<<"$list" || rm -f "$r"
+  # Only what is named like something of ours goes (E-1116).
+  [[ $downloads == /*/downloads ]] || return 0
+  for r in "$downloads"/[0-9a-f]*; do
+    [[ ! ${r##*/} =~ ^[0-9a-f]{40} ]] || grep -qF "${r##*/} " <<<"$list" || rm -f "$r"
   done
 }
 

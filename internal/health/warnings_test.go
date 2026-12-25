@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -222,7 +223,7 @@ func TestCertificateWarning(t *testing.T) {
 	}
 }
 
-// The disk of a machine warns well before Longhorn's line and says what
+// The disk of a machine warns well before the cell's line and says what
 // takes its space.
 func TestDiskWarning(t *testing.T) {
 	const gib = int64(1) << 30
@@ -247,7 +248,7 @@ func TestDiskWarning(t *testing.T) {
 	).Build()
 	rs := checkDisks(context.Background(), c, nodes, nil, nil)
 	m1 := byID(rs, "disk/m1")
-	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% no new data fits there; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
+	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold {
@@ -259,7 +260,7 @@ func TestDiskWarning(t *testing.T) {
 		t.Errorf("m3: %+v", m3)
 	}
 
-	// A disk that reaches Longhorn's line within two days at its rate
+	// A disk that reaches the cell's line within two days at its rate
 	// warns now; a slow one only says when (E-266).
 	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2}, nil)
 	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GiB a day, past 75% in about 1 day 16 hours") {
@@ -277,6 +278,63 @@ func TestDiskWarning(t *testing.T) {
 	}
 	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(25 * gib)}, old), "disk/m3"); m3.Severity != Warn || m3.Hold {
 		t.Errorf("m3's data fills it: %+v", m3)
+	}
+}
+
+// Longhorn's view replaces the kubelet's report of the same disk only. With a
+// disk of their own for the volumes, a system disk that fills is a warning of
+// its own (E-1053).
+func TestMergeDisks(t *testing.T) {
+	const line = ", past the line where unused images go, and none is left to remove"
+	for _, tc := range []struct{ name, kubelet, longhorn, want string }{
+		{"one disk, the kubelet counts root's share as used", "70% of 480.3 GiB used", "66% of 480 GiB used; past", "disk/m1 66%"},
+		{"the volumes have a disk of their own", "81% of 74.8 GiB used", "12% of 480 GiB used; past", "system-disk/m1 81%, disk/m1 12%"},
+		{"of the same size", "81% of 480.3 GiB used", "12% of 480 GiB used; past", "system-disk/m1 81%, disk/m1 12%"},
+		{"Longhorn says nothing", "81% of 74.8 GiB used", "", "disk/m1 81%"},
+	} {
+		in := []Result{{ID: "machine/m1", Severity: OK}, {ID: "disk/m1", Component: "m1", Severity: Warn, Detail: tc.kubelet + line}}
+		var disks []Result
+		if tc.longhorn != "" {
+			disks = []Result{{ID: "disk/m1", Component: "m1", Severity: OK, Detail: tc.longhorn}}
+		}
+		var got []string
+		for _, r := range mergeDisks(in, disks)[1:] {
+			use, _, _ := strings.Cut(r.Detail, " ")
+			got = append(got, r.ID+" "+use)
+		}
+		if s := strings.Join(got, ", "); s != tc.want {
+			t.Errorf("%s: %s, want %s", tc.name, s, tc.want)
+		}
+	}
+}
+
+// A machine nobody keeps up to date warns, with the way out in its words;
+// one that says nothing of itself does not (E-1053).
+func TestSystemWarnings(t *testing.T) {
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	node := func(name, says string) corev1.Node {
+		return corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Annotations: map[string]string{cell.SystemAnnotation: says}}}
+	}
+	waits := func(d time.Duration) string { return strconv.FormatInt(now.Add(-d).Unix(), 10) }
+	out := checkSystems([]corev1.Node{
+		node("well", "on 0"), node("young", "on "+waits(14*24*time.Hour)), node("other", "unknown 0"), node("odd", "off; rm -rf x"), {ObjectMeta: metav1.ObjectMeta{Name: "old"}},
+		node("off", "off 0"), node("both", "off "+waits(15*24*time.Hour)),
+	}, now)
+	var ids []string
+	for _, r := range out {
+		ids = append(ids, r.ID)
+		if r.Severity != Warn || r.Layer != Machine || !r.Notify {
+			t.Errorf("%+v", r)
+		}
+	}
+	if want := []string{"system-updates/off", "system-updates/both", "reboot/both"}; !slices.Equal(ids, want) {
+		t.Fatalf("warnings %v, want %v", ids, want)
+	}
+	if r := byID(out, "reboot/both"); r.Grace != 0 || !strings.Contains(r.Detail, "waited 15 days for a restart") || !strings.Contains(r.Detail, "sudo reboot") {
+		t.Errorf("a restart that waits: %+v", r)
+	}
+	if r := byID(out, "system-updates/off"); r.Grace != systemGrace || !strings.Contains(r.Detail, "sudo apt-get install -y unattended-upgrades") {
+		t.Errorf("updates off: %+v", r)
 	}
 }
 

@@ -242,7 +242,8 @@ func claimFor(limit int64) int64 {
 }
 
 // growClaim asks for a larger volume when the limit grew, by as much as
-// Longhorn takes; while the disk is near its line it takes none.
+// Longhorn takes; while less than a quarter of the disk is free it asks for
+// none.
 func growClaim(ctx context.Context, c client.Client, claim *corev1.PersistentVolumeClaim, m cell.Files, own, fits int64) error {
 	have := claim.Spec.Resources.Requests.Storage().Value()
 	want := min(claimFor(m.Room(own).Limit), have+max(0, fits)/giB*giB)

@@ -776,6 +776,18 @@ func digestSuffix(app *cellv1.App) string {
 	return ""
 }
 
+// pullOf is when a machine asks the registry for image. Kubernetes asks at
+// each start for any tag "latest", also one named by its digest, so without
+// the internet the app stays down though its image lies there (E-1053). A
+// digest names the same image for good. One without, such as a container
+// whose tag is the app's version, keeps Kubernetes' way: it follows its tag.
+func pullOf(image string) corev1.PullPolicy {
+	if cell.PinnedTag.MatchString(image) {
+		return corev1.PullIfNotPresent
+	}
+	return ""
+}
+
 // imageWorkload is the Deployment, Service, volumes and files of an image app.
 // bridgeImage, if set, adds the loopback bridge of local cells (see bridge.go).
 // restart are annotations of its pods whose change starts them again: the
@@ -853,14 +865,15 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 		}}})
 	}
 	containers := []corev1.Container{{
-		Name:         "app",
-		Image:        image,
-		Command:      src.Command,
-		Args:         src.Args,
-		Env:          mergeEnv(shared, src.Env, creds),
-		Ports:        []corev1.ContainerPort{{Name: "http", ContainerPort: app.Spec.Access.Port}},
-		VolumeMounts: slices.Concat(mounts, appMounts, fileMounts),
-		Resources:    src.Resources,
+		Name:            "app",
+		Image:           image,
+		ImagePullPolicy: pullOf(image),
+		Command:         src.Command,
+		Args:            src.Args,
+		Env:             mergeEnv(shared, src.Env, creds),
+		Ports:           []corev1.ContainerPort{{Name: "http", ContainerPort: app.Spec.Access.Port}},
+		VolumeMounts:    slices.Concat(mounts, appMounts, fileMounts),
+		Resources:       src.Resources,
 	}}
 	withProbes(&containers[0], src.Probes, app.Spec.Access.Port)
 	names := []string{"app"}
@@ -878,7 +891,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 			own = append(own, corev1.VolumeMount{Name: "vol-" + m.Volume, MountPath: m.Path})
 		}
 		containers = append(containers, corev1.Container{
-			Name: c.Name, Image: img, Command: c.Command, Args: c.Args,
+			Name: c.Name, Image: img, ImagePullPolicy: pullOf(img), Command: c.Command, Args: c.Args,
 			Env: env, VolumeMounts: own, Resources: c.Resources,
 		})
 		withProbes(&containers[len(containers)-1], c.Probes, app.Spec.Access.Port)
