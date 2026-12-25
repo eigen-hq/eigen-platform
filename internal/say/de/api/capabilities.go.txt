@@ -63,6 +63,15 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 1 hole
   1 Sicherheitslücke
 
+1 incident
+  1 Vorfall
+
+1 outage
+  1 Ausfall
+
+1 sign of an attack
+  1 Anzeichen für einen Angriff
+
 1 person signs
   1 Person meldet sich
 
@@ -113,6 +122,15 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 
 {#n} holes
   {n} Sicherheitslücken
+
+{#n} incidents
+  {n} Vorfälle
+
+{#n} outages
+  {n} Ausfälle
+
+{#n} signs of an attack
+  {n} Anzeichen für einen Angriff
 
 {#n} people sign
   {n} Personen melden sich

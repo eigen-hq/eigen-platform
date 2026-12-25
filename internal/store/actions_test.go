@@ -78,6 +78,9 @@ func TestDBCutOff(t *testing.T) {
 	runs, late, slow := start(here, "runs", "app/wiki"), start(here, "late", "app/wiki"), start(there, "slow", "app/wiki")
 	unheard, never := start(there, "unheard", "app/wiki"), start(here, "never")
 	lost, fresh := start(gone, "lost"), start(gone, "fresh")
+	if _, err := here.RecordAction(ctx, Action{Key: "incident/app/wiki@1", ActorKind: ByOperator, Actor: "cell-operator", Action: "lasts", StartedAt: time.Now().UTC()}); err != nil {
+		t.Fatal(err)
+	}
 	left, leave := context.WithCancel(ctx)
 	leave()
 	if err := here.EndAction(left, late, time.Now(), Succeeded, "done\x00\xff", []string{"app/\x00"}); err == nil {
@@ -103,7 +106,8 @@ func TestDBCutOff(t *testing.T) {
 	want := map[int64][2]string{runs: {"", ""}, late: {Succeeded, "done\uFFFD\uFFFD"}, slow: {Accepted, "after all"}, unheard: {"", ""},
 		never: {Failed, cutOff}, lost: {Failed, cutOff}, fresh: {"", ""}}
 	for _, a := range all {
-		if got := [2]string{a.Outcome, a.Detail}; got != want[a.ID] {
+		// What lasts is no process's: it stays open (E-1038).
+		if got := [2]string{a.Outcome, a.Detail}; got != want[a.ID] || a.Key != "" && a.EndedAt != nil {
 			t.Errorf("%s: %q, want %q", a.Action, got, want[a.ID])
 		}
 		if a.ID == lost && !slices.Equal(a.Targets, []string{"cell"}) {
@@ -208,5 +212,30 @@ func testActions(t *testing.T, s actions) {
 	}
 	if joins, _ := s.Actions(ctx, ActionFilter{Limit: 10, KeyPrefix: "join/"}); len(joins) != 1 || joins[0].Actor != "n2" {
 		t.Errorf("joins: %+v", joins)
+	}
+
+	// A run that lasts takes what changed until it ends, and nothing after (E-1038).
+	outage := Action{Key: "incident/app/wiki@1", ActorKind: ByOperator, Actor: "cell-operator", Action: "noticeProblem", Targets: []string{"app/wiki"}, StartedAt: at.Add(-2 * time.Hour)}
+	worse, late := outage, outage
+	worse.Action, worse.Task = "noticeOutage", "t-2"
+	over := worse
+	over.EndedAt, over.Outcome = new(at.Add(-time.Hour)), Succeeded
+	late.Detail = "too late"
+	for i, x := range []struct {
+		write  Action
+		took   bool
+		lasts  int
+		action string
+	}{{outage, true, 1, "noticeProblem"}, {worse, true, 1, "noticeOutage"}, {over, true, 0, "noticeOutage"}, {late, false, 0, "noticeOutage"}} {
+		if took, err := s.RecordAction(ctx, x.write); err != nil || took != x.took {
+			t.Errorf("write %d: %v, %v", i, took, err)
+		}
+		if lasts, _ := s.Actions(ctx, ActionFilter{Limit: 10, KeyPrefix: "incident/", EndedAfter: at.Add(-time.Hour)}); len(lasts) != x.lasts {
+			t.Errorf("lasting after write %d: %+v", i, lasts)
+		}
+		all, _ := s.Actions(ctx, ActionFilter{Limit: 10, KeyPrefix: "incident/", EndedAfter: at.Add(-time.Hour - time.Second)})
+		if len(all) != 1 || all[0].Action != x.action || all[0].Detail != "" || !all[0].StartedAt.Equal(outage.StartedAt) {
+			t.Errorf("after write %d: %+v", i, all)
+		}
 	}
 }
