@@ -19,8 +19,8 @@ import (
 
 func platformDBFixture(t *testing.T, nodes []string, gone []string, target bool, objs ...client.Object) client.Client {
 	t.Helper()
-	PostgresImage = "registry.example/pg:18@sha256:abc"
-	t.Cleanup(func() { PostgresImage = "" })
+	PlatformPostgresImage, VectorImage = "registry.example/pg:18@sha256:abc", "registry.example/vector:1@sha256:def"
+	t.Cleanup(func() { PlatformPostgresImage, VectorImage = "", "" })
 	for _, n := range nodes {
 		objs = append(objs, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: n}})
 	}
@@ -171,6 +171,9 @@ func TestPlatformDBKeep(t *testing.T) {
 	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 2 {
 		t.Errorf("instances %d", n)
 	}
+	if ext, _, _ := unstructured.NestedSlice(u.Object, "spec", "postgresql", "extensions"); len(ext) != 1 || !hasAll(ext[0], map[string]any{"name": "pgvector", "image": map[string]any{"reference": VectorImage}}) {
+		t.Errorf("no vectors: %v", ext)
+	}
 	sn := serverName(u)
 	if sn != "crypt-20261213t100000" {
 		t.Errorf("archive %q", sn)
@@ -280,7 +283,7 @@ func TestIdentityDBKeep(t *testing.T) {
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	old := platformCluster(identityDB, 1, "", "")
 	c := platformDBFixture(t, []string{"server"}, nil, true)
-	old.Object["spec"].(map[string]any)["imageName"] = PostgresImage
+	old.Object["spec"].(map[string]any)["imageName"] = PlatformPostgresImage
 	delete(old.Object["spec"].(map[string]any), "smartShutdownTimeout")
 	if err := unstructured.SetNestedSlice(old.Object, []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}, "status", "conditions"); err != nil {
 		t.Fatal(err)

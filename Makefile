@@ -157,8 +157,8 @@ platform-image: ## Build the platform image for amd64 and arm64 and push it as P
 
 db-test: ## Platform database queries against a throwaway Postgres (Docker)
 	@docker rm -f cell-db-test >/dev/null 2>&1 || true
-	@# The image and locale the cell runs, for its vector extension; it brings no start script.
-	docker run -d --rm --name cell-db-test --tmpfs /tmp:mode=1777 -p 127.0.0.1:55432:5432 --entrypoint bash $$(grep '^ghcr.io/cloudnative-pg/postgresql:' deploy/images.lock) -ec \
+	@# The locale the cell runs, and the image that has the vector extension in it; it brings no start script.
+	docker run -d --rm --name cell-db-test --tmpfs /tmp:mode=1777 -p 127.0.0.1:55432:5432 --entrypoint bash $$(grep '^ghcr.io/cloudnative-pg/postgresql:.*-standard-' deploy/images.lock) -ec \
 		'cd /usr/lib/postgresql/*/bin; echo throwaway >/tmp/pw; ./initdb -D /tmp/d -U postgres --pwfile=/tmp/pw -E UTF8 --locale=C; echo "host all all all scram-sha-256" >>/tmp/d/pg_hba.conf; exec ./postgres -D /tmp/d -c listen_addresses="*" -c unix_socket_directories=/tmp' >/dev/null
 	@trap 'docker rm -f cell-db-test >/dev/null' EXIT; \
 	until docker exec cell-db-test pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done; \
