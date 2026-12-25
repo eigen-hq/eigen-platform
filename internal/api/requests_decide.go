@@ -484,7 +484,7 @@ func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Re
 			v.ChangedAt = at
 		}
 		p := requestPerson{Request: q.Name, Username: q.Spec.Person.Name, What: q.Spec.What, For: q.Spec.For, Groups: q.Spec.Groups, Until: q.Spec.Until,
-			Via: q.Spec.Via, State: q.Status.State, At: q.CreationTimestamp.UTC(), Messages: messagesOf(q)}
+			Via: q.Spec.Via, State: q.Status.State, At: q.CreationTimestamp.UTC(), Messages: messagesOf(q, team{})}
 		v.People = append(v.People, p)
 		if f := q.Status.Found; f != nil && v.Found == nil {
 			v.Found = &requestFound{By: f.By, At: f.At.UTC(), Summary: f.Summary, Concerns: append([]string{}, f.Concerns...), Task: q.Status.Task}
@@ -1168,6 +1168,7 @@ func (s *Server) join(ctx context.Context, group string, g []*cellv1.Request) er
 	if _, err := s.Identity.ChangeGroupMembers(ctx, group, names, nil); err != nil {
 		return identityError(err)
 	}
+	s.reached(ctx, names...)
 	return nil
 }
 

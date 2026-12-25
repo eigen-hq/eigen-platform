@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -241,14 +242,17 @@ type myRequest struct {
 	Says string   `json:"says"`
 	Next []string `json:"next"`
 	// Why is the reason of a no.
-	Why     string           `json:"why,omitempty"`
-	App     *requestedApp    `json:"app,omitempty"`
-	What    string           `json:"what,omitempty"`
-	For     string           `json:"for"`
-	Groups  []string         `json:"groups,omitempty"`
-	Until   string           `json:"until,omitempty"`
-	Product string           `json:"product,omitempty"`
-	Message []requestMessage `json:"messages"`
+	Why string `json:"why,omitempty"`
+	// Deciders are the people who can say yes, by name, while it waits for
+	// one: without the person themselves.
+	Deciders []string         `json:"deciders,omitempty"`
+	App      *requestedApp    `json:"app,omitempty"`
+	What     string           `json:"what,omitempty"`
+	For      string           `json:"for"`
+	Groups   []string         `json:"groups,omitempty"`
+	Until    string           `json:"until,omitempty"`
+	Product  string           `json:"product,omitempty"`
+	Message  []requestMessage `json:"messages"`
 	// Others is how many more people asked for the same.
 	Others    int       `json:"others"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -256,8 +260,9 @@ type myRequest struct {
 }
 
 func (n *requestsNow) mine(q *cellv1.Request) myRequest {
+	who := n.who()
 	v := myRequest{ID: q.Name, Kind: q.Spec.Kind, Title: n.title(q), State: q.Status.State, Why: q.Status.Why, What: q.Spec.What, For: q.Spec.For,
-		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Message: messagesOf(q), Next: []string{},
+		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Message: messagesOf(q, who), Next: []string{},
 		CreatedAt: q.CreationTimestamp.UTC(), ChangedAt: q.Status.ChangedAt.UTC()}
 	if a := n.apps[cmp.Or(q.Status.App, q.Spec.App)]; a != nil {
 		v.App = &requestedApp{Name: a.Name, Title: titleOf(a)}
@@ -274,9 +279,11 @@ func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	v.Others = len(people)
 	switch q.Status.State {
 	case cellv1.RequestSent:
-		v.Says, v.Next = "Sent. An admin of your company looks at it next.", []string{"add", "withdraw"}
+		v.Deciders, v.Next = who.others(q.Spec.Person.Name), []string{"add", "withdraw"}
+		v.Says = "Sent. " + whoDecides(v.Deciders, slices.Contains(who.admins, q.Spec.Person.Name))
 	case cellv1.RequestLooking:
-		v.Says, v.Next = "It is being looked at.", []string{"add", "withdraw"}
+		v.Deciders, v.Next = who.others(q.Spec.Person.Name), []string{"add", "withdraw"}
+		v.Says = "It is being looked at. " + whoDecides(v.Deciders, slices.Contains(who.admins, q.Spec.Person.Name))
 		if q.Status.Failed != "" {
 			v.Says = "Setting it up did not work at the first try. An admin looks at it again."
 		}
@@ -305,14 +312,27 @@ func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	return v
 }
 
-func messagesOf(q *cellv1.Request) []requestMessage {
+// whoDecides says who says yes or no, and what comes after a yes. An admin who
+// asks can do it themselves.
+func whoDecides(names []string, admin bool) string {
+	who := "An admin of your company decides about it."
+	switch {
+	case admin:
+		who = "You are an admin and can decide about it yourself."
+	case len(names) > 0:
+		who = oneOf(names) + " decides about it."
+	}
+	return who + " With a yes the rest happens by itself, and you hear of it."
+}
+
+func messagesOf(q *cellv1.Request, who team) []requestMessage {
 	out := []requestMessage{}
 	for _, m := range q.Status.Messages {
 		from := "you"
 		if m.Admin {
 			from = "admin"
 		}
-		out = append(out, requestMessage{At: m.At.UTC(), From: from, Name: m.By, Text: m.Text})
+		out = append(out, requestMessage{At: m.At.UTC(), From: from, Name: who.called(m.By), Text: m.Text})
 	}
 	return out
 }
@@ -732,6 +752,8 @@ type requestsNow struct {
 	apps    map[string]*cellv1.App
 	names   []string // of apps, sorted
 	entries []cellv1.App
+	// who are the people, asked for once somebody's name is needed.
+	who func() team
 }
 
 func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
@@ -744,7 +766,7 @@ func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
 
 // requestsFrom is requestsNow for requests already read.
 func (s *Server) requestsFrom(ctx context.Context, reqs cellv1.RequestList) (*requestsNow, error) {
-	n := &requestsNow{apps: map[string]*cellv1.App{}}
+	n := &requestsNow{apps: map[string]*cellv1.App{}, who: sync.OnceValue(func() team { return s.team(ctx) })}
 	var err error
 	if n.entries, err = s.catalog(); err != nil {
 		return nil, err

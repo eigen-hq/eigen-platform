@@ -121,12 +121,16 @@ func named(es []store.ContextEntry, ids map[string]string) {
 	}
 }
 
-// name names the persons among the entries' readers and the apps they are
-// about, so that nobody is told an app's technical name.
+// name names the persons among the entries' readers, who wrote them and the
+// apps they are about, so that nobody is told a username or an app's
+// technical name.
 func (s *Server) name(ctx context.Context, es []store.ContextEntry) error {
 	var all []string
-	for _, e := range es {
+	for i, e := range es {
 		all = append(all, e.Readers...)
+		if e.OwnerID != "" {
+			es[i].OwnerName = s.team(ctx).byID[e.OwnerID]
+		}
 	}
 	ids, err := s.accounts(ctx, all)
 	if err != nil {

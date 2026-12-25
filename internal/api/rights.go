@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,11 +31,23 @@ type rightsEntry struct {
 	of int64
 }
 
-// forget drops what is known of a person's access, after it changed.
+// forget drops what is known of a person's access, after it changed; of
+// everybody's without a username.
 func (r *rights) forget(username string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	maps.DeleteFunc(r.m, func(k [2]string, _ rightsEntry) bool { return k[0] == username })
+	maps.DeleteFunc(r.m, func(k [2]string, _ rightsEntry) bool { return username == "" || k[0] == username })
+}
+
+// reached says that what these people may open changed in the identity, for
+// nobody named everybody's: every API pod asks it anew, and the pages they
+// have open show it (E-1135).
+func (s *Server) reached(ctx context.Context, usernames ...string) {
+	if len(usernames) > 50 {
+		usernames = nil // a word between the pods is short
+	}
+	s.rights.forget("") // here at once, whatever becomes of the word
+	s.tellPods(ctx, strings.Join(append([]string{toldReach}, usernames...), " "))
 }
 
 // mayUse tells whether a person may use an app (E-144): the check of the

@@ -86,6 +86,9 @@ const (
 	toldRequests = "requests"
 	// toldMeaning: an admin chose another model for the search.
 	toldMeaning = "meaning"
+	// toldReach [<username> ...]: what these people may open changed in the
+	// identity, without a name everybody's.
+	toldReach = "reach"
 )
 
 // Heard takes what an API pod told.
@@ -125,6 +128,15 @@ func (s *Server) Heard(msg string) {
 		case s.meaningWake() <- struct{}{}:
 		default:
 		}
+	case toldReach:
+		who := strings.Fields(rest)
+		if len(who) == 0 {
+			who = []string{""}
+		}
+		for _, name := range who {
+			s.rights.forget(name)
+			s.reach.send(name)
+		}
 	}
 }
 
@@ -136,6 +148,7 @@ func (s *Server) Lost(err error) {
 	}
 	s.turns.drop()
 	s.grown.drop()
+	s.reach.drop()
 }
 
 // Leads marks this pod as the one that runs the passes over the cell until

@@ -6569,7 +6569,11 @@ paths:
         task moved (its phase, a step, its transcript), never what it
         holds: read that with `GET /v0/tasks/{name}`. Everyone but the
         admins gets only the tasks of their own conversations and no
-        messages, without a role in the cell nothing else; an agent gets
+        messages, without a role in the cell nothing else but this: an
+        event of kind `Workplace` tells each person that what they see at
+        their workplace may have moved. Its name says what to read again:
+        `apps` (`listMyApps`: an app came, went, broke down or was opened
+        to them or closed) or `requests` (`listMyRequests`). An agent gets
         only events of the tasks it may see, and no others. It starts with what moved in the last
         seconds, not with everything there is: read the current state
         when you connect, and again when the stream ended and you
@@ -14161,8 +14165,8 @@ components:
       required: [type, kind, name]
       properties:
         type: {type: string, enum: [ADDED, MODIFIED, DELETED]}
-        kind: {type: string, enum: [App, ChangeRequest, Backup, Restore, Task, Request]}
-        name: {type: string}
+        kind: {type: string, enum: [App, ChangeRequest, Backup, Restore, Task, Request, Workplace]}
+        name: {type: string, description: "The object's name; for a Workplace apps or requests."}
         app: {type: string}
         phase: {type: string}
         message: {type: string}
@@ -16427,6 +16431,7 @@ components:
         app: {type: string, description: "The app it is about; absent for the whole cell."}
         appTitle: {type: string, description: "What people call that app; absent for one that is not there any more."}
         owner: {type: string, description: "The person who shared it, who alone changes it."}
+        ownerName: {type: string, description: "What people call them, to show instead of owner; absent where owner is no account of a person here."}
         mine: {type: boolean, description: "Whether the caller's account shared it and so may change it; a later account of the same name does not."}
         readers: {type: array, items: {type: string}, description: "Who reads it besides the owner: * for everyone, group:<name> for a group's members and the members of its teams, user:<account id> for one person's account, which a later account of the same name is not; app:<name> for everyone who may open that app (E-920); check when its app answers per person (E-241)."}
         names: {type: object, additionalProperties: {type: string}, description: "The usernames of the persons among the readers, by reader."}
@@ -16665,6 +16670,7 @@ components:
         says: {type: string, description: "Where it stands, to show as it is."}
         next: {type: array, items: {type: string, enum: [answer, add, withdraw, open]}, description: "What the person can do now. answer and add: answerMyRequest. withdraw: withdrawMyRequest. open: the app's url."}
         why: {type: string, description: "The reason of a no, in the admin's words."}
+        deciders: {type: array, items: {type: string}, description: "The people who can say yes, by name and without the person themselves, while it waits for one (sent, looking); absent when it does not."}
         app: {$ref: "#/components/schemas/RequestedApp"}
         what: {type: string}
         for: {type: string, enum: [me, groups, everyone]}

@@ -423,6 +423,10 @@ type Server struct {
 	grown    grown
 	turns    wakes
 	rights   rights
+	teamKept teamKept
+	// reach tells the event streams whose access moved: a username, or ""
+	// for everybody.
+	reach    grown
 	apiDocs  apiDocs
 	requests requestWork
 	devices  deviceWork

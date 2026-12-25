@@ -1752,7 +1752,7 @@ func next(t *testing.T, events <-chan map[string]any) map[string]any {
 			if !ok {
 				return nil
 			}
-			if e["kind"] != "App" {
+			if e["kind"] != "App" && e["kind"] != "Workplace" {
 				return e
 			}
 		case <-time.After(5 * time.Second):

@@ -1302,6 +1302,7 @@ func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Ca
 	if err != nil {
 		return identityError(err)
 	}
+	s.reached(r.Context())
 	actionDetail(r.Context(), strings.TrimSpace(kind+" "+req.Parent))
 	writeJSON(w, http.StatusOK, viewGroup(g))
 	return nil
@@ -1335,6 +1336,7 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 	if err != nil {
 		return identityError(err)
 	}
+	s.reached(r.Context(), append(slices.Clone(req.Add), req.Remove...)...)
 	if r.PathValue("name") == GroupGuests {
 		if err := s.nowOutside(r.Context(), req.Add); err != nil {
 			return err
