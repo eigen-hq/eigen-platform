@@ -408,6 +408,16 @@ func TestMailWarnings(t *testing.T) {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailcheck.ReportConfigMap},
 			Data: map[string]string{mailcheck.ReportKey: string(raw)}}
 	}
+	refused := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Data: map[string][]byte{"admins": []byte("[]"),
+		cell.RefusedKey("ben@example.org"): []byte(`{"address":"ben@example.org","answer":"550 unknown user"}`)}}
+	if rs := checkAdminMail(context.Background(), fake.NewClientBuilder().WithObjects(refused).Build()); len(rs) != 1 || !rs[0].Notify ||
+		!strings.HasPrefix(rs[0].Detail, "the mail server takes no mail for ben@example.org. Correct the address under Team") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"550 unknown user") {
+		t.Errorf("a refused admin: %+v", rs)
+	}
+	refused.Data = nil
+	if rs := checkAdminMail(context.Background(), fake.NewClientBuilder().WithObjects(refused).Build()); rs != nil {
+		t.Errorf("nobody refused: %+v", rs)
+	}
 	if rs := checkMail(context.Background(), fake.NewClientBuilder().Build()); rs != nil {
 		t.Errorf("no report: %v", rs)
 	}

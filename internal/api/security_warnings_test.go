@@ -73,7 +73,9 @@ func TestSecurityWarnings(t *testing.T) {
 	fake := h.server.Identity.(*fakeIdentity)
 	h.server.Identity = awayIdentity{fake}
 	mailed := h.server.Send
-	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error { return errors.New("connection refused") }
+	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error {
+		return errors.New("connection refused")
+	}
 	record("f", store.ByPerson, "resetSecondFactor", "", store.Succeeded, time.Minute, "user/ann")
 	for range 2 {
 		if err := h.server.warnSecurity(ctx); err != nil {

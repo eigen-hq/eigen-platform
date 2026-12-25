@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/textproto"
 	"slices"
 	"strings"
 	"time"
@@ -21,12 +22,8 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
-// State is the Secret in cell.SystemNamespace with what the cell remembers of
-// its warnings (E-1054). The operator and the API both write it, each thing
-// under a key of its own: the admins the identity named last (adminsKey), and
-// each message some way has not taken yet (laterKey).
-const State = "cell-warnings"
-
+// What Secret cell.Warnings holds beside the refused addresses: the admins the
+// identity named last, and each message some way has not taken yet.
 const (
 	adminsKey = "admins"
 	laterKey  = "later-"
@@ -40,11 +37,51 @@ const (
 // Sender is cell.Mail.Send; tests replace it.
 type Sender func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
 
-func (s Sender) mail(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
+// Mail sends a letter to the admins that is no warning. It counts as sent once
+// anyone has it, and an address the server refuses is noted as with a warning.
+func (s Sender) Mail(ctx context.Context, c client.Client, m cell.Mail, to []string, subject, body string) error {
+	_, _, err := s.mail(ctx, c, m, to, subject, body)
+	return err
+}
+
+// mail sends to the admins' addresses and notes which of them the
+// server refuses, for the finding that says so (health), until it takes one
+// again. again are those it only put off, and err says why nobody has it.
+func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []string, subject, body string) (reached int, again []string, err error) {
 	if s != nil {
-		return s(ctx, m, to, subject, body)
+		err = s(ctx, m, to, subject, body)
+	} else {
+		err = m.Send(ctx, to, subject, body)
 	}
-	return m.Send(ctx, to, subject, body)
+	refused := &cell.Refused{}
+	if err != nil && !errors.As(err, &refused) {
+		return 0, nil, err
+	}
+	reached = len(to) - len(refused.By)
+	state, stateErr := recall(ctx, c)
+	if stateErr != nil {
+		return reached, nil, cell.Reached(err)
+	}
+	note := map[string]any{}
+	for _, a := range to {
+		key, answer := cell.RefusedKey(a), refused.By[a]
+		said := (*textproto.Error)(nil)
+		switch {
+		case answer == nil:
+			if state[key] != nil {
+				note[key] = nil
+			}
+		case errors.As(answer, &said) && said.Code < 500:
+			again = append(again, a)
+		default:
+			note[key] = cell.RefusedAddress{Address: a, Answer: answer.Error()}
+		}
+	}
+	if len(note) > 0 {
+		// Not kept, the next mail notes it.
+		_ = remember(ctx, c, note)
+	}
+	return reached, again, cell.Reached(err)
 }
 
 // Message is a warning to the cell's admins.
@@ -69,7 +106,7 @@ type Told struct {
 }
 
 // Tell sends m by mail and to every channel (E-267). A way that fails keeps
-// no other from it: what it missed waits in State for Later, so nobody who
+// no other from it: what it missed waits in Secret cell.Warnings for Later, so nobody who
 // has the message gets it again. An error means that nothing went out and
 // nothing was kept: only then the caller tries again.
 func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time.Time) (Told, error) {
@@ -103,14 +140,17 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 		}
 	}
 	if server != nil || broken != nil {
+		var again []string
 		err := cmp.Or(broken, m.Unknown)
 		if err == nil && len(m.To) > 0 {
-			err = send.mail(ctx, *server, m.To, subject, body)
+			told.Admins, again, err = send.mail(ctx, c, *server, m.To, subject, body)
 		}
 		if err != nil {
 			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, byMail)
 		} else {
-			told.Admins = len(m.To)
+			for _, a := range again {
+				missed, wait.Left = append(missed, fmt.Errorf("mail: the server put %s off", a)), append(wait.Left, byMail+" "+a)
+			}
 		}
 	}
 	if len(missed) == 0 {
@@ -136,7 +176,8 @@ func local(ctx context.Context, rd client.Reader, text string) string {
 	return cell.LocalTimes(text, loc)
 }
 
-// The ways a message goes, as later.Left names them.
+// The ways a message goes, as later.Left names them: mail to everyone, mail to
+// one address the server put off ("mail ann@example.org"), a channel.
 const (
 	byMail    = "mail"
 	toChannel = "channel "
@@ -206,21 +247,26 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 		}
 		var to []string
 		var unknown error
-		if waits || way == byMail {
+		name, inChannel := strings.CutPrefix(way, toChannel)
+		if waits || !inChannel {
 			if to, unknown = who(ctx); waits && unknown == nil && len(to) == 0 {
 				continue
 			}
 		}
 		subject, body := catchUp(ctx, c, waiting[key], now)
 		var err error
-		if name, ok := strings.CutPrefix(way, toChannel); ok {
+		var again []string
+		if inChannel {
 			// One that was removed meanwhile misses nothing.
 			if channels[name] != "" {
 				err = Send(ctx, channels[name], subject, body)
 			}
 		} else if server != nil || broken != nil {
+			if one, ok := strings.CutPrefix(way, byMail+" "); ok {
+				to = slices.DeleteFunc(to, func(a string) bool { return a != one })
+			}
 			if err = cmp.Or(broken, unknown); err == nil && len(to) > 0 {
-				err = send.mail(ctx, *server, to, subject, body)
+				_, again, err = send.mail(ctx, c, *server, to, subject, body)
 			}
 		}
 		if err != nil {
@@ -231,6 +277,9 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 		for _, l := range waiting[key] {
 			if l.Tried = now.UTC(); err == nil {
 				l.Left = slices.DeleteFunc(l.Left, func(w string) bool { return w == way })
+				for _, a := range again {
+					l.Left = append(l.Left, byMail+" "+a)
+				}
 			}
 			if note[l.key] = l; len(l.Left) == 0 {
 				note[l.key] = nil
@@ -297,8 +346,14 @@ func Admins(ctx context.Context, c client.Client, list func(context.Context) ([]
 	}
 	slices.SortFunc(admins, func(a, b Admin) int { return cmp.Compare(a.Email, b.Email) })
 	if raw, _ := json.Marshal(admins); err == nil && string(raw) != string(state[adminsKey]) {
+		note := map[string]any{adminsKey: admins}
+		for key, raw := range state {
+			if r, ok := cell.ReadRefused(key, raw); ok && !slices.ContainsFunc(admins, func(a Admin) bool { return a.Email == r.Address }) {
+				note[key] = nil // corrected, or no admin any more
+			}
+		}
 		// Not kept, they are kept the next time somebody asks.
-		_ = remember(ctx, c, map[string]any{adminsKey: admins})
+		_ = remember(ctx, c, note)
 	}
 	return admins, nil
 }
@@ -314,14 +369,14 @@ func known(ctx context.Context, rd client.Reader) (to []string) {
 	return to
 }
 
-// recall reads State, nothing without it.
+// recall reads Secret cell.Warnings, nothing without it.
 func recall(ctx context.Context, rd client.Reader) (map[string][]byte, error) {
 	var s corev1.Secret
-	err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: State}, &s)
+	err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Warnings}, &s)
 	return s.Data, client.IgnoreNotFound(err)
 }
 
-// remember writes each key's value as JSON into State and takes the nil ones
+// remember writes each key's value as JSON into Secret cell.Warnings and takes the nil ones
 // away; the others stay as they are.
 func remember(ctx context.Context, c client.Client, values map[string]any) error {
 	data := map[string][]byte{}
@@ -339,12 +394,12 @@ func remember(ctx context.Context, c client.Client, values map[string]any) error
 		return err
 	}
 	write := func() error {
-		return c.Patch(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: State}}, client.RawPatch(types.MergePatchType, patch))
+		return c.Patch(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}}, client.RawPatch(types.MergePatchType, patch))
 	}
 	if err = write(); !apierrors.IsNotFound(err) {
 		return err
 	}
-	err = c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: State}, Type: corev1.SecretTypeOpaque})
+	err = c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Type: corev1.SecretTypeOpaque})
 	if err != nil && !apierrors.IsAlreadyExists(err) {
 		return err
 	}

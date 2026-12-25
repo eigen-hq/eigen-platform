@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -195,7 +197,85 @@ func TestAdminsAreKept(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	var s corev1.Secret
-	if err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: State}, &s); err != nil || s.Type != corev1.SecretTypeOpaque {
+	if err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Warnings}, &s); err != nil || s.Type != corev1.SecretTypeOpaque {
 		t.Fatalf("%v %s", err, s.Type)
+	}
+}
+
+// The mail server refuses one admin and puts another off: the rest have the
+// warning at once, the one put off gets it later, and the refused address is
+// noted until the server takes it or it is corrected (E-1054).
+func TestRefusedAdmin(t *testing.T) {
+	ctx, now := context.Background(), time.Now()
+	c := fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).WithObjects(
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
+			Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}).Build()
+	answers := map[string]error{"old@example.org": &textproto.Error{Code: 550, Msg: "unknown user"}, "eve@example.org": &textproto.Error{Code: 451, Msg: "try later"}}
+	got := map[string]int{}
+	send := Sender(func(_ context.Context, _ cell.Mail, to []string, _, _ string) error {
+		refused := &cell.Refused{By: map[string]error{}}
+		for _, a := range to {
+			if answers[a] != nil {
+				refused.By[a] = answers[a]
+			}
+		}
+		if refused.Nobody = len(refused.By) == len(to); refused.Nobody {
+			return refused
+		}
+		for _, a := range to {
+			if answers[a] == nil {
+				got[a]++
+			}
+		}
+		if len(refused.By) > 0 {
+			return refused
+		}
+		return nil
+	})
+	noted := func() (out []string) {
+		t.Helper()
+		state, err := recall(ctx, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for key, raw := range state {
+			if r, ok := cell.ReadRefused(key, raw); ok {
+				out = append(out, r.Address)
+			}
+		}
+		return out
+	}
+	all := []string{"ann@example.org", "eve@example.org", "old@example.org"}
+	who := func(context.Context) ([]string, error) { return slices.Clone(all), nil }
+	told, err := Tell(ctx, c, send, Message{Subject: "s", Body: "b", To: all}, now)
+	if err != nil || told.Admins != 1 || told.Missed == nil || got["ann@example.org"] != 1 || !slices.Equal(noted(), []string{"old@example.org"}) {
+		t.Fatalf("%+v %v %v, noted %v", told, err, got, noted())
+	}
+	if err := Later(ctx, c, send, who, who, now.Add(time.Minute)); err == nil {
+		t.Fatal("eve is still put off")
+	}
+	delete(answers, "eve@example.org")
+	for range 2 {
+		if err := Later(ctx, c, send, who, who, now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got["ann@example.org"] != 1 || got["eve@example.org"] != 1 {
+		t.Fatalf("each once: %v", got)
+	}
+	// Also a letter notes it, and takes it back once the server takes the mail.
+	delete(answers, "old@example.org")
+	if err := send.Mail(ctx, c, cell.Mail{}, all, "s", "b"); err != nil || len(noted()) != 0 {
+		t.Fatalf("%v, noted %v", err, noted())
+	}
+	// Corrected: the old address is nobody's any more.
+	answers["old@example.org"] = &textproto.Error{Code: 550, Msg: "unknown user"}
+	if err := send.Mail(ctx, c, cell.Mail{}, all, "s", "b"); err != nil || len(noted()) != 1 {
+		t.Fatalf("%v, noted %v", err, noted())
+	}
+	if _, err := Admins(ctx, c, func(context.Context) ([]keycloak.User, error) {
+		return []keycloak.User{{Email: "new@example.org", Active: true, Groups: []string{cell.AdminGroup}}}, nil
+	}); err != nil || len(noted()) != 0 {
+		t.Fatalf("%v, noted %v", err, noted())
 	}
 }

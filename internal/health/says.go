@@ -108,7 +108,7 @@ var areas = []area{
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
-	{"mail", []string{"mail"}},
+	{"mail", []string{"mail", "admin-mail"}},
 	{"addresses", []string{"dns-records", "names-address", "names"}},
 	{"malware and known vulnerabilities", []string{"malware", "malware-index", "malware-scanner", "malware-signatures", "vulns", "vuln-db"}},
 }
@@ -216,6 +216,8 @@ func Headline(r Result) string {
 		return "The platform cannot update itself"
 	case "mail/paused":
 		return "Mail from outside waits at its senders"
+	case "admin-mail":
+		return "An admin gets no mail from the cell"
 	case "capacity":
 		return "The cell is too full"
 	case "malware-index":
@@ -313,6 +315,8 @@ func Matters(id string) string {
 		return "Everything keeps running, but until this works again a new threat may go unnoticed."
 	case "names-address", "names/held", "dns-records":
 		return "People may not reach the cell or some of its apps."
+	case "admin-mail":
+		return "If something breaks, this person does not hear of it. The other admins and the channels do."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
 	case "platform-update":

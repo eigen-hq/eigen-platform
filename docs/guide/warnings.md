@@ -51,6 +51,7 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 
 - A warning does not reach you: check in order that the account has a mail address (Team), that it is not your quiet hours (Settings), that the mail server works (Mail, **Sending** and **Delivery**), that the channel's **Send a test** arrives, and what the line under the finding says about who was told.
 - "no admin has a mail address" under a finding: give at least one admin a mail address or a mailbox.
+- "An admin gets no mail from the cell": the mail server refuses that person's address. The other admins got the mail, this one did not. Correct the address under Team; the warning goes once a mail gets through or the address is another.
 - Warnings go to an old or private address: change it in Settings under **Where I reach you**.
 - The channel is not saved: the test message did not arrive. Check the address. A channel can reach only services on the internet, never one inside the cell.
 

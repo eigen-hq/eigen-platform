@@ -3,11 +3,13 @@ package cell
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"mime"
 	"mime/multipart"
 	"mime/quotedprintable"
@@ -303,8 +305,59 @@ func (m Mail) Dial(ctx context.Context) (*smtp.Client, error) {
 	return c, nil
 }
 
+// Refused is what a mail server answered for the recipients it did not take,
+// by address. The others have the mail, unless Nobody has it.
+type Refused struct {
+	By     map[string]error
+	Nobody bool
+}
+
+func (r *Refused) Error() string {
+	var said []string
+	for _, a := range slices.Sorted(maps.Keys(r.By)) {
+		said = append(said, fmt.Sprintf("recipient %s: %v", a, r.By[a]))
+	}
+	return strings.Join(said, "; ")
+}
+
+// Warnings is the Secret in SystemNamespace with what the cell remembers of
+// its warnings (E-1054; notify). The operator and the API both write it, each
+// thing under a key of its own.
+const Warnings = "cell-warnings"
+
+// RefusedAddress is an admin's address the mail server takes no mail for, and
+// what it answered; one key each in Secret Warnings.
+type RefusedAddress struct {
+	Address string `json:"address"`
+	Answer  string `json:"answer"`
+}
+
+const refusedKey = "refused-"
+
+// RefusedKey is the key of the address.
+func RefusedKey(address string) string {
+	sum := sha256.Sum256([]byte(address))
+	return refusedKey + hex.EncodeToString(sum[:8])
+}
+
+// ReadRefused reads one key of the Secret; false for another thing's.
+func ReadRefused(key string, value []byte) (r RefusedAddress, ok bool) {
+	ok = strings.HasPrefix(key, refusedKey) && json.Unmarshal(value, &r) == nil
+	return r, ok
+}
+
+// Reached is the error of a Send as far as nobody has the mail: one that
+// reached somebody must not go out again for the address it did not reach.
+func Reached(err error) error {
+	if r := (*Refused)(nil); errors.As(err, &r) && !r.Nobody {
+		return nil
+	}
+	return err
+}
+
 // Send mails body to the given addresses, all in To: as plain text, and
-// drawn as a page for programs that show one (letterHTML).
+// drawn as a page for programs that show one (letterHTML). An address the
+// server refuses keeps no other from the mail: the error is a Refused then.
 func (m Mail) Send(ctx context.Context, to []string, subject, body string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -317,13 +370,26 @@ func (m Mail) Send(ctx context.Context, to []string, subject, body string) error
 		return err
 	}
 	defer func() { _ = c.Close() }()
-	if err := c.Mail(m.From); err != nil {
-		return fmt.Errorf("sender %s: %w", m.From, err)
+	return handOver(c, m.From, to, msg)
+}
+
+// handOver gives the server msg for everyone in to it takes mail for.
+func handOver(c *smtp.Client, from string, to []string, msg string) error {
+	if err := c.Mail(from); err != nil {
+		return fmt.Errorf("sender %s: %w", from, err)
 	}
+	refused := &Refused{By: map[string]error{}}
 	for _, a := range to {
 		if err := c.Rcpt(a); err != nil {
-			return fmt.Errorf("recipient %s: %w", a, err)
+			// 421 ends the whole connection, and so does anything but an answer.
+			if said := (*textproto.Error)(nil); !errors.As(err, &said) || said.Code == 421 {
+				return fmt.Errorf("recipient %s: %w", a, err)
+			}
+			refused.By[a] = err
 		}
+	}
+	if refused.Nobody = len(to) > 0 && len(refused.By) == len(to); refused.Nobody {
+		return refused
 	}
 	w, err := c.Data()
 	if err != nil {
@@ -335,7 +401,12 @@ func (m Mail) Send(ctx context.Context, to []string, subject, body string) error
 	if err := w.Close(); err != nil {
 		return err
 	}
-	return c.Quit()
+	// The server has the mail: whatever goes wrong now sends it no second time.
+	_ = c.Quit()
+	if len(refused.By) > 0 {
+		return refused
+	}
+	return nil
 }
 
 // message is the whole mail, headers and both its forms.

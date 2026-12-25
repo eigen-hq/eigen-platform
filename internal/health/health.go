@@ -158,6 +158,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
+	out = append(out, checkAdminMail(ctx, rd)...)
 	out = append(out, checkMailPause(ctx, rd, now)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
 	out = append(out, checkFiles(ctx, rd)...)

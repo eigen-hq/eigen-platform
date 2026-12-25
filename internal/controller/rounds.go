@@ -13,6 +13,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 // LetterAnnotation marks a round whose letter went to IT, or did not have to
@@ -92,7 +93,7 @@ func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error 
 		return err
 	}
 	subject, body := roundLetter(t, cfg)
-	if err := sender(r.Send)(ctx, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
+	if err := notify.Sender(r.Send).Mail(ctx, r.Client, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
 		return fmt.Errorf("letter of round %s: %w", t.Name, err)
 	}
 	return annotate(ctx, r.Client, t, LetterAnnotation, now.UTC().Format(time.RFC3339))

@@ -667,6 +667,33 @@ func Bytes(n int64) string {
 	return fmt.Sprintf("%.1f %s", v, suffix)
 }
 
+// checkAdminMail warns when the mail server refuses an admin's address: that
+// admin hears of nothing by mail, and only a person can correct it (E-1054).
+func checkAdminMail(ctx context.Context, rd client.Reader) []Result {
+	r := Result{ID: "admin-mail", Layer: Platform, Component: "mail", Severity: Warn}
+	var s corev1.Secret
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Warnings}, &s); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		r.Detail = "reading which admins the mail server refuses: " + err.Error()
+		return []Result{r}
+	}
+	var who, answers []string
+	for _, key := range slices.Sorted(maps.Keys(s.Data)) {
+		if a, ok := cell.ReadRefused(key, s.Data[key]); ok {
+			who, answers = append(who, a.Address), append(answers, a.Answer)
+		}
+	}
+	if len(who) == 0 {
+		return nil
+	}
+	r.Notify = true
+	r.Detail = "the mail server takes no mail for " + cell.AndList(who) + ". Correct the address under Team, or take whoever left out of the admins. " +
+		"If the address is right, whoever runs the mail server can say why it refuses it." + cell.CauseDetails + strings.Join(answers, "; ")
+	return []Result{r}
+}
+
 // checkMail reads the daily mail check (E-342) into warnings, each mailed
 // once while it lasts: the server's address or domain on a blocklist, a
 // DNS record that answered before and no longer does, and an MTA-STS
