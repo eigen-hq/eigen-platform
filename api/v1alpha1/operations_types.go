@@ -826,9 +826,25 @@ func (a *App) CopySpec(backup, suffix, title string) AppSpec {
 	spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Access.Clients, spec.Access.AppTools = nil, nil, "", nil, nil, nil
 	spec.MCP, spec.SecondCopy, spec.Needs.BucketPublic, spec.Needs.Mailboxes, spec.Needs.SFU, spec.Needs.Traces, spec.Connector = nil, false, false, false, nil, nil, nil
 	spec.TraceModels, spec.Knowledge = false, nil
+	// What it goes without is no longer an optional need: the schema takes
+	// the name of a need the app declares, and nothing else (E-987).
+	spec.Needs.Optional = slices.DeleteFunc(spec.Needs.Optional, func(need string) bool { return !spec.Needs.declares(need) })
 	// A copy of a paused app runs: trying it is what it is for (E-569).
 	spec.Paused = false
 	return *spec
+}
+
+// declares tells whether the app asks for a need that may be optional.
+func (n *Needs) declares(need string) bool {
+	switch need {
+	case "mail":
+		return n.Mail
+	case "mailboxes":
+		return n.Mailboxes
+	case "turn":
+		return n.Turn
+	}
+	return false
 }
 
 // Hidden tells whether the app is a restore test's copy (E-275): nobody

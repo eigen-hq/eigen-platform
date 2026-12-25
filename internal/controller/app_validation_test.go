@@ -2,13 +2,71 @@ package controller
 
 import (
 	"context"
+	"io/fs"
+	"slices"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/catalog"
 )
+
+// A restore test, a trial of an update and "Open as a copy" all start from
+// CopySpec, and the schema takes what it makes of any app: of each one in the
+// catalog, and of one that has everything a copy goes without (E-987).
+func TestEveryAppCanBeCopied(t *testing.T) {
+	ctx := context.Background()
+	full := cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "copied-full"}, Spec: cellv1.AppSpec{Version: "1",
+		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/x"}},
+		Health: cellv1.Health{Path: "/"}, MCP: &cellv1.MCP{Path: "/mcp"}, SecondCopy: true, TraceModels: true,
+		Connector: &cellv1.Connector{Name: "bookstack", Secret: "connector"},
+		Access: cellv1.Access{Subdomain: "copied-full", Port: 80, Auth: cellv1.Auth{Mode: "oidc", RedirectPaths: []string{"/cb"}},
+			Domain: "www.example.com", Aliases: []string{"example.com"}, AppTools: []cellv1.AppTools{{App: "wiki"}},
+			Ports:   []cellv1.Port{{Name: "ssh", Port: 2222}},
+			Hosts:   []cellv1.Host{{Name: "files", Subdomain: "copied-files"}},
+			Clients: []cellv1.Client{{Name: "phone", RedirectURIs: []string{"com.example.phone:/cb"}}}},
+		Needs: cellv1.Needs{Secrets: []string{"connector"}, Context: true, Bucket: true, BucketPublic: true, Mail: true, SharedMailboxes: true, Mailboxes: true, Turn: true,
+			Optional: []string{"mail", "mailboxes", "turn"}, SFU: &cellv1.SFU{}, Traces: &cellv1.Traces{Path: "/v1/traces"}}}}
+	apps := []cellv1.App{full}
+	files, err := fs.Glob(catalog.FS, "*/manifest.yaml")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("manifests %v: %v", files, err)
+	}
+	for _, f := range files {
+		raw, err := fs.ReadFile(catalog.FS, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var app cellv1.App
+		if err := yaml.UnmarshalStrict(raw, &app); err != nil {
+			t.Fatal(err)
+		}
+		apps = append(apps, app)
+	}
+	for _, app := range apps {
+		// A personal assistant has no copy, and neither has an app on a shared database.
+		if app.Annotations[cellv1.AnnotationPerPerson] != "" || app.Spec.Needs.SharedDatabase != "" {
+			continue
+		}
+		optional := slices.Clone(app.Spec.Needs.Optional)
+		if err := k8s.Create(ctx, app.DeepCopy(), client.DryRunAll); err != nil {
+			t.Errorf("%s itself: %v", app.Name, err)
+			continue
+		}
+		cp := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: app.Name + restoreTestSuffix}, Spec: app.CopySpec(app.Name+"-1", restoreTestSuffix, "restore test")}
+		if err := k8s.Create(ctx, cp, client.DryRunAll); err != nil {
+			t.Errorf("a copy of %s: %v", app.Name, err)
+		}
+		if !slices.Equal(app.Spec.Needs.Optional, optional) {
+			t.Errorf("copying %s changed it: optional %v, was %v", app.Name, app.Spec.Needs.Optional, optional)
+		}
+	}
+}
 
 // The API refuses manifest fields the operator turns into addresses or
 // names when they would point elsewhere or break a reconcile: a health path
