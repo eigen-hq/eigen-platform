@@ -50,14 +50,14 @@ An admin brings them back under Team.
 An admin looks after it under Team.
   Ein Admin kümmert sich unter „Team“ darum.
 
-the cell sends no mail yet
-  die Plattform verschickt noch keine Mails
-
-{username} has no mail address in the plan
-  für {username} steht im Plan keine Mailadresse
-
 {email} is a mailbox in the cell, which opens only once {username} can sign in
   {email} ist ein Postfach hier auf der Plattform, und das geht erst auf, wenn {username} sich anmelden kann
+
+there is no mail address for {username}
+  für {username} ist keine Mailadresse hinterlegt
+
+the cell sends no mail yet
+  die Plattform verschickt noch keine Mails
 
 The invite of {username} cannot go by mail
   Die Einladung für {username} kann nicht per Mail gehen

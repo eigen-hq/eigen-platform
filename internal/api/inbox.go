@@ -69,6 +69,8 @@ type inboxItem struct {
 	App  string `json:"app,omitempty"`
 	// AppTitle, UID, Priority, Due and URL are those of what waits in an app
 	// (E-1210): UID is the app's own name for it, URL its page there.
+	// InApp says that a yes does something inside App and nowhere else (E-1216).
+	InApp    bool       `json:"inApp,omitempty"`
 	AppTitle string     `json:"appTitle,omitempty"`
 	UID      string     `json:"uid,omitempty"`
 	Priority int        `json:"priority,omitempty"`
@@ -608,6 +610,9 @@ func (it *inboxItem) proposalSays(p *cellv1.TaskProposal) {
 	}
 	if p.Operation == "runPlan" {
 		_ = json.Unmarshal([]byte(p.Values), &plan)
+		if app := appOfSteps(p.Values); app != "" {
+			it.App, it.InApp = app, true
+		}
 	}
 	for i := range plan.Steps {
 		st := &plan.Steps[i]
@@ -622,6 +627,21 @@ func (it *inboxItem) proposalSays(p *cellv1.TaskProposal) {
 	default:
 		it.Title, it.Does = begin(plan.Steps[0].Says, 160)+", and "+count(n-1, "more step", "more steps"), plan.Steps
 	}
+}
+
+// appOfSteps is the app all of a plan's steps act in, "" when one acts
+// elsewhere.
+func appOfSteps(values string) (app string) {
+	var p plan
+	_ = json.Unmarshal([]byte(values), &p)
+	for i := range p.Steps {
+		in, inside := strings.CutPrefix(p.Steps[i].on(nil)[0], "app/")
+		if !inside || app != "" && in != app {
+			return ""
+		}
+		app = in
+	}
+	return app
 }
 
 // waitingInTasks are what agents' tasks wait for: a question, a proposal,

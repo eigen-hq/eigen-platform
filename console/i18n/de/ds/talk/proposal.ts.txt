@@ -43,6 +43,9 @@ Give a sender a limit of its own
 Change a place apps' rules name
   Einen Ort aus den Zugangsregeln ändern
 
+Do these ${word(n)} things
+  Diese ${word(n)} Dinge erledigen
+
 Group
   Gruppe
 

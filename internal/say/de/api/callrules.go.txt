@@ -76,6 +76,17 @@ In {title}, call {method} {path}: {~sent}
 In {title}, call {method} {path}
   In {title} {method} {path} aufrufen
 
+In {title}: {name}
+  =
+
+In {title}: {name}, {about}
+  =
+
+// {quote}: …
+// {sent}: empty
+It gets: {~sent}. What that does, in the app's words: {~quote}
+  Das bekommt sie: {sent}. Was das tut, sagt die App so: {quote}
+
 // {quote}: …
 What that does, in the app's words: {~quote}
   Was das tut, sagt die App so: {quote}

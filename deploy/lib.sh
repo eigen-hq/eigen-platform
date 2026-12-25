@@ -353,6 +353,19 @@ longhorn_kept() {
   export LONGHORN_VERSION=$runs
 }
 
+# longhorn_alone starts those of Longhorn's helpers once more that still elect
+# a leader among one pod: the rule in lean.yaml meets a Deployment only when it
+# changes, and Longhorn changes them with its next version (E-1127). Volumes in
+# use stay as they are; a new one waits the few seconds.
+longhorn_alone() {
+  kubectl -n longhorn-system get deployment -o json | python3 -c '
+import json, sys
+for d in json.load(sys.stdin)["items"]:
+    c = d["spec"]["template"]["spec"]["containers"]
+    if d["spec"].get("replicas") == 1 and len(c) == 1 and "--leader-election" in c[0].get("args", []): print("deployment/" + d["metadata"]["name"])' |
+    xargs -r kubectl -n longhorn-system rollout restart >/dev/null
+}
+
 # longhorn_runs <minutes> waits until the machines run this release's
 # Longhorn. Its Deployments say nothing during an update: those of the version
 # before are ready too, while the job that brings this one may have failed. A

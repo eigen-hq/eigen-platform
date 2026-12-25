@@ -218,6 +218,18 @@ func TestWhatAPlanWaitsAs(t *testing.T) {
 			t.Errorf("%s:\n%s\nwant\n%s", values, got, want)
 		}
 	}
+	// Where every step acts in one app, the item is that app's (E-1216).
+	for values, want := range map[string]string{
+		`{"steps":[{"tool":{"app":"erp","tool":"sendDocument"}},{"call":{"app":"erp","method":"POST","path":"/x"}}]}`: "erp",
+		`{"steps":[{"tool":{"app":"erp","tool":"sendDocument"}},{"tool":{"app":"crm","tool":"note"}}]}`:               "",
+		`{"steps":[{"tool":{"app":"erp","tool":"sendDocument"}},{"group":{"name":"sales"}}]}`:                         "",
+		`{"steps":[]}`: "",
+	} {
+		var it inboxItem
+		if it.proposalSays(&cellv1.TaskProposal{Operation: "runPlan", Values: values}); it.App != want || it.InApp != (want != "") {
+			t.Errorf("%s: %q %v", values, it.App, it.InApp)
+		}
+	}
 	var it inboxItem
 	if it.proposalSays(&cellv1.TaskProposal{Operation: "setMail", Values: `{}`}); it.Title != "Set the mail server" || it.Does != nil {
 		t.Errorf("a setting: %q %v", it.Title, it.Does)

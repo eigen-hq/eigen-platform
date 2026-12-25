@@ -3528,7 +3528,7 @@ paths:
         an account with an invitation or no account, also when the caller is
         gone before it ends (E-1136). Where no mail reaches them (the cell
         sends none, they have no address, or their mailbox is in the cell),
-        the account comes without one, the answer has no `invite`, and
+        the account comes without one, `notInvited` says why, and
         inviteUser gives the one-time password to hand over. A
         program's password comes from createUserToken. An app calling for an
         admin takes in people who work here, and nothing more: no groups,
@@ -14868,6 +14868,7 @@ components:
             sentAt: {type: string, format: date-time}
             expires: {type: string, format: date-time, description: "Only for a mailed link: when it stops working. A one-time password has no end."}
             by: {type: string, description: "Who sent it; left out when not known, as for the cell's first person."}
+        notInvited: {type: string, description: "Only in the answer to createUser: why the invitation asked for did not go out. Say this reason, no other; inviteUser gives a one-time password to hand over."}
         guest: {type: boolean, description: "Only true: someone from outside the company, who opens only `apps` and what their groups open (E-939)."}
         apps: {type: array, items: {type: string}, description: "Only for someone from outside: the apps they were let in to by name (`setGuestApps`)."}
         mailRevoking: {type: boolean, description: "Only in the answer to a lock, and only true: see MailLater."}
@@ -15409,6 +15410,7 @@ components:
         does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
         text: {type: string, description: "All the app shows before a yes, word for word, such as the mail that goes out: show it to the person as it stands before they say it."}
         app: {type: string, description: "The app it is about; none for the cell."}
+        inApp: {type: boolean, description: "Whether a yes does something inside that app and nowhere else, such as sending an invoice."}
         appTitle: {type: string, description: "What people call the app; only for kind app."}
         uid: {type: string, description: "The app's own name for it, the same as long as it is the same matter; only for kind app."}
         priority: {type: integer, minimum: 1, maximum: 9, description: "1 is urgent and worth telling at once, 5 is usual, 9 can wait longest; only for kind app."}
@@ -15613,6 +15615,7 @@ components:
             text: {type: string}
             change: {type: string, description: "The reply is the platform's news of this change: the answer to it carries a receipt for it."}
             attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}, description: "The files the person sent with the reply (E-209)."}
+            platform: {type: boolean, description: "The platform wrote it for the person, such as after they pressed a button: no words of theirs."}
         queued:
           type: array
           description: "People's messages sent while the agent works (E-218), oldest first: the agent reads them before its next model call. A run that ends with messages queued goes on with the first."
@@ -15625,6 +15628,7 @@ components:
               at: {type: string, format: date-time}
               text: {type: string}
               attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}}
+              platform: {type: boolean, description: "As in reply."}
         proposal:
           allOf: [{$ref: "#/components/schemas/TaskProposal"}]
           nullable: true

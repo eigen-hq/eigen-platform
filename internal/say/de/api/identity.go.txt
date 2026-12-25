@@ -124,6 +124,10 @@ Restore them
 Delete them now to use the name again
   Lösch die Person jetzt, dann ist der Name wieder frei
 
+// {uninvited}: the cell sends no mail yet | …
+No invitation went out: {~uninvited}.
+  Es ging keine Einladung raus: {uninvited}.
+
 The name {username} is still held by their own deploy {name}, which is under way
   Unter dem Namen {username} wird gerade noch die eigene App {name} installiert
 

@@ -30,7 +30,7 @@
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
-  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalName, shownValue, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -332,7 +332,7 @@
       <div class="tk-ch one">{#if stepApp(one)}<AppIcon title={stepApp(one)} size={22} />{:else}<Icon name="team" size={15} />{/if}<b>{@render words(stepSays(one))}</b></div>
       {#if one.means}<p class="mn">{localTimes(one.means)}</p>{/if}
     {:else}
-      <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalTitle[p.operation]}</b></div>
+      <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalName(p)}</b></div>
     {/if}
     {#if p.operation === "runPlan"}
       {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
