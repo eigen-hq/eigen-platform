@@ -1,0 +1,95 @@
+Who can use ${t}
+  Wer ${t} nutzen darf
+
+Addresses of ${t}
+  Adressen von ${t}
+
+${t} on your devices
+  ${t} auf deinen Geräten
+
+Version of ${t}
+  Version von ${t}
+
+What ${t} is for
+  Wofür ${t} da ist
+
+Keys of ${t}
+  Schlüssel von ${t}
+
+AI of ${t}
+  KI in ${t}
+
+${t} in people's name
+  ${t} im Namen von Menschen
+
+What ${t} works with
+  Womit ${t} arbeitet
+
+What ${t} reaches outside
+  Was ${t} draußen erreicht
+
+A place ${t} goes to
+  Eine Adresse, die ${t} aufruft
+
+globe
+  =
+
+mid
+  =
+
+Who gets in to ${t}, and from where
+  Wer in ${t} hineinkommt und von wo
+
+${t} in Knowledge
+  ${t} im Wissen
+
+Where ${t} runs
+  Wo ${t} läuft
+
+Where ${t} keeps its data
+  Wo die Daten von ${t} liegen
+
+Setup of ${t}
+  Einrichtung von ${t}
+
+Data into ${t}
+  Daten für ${t}
+
+Database of ${t}
+  Datenbank von ${t}
+
+Signing in to ${t}
+  Anmeldung bei ${t}
+
+Events of ${t}
+  Ereignisse bei ${t}
+
+${t} over time
+  Auslastung von ${t}
+
+Backups of ${t}
+  Backups von ${t}
+
+Mail of ${t}
+  Mails von ${t}
+
+Calls of ${t}
+  Anrufe in ${t}
+
+Where ${t} comes from
+  Woher ${t} kommt
+
+${t} from its repository
+  ${t} aus dem Repository
+
+Change what ${t} can do
+  Ändern, was ${t} kann
+
+Known holes in ${t}
+  Bekannte Lücken in ${t}
+
+Inside ${t}
+  Im Inneren von ${t}
+
+${inside.c.name} of ${t}
+  ${inside.c.name} in ${t}

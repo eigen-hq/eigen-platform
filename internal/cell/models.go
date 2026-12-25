@@ -182,8 +182,8 @@ type ProviderView struct {
 // means, and what to do.
 type ProviderRefuses struct {
 	Refusal
-	Detail string `json:"detail"`
-	Next   string `json:"next"`
+	Detail string `json:"detail" said:"platform"`
+	Next   string `json:"next" said:"platform"`
 }
 
 // LongContext is the model for long conversations and how many tokens it

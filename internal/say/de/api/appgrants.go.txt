@@ -1,0 +1,38 @@
+{title} cannot use other apps' tools
+  {title} kann die Werkzeuge anderer Apps nicht nutzen
+
+{title} signs people in through the cell's login, so it holds no token of theirs to hand on. Only an app with its own sign-in with cell accounts (auth oidc) can use another app as the person.
+  Vor {title} steht die Anmeldung der Plattform, deshalb hat die App kein Token der Person, das sie weitergeben könnte. Nur eine App mit eigener Anmeldung über die Konten der Plattform (auth oidc) kann eine andere App im Namen der Person nutzen.
+
+Ask the makers of {title} for a sign-in with cell accounts (OpenID Connect)
+  Bitte das Team hinter {title} um eine Anmeldung über die Konten der Plattform (OpenID Connect)
+
+{title} needs no right to use its own tools
+  {title} braucht für die eigenen Werkzeuge kein Recht
+
+Name another app of the cell
+  Nenn eine andere App
+
+There is no app {app} in the cell
+  Eine App {app} gibt es hier nicht
+
+Pick one of the cell's apps
+  Wähle eine der Apps, die hier laufen
+
+{bt} offers no tools to other apps
+  {bt} bietet anderen Apps keine Werkzeuge an
+
+Apps share data through their tools (MCP), which keep each app's own rights; {bt}'s manifest names none, so there is nothing {title} could call.
+  Apps teilen Daten über ihre Werkzeuge (MCP), denn dabei gelten die Rechte jeder App weiter. Im Manifest von {bt} stehen keine, also gibt es nichts, was {title} aufrufen könnte.
+
+Ask Ops whether {bt} has an MCP server
+  Frag Ops, ob {bt} einen MCP-Server hat
+
+There is no group {name} in the cell
+  Eine Gruppe {name} gibt es hier nicht
+
+Pick a department, team or group of the cell
+  Wähle eine Abteilung, ein Team oder eine Gruppe
+
+set which other apps {name} uses for people
+  festlegen, welche anderen Apps {name} im Namen der Person nutzen darf

@@ -19,6 +19,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/capability"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // What staff ask for (E-494): the person's side. Every operation works with
@@ -72,7 +73,9 @@ type software struct {
 type requestFor struct {
 	For    string   `json:"for"`
 	Groups []string `json:"groups,omitempty"`
-	Title  string   `json:"title"`
+	Title  string   `json:"title" said:"platform,Ours"`
+	// Ours is false for a group, whose name it is.
+	Ours bool `json:"-"`
 }
 
 // findSoftware answers what does the job a person names: what they may
@@ -216,7 +219,7 @@ func calledTo(username string, a *cellv1.App) string {
 
 // audiencesOf are those c may ask for: themselves, groups they are in, all.
 func audiencesOf(c *Caller, apps map[string]*cellv1.App, titles map[string]string) []requestFor {
-	out := []requestFor{{For: "me", Title: "Just me"}}
+	out := []requestFor{{For: "me", Title: "Just me", Ours: true}}
 	for _, g := range c.Groups {
 		// Who opens one app one by one is no group to ask for.
 		m := singlesName.FindStringSubmatch(g)
@@ -224,7 +227,7 @@ func audiencesOf(c *Caller, apps map[string]*cellv1.App, titles map[string]strin
 			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: cmp.Or(titles[g], g)})
 		}
 	}
-	return append(out, requestFor{For: "everyone", Title: "Everyone in the company"})
+	return append(out, requestFor{For: "everyone", Title: "Everyone in the company", Ours: true})
 }
 
 // --- the person's view ------------------------------------------------------
@@ -249,14 +252,15 @@ type requestMessage struct {
 type myRequest struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform,Ours"`
+	Ours  bool   `json:"-"` // see titledByUs
 	State string `json:"state"`
 	// Says is the state in a sentence to show as it is, Next what the
 	// person can do now.
-	Says string   `json:"says"`
+	Says string   `json:"says" said:"platform"`
 	Next []string `json:"next"`
 	// Why is the reason of a no.
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"mixed"`
 	// Deciders are the people who can say yes, by name, while it waits for
 	// one: without the person themselves.
 	Deciders []string      `json:"deciders,omitempty"`
@@ -278,7 +282,7 @@ type myRequest struct {
 
 func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	who := n.who()
-	v := myRequest{ID: q.Name, Kind: q.Spec.Kind, Title: n.title(q), State: q.Status.State, Why: q.Status.Why, What: q.Spec.What, For: q.Spec.For,
+	v := myRequest{ID: q.Name, Kind: q.Spec.Kind, Title: n.title(q), Ours: titledByUs(q), State: q.Status.State, Why: q.Status.Why, What: q.Spec.What, For: q.Spec.For,
 		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Catalog: cmp.Or(q.Spec.Catalog, foundCatalog(q)), Message: messagesOf(q, who), Next: []string{},
 		CreatedAt: q.CreationTimestamp.UTC(), ChangedAt: q.Status.ChangedAt.UTC()}
 	if a := n.apps[cmp.Or(q.Status.App, q.Spec.App)]; a != nil {
@@ -620,7 +624,7 @@ func (s *Server) answerMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	return s.onMine(w, r, c, func(q *cellv1.Request) error {
-		if err := say(q, cellv1.RequestMessage{At: metav1.NewTime(s.now()), By: c.Username, Text: text}); err != nil {
+		if err := addMessage(q, cellv1.RequestMessage{At: metav1.NewTime(s.now()), By: c.Username, Text: text}); err != nil {
 			return err
 		}
 		if q.Status.State == cellv1.RequestQuestion {
@@ -671,7 +675,7 @@ func requestText(s string) (string, error) {
 	return s, nil
 }
 
-func say(q *cellv1.Request, m cellv1.RequestMessage) error {
+func addMessage(q *cellv1.Request, m cellv1.RequestMessage) error {
 	if len(q.Status.Messages) >= maxRequestMessages {
 		return errorf(http.StatusConflict, "This conversation is full | A request holds %[2]d messages at most. | Make a new request for what is still open. | raw: request %[1]s", q.Name, maxRequestMessages)
 	}
@@ -970,6 +974,12 @@ func (n *requestsNow) titled(q *cellv1.Request, other string) string {
 	return what
 }
 
+// titledByUs tells whether the title of a request has words of the platform
+// around what it is for: alone, that is a name or the person's own words.
+func titledByUs(q *cellv1.Request) bool {
+	return q.Spec.Kind == cellv1.RequestAccess || q.Spec.Kind == cellv1.RequestShare
+}
+
 func firstLine(s string) string {
 	s, _, _ = strings.Cut(s, "\n")
 	return strings.TrimSpace(s)
@@ -977,13 +987,11 @@ func firstLine(s string) string {
 
 // count of people, such as "Ana and 2 others".
 func people(names []string) string {
-	switch len(names) {
-	case 0:
+	switch {
+	case len(names) == 0:
 		return "nobody"
-	case 1:
-		return names[0]
-	case 2:
-		return names[0] + " and " + names[1]
+	case len(names) < 3:
+		return cell.AndList(names)
 	}
 	return fmt.Sprintf("%s and %d others", names[0], len(names)-1)
 }

@@ -1,0 +1,11 @@
+Calls
+  Anrufe
+
+${Math.round(gb * 10) / 10} GB
+  ${(Math.round(gb * 10) / 10).toLocaleString("de-DE")} GB
+
+${d.secrets.length} from you
+  ${d.secrets.length} von dir
+
+${creds.length} from you
+  ${creds.length} von dir

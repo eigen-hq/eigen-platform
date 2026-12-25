@@ -5,6 +5,7 @@
   // lock and says why.
   import { api, must } from "../../lib/api/client";
   import { rightDoes } from "../../lib/rights";
+  import { sentence } from "../../lib/soul";
   import { asking, withKind, type Kind } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -20,14 +21,14 @@
 
   type Stop = { key: string; icon: IconName; name: string; says: string; alone: boolean; kind?: Kind; some?: string };
   const stops = $derived.by((): Stop[] => {
-    const kind = (key: Kind, icon: IconName, name: string, says: string): Stop => {
+    const movable = (key: Kind, icon: IconName, name: string, says: string): Stop => {
       const s = asking(agents, key);
-      return { key, icon, name, says, alone: s.alone, kind: key, some: !s.alone && s.ask.length < agents.length ? `only ${s.ask.join(", ")}` : undefined };
+      return { key, icon, name, says, alone: s.alone, kind: key, some: !s.alone && s.ask.length < agents.length ? `only ${s.ask.map(sentence).join(", ")}` : undefined };
     };
     return [
-      kind("update", "up", "Update", "A new version, or a setting the app names safe. Backed up first."),
-      kind("restart", "reset", "Restart", "When an app hangs, or after a repair."),
-      kind("call", "tools", "In apps", "Calls inside an app you let run by themselves. Backed up first."),
+      movable("update", "up", "Update", "A new version, or a setting the app names safe. Backed up first."),
+      movable("restart", "reset", "Restart", "When an app hangs, or after a repair."),
+      movable("call", "tools", "In apps", "Calls inside an app you let run by themselves. Backed up first."),
       { key: "install", icon: "apps", name: "New app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true },
       { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo brings that back.", alone: false },
       { key: "money", icon: "card", name: "Money", says: "A model provider or the budget.", alone: false },

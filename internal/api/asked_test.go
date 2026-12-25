@@ -595,7 +595,7 @@ func TestAnswerRuns(t *testing.T) {
 		t.Errorf("a new group by its title: %d %v", code, body)
 	}
 	talk("Soll ich das Wiki auch für Büro Süd öffnen?", "Ja")
-	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open Wiki to Büro Süd, staff") {
+	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open Wiki to Büro Süd, staff (now: ") {
 		t.Errorf("a group by its title: %d %v", code, body)
 	}
 	if code, body := access(map[string]any{"group": map[string]any{"name": "lager", "title": "Büro Süd"}}, to("lager")); code == 200 {

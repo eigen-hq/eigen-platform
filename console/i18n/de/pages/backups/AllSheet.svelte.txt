@@ -110,7 +110,7 @@ The last upload failed ${ago(mail.tried)}: ${plainOf(mail.error)}
   Das letzte Hochladen hat nicht geklappt (${ago(mail.tried)}): ${plainOf(mail.error)}
 
 ${plural(mail.copies.length, "copy", "copies")}, the oldest from ${taken(mail.copies.at(-1)!.taken)}
-  ${plural(mail.copies.length, "Kopie|Kopien")}, die älteste von ${taken(mail.copies.at(-1)!.taken)} Uhr
+  ${plural(mail.copies.length, "Kopie|Kopien")}, die älteste von ${taken(mail.copies.at(-1)!.taken)} Uhr
 
 The first copy goes up the night after the mail server started.
   Die erste Kopie entsteht in der Nacht nach dem Start des Mailservers.

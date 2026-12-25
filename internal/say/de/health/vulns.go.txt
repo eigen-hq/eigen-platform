@@ -1,0 +1,21 @@
+reading the state of the vulnerability scan: {error}
+  der Stand der Prüfung auf Sicherheitslücken ließ sich nicht lesen: {error}
+
+// {error}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
+the cell has no copy of the vulnerability database yet, so no image is scanned: {~error}
+  die Liste bekannter Sicherheitslücken ist noch nicht da, deshalb wird kein Image geprüft: {error}
+
+// {error}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
+the cell's vulnerability database is from {@utc}; vulnerabilities reported since go unnoticed. The nightly copy fails: {~error}
+  die Liste bekannter Sicherheitslücken ist vom {utc}. Was seitdem gemeldet wurde, fällt nicht auf. Die nächtliche Kopie scheitert: {error}
+
+// {count}: 1 known vulnerability | …
+// {has}: has | have
+{~count}, critical or high, {~has} a fix in a newer package; the catalog has version {update}, which the app does not take by itself. getVulnerabilities lists them
+  {count} (kritisch oder hoch) {has|has=ist|have=sind} in einem neueren Paket behoben. Im Katalog liegt Version {update}, die App übernimmt sie aber nicht von selbst
+
+1 known vulnerability
+  1 bekannte Sicherheitslücke
+
+{#n} known vulnerabilities
+  {n} bekannte Sicherheitslücken

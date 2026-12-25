@@ -1,0 +1,128 @@
+The cell checks no blocklists: none is switched on, as most lists' terms allow only some uses. Look the server up by hand on the lists' pages, or ask an agent to switch on a list whose terms fit your company.
+  Die Plattform prüft keine Sperrlisten. Eingeschaltet ist keine, weil die meisten nur für bestimmte Zwecke erlaubt sind. Sieh auf den Seiten der Listen von Hand nach, ob der Server dort steht, oder bitte einen Agenten, eine Liste einzuschalten, deren Bedingungen zu deiner Firma passen.
+
+// {count}: …
+{~count} (an admin sees who under Addresses and mail)
+  =
+
+the domain {d}
+  die Domain {d}
+
+{email} of {username}, the app {app}'s address
+  {email} von {username} (Adresse der App {app})
+
+One record is missing at your domain
+  Bei deiner Domain fehlt ein Eintrag
+
+Without {selector}._domainkey.{d} nobody can tell that {d2} is yours, and mail from it lands in spam.
+  Ohne {selector}._domainkey.{d} kann niemand erkennen, dass {d2} dir gehört, und Mails von dort landen im Spam.
+
+Add that TXT record where you manage your domain, then try again.
+  Trag diesen TXT-Eintrag dort ein, wo du deine Domain verwaltest, dann versuch es noch einmal.
+
+Their mail would go to someone else
+  Manche Mails kämen bei jemand anderem an
+
+// {taken}: …
+{~taken} leads into a mailbox that is not theirs.
+  {taken}: Mails dorthin würden in einem fremden Postfach landen.
+
+Give them another address, or a mailbox of their own.
+  Gib diesen Personen eine andere Adresse oder ein eigenes Postfach.
+
+The mail domain is {d} now; the mail server takes it on its next pass within 10 minutes
+  Die Mail-Domain ist jetzt {d}, der Mailserver übernimmt sie innerhalb von 10 Minuten
+
+This is the cell's own mail server
+  Das ist der eigene Mailserver der Plattform
+
+It is not entered like one from outside.
+  Er wird nicht eingetragen wie einer von außen.
+
+Choose the cell's own mail server instead.
+  Wähle stattdessen den eigenen Mailserver der Plattform.
+
+This is no server address
+  Das ist keine Serveradresse
+
+It looks like smtp.example.com.
+  Sie sieht aus wie smtp.example.com.
+
+This is no address to send from
+  Das ist keine Absenderadresse
+
+It looks like cell@example.com.
+  Sie sieht aus wie cell@example.com.
+
+Server or name changed, so the old one is not sent there.
+  Server oder Name haben sich geändert, deshalb geht das alte Passwort nicht dorthin.
+
+Enter it again.
+  Gib es noch einmal ein.
+
+Give a person a mail address outside {domain} first.
+  Gib zuerst jemandem eine Mailadresse außerhalb von {domain}.
+
+The cell has nobody to try it with
+  Zum Ausprobieren fehlt eine Adresse von außerhalb
+
+It tests whether mail gets out by reaching the mail server of a person's outside address.
+  Ob Mails rausgehen, testet die Plattform mit einer Mailadresse, die jemand bei einem anderen Anbieter hat.
+
+None of the outside addresses it knows takes mail.
+  Keine der bekannten Adressen außerhalb nimmt Mails an.
+
+This server may not send mail to others yet
+  Dieser Server darf noch keine Mails nach draußen schicken
+
+Most hosts keep that way closed on new servers until you ask them to open port 25 for outgoing mail. Nothing was changed.
+  Die meisten Hosting-Anbieter sperren das bei neuen Servern, bis du sie bittest, Port 25 für ausgehende Mails zu öffnen. Geändert hat sich nichts.
+
+Until then, send through a mailbox you have.
+  Sende bis dahin über ein Postfach, das du schon hast.
+
+The cell's own mail server does not answer
+  Der eigene Mailserver der Plattform antwortet nicht
+
+The mail server does not take this name or password
+  Der Mailserver nimmt diesen Namen oder das Passwort nicht an
+
+It answers, but it refuses the login.
+  Er antwortet, lehnt die Anmeldung aber ab.
+
+Enter the password again. Some providers want one made for programs, an app password from the settings of your mailbox.
+  Gib das Passwort noch einmal ein. Manche Anbieter wollen eins extra für Programme, ein App-Passwort aus den Einstellungen deines Postfachs.
+
+This login may not send as {from}
+  Dieser Zugang darf nicht als {from} senden
+
+The mail server took the password and refused the sender.
+  Das Passwort hat der Mailserver angenommen, den Absender nicht.
+
+Send from the address the login belongs to.
+  Sende von der Adresse, zu der der Zugang gehört.
+
+There is no mail server called {host}
+  Einen Mailserver namens {host} gibt es nicht
+
+The internet does not know this name.
+  Im Internet kennt niemand diesen Namen.
+
+The cell found no way in at {host}, port {#port}.
+  Bei {host} kam die Plattform über Port {port} nicht hinein.
+
+Check server and port; your mail provider shows both under SMTP.
+  Prüf Server und Port. Dein Mailanbieter zeigt beides unter SMTP.
+
+There is no account yet either, so nothing is half done.
+  Auch das Konto gibt es noch nicht, es ist also nichts halb fertig.
+
+// {name}: Support | person
+The invitation to {~name} did not go out
+  Die Einladung an {name} ging nicht hinaus
+
+The mail server takes the cell's mail, only not the one to {email}.
+  Der Mailserver nimmt die Mails der Plattform an, nur die an {email} nicht.
+
+Check the address for a typo, then send it again.
+  Sieh nach, ob sich in der Adresse ein Tippfehler versteckt, und schick sie dann noch einmal.

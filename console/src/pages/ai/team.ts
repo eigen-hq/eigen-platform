@@ -2,7 +2,7 @@
 // may do by itself, its week, and what its tasks were for. Pure, from what
 // the API answers.
 import type { components } from "../../lib/api/schema";
-import { agentName, type Task } from "../../lib/task";
+import { agentName, type Task } from "../../lib/task.ts";
 import type { IconName } from "@cell/ui/icons";
 
 export type Agent = components["schemas"]["Agent"];
@@ -19,6 +19,7 @@ const JOB: Record<string, [says: string, icon: IconName, short: string]> = {
   ask: ["answer what you ask", "chat", "Answers"],
   request: ["prepare what your staff ask for", "team", "Staff requests"],
   alert: ["look into what an app should not have done", "shield", "Alarms"],
+  round: ["take round tasks", "robot", "round"],
 };
 /** What it does as signs, each with a word or two. */
 export const signs = (a: Agent): { icon: IconName; word: string }[] => kinds(a).map((k) => ({ icon: signOf(k), word: JOB[k]?.[2] ?? k }));
@@ -43,6 +44,9 @@ export function job(a: Agent): string {
   const k = kinds(a);
   return k.length ? `I ${and(k.map((x) => JOB[x]?.[0] ?? `take ${x} tasks`))}.` : "I take no new work until you give me some.";
 }
+
+/** A tool, read from its name: listApps is "list apps", listMCPTools "list mcp tools". */
+export const toolWords = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
 
 /** A task is an agent's when it names the agent or the agent took it; any other is of each agent of its kind. */
 export function isOf(a: Agent, x: Task): boolean {

@@ -1,0 +1,16 @@
+an app named {name} cannot have a MariaDB or MySQL database: the server has a schema of that name
+  eine App mit dem Namen {name} kann keine MariaDB- oder MySQL-Datenbank haben, denn der Datenbankserver nutzt diesen Namen selbst
+
+volume cell-mysql is the database's: give the app's volume another name
+  das Volume cell-mysql gehört der Datenbank. Gib dem Volume der App einen anderen Namen
+
+// {e}: database of unknown engine | postgres
+// {engine}: postgres
+volume cell-mysql holds a {~e} database, not {~engine}: remove it to start afresh
+  das Volume cell-mysql enthält {e|database of unknown engine=eine Datenbank unbekannter Art|mariadb=eine MariaDB-Datenbank|mysql=eine MySQL-Datenbank|postgres=eine PostgreSQL-Datenbank|eine {e}-Datenbank} und keine {engine|mariadb=MariaDB|mysql=MySQL|postgres=PostgreSQL|{engine}}-Datenbank. Entferne es, um neu anzufangen
+
+database of unknown engine
+  Datenbank unbekannter Art
+
+starting
+  startet

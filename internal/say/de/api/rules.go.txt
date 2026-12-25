@@ -1,0 +1,152 @@
+There is no group "{g}"
+  Eine Gruppe „{g}“ gibt es nicht
+
+A rule names it; groups are the cell's departments, teams and plain groups.
+  Eine Regel nennt sie. Gruppen sind die Abteilungen, Teams und einfachen Gruppen hier.
+
+Name one of the cell's groups.
+  Nenn eine Gruppe, die es hier gibt.
+
+Nobody in the cell is called "{name}"
+  „{name}“ heißt hier niemand
+
+A rule names them by their username.
+  Eine Regel nennt Personen mit ihrem Anmeldenamen.
+
+Name a username of the cell.
+  Nenn einen Anmeldenamen, den es hier gibt.
+
+{titleOf} cannot run where its port sees who connects
+  {titleOf} kann nicht dort laufen, wo der Port sieht, wer sich verbindet
+
+A port limited by address keeps each visitor's own address only on the machine that holds the cell's address, so the app runs there; its placement (site or trusted machines) rules that machine out.
+  Ein Port, der nur bestimmte Adressen hereinlässt, sieht die echte Adresse eines Besuchers nur auf dem Server, der die Adresse der Plattform hat. Deshalb muss die App dort laufen. Ihr Standort oder die Vorgabe, nur freigegebene Server zu nehmen, schließt diesen Server aber aus.
+
+Let the app run on the cell's first machine.
+  Lass die App auf dem ersten Server der Plattform laufen.
+
+Or leave the port open to everyone and let the app check who connects.
+  Oder lass den Port für alle offen, dann prüft die App selbst, wer sich verbindet.
+
+A deny wins, also for every path below its own. Then the allow rules of the most specific path or port that has any are its whole list: one that holds lets the visitor in, and the least it asks of them wins. Without allow rules the app's reach decides who opens it and what it needs decides where it connects. Limits and the visitor check add up. The cell's own on the web, its health checks and the devices of its mesh, which arrive through its router, count as being in every place and pass every deny and limit, but sign in where the rules ask it.
+  Ein Verbot gewinnt immer, auch für jeden Pfad unter seinem eigenen. Danach zählen nur die Erlaubnisse für den genauesten Pfad oder Port, für den es welche gibt: Passt eine davon, kommt der Besucher herein, und es gilt die, die am wenigsten von ihm verlangt. Ohne Erlaubnisse entscheiden die Einstellungen der App, wer sie öffnet und wohin sie sich verbindet. Grenzen und die Prüfung der Besucher kommen dazu. Was im Web von der Plattform selbst kommt, also ihre Prüfungen und die Geräte in ihrem Netz, kommt über ihren Router und zählt als an jedem Ort. Kein Verbot und keine Grenze hält es auf, anmelden muss man sich aber, wo die Regeln es verlangen.
+
+{titleOf} has these rules already
+  {titleOf} hat diese Regeln schon
+
+See them in words.
+  Sieh sie dir in Worten an.
+
+// {count}: …
+set who reaches {titleOf} and where it connects: {~count}
+  festlegen, wer {titleOf} erreicht und wohin sich die App verbindet: {count}
+
+take {titleOf}'s reach rules away: its reach and needs decide again
+  die Zugangsregeln von {titleOf} entfernen, dann gelten wieder die Einstellungen der App
+
+Say who asks, or where the app connects
+  Sag, wer fragt oder wohin sich die App verbindet
+
+from (an address, a country, or the mesh, and the person if it matters) with a path or a port, or to (an address or the cell's apps, with a port).
+  from (eine Adresse, ein Land oder das Netz der Plattform, dazu die Person, wenn es auf sie ankommt) mit einem Pfad oder Port, oder to (eine Adresse oder die anderen Apps, mit einem Port).
+
+the app's rules
+  die Regeln der App
+
+the rules sent, not set
+  die mitgeschickten Regeln, die noch nicht gelten
+
+"{address}": give one such as 203.0.113.7.
+  Statt „{address}“ geht zum Beispiel 203.0.113.7.
+
+"{country}": give its two letters, such as DE or US.
+  Statt „{country}“ gib die zwei Buchstaben des Landes an, etwa DE oder US.
+
+The cell cannot tell where the address is
+  Die Plattform kann nicht sagen, in welchem Land die Adresse liegt
+
+// {error}: …
+Its country data did not load: {~error}
+  Die Daten zu den Ländern ließen sich nicht laden: {error}
+
+Name the visitor's country in from.country, or try again in a minute.
+  Nenn das Land des Besuchers in from.country, oder versuch es in einer Minute noch einmal.
+
+{titleOf} has no port {port}
+  {titleOf} hat keinen Port {port}
+
+Name one of its ports, or a path of its web address.
+  Nenn einen Port der App oder einen Pfad ihrer Webadresse.
+
+"{name}": give one such as api.example.com.
+  Statt „{name}“ geht zum Beispiel api.example.com.
+
+"{address}": give one such as 203.0.113.7, or app true for the cell's other apps.
+  Statt „{address}“ geht zum Beispiel 203.0.113.7, oder app true für die anderen Apps.
+
+That is inside the cell
+  Das liegt innerhalb der Plattform
+
+The cell's services an app needs are no destination: no rule touches them.
+  Für die Dienste der Plattform, die eine App braucht, gelten keine Regeln.
+
+the app is cut off for a malicious package: it reaches nothing outside the cell until an admin puts it back
+  die App ist wegen eines schädlichen Pakets abgeschnitten: Außerhalb der Plattform erreicht sie nichts, bis ein Admin sie wieder verbindet
+
+Name them by their username.
+  Nenn die Person bei ihrem Anmeldenamen.
+
+See the cell's people.
+  Sieh nach, wer hier ist.
+
+the app is cut off for a malicious package: nobody reaches it until an admin puts it back
+  die App ist wegen eines schädlichen Pakets abgeschnitten: Niemand erreicht sie, bis ein Admin sie wieder verbindet
+
+until an admin marks its setup done, only the cell's admins open it
+  bis ein Admin die Einrichtung für fertig erklärt, kommen nur Admins herein
+
+it is under attack: every browser passes the visitor check first
+  die App wird angegriffen: Jeder Browser wird erst geprüft
+
+its limit on {path} holds for each visitor (setRouteLimits)
+  die Grenze für {path} gilt für jeden Besucher
+
+an address the cell's detection caught is refused for 4 hours whatever the rules say (listBans)
+  eine Adresse, die der Erkennung von Angriffen aufgefallen ist, bleibt 4 Stunden draußen, egal was die Regeln sagen
+
+Name the place in words
+  Gib dem Ort einen einfachen Namen
+
+Up to 63 letters, digits, spaces and . - _ & fit, such as Office Berlin.
+  Möglich sind bis zu 63 Buchstaben, Ziffern, Leerzeichen und . - _ &, zum Beispiel Büro Berlin.
+
+A place holds 1 to 64 addresses or ranges
+  Ein Ort hat 1 bis 64 Adressen oder Bereiche
+
+Give the office's or partner's addresses, such as 203.0.113.7 or 203.0.113.0/28, IPv6 alike.
+  Gib die Adressen des Büros oder des Partners an, etwa 203.0.113.7 oder 203.0.113.0/28, auch IPv6.
+
+{a} lies in the cell's own networks, which every rule lets in.
+  {a} liegt in den eigenen Netzen der Plattform, und die lässt jede Regel herein.
+
+place {name}: {addresses}
+  Ort {name}: {addresses}
+
+// {msg}: A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | Limits and the check go by address | Name the devices in the company network | Only a limit rule has a limit | That is no address or range | That is no country's code | That is no path a rule can hold | …
+Changed so, {name} breaks the rules of {titleOf}: {~msg}
+  Mit dieser Änderung passt {name} nicht mehr zu den Regeln von {titleOf}: {msg}
+
+See the places.
+  Sieh dir die Orte an.
+
+{name} is named by the rules of {users}
+  {name} kommt in den Regeln von {users} vor
+
+A rule without its place would let in, or keep out, nobody: change those rules first.
+  Ohne ihren Ort ließe eine Regel niemanden mehr herein oder hielte niemanden mehr draußen. Ändere zuerst diese Regeln.
+
+Change the apps' rules.
+  Ändere die Regeln der Apps.
+
+place {name} removed
+  Ort {name} entfernt

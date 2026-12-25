@@ -20,7 +20,9 @@
   import Sheet from "../../ds/Sheet.svelte";
 
   let { vars, onfile, onclose }: { vars: Var[]; onfile: (path: string) => void; onclose: () => void } = $props();
-  const CLASS: Record<Var["class"], string> = { credential: "yours", secret: "made for it", database: "database", cache: "cache", bucket: "files", login: "sign-in", mail: "mail", url: "address", port: "port", setting: "setting" };
+  // Apart: what stands under "url" is never taken for a text that people read (i18n/find.ts).
+  const WHERE = "address";
+  const CLASS: Record<Var["class"], string> = { credential: "yours", secret: "made for it", database: "database", cache: "cache", bucket: "files", login: "sign-in", mail: "mail", url: WHERE, port: "port", setting: "setting" };
   const groups = $derived(byHand(vars));
   let only = $state("");
   let find = $state("");

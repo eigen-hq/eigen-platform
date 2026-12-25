@@ -1,0 +1,104 @@
+Everyone
+  Das ganze Team
+
+with their account
+  mit allen Konten
+
+Mail
+  Mails
+
+every folder, and the rules
+  mit allen Ordnern und Regeln
+
+stays where it is
+  bleiben, wo sie sind
+
+with everything in them
+  mit allem, was drin ist
+
+of people and of teams
+  die eigenen und die der Teams
+
+You let me in
+  Du lässt mich rein
+
+An administrator signs in there once. I only read.
+  Wer dort Admin ist, meldet sich einmal an. Ich lese nur.
+
+You see who comes along
+  Du siehst, wer mitkommt
+
+Everyone who works there, with what they have. You change what you like.
+  Alle, die dort arbeiten, mit allem, was sie haben. Du änderst, was du willst.
+
+I copy in the background
+  Ich kopiere im Hintergrund
+
+Everyone goes on working as before. Nobody notices anything.
+  Alle arbeiten weiter wie bisher. Niemand merkt etwas.
+
+You say when
+  Du sagst, wann
+
+Then everyone gets an invite in the mailbox they know, and works here from the next morning.
+  Dann finden alle eine Einladung in ihrem gewohnten Postfach und arbeiten ab dem nächsten Morgen hier.
+
+Bring your company here from ${at.title}.
+  Hol deine Firma von ${at.title} hierher.
+
+Bring your company here.
+  Hol deine Firma hierher.
+
+All of it comes along: people, mail, calendars, contacts and files. Nothing is lost, and nothing is deleted there.
+  Alles kommt mit: das ganze Team, Mails, Kalender, Kontakte und Dateien. Nichts geht verloren, und dort wird nichts gelöscht.
+
+You are at ${at.title}, right?
+  Deine Firma ist bei ${at.title}, richtig?
+
+Where are you today?
+  Wo ist deine Firma heute?
+
+The mail of your domain arrives there. I would begin with a look at what you have; that changes nothing.
+  Dort kommen die Mails deiner Domain an. Ich würde mir zuerst ansehen, was du dort hast. Dabei ändert sich nichts.
+
+I begin with a look at what you have there. That changes nothing, and you decide afterwards.
+  Ich sehe mir erst einmal an, was du dort hast. Dabei ändert sich nichts. Danach entscheidest du.
+
+What comes along: everyone with their account, mail, calendars, contacts and files, from {at?.title ?? 'Microsoft 365 or Google Workspace'} into your cell
+  Was mitkommt: das ganze Team mit allen Konten, Mails, Kalender, Kontakte und Dateien, von {at?.title ?? 'Microsoft 365 oder Google Workspace'} auf deine Plattform
+
+Where you are
+  Wo du heute bist
+
+stays as it is
+  bleibt, wie es ist
+
+yours
+  gehört dir
+
+Yes, start with ${p.title}
+  Ja, mit ${p.title} anfangen
+
+No, we are there
+  Nein, wir sind dort
+
+Outlook, Teams, OneDrive
+  =
+
+Gmail, Calendar, Drive
+  Gmail, Kalender, Drive
+
+Your mail would stay where it is
+  Deine Mails würden bleiben, wo sie sind
+
+This cell has no mail server of its own yet. Switch it on first, and the mailboxes come along too.
+  Dein eigener Mailserver läuft noch nicht. Schalte ihn zuerst ein, dann kommen auch die Postfächer mit.
+
+Set up mail
+  Mail einrichten
+
+How it goes
+  So läuft es ab
+
+Three small steps for you, the work is mine
+  Drei kleine Schritte für dich, die Arbeit mache ich

@@ -64,7 +64,7 @@ type boundaryApp struct {
 	// within 30 days. SignedIn is missing when not known, with Unknown.
 	MayOpen  []string `json:"mayOpen"`
 	SignedIn []string `json:"signedIn,omitempty"`
-	Unknown  string   `json:"unknown,omitempty"`
+	Unknown  string   `json:"unknown,omitempty" said:"platform"`
 	// Guests were let in to it from outside, by name (E-939).
 	Guests []boundaryPerson `json:"guests,omitempty"`
 	// Ports and Names skip the sign-in; Domain and Aliases are the
@@ -77,7 +77,7 @@ type boundaryApp struct {
 	Outbound []cellv1.Outbound  `json:"outbound"`
 	Hosts    []boundaryHost     `json:"hosts"`
 	Models   []cellv1.AppModel  `json:"models"`
-	Jobs     []string           `json:"jobs"`
+	Jobs     []string           `json:"jobs" said:"platform"`
 	Expected []string           `json:"expected"`
 	Waiting  int                `json:"waiting"`
 	Copy     string             `json:"copyOf,omitempty"`
@@ -176,7 +176,7 @@ type boundaryUse struct {
 	// Kind is app, agent, person, key, own or knowledge.
 	Kind   string   `json:"kind"`
 	Name   string   `json:"name"`
-	Data   string   `json:"data"`
+	Data   string   `json:"data" said:"platform"`
 	Models []string `json:"models"`
 	Input  int64    `json:"input"`
 	Output int64    `json:"output"`
@@ -188,13 +188,15 @@ type boundaryExit struct {
 	// Kind is backup, mail, channel, agent, tool, web, assistant, service
 	// or support.
 	Kind string `json:"kind"`
-	Name string `json:"name"`
+	Name string `json:"name" said:"platform,Ours"`
+	// Ours says that the name is what it is, not what somebody called it.
+	Ours bool `json:"-"`
 	// Host is where it goes, without a path, key or user.
 	Host string `json:"host,omitempty"`
 	// Service names the product or provider, for its logo.
 	Service string `json:"service,omitempty"`
 	// Data is what goes there, in words.
-	Data      string     `json:"data"`
+	Data      string     `json:"data" said:"platform"`
 	Encrypted *bool      `json:"encrypted,omitempty"`
 	Region    string     `json:"region,omitempty"`
 	Who       []string   `json:"who,omitempty"`
@@ -693,17 +695,17 @@ func (s *Server) boundaryExits(ctx context.Context, problem func(string, error))
 		}
 		// Volumes and the mail go through restic, databases through the
 		// backup gateway's crypt: all are encrypted before they leave (E-67).
-		out = append(out, boundaryExit{Kind: "backup", Name: "Backups", Host: host, Service: cmp.Or(t.Vendor, t.Kind), Region: t.Region,
+		out = append(out, boundaryExit{Kind: "backup", Name: "Backups", Ours: true, Host: host, Service: cmp.Or(t.Vendor, t.Kind), Region: t.Region,
 			Data: "a copy of every app's files and databases, and of the mail", Encrypted: &yes})
 	}
 	if m, err := s.Identity.GetMail(ctx); err != nil {
 		problem("Mail", identityError(err))
 	} else if m != nil {
 		if m.Own() {
-			out = append(out, boundaryExit{Kind: "mail", Name: "Mail", Service: "own",
+			out = append(out, boundaryExit{Kind: "mail", Name: "Mail", Ours: true, Service: "own",
 				Data: "mail to people outside, which the cell's own mail server delivers to theirs"})
 		} else {
-			out = append(out, boundaryExit{Kind: "mail", Name: "Mail", Host: m.Host,
+			out = append(out, boundaryExit{Kind: "mail", Name: "Mail", Ours: true, Host: m.Host,
 				Data: "every mail the cell and its apps send outside, handed to this relay"})
 		}
 	}
@@ -736,7 +738,7 @@ func (s *Server) boundaryExits(ctx context.Context, problem func(string, error))
 	if on, err := s.webOn(ctx); err != nil {
 		problem("Web search", err)
 	} else if on {
-		out = append(out, boundaryExit{Kind: "web", Name: "Web search", Data: "the words agents search for and the addresses of the pages they read"})
+		out = append(out, boundaryExit{Kind: "web", Name: "Web search", Ours: true, Data: "the words agents search for and the addresses of the pages they read"})
 	}
 	if sso, err := s.Identity.ListSSO(ctx); err != nil {
 		problem("Outside services", identityError(err))

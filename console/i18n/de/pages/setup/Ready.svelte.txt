@@ -1,0 +1,71 @@
+Every day I copy your apps to a safe place, and test that they come back.
+  Jeden Tag kopiere ich deine Apps an einen sicheren Ort und teste, ob sie sich zurückholen lassen.
+
+At night${on.zone ? `, ${city(on.zone)} time,` : ""} I bring updates. If one goes wrong, I undo it.
+  Nachts${on.zone ? ` (Ortszeit ${city(on.zone)})` : ""} spiele ich Updates ein. Geht eins schief, nehme ich es zurück.
+
+If something breaks, I find out why and repair it. You read what I did in the morning.
+  Geht etwas kaputt, suche ich den Grund und repariere es. Am Morgen liest du, was ich gemacht habe.
+
+If an app stops, I start it again.
+  Bleibt eine App stehen, starte ich sie neu.
+
+${building === 1 ? "One app is" : `${building} apps are`} still on the way. You need not wait.
+  ${building === 1 ? "Eine App ist" : `${building} Apps sind`} noch unterwegs. Darauf musst du nicht warten.
+
+Everything that has room runs.
+  Alles, wofür Platz ist, läuft.
+
+Everything runs.
+  Alles läuft.
+
+{company || "Your company"} is ready to work.
+  {company || "Deine Firma"} kann loslegen.
+
+Open
+  Öffnen
+
+a few minutes
+  ein paar Minuten
+
+installing {on.titleOf(n)}
+  die Einrichtung von „{on.titleOf(n)}“
+
+Until then the rest works without {waiting(on.weighed).length === 1 ? 'it' : 'them'}.
+  Bis Platz da ist, läuft der Rest auch so.
+
+taking it back
+  das Zurücknehmen
+
+From now on
+  Ab jetzt
+
+When you have a moment
+  Wenn du einen Moment hast
+
+Your emergency sheet is saved
+  Dein Notfallblatt ist gespeichert
+
+Your emergency sheet
+  Dein Notfallblatt
+
+Your mail server is starting. Invites and warnings go out through it once it is up.
+  Dein Mailserver startet gerade. Sobald er läuft, verschicke ich darüber Einladungen und Warnungen.
+
+Your own mail server cannot send yet. ${s.words.without}
+  Dein eigener Mailserver kann noch nichts verschicken. ${s.words.without}
+
+${s.words.without} I ask again ${againOn(s.until)}.
+  ${s.words.without} Ich frage ${againOn(s.until)} noch einmal.
+
+Do it now
+  Jetzt erledigen
+
+making the emergency sheet
+  das Erstellen des Notfallblatts
+
+Open my cell
+  Loslegen
+
+Connect my own assistant
+  Meinen Assistenten verbinden

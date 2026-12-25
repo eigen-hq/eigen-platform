@@ -53,7 +53,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   const leaving = nodes.find((n) => n.leaving);
   if (leaving) return { title: `${machineName(leaving.name)} is being emptied.`, sub: `I move its apps and their data to the other machines${leaving.leaving!.data ? ` (${big(leaving.leaving!.data)} left)` : ""}, then let it go.`, dot: "warn", acting: true };
   const away = nodes.filter(down);
-  if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: away[0]!.role === "server" ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps move to the other machines, unless their data is only there.", dot: "bad", acting: false };
+  if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: away.some((n) => n.role === "server") ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps move to the other machines, unless their data is only there.", dot: "bad", acting: false };
   const sick = nodes.find((n) => found(n).some((f) => f.confirmed));
   if (sick) return { title: `${machineName(sick.name)} needs a look.`, sub: found(sick).find((f) => f.confirmed)!.detail ?? "A check under the apps failed.", dot: "bad", acting: false };
   const full = nodes.find((n) => diskFilling(found(n), n.name));
@@ -71,7 +71,7 @@ export function ifFails(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]
   const title = (a: string) => apps.find((x) => x.name === a)?.title || a;
   if (cap?.spare?.machine === n.name) return `If it fails, ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ") : "its apps"} would not fit on the others: ${big(cap.spare.short)} of memory short.`;
   const alone = apps.filter((a) => a.data?.machines?.length === 1 && a.data.machines[0] === n.name);
-  const move = n.apps.length ? `its ${plural(n.apps.length, "app")} start on the other machines` : "nothing runs on it alone";
+  const move = n.apps.length ? n.apps.length === 1 ? "its app starts on another machine" : `its ${n.apps.length} apps start on the other machines` : "nothing runs on it alone";
   return `If it fails, ${move}${alone.length ? `; ${alone.map((a) => title(a.name)).join(", ")} ${alone.length === 1 ? "comes" : "come"} back from the newest backup` : ""}.`;
 }
 

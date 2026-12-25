@@ -1,0 +1,26 @@
+${address} sends again. What waited goes out now.
+  ${address} sendet wieder. Was gewartet hat, geht jetzt raus.
+
+${address} is locked, and the waiting mail is gone.
+  ${address} ist gesperrt, und die wartenden Mails sind gelöscht.
+
+Give it a limit of its own
+  Eigene Grenze geben
+
+Lock the mailbox
+  Postfach sperren
+
+About the held sender ${h.address}:
+  Zum angehaltenen Absender ${h.address}:
+
+They cannot sign in any more, and the waiting mail is deleted.
+  Die Person kann sich nicht mehr anmelden, und die wartenden Mails werden gelöscht.
+
+Seen (${i + 1})
+  Aufgefallen (${i + 1})
+
+Seen
+  Aufgefallen
+
+Held by
+  Angehalten von

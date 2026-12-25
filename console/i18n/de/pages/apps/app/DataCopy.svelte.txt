@@ -1,0 +1,38 @@
+Works on a copy of ${dataCopy.app}
+  Arbeitet mit einer Kopie von ${dataCopy.app}
+
+A copy waits for an admin
+  Eine Kopie wartet auf einen Admin
+
+A copy is on its way
+  Eine Kopie ist unterwegs
+
+Its own empty data
+  Eigene, leere Daten
+
+See the request ›
+  Anfrage ansehen ›
+
+A copy from the last backup, never the live data. It replaces what {title} holds now{admin ? "" : ", once an admin says yes"}.
+  Eine Kopie aus dem letzten Backup, nie die echten Daten. Sie ersetzt alles, was jetzt in {title} liegt{admin ? "" : ", sobald ein Admin Ja sagt"}.
+
+${quantity(s.size)}, from ${ago(s.at)}
+  ${quantity(s.size)}, Stand ${ago(s.at)}
+
+No machine has room for it: free disk first
+  Kein Server hat Platz dafür, mach zuerst Speicherplatz frei
+
+Take a copy
+  Kopie holen
+
+Ask an admin
+  Einen Admin fragen
+
+No company database has a backup yet.
+  Noch hat keine Datenbank der Firma ein Backup.
+
+Reading the company's databases …
+  Ich suche die Datenbanken der Firma …
+
+reading the data {title} can copy
+  das Holen der Firmendaten für {title}

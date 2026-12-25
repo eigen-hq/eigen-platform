@@ -1,0 +1,137 @@
+Its own database
+  Eigene Datenbank
+
+Shares its database
+  Nutzt dieselbe Datenbank
+
+Asks it
+  Stellt ihr Fragen
+
+Calls the platform for it
+  Ruft die Plattform für sie auf
+
+Works on it
+  Arbeitet an ihr
+
+Calls it
+  Ruft sie auf
+
+Uses its tools for people
+  Nutzt ihre Werkzeuge für Menschen
+
+A database it shares
+  Eine gemeinsame Datenbank
+
+Asked for answers
+  Beantwortet ihre Fragen
+
+Called for its people
+  Aufgerufen für die Menschen, die sie nutzen
+
+An agent of it
+  Einer ihrer Agenten
+
+Called by ${title}
+  Wird von ${title} aufgerufen
+
+Its tools, used for ${title}'s people
+  Ihre Werkzeuge, genutzt für Menschen in ${title}
+
+tool call
+  Werkzeugaufruf
+
+tool calls
+  Werkzeugaufrufe
+
+busy minute
+  aktive Minute
+
+busy minutes
+  aktive Minuten
+
+, up to ${l.used.peak} connections at once
+  (bis zu ${l.used.peak} Verbindungen gleichzeitig)
+
+${users.length} use ${title}
+  ${users.length === 1 ? "Eine Verbindung führt" : `${users.length} Verbindungen führen`} zu ${title}
+
+Nothing uses ${title}
+  ${title} wird von nichts genutzt
+
+it uses ${used.length}
+  ${used.length === 1 ? "eine Verbindung geht" : `${used.length} Verbindungen gehen`} von ihr aus
+
+it uses nothing
+  sie selbst nutzt nichts
+
+and {ids.length - 4} more
+  und {ids.length - 4} weitere
+
+; no longer in the cell
+  (gibt es hier nicht mehr)
+
+declared
+  vorgesehen
+
+reading what uses {title}
+  das Laden der Verbindungen von {title}
+
+Use it
+  Wird genutzt von
+
+Nothing uses it
+  Wird von nichts genutzt
+
+It uses
+  Nutzt
+
+It uses nothing
+  Nutzt selbst nichts
+
+Breaks without {title}
+  Was ohne {title} nicht geht
+
+{title} uses
+  Was {title} nutzt
+
+Measured
+  Gemessen
+
+${exact(view.since)} to ${exact(view.at)}
+  ${exact(view.since)} bis ${exact(view.at)}
+
+${l.from} to ${l.to}, ${l.via}
+  ${l.from} zu ${l.to}, ${l.via}
+
+, last ${ago(l.used.last)}
+  , zuletzt ${ago(l.used.last)}
+
+, not measured
+  , nicht gemessen
+
+, nothing measured
+  , nichts gemessen
+
+[calls] call
+  Aufruf
+
+[calls] calls
+  Aufrufe
+
+[actions] action
+  Aktion
+
+[actions] actions
+  Aktionen
+
+[tokens] token
+  Token
+
+[tokens] tokens
+  Tokens
+
+[distinct] declared
+  vorgesehen
+
+[distinct] measured
+  gemessen

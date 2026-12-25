@@ -1,0 +1,48 @@
+// {rightWords}: …
+asks to {~rightWords}
+  bittet um ein Recht: {rightWords}
+
+call {tool} in a task about the whole cell
+  {tool} in einer Aufgabe über die ganze Plattform aufrufen
+
+call {tool} about app {app}
+  {tool} für die App {app} aufrufen
+
+Nothing waits here.
+  Hier wartet nichts mehr.
+
+for this task:
+  für diese Aufgabe:
+
+for good:
+  dauerhaft:
+
+This agent does not exist any more
+  Diesen Agenten gibt es nicht mehr
+
+It was removed, so nobody goes on with this.
+  Er wurde entfernt, deshalb macht hier niemand weiter.
+
+Ask again; another agent takes it.
+  Frag noch einmal, dann übernimmt ein anderer Agent.
+
+This right belongs to the agent itself
+  Dieses Recht hat der Agent dauerhaft
+
+It counts everywhere, not only here.
+  Es gilt überall, nicht nur hier.
+
+Take it back on the agent's page under AI.
+  Entziehe es auf der Seite des Agenten unter KI.
+
+This right does not count any more
+  Dieses Recht gilt nicht mehr
+
+It was taken back or ran out.
+  Es wurde entzogen oder ist abgelaufen.
+
+Ask again if it is still needed.
+  Frag noch einmal, wenn es noch gebraucht wird.
+
+If the task needs it, ask for the right: requestRight with step {#step}.
+  =

@@ -19,6 +19,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    /* A long text turns in its own column: the link keeps the end of the line. On a phone it goes below. */
+    flex: 1 1 280px;
     min-width: 0;
   }
   b {

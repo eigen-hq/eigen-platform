@@ -1,0 +1,44 @@
+Nobody said yet what people open ${title} for
+  Noch hat niemand gesagt, wofür ihr ${title} nutzt
+
+Compare all apps
+  Alle Apps vergleichen
+
+Say what it is for
+  Zweck festlegen
+
+No job of the list covers this
+  Dafür gibt es in der Liste keine Aufgabe
+
+What do people open {title} for? Most apps do one or two jobs.
+  Wofür nutzt ihr {title}? Die meisten Apps haben eine oder zwei Aufgaben.
+
+None of these jobs
+  Keine dieser Aufgaben
+
+Find a job
+  Aufgabe suchen
+
+tasks, invoices
+  Notizen, Rechnungen
+
+reading the list of jobs
+  das Laden der Liste
+
+Picked
+  Gewählt
+
+Pick
+  Wählen
+
+No job matches.
+  Keine Aufgabe passt.
+
+Reading the list …
+  Die Liste wird geladen …
+
+saving what {title} is for
+  das Festlegen des Zwecks von {title}
+
+Back to what was read{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}
+  Zurück zu meiner Einschätzung{purpose.read?.length ? `: ${andList(purpose.read.map((j) => j.title))}` : ""}

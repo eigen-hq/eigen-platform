@@ -1,0 +1,23 @@
+The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, on the AI page.
+  Die KI-Modelle sind für persönliche Apps noch nicht freigegeben. Ein Admin gibt sie auf der Seite „KI“ frei, mit einer Grenze pro Person und Monat.
+
+Your own apps have no AI yet
+  Deine eigenen Apps haben noch keine KI
+
+Your own apps used up this month's AI budget
+  Deine eigenen Apps haben das KI-Budget für diesen Monat aufgebraucht
+
+They had {#limit} {currency} and get no answers until next month.
+  Es waren {limit} {currency}. Bis zum nächsten Monat bekommen sie keine Antworten mehr.
+
+An admin can raise it under AI.
+  Ein Admin kann es unter „KI“ erhöhen.
+
+That is one app too many
+  Das ist eine App zu viel
+
+{person} has {#theirs} own apps already, the most one person can have: {theirs2}.
+  {person} hat schon {theirs} eigene Apps ({theirs2}), mehr gehen pro Person nicht.
+
+Remove one under Your own apps first.
+  Entferne zuerst eine unter „Deine eigenen Apps“.

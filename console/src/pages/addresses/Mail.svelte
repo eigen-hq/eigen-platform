@@ -16,7 +16,7 @@
   import { settingsOf } from "../../lib/protections";
   import { moveOffer } from "../../lib/switchover";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, day, dayIn } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -368,10 +368,10 @@
       <Section icon="backup" title="Mail backup" statement={mailLate ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={plainOf(backup.v?.error)} need={mailLate}>
         {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
         {#if copies.length}
-          <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {day(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
+          <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {dayIn(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
           <div class="nk"><span>{day(copies.at(-1)!.taken)}</span><span>{day(copies[0]!.taken)}</span></div>
           {#if doing.said.restore}<p class="said">An admin has to say yes first. <a class="lk" href="/changes/{encodeURIComponent(doing.said.restore)}">See the change ›</a></p>
-          {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{day(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Bring back</button></div>{/if}
+          {:else if copy}<div class="cfm"><span>Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.</span><button class="b" disabled={doing.busy === "restore"} onclick={() => restore(copy.name)}>Bring back</button></div>{/if}
           {@render failure("restore")}
         {/if}
       </Section>

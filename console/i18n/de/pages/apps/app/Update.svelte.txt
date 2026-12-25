@@ -1,0 +1,74 @@
+version ${v} from the console
+  Version ${v}, in der Console gewählt
+
+Runs {s.runs}
+  Läuft mit {s.block ? "" : "Version "}{s.runs}
+
+{s.newer} is out
+  {s.newer} ist erschienen
+
+From its source
+  Aus ihrer Quelle
+
+Update from source
+  Aus der Quelle aktualisieren
+
+From {given(s.source)}
+  Quelle: {given(s.source)}
+
+Updates from its repository
+  Updates aus dem Repository
+
+On ${git.input.ref || "the default branch"}
+  Folgt ${git.input.ref || "dem Standard-Branch"}
+
+Apply by themselves
+  Von selbst übernehmen
+
+Where new versions come from
+  Woher neue Versionen kommen
+
+Its registry did not answer
+  Die Registry hat nicht geantwortet
+
+Move to another repository
+  Zu einem anderen Repository wechseln
+
+Follow its repository instead
+  Stattdessen dem Repository folgen
+
+Its versions come from there from then on. Data and settings stay.
+  Die Versionen kommen ab dann von dort. Daten und Einstellungen bleiben.
+
+For a program you make yourselves, or to get its versions straight from the source. Data and settings stay.
+  Für ein Programm, das ihr selbst entwickelt, oder um neue Versionen direkt aus der Quelle zu bekommen. Daten und Einstellungen bleiben.
+
+Switch
+  Wechseln
+
+Another version
+  Eine andere Version
+
+The version it should run
+  Diese Version soll laufen
+
+{s.newer}, the newest
+  {s.newer}, die neueste
+
+{s.soon}, without the wait
+  {s.soon}, ohne zu warten
+
+An update of {s.title} is already on its way.
+  Ein Update von {s.title} ist schon unterwegs.
+
+asking for version {next} of {s.title}
+  der Wechsel von {s.title} auf Version {next}
+
+Update it
+  Aktualisieren
+
+Backed up first, rolled back if it fails
+  Wird vorher gesichert und geht zurück, wenn es nicht klappt
+
+Change what it can do
+  Ändern, was sie kann

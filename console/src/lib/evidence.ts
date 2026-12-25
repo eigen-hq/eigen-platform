@@ -52,8 +52,8 @@ export const stateWord = (x: Section) => (x.state === "covered" ? "Complete" : x
 /** The fact a part is known by, its first number. */
 export const lead = (x: Section) => x.facts[0];
 
-/** A fact's label for its number: "backups failed" of one is "backup failed". */
-export const labelFor = (f: { count: number; label: string }) => (f.count !== 1 || /^(unused|without|waiting|rolled)/.test(f.label) ? f.label : f.label.replace(/^people\b/, "person").replace(/\b([a-z]{2,})s\b/, "$1"));
+/** A fact's label for its number: "backups failed" of one is "backup failed". Only English has all of it in small letters. */
+export const labelFor = (f: { count: number; label: string }) => (f.count !== 1 || /\p{Lu}/u.test(f.label) || /^(unused|without|waiting|rolled)/.test(f.label) ? f.label : f.label.replace(/^people\b/, "person").replace(/\b([a-z]{2,})s\b/, "$1"));
 
 /** Makes the package and hands it to the browser to save; answers its file name and fingerprint. */
 export async function downloadEvidence(since: string, until?: string): Promise<{ file: string; fingerprint: string }> {

@@ -40,12 +40,12 @@ type moveOver struct {
 	Stage  string `json:"stage"`
 	// Says is where it stands, What what that means, Next the one thing to
 	// do now; nil while the platform works alone.
-	Says string `json:"says"`
-	What string `json:"what"`
+	Says string `json:"says" said:"platform"`
+	What string `json:"what" said:"platform"`
 	Next *Step  `json:"next,omitempty"`
 	// Steps is all the administrator does to let the cell in, in order:
 	// what a conversation hands them.
-	Steps []string `json:"steps,omitempty"`
+	Steps []string `json:"steps,omitempty" said:"platform"`
 	// Trouble is what stands in the way, as failures are answered.
 	Trouble *switchTrouble `json:"trouble,omitempty"`
 
@@ -67,7 +67,7 @@ type moveOver struct {
 	App     *switchApp `json:"app,omitempty"`
 	Suggest *switchApp `json:"suggest,omitempty"`
 	// Stays is what does not come along, in plain words.
-	Stays []string `json:"stays"`
+	Stays []string `json:"stays" said:"platform"`
 
 	// Records are the entries at the company's domain. Proof is the one
 	// needed before the switch; the others change on the day.
@@ -135,7 +135,7 @@ type moverPerson struct {
 	Members []string `json:"members,omitempty"`
 	Take    bool     `json:"take"`
 	// Why says why the platform would leave them out, or what to know.
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"platform"`
 	// Username is who they are here; Had: they had an account before.
 	Username  string `json:"username,omitempty"`
 	Had       bool   `json:"had,omitempty"`
@@ -144,7 +144,7 @@ type moverPerson struct {
 	FileBytes int64  `json:"fileBytes"`
 	// State is waiting, copying, here or trouble; Says one line about it.
 	State   string         `json:"state"`
-	Says    string         `json:"says,omitempty"`
+	Says    string         `json:"says,omitempty" said:"platform"`
 	Trouble *switchTrouble `json:"trouble,omitempty"`
 
 	switchover.Progress
@@ -162,7 +162,7 @@ type moverTeam struct {
 	Members   []string         `json:"members,omitempty"`
 	Keeper    string           `json:"keeper,omitempty"`
 	State     string           `json:"state"`
-	Says      string           `json:"says,omitempty"`
+	Says      string           `json:"says,omitempty" said:"platform"`
 	Unshared  []string         `json:"unshared,omitempty"`
 	Files     *switchover.Part `json:"files,omitempty"`
 }
@@ -341,7 +341,7 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 				"Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press \"Go on\"."}
 		case v.Code != nil:
 			step("Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.", "")
-			m.Steps = []string{"Open " + v.Code.URL + " and enter the code " + v.Code.Code + "." + codeLasts(v.Code.Expires.Sub(s.now())),
+			m.Steps = []string{fmt.Sprintf("Open %s and enter the code %s. %s", v.Code.URL, v.Code.Code, codeLasts(v.Code.Expires.Sub(s.now()))),
 				"Sign in as a global administrator of your company and agree to what the cell may read. The platform goes on by itself.",
 				"If Microsoft does not take the code, " + page + " has another way."}
 		default:
@@ -424,9 +424,9 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 // codeLasts says how much time is left for a code.
 func codeLasts(left time.Duration) string {
 	if left < time.Minute {
-		return " It has run out, so ask for a new one first."
+		return "It has run out, so ask for a new one first."
 	}
-	return " It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
+	return "It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
 }
 
 // missing names what does not come over although it was tried.

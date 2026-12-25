@@ -1,0 +1,24 @@
+// {min}: high
+min "{~min}" is no severity
+  =
+
+Only vulnerabilities someone reported are known. Holes of the Linux kernel an image carries are left out: no app runs its own kernel. A fix in a newer package reaches the app with a version of the app that carries it.
+  Bekannt sind nur Sicherheitslücken, die jemand gemeldet hat. Lücken im Linux-Kernel, den ein Image mitbringt, zählen nicht mit: Keine App nutzt einen eigenen Kernel. Behebt ein neueres Paket eine Lücke, hilft das der App erst mit einer Version, die dieses Paket mitbringt.
+
+No app {asked} whose images are scanned
+  Es gibt keine App {asked}, deren Images geprüft werden
+
+Copies and databases on their own are not scanned.
+  Kopien und einzelne Datenbanken werden nicht geprüft.
+
+List the apps that are scanned.
+  Sieh dir an, welche Apps geprüft werden.
+
+This cell keeps no reports of its images
+  Diese Plattform hebt keine Berichte über ihre Images auf
+
+It runs without the builder, which stores what the scan found.
+  Sie läuft ohne die App-Werkstatt, und die hebt auf, was die Prüfung gefunden hat.
+
+The report of {image} cannot be read right now
+  Der Bericht zu {image} lässt sich gerade nicht lesen

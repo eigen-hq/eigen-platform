@@ -34,6 +34,9 @@ Change
 At night
   Nachts
 
+In your quiet hours, an emergency also comes by mail
+  In deinen Ruhezeiten kommt ein Notfall auch per Mail
+
 Add your mail address ›
   Mailadresse hinzufügen ›
 
@@ -60,6 +63,3 @@ the cell's channels only, while it has one
 
 mail and the cell's channels
   Mail und die Kanäle der Plattform
-
-In your quiet hours, an emergency also comes by mail
-  In deinen Ruhezeiten kommt ein Notfall auch per Mail

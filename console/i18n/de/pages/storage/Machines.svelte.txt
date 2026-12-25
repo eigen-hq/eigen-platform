@@ -1,0 +1,155 @@
+${machineName(n.name)} joined.
+  ${machineName(n.name)} ist jetzt dabei.
+
+${machineName(here.name)} joined.
+  ${machineName(here.name)} ist jetzt dabei.
+
+processor ${decimal(s.before)} → ${decimal(s.now)} cores
+  Prozessor ${decimal(s.before)} → ${decimal(s.now)} Kerne
+
+memory ${big(s.before)} → ${big(s.now)}
+  Arbeitsspeicher ${big(s.before)} → ${big(s.now)}
+
+core
+  Kern|Kerne
+
+Tap to see what happened
+  Ansehen, was passiert ist
+
+It is joining now
+  Er kommt gerade dazu
+
+It is being set up
+  Er wird eingerichtet
+
+${plan?.name ?? "Your host"} has the order
+  ${plan?.name ?? "Dein Hosting"} hat die Bestellung
+
+${machineName(away.name)} stopped answering ${ago(away.since)}.
+  ${machineName(away.name)} antwortet nicht mehr, zuletzt ${ago(away.since)}.
+
+Often it is only switched off or stuck, and a restart brings it back. If it is gone for good, I go on without it.
+  Oft ist er nur ausgeschaltet oder hängt, und ein Neustart holt ihn zurück. Ist er endgültig weg, mache ich ohne ihn weiter.
+
+The disk of ${machineName(full.name)} is filling up.
+  Die Platte von ${machineName(full.name)} wird voll.
+
+See what can go
+  Ansehen, was weg kann
+
+If ${machineName(spare.machine)} failed, ${names} would stand still.
+  Fällt ${machineName(spare.machine)} aus, ${spare.apps.length === 1 ? "steht" : "stehen"} ${names || "seine Apps"} still.
+
+The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.
+  Den anderen Servern fehlen dafür ${big(spare.short)} Arbeitsspeicher. Ein weiterer Server${d.cap?.add?.memory ? ` mit mindestens ${big(d.cap.add.memory)}` : ""} schließt die Lücke.
+
+I would book one more machine, and it is beyond the budget.
+  Ich würde noch einen Server buchen, aber dafür reicht das Budget nicht.
+
+${d.cap.reasons[0] ?? ""} Up to ${money(budget.limit, budget.currency)} a month I book by myself, and ${money(budget.used, budget.currency)} of it are in use. Until then apps may get slower when all are busy.
+  ${d.cap.reasons[0] ?? ""} Bis ${money(budget.limit, budget.currency)} im Monat buche ich selbst, ${money(budget.used, budget.currency)} davon sind schon gebucht. Bis ein weiterer dazukommt, können Apps langsamer werden, wenn viel los ist.
+
+Raise the budget
+  Budget erhöhen
+
+One more machine would help.
+  Ein weiterer Server würde helfen.
+
+${d.cap.reasons[0] ?? ""} It is here some 10 minutes after you book it. With a budget I do that by myself next time.
+  ${d.cap.reasons[0] ?? ""} Etwa 10 Minuten nach der Buchung ist er da. Mit einem Budget buche ich beim nächsten Mal selbst.
+
+It got stuck
+  Er hängt fest
+
+One more is on its way
+  Noch einer ist unterwegs
+
+${money(plan.machine.price, plan.machine.currency)} a month, ${big(plan.machine.disk)} of disk
+  ${money(plan.machine.price, plan.machine.currency)} im Monat, ${big(plan.machine.disk)} Speicherplatz
+
+from ${plan.name}
+  von ${plan.name}
+
+Waiting for the new one
+  Ich warte auf den neuen
+
+It stands here once it joined
+  Sobald er dabei ist, steht er hier
+
+any server, in a few minutes
+  jeder Server, in ein paar Minuten
+
+your machines
+  deine Server
+
+Looking at your machines
+  Ich sehe nach deinen Servern
+
+Something slow?
+  Ist etwas langsam?
+
+Why was everything slow yesterday afternoon?
+  Warum war gestern Nachmittag alles langsam?
+
+Is there room for more apps?
+  Ist noch Platz für weitere Apps?
+
+Which machine can go?
+  Welcher Server kann weg?
+
+How busy
+  Auslastung
+
+${Math.round(100 * (shares.at(-1) ?? 0))} % now
+  Gerade ${Math.round(100 * (shares.at(-1) ?? 0))} %
+
+No load measured yet
+  Noch nichts gemessen
+
+{machineName(s.target.slice(5))}: {figure(s)} against the day before
+  {machineName(s.target.slice(5))}: {figure(s)} gegenüber dem Vortag
+
+Room for more
+  Platz für mehr
+
+There is room for more
+  Es ist noch Platz
+
+One more machine would help
+  Ein weiterer Server würde helfen
+
+It gets tight
+  Es wird eng
+
+busiest ${r.peak} %
+  Spitze ${r.peak} %
+
+{r.label}: {r.say(r.r.reserved)} of {r.say(r.r.size)} promised{r.peak === undefined ? '' : `, at most ${r.peak} % in use at once`}
+  {r.label}: vergeben {r.say(r.r.reserved)}, insgesamt {r.say(r.r.size)}{r.peak === undefined ? '' : `, höchstens ${r.peak} % gleichzeitig genutzt`}
+
+{r.say(r.r.size - r.r.reserved)} free of {r.say(r.r.size)}
+  {r.say(r.r.size - r.r.reserved)} frei, insgesamt {r.say(r.r.size)}
+
+When it gets tight, I book a machine by myself, up to ${money(budget.limit, budget.currency)} a month.
+  Wird es eng, buche ich selbst einen Server, für höchstens ${money(budget.limit, budget.currency)} im Monat.
+
+When it gets tight, I can book a machine by myself, within a budget you set once.
+  Wird es eng, kann ich selbst einen Server buchen. Du legst dafür einmal ein Budget fest.
+
+Set a budget
+  Budget festlegen
+
+I think about adding an app. Is there room for it?
+  Ich überlege, eine App hinzuzufügen. Ist dafür Platz?
+
+Ask whether an app fits ›
+  Fragen, ob eine App passt ›
+
+The newest, ${machineName(newest.name)}, joined ${ago(newest.joined)}.
+  Zuletzt kam ${machineName(newest.name)} dazu (${ago(newest.joined)}).
+
+${machineName(oldest.name)} has run since ${ago(oldest.joined)}.
+  Als erster Server kam ${machineName(oldest.name)} dazu (${ago(oldest.joined)}).
+
+[label] machines
+  die Server

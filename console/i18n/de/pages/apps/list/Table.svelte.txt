@@ -1,0 +1,14 @@
+The agent is repairing it
+  Der Agent repariert sie gerade
+
+The agent is setting it up
+  Der Agent richtet sie ein
+
+{title(a)}: requests on each of the last seven days
+  {title(a)}: Aufrufe an jedem der letzten sieben Tage
+
+Open {title(a)}
+  {title(a)} öffnen
+
+No app matches.
+  Keine App passt dazu.

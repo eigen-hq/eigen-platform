@@ -8,13 +8,13 @@ reading your quiet hours
   das Laden deiner Ruhezeiten
 
 Quiet from ${hh(from)} until ${hh(until)}
-  Ruhig von ${hh(from)} bis ${hh(until)} Uhr
+  Ruhig von ${hh(from)} bis ${hh(until)} Uhr
 
 No quiet hours
   Keine Ruhezeiten
 
 Waits until {hh(until)}
-  Warnungen warten bis {hh(until)} Uhr
+  Warnungen warten bis {hh(until)} Uhr
 
 Emergencies ring
   Notfälle melde ich sofort
@@ -26,7 +26,7 @@ Always reach me ›
   Melde dich jederzeit ›
 
 Quiet from 18:00 until 08:00 ›
-  Ruhig von 18:00 bis 08:00 Uhr ›
+  Ruhig von 18:00 bis 08:00 Uhr ›
 
 saving your quiet hours
   das Speichern deiner Ruhezeiten

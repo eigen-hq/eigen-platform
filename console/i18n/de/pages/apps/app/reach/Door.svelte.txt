@@ -1,0 +1,17 @@
+gets in after a check
+  kommt nach einer Prüfung herein
+
+gets in
+  kommt herein
+
+only ${either(who)}, signed in
+  nur ${either(who)}, angemeldet
+
+signs in first
+  meldet sich erst an
+
+Who gets in to {app.title}
+  Wer in {app.title} hineinkommt
+
+asking …
+  wird geprüft …

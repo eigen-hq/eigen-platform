@@ -1,0 +1,65 @@
+keeping your note
+  das Ändern der Notizen
+
+forgetting the note
+  das Vergessen der Notiz
+
+bringing the note back
+  das Zurückholen der Notiz
+
+today ${clock}
+  heute ${clock}
+
+My notes
+  Meine Notizen
+
+I remember ${word(n)} ${n === 1 ? "thing" : "things"}
+  Ich habe mir ${n === 1 ? "eine Sache" : `${word(n)} Sachen`} gemerkt
+
+What it is for ›
+  Wofür sie da ist ›
+
+{s.names[x.writer] ?? x.writer} told me
+  {s.names[x.writer] ?? x.writer} hat es mir gesagt
+
+I learned it myself
+  Das habe ich selbst herausgefunden
+
+Forget: {x.text}
+  Vergessen: {x.text}
+
+Something I promised one person
+  Etwas, das ich einer Person versprochen habe
+
+No name yet
+  Noch kein Name
+
+People call it that
+  So nennt ihr sie
+
+What do people call it?
+  Wie nennt ihr sie?
+
+Tell me something about {s.title} …
+  Erzähl mir etwas über {s.title} …
+
+Tell the agent something about {s.title}
+  Dem Agenten etwas über {s.title} erzählen
+
+Note it
+  Merken
+
+more note
+  weitere Notiz|weitere Notizen
+
+Forgotten. <button>Take it back</button>
+  Ist vergessen. <button>Zurücknehmen</button>
+
+In Knowledge${app.knowledge.off ? ": stays out" : ""}
+  ${app.knowledge.off ? "Nicht im Wissen" : "Im Wissen"}
+
+Nobody said yet
+  Das hat noch niemand gesagt
+
+How I know ›
+  Woher ich das weiß ›

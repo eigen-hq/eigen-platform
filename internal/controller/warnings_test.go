@@ -39,7 +39,7 @@ func TestWarnings(t *testing.T) {
 	var mails []sent
 	var fail error
 	r := &WarningReconciler{Client: c, Reader: c, Now: func() time.Time { return now },
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, m cell.Mail, to []string, subject, body string) error {
 			if m.Host != "smtp.example.com" {
 				t.Errorf("mail server %+v", m)
@@ -112,7 +112,9 @@ func TestWarnings(t *testing.T) {
 		}
 	}
 	// The cell itself cannot wait for anyone's quiet hours (E-554).
-	r.Everyone = func(context.Context) ([]string, error) { return []string{"it@example.com", "asleep@example.com"}, nil }
+	r.Everyone = func(context.Context) ([]cell.Reader, error) {
+		return []cell.Reader{{Address: "it@example.com"}, {Address: "asleep@example.com"}}, nil
+	}
 	mails = nil
 	for _, n := range []string{"diagnose-cell-1", "down", "diagnose-cell-1"} {
 		if err := run(n); err != nil {
@@ -161,7 +163,7 @@ func TestWarnings(t *testing.T) {
 
 	// Every admin in their quiet hours: the warning waits in the console,
 	// and its mark says why (E-554).
-	r.Recipients = func(context.Context) ([]string, error) { return nil, nil }
+	r.Recipients = func(context.Context) ([]cell.Reader, error) { return nil, nil }
 	night := task("night", "Operator", time.Minute)
 	night.Spec.App = "blog"
 	if err := errors.Join(c.Create(ctx, night), run("night")); err != nil {
@@ -206,7 +208,7 @@ func TestChangeWarnings(t *testing.T) {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
 	var bodies []string
 	r := changeWarnings{&WarningReconciler{Client: c, Reader: c, Now: func() time.Time { return now },
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, _, body string) error {
 			bodies = append(bodies, body)
 			return nil

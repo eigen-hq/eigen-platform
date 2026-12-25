@@ -1,0 +1,17 @@
+${first(i.by.name)} asks for ${i.title.replace(/^Access to /, "access to ")}
+  Anfrage von ${first(i.by.name)}: ${i.title}
+
+An agent asks you: ${i.title}
+  Ein Agent fragt dich: ${i.title}
+
+A warning: ${i.title}
+  Eine Warnung: ${i.title}
+
+Something waits for your yes: ${i.title}
+  Wartet auf dein Ja: ${i.title}
+
+${items.length} things wait for you. ${one}
+  ${items.length} Dinge warten auf dich. ${one}
+
+Look at them
+  Ansehen

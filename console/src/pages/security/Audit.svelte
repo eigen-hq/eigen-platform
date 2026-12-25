@@ -141,7 +141,7 @@
   const none = $derived(!!rows && !rows.length && !next);
   const nameOf = (key: string) => (key === "#operator" ? "The platform" : key === "#machine" ? "Machines" : key.startsWith("#agent/") ? agentLabel(key.slice(7)) : (names[key] ?? key.replace(/^admin$/, "Admin account")));
   const person = (a: Action) => (a.actorKind === "person" ? (names[a.actor] ?? a.actor) : Who(a));
-  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
+  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? titles[n] : k === "user" ? names[n] : k === "group" ? ROLES.find((r) => r.group === n)?.all : undefined));
 
   // The picture's columns: a day each, or a week each for 90 days. The last one ends now.
   const cols = $derived.by(() => {

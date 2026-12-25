@@ -1,0 +1,9 @@
+Provisioned
+  =
+
+// {who}: 1 person | …
+{~who} may use it, as the identity has them
+  Die App kennt alle, die sie nutzen dürfen: {who}
+
+The app does not know its newest people yet. The platform tries again every minute. {error}
+  Die App kennt die neuesten Personen noch nicht. Die Plattform versucht es jede Minute wieder. {error}

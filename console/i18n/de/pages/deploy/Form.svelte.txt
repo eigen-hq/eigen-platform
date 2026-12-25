@@ -1,0 +1,110 @@
+Codeberg
+  =
+
+A repository on ${name}: ${path}
+  Ein Repository auf ${name}: ${path}
+
+A link to ${name}
+  Ein Link zu ${name}
+
+Docker Hub
+  =
+
+An image from ${registry}, ${at > 0 ? `tag ${l.slice(at + 1)}` : "its latest tag"}
+  Ein Image von ${registry}, ${at > 0 ? `Tag ${l.slice(at + 1)}` : "der neueste Tag"}
+
+A name: the catalog's app of that name, else I find it and propose it
+  Ein Name. Steht die App im Katalog, nehme ich sie von dort. Sonst suche ich sie und schlage sie dir vor.
+
+archive
+  =
+
+[what] file
+  =
+
+The file is longer than 65,536 characters.
+  Die Datei ist länger als 65.536 Zeichen.
+
+Install ${wanted}: find the app and propose its deploy.
+  Installiere ${wanted}: Such die App und schlag mir ihre Installation vor.
+
+What you have
+  Was du hast
+
+A link
+  Link
+
+A Compose file
+  Compose-Datei
+
+Mattermost, a repository or an image
+  Mattermost, ein Repository oder ein Image
+
+The app's name, its repository or its image
+  Name der App, ihr Repository oder ihr Image
+
+Paste a link, type a name, or drop a file here.
+  Füg einen Link ein, tipp einen Namen oder zieh eine Datei hierher.
+
+Folder of the app
+  Ordner der App
+
+the top
+  ganz oben
+
+Another branch or folder ›
+  Anderer Branch oder Ordner ›
+
+{size(archive.size)}. {touch ? "Choose" : "Drop or choose"} another to replace it.
+  {size(archive.size)}. {touch ? "Tipp hier" : "Zieh eine andere hierher oder klick"}, um sie zu ersetzen.
+
+Choose the app's files
+  Dateien der App auswählen
+
+Drop the app's files here
+  Zieh die Dateien der App hierher
+
+A .zip, .tar.gz or .tgz up to 100 MB{touch ? "" : ", or choose it"}
+  .zip, .tar.gz oder .tgz bis 100 MB{touch ? "" : ", oder klick zum Auswählen"}
+
+Folder of the app, empty for the top
+  Ordner der App, leer für die oberste Ebene
+
+Read below. {touch ? "Choose" : "Drop or choose"} another to replace it.
+  Der Text steht unten. {touch ? "Tipp hier" : "Zieh eine andere hierher oder klick"}, um die Datei zu ersetzen.
+
+Choose a Compose file or App manifest
+  Compose-Datei oder App-Manifest auswählen
+
+Drop a Compose file or App manifest here
+  Zieh eine Compose-Datei oder ein App-Manifest hierher
+
+or {touch ? "" : "choose it, or "}paste it below
+  {touch ? "oder füg den Text unten ein" : "oder klick zum Auswählen. Den Text kannst du auch unten einfügen"}
+
+Its text
+  Der Text
+
+services:\n  wiki:\n    image: ...
+  =
+
+Read it as
+  Lesen als
+
+Compose (found)
+  Compose (erkannt)
+
+App manifest (found)
+  App-Manifest (erkannt)
+
+Compose
+  =
+
+Find it
+  Suchen
+
+Nothing is installed before you say Install.
+  Installiert wird erst, wenn du auf „Installieren“ drückst.
+
+reading it
+  das Lesen

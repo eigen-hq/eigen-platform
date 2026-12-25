@@ -110,7 +110,7 @@ Web search
   Websuche
 
 Services that sign in with your accounts
-  Dienste, die deine Konten nutzen
+  Dienste mit deinen Konten
 
 Not encrypted
   Nicht verschlüsselt

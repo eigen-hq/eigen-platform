@@ -1,0 +1,29 @@
+The host has not answered since {@utc}. The cell keeps asking.
+  Das Hosting hat seit dem {utc} nicht geantwortet. Die Plattform fragt weiter.
+
+This size makes no sense for a machine
+  Diese Größe ergibt für einen Server keinen Sinn
+
+Memory and disk cannot be less than nothing.
+  Arbeitsspeicher und Speicherplatz können nicht unter null liegen.
+
+Leave them out, and the cell says what it needs.
+  Lass die Angaben weg, dann sagt die Plattform, was sie braucht.
+
+{planName} answered with a booking the cell cannot use
+  {planName} hat mit einer Buchung geantwortet, mit der die Plattform nichts anfangen kann
+
+{planName} does not answer, so the budget still stands
+  {planName} antwortet nicht, deshalb gilt das Budget weiter
+
+Machines cannot be bought here
+  Server lassen sich hier nicht kaufen
+
+This cell runs on your own servers, without a host.
+  Die Plattform läuft auf deinen eigenen Servern, ohne Hosting.
+
+Add a machine of your own.
+  Füg einen eigenen Server hinzu.
+
+{planName} does not answer, so nothing can be booked now
+  {planName} antwortet nicht, deshalb lässt sich gerade nichts buchen

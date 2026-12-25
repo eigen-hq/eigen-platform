@@ -77,7 +77,7 @@ type Fit struct {
 	// Stops are the extras that make way for it (E-700).
 	Stops []string `json:"stops,omitempty"`
 	Code  string   `json:"code,omitempty"`
-	Why   string   `json:"why,omitempty"`
+	Why   string   `json:"why,omitempty" said:"platform"`
 }
 
 type machine struct {

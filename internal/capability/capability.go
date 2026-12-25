@@ -14,18 +14,18 @@ import (
 // Group is a part of the company's work; the map shows one block each.
 type Group struct {
 	ID    string `json:"id"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform"`
 }
 
 // Capability is one job.
 type Capability struct {
 	ID    string `json:"id"`
 	Group string `json:"group"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform"`
 	// Says is the job in one line, so a person and a model pick the same.
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 	// Cell is what the cell does of it by itself, without an app.
-	Cell string `json:"cell,omitempty"`
+	Cell string `json:"cell,omitempty" said:"platform"`
 	// With is the job whose apps see to this one too while no app is made
 	// for it alone: pictures lie with the files.
 	With string `json:"-"`

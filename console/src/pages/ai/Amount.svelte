@@ -50,7 +50,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 72px;
+    width: 104px;
     font-size: var(--t-sm);
     font-weight: 600;
   }
@@ -66,6 +66,11 @@
     text-align: center;
     font-variant-numeric: tabular-nums;
     appearance: textfield;
+  }
+  /* German puts the currency after the number: "200 $". */
+  .set:lang(de) {
+    flex-direction: row-reverse;
+    gap: 3px;
   }
   .set input {
     width: auto;

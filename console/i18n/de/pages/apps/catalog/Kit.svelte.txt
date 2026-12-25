@@ -1,0 +1,8 @@
+One each
+  Eine pro Person
+
+[size] grows
+  wächst mit
+
+[size] searchable
+  durchsuchbar

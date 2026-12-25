@@ -1,0 +1,8 @@
+This sign-in does not count here
+  Diese Anmeldung gilt hier nicht
+
+It comes from a program the cell does not know.
+  Sie kommt von einem Programm, das die Plattform nicht kennt.
+
+Sign in to the console, or connect your assistant.
+  Melde dich in der Console an, oder verbinde deinen Assistenten.

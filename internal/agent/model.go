@@ -701,7 +701,7 @@ func stoppedByModel(err error) string {
 	if why != err.Error() {
 		return platform.Failure{What: "The agent stopped", Why: why}.String()
 	}
-	return platform.Failure{What: "The agent stopped", Why: "the model did not answer", Next: "Reply to let it try again; if this keeps happening, check the model provider on the AI page, under Models and budgets", Raw: why}.String()
+	return platform.Failure{What: "The agent stopped", Why: "the model did not answer", Next: "Reply to let it try again; if this keeps happening, check the model provider on the AI page", Raw: why}.String()
 }
 
 // noMoney is why the budget lets no model call through. The task waits for the
@@ -743,7 +743,7 @@ func modelError(err error) string {
 					wait = fmt.Sprintf("in %d minutes", (s+59)/60)
 				}
 			}
-			return fmt.Sprintf("the cell's limit of %s tokens per hour is used up; ask again %s, or raise the limit on the AI page, under Models and budgets", limit, wait)
+			return fmt.Sprintf("the cell's limit of %s tokens per hour is used up; ask again %s, or raise the limit on the AI page", limit, wait)
 		}
 	}
 	return err.Error()

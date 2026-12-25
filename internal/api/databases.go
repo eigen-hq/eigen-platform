@@ -209,10 +209,10 @@ func (s *Server) restoreDatabase(w http.ResponseWriter, r *http.Request, c *Call
 	switch shared := app.Spec.Needs.SharedDatabase; {
 	case app.Spec.Owner != "":
 		return refuse("personal", fmt.Sprintf("%s is personal: the platform keeps no backups of it", title),
-			"A personal app's data is its owner's (E-189), so nothing archives its database.")
+			"A personal app's data is its owner's, so nothing archives its database.")
 	case app.Spec.CopyOf != nil:
 		return refuse("copy", fmt.Sprintf("%s is a copy of %s and has no backups of its own", title, app.Spec.CopyOf.App),
-			"A copy's database archives nowhere (E-318).", Step{Text: "Remove the copy and copy another backup of " + app.Spec.CopyOf.App + ".", Operation: "copyApp"})
+			"A copy's database archives nowhere.", Step{Text: "Remove the copy and copy another backup of " + app.Spec.CopyOf.App + ".", Operation: "copyApp"})
 	case shared != "":
 		return refuse("shared-database", fmt.Sprintf("%s keeps its data in the shared database %s", title, shared),
 			"Bringing it back to a minute changes it for every app that uses it, so it is the shared database that goes back.",

@@ -1,0 +1,17 @@
+There are no backups to come back from yet
+  Es gibt noch keine Backups, aus denen sich etwas zurückholen lässt
+
+The emergency sheet brings a lost cell back from its backups, and yours have no place outside the cell.
+  Das Notfallblatt holt eine verlorene Plattform aus ihren Backups zurück, und deine Backups haben noch keinen Ort außerhalb der Plattform.
+
+Set one first.
+  Leg zuerst einen fest.
+
+You need no emergency sheet
+  Du brauchst kein Notfallblatt
+
+{host} runs this cell for you and keeps what it takes to bring it back.
+  {host} betreibt diese Plattform für dich und hat alles, was es braucht, um sie zurückzuholen.
+
+If the cell is ever gone, write to them.
+  Ist die Plattform einmal ganz weg, schreib dorthin.

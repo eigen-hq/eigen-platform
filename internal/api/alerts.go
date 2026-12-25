@@ -226,7 +226,7 @@ type alertView struct {
 	Command    string          `json:"command,omitempty"`
 	Parent     string          `json:"parent,omitempty"`
 	File       string          `json:"file,omitempty"`
-	Connection string          `json:"connection,omitempty"`
+	Connection string          `json:"connection,omitempty" said:"platform"`
 	Pod        string          `json:"pod,omitempty"`
 	Sandboxed  bool            `json:"sandboxed"`
 	Count      int32           `json:"count"`
@@ -239,7 +239,7 @@ type alertView struct {
 	// (nothing of it is left, or an admin judged it before).
 	State    string     `json:"state"`
 	Verdict  string     `json:"verdict,omitempty"`
-	Reason   string     `json:"reason,omitempty"`
+	Reason   string     `json:"reason,omitempty" said:"mixed"`
 	SortedAt *time.Time `json:"sortedAt,omitempty"`
 	Task     string     `json:"task,omitempty"`
 	// Cut is the change that cut the app off for it.

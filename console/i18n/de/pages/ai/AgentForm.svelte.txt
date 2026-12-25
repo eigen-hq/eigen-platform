@@ -1,0 +1,44 @@
+Diagnose problems
+  Ursachen finden
+
+Package apps
+  Neue Apps vorbereiten
+
+Answer questions
+  Fragen beantworten
+
+Prepare what staff ask for
+  Anfragen aus dem Team vorbereiten
+
+Sort out what apps did
+  Auffällige Apps prüfen
+
+Look after everything
+  Nach dem Rechten sehen
+
+Usual: thinks things through{usual ? ` (${usual})` : ""}
+  Üblich: denkt gründlich nach{usual ? ` (${usual})` : ""}
+
+Fast: short, simple work, cheaper{fast ? ` (${fast})` : ""}
+  Schnell: für kurze, einfache Arbeit, günstiger{fast ? ` (${fast})` : ""}
+
+More at once spends faster.
+  Mehr gleichzeitig verbraucht das Budget schneller.
+
+Instructions
+  Anweisungen
+
+Restarts only after 18:00.
+  Neustarts nur nach 18 Uhr.
+
+{form.instructions.length} of {MAX} characters
+  {form.instructions.length} von {MAX} Zeichen
+
+Takes
+  Übernimmt
+
+Tools, {agent.allTools.length - form.withoutTools.filter((t) => agent.allTools?.includes(t)).length} of {agent.allTools.length} on
+  Werkzeuge, {agent.allTools.length - form.withoutTools.filter((t) => agent.allTools?.includes(t)).length} von {agent.allTools.length} an
+
+saving the agent
+  das Speichern des Agenten

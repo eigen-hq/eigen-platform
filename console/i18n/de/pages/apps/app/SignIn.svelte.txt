@@ -1,0 +1,119 @@
+${title} did not take a new password.
+  ${title} hat kein neues Passwort angenommen.
+
+anyone with its address
+  alle, die die Adresse haben
+
+members of ${groupNames(app.groups).join(", ")}
+  alle in ${groupNames(app.groups).join(", ")}
+
+Sign in as ${login ?? "its admin"} with the new password below.
+  Melde dich als ${login ?? "Admin"} mit dem neuen Passwort unten an.
+
+Sign in with your cell account. The cell's admins are ${title}'s admins; everyone else signs in as a regular user.
+  Melde dich mit deinem Konto von hier an. Admins der Plattform sind auch Admins in ${title}, alle anderen haben dort ein normales Konto.
+
+Sign in as ${login ?? "its admin"} with the password below. The platform made it when it installed ${title}.
+  Melde dich als ${login ?? "Admin"} mit dem Passwort unten an. Die Plattform hat es beim Installieren von ${title} erzeugt.
+
+The platform made ${login ?? "an admin"} in ${title} for you. Sign in with the password below.
+  Die Plattform hat in ${title} ${login ? `das Konto ${login}` : "ein Admin-Konto"} für dich angelegt. Melde dich mit dem Passwort unten an.
+
+${title} printed ${an(first.label)} ${named(first.label).toLowerCase()} as it started. Enter it where ${title} asks for it.
+  ${title} hat beim Start einen Zugang genannt: ${named(first.label)}. Gib ihn ein, wo ${title} danach fragt.
+
+${title} prints its first login as it starts. It shows here a minute after.
+  ${title} nennt den ersten Zugang beim Start. Eine Minute danach steht er hier.
+
+${title} wrote its first password to a file. Sign in${login ? ` as ${login}` : ""} with it.
+  ${title} hat das erste Passwort in eine Datei geschrieben. Melde dich${login ? ` als ${login}` : ""} damit an.
+
+${title} writes its first password to a file. It shows here once ${title} wrote it.
+  ${title} schreibt das erste Passwort in eine Datei. Sobald es dort steht, siehst du es hier.
+
+${title} made a password for its admin. Sign in${login ? ` as ${login}` : ""} with it.
+  ${title} hat ein Passwort für das Admin-Konto erzeugt. Melde dich${login ? ` als ${login}` : ""} damit an.
+
+The first person who opens ${title} becomes its admin: that is you. Follow its setup to the end.
+  Wer ${title} zuerst öffnet, wird dort Admin: Das bist du. Geh die Einrichtung bis zum Ende durch.
+
+Whoever set ${title} up is its admin and chose the password.
+  Wer ${title} eingerichtet hat, ist dort Admin und hat das Passwort gewählt.
+
+${title} comes with a well-known login. Sign in as ${login ?? "its admin"} with the password below, then change it in ${title} at once: anyone can look it up.
+  ${title} bringt einen allgemein bekannten Zugang mit. Melde dich als ${login ?? "Admin"} mit dem Passwort unten an und ändere es in ${title} sofort: Jeder kann es nachschlagen.
+
+${title} did not say how its first admin gets in. Open it; if it asks for a token or a password you do not have, ask the agent.
+  ${title} hat nicht gesagt, wie der erste Admin hineinkommt. Öffne die App. Fragt sie nach einem Token oder Passwort, das du nicht hast, frag den Agenten.
+
+Signing in to ${title} the first time did not work. The platform says: ${problem} What should I do?
+  Die erste Anmeldung bei ${title} hat nicht geklappt. Die Plattform sagt: ${problem} Was soll ich tun?
+
+I need a new password for the admin of ${title}. Find ${title}'s own way to set one without the old password, in its docs and the help of its commands, and propose it as firstSignIn.reset, so that its page makes one from then on.
+  Ich brauche ein neues Passwort für das Admin-Konto von ${title}. Such in der Dokumentation von ${title} und in der Hilfe der Befehle, wie man eines ohne das alte Passwort setzt. Schlag das als firstSignIn.reset vor, damit man auf der Seite der App ab dann selbst eines erzeugen kann.
+
+Asking
+  Wird gefragt
+
+What ${title} says about it
+  Was ${title} dazu sagt
+
+From {v.where}{v.context ? ", as it started" : ""}.
+  Quelle: {v.where}{v.context ? ", beim Start" : ""}.
+
+Making a new password
+  Ich erzeuge ein neues Passwort
+
+It shows here in a moment
+  Gleich steht es hier
+
+Password lost?
+  Passwort verloren?
+
+A new one replaces it; the old one stops working
+  Ein neues ersetzt es, das alte gilt dann nicht mehr
+
+Make a new one
+  Neues erzeugen
+
+Ops finds out how {title} sets a new one
+  Ops findet heraus, wie man in {title} ein neues setzt
+
+making a new admin password for {title}
+  das Erzeugen eines neuen Admin-Passworts für {title}
+
+Its login is not there yet
+  Der Zugang ist noch nicht da
+
+The platform reads again, and the agent can look into it.
+  Die Plattform versucht es weiter, und der Agent kann nachsehen.
+
+Setup
+  Einrichtung
+
+Finish setting up {title}
+  {title} fertig einrichten
+
+Open {title}
+  {title} öffnen
+
+Open
+  Öffnen
+
+Become its admin
+  Dort Admin werden
+
+Open it to your team
+  Für dein Team öffnen
+
+Then {after} can open it; until then only admins
+  Dann ist sie offen für {after}. Bis dahin kommen nur Admins hinein
+
+Opening it
+  Wird geöffnet
+
+Setup done
+  Einrichtung fertig
+
+reading how to sign in to {title}
+  das Laden des Zugangs zu {title}

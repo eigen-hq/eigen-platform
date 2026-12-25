@@ -1,0 +1,26 @@
+Decide all
+  Alles entscheiden
+
+Decide for their apps
+  Für eigene Apps entscheiden
+
+Read all
+  Alles ansehen
+
+See the state
+  Zustand ansehen
+
+Console roles
+  Rollen in der Console
+
+One decides
+  Eine Person entscheidet
+
+${admins} decide
+  ${admins ? `${admins} Personen entscheiden` : "Niemand entscheidet"}
+
+Open their apps
+  Eigene Apps öffnen
+
+[aria-label] nobody
+  niemand

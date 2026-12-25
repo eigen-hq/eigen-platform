@@ -41,7 +41,7 @@ func (s *Server) cellHealth(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 	}
 	writeJSON(w, http.StatusOK, struct {
-		Says string `json:"says"`
+		Says string `json:"says" said:"platform"`
 		health.Status
 		Fine []string `json:"fine,omitempty"`
 	}{says, st, fine})

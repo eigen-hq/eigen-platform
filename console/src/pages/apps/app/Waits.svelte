@@ -11,10 +11,11 @@
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import { plain } from "../../../lib/prose";
+  import { plain as happened } from "./Events.svelte";
   import { first, type AppPage } from "./page.svelte";
 
   let { s, asks }: { s: AppPage; asks: string } = $props();
-  const wrongTitle = (c: { reason?: string }) => (c.reason && c.reason !== "OwnApp" ? c.reason.replace(/([a-z])([A-Z])/g, "$1 $2") : "What is wrong");
+  const wrongTitle = (c: { reason?: string }) => (c.reason && c.reason !== "OwnApp" ? happened(c.reason) : "What is wrong");
   const wrong = $derived(s.admin && !s.working && !s.app?.trouble ? s.wrong : [])
   // What is wrong stands in the head; here is the one way on.
   const trouble = $derived(s.admin && !s.working && !s.app?.cutOff ? s.app?.trouble : undefined);

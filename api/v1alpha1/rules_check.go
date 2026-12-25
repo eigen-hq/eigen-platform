@@ -52,7 +52,7 @@ var again = RuleStep{Text: "Change the rule and set the rules again.", Operation
 func (s *AppSpec) CheckRules(env *RuleEnv, block bool) *RuleRefusal {
 	if len(s.Rules) > 0 && s.Owner != "" {
 		return &RuleRefusal{Code: "rule-personal", Msg: "A personal app takes no rules",
-			Detail: "Only its owner opens it, through the cell's sign-in, and where it connects is their switch (E-491).",
+			Detail: "Only its owner opens it, through the cell's sign-in, and where it connects is their switch.",
 			Next:   []RuleStep{{Text: "Make it a company app first.", Operation: "createDeploy"}}}
 	}
 	seen := map[string]bool{}
@@ -162,7 +162,7 @@ func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except boo
 			fmt.Sprintf("Rule %q is about where the app connects: sign-ins, groups, people, the mesh and countries say who reaches it.", r.Name), again)
 	case !in && m.Network:
 		return refuse(r, "rule-out-network", "Name the devices in the company network",
-			"An app reaches the company's devices one by one (E-419): the whole network would hold the office's computers too.",
+			"An app reaches the company's devices one by one: the whole network would hold the office's computers too.",
 			RuleStep{Text: "Name the devices' addresses, or a place that holds them.", Operation: "setReachRules"})
 	case m.identity() && (except || r.Effect == RuleDeny):
 		return refuse(r, "rule-identity", "The cell's sign-in lets people in; it keeps nobody out",
@@ -178,7 +178,7 @@ func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except boo
 			RuleStep{Text: "Allow the addresses or places that reach the port; the app checks who talks to it.", Operation: "setReachRules"})
 	case in && !port && m.Mesh && (except || r.Effect != RuleAllow && r.Effect != RuleSignIn):
 		return refuse(r, "rule-mesh", "The mesh's devices always reach the web address",
-			"They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks (E-528).",
+			"They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks.",
 			RuleStep{Text: "Take the device out of the mesh, or ask for the sign-in.", Operation: "setReachRules"})
 	case len(m.Countries) > 0 && port:
 		return refuse(r, "rule-country-port", "A port is held by address, and a country is too many of them",
@@ -189,7 +189,7 @@ func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except boo
 			fmt.Sprintf("Rule %q: name countries by their two capital letters (ISO 3166), such as DE, AT or US.", r.Name), again)
 	case len(m.Names) > 0 && (except || r.Effect != RuleAllow):
 		return refuse(r, "rule-names-deny", "A name can let the app out, never keep it in",
-			fmt.Sprintf("Rule %q keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too (E-491).", r.Name),
+			fmt.Sprintf("Rule %q keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too.", r.Name),
 			RuleStep{Text: "Let the app out only to the names and addresses it needs; the rest stays closed.", Operation: "setReachRules"})
 	case len(m.Names) > 0 && (m.Internet || m.Apps || len(m.Places) > 0 || len(m.Addresses) > 0):
 		return refuse(r, "rule-names-mix", "A name is a destination of its own",

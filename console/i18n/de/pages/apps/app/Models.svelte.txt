@@ -1,0 +1,143 @@
+The cell's usual model
+  Das übliche Modell der Plattform
+
+The cell's fast model
+  Das schnelle Modell der Plattform
+
+A model the cell runs itself
+  Ein Modell, das auf der Plattform selbst läuft
+
+A model from ${t.slice(0, slash)}
+  Ein Modell von ${t.slice(0, slash)}
+
+A model from ${hosted.name}
+  Ein Modell von ${hosted.name}
+
+Thinks things through${known?.model ? `, now ${known.model}` : ""}
+  Für alles, was Nachdenken braucht${known?.model ? `, zurzeit ${known.model}` : ""}
+
+Short, simple work${known?.model ? `, now ${fastModel(known)}` : ""}
+  Für kurze, einfache Aufgaben${known?.model ? `, zurzeit ${fastModel(known)}` : ""}
+
+From ${p.name}
+  Von ${p.name}
+
+Runs in the cell
+  Läuft auf der Plattform selbst
+
+Its ${d.name} model is now ${model}, from the console
+  In der Console geändert: Für ${d.name} antwortet jetzt ${model}
+
+${m.name}: name it sends
+  ${m.name}: gesendeter Name
+
+, and any name it does not declare
+  , dazu jeder Name, den sie nicht angibt
+
+${m.name}: template
+  ${m.name}: Vorlage
+
+{{ .models.names.${m.name} }}
+  =
+
+${m.name}: answered by
+  ${m.name}: wer antwortet
+
+${m.name}: used
+  ${m.name}: Nutzung
+
+No calls since the gateway started
+  Keine Aufrufe, seit das Gateway läuft
+
+Transcription
+  Transkription
+
+POST {{ .speech.url }}/audio/transcriptions, model {{ .speech.transcriptionModel }}
+  POST {{ .speech.url }}/audio/transcriptions, Modell {{ .speech.transcriptionModel }}
+
+Voice
+  Stimme
+
+POST {{ .speech.url }}/audio/speech, model {{ .speech.speechModel }}, WAV
+  POST {{ .speech.url }}/audio/speech, Modell {{ .speech.speechModel }}, WAV
+
+It calls them under names of its own, with a key of its own.
+  Sie ruft die Modelle unter eigenen Namen auf, mit einem eigenen Schlüssel.
+
+A change of its models is on its way
+  Eine Änderung der Modelle ist unterwegs
+
+{aiModels.length ? " and " : ""}speech
+  {aiModels.length ? ", dazu " : ""}Diktieren und Vorlesen
+
+Your AI limit
+  Deine Grenze für KI
+
+{money(aiLimit.spent, aiLimit.currency)} of {money(aiLimit.limit, aiLimit.currency)} this month
+  {money(aiLimit.spent, aiLimit.currency)} von {money(aiLimit.limit, aiLimit.currency)} diesen Monat
+
+{money(aiLimit.spent, aiLimit.currency)} of {money(aiLimit.limit, aiLimit.currency)} used this month
+  {money(aiLimit.spent, aiLimit.currency)} von {money(aiLimit.limit, aiLimit.currency)} diesen Monat verbraucht
+
+Used up: it gets no answer until next month, or until an admin raises it.
+  Aufgebraucht: Die App bekommt erst nächsten Monat wieder Antworten, oder sobald ein Admin die Grenze erhöht.
+
+All your own apps count toward it together.
+  Alle deine eigenen Apps zählen hier zusammen.
+
+reading your AI limit
+  das Laden deiner Grenze für KI
+
+Asked for: ${who(asked).toLowerCase()}
+  Angefragt: ${who(asked).replace(/^./, (x) => x.toLowerCase())}
+
+[plural] call
+  Aufruf|Aufrufe
+
+no calls yet
+  noch keine Aufrufe
+
+Change model ›
+  Modell ändern ›
+
+Dictation and reading aloud
+  Diktieren und Vorlesen
+
+Inside the cell · nothing yet
+  Auf der Plattform · noch nichts genutzt
+
+Writes down what is said and reads text aloud, inside the cell
+  Schreibt Gesprochenes auf und liest Texte vor, alles auf der Plattform
+
+Who answers {aiEditing.name}
+  Welches Modell für {aiEditing.name} antwortet
+
+Picked
+  Gewählt
+
+Pick {c.model}
+  Wählen: {c.model}
+
+Pick ›
+  Wählen ›
+
+Another model of a provider
+  Anderes Modell eines Anbieters
+
+By its name, such as anthropic/claude-haiku-4-5
+  Mit seinem Namen, etwa anthropic/claude-haiku-4-5
+
+Pick another model
+  Wählen: anderes Modell
+
+Provider and model
+  Anbieter und Modell
+
+{title} keeps sending the name {aiEditing.name}, so it switches without a restart.
+  {title} sendet weiter den Namen {aiEditing.name}. So klappt der Wechsel ohne Neustart.
+
+Switch
+  Wechseln
+
+reading what {title} used of the models
+  das Laden der KI-Nutzung von {title}

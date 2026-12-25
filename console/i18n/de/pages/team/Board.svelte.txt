@@ -1,0 +1,128 @@
+Who may open ${title(a)}, set on Access in the console
+  Wer ${title(a)} öffnen darf, festgelegt unter Zugriff in der Console
+
+It did not work
+  Das hat nicht geklappt
+
+{nameOf(u)}: show what they open
+  {nameOf(u)}: zeigen, was die Person öffnen darf
+
+change who may open it
+  ändern, wer sie öffnen darf
+
+may open it
+  mit Zugriff
+
+may not open it
+  ohne Zugriff
+
+{g.title}: people and kind
+  {g.title}: Mitglieder und Art der Gruppe
+
+empty
+  leer
+
+Who can use which app
+  Wer welche App nutzen darf
+
+Find the first app
+  Erste App aussuchen
+
+Single people
+  Einzelne Personen
+
+${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.
+  ${andList(alone.map(firstName))} ${alone.length > 1 ? "öffnen" : "öffnet"} ${title(held)} ohne Gruppe.
+
+Nobody opens ${title(held)} without a group.
+  Niemand öffnet ${title(held)} ohne Gruppe.
+
+Choose people ›
+  Menschen auswählen ›
+
+Each of them was given an app without a group. Tap a face to see which.
+  Sie haben eine App bekommen, ohne dass eine Gruppe im Spiel ist. Tipp auf ein Gesicht, um zu sehen, welche.
+
+${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.
+  ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "dürfen" : "darf"} ${title(held)} öffnen, egal was du für die Gruppen festlegst.
+
+Nobody from outside opens ${title(held)}.
+  Niemand von außen darf ${title(held)} öffnen.
+
+Each of them opens only single apps. Tap a face to see which.
+  Sie dürfen nur einzelne Apps öffnen. Tipp auf ein Gesicht, dann siehst du, welche.
+
+until set up
+  bis zur Einrichtung
+
+admins only
+  nur für Admins
+
+its group is gone
+  Gruppe gelöscht
+
+No sign-in
+  Ohne Anmeldung
+
+changing who may open it
+  das Ändern des Zugriffs
+
+I set the doors of {title(held)}. It takes a moment.
+  Ich ändere den Zugriff auf {title(held)}. Das dauert einen Moment.
+
+Asked for. Someone must say yes.
+  Angefragt. Jemand muss noch Ja sagen.
+
+{plural(openNow.length, "person", "people")} may open {title(held)} now.
+  {!openNow.length ? "Jetzt darf niemand" : openNow.length === 1 ? "Jetzt darf eine Person" : `Jetzt dürfen ${openNow.length} Personen`} {title(held)} öffnen.
+
+{title(held)} lets in whoever has the address.
+  Wer die Adresse von {title(held)} kennt, kommt hinein.
+
+Only admins, until it is set up
+  Nur Admins, bis sie eingerichtet ist
+
+Who may open ${title(held)}?
+  Wer darf ${title(held)} öffnen?
+
+${plural(openNow.length, "person", "people")} may open ${title(held)}
+  ${!openNow.length ? "Niemand darf" : openNow.length === 1 ? "Eine Person darf" : `${openNow.length} Personen dürfen`} ${title(held)} öffnen
+
+more gets in
+  neu mit Zugriff
+
+more get in
+  neu mit Zugriff
+
+no longer gets in
+  verliert den Zugriff
+
+no longer get in
+  verlieren den Zugriff
+
+Nobody gains or loses it.
+  Für niemanden ändert sich etwas.
+
+The change
+  Zur Änderung
+
+Let them in
+  Zugriff geben
+
+Take it away
+  Zugriff entziehen
+
+Its page
+  Zur App
+
+Put it back
+  Zurücklegen
+
+{firstName(seen)} opens {plural(opensOf?.size ?? 0, "app")}
+  {firstName(seen)} darf {!opensOf?.size ? "keine App" : opensOf.size === 1 ? "eine App" : `${opensOf.size} Apps`} öffnen
+
+More on {firstName(seen)}
+  Mehr zu {firstName(seen)}
+
+Show everything again
+  Wieder alles zeigen

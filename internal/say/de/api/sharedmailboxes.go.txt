@@ -1,0 +1,123 @@
+This shared mailbox is not there any more
+  Dieses geteilte Postfach gibt es nicht mehr
+
+It takes small letters, digits, dots, dashes and underscores.
+  Möglich sind Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.
+
+Try one like contact.
+  Nimm zum Beispiel kontakt.
+
+// {name2}: Support | person
+{name}@{domain} belongs to {~name2}
+  {name}@{domain} gehört schon {name2}
+
+Their own mailbox has, or would get, this address.
+  Das eigene Postfach dieser Person hat diese Adresse oder würde sie bekommen.
+
+Turn their mailbox into the shared one: the mail stays, and their mail passwords end.
+  Mach ihr Postfach zum geteilten: Die Mails bleiben, und ihre Mail-Passwörter enden.
+
+Or pick another address, such as team-{name}.
+  Oder wähle eine andere Adresse, etwa team-{name}.
+
+// {name}: Support | person
+{email} is the address of {~name}
+  {email} ist die Adresse von {name}
+
+Their mail would land in the shared mailbox, the links to set their password included.
+  Mails an diese Person kämen im geteilten Postfach an, auch die Links, mit denen sie ihr Passwort setzt.
+
+The name is missing or too long
+  Der Name fehlt oder ist zu lang
+
+People see it beside the address.
+  Er steht neben der Adresse, alle sehen ihn.
+
+Enter one like Contact.
+  Nimm zum Beispiel Kontakt.
+
+{name}@{domain} belongs to a mailbox, a shared mailbox or an app.
+  {name}@{domain} gehört zu einem Postfach, einem geteilten Postfach oder einer App.
+
+// {name}: Support | person
+{~name} has no mailbox here
+  {name} hat hier kein Postfach
+
+It was removed, or never made.
+  Es wurde entfernt oder nie angelegt.
+
+An admin makes one under Mail.
+  Ein Admin legt unter „Mail“ eins an.
+
+The mailbox of {name} did not become a shared one
+  Das Postfach von {name} ließ sich nicht in ein geteiltes umwandeln
+
+{username} does not use this mailbox
+  {username} nutzt dieses Postfach nicht
+
+So there is nothing to take away.
+  Wegzunehmen gibt es hier also nichts.
+
+Look at its people again.
+  Sieh noch einmal nach, wer es nutzt.
+
+{title} does not answer mail by itself
+  {title} beantwortet Mails nicht von selbst
+
+It was not made to read a shared mailbox, so mail to the address would wait there unseen.
+  Die App ist nicht dafür gemacht, ein geteiltes Postfach zu lesen. Mails an die Adresse blieben dort ungelesen liegen.
+
+Let people read it instead.
+  Lass stattdessen Leute aus dem Team mitlesen.
+
+Or pick an app that can: its page names it under Mail.
+  Oder wähle eine App, die das kann: Auf ihrer Seite steht es unter „Mail“.
+
+This app only decides about itself
+  Diese App entscheidet nur über sich selbst
+
+It wants to change which mail "{app}" reads.
+  Sie will ändern, welche Mails „{app}“ liest.
+
+Do it on the Mail page of the console.
+  Mach das in der Console auf der Seite „Mail“.
+
+{name} does not read this mailbox
+  {name} liest dieses Postfach nicht
+
+Look at who reads it again.
+  Sieh noch einmal nach, wer es liest.
+
+The change is saved, but the mail server does not have it yet; the platform tries again within a minute
+  Die Änderung ist gespeichert, aber noch nicht beim Mailserver. Die Plattform versucht es innerhalb einer Minute noch einmal
+
+This account gets no mail
+  Dieses Konto bekommt keine Mails
+
+People read a shared mailbox with the login of their own mailbox.
+  Ein geteiltes Postfach liest man mit der Anmeldung des eigenen Postfachs.
+
+Give them a mailbox, then add them again.
+  Leg zuerst ein Postfach für die Person an, und füg sie dann noch einmal hinzu.
+
+{username}@ holds the mail of an earlier person of that name
+  In {username}@ liegen die Mails einer früheren Person mit diesem Namen
+
+A shared mailbox opens only with the login of a person's own mailbox.
+  Ein geteiltes Postfach öffnet sich nur mit der Anmeldung eines eigenen Postfachs.
+
+Remove that mailbox, or turn it into a shared one to keep its mail.
+  Entferne dieses Postfach, oder mach ein geteiltes daraus, um die Mails zu behalten.
+
+// {name}: Support | person
+Then give {~name} their own and add them again.
+  Gib {name} dann ein eigenes, und füg die Person noch einmal hinzu.
+
+{addr} is a shared mailbox
+  {addr} ist ein geteiltes Postfach
+
+Everyone who reads it would get this person's mail, the links to set their password included.
+  Alle, die es lesen, bekämen die Mails dieser Person, auch die Links, mit denen sie ihr Passwort setzt.
+
+Pick another username or address for the person.
+  Wähle für die Person einen anderen Anmeldenamen oder eine andere Adresse.

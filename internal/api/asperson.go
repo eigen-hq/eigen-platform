@@ -255,13 +255,11 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	// Nobody works as somebody who is not here without a word of theirs that
 	// still holds, whichever way the app knows them (E-1211). An app without
 	// a sign-in knows nobody.
-	on := func(how string) string { return how }
 	word := ""
 	if p.Token == "" && signedIn(app) {
 		if word, err = s.mayActFor(ctx, app, p); err != nil {
 			return "", err
 		}
-		on = func(how string) string { return how + ", on " + word }
 	}
 	// The login proxy's header: apps behind it trust it, others ignore it.
 	req.Header.Set(cell.UserHeader, p.Username)
@@ -278,7 +276,7 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	}
 	if key != nil {
 		req.Header.Set("Authorization", key.header())
-		return on(p.Username + "'s own key"), nil
+		return onWord(p.Username+"'s own key", word), nil
 	}
 	// Then the key the platform made for the app's admin, for those who
 	// are its admins anyway (E-596).
@@ -289,13 +287,13 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 		}
 		if header != "" {
 			req.Header.Set("Authorization", header)
-			return on(adminKeyHow), nil
+			return onWord(adminKeyHow, word), nil
 		}
 		// Its API takes only its own keys, whatever its sign-in (E-610).
 		return "", noOwnKey(app, p.Username)
 	}
 	if mode != "oidc" {
-		return on("the cell's sign-in"), nil
+		return onWord("the cell's sign-in", word), nil
 	}
 	token, err := s.personToken(ctx, app, p)
 	if err != nil {
@@ -303,6 +301,14 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	return cmp.Or(word, p.Username+"'s sign-in"), nil
+}
+
+// onWord is how a call went and, for somebody who is not here, on what word.
+func onWord(how, word string) string {
+	if word == "" {
+		return how
+	}
+	return fmt.Sprintf("%s, on %s", how, word)
 }
 
 // pathOpen refuses a call at path of app that the app's rules keep from p

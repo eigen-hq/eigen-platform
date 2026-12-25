@@ -1,0 +1,107 @@
+Kept failing, waits before it starts again
+  Ist mehrmals gescheitert, wartet vor dem nächsten Start
+
+Keeps crashing
+  Stürzt immer wieder ab
+
+Did not answer its health check
+  Hat auf die Prüfung nicht geantwortet
+
+Its health check warned
+  Die Prüfung hat gewarnt
+
+Was stopped
+  Wurde gestoppt
+
+Fetching its image
+  Das Image wird geholt
+
+Its image is here
+  Das Image ist da
+
+Its container was made
+  Der Container ist angelegt
+
+Started
+  Gestartet
+
+Got a machine to run on
+  Hat einen Server bekommen
+
+Found no machine with room
+  Hat keinen Server mit Platz gefunden
+
+Could not attach its storage
+  Der Speicher ließ sich nicht anschließen
+
+Could not set up its container
+  Der Container ließ sich nicht einrichten
+
+Could not fetch its image
+  Das Image ließ sich nicht holen
+
+Ran out of memory
+  Zu wenig Arbeitsspeicher
+
+Was moved off its machine
+  Wurde vom Server genommen
+
+Its machine stopped answering
+  Der Server antwortet nicht mehr
+
+Started a new copy
+  Neue Kopie gestartet
+
+Removed a copy
+  Kopie entfernt
+
+Changed how many copies run
+  Zahl der Kopien geändert
+
+Starting
+  Startet
+
+Its settings do not fit
+  Die Einstellungen passen nicht
+
+Stopped with an error
+  Mit einem Fehler beendet
+
+Finished its work
+  Arbeit erledigt
+
+Something happened
+  Etwas ist passiert
+
+What the cluster said about {title}, the newest first.
+  Was der Cluster zu {title} gemeldet hat, das Neueste zuerst.
+
+warning
+  Warnung|Warnungen
+
+No warnings
+  Keine Warnungen
+
+event
+  Ereignis|Ereignisse
+
+, ${e.count} times
+  , ${e.count}-mal
+
+The cluster says
+  Der Cluster meldet
+
+Nothing more
+  Nichts weiter
+
+Reason
+  Grund
+
+About
+  Betrifft
+
+Last
+  Zuletzt
+
+Nothing happened to it lately.
+  In letzter Zeit ist nichts passiert.

@@ -1,0 +1,10 @@
+// {lastLog}: it wrote nothing
+the vulnerability scanner could not read it: {~lastLog}
+  der Scanner für Sicherheitslücken konnte es nicht lesen: {lastLog}
+
+it wrote nothing
+  er hat nichts geschrieben
+
+// {lastLog}: it wrote nothing
+the vulnerability scanner failed: {~lastLog}
+  der Scanner für Sicherheitslücken ist gescheitert: {lastLog}

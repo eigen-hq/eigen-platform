@@ -1,0 +1,110 @@
+There is no such entry
+  Diesen Eintrag gibt es nicht
+
+An entry of the record has a number.
+  Ein Eintrag im Protokoll hat eine Nummer.
+
+Look for it in the audit log (listActions).
+  Such ihn im Protokoll (listActions).
+
+The record knows nothing under number {#id}.
+  Unter der Nummer {id} ist nichts aufgezeichnet.
+
+This is taken back already
+  Das ist schon zurückgenommen
+
+Nothing of it is left to undo.
+  Davon ist nichts mehr übrig, was sich rückgängig machen ließe.
+
+Look in the audit log who did it.
+  Sieh im Protokoll nach, wer das war.
+
+This has no undo in one step
+  Das lässt sich nicht in einem Schritt rückgängig machen
+
+The platform takes back by itself what it did with people, groups and who opens an app. A change of an app has its own undo.
+  Die Plattform nimmt selbst zurück, was sie mit Menschen, Gruppen und den Rechten auf Apps gemacht hat. Eine Änderung an einer App machst du dort rückgängig, wo sie steht.
+
+Undo the change of the app.
+  Mach die Änderung an der App rückgängig.
+
+Tell an agent what should be as before.
+  Sag einem Agenten, was wieder wie vorher sein soll.
+
+Nothing was taken back
+  Zurückgenommen wurde nichts
+
+An undo has to stand in the record of what happens, and that cannot be written right now.
+  Auch das Rückgängigmachen muss im Protokoll stehen, und das lässt sich gerade nicht schreiben.
+
+Nothing was taken back, because the record of what happens cannot be written right now
+  Zurückgenommen wurde nichts, weil sich das Protokoll gerade nicht schreiben lässt
+
+Somebody is taking this back right now
+  Das nimmt gerade schon jemand zurück
+
+It takes a moment.
+  Es dauert einen Moment.
+
+Look again shortly.
+  Sieh gleich noch einmal nach.
+
+// {says}: …
+took back {~says}
+  zurückgenommen: {says}
+
+// {says}: …
+Take back what was done on {@utc}: {~says}
+  Zurücknehmen, was am {utc} gemacht wurde: {says}
+
+the new account of {name}
+  das neue Konto von {name}
+
+the new group {name}
+  die neue Gruppe {name}
+
+the change of {name}
+  die Änderung an {name}
+
+{names} out of {name}
+  {names} nicht mehr in {name}
+
+the change of what {name} opens
+  was {name} öffnen darf
+
+the change of when {name} leaves
+  wann {name} geht
+
+the change of who opens {name}
+  wer {name} öffnen darf
+
+{person} has signed in since
+  {person} hat sich inzwischen angemeldet
+
+{person} has a mailbox since
+  {person} hat inzwischen ein Postfach
+
+The account may hold something by now, so an undo leaves it alone.
+  In dem Konto kann inzwischen etwas liegen. Deshalb bleibt es, wie es ist.
+
+Remove {person} under Team: it says what goes along, and they can come back for 20 days.
+  Entferne {person} unter Team. Dort steht, was mitgeht, und 20 Tage lang lässt sich das Konto zurückholen.
+
+{title} is in use since
+  {title} wird inzwischen benutzt
+
+// {by}: …
+It has to do with {~by} by now, so an undo leaves it alone.
+  Daran hängen inzwischen: {by}. Deshalb bleibt es, wie es ist.
+
+Remove {title} under Team: it says who would no longer open what.
+  Entferne {title} unter Team. Dort steht, wer danach was nicht mehr öffnet.
+
+{name} was changed again since
+  {name} wurde inzwischen noch einmal geändert
+
+An undo now would lose what was set after it.
+  Jetzt ginge verloren, was danach eingestellt wurde.
+
+Take back the newer change first, or change it under Team.
+  Nimm zuerst die neuere Änderung zurück, oder ändere es unter Team.

@@ -18,7 +18,7 @@ export function offerWords(o: Offer): { title: string; question: string; why: st
   if (o.offer === "alone")
     return {
       title,
-      question: `Ich würde den Agenten ${A} Apps allein ${update ? "aktualisieren" : "neu starten"} lassen.`,
+      question: `Ich würde den Agenten „${A}“ Apps allein ${update ? "aktualisieren" : "neu starten"} lassen.`,
       why: `Ein Admin hat ${times(o.count)} Ja gesagt. Es geht nur um das, was sich zurücknehmen lässt.`,
       yes: "Allein machen lassen",
       no: "Weiter fragen",

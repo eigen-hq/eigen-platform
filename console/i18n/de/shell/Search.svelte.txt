@@ -20,7 +20,7 @@ Search
   Suchen
 
 An app, a place or a question
-  Eine App, eine Seite oder eine Frage
+  App, Seite oder Frage
 
 Esc
   Esc

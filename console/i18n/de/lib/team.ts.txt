@@ -62,7 +62,7 @@ mail still open
   Mail noch offen
 
 gets in ${untilWords(u, now)}
-  kommt ${untilWords(u, now)} rein
+  kommt ${untilWords(u, now)} hinein
 
 ends ${dayName(leave.at, now)}
   endet am ${dayName(leave.at, now)}
@@ -71,7 +71,7 @@ leave not complete
   Austritt unvollständig
 
 leaves ${whenAt(leave.at, now)}
-  geht ${whenAt(leave.at, now)} Uhr
+  geht ${whenAt(leave.at, now).replace(/^\w+\. /, "am ")}
 
 removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}
   entfernt, wird am ${new Date(u.deleteAt).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} gelöscht

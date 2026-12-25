@@ -160,9 +160,9 @@ type switchTeam struct {
 
 // switchTrouble is a failure as the API answers one.
 type switchTrouble struct {
-	Error  string `json:"error"`
+	Error  string `json:"error" said:"platform"`
 	Code   string `json:"code"`
-	Detail string `json:"detail,omitempty"`
+	Detail string `json:"detail,omitempty" said:"platform"`
 	Next   []Step `json:"next,omitempty"`
 	Raw    string `json:"raw,omitempty"`
 }

@@ -198,7 +198,7 @@ func TestLostCellComesBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if body := movedBody(v, 0, nil, mustConfig(t, h)); strings.Contains(body, "old cell") || !strings.Contains(body, "acme.example runs again") {
+	if body := movedLetter(v, 0, nil, mustConfig(t, h)).Text(); strings.Contains(body, "old cell") || !strings.Contains(body, "acme.example runs again") {
 		t.Errorf("the mail: %s", body)
 	}
 }

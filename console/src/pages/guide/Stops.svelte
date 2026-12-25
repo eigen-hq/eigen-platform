@@ -9,6 +9,7 @@
   import type { Snippet } from "svelte";
   import { readState } from "../../lib/guidestate";
   import Icon from "@cell/ui/Icon.svelte";
+  import { WRITTEN } from "../../lib/guide";
 
   let { stops, start = 1, line }: { stops: Stop[]; start?: number; /** Draws a piece of the text. */ line: Snippet<[Inline[]]> } = $props();
   let ticks = $state<Record<string, boolean | undefined>>({});
@@ -22,7 +23,7 @@
     <li class:done={ticks[s.slug]}>
       <a href="/guide/{s.slug}">
         <span class="n" aria-hidden="true">{#if ticks[s.slug]}<Icon name="check" size={14} />{:else}{start + k}{/if}</span>
-        <span class="pt"><b>{s.title}</b>{#if ticks[s.slug]}<em>Done in this cell</em>{/if}{#if s.rest.length}<small>{@render line(s.rest)}</small>{/if}</span>
+        <span class="pt"><b lang={WRITTEN}>{s.title}</b>{#if ticks[s.slug]}<em>Done in this cell</em>{/if}{#if s.rest.length}<small lang={WRITTEN}>{@render line(s.rest)}</small>{/if}</span>
         <Icon name="caret" size={14} />
       </a>
     </li>

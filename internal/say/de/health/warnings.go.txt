@@ -1,0 +1,169 @@
+does not answer
+  antwortet nicht
+
+answers too slowly
+  antwortet zu langsam
+
+metrics
+  =
+
+// {does}: answers too slowly | does not answer
+The store that keeps what the cell measures {~does}.
+  Der Speicher für die Messwerte der Plattform {does}.
+
+{who} killed at {@utc}{limits}
+  {who} wurde am {utc} beendet, weil der Arbeitsspeicher nicht reichte{limits}
+
+{who}, {#restartCount} restarts
+  {who}, {restartCount} Neustarts
+
+{rest} not running for 5 minutes yet
+  {rest} läuft noch keine 5 Minuten
+
+{m}/{m2} at {bytes} of {bytes2}
+  {m}/{m2} nutzt {bytes} von {bytes2}
+
+{rest} not measured right now
+  {rest} wird gerade nicht gemessen
+
+// {days}: 1 day | less than a day | …
+expires {@utc}, in {~days}; cert-manager has not renewed it
+  läuft am {utc} ab, also in {days|less than a day=weniger als einem Tag|{days}}, und cert-manager hat es noch nicht erneuert
+
+expired {@utc}
+  ist am {utc} abgelaufen
+
+but got:
+  =
+
+less than a day
+  weniger als ein Tag
+
+volume {claim}: {#x}% of {bytes} used, {bytes2} left
+  Volume {claim}: zu {x} % voll, von {bytes} sind noch {bytes2} frei
+
+reading Longhorn's disks: {error}
+  die Platten in Longhorn ließen sich nicht lesen: {error}
+
+{#x}% of {bytes} used; past 75% it takes no new app and gives none more room
+  {x} % von {bytes} belegt; ab 75 % nimmt sie keine neue App auf und gibt keiner mehr Platz
+
+about {bytes} of it are old images, which the machine removes by itself
+  etwa {bytes} davon sind alte Images, die der Server von selbst löscht
+
+grows {bytes} a day
+  jeden Tag kommen {bytes} dazu
+
+past 75% in about {@hour}
+  in etwa {hour} sind 75 % erreicht
+
+Nobody installs the security updates of its system, so known holes stay open. To switch them on, run on the machine: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
+  Niemand installiert die Sicherheitsupdates seines Systems, bekannte Lücken bleiben also offen. Zum Einschalten gib auf dem Server ein: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
+
+// {days}: 1 day | less than a day | …
+An update of its system has waited {~days} for a restart. Until then the old version runs, with holes that are known by now. Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes
+  Ein Update seines Systems wartet seit {days|less than a day=weniger als einem Tag|{days}} auf einen Neustart. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Gib auf dem Server zu einer ruhigen Stunde sudo reboot ein: Seine Apps sind dann ein paar Minuten weg
+
+Nothing sets its clock, so it drifts away from the real time. Half a minute off, the codes from people's phones no longer fit at the sign-in; a quarter of an hour off, the backup storage turns the cell away. To have it set, run on the machine: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
+  Niemand stellt seine Uhr, deshalb läuft sie der echten Zeit davon. Ab einer halben Minute passen die Codes aus den Handys bei der Anmeldung nicht mehr, ab einer Viertelstunde weist der Speicher der Backups die Plattform ab. Damit sie gestellt wird, gib auf dem Server ein: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
+
+Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Run sudo reboot on it: the check at the start repairs what can be repaired
+  Sein System schreibt nach Fehlern nicht mehr auf die Festplatte, auf diesem Server lässt sich also nichts speichern. Gib dort sudo reboot ein: Die Prüfung beim Start repariert, was sich reparieren lässt
+
+A disk ({&d}) says of itself that it is about to fail
+  Eine Festplatte ({d}) sagt von sich selbst, dass sie bald ausfällt
+
+Files on a disk ({&disks}) were damaged when they were read or written, the last time on {@utc}
+  Dateien auf einer Festplatte ({disks}) wurden beim Lesen oder Schreiben beschädigt, zuletzt am {utc}
+
+Files on a disk ({&disks}) were damaged when they were read or written
+  Dateien auf einer Festplatte ({disks}) wurden beim Lesen oder Schreiben beschädigt
+
+One of the disks that hold the same data ({&d}) failed or is missing. Nothing is lost while the other one works
+  Eine der Festplatten mit denselben Daten ({d}) ist ausgefallen oder fehlt. Solange die andere läuft, ist nichts verloren
+
+Have the disk replaced soon, by your hosting provider or whoever looks after the machine. Until then the backups are what your data hangs on: look on Backups that the last ones worked
+  Lass die Festplatte bald austauschen, von deinem Hosting-Anbieter oder wer sich um den Server kümmert. Bis dahin hängen deine Daten an den Backups: Sieh unter Backups nach, dass die letzten geklappt haben
+
+reading the room for files: {error}
+  der Platz für Dateien ließ sich nicht lesen: {error}
+
+the apps' files take {bytes} and {bytes2} more fit
+  die Dateien der Apps belegen {bytes}, {bytes2} passen noch dazu
+
+the apps' files take {bytes} and nothing more fits: apps cannot save new files
+  die Dateien der Apps belegen {bytes}, mehr passt nicht: Apps können keine neuen Dateien speichern
+
+their limit is {bytes}, but the disk of {machine} is too full for it. Free some of it or give the machine a larger disk
+  erlaubt sind {bytes}, aber dafür ist die Platte von {machine} zu voll. Schaff dort Platz oder gib dem Server eine größere Platte
+
+give them more room on Storage, up to {bytes}
+  gib ihnen unter „Speicher“ mehr Platz, bis zu {bytes}
+
+that is all the plan includes. Delete files or book more
+  mehr ist im Tarif nicht enthalten. Lösch Dateien oder buche mehr dazu
+
+the disk of {machine} holds no more for them. Delete files or give the machine a larger disk
+  auf der Platte von {machine} ist für sie kein Platz mehr. Lösch Dateien oder gib dem Server eine größere Platte
+
+volumes {bytes}
+  Volumes {bytes}
+
+images {bytes} packed
+  Images {bytes} gepackt
+
+the rest {bytes} (unpacked images, logs, the system, files outside the cell)
+  der Rest {bytes} (entpackte Images, Logs, das System, Dateien außerhalb der Plattform)
+
+it ran out of room and stopped, and the machines' disks have none left to give; once one has room again, or a machine joins, it starts by itself
+  der Platz war aufgebraucht, und sie blieb stehen; auf den Festplatten der Server ist keiner mehr frei; sobald eine wieder Platz hat oder ein Server dazukommt, startet sie von selbst
+
+it ran out of room and stopped; it gets more and starts again by itself
+  der Platz war aufgebraucht, und sie blieb stehen; sie bekommt mehr und startet von selbst wieder
+
+reading which admins the mail server refuses: {error}
+  beim Lesen, welche Admins der Mailserver abweist: {error}
+
+the mail server takes no mail for {&who}. Correct the address under Team, or take whoever left out of the admins. If the address is right, whoever runs the mail server can say why it refuses it.
+  der Mailserver nimmt keine Mails für {who} an. Berichtige die Adresse unter Team, oder nimm Personen, die nicht mehr da sind, aus den Admins. Stimmt die Adresse, kann nur sagen, warum er sie abweist, wer den Mailserver betreibt.
+
+channel
+  Kanal
+
+Open Settings, press Channels and send it a test: once one arrives, the rest follows. If none does, remove the channel and add it again with a new address from the service.
+  Öffne Einstellungen, klick auf Kanäle, und schick ihm einen Test: Kommt einer an, folgt der Rest. Kommt keiner an, entferne den Kanal, und füg ihn mit einer neuen Adresse aus dem Dienst wieder hinzu.
+
+Open Mail and look at what your mail goes through. If its login or address changed, enter the new one: the cell tries it first, and the rest follows.
+  Öffne Mail, und sieh nach, worüber deine Mails gehen. Haben sich Anmeldung oder Adresse geändert, trag die neue ein: Die Plattform probiert sie erst aus, und der Rest folgt.
+
+// {count}: …
+Nothing got through since {@utc}, with {~count} waiting.
+  Seit {utc} kam nichts durch, {count|1 message=eine Nachricht wartet|{count} warten}.
+
+reading the mail check: {error}
+  die Mail-Prüfung ließ sich nicht lesen: {error}
+
+ask {list} to remove it at its site.
+  bitte {list} auf deren Seite, den Eintrag zu entfernen.
+
+ask {list} to remove it: {lookup}
+  bitte {list}, den Eintrag zu entfernen: {lookup}
+
+// {ask}: …
+{list} lists {of} ({code}), so many receivers refuse or bin the cell's mail. Find what sent spam from it, then {~ask}
+  {of} steht auf der Sperrliste {list} ({code}). Viele Empfänger lehnen Mails von hier deshalb ab oder werfen sie weg. Finde heraus, was Spam verschickt hat, und dann {ask}
+
+// {value}: v=DMARC1; p=quarantine | …
+// {why}: …
+DNS no longer answers with the {type} record {name}, which it did before: {~why} Set it again: {~value}
+  im DNS fehlt der {type}-Eintrag {name}, der vorher da war: {why} Trag ihn wieder ein: {value}
+
+// {for}: certificates and web links (HTTP) | mail apps reading mail | mail apps sending mail | mail from other mail servers | the console and the apps (HTTPS)
+So {~for} cannot reach the cell.
+  {for|mail from other mail servers=Deshalb kommen Mails von anderen Mailservern hier nicht an.|mail apps sending mail=Deshalb können Mailprogramme hier nichts verschicken.|mail apps reading mail=Deshalb können Mailprogramme hier nichts abrufen.|certificates and web links (HTTP)=Deshalb lassen sich Zertifikate nicht erneuern, und Links mit http:// gehen nicht auf.|the console and the apps (HTTPS)=Deshalb sind Console und Apps von außen nicht zu erreichen.|Deshalb kommt hier nicht an: {for}.}
+
+(Checked from outside at {@utc}.)
+  (Von außen geprüft am {utc}.)
+
+the MTA-STS policy of {domain} names {mx}, not this server, while MX sends mail here: senders that follow it refuse mail to {domain2}. Change its mx lines or remove the policy.
+  die MTA-STS-Richtlinie von {domain} nennt {mx}, nicht diesen Server, obwohl der MX-Eintrag hierher zeigt: Absender, die sich daran halten, stellen {domain2} nichts mehr zu. Ändere die mx-Zeilen darin oder entferne die Richtlinie.

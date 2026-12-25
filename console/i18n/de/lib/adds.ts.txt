@@ -1,0 +1,2 @@
+${label} added.
+  ${label} ist dazugekommen.

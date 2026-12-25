@@ -367,7 +367,7 @@ type dutyView struct {
 	Late   bool       `json:"late,omitempty"`
 	Done   int        `json:"done"`
 	Waits  int        `json:"waits"`
-	Ask    string     `json:"ask"`
+	Ask    string     `json:"ask" said:"platform"`
 	Needed bool       `json:"needed"`
 }
 

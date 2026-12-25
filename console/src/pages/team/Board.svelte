@@ -224,7 +224,7 @@
           {:else if same}<b>{held.firstSignIn.pending ? "Only admins, until it is set up" : admin ? `Who may open ${title(held)}?` : `${plural(openNow.length, "person", "people")} may open ${title(held)}`}</b>
             <span class="fs">{#each openNow.slice(0, 8) as u (u.username)}<i class="fa" data-i={initials(nameOf(u))}></i>{/each}{#if openNow.length > 8}<em>+{openNow.length - 8}</em>{/if}</span>
           {:else}
-            {#each [[sway.more, "more get in", "plus"], [sway.less, sway.less.length === 1 ? "no longer gets in" : "no longer get in", "x"]] as const as [us, w, ic] (w)}
+            {#each [[sway.more, sway.more.length === 1 ? "more gets in" : "more get in", "plus"], [sway.less, sway.less.length === 1 ? "no longer gets in" : "no longer get in", "x"]] as const as [us, w, ic] (w)}
               {#if us.length}<span class="sw-l"><span class="fs">{#each us.slice(0, 5) as u (u.username)}<i class="fa" class:gone={ic === "x"} data-i={initials(nameOf(u))}></i>{/each}</span><b>{us.length} {w}</b></span>{/if}
             {/each}
             {#if !sway.more.length && !sway.less.length}<b>Nobody gains or loses it.</b>{/if}

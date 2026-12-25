@@ -12,7 +12,7 @@
   const steps = $derived(
     [...ROLES].reverse().flatMap((r) => {
       const g = groups.find((x) => x.name === r.group);
-      return g ? [{ key: r.group, name: `${r.label}s`, may: MAY[r.group]!, us: people.filter((u) => g.members.includes(u.username)) }] : [];
+      return g ? [{ key: r.group, name: r.all, may: MAY[r.group]!, us: people.filter((u) => g.members.includes(u.username)) }] : [];
     }),
   );
   const admins = $derived(steps.find((s) => s.key === "cell-admins")?.us.length ?? 0);

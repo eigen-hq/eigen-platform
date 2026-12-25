@@ -62,7 +62,7 @@ test("a paused app is said as paused, never as down or silent, with who paused i
   assert.equal(head.title, "Your apps are running.");
   assert.equal(head.sub, "1 running, survey is paused.");
   assert.equal(head.dot, "");
-  assert.equal(pausedLine({ by: "jonas", since: at(3, 9), reason: "No survey runs." }, now), "Paused by jonas, 11 Dec: No survey runs. It keeps its data and settings and uses no memory until it starts again.");
+  assert.equal(pausedLine({ by: "jonas", since: at(3, 9), reason: "No survey runs." }, now), "Paused by jonas, 11\u00a0Dec: No survey runs. It keeps its data and settings and uses no memory until it starts again.");
   assert.equal(pausedLine({}, now), "Paused. It keeps its data and settings and uses no memory until it starts again.");
   assert.equal(pauseMeans("Survey", 210 * 2 ** 20), "Pausing stops Survey until you start it again. Its data and settings stay, and it frees about 210 MB of memory.");
   assert.equal(pauseMeans("Survey"), "Pausing stops Survey until you start it again. Its data and settings stay.");

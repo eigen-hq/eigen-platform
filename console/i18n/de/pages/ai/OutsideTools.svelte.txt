@@ -1,0 +1,80 @@
+A server named ${form.name.trim()} exists: change it instead.
+  Ein System namens ${form.name.trim()} gibt es schon. Ändere es, statt es neu anzulegen.
+
+No longer offered.
+  Wird nicht mehr angeboten.
+
+every agent calls it
+  alle Agenten nutzen es
+
+${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "calls" : "call"} it
+  ${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "nutzt" : "nutzen"} es
+
+no agent calls it
+  kein Agent nutzt es
+
+reading or changing outside tools
+  das Laden oder Ändern der Werkzeuge von außen
+
+Change ${editing}
+  ${editing} ändern
+
+Add a system
+  System hinzufügen
+
+wiki
+  =
+
+What it does
+  Was es kann
+
+Search and read the company wiki
+  Das Firmenwiki durchsuchen und lesen
+
+its MCP address{editing ? "; a new one drops the token and the marks" : ""}
+  seine MCP-Adresse{editing ? ". Bei einer neuen entfallen Token und Häkchen" : ""}
+
+They may call the tools you mark
+  Sie dürfen die Werkzeuge nutzen, die du ankreuzt
+
+tool marked
+  Werkzeug angekreuzt
+
+tools marked
+  Werkzeuge angekreuzt
+
+no tool marked yet
+  noch kein Werkzeug angekreuzt
+
+answered ${ago(r.lastCall.at)}
+  letzte Antwort ${ago(r.lastCall.at)}
+
+did not answer ${ago(r.lastCall.at)}
+  zuletzt keine Antwort (${ago(r.lastCall.at)})
+
+not called yet
+  noch nicht genutzt
+
+Check its address and token.
+  Prüf Adresse und Token.
+
+Asking {r.name} for its tools …
+  {r.name} wird nach seinen Werkzeugen gefragt …
+
+Your agents call only what you mark.
+  Deine Agenten nutzen nur, was du ankreuzt.
+
+it says it only reads
+  liest nach eigener Angabe nur
+
+{r.name} offers no tools.
+  {r.name} bietet keine Werkzeuge an.
+
+Save the marks
+  Auswahl speichern
+
+${r.name}: last error
+  ${r.name}: letzter Fehler
+
+Such as a wiki or a ticket desk
+  Zum Beispiel ein Wiki oder ein Ticketsystem

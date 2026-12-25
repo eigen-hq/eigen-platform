@@ -1,0 +1,89 @@
+Run your own version of its source: with a department on every page, or without a button nobody uses.
+  Lass deine eigene Version der App laufen: mit der Abteilung auf jeder Seite oder ohne einen Knopf, den niemand benutzt.
+
+A setting, a logo or a plugin?
+  Eine Einstellung, ein Logo oder ein Plugin?
+
+That needs no copy of the source: look in the settings of {title} itself, or ask Ops below. A copy is for what the app cannot do at all, and somebody has to look after it.
+  Dafür brauchst du keine Kopie des Quellcodes. Schau in die Einstellungen von {title} oder frag unten Ops. Eine Kopie ist für das gedacht, was die App gar nicht kann, und jemand muss sich um sie kümmern.
+
+Open ↗
+  Öffnen ↗
+
+A copy cannot run here
+  Eine Kopie kann hier nicht laufen
+
+The cell cannot build {title} from a copy
+  Die Plattform kann {title} nicht aus einer Kopie bauen
+
+Ask the project for the change
+  Bitte das Projekt um die Änderung
+
+Or have somebody publish an image with your change, and install that with Add an app
+  Oder lass jemanden ein Image mit deiner Änderung veröffentlichen und installier es über „App hinzufügen“
+
+On {hostName(theirs.host)} ↗
+  Auf {hostName(theirs.host)} ↗
+
+Three steps
+  Drei Schritte
+
+Copy its source
+  Quellcode kopieren
+
+Make a copy (a fork) in the Git host of your choice. Its history comes along, which later updates need.
+  Leg eine Kopie (einen Fork) bei einem Git-Anbieter deiner Wahl an. Der Verlauf kommt mit, spätere Updates brauchen ihn.
+
+Find the project's repository (its website or its image names it) and make a copy (a fork) in the Git host of your choice.
+  Such das Repository des Projekts (es steht auf der Website oder beim Image) und leg eine Kopie (einen Fork) bei einem Git-Anbieter deiner Wahl an.
+
+Open the project ↗
+  Projekt öffnen ↗
+
+Change it there
+  Dort ändern
+
+You, or whoever does this for you, with the tools they like. Nothing in the cell changes meanwhile. Some licences, such as the AGPL, ask you to publish your changes.
+  Du selbst oder wer das für dich macht, mit beliebigen Werkzeugen. Hier ändert sich solange nichts. Manche Lizenzen, etwa die AGPL, verlangen, dass du deine Änderungen veröffentlichst.
+
+Say where it is
+  Link eintragen
+
+The link of your copy, as its host shows it
+  Der Link zu deiner Kopie, so wie ihn der Git-Anbieter zeigt
+
+Looking
+  Ich sehe nach …
+
+The cell can read it.{#if seen.project} A copy of {repo(seen.project).path.split("/").at(-1)}.{/if}
+  Die Plattform kann sie lesen.{#if seen.project} Eine Kopie von {repo(seen.project).path.split("/").at(-1)}.{/if}
+
+Which project is it a copy of?
+  Von welchem Projekt ist das eine Kopie?
+
+Its host does not say. The cell asks this once, and puts your changes on that project's new versions from then on.
+  Das ist dort nicht zu sehen. Ich frage nur dieses eine Mal und setze deine Änderungen ab dann auf jede neue Version des Projekts.
+
+Then the cell builds your copy, tries it on a copy of {title} with the data of its last backup, and asks you before it replaces anything. Data, settings and the address stay, and the way back to the original is one press.
+  Dann baut die Plattform deine Kopie, probiert sie an einer Kopie von {title} mit den Daten aus dem letzten Backup aus und fragt dich, bevor sie etwas ersetzt. Daten, Einstellungen und Adresse bleiben, und zurück zum Original ist es ein Klick.
+
+Starting
+  Startet
+
+Run my changed copy
+  Geänderte Kopie starten
+
+Your copy, as the cell reads it
+  Deine Kopie, wie die Plattform sie liest
+
+${seen.url}, over ${seen.way === "key" ? "ssh" : "https"}
+  ${seen.url}, über ${seen.way === "key" ? "ssh" : "https"}
+
+Reading where its source is …
+  Ich sehe nach, wo der Quellcode liegt …
+
+reading where the source of {title} is
+  die Suche nach dem Quellcode von {title}
+
+starting the changed copy of {title}
+  der Start der geänderten Kopie von {title}

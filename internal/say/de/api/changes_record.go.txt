@@ -1,0 +1,90 @@
+An admin, on the console's Changes page.
+  =
+
+Not the person you answer: an admin has to, on the console's Changes page.
+  =
+
+The person this is for: a clear yes from them in their own conversation is enough. Pass that on.
+  =
+
+The person you answer, right here: ask them in one friendly sentence, by what it does and never by its number. Once they say yes, call approveChange with their words in askedFor. They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for.
+  =
+
+{title} is paused
+  {title} ist pausiert
+
+Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or brought back. Its data is as it was when it was paused.
+  Eine pausierte App läuft nicht. Deshalb lässt sie sich nicht ändern, neu starten, sichern oder zurückholen. Ihre Daten sind noch so wie beim Pausieren.
+
+Start {title} again, then try once more.
+  Starte {title} wieder und versuch es dann noch einmal.
+
+{title} cannot take this yet
+  Das geht bei {title} noch nicht
+
+Before a step like this I copy the app's data, so that I can bring it back if something goes wrong. There is no place for such copies yet. {title} keeps running as it is.
+  Vor so einem Schritt kopiere ich die Daten der App, damit ich sie zurückholen kann, wenn etwas schiefgeht. Für solche Kopien gibt es noch keinen Ort. {title} läuft weiter wie bisher.
+
+Choose where the copies go, then try once more.
+  Wähle einen Ort für die Kopien und versuch es dann noch einmal.
+
+This is someone's own assistant
+  Das ist der persönliche Assistent von jemand anderem
+
+Only they change it, or an agent they ask to.
+  Ändern kann ihn nur die Person, der er gehört, oder ein Agent, den sie darum bittet.
+
+a person said no to a change of this task
+  Jemand hat eine Änderung aus dieser Aufgabe abgelehnt
+
+another change of the app or the task has not ended
+  Eine andere Änderung der App oder aus dieser Aufgabe läuft noch
+
+the app's last change applied itself and failed
+  Die letzte Änderung der App kam von selbst und hat nicht geklappt
+
+a person set the agent to ask first
+  Jemand hat eingestellt, dass der Agent erst fragt
+
+// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
+// {name2}: commit watch
+// {warn}: …
+{~action} of {app} by task {name}, which read what only {~name2} reads: its reasons stay in the task{~warn}
+  {action|update=Die Änderung an|restart=Der Neustart von|restore=Das Zurückholen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Abschneiden von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Die Änderung an} {app} kommt aus der Aufgabe {name}. Darin steht etwas, das nur {name2} lesen darf, deshalb bleiben die Gründe dort{warn}
+
+replaced by change {name}
+  ersetzt durch die Änderung {name}
+
+it is no app of the catalog as the catalog has it
+  So steht die App nicht im Katalog
+
+the machines have no room for the copy, or it is not of the newest backup
+  Auf den Servern ist kein Platz für die Kopie, oder sie ist nicht vom neuesten Backup
+
+an earlier installation's data goes to the app
+  Die App bekommt Daten aus einer früheren Installation
+
+the task works for nobody who could decide it
+  Hinter der Aufgabe steht niemand, der das entscheiden darf
+
+the machines' disks have no room for that much more
+  So viel zusätzlichen Platz haben die Platten der Server nicht
+
+Nobody asked for this app
+  =
+
+On your round you look after what is there. A new app is an idea for your letter.
+  =
+
+// {installTitle}: assistant
+Recommend it as an option with what they gain, and give a follow-up they can say, such as "Install {~installTitle}".
+  =
+
+This is someone's own app, and nobody asked for this
+  Das ist die eigene App einer Person, und niemand hat darum gebeten
+
+In someone else's own app you do only what the person you work for asked for by the app's name.
+  =
+
+If they did, call it again with their sentence in askedFor. Else ask them in one short question.
+  =

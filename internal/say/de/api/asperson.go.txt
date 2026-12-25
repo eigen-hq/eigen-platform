@@ -1,0 +1,112 @@
+{username} may not open {name}
+  {username} darf {name} nicht öffnen
+
+So nothing works in it for them either.
+  Also geht darin auch für diese Person nichts.
+
+Do they need it? Ask for access in their name, and those who run the IT say yes or no (createMyRequest).
+  Braucht sie die App? Bitte in ihrem Namen um Zugriff, und wer sich hier um die IT kümmert, sagt ja oder nein (createMyRequest).
+
+App {titleOf} opens only from certain places and has no sign-in, so nobody works in it through the platform
+  {titleOf} lässt sich nur von bestimmten Orten öffnen und hat keine Anmeldung, deshalb kann über die Plattform niemand darin arbeiten
+
+Without a sign-in the app cannot tell who calls it; where people are is its only gate, and a call through the platform would pass it from anywhere.
+  Ohne Anmeldung weiß die App nicht, wer sie aufruft. Nur der Ort entscheidet, wer hineinkommt, und über die Plattform käme man von überall hinein.
+
+Open the app from one of those places.
+  Öffne die App von einem dieser Orte aus.
+
+Or let people reach it only when signed in to the cell, so its groups apply.
+  Oder öffne sie nur für Leute, die hier angemeldet sind. Dann gelten die Gruppen der App.
+
+Or add a rule that lets them in after the cell's sign-in.
+  Oder füg eine Regel hinzu, die Leute nach der Anmeldung der Plattform hineinlässt.
+
+no sign-in (the app has none)
+  ohne Anmeldung, die App hat keine
+
+{username}'s own key
+  eigener Schlüssel von {username}
+
+the key of the app's admin
+  Schlüssel des Admins der App
+
+{username}'s sign-in
+  Anmeldung von {username}
+
+// {how}: …
+// {word}: the move | …
+{~how}, on {~word}
+  {how}, {word}
+
+// {word}: the move | …
+the key of the app's admin, on {~word}
+  Schlüssel des Admins der App, {word}
+
+// {word}: the move | …
+the cell's sign-in, on {~word}
+  Anmeldung der Plattform, {word}
+
+{titleOf}'s rules keep {username} from {path}, so nobody works there for them
+  Nach den Regeln von {titleOf} darf {username} nicht auf {path}, deshalb arbeitet dort auch kein Agent für diese Person
+
+// {why}: it does not need that device | its reach is the company network alone | no rule names the path | …
+The platform keeps to the rules the app's address keeps: {~why}.
+  Die Plattform hält sich an dieselben Regeln wie die Adresse der App: {why}.
+
+Check who the rules let in there.
+  Prüf, wen die Regeln dort hineinlassen.
+
+Or ask an admin to change the rules.
+  Oder bitte einen Admin, die Regeln zu ändern.
+
+{titleOf}'s admin key is not made yet
+  Den Admin-Schlüssel von {titleOf} gibt es noch nicht
+
+The cell makes it while it installs the app.
+  Die Plattform erzeugt ihn, während sie die App installiert.
+
+Try again once the app is installed.
+  Versuch es noch einmal, sobald die App installiert ist.
+
+No key of {username} for {titleOf}
+  Von {username} gibt es keinen Schlüssel für {titleOf}
+
+{titleOf} takes only keys it makes itself. The cell's key for it serves the cell's admins alone.
+  {titleOf} nimmt nur Schlüssel an, die dort erzeugt wurden. Den Schlüssel der Plattform dafür dürfen nur die Admins nutzen.
+
+{username} makes a key in {titleOf}'s own settings and gives it to the platform once; agents then work there as them.
+  {username} erzeugt in den Einstellungen von {titleOf} einen Schlüssel und hinterlegt ihn einmal hier. Danach arbeiten Agenten dort in diesem Namen.
+
+Or an admin of the cell asks for it.
+  Oder ein Admin der Plattform bittet selbst darum.
+
+this platform exchanges no tokens
+  Diese Plattform tauscht keine Tokens aus
+
+{titleOf} refused the key the cell made for its admin ({#status})
+  {titleOf} hat den Schlüssel abgelehnt, den die Plattform für das Admin-Konto erzeugt hat ({status})
+
+{titleOf} takes that key at its start; it was removed in the app since, or the app has not started with it yet.
+  {titleOf} übernimmt diesen Schlüssel beim Start. Er wurde seitdem in der App entfernt, oder sie ist noch nicht damit gestartet.
+
+Restart the app: its start puts the key back.
+  Starte die App neu. Beim Start setzt sie den Schlüssel wieder ein.
+
+{titleOf} refused {username}'s key ({#status})
+  {titleOf} hat den Schlüssel von {username} abgelehnt ({status})
+
+The key {username} gave for it no longer works there, or lacks the right for this.
+  Der hinterlegte Schlüssel von {username} gilt dort nicht mehr, oder ihm fehlt das nötige Recht.
+
+{username} makes a new key in {titleOf} with the rights the job needs and gives it again.
+  {username} erzeugt in {titleOf} einen neuen Schlüssel mit den nötigen Rechten und hinterlegt ihn hier.
+
+{titleOf} does not take the cell's sign-in as {username} ({#status})
+  {titleOf} erkennt die Anmeldung der Plattform für {username} nicht an ({status})
+
+{titleOf} checks only keys it makes itself, not the cell's sign-in. Many apps make them in their settings: API tokens, access tokens or app passwords.
+  {titleOf} prüft nur Schlüssel, die dort erzeugt wurden, nicht die Anmeldung der Plattform. Bei vielen Apps findest du sie in den Einstellungen: API-Tokens, Zugriffstokens oder App-Passwörter.
+
+Or do the job with the app's CLI as an admin (readAppHelp, runAppCommand).
+  Oder erledige es als Admin über die Befehlszeile der App (readAppHelp, runAppCommand).

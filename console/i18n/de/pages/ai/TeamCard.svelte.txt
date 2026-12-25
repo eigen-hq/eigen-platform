@@ -1,0 +1,38 @@
+Waits for a colleague
+  Wartet auf einen anderen Agenten
+
+About to start
+  Startet gleich
+
+Step ${x.stepCount}
+  Schritt ${x.stepCount}
+
+Not finished
+  Nicht fertig geworden
+
+{cap(a.name)} agent: open. {job(a)}
+  Agent {cap(a.name)} öffnen. {job(a)}
+
+this week{#if bad}<em>{bad} not finished</em>{/if}
+  diese Woche{#if bad}<em>{bad} nicht fertig</em>{/if}
+
+{bad} not finished
+  {bad} nicht fertig geworden
+
+No new work
+  Keine neuen Aufgaben
+
+{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}
+  Die Woche von {cap(a.name)}: {plural(done, 'Aufgabe|Aufgaben')} erledigt{bad ? `, ${bad} nicht fertig geworden` : ''}
+
+${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}
+  ${x.done} erledigt${x.bad ? `, ${x.bad} nicht fertig geworden` : ""}
+
+One task waits
+  Eine Aufgabe wartet
+
+${now.length} tasks wait
+  ${now.length} Aufgaben warten
+
+Nothing done yet
+  Noch nichts erledigt

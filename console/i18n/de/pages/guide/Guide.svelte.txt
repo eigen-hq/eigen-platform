@@ -1,0 +1,17 @@
+The guide did not load.
+  Die Anleitung ließ sich nicht laden.
+
+reading the guide
+  das Laden der Anleitung
+
+Opening the guide
+  Ich schlage die Anleitung auf
+
+This page is not in the guide.
+  Diese Seite gibt es in der Anleitung nicht.
+
+It may have moved. The front page lists every page, and the search finds them by their words.
+  Vielleicht heißt sie jetzt anders. Auf der Startseite der Anleitung stehen alle Seiten, und über die Suche findest du sie auch.
+
+To the guide's front page
+  Zur Anleitung

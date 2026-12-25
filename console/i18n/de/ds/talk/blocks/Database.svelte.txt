@@ -1,8 +1,8 @@
 the database back to ${time(t)}, from an agent's answer in the console
-  die Datenbank zurück auf den Stand von ${time(t).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr, aus der Antwort eines Agenten in der Console
+  die Datenbank zurück auf den Stand von ${time(t).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr, aus der Antwort eines Agenten in der Console
 
 On its way: the database of ${x.title} goes back to ${time(t)}. What it holds now stays in a safety backup, so this can be undone.
-  Läuft: Die Datenbank von ${x.title} geht auf den Stand von ${time(t).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr zurück. Was jetzt darin steht, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
+  Läuft: Die Datenbank von ${x.title} geht auf den Stand von ${time(t).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr zurück. Was jetzt darin steht, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
 
 reading the database of {b.subject}
   das Laden der Datenbank von {b.subject}

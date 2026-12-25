@@ -7,6 +7,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { toolWords } from "./team";
   import { pretty } from "./words";
 
   type Agent = components["schemas"]["Agent"];
@@ -27,8 +28,6 @@
     ...new Set([...(now ?? []).filter((x) => !was.includes(x) || is.includes(x)), ...is.filter((x) => !was.includes(x))]),
   ];
   const toggle = (list: string[], v: string, on: boolean) => (on ? list.filter((x) => x !== v) : [...list, v]);
-  // listApps reads as "list apps", listMCPTools as "list mcp tools".
-  const words = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
   const KINDS: Record<string, string> = { diagnose: "Diagnose problems", package: "Package apps", ask: "Answer questions", request: "Prepare what staff ask for", alert: "Sort out what apps did", round: "Look after everything" };
   // svelte-ignore state_referenced_locally
   const base = values(agent);
@@ -113,7 +112,7 @@
       <legend>Tools, {agent.allTools.length - form.withoutTools.filter((t) => agent.allTools?.includes(t)).length} of {agent.allTools.length} on</legend>
       <div class="tools">
         {#each agent.allTools as t (t)}
-          <label class="tick" class:off={form.withoutTools.includes(t)}><input type="checkbox" checked={!form.withoutTools.includes(t)} onchange={(e) => (form.withoutTools = toggle(form.withoutTools, t, e.currentTarget.checked))} disabled={busy} /> {words(t)}</label>
+          <label class="tick" class:off={form.withoutTools.includes(t)}><input type="checkbox" checked={!form.withoutTools.includes(t)} onchange={(e) => (form.withoutTools = toggle(form.withoutTools, t, e.currentTarget.checked))} disabled={busy} /> {toolWords(t)}</label>
         {/each}
       </div>
     </fieldset>

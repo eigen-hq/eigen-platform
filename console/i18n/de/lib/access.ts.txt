@@ -1,0 +1,8 @@
+${called(add)} ${add.length > 1 ? "open" : "opens"} ${title} now.
+  ${called(add)} ${add.length > 1 ? "können" : "kann"} ${title} jetzt öffnen.
+
+${called(remove)} no longer ${remove.length > 1 ? "open" : "opens"} ${title}.
+  ${called(remove)} ${remove.length > 1 ? "können" : "kann"} ${title} nicht mehr öffnen.
+
+${called(add)} ${add.length > 1 ? "open" : "opens"} ${title} now, and ${called(remove)} no longer ${remove.length > 1 ? "open" : "opens"} it.
+  ${called(add)} ${add.length > 1 ? "können" : "kann"} ${title} jetzt öffnen, ${called(remove)} nicht mehr.

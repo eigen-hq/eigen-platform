@@ -1,0 +1,17 @@
+This is no address the cell can call
+  Diese Adresse kann die Plattform nicht aufrufen
+
+It starts with https:// and leads to a service on the internet.
+  Sie beginnt mit https:// und führt zu einem Dienst im Internet.
+
+Copy the whole ping address from the service again.
+  Kopier die ganze Ping-Adresse noch einmal aus dem Dienst.
+
+The service at {host} did not take the call
+  Der Dienst unter {host} hat den Aufruf nicht angenommen
+
+The cell called the address once before saving it, and nothing good came back. Nothing changed.
+  Vor dem Speichern hat die Plattform die Adresse einmal aufgerufen, und es kam nichts Brauchbares zurück. Geändert ist nichts.
+
+Check that you copied the whole address, and that the service is on the internet: the cell calls none in its own network.
+  Sieh nach, ob du die ganze Adresse kopiert hast und ob der Dienst im Internet steht: Im eigenen Netz ruft die Plattform keinen auf.

@@ -1,0 +1,26 @@
+${cap(n)} agent
+  Agent ${cap(n)}
+
+Runs the cell
+  Betreut die Plattform
+
+${n} key
+  Schlüssel ${n}
+
+Key from outside
+  Schlüssel für außen
+
+${n}'s assistant
+  Assistent von ${n}
+
+Personal assistant
+  Persönlicher Assistent
+
+${n}'s own apps
+  Eigene Apps von ${n}
+
+Finds things in your documents
+  Findet etwas in deinen Dokumenten
+
+Account at the model gateway
+  Konto am Modell-Gateway

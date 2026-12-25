@@ -37,7 +37,7 @@ type relation struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 	// Why is in plain words, one reason each; By is who says so, the
 	// strongest first: a person, the app or a rule.
-	Why []string `json:"why"`
+	Why []string `json:"why" said:"platform"`
 	By  string   `json:"by"`
 }
 

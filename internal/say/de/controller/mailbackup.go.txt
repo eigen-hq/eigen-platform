@@ -1,0 +1,5 @@
+the mail server wrote no copy of its store since {@copied}
+  der Mailserver hat seit dem {copied} keine Kopie der Postfächer mehr geschrieben
+
+The copy is safe, but older ones past their time could not be cleared from the backup target yet. The cell tries again within the hour.
+  Die Kopie ist sicher, aber ältere, deren Zeit um ist, ließen sich am Ziel der Backups noch nicht aufräumen. Die Plattform versucht es innerhalb einer Stunde wieder.

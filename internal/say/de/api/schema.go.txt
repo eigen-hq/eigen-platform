@@ -1,0 +1,14 @@
+The app's name in the catalog.
+  Der Name der App im Katalog.
+
+The person's account, by its username.
+  Das Konto der Person, mit ihrem Anmeldenamen.
+
+The machine's name, as listNodes has it.
+  Der Name des Servers, wie ihn listNodes nennt.
+
+The app's name.
+  Der Name der App.
+
+The {of}'s name.
+  Der Name: {of}.

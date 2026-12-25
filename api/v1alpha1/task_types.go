@@ -352,7 +352,7 @@ type TaskTodo struct {
 	State string `json:"state"`
 	// Note is what the agent's last check found, or why it closed.
 	// +kubebuilder:validation:MaxLength=400
-	Note string `json:"note,omitempty"`
+	Note string `json:"note,omitempty" said:"mixed"`
 	// By answered it last, at At: a person, or the agent that closed it.
 	By        string       `json:"by,omitempty"`
 	At        *metav1.Time `json:"at,omitempty"`
@@ -498,7 +498,7 @@ type TaskStop struct {
 	At metav1.Time `json:"at"`
 	// Why the platform stopped it by itself: the app it is about was removed.
 	// +kubebuilder:validation:MaxLength=300
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"mixed"`
 }
 
 // TaskAnswer is an agent's answer in the parts a consultant's has (E-100).

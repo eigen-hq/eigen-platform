@@ -47,7 +47,7 @@
       </div>
     {/key}
   {/if}
-  <Tech cells={[...del.rows.map((r): [string, string] => [r.title, r.tone === "ok" ? "fine" : r.tone === "warn" ? "needs a look" : "not checked"]), ...(server.health?.blocklists ?? []).map((l): [string, string] => [l.list, l.state === "clear" ? "not listed" : l.state])]} />
+  <Tech cells={[...del.rows.map((r): [string, string] => [r.title, r.tone === "ok" ? "fine" : r.tone === "warn" ? "needs a look" : "not checked"]), ...(server.health?.blocklists ?? []).map((l): [string, string] => [l.list, l.state === "clear" ? "not listed" : l.state === "listed" ? "listed" : "unknown"])]} />
 </Section>
 
 <style>

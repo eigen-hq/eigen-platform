@@ -16,6 +16,9 @@ export function textOf(r: { data?: string; error?: unknown; response: { ok: bool
   throw new Error(typeof msg === "string" && msg ? msg : `The API answered HTTP ${r.response.status}.`);
 }
 
+/** A label in the middle of a line: small in English, where German nouns keep their capital (i18n/de/lib/text.ts). */
+export const inside = (label: string) => label.toLowerCase();
+
 /** A machine's name without the prefix of the local tools that made it. */
 export const machineName = (name: string) => name.replace(/^lima-|^k3d-/, "");
 

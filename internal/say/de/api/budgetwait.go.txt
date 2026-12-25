@@ -1,0 +1,42 @@
+The AI budget for this month is used up
+  Das KI-Budget für diesen Monat ist aufgebraucht
+
+The agent {name} has used up its budget for this month
+  Der Agent {name} hat sein Budget für diesen Monat aufgebraucht
+
+// {called}: …
+{~called} has used up its AI budget for this month
+  {called} hat das KI-Budget für diesen Monat aufgebraucht
+
+With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.
+  Mit mehr Budget geht es sofort weiter, sonst Anfang nächsten Monats. Deine Apps, Backups und Updates laufen weiter.
+
+All agents together may then spend up to {amount} a month; until now it was {amount2}.
+  Alle Agenten zusammen dürfen dann bis zu {amount} im Monat ausgeben, bisher waren es {amount2}.
+
+// {unpriced}: any
+Part of what was spent is a guess, as nobody told the cell what {~unpriced} costs. You can set the price on the AI page.
+  Ein Teil der Ausgaben ist geschätzt, denn was {unpriced} kostet, hat der Plattform niemand gesagt. Den Preis kannst du unter „KI“ eintragen.
+
+Raise it to {amount} a month
+  Auf {amount} im Monat erhöhen
+
+{people} waits for an answer
+  {people} wartet auf eine Antwort
+
+{people} and {people2} wait for answers
+  {people} und {people2} warten auf Antworten
+
+{people} and {#x} others wait for answers
+  {people} und {x} andere warten auf Antworten
+
+one job of the agents waits
+  eine Aufgabe der Agenten wartet
+
+{#jobs} jobs of the agents wait
+  {jobs} Aufgaben der Agenten warten
+
+// {who}: …
+// {work}: one job of the agents waits | …
+{~who}, and {~work}.
+  {who}, und {work}.

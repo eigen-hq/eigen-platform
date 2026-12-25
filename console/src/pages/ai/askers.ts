@@ -25,6 +25,8 @@ export type AIData = {
 export type Asker = {
   key: string;
   who: Who;
+  /** What people call it, or the person it belongs to. */
+  name: string;
   title: string;
   /** What it is, in two or three words. */
   note: string;
@@ -85,8 +87,9 @@ export function askers(d: AIData): Asker[] {
     const k = whoKey(w);
     let u = all.get(k);
     if (!u) {
-      const [title, note] = WORDS[w.kind](named(w));
-      all.set(k, (u = { key: k, who: w, title, note, spent: 0, cap: 0, href: HREF[w.kind]?.(w.name), days: [], last24h: 0, usualDay: 0 }));
+      const name = named(w);
+      const [title, note] = WORDS[w.kind](name);
+      all.set(k, (u = { key: k, who: w, name, title, note, spent: 0, cap: 0, href: HREF[w.kind]?.(w.name), days: [], last24h: 0, usualDay: 0 }));
     }
     return u;
   };

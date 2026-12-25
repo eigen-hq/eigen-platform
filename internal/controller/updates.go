@@ -123,12 +123,12 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, form json.
 			}
 		}
 	}
-	reason := fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window (E-380). ", app.Name, app.Spec.Version, v)
+	reason := fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window. ", app.Name, app.Spec.Version, v)
 	if v == app.Spec.Version {
 		if len(what) == 0 {
 			return nil
 		}
-		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window (E-944, E-1170). Its data and what people set stay. ", app.Name)
+		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window. Its data and what people set stay. ", app.Name)
 	} else {
 		what["version"], what["digests"] = v, map[string]any{v: entry.Spec.Digests[v]}
 		labels[cell.LabelUpdateTo] = v

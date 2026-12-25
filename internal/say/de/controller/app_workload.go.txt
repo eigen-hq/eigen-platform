@@ -1,0 +1,24 @@
+deployment rolling out: {#updatedReplicas} updated, {#availableReplicas} available
+  die App startet gerade: {updatedReplicas} neu gestartet, {availableReplicas} bereit
+
+Flux: {getKind} generation {#getGeneration} not done yet
+  Flux: {getKind}, Stand {getGeneration}, ist noch nicht fertig
+
+// {msg}: …
+chart source: {~msg}
+  Quelle des Charts: {msg}
+
+no Helm release yet
+  noch kein Helm-Release
+
+Helm release has chart {latest} ({latest2}), want {chartVersion}
+  das Helm-Release hat Chart {latest} ({latest2}), gebraucht wird {chartVersion}
+
+deployed chart {latest} is not the source artifact {revision}
+  das installierte Chart {latest} ist nicht das aus der Quelle ({revision})
+
+{getKind} generation {#getGeneration} not observed yet
+  {getKind}, Stand {getGeneration}, ist noch nicht verarbeitet
+
+{getKind} not ready yet
+  {getKind} ist noch nicht bereit

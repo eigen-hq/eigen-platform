@@ -1,0 +1,23 @@
+This is the cell's own check at the ingress, not a page to open.
+  Hier fragt die Plattform an ihrem Eingang nach. Zum Öffnen ist diese Seite nicht da.
+
+Say the visitor and the countries
+  =
+
+The ingress asks with the visitor's address in X-Forwarded-For and allow or deny with country codes.
+  =
+
+The cell cannot tell where visitors come from
+  Die Plattform kann gerade nicht erkennen, woher Besucher kommen
+
+Its country data did not load, so the rules by country keep everyone out for now.
+  Die Länderdaten wurden nicht geladen, deshalb lassen die Regeln nach Ländern vorerst niemanden herein.
+
+Try again in a minute; the cell fetches the data again then.
+  Versuch es in einer Minute noch einmal. Dann lädt die Plattform die Daten neu.
+
+Not from where you are
+  Von deinem Ort aus geht das nicht
+
+This page does not take visitors whose internet address is registered in your country. If you should reach it, ask whoever sent you here.
+  Diese Seite nimmt keine Besuche aus dem Land an, in dem deine Internetadresse gemeldet ist. Solltest du trotzdem hier hineinkommen, frag nach, wo du den Link herhast.

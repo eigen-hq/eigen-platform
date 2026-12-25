@@ -65,7 +65,7 @@ type actionKey struct{}
 type actionNote struct {
 	id      int64
 	targets []string
-	detail  string
+	detail  string `said:"mixed"` // it comes back as store.Action.Detail
 	failed  bool
 	parts   []store.Part
 }
@@ -267,7 +267,11 @@ func (s *Server) actionOf(rt route, r *http.Request, c *Caller) store.Action {
 // via adds to a call's detail that the person's assistant made it.
 func via(c *Caller, detail string) string {
 	tag := c.Support
-	if c.Via != "" {
+	switch c.Via {
+	case "":
+	case ViaAssistant:
+		tag = "via assistant" // the console looks for it (spoken.ts)
+	default:
 		tag = "via " + c.Via
 	}
 	if c.Desk != "" {

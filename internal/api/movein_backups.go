@@ -66,7 +66,7 @@ type foundBackupsView struct {
 	// Checked is when the cell last looked, nil before its first look.
 	Checked *time.Time `json:"checked,omitempty"`
 	Looking bool       `json:"looking"`
-	Error   string     `json:"error,omitempty"`
+	Error   string     `json:"error,omitempty" said:"platform"`
 	Apps    []foundApp `json:"apps"`
 	// Newest is the newest backup of all, Bytes what the newest backup of
 	// each app comes to.
@@ -78,7 +78,7 @@ type foundApp struct {
 	Name    string             `json:"name"`
 	Title   string             `json:"title"`
 	Backups []cell.FoundBackup `json:"backups"`
-	Error   string             `json:"error,omitempty"`
+	Error   string             `json:"error,omitempty" said:"platform"`
 }
 
 func (s *Server) listFoundBackups(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -208,7 +208,7 @@ func backupsLeft(people, settings bool) []cellv1.ExportLeft {
 	left := []cellv1.ExportLeft{}
 	if !people {
 		left = append(left, cellv1.ExportLeft{What: "People and groups", Why: install + "no accounts in it",
-			Todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data"})
+			Todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under Team: each app sees them as new, and an admin of the app gives them their old data"})
 	}
 	left = append(left, cellv1.ExportLeft{What: "The mailboxes", Why: "their nightly copy is not an app's backup",
 		Todo: "On a cell with its own mail server, restore a copy on the Mail page, under Mail backup"})

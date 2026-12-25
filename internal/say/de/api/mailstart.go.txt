@@ -1,0 +1,8 @@
+The mail server is starting
+  Der Mailserver startet gerade
+
+It runs only once somebody needs it. The first start takes up to two minutes, later ones less than one.
+  Er läuft erst, wenn ihn jemand braucht. Der erste Start dauert bis zu zwei Minuten, jeder spätere weniger als eine.
+
+There is no room for the mail server yet
+  Für den Mailserver ist noch kein Platz

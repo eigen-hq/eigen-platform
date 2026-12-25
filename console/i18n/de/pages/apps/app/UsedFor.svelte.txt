@@ -1,0 +1,11 @@
+what the app is for, named in the console
+  in der Console benannt, wofür sie da ist
+
+Passwords
+  Passwörter
+
+naming what {s.title} is for
+  das Benennen von {s.title}
+
+Take the name back
+  Namen zurücknehmen

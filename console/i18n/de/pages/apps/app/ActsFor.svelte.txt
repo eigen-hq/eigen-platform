@@ -1,0 +1,170 @@
+${groupNames(groups).join(", ")} and their teams
+  ${groupNames(groups).join(", ")} und ihre Teams
+
+everyone who may open both apps
+  alle, die beide Apps öffnen dürfen
+
+reading the apps and groups of the cell
+  das Laden der Apps und Gruppen
+
+Let ${title} use ${other} for ${forWhom(pickGroups)}, from the console
+  In der Console erlaubt: ${title} nutzt ${other} für ${forWhom(pickGroups)}
+
+letting ${title} use ${other}
+  der Zugriff von ${title} auf ${other}
+
+Stop ${title} from using ${u.app} for people, from the console
+  In der Console beendet: ${title} nutzt ${u.app} nicht mehr für Menschen
+
+taking ${u.title} away from ${title}
+  das Trennen von ${title} und ${u.title}
+
+Stop ${title} from calling ${op} for people, from the console
+  In der Console entzogen: ${title} ruft ${op} nicht mehr für Menschen auf
+
+taking that away from ${title}
+  das Entziehen dieses Rechts bei ${title}
+
+thing
+  Sache|Sachen
+
+on the platform
+  auf der Plattform
+
+it uses
+  in Nutzung
+
+A change {[pending, pendingTools].some((c) => c && waits(c)) ? "waits for a decision" : "is on its way"}
+  Eine Änderung {[pending, pendingTools].some((c) => c && waits(c)) ? "wartet auf eine Entscheidung" : "ist unterwegs"}
+
+Only as the person
+  Nur im Namen der Person
+
+Acts for nobody yet
+  Handelt noch für niemanden
+
+{plural(usedBy.length, "app uses", "apps use")} it
+  {plural(usedBy.length, "App nutzt", "Apps nutzen")} sie
+
+For people's own assistants
+  Für persönliche Assistenten
+
+How a person's assistant reaches {title}
+  Wie ein persönlicher Assistent zu {title} kommt
+
+A person
+  Eine Person
+
+Their assistant
+  Der eigene Assistent
+
+such as Claude
+  etwa Claude
+
+The gateway
+  Das Gateway
+
+hands over the person's token
+  gibt das Token der Person weiter
+
+checks who it is
+  prüft, wer es ist
+
+Token audience (aud)
+  Empfänger des Tokens (aud)
+
+${app.name}, the app's own client, alone
+  nur ${app.name}, der eigene Client der App
+
+Gateway (azp)
+  =
+
+cell-mcp, the gateway's client; ${title} pins it
+  cell-mcp, der Client des Gateways. ${title} lässt nur ihn zu
+
+Person (sub)
+  =
+
+the person's account ID, as at their sign-in
+  die Konto-ID der Person, wie bei der Anmeldung
+
+Type (typ)
+  Typ (typ)
+
+Bearer, lasting five minutes
+  Bearer, gilt fünf Minuten
+
+On the platform
+  Auf der Plattform
+
+The platform has no such operation
+  Diese Operation gibt es auf der Plattform nicht
+
+Stop {title} from calling {o.operation}
+  Entziehen: {o.operation} für {title}
+
+Asking
+  Einen Moment …
+
+A change of this list {waits(pending) ? "waits for a decision" : "is on its way"}.
+  Eine Änderung dieser Liste {waits(pending) ? "wartet auf eine Entscheidung" : "ist unterwegs"}.
+
+No such operation
+  Diese Operation gibt es nicht
+
+Other apps, as the person
+  Andere Apps, im Namen der Person
+
+For ${forWhom(u.groups)}
+  Für ${forWhom(u.groups)}
+
+${u.title} offers no tools now, so this does nothing yet
+  ${u.title} bietet gerade keine Werkzeuge an, deshalb passiert noch nichts
+
+Not in the cell. Once you install it, the two work together by themselves
+  Noch nicht installiert. Sobald sie da ist, arbeiten beide von selbst zusammen
+
+Stop {title} from using {u.title}
+  Entziehen: {u.title} für {title}
+
+{u.title} uses it
+  {u.title} nutzt sie
+
+For {forWhom(u.groups)}; taken away on {u.title}'s page
+  Für {forWhom(u.groups)}. Entziehen geht auf der Seite von {u.title}
+
+A change of the apps {title} uses {waits(pendingTools) ? "waits for a decision" : "is on its way"}.
+  Eine Änderung daran, welche Apps {title} nutzt, {waits(pendingTools) ? "wartet auf eine Entscheidung" : "ist unterwegs"}.
+
+Let it use another app
+  Weitere App nutzen lassen
+
+For whom
+  Für wen
+
+of ${groupName(g.parent)}
+  von ${groupName(g.parent)}
+
+{pickGroups.length ? `Only for ${pickGroups.join(", ")} and their teams` : "For everyone who may open both apps"}, always with that person's rights.
+  {pickGroups.length ? `Nur für ${groupNames(pickGroups).join(", ")} und ihre Teams` : "Für alle, die beide Apps öffnen dürfen"}, immer mit den Rechten der jeweiligen Person.
+
+Saving
+  Wird gespeichert
+
+No other app offers tools (MCP) yet.
+  Noch bietet keine andere App Werkzeuge (MCP) an.
+
+News from the platform
+  Neues von der Plattform
+
+It hears when people's requests change
+  Sie erfährt, wenn sich an Anfragen etwas ändert
+
+[department] department
+  Abteilung
+
+[team] team
+  Team
+
+[group] group
+  Gruppe

@@ -1,0 +1,29 @@
+The cell cannot send there.
+  Dorthin kann die Plattform nichts schicken.
+
+Copy the whole webhook address from the service again.
+  Kopier die ganze Webhook-Adresse noch einmal aus dem Dienst.
+
+This channel is not there any more
+  Diesen Kanal gibt es nicht mehr
+
+{name} was removed.
+  {name} wurde entfernt.
+
+Connect it again if you want messages there.
+  Verbinde ihn neu, wenn dort Nachrichten ankommen sollen.
+
+It works: your cell reaches you here
+  Es klappt: Hier erreicht dich deine Plattform
+
+This is only a test. From now on you hear here when your cell needs you.
+  Das ist nur ein Test. Ab jetzt erfährst du hier, wenn deine Plattform dich braucht.
+
+The test message did not reach {name}
+  Die Testnachricht ist bei {name} nicht angekommen
+
+The server is there, but it did not take it.
+  Der Server ist da, hat sie aber nicht angenommen.
+
+Check the address and what the server allows.
+  Prüf die Adresse und was der Server erlaubt.

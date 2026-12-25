@@ -1,0 +1,11 @@
+the cell's sign-in does not answer right now, mostly because it restarts; the app goes on by itself once it does
+  die Anmeldung der Plattform antwortet gerade nicht, meist weil sie neu startet; die App macht von selbst weiter, sobald sie wieder antwortet
+
+namespace {ns} holds what another app left behind; a personal app or a copy starts in a fresh one
+  im Namespace {ns} liegen noch Reste einer anderen App. Eine persönliche App oder eine Kopie startet nur in einem leeren
+
+the cell's sign-in does not answer right now; the app keeps the login it has
+  die Anmeldung der Plattform antwortet gerade nicht; die App behält ihren Zugang
+
+Error
+  =

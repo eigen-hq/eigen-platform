@@ -1,0 +1,44 @@
+mail from other mail servers
+  Mails von anderen Mailservern
+
+mail apps sending mail
+  Mailprogramme, die Mails verschicken
+
+mail apps reading mail
+  Mailprogramme, die Mails abrufen
+
+certificates and web links (HTTP)
+  Zertifikate und Links im Web (HTTP)
+
+the console and the apps (HTTPS)
+  die Console und die Apps (HTTPS)
+
+The check reached {address}, not {want}: the cell's traffic leaves from another address, so it cannot tell how port {n} stands.
+  Die Prüfung kam bei {address} an, nicht bei {want}: Die Plattform geht mit einer anderen Adresse ins Internet. Wie es um Port {n} steht, lässt sich so nicht sagen.
+
+Port {n} reaches the cell from the internet.
+  Port {n} ist aus dem Internet erreichbar.
+
+The cell's mail server is not running, so nothing takes port {n}.
+  Der Mailserver läuft nicht, deshalb antwortet auf Port {n} niemand.
+
+Ask the ops agent why the mail server does not start.
+  Frag Ops, warum der Mailserver nicht startet.
+
+Port {n} is blocked before your cell: nothing answered at {address} within 5 seconds, so a firewall on the way drops it.
+  Port {n} ist schon vor deiner Plattform gesperrt: Unter {address} kam innerhalb von 5 Sekunden keine Antwort, eine Firewall auf dem Weg hält ihn also zu.
+
+Open port {n} (TCP) towards the cell on your firewall or router, or ask your hosting provider to unblock it.
+  Öffne Port {n} (TCP) zur Plattform in deiner Firewall oder deinem Router, oder bitte dein Hosting, ihn freizugeben.
+
+{address} refused port {n}: something answers at that address, but nothing takes the port there.
+  {address} hat Port {n} abgewiesen: Unter der Adresse antwortet etwas, aber diesen Port nimmt dort niemand an.
+
+Check the firewall on the cell's machine, or ask the ops agent.
+  Prüf die Firewall auf dem Server oder frag Ops.
+
+Forward port {n} (TCP) on your router to the cell's machine {machine}.
+  Leite Port {n} (TCP) in deinem Router an den Server {machine} weiter.
+
+The checker cannot tell how port {n} stands: its own way out on that port is not proven.
+  Wie es um Port {n} steht, lässt sich nicht sagen: Vielleicht kommt die Prüfung auf diesem Port selbst nicht hinaus.

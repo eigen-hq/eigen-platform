@@ -72,7 +72,7 @@ func (s *Server) watchChecks() func(context.Context) error {
 			if now.Sub(back) < backAfter {
 				return nil
 			}
-			if _, err := s.tellAll(ctx, "Your cell looks after itself again", cell.Letter{Say: []string{
+			if _, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell looks after itself again", Say: []string{
 				fmt.Sprintf("It had stopped on %s. For the last %s it has checked itself every minute again.", stopped.Since.UTC().Format(cell.Stamp), cell.Took(backAfter)),
 				"Backups, updates and repairs that were due meanwhile come by themselves. You do not have to do anything."},
 				See: "See how your cell is now"}, now); err != nil {
@@ -84,7 +84,7 @@ func (s *Server) watchChecks() func(context.Context) error {
 			back = time.Time{}
 			// The operator brings the ways what they missed; it is away. What
 			// can wait waits for it.
-			nobody := func(context.Context) ([]string, error) { return nil, nil }
+			nobody := func(context.Context) ([]cell.Reader, error) { return nil, nil }
 			return notify.Later(ctx, s.Kube, s.Send, nobody, s.urgent, now)
 		}
 		back = time.Time{}
@@ -95,7 +95,7 @@ func (s *Server) watchChecks() func(context.Context) error {
 		if now.Sub(st.Checked) < stoppedAfter || now.Sub(watched) < stoppedAfter {
 			return nil
 		}
-		went, err := s.tellAll(ctx, "Your cell has stopped looking after itself", cell.Letter{Say: []string{
+		went, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell has stopped looking after itself", Say: []string{
 			fmt.Sprintf("Since %s your cell has not checked itself. Your apps keep running, but until that works again nothing is repaired, no new backup is made, no update comes, and you hear of no other problem.", st.Checked.UTC().Format(cell.Stamp)),
 			"What helps most often: restart the cell's first machine, with the restart button at your host or with sudo reboot on the machine. The apps on it are away for a few minutes. The cell tells you once it looks after itself again."},
 			See: "See what else is known",
@@ -126,28 +126,28 @@ func (s *Server) restsNow(ctx context.Context, now time.Time) (bool, error) {
 
 // tellAll sends l to every admin an emergency reaches and to the channels;
 // went is false while the cell has neither mail nor a channel.
-func (s *Server) tellAll(ctx context.Context, subject string, l cell.Letter, now time.Time) (went bool, err error) {
+func (s *Server) tellAll(ctx context.Context, l cell.Letter, now time.Time) (went bool, err error) {
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
 		return false, err
 	}
 	l.Link, l.Domain = "https://"+cfg.Host("console")+"/", cfg.Domain
 	to, unknown := s.urgent(ctx)
-	told, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Subject: subject, Body: l.Text(), To: to, Unknown: unknown}, now)
+	told, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Letter: l, To: to, Unknown: unknown}, now)
 	return !told.Nowhere, err
 }
 
-// urgent are the addresses of the admins an emergency is mailed to.
-func (s *Server) urgent(ctx context.Context) ([]string, error) {
+// urgent are the admins an emergency is mailed to.
+func (s *Server) urgent(ctx context.Context) ([]cell.Reader, error) {
 	admins, err := notify.Admins(ctx, s.Kube, s.Identity.ListUsers)
 	if err != nil {
 		return nil, err
 	}
 	channels, err := notify.Read(ctx, s.Kube)
-	var to []string
+	var to []cell.Reader
 	for _, a := range admins {
 		if a.Urgent(len(channels)) {
-			to = append(to, a.Email)
+			to = append(to, a.Reader())
 		}
 	}
 	return to, err

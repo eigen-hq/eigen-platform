@@ -5,7 +5,7 @@
   import { untrack } from "svelte";
   import { api } from "../../../lib/api/client";
   import { addPiece, lineOf } from "../../../lib/logtail";
-  import { textOf } from "../../../lib/text";
+  import { plural, textOf } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { toClipboard } from "../../../lib/clipboard";
@@ -138,7 +138,7 @@
   <div class="cl-bar">
     <span class="zs {phase === 'live' ? 'ok' : phase === 'failed' ? 'bad' : 'none'}"><i></i>{said}</span>
     {#if phase === "ended" && !previous}<button class="lk" onclick={() => again++}>Follow again</button>{/if}
-    <span class="cl-n">{needle ? `${shown.length} of ${lines.length}` : lines.length} lines</span>
+    <span class="cl-n">{needle ? `${shown.length} of ${plural(lines.length, "line")}` : plural(lines.length, "line")}</span>
     <input class="cl-find" type="search" placeholder="Filter lines" aria-label="Filter the log" bind:value={filter} autocomplete="off" spellcheck="false" />
     <button class="b" onclick={copy} disabled={!shown.length}><Icon name="copy" size={13} />{copied || "Copy"}</button>
   </div>

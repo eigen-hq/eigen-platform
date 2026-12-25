@@ -1,6 +1,9 @@
 The last {nights.length} nights: {nights.map((n) => n.label).join('; ')}
   Die letzten {nights.length} Nächte: {nights.map((n) => n.label).join('; ')}
 
+Today: the backup runs tonight
+  Heute: Das Backup läuft in der Nacht
+
 reading where the copies are
   das Laden der Orte für die Kopien
 
@@ -18,6 +21,3 @@ failed ${ago(tested.at)}
 
 {kept.filter((a) => a.lastBackup).length} of {kept.length} apps
   {kept.filter((a) => a.lastBackup).length} von {kept.length} {kept.length === 1 ? "App" : "Apps"}
-
-Today: the backup runs tonight
-  Heute: Das Backup läuft in der Nacht
