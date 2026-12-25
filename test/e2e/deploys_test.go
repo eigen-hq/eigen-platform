@@ -576,44 +576,37 @@ func TestDeployAssistant(t *testing.T) {
 	r := newDeployRun(t)
 	r.tc.passwordOnly(t)
 	app := deployPrefix() + "assist"
-	// call calls tool with a fresh token (they last five minutes) and
-	// returns the API's answer, which the gateway hands back as text.
-	call := func(tool string, args map[string]any) map[string]any {
+	// call has the assistant do an operation of the API with a fresh token
+	// (they last five minutes) and returns the API's answer, which the gateway
+	// hands back as text.
+	call := func(tool, operation string, args map[string]any) map[string]any {
 		t.Helper()
-		code, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/call", map[string]any{"name": tool, "arguments": args})
-		content, _ := field(msg, "result", "content").([]any)
-		if code != http.StatusOK || field(msg, "result", "isError") == true || len(content) == 0 {
-			t.Fatalf("%s: HTTP %d %v", tool, code, msg)
+		args["operation"] = operation
+		ok, says := r.tc.tool(t, r.owner.gatewayToken(t), tool, args)
+		if !ok {
+			t.Fatalf("%s: %s", operation, says)
 		}
 		// How long its lists are stands before it.
 		var out map[string]any
-		text := fmt.Sprint(field(content[0], "text"))
-		if err := json.Unmarshal([]byte(text[max(strings.Index(text, "{"), 0):]), &out); err != nil {
-			t.Fatalf("%s answered %v: %v", tool, content, err)
+		if err := json.Unmarshal([]byte(says[max(strings.Index(says, "{"), 0):]), &out); err != nil {
+			t.Fatalf("%s answered %s: %v", operation, says, err)
 		}
 		return out
 	}
-	waitFor(t, 3*time.Minute, func() error {
-		_, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/list", nil)
-		names := toolNames(msg)
-		if !slices.Contains(names, "createDeploy") || !slices.Contains(names, "startDeploy") {
-			return fmt.Errorf("the assistant sees %v", names)
-		}
-		if slices.Contains(names, "setDeployCredentials") {
-			t.Fatal("the assistant sees setDeployCredentials")
-		}
-		return nil
-	})
 
-	name, _ := call("createDeploy", map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"})["name"].(string)
+	name, _ := call("callOperation", "createDeploy", map[string]any{"body": map[string]any{"kind": "image", "url": "traefik/whoami:v1.11.0"}})["name"].(string)
 	if name == "" {
 		t.Fatal("createDeploy named no deploy")
 	}
+	// What only the person enters stays with them (E-710).
+	if ok, says := r.tc.tool(t, r.owner.gatewayToken(t), "callOperation", map[string]any{"operation": "setDeployCredentials", "path": map[string]any{"name": name}, "body": map[string]any{"values": map[string]any{"password": "e2e"}}}); ok || !strings.Contains(says, "enter") {
+		t.Errorf("the assistant enters a password of its own: %s", says)
+	}
 	r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
-	if got := call("getDeploy", map[string]any{"name": name}); got["stage"] != "Understood" {
+	if got := call("readOperation", "getDeploy", map[string]any{"path": map[string]any{"name": name}}); got["stage"] != "Understood" {
 		t.Fatalf("getDeploy: %v", got)
 	}
-	call("startDeploy", map[string]any{"deploy": name, "name": app, "mode": "personal"})
+	call("callOperation", "startDeploy", map[string]any{"path": map[string]any{"name": name}, "body": map[string]any{"name": app, "mode": "personal"}})
 	r.started(t, r.owner, name, app, "personal")
 	d := r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
 	if owner := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.owner}"); owner != r.owner.username {

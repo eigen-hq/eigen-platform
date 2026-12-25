@@ -13,8 +13,9 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
+| What our own parts do together behind the pages: sign-in, tokens, gateways, rights, changes, deploys | `test/e2e`, which asks their interfaces | `make e2e-world RUN=TestMCPGateway`, in the world | 1 to 10 min |
 | An app of the catalog keeps what people put into it: over an update, and from its backup alone | its lines in `console/stories/keeps/apps.ts` | `make catalog-test APP=paperless`, weekly the workflow `catalog-test` | 5 to 15 min an app |
-| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
+| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e` against the cell of `KUBECONFIG`, the workflows in `.github/workflows` | 10 to 60 min |
 | The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
 | Everyone can use it | `console/a11y`, `console/a11y/signin`; a way without a mouse and by ear is the story itself, told with `KEYS=1` | `make a11y`, `make a11y-signin`, `make stories RUN=B1 KEYS=1` | 4 min, 1 min, 2 min |
@@ -42,7 +43,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/hold?namespace=…` | what starts in it goes on starting, so a test sees the time in between |
 | `POST $WORLD_CONTROL/heal?namespace=…` | ends either, without a workload for all of the namespace |
 | `POST $WORLD_CONTROL/machine?memory=8Gi&disk=40Gi` | makes the machine that large; without a size it is the usual one again (32 GiB, 480 GiB) |
-| `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`) |
+| `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`); the registries its image comes from answer the cell too |
 | `POST $WORLD_CONTROL/update` | the operator's nightly round of updates, now (in a story `tonightsUpdates`) |
 | `POST $WORLD_CONTROL/monday` | the agents' weekly round through the cell, now (in a story `mondayMorning`) |
 | `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
@@ -54,7 +55,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
 
-To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`. When something does not come up, look into `bin/world/logs`.
+To try a build of our own product in it: `WORLD_IMAGES="ghcr.io/eigen-hq/eigen-crm=my-crm:dev" make world`. Go tests take the same with `world.Running` or bring up their own with `world.Up`; the tests of a server (`test/e2e`) run in it with `make e2e-world`, and the apps they install run for real there. One that shows what only a machine or a real model does says so with `notInWorld`. When something does not come up, look into `bin/world/logs`.
 
 ## Write a story
 

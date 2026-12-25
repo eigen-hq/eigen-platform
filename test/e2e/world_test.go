@@ -31,6 +31,15 @@ func init() {
 	}
 }
 
+// notInWorld skips a test there which shows what only a machine or a real
+// model does.
+func notInWorld(t *testing.T, why string) {
+	t.Helper()
+	if inWorld {
+		t.Skip("not in the world on one computer: " + why)
+	}
+}
+
 // forReal lets the app an install request is for run as it is; the world plays
 // what others made, unless a test needs it.
 func forReal(t *testing.T, install any) {
