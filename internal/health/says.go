@@ -104,7 +104,7 @@ type area struct {
 // other kinds.
 var areas = []area{
 	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup", "identity-db-backup"}},
-	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
+	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "system-updates", "reboot", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
@@ -261,6 +261,10 @@ func Headline(r Result) string {
 		return who + " was stopped: its machine ran short"
 	case "pressure":
 		return "Machine " + rest + " is short of memory"
+	case "system-updates":
+		return "Machine " + rest + " does not update its system by itself"
+	case "reboot":
+		return "Machine " + rest + " waits for a restart"
 	case "cert":
 		_, name, _ := strings.Cut(rest, "/")
 		return "Certificate " + name + " is not renewed"
@@ -316,6 +320,8 @@ func Matters(id string) string {
 		return "There was not enough room for everything on the machine, so this app had to make way for a moment."
 	case "pressure":
 		return "Everything runs. If it gets tighter, apps on this machine are stopped to make room."
+	case "system-updates", "reboot":
+		return "Everything runs. But someone could use a known hole in the machine's system to get in."
 	case "cert":
 		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
 	case "volume":

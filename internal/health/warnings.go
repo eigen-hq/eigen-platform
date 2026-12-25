@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,6 +54,11 @@ const (
 	// raises the warning; it clears once its last crash is loopHold ago.
 	loopRestarts = 3
 	loopHold     = 15 * time.Minute
+	// restartAfter: an update that waits this long for the machine's
+	// restart warns. systemGrace: a new machine's setup may switch its
+	// updates on a little later.
+	restartAfter = 14 * 24 * time.Hour
+	systemGrace  = time.Hour
 	// memoryRaise and memoryHold are the share of its limit a container
 	// used all through the last 5 minutes.
 	memoryRaise = 0.9
@@ -427,6 +433,31 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		}
 		out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: Warn,
 			Detail: detail, Hold: float64(used) < diskRaise*float64(size) && !soon, Notify: true, Grace: diskGrace})
+	}
+	return out
+}
+
+// checkSystems warns of machines nobody keeps up to date (E-1053), as their
+// watchdogs say (cell.SystemAnnotation): the platform updates itself and the
+// apps, never the machine's own system.
+func checkSystems(nodes []corev1.Node, now time.Time) []Result {
+	var out []Result
+	for _, n := range nodes {
+		updates, waits, _ := strings.Cut(n.Annotations[cell.SystemAnnotation], " ")
+		r := Result{Layer: Machine, Component: n.Name, Severity: Warn, Notify: true}
+		if updates == "off" {
+			r.ID, r.Grace = "system-updates/"+n.Name, systemGrace
+			r.Detail = "Nobody installs the security updates of its system, so known holes stay open. To switch them on, run on the machine: " +
+				"sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades"
+			out = append(out, r)
+		}
+		since, err := strconv.ParseInt(waits, 10, 64)
+		if waited := now.Sub(time.Unix(since, 0)); err == nil && since > 0 && waited > restartAfter {
+			r.ID, r.Grace = "reboot/"+n.Name, 0
+			r.Detail = fmt.Sprintf("An update of its system has waited %s for a restart. Until then the old version runs, with holes that are known by now. "+
+				"Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes", days(waited))
+			out = append(out, r)
+		}
 	}
 	return out
 }

@@ -588,6 +588,28 @@ stable_ip6s() {
   awk '$0 !~ / (temporary|deprecated|tentative|dadfailed)( |$)/ {split($4, a, "/"); if (a[1] !~ /^fd4[234]:/ && !seen[a[1]]++) print (a[1] ~ /^[23]/ ? 0 : 1), a[1]}' |
     sort -s -k1,1n | awk '{printf "%s%s", sep, $2; sep = " "}'
 }
+# system_state <root> <folder until the next boot> prints how the machine's own
+# system is kept up to date (E-1053): whether it installs security updates by
+# itself (on, off, or unknown without apt), and since when an update waits
+# for a restart (unix seconds, 0 for none). Every further update writes its
+# file anew, so the first sight of it is kept.
+system_state() {
+  local updates=unknown since=0
+  if command -v apt-config >/dev/null; then
+    updates=off
+    if command -v unattended-upgrade >/dev/null && systemctl is-enabled -q apt-daily-upgrade.timer 2>/dev/null &&
+      apt-config dump --format '%f=%v%n' APT::Periodic | awk -F= '{v[$1] = $2} END {exit !(v["APT::Periodic::Enable"] != "0" && v["APT::Periodic::Unattended-Upgrade"] !~ /^0?$/)}'; then
+      updates=on
+    fi
+  fi
+  if [ -e "$1/run/reboot-required" ]; then
+    [ -s "$2/restart-since" ] || date -r "$1/run/reboot-required" +%s >"$2/restart-since"
+    since=$(cat "$2/restart-since")
+  else
+    rm -f "$2/restart-since"
+  fi
+  echo "$updates ${since:-0}"
+}
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to
 # the server of watchdog_run directly: the kubelet's own address is a proxy
@@ -603,7 +625,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs renewed ends next
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs system renewed ends next
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -617,10 +639,12 @@ watchdog_run() {
     tail -n +2 "$state/reports" >"$state/reports.new" && mv "$state/reports.new" "$state/reports"
   fi
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
-  # The machine's own IPv6 addresses, when they changed (E-435).
+  # The machine's own IPv6 addresses (E-435) and the state of its system,
+  # when they changed.
   addrs=$(machine_addresses6)
-  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}' 2>/dev/null)" != "$addrs" ]; then
-    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" >/dev/null 2>&1
+  system=$(system_state "$root" "$run")
+  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$system" ]; then
+    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/system=$system" >/dev/null 2>&1
   fi
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
@@ -761,7 +785,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a

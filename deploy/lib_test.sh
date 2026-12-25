@@ -571,7 +571,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^disk_full()/p; /^certificate_ends()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
+source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^disk_full()/p; /^certificate_ends()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^system_state()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -609,6 +609,9 @@ systemctl() {
     *) echo "systemctl $*" >>"$wlog" ;;
   esac
 }
+# PERIODIC is what apt does by itself.
+unattended-upgrade() { :; }
+apt-config() { printf 'APT::Periodic::%s\n' ${PERIODIC:-Update-Package-Lists=1 Unattended-Upgrade=1}; }
 # FULL is the use of the disk's room and of its files, in percent.
 # Like df where one of the folders is missing, it fails all the same.
 df() { printf 'Use%% IUse%%\n%s\n' "${FULL:- 60%   3%}"; return 1; }
@@ -624,8 +627,8 @@ k3s() {
   [ "$1" != crictl ] || return 0
   [ -z "${SERVER_DOWN:-}" ] || return 1
   case $* in
-    *cell.internal/addresses6=*) printf '%s' "${*: -1}" >"$tmp/addresses6" ;;
-    *addresses6*) [ ! -f "$tmp/addresses6" ] || sed 's/^[^=]*=//' "$tmp/addresses6" ;;
+    *cell.internal/addresses6=*) echo "${*: -2:1}|${*: -1}" >"$tmp/state" && echo "${*: -1}" >>"$tmp/states" ;;
+    *addresses6*) [ ! -f "$tmp/state" ] || sed 's/cell[^=]*=//g' "$tmp/state" ;;
     *annotate*cell.internal/planned*) echo "planned ${*: -1}" >>"$wlog" ;;
     *planned-until*) printf '%s' "${UNTIL:-}" ;;
     *annotate*) [ "${*: -1}" = "cell.internal/watchdog=$report" ] || { report=${*: -1} && report=${report#*=} && echo "annotate ${*: -1}" >>"$wlog"; } ;;
@@ -647,12 +650,12 @@ did() { xargs <"$wlog"; }
 HUNG=1
 watch 2
 check "2 failed checks do nothing yet" "" "$(did)"
-check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+check "the watchdog reports the machine's IPv6 addresses, none too" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 ADDR6="2001:db8::5 fd00::5" watch 1
-check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cat "$tmp/addresses6")"
-rm "$tmp/addresses6"
+check "and a new one when they change" "cell.internal/addresses6=2001:db8::5 fd00::5" "$(cut -d'|' -f1 "$tmp/state")"
+rm "$tmp/state"
 watch 1
-check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cat "$tmp/addresses6")"
+check "and again when the Node lost them" "cell.internal/addresses6=none" "$(cut -d'|' -f1 "$tmp/state")"
 HUNG='' watch 1
 HUNG=1
 watch 2
@@ -758,6 +761,21 @@ sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
 unset DOWN
+# The machine's own system (E-1053): the Node hears of a change, once.
+rm "$tmp/state" "$tmp/states"
+watch 3
+check "a system that updates itself, told once" "cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+PERIODIC="Unattended-Upgrade=0" watch 1
+PERIODIC="Enable=0 Unattended-Upgrade=1" watch 1
+check "updates switched off, or all that apt does by itself" "cell.internal/system=off 0" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+t=$n
+touch "$WATCHDOG_ROOT/run/reboot-required"
+watch 3
+rm "$WATCHDOG_ROOT/run/reboot-required"
+watch 1
+check "one waits for a restart since it was first seen, then none" "cell.internal/system=on $t cell.internal/system=on 0" "$(xargs <"$tmp/states")"
 # A full disk (E-1053): k3s restarts, the machine never, until there is room.
 rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
 FULL=' 96%   3%' HUNG=1
@@ -858,7 +876,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl df curl k3s watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config system_state watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.

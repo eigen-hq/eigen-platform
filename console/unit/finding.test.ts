@@ -8,4 +8,6 @@ test("a finding outside an app names the part of the platform, not its namespace
   assert.equal(f("oom/cell-system", "platform", "cell-system"), "The platform ran out of memory");
   assert.equal(f("restarts/kube-system", "kubernetes", "kube-system"), "The cell's base restarts again and again");
   assert.equal(f("scheduling", "platform", ""), "Waiting for room on a machine");
+  assert.equal(f("reboot/m1", "machine", "m1"), "m1 waits for a restart");
+  assert.equal(f("system-updates/m1", "machine", "m1"), "m1 does not update its system by itself");
 });

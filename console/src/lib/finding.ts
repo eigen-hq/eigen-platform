@@ -61,6 +61,8 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "volume") return `${who} is running out of room`;
   if (kind === "evicted") return `${who} was stopped: its machine ran short`;
   if (kind === "pressure") return `${machineName(name)} is short of memory`;
+  if (kind === "system-updates") return `${machineName(name)} does not update its system by itself`;
+  if (kind === "reboot") return `${machineName(name)} waits for a restart`;
   if (kind === "cert") return `Certificate ${f.id.split("/")[2] ?? ""} not renewed`;
   if (f.id.startsWith("backup/place-")) return `The copy of the backups to ${f.id.slice("backup/place-".length)} is behind`;
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;

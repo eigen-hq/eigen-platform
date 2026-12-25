@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -277,6 +278,36 @@ func TestDiskWarning(t *testing.T) {
 	}
 	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(25 * gib)}, old), "disk/m3"); m3.Severity != Warn || m3.Hold {
 		t.Errorf("m3's data fills it: %+v", m3)
+	}
+}
+
+// A machine nobody keeps up to date warns, with the way out in its words;
+// one that says nothing of itself does not (E-1053).
+func TestSystemWarnings(t *testing.T) {
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	node := func(name, says string) corev1.Node {
+		return corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Annotations: map[string]string{cell.SystemAnnotation: says}}}
+	}
+	waits := func(d time.Duration) string { return strconv.FormatInt(now.Add(-d).Unix(), 10) }
+	out := checkSystems([]corev1.Node{
+		node("well", "on 0"), node("young", "on "+waits(14*24*time.Hour)), node("other", "unknown 0"), node("odd", "off; rm -rf x"), {ObjectMeta: metav1.ObjectMeta{Name: "old"}},
+		node("off", "off 0"), node("both", "off "+waits(15*24*time.Hour)),
+	}, now)
+	var ids []string
+	for _, r := range out {
+		ids = append(ids, r.ID)
+		if r.Severity != Warn || r.Layer != Machine || !r.Notify {
+			t.Errorf("%+v", r)
+		}
+	}
+	if want := []string{"system-updates/off", "system-updates/both", "reboot/both"}; !slices.Equal(ids, want) {
+		t.Fatalf("warnings %v, want %v", ids, want)
+	}
+	if r := byID(out, "reboot/both"); r.Grace != 0 || !strings.Contains(r.Detail, "waited 15 days for a restart") || !strings.Contains(r.Detail, "sudo reboot") {
+		t.Errorf("a restart that waits: %+v", r)
+	}
+	if r := byID(out, "system-updates/off"); r.Grace != systemGrace || !strings.Contains(r.Detail, "sudo apt-get install -y unattended-upgrades") {
+		t.Errorf("updates off: %+v", r)
 	}
 }
 

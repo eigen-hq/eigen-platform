@@ -161,6 +161,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
+		out = append(out, checkSystems(nodes.Items, now)...)
 		// Longhorn's view of a disk replaces the kubelet's report of it.
 		if cfg.Storage == "longhorn" {
 			for _, d := range checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics), diskImages(ctx, metrics)) {
