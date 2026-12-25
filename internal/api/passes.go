@@ -14,6 +14,8 @@ type Upkeep interface {
 	RelinkContext(ctx context.Context) error
 	PruneAttachments(ctx context.Context) error
 	PruneQuarantine(ctx context.Context) error
+	// Forget lets go of what is kept longer than its time (E-1057).
+	Forget(ctx context.Context) error
 }
 
 // repeated is one look over the cell, made again and again: it finds what is to
@@ -99,6 +101,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		// Files whose time is over go within the hour, sent or read or not (E-209).
 		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
 		{what: "pruning the quarantine", every: time.Hour, run: db.PruneQuarantine},
+		{what: "letting go of history past its time", every: time.Hour, run: db.Forget},
 		{what: "pruning what the API pods share", every: time.Hour, run: s.PruneShared},
 	}
 }

@@ -75,3 +75,52 @@ func testPast(t *testing.T, s history) {
 		t.Errorf("what was written again: %+v", got)
 	}
 }
+
+// What is past its time goes, more than a batch of it too; what is younger, a
+// conversation the cluster still has and who joined stay.
+func TestDBForget(t *testing.T) {
+	ctx, db := context.Background(), testDB(t)
+	if _, err := db.AdoptCell(ctx, "here"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.pool.Exec(ctx, `
+		with t (uid, ended) as (select 'old-' || i, now() - interval '400 days' from generate_series(1, 120) i
+			union all values ('young', now() - interval '300 days'), ('back', now() - interval '400 days'))
+			insert into history (uid, kind, name, app, task, person, created_at, ended_at, object) select uid, 'task', uid, '', '', '', ended, ended, '{}' from t;
+		insert into task_headers (uid, name, cell, task, at) values ('back', 'back', 'here', '{}', now() - interval '400 days'),
+			('live', 'live', 'here', '{}', now() - interval '400 days'), ('lost', 'lost', 'gone', '{}', now() - interval '400 days'), ('late', 'late', 'gone', '{}', now());
+		insert into task_items (task, seq, item, at) select uid, 0, '{}', now() - interval '400 days' from (select uid from history union select uid from task_headers) x;
+		insert into task_steps (task, n, run, at, call) select task, 0, 0, at, 'GET /v0/apps' from task_items;
+		insert into task_ratings (task, seq, person_id, person, up) select task, 0, 'p', 'anna', true from task_items;
+		insert into web_seen (task, url) select task, 'https://example.com' from task_items;
+		insert into promises (task, agent, what, due_at, state, ended_at) values ('a', 'ops', 'old', now(), 'kept', now() - interval '400 days'),
+			('a', 'ops', 'young', now(), 'kept', now()), ('a', 'ops', 'open', now() - interval '400 days', 'open', null);
+		insert into model_usage (task, seq, agent, model, input_tokens, output_tokens, at) values ('a', 0, 'ops', 'old', 1, 1, now() - interval '400 days'), ('a', 1, 'ops', 'young', 1, 1, now());
+		insert into gateway_usage (account, model, input_tokens, output_tokens, at) values ('a', 'old', 1, 1, now() - interval '400 days'), ('a', 'young', 1, 1, now());
+		insert into history (uid, kind, name, app, task, person, created_at, ended_at, object)
+			values ('c-old', 'change', 'c-old', '', '', '', now(), now() - interval '4 years', '{}'), ('c-young', 'change', 'c-young', '', '', '', now(), now() - interval '2 years', '{}');
+		insert into actions (key, actor_kind, actor, action, targets, started_at) values (null, 'person', 'old', 'x', '{}', now() - interval '11 years'),
+			('run/1', 'operator', 'old', 'x', '{}', now() - interval '11 years'), ('join/1', 'machine', 'm1', 'join', '{}', now() - interval '11 years'), (null, 'person', 'young', 'x', '{}', now() - interval '9 years')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Forget(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []struct{ what, sql, want string }{
+		{"conversations and changes", "select string_agg(uid, ' ' order by uid) from history", "back c-young young"},
+		{"headers", "select string_agg(uid, ' ' order by uid) from task_headers", "back late live"},
+		{"transcripts", "select string_agg(task, ' ' order by task) from task_items", "back late live young"},
+		{"steps", "select string_agg(task, ' ' order by task) from task_steps", "back late live young"},
+		{"ratings", "select string_agg(task, ' ' order by task) from task_ratings", "back late live young"},
+		{"pages read", "select string_agg(task, ' ' order by task) from web_seen", "back late live young"},
+		{"promises", "select string_agg(what, ' ' order by what) from promises", "open young"},
+		{"what models used", "select string_agg(model, ' ') from model_usage", "young"},
+		{"what keys used", "select string_agg(model, ' ') from gateway_usage", "young"},
+		{"audit log", "select string_agg(actor, ' ' order by actor) from actions", "m1 young"},
+	} {
+		var got string
+		if err := db.pool.QueryRow(ctx, "select coalesce(("+x.sql+"), '')").Scan(&got); err != nil || got != x.want {
+			t.Errorf("%s: %q %v, want %q", x.what, got, err, x.want)
+		}
+	}
+}

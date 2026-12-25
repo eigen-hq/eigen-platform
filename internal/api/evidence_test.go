@@ -125,7 +125,8 @@ func TestEvidence(t *testing.T) {
 			t.Errorf("%s: %d", who, code)
 		}
 	}
-	for q, want := range map[string]string{"": "no start", "?since=2026-01-01": "no time", "?since=2024-01-01T00:00:00Z": "longer than a year", "?since=2026-11-20T00:00:00Z": "ends before"} {
+	for q, want := range map[string]string{"": "no start", "?since=2026-01-01": "no time", "?since=2024-01-01T00:00:00Z": "longer than a year", "?since=2026-11-20T00:00:00Z": "ends before",
+		"?since=2020-01-01T00:00:00Z&until=2020-06-01T00:00:00Z": "does not go back that far"} {
 		if code, body := h.do("GET", "/v0/evidence"+q, "admin", nil); code != 400 || !strings.Contains(field(body, "error").(string), want) {
 			t.Errorf("%q: %d %v", q, code, body)
 		}

@@ -256,6 +256,9 @@ func (s *Server) evidencePeriod(since, until string) (from, to time.Time, err er
 	if to.Sub(from) > evidenceMaxDays*24*time.Hour {
 		return from, to, bad("The period is longer than a year", fmt.Sprintf("It spans %d days; a package covers at most %d. Ask for one year at a time.", int(to.Sub(from).Hours()/24), evidenceMaxDays))
 	}
+	if first := s.now().UTC().Add(-store.ChangesKept); from.Before(first) {
+		return from, to, bad("The change log does not go back that far", fmt.Sprintf("Changes stay in it for three years, so a package starts on %s or later.", first.AddDate(0, 0, 1).Format(time.DateOnly)))
+	}
 	return from, to, nil
 }
 
