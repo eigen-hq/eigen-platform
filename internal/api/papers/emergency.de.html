@@ -1,0 +1,63 @@
+{{define "title"}}Notfallblatt{{if .Company}} von {{.Company}}{{end}}{{end}}
+{{define "words"}}
+  <h1>Falls eure Plattform einmal ganz weg ist</h1>
+  <p class="lead">Der Server ist kaputt, gelöscht oder für niemanden mehr erreichbar: Mit dieser Seite {{if .Company}}bekommt {{.Company}}{{else}}bekommst du{{end}} alles aus den Backups zurück. Dafür brauchst du kein IT-Wissen, nur diese Seite und etwa eine Stunde.</p>
+
+  <div class="keep">
+    <h2>Bewahre diese Seite auf wie den Schlüssel zum Büro</h2>
+    <p>Speichere diese Datei an zwei Orten, an die du auch ohne die Plattform kommst, zum Beispiel in deinem Passwort-Manager und auf einem USB-Stick im Tresor. Wer sie hat, kann alle eure Backups lesen. Schick sie also niemandem, dem du diesen Schlüssel nicht geben würdest. Ein Ausdruck reicht nicht: Der Code weiter unten ist zu lang zum Abtippen.</p>
+  </div>
+
+  <ol>
+    <li>
+      <h2>Sieh nach, ob sie wirklich weg ist</h2>
+      <p>Öffne <a href="https://{{.Console}}">{{.Console}}</a> auf deinem Handy, ohne das WLAN im Büro. Geht die Seite auf, ist mit der Plattform alles in Ordnung und nur eure Internetverbindung gestört.</p>
+      <p>Geht sie nicht auf, melde dich dort an, wo ihr den Server mietet{{if .Address}} (seine Adresse ist {{.Address}}){{end}}, oder geh zu ihm hin, und starte ihn neu. Warte zehn Minuten und sieh noch einmal nach. Ist sie wieder da, bist du fertig: Nichts ist verloren.</p>
+    </li>
+    <li>
+      <h2>Besorge einen neuen Server</h2>
+      <p>Miete einen, bei welchem Anbieter du willst, oder nimm einen eigenen Computer. Er muss leer sein und mindestens so groß wie der alte:</p>
+      <p><b>Ubuntu 24.04</b>, 4 Prozessorkerne, 16 GB Arbeitsspeicher, 80 GB Speicherplatz.</p>
+      <p class="mute">Gibt es den alten Server noch, er ist aber kaputt? Schalte ihn endgültig ab, damit er nie neben dem neuen wieder anläuft. Fragt der Anbieter nach einer Firewall? Lass die Ports 80 und 443 herein.</p>
+    </li>
+    {{if not .Named}}<li>
+      <h2>Leite eure Adresse zum neuen Server</h2>
+      <p>Der neue Server hat eine eigene Adresse, vier Zahlen wie 203.0.113.10. Melde dich dort an, wo ihr die Internetadresse {{.Domain}} verwaltet, und ändere diesen einen Eintrag:</p>
+      <dl><dt>Name</dt><dd><b>*.{{.Domain}}</b></dd><dt>Typ</dt><dd><b>A</b></dd><dt>Wert</dt><dd>die Adresse des neuen Servers{{if .Address}}, statt {{.Address}}{{end}}</dd></dl>
+      <p class="mute">Gibt es einen Eintrag vom Typ AAAA mit demselben Namen? Lösche ihn. Auch er zeigt noch auf den alten Server.</p>
+    </li>
+    {{end}}<li>
+      <h2>Lass alles zurückholen</h2>
+      <p>Öffne auf der Seite deines Anbieters die Konsole des neuen Servers, manchmal heißt sie auch Terminal. Das ist ein schwarzes Fenster, in das du schreiben kannst. Kopiere diese Zeile hinein und drück Enter:</p>
+      <div class="copy"><code id="cmd" tabindex="0" role="group" aria-label="Die Zeile zum Kopieren">{{.Command}}</code><button type="button" data-copy="cmd">Zeile kopieren</button></div>
+      <p>Es fragt auf Englisch nach dem Code aus deinem Notfallblatt („Paste the code from your emergency sheet“). Das ist er:</p>
+      <div class="copy"><code id="code" tabindex="0" role="group" aria-label="Der Code zum Kopieren">{{.Code}}</code><button type="button" data-copy="code">Code kopieren</button></div>
+      <p>Von hier an läuft es allein, etwa eine halbe Stunde lang. Hält es an, steht dort, warum. Behebe das und gib dieselbe Zeile noch einmal ein: Es macht weiter, wo es war.</p>
+    </li>
+    <li>
+      <h2>Melde dich an wie immer</h2>
+      <p>Öffne <a href="https://{{.Console}}">{{.Console}}</a>. Alle melden sich mit ihrem bisherigen Passwort und zweiten Faktor an. Eure Apps kommen eine nach der anderen zurück, jede mit den Daten aus ihrem letzten Backup. Wie weit sie sind, steht unter Backups.{{if .Named}} Eure Adresse zieht von selbst auf den neuen Server um.{{end}}</p>
+      <p>Lade dort danach ein neues Notfallblatt herunter.</p>
+    </li>
+  </ol>
+
+  <details>
+    <summary>Falls du nicht weiterkommst</summary>
+    <p>Lässt sich in das schwarze Fenster nichts einfügen? Nimm stattdessen das auf deinem eigenen Computer: Öffne das Programm Terminal, schreib <code>ssh root@</code> und direkt dahinter die Adresse des neuen Servers, drück Enter und gib das Passwort ein, das dir dein Anbieter geschickt hat.</p>
+    <p>Bei allem anderen zeig diese Seite jemandem, der sich mit Servern auskennt. Auch ein KI-Assistent kann dich führen, aber gib ihm nie den Code oder den Schlüssel der Backups.</p>
+  </details>
+  <details>
+    <summary>Für alle, die sich mit Servern auskennen</summary>
+    <dl>
+      <dt>Domain</dt><dd>{{.Domain}}</dd>
+      <dt>Ort der Backups</dt><dd>{{.Where}}</dd>
+      <dt>Ordner dort</dt><dd>{{.Folder}}</dd>
+      <dt>Schlüssel der Backups</dt><dd><code>{{.Key}}</code></dd>
+      {{range .Copies}}<dt>Weitere Kopie</dt><dd>{{.}}</dd>{{end}}
+    </dl>
+    <p class="mute">Der Code besteht aus Zeilen der Form KEY=VALUE, mit gzip gepackt und in URL-sicherem Base64, für die Frage des Installers oder seine Einstellung CELL_RECOVERY_CODE. Er enthält die Domain, den Zugang zu den Backups und den Schlüssel. Die Backups sind restic-Repositorys und CloudNativePG-Archive, sie lassen sich also auch ohne die Plattform öffnen. Ist auch der Ort der Backups weg, installiere mit dem Schlüssel der Backups und nimm eine der weiteren Kopien als Ziel.</p>
+  </details>
+
+  <footer>Erstellt am {{.Made}}{{if .By}} von {{.By}}{{end}}. Es gilt, bis sich der Ort eurer Backups ändert. Lade dann unter Backups ein neues herunter.</footer>
+  <p id="said" role="status"></p>
+{{end}}

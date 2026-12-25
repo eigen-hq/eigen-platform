@@ -544,7 +544,7 @@
   }
   .hands {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr));
     gap: var(--s3);
   }
   .hands li {
@@ -671,9 +671,7 @@
   .nt b,
   .nt small {
     display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .nt b {
     font-size: var(--t-sm);

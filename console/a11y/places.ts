@@ -17,7 +17,10 @@ export type Place = Seen & {
 
 const nav: Nav[] = [...START_TABS, ...AREAS.flatMap((a) => (typeof a === "string" ? [] : a.tabs.length ? a.tabs : [a])), SETTINGS];
 const DIALOG = "[role=dialog]";
-const button = (name: RegExp) => (page: Page) => page.getByRole("button", { name }).first();
+/** The language whose pages are looked at (docs/testing.md). */
+export const LANG = process.env.CELL_LANG ?? "en";
+/** A button by its name; de is what the German page calls it, left out where it says the same. */
+const button = (en: RegExp, de = en) => (page: Page) => page.getByRole("button", { name: LANG === "de" ? de : en }).first();
 
 /** What a visitor sees whom the ingress refuses (deploy/base/ingress-address.yaml). */
 const refused = () => {
@@ -52,23 +55,23 @@ const PAGES: Place[] = [
 
 export const OPENED: Place[] = [
   { name: "Start, a tile opened", path: "/", opener: button(/^Backups: /), scope: DIALOG },
-  { name: "Start, all that waits", path: "/", opener: button(/in the list/), scope: DIALOG },
-  { name: "Search", path: "/", opener: button(/^Search$/), scope: DIALOG },
+  { name: "Start, all that waits", path: "/", opener: button(/in the list/, /in der Liste/), scope: DIALOG },
+  { name: "Search", path: "/", opener: button(/^Search$/, /^Suchen$/), scope: DIALOG },
   { name: "Talking to the agent", path: "/", opener: (p) => p.locator(".dock button[aria-expanded]"), scope: DIALOG },
-  { name: "Menu", path: "/", opener: button(/^Menu$/), scope: "nav[aria-label=Main]", only: "phone" },
-  { name: "Appearance", path: "/me", opener: button(/Adjust everything/), scope: DIALOG },
+  { name: "Menu", path: "/", opener: button(/^Menu$/, /^Menü$/), scope: "nav.side", only: "phone" },
+  { name: "Appearance", path: "/me", opener: button(/Adjust everything/, /Alles einstellen/), scope: DIALOG },
   { name: "Team, a person", path: "/team", opener: button(/Anna Weber/), scope: DIALOG },
-  { name: "Team, an invitation", path: "/team", opener: button(/Invite/), scope: DIALOG },
+  { name: "Team, an invitation", path: "/team", opener: button(/Invite/, /einladen/), scope: DIALOG },
   { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG },
-  { name: "Team, letting someone in", path: "/team", opener: button(/from outside$/), scope: DIALOG },
-  { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/), scope: DIALOG },
-  { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/), scope: DIALOG },
+  { name: "Team, letting someone in", path: "/team", opener: button(/from outside$/, /von außen einladen/), scope: DIALOG },
+  { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/, /Alle Backups und Einstellungen/), scope: DIALOG },
+  { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/, /Server hinzufügen/), scope: DIALOG },
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },
-  { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/), scope: "main" },
-  { name: "Devices, adding one", path: "/devices", opener: button(/^(Add your|Add another|Another of yours)/), scope: DIALOG },
-  { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/), scope: DIALOG },
+  { name: "Setup, the plan", path: "/setup#company", opener: button(/^Show me my cell/, /^Zeig mir, was passt/), scope: "main" },
+  { name: "Devices, adding one", path: "/devices", opener: button(/^(Add your|Add another|Another of yours)/, /^(Computer hinzufügen|Noch eine)/), scope: DIALOG },
+  { name: "Devices, adding an app", path: "/devices", opener: button(/^Add an app/, /^App hinzufügen/), scope: DIALOG },
 ];
 
 // The headlines of a page that did not open.
-const failed = /^(Nothing lives here|This page is for|I could not open)/;
+const failed = /^(Nothing lives here|This page is for|I could not open|Hier ist nichts|Diese Seite ist für|Ich konnte .* nicht öffnen)/;
 export const PLACES: Place[] = [...PAGES, ...OPENED, { name: "Refused visitor", path: "/refused", html: refused() }].map((p) => ({ ...p, ready: "main h1:not([aria-busy=true])", failed }));

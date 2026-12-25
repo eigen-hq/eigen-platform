@@ -7,11 +7,9 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
-	"html/template"
 	"net/http"
 	"strings"
 	"time"
@@ -20,6 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // The emergency sheet (E-905): one page a person keeps outside the cell and
@@ -28,10 +27,7 @@ import (
 // place of the backups with its login, and the key that opens them. Before,
 // each of these lay somewhere else, most of them only in the lost cell.
 
-//go:embed emergency.html
-var emergencyHTML string
-
-var emergencyPage = template.Must(template.New("emergency").Parse(emergencyHTML))
+var emergencyPage = paper("emergency", nil)
 
 type emergencySheet struct {
 	Company, Domain, Console, Address string
@@ -81,15 +77,19 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 	if err != nil {
 		return err
 	}
+	lang, err := s.paperLanguage(ctx, w)
+	if err != nil {
+		return err
+	}
 	now := s.now().UTC().Truncate(time.Second)
 	sheet := emergencySheet{Company: company, Domain: cfg.Domain, Console: cfg.Host("console"), Address: cfg.PublicAddress, Named: cfg.Wildcard,
 		Command: "curl -fsSL " + cell.InstallerURL + " | sudo bash", Code: code,
-		Where: target.Where, Folder: string(sec.Data["root"]), Key: string(sec.Data["password"]), Made: now.Format("2 January 2006"), By: c.Username}
+		Where: target.Where, Folder: string(sec.Data["root"]), Key: string(sec.Data["password"]), Made: say.Day(lang, now), By: c.Username}
 	for _, p := range target.Places {
 		sheet.Copies = append(sheet.Copies, cmp.Or(p.Title, p.Name)+": "+p.Where)
 	}
 	var page bytes.Buffer
-	if err := emergencyPage.Execute(&page, sheet); err != nil {
+	if err := emergencyPage[lang].Execute(&page, sheet); err != nil {
 		return err
 	}
 	if err := s.patchConfig(ctx, cell.BackupSettings, map[string]string{cell.SheetAtKey: now.Format(time.RFC3339), cell.SheetByKey: c.Username, cell.SheetForKey: sheetFor(cfg, sec.Data)}); err != nil {

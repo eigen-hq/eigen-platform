@@ -27,6 +27,10 @@ func (f *fakeIdentity) SignIns(_ context.Context, clients []string, since time.T
 	return out, nil
 }
 
+func (f *fakeIdentity) SignInsOf(_ context.Context, id string) ([]keycloak.SignIn, error) {
+	return slices.DeleteFunc(slices.Clone(f.signIns), func(e keycloak.SignIn) bool { return e.UserID != id }), nil
+}
+
 // decode reads a body the harness decoded into v.
 func decode(t *testing.T, body, v any) {
 	t.Helper()

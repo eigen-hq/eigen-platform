@@ -48,7 +48,7 @@ If the whole cell is ever gone, this one page brings it back: it says what to do
 2. Press **Download it** under **Your emergency sheet**.
 3. Save the file in two places that work without the cell, such as your password manager and a USB stick in the safe.
 
-Result: the page says who downloaded the sheet and when. Once the place of your backups or its login changes, the old sheet no longer works and the cell asks for a new download.
+Result: the page says who downloaded the sheet and when. The sheet is written in your company's language. Once the place of your backups or its login changes, the old sheet no longer works and the cell asks for a new download.
 
 Warning: whoever has the sheet can read all your backups. Keep it like the key to your office, and do not paste its code into a chat, not even with an AI.
 

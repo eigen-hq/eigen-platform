@@ -183,6 +183,8 @@ type Identity interface {
 	// SignIns are the sign-ins to the clients and failed tries since then
 	// (E-533).
 	SignIns(ctx context.Context, clients []string, since time.Time) ([]keycloak.SignIn, error)
+	// SignInsOf are those of one account, everywhere (E-1261).
+	SignInsOf(ctx context.Context, id string) ([]keycloak.SignIn, error)
 	// SetMailboxes gives the mailbox role to exactly the accounts of these
 	// ids (E-446).
 	SetMailboxes(ctx context.Context, ids []string) error
@@ -805,6 +807,8 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/notes/{id}/restore", RoleAdmin, s.restoreNote},
 		{"POST", "/v0/notes/{id}/purge", RoleAdmin, s.purgeNote},
 		// What agents and people kept about a person, for that person (E-558).
+		{"POST", "/v0/me/data", RoleNone, s.createMyData},
+		{"POST", "/v0/users/{name}/data", RoleAdmin, s.createUserData},
 		{"GET", "/v0/me/notes", RoleNone, s.listMyNotes},
 		{"DELETE", "/v0/me/notes/{id}", RoleNone, s.forgetMyNote},
 		{"POST", "/v0/me/notes/{id}/restore", RoleNone, s.restoreMyNote},

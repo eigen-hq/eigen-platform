@@ -123,6 +123,8 @@ export const TOLD: Record<string, string> = {
   setPlace: "den Ort {on} ändern",
   removePlace: "den Ort {on} entfernen",
   createEvidence: "die Nachweise für eine Prüfung erstellen",
+  createMyData: "die eigenen Daten mitnehmen",
+  createUserData: "die Daten über {on} mitnehmen",
   setLoginPolicy: "die Regeln für die Anmeldung ändern",
 
   // Mail, Adressen und Kanäle.

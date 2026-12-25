@@ -153,6 +153,8 @@ spec.knowledge.shared[].table string required
 spec.knowledge.shared[].where string required
 spec.mcp object
 spec.mcp.path string required
+spec.mcp.search array
+spec.mcp.search[] string
 spec.mcp.waiting string
 spec.needs object
 spec.needs.bandwidth integer

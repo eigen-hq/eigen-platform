@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"context"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
@@ -26,6 +25,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -109,6 +109,8 @@ type evidencePack struct {
 	Vulnerabilities []evidenceVulnApp    `json:"vulnerabilities"`
 	// zone is where the company is, for the summary's times.
 	zone *time.Location
+	// lang is what the summary is written in, "" for English.
+	lang string
 }
 
 // evidenceChange is a change of the change log as an auditor reads it:
@@ -562,19 +564,19 @@ func (e *evidencePack) sections() []evidenceSection {
 	})
 	out = append(out, section("changes", "Changes", "period",
 		fmt.Sprintf("%s in the period, each with who asked for it, who decided and how it ended; a change to an app runs with a backup first and goes back if the app is not healthy.", count(len(e.Changes), "change", "changes")),
-		[]evidenceFact{{"changes", len(e.Changes)}, {"approved by a person", byPerson}, {"decided by a rule", byRule},
-			{"rejected", tally(e.Changes, func(c evidenceChange) bool {
+		[]evidenceFact{{"changes in all", len(e.Changes)}, {"approved by a person", byPerson}, {"decided by a rule", byRule},
+			{"turned down", tally(e.Changes, func(c evidenceChange) bool {
 				return c.Approval == "rejected" && !strings.HasPrefix(c.DecidedBy, "policy:")
 			})},
 			{"rolled back", tally(e.Changes, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunRolledBack) })},
-			{"failed", tally(e.Changes, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunFailed) })},
-			{"waiting", tally(e.Changes, func(c evidenceChange) bool { return c.Approval == "waiting" })}},
+			{"did not work", tally(e.Changes, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunFailed) })},
+			{"waiting now", tally(e.Changes, func(c evidenceChange) bool { return c.Approval == "waiting" })}},
 		nil, "changes.csv"))
 
 	security := tally(e.AuditLog, func(a store.Action) bool { return a.Security != "" })
 	out = append(out, section("audit", "Audit log", "period",
 		fmt.Sprintf("%s recorded in the period: who did what, a person, an agent or the platform, written before it ran; %s.", count(len(e.AuditLog), "action", "actions"), count(security, "security event", "security events")),
-		[]evidenceFact{{"actions", len(e.AuditLog)}, {"by people", tally(e.AuditLog, func(a store.Action) bool { return a.ActorKind == store.ByPerson })},
+		[]evidenceFact{{"actions in all", len(e.AuditLog)}, {"by people", tally(e.AuditLog, func(a store.Action) bool { return a.ActorKind == store.ByPerson })},
 			{"by agents", tally(e.AuditLog, func(a store.Action) bool { return a.ActorKind == store.ByAgent })},
 			{"by the platform", tally(e.AuditLog, func(a store.Action) bool { return a.ActorKind == store.ByOperator || a.ActorKind == store.ByMachine })},
 			{"refused or failed", tally(e.AuditLog, func(a store.Action) bool { return a.Outcome == store.Failed || a.Outcome == store.RolledBack })},
@@ -604,7 +606,7 @@ func (e *evidencePack) sections() []evidenceSection {
 	out = append(out, section("backups", "Backups and restore tests", "period",
 		fmt.Sprintf("%s backed up outside the cell; %s and %s in the period; %s.",
 			count(len(e.BackupState), "app", "apps"), count(len(e.Backups), "backup", "backups"), count(len(e.RestoreTests), "restore test", "restore tests"), provenWords(proven, len(e.BackupState))),
-		[]evidenceFact{{"apps backed up", len(e.BackupState)}, {"backups", len(e.Backups)},
+		[]evidenceFact{{"apps backed up", len(e.BackupState)}, {"backups made", len(e.Backups)},
 			{"backups failed", tally(e.Backups, func(r evidenceRun) bool { return r.Outcome == store.Failed })},
 			{"restore tests", len(e.RestoreTests)}, {"restore tests failed", tally(e.RestoreTests, func(r evidenceRun) bool { return r.Outcome == store.Failed })},
 			{"apps with a proven restore", proven}},
@@ -632,7 +634,7 @@ func (e *evidencePack) sections() []evidenceSection {
 	out = append(out, section("access", "Access review", "now",
 		fmt.Sprintf("Who may do what as it stands now: %s, %s, the apps each group opens and the sign-in rules; %s to rights in the period.",
 			count(people, "person", "people"), count(admins, "admin", "admins"), count(len(e.RightsChanges), "change", "changes")),
-		[]evidenceFact{{"people", people}, {"people from outside", outside}, {"admins", admins}, {"service accounts with admin rights", adminAccounts},
+		[]evidenceFact{{"people with an account", people}, {"people from outside", outside}, {"with admin rights", admins}, {"service accounts with admin rights", adminAccounts},
 			{"without a second factor", noFactor}, {"unused for 90 days", unused},
 			{"service accounts", tally(e.People, func(p evidencePerson) bool { return p.Active && p.Service })},
 			{"changes to rights", len(e.RightsChanges)}},
@@ -653,7 +655,7 @@ func (e *evidencePack) sections() []evidenceSection {
 			count(applied, "update", "updates"), count(len(e.UpdatesPending), "update", "updates")),
 		[]evidenceFact{{"updates applied", applied},
 			{"rolled back", tally(e.UpdatesApplied, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunRolledBack) })},
-			{"waiting", len(e.UpdatesPending)}, {"machines", len(e.Machines)}},
+			{"waiting now", len(e.UpdatesPending)}, {"machines in use", len(e.Machines)}},
 		gaps, "updates-applied.csv", "updates-pending.csv", "machines.csv"))
 
 	gaps = nil
@@ -732,6 +734,9 @@ func (s *Server) createEvidence(w http.ResponseWriter, r *http.Request, c *Calle
 		return err
 	}
 	e.GeneratedBy = c.Username
+	if e.lang, err = s.paperLanguage(r.Context(), w); err != nil {
+		return err
+	}
 	name := fmt.Sprintf("evidence-%s-to-%s", since.In(e.zone).Format(time.DateOnly), until.In(e.zone).Format(time.DateOnly))
 	body, fingerprint, err := e.zip(name)
 	if err != nil {
@@ -971,48 +976,61 @@ func (e *evidencePack) vulnsCSV() [][]string {
 	return rows
 }
 
-//go:embed evidence.html
-var evidenceHTML string
-
 // The summary's tables show this many rows; the CSV holds them all.
 const evidenceRows = 40
 
-var evidencePage = template.Must(template.New("summary").Funcs(template.FuncMap{
-	"who": cell.Who,
-	"at": func(t any) string {
-		switch v := t.(type) {
-		case time.Time:
-			return v.UTC().Format(cell.Stamp)
-		case *time.Time:
-			if v != nil {
+// evidencePlain says for a reader what the data calls by one word: how
+// something ended, how an app's backups stand, from where it opens and what
+// kind of incident it was.
+var evidencePlain = map[string]string{
+	string(cellv1.RunSucceeded): "went through", string(cellv1.RunFailed): "did not work", string(cellv1.RunRolledBack): "rolled back",
+	string(cellv1.RunRejected): "turned down", string(cellv1.RunPending): "still waiting", string(cellv1.RunWaitingForApproval): "waiting for a yes",
+	string(cellv1.RunRunning): "under way",
+	store.Succeeded:           "went through", store.Accepted: "waiting for a yes", store.RolledBack: "rolled back",
+	cellv1.BackupOK: "in good order", cellv1.BackupNone: "no copy yet", cellv1.BackupLate: "older than planned", cellv1.BackupIncomplete: "without its keys", cellv1.BackupRetry: "tried again",
+	cellv1.AppReachAnyone: "from anywhere", cellv1.AppReachSignedIn: "from anywhere, signed in", cellv1.AppReachNetwork: "from the company network",
+	"outage": "was down", "attack": "sign of an attack", "warning": "was at risk",
+}
+
+var evidencePage = paper("evidence", func(lang string) template.FuncMap {
+	return template.FuncMap{
+		"who":   func(account string) string { return say.In(lang, cell.Who(account)) },
+		"plain": func(word string) string { return say.In(lang, cmp.Or(evidencePlain[word], word)) },
+		"at": func(t any) string {
+			switch v := t.(type) {
+			case time.Time:
 				return v.UTC().Format(cell.Stamp)
+			case *time.Time:
+				if v != nil {
+					return v.UTC().Format(cell.Stamp)
+				}
 			}
-		}
-		return ""
-	},
-	"day":     func(t time.Time) string { return t.UTC().Format("2 January 2006") },
-	"decider": decider,
-	"first":   func(n int, list any) any { v := reflect.ValueOf(list); return v.Slice(0, min(n, v.Len())).Interface() },
-	"more":    func(n int, list any) int { return max(reflect.ValueOf(list).Len()-n, 0) },
-	"join":    strings.Join,
-	"deref":   func(b *bool) bool { return b != nil && *b },
-	"rows":    func() int { return evidenceRows },
-}).Parse(evidenceHTML))
+			return ""
+		},
+		"day":     func(t time.Time) string { return say.Day(lang, t.UTC()) },
+		"decider": func(c evidenceChange) string { return say.In(lang, decider(c)) },
+		"first":   func(n int, list any) any { v := reflect.ValueOf(list); return v.Slice(0, min(n, v.Len())).Interface() },
+		"more":    func(n int, list any) int { return max(reflect.ValueOf(list).Len()-n, 0) },
+		"join":    strings.Join,
+		"deref":   func(b *bool) bool { return b != nil && *b },
+		"rows":    func() int { return evidenceRows },
+	}
+})
 
 // decider says in words who decided a change.
 func decider(c evidenceChange) string {
 	words := map[string]string{
-		cellv1.PolicyPersonal: "rule: the owner's own app", cellv1.PolicyExpiry: "rule: an unused own app ends after 14 days",
-		cellv1.PolicyAutonomy: "rule: an agent's change the platform can undo", cellv1.PolicyUpdates: "rule: the catalog's update in the update window",
-		cellv1.PolicyRoom: "rule: more room before it ran full", cellv1.PolicySource: "rule: a new build of the app's own source", cellv1.PolicyMalware: "rule: malware found",
-		cellv1.PolicySensor: "rule: the sensor saw an attack", cellv1.PolicyExclusive: "rule: another option was approved",
-		cellv1.PolicyRevised: "rule: a revised change replaced it", cellv1.PolicySettled: "rule: the problem it was for is gone",
+		cellv1.PolicyPersonal: "by rule: the owner's own app", cellv1.PolicyExpiry: "by rule: an unused own app ends after 14 days",
+		cellv1.PolicyAutonomy: "by rule: an agent's change the platform can undo", cellv1.PolicyUpdates: "by rule: the catalog's update in the update window",
+		cellv1.PolicyRoom: "by rule: more room before it ran full", cellv1.PolicySource: "by rule: a new build of the app's own source", cellv1.PolicyMalware: "by rule: malware found",
+		cellv1.PolicySensor: "by rule: the sensor saw an attack", cellv1.PolicyExclusive: "by rule: another option was approved",
+		cellv1.PolicyRevised: "by rule: a revised change replaced it", cellv1.PolicySettled: "by rule: the problem it was for is gone",
 	}
 	switch {
 	case c.DecidedBy == "" && c.Approval == "notNeeded":
 		return "needed no approval"
 	case c.DecidedBy == "":
-		return "waiting"
+		return "still waiting"
 	case words[c.DecidedBy] != "":
 		return words[c.DecidedBy]
 	}
@@ -1023,8 +1041,11 @@ func decider(c evidenceChange) string {
 // (E-426).
 func (e *evidencePack) html() ([]byte, error) {
 	var buf bytes.Buffer
-	if err := evidencePage.Execute(&buf, e); err != nil {
+	if err := evidencePage[e.lang].Execute(&buf, e); err != nil {
 		return nil, err
+	}
+	if e.lang != "" {
+		return []byte(say.Times(e.lang, buf.String(), e.zone)), nil
 	}
 	return []byte(cell.LocalTimes(buf.String(), e.zone)), nil
 }

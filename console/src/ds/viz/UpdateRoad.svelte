@@ -41,7 +41,8 @@
   const strands = $derived.by(() => {
     if (!w || !h || !today) return [];
     void [past, running, nights, waits, held];
-    const down = w < 660, Y = 85, at = (a: number, b: number) => (down ? `M7 ${a}L7 ${b}` : `M${a} ${Y}L${b} ${Y}`);
+    // The middle of the apps, under the zones' titles, which grow with the reader's letters.
+    const down = w < 660, Y = (today.firstElementChild as HTMLElement).offsetHeight + 47, at = (a: number, b: number) => (down ? `M7 ${a}L7 ${b}` : `M${a} ${Y}L${b} ${Y}`);
     const now = down ? today.offsetTop + 17 : today.offsetLeft + today.offsetWidth / 2, end = down ? h - 4 : last ? last.offsetLeft + 12 : w;
     return [
       { id: "past", d: at(2, now), flow: 0.55, look: "lit" as const, color: hue(down ? 1 : 0) },
@@ -95,7 +96,7 @@
   .z {
     position: relative;
     flex: var(--n, 1) 1 0;
-    min-width: 104px;
+    min-width: 6.5rem;
     padding: 12px 8px;
     border-radius: var(--r-lg);
   }
@@ -116,7 +117,7 @@
     display: grid;
     justify-items: center;
     gap: 1px;
-    height: 38px;
+    height: 2.375rem;
     text-align: center;
   }
   .l b {
@@ -146,7 +147,7 @@
     min-height: 92px;
   }
   .s {
-    width: 84px;
+    width: 5.25rem;
     display: grid;
     justify-items: center;
     align-content: start;
@@ -172,9 +173,8 @@
   }
   .s small {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
     font-size: var(--t-micro);
     color: var(--mute);
   }

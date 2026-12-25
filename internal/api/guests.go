@@ -24,8 +24,8 @@ import (
 const GroupGuests = cell.GuestGroup
 
 // guestCalls are what the API answers someone from outside: who they are,
-// their apps and what waits for them there, and their own sign-in, address
-// and preferences.
+// their apps and what waits for them there, their own sign-in, address and
+// preferences, and what is kept about them (E-1261).
 var guestCalls = map[string]bool{
 	"GET /v0/whoami":                    true,
 	"GET /v0/me/apps":                   true,
@@ -43,6 +43,7 @@ var guestCalls = map[string]bool{
 	"PUT /v0/me/mail-address":           true,
 	"GET /v0/me/sign-in":                true,
 	"DELETE /v0/me/sign-in/phones/{id}": true,
+	"POST /v0/me/data":                  true,
 }
 
 func isGuest(groups []string) bool { return slices.Contains(groups, GroupGuests) }

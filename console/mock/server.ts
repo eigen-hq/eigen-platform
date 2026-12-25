@@ -3546,7 +3546,7 @@ export function mock(): Plugin {
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="evidence-2026-q3.zip"' });
           return void setTimeout(() => res.end(evidenceZip("evidence-2026-q3", "The audit evidence of July to September.")), 900);
         }
-        // The emergency sheet (E-905), as the API draws it (internal/api/emergency.html).
+        // The emergency sheet (E-905), as the API draws it (internal/api/papers/emergency.html).
         if (path === "/v0/emergency-sheet" && req.method === "POST") {
           if (role !== "admin") return send(403, { error: "Only admins take the emergency sheet" });
           state.backupTarget.sheet = { at: new Date().toISOString(), by: "anna", current: true };
@@ -3563,6 +3563,12 @@ export function mock(): Plugin {
           const zip = evidenceZip(folder, sum.sections.map((x) => `${x.title}: ${x.says}`).join("\n"));
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${folder}.zip"`, "X-Evidence-Fingerprint": mockDigest(folder) });
           return void setTimeout(() => res.end(zip), 900);
+        }
+        // What is kept about someone (E-1261).
+        if ((path === "/v0/me/data" || /^\/v0\/users\/[^/]+\/data$/.test(path)) && req.method === "POST") {
+          const file = `data-${path === "/v0/me/data" ? "anna" : path.split("/")[3]}-${new Date().toISOString().slice(0, 10)}`;
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${file}.zip"` });
+          return void setTimeout(() => res.end(evidenceZip(file, "The mock keeps nothing about anyone.")), 900);
         }
         try {
           const method = req.method ?? "GET";

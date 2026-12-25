@@ -96,7 +96,7 @@
   }
   .nums {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
     gap: 12px;
   }
   .gap {
@@ -109,7 +109,7 @@
   }
   .sp {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7.75rem, 1fr));
     gap: 8px;
   }
   .sp button {

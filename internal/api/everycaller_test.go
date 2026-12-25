@@ -1,6 +1,7 @@
 package api
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -62,7 +63,7 @@ const (
 	open = "joinDevice registerAssistant reportDevice"
 	// own is what everybody who works here changes: things of their own.
 	own   = open + " callAgent createContextEntry createMyRequest setMyPreferences signOutAssistants"
-	staff = own + " removeMyAssistant"
+	staff = own + " createMyData removeMyAssistant"
 	// bensOwn is what ben alone changes of the marked things.
 	bensOwn = " answerMyRequest connectContextEntries deleteContextEntry disconnectContextEntries findMyDevice forgetMyNote loseMyDevice rateAnswer rejectChange " +
 		"releasePromise removeApp removeMyDevice removeRating replyTask stopTask updateContextEntry withdrawMyRequest"
@@ -75,7 +76,7 @@ var everyCaller = []struct{ name, who, reads, changes string }{
 	{"nobody", "", "", open},
 	{"a made-up token", "nonsense", "", open},
 	{"a computer's key", "devkey", "", open},
-	{"a guest", "guest:lena", "", open + " setMyPreferences"},
+	{"a guest", "guest:lena", "", open + " createMyData setMyPreferences"},
 	{"staff without a role", "none", "hrtitle", staff},
 	{"their own assistant", "staffs-assistant", "hrtitle", own},
 	{"staff of the group HR", "colleague", "benname ctxbodyhrgroup ctxhrgroup hrtitle", staff},
@@ -180,6 +181,10 @@ func TestEveryCallerChangesOnlyWhatIsTheirs(t *testing.T) {
 		}
 		same(t, c.name, "gets through", strings.Fields(c.changes), went[c.name])
 		for word, ops := range read[c.name] {
+			// What ben did himself is in his own package (E-1261), and nowhere else.
+			if c.who == "ben" && word == "action" && slices.Equal(slices.Compact(slices.Sorted(slices.Values(ops))), []string{"createMyData"}) {
+				continue
+			}
 			if !slices.Contains(strings.Fields(c.reads), word) {
 				t.Errorf("%s reads %s in the answer of %s", c.name, word, strings.Join(ops, ", "))
 			}
@@ -352,6 +357,22 @@ func (m *matrix) send(who string, op *callable, path, query map[string]string, b
 	}
 	defer func() { _ = resp.Body.Close() }()
 	data, _ := io.ReadAll(resp.Body)
+	// What is packed is read too.
+	if z, err := zip.NewReader(bytes.NewReader(data), int64(len(data))); err == nil {
+		var text strings.Builder
+		for _, f := range z.File {
+			r, err := f.Open()
+			if err != nil {
+				m.t.Fatal(err)
+			}
+			_, err = io.Copy(&text, r)
+			_ = r.Close()
+			if err != nil {
+				m.t.Fatal(err)
+			}
+		}
+		return resp.StatusCode, text.String()
+	}
 	return resp.StatusCode, string(data)
 }
 

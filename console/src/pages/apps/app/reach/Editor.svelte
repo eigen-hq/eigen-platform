@@ -192,7 +192,7 @@
     background: var(--surface) !important;
   }
   .nums {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
     justify-items: stretch;
   }
   .ax-note {

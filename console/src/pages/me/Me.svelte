@@ -34,6 +34,7 @@
   import MailAddress from "./MailAddress.svelte";
   import Memory from "./Memory.svelte";
   import Morning from "./Morning.svelte";
+  import MyData from "./MyData.svelte";
   import MySignIn from "./MySignIn.svelte";
   import { withNote, type Note } from "./notes";
   import Promises from "./Promises.svelte";
@@ -228,6 +229,7 @@
     <Yours {role} />
     <AppKeys wide />
     <Looks />
+    <MyData />
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
     <section class="dsec wide you"><Fence>
       <span class="face" data-i={initials(name)}></span>

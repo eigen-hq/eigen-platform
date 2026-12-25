@@ -288,9 +288,8 @@
     min-width: 0;
   }
   .end b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .ln {
     position: relative;

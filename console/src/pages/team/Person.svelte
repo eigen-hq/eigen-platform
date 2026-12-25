@@ -5,6 +5,7 @@
   // tap, and a guided goodbye. Someone from outside (E-939) has the apps they
   // were let in to, to tap, and the day it ends instead. An auditor reads it
   // all and changes nothing.
+  import { savePersonData } from "../../lib/save";
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
@@ -160,6 +161,8 @@
       const gone = must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username }, query: { now: true, ...(box && u.mailboxGoes ? { mailbox: true } : {}) } } }));
       return `${nameOf(u)} is deleted, for good.${later(gone?.mailRevoking)}`;
     });
+  // They cannot take it themselves any more (E-1261).
+  const takeData = () => act("data", async () => `${await savePersonData(u.username)} is in your downloads. Hand it to ${first}: what only ${first} may read is not in it.`);
   const removeScript = () =>
     act("script", async () => {
       must(await api.DELETE("/v0/users/{name}", { params: { path: { name: u.username } } }));
@@ -407,6 +410,10 @@
     <p class="more"><button class="lk" onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>Change name or mail address</button>{#if u.guest}<button class="lk" onclick={() => (confirm = "here")}>{first} works here now</button>{:else if !self && !role && u.active}<button class="lk" onclick={() => (confirm = "outside")}>{first} is from outside</button>{/if}</p>
   {/if}
 
+  {#if admin && !u.active && !u.machine}
+    <p class="more"><button class="lk" disabled={!!busy} onclick={takeData}>{busy === "data" ? "Putting it together …" : `Download what is kept about ${first}`}</button></p>
+  {/if}
+
   <Tech cells={[["Username", u.username], ["Mail address", u.email || "none"], ["Known to apps as", u.address || "not yet"], ["Groups", u.groups.join(", ") || "none"], ...(u.invite ? [["Invited", `${day(u.invite.sentAt)}${u.invite.by ? ` by ${u.invite.by}` : ""}`] as [string, string]] : []), ...sessions.map((s, i): [string, string] => [`Signed in ${i + 1}`, `from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}: ${opened(s).join(", ") || "nothing yet"}`])]} />
 {/if}
 
@@ -420,7 +427,7 @@
   }
   .ring {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -546,7 +553,7 @@
   }
   .wall {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
     gap: var(--s3) 4px;
     margin-top: var(--s4);
     padding: var(--s4) 8px;

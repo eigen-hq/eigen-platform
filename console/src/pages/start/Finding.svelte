@@ -9,8 +9,10 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes } from "../../lib/change";
+  import { inWords } from "../../lib/failure";
   import { mark } from "../../lib/logos";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Message from "../../lib/ui/Message.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
@@ -23,6 +25,8 @@
 
   const wayOf = (with_: string): Way => (with_ === "cell" || with_ === "off" ? with_ : "provider");
   const now = $derived(wayOf(search.with));
+  // A cause in a sentence is for the person; what a program answered stands under "What runs".
+  const why = $derived(search.problem && /^\p{Lu}.*\.$/su.test(search.problem) && inWords(search.problem) === search.problem ? search.problem : "");
   // A provider that has no model for it is no choice, and named as such.
   const able = $derived(search.providers.filter((p) => p.has !== "no"));
   const unable = $derived(search.providers.filter((p) => p.has === "no").map((p) => p.name));
@@ -74,9 +78,11 @@
     </ul>
   </figure>
 
-  <div class="state" class:bad={!!search.problem} role="status">
+  <div class="state" role={search.problem ? undefined : "status"}>
     {#if search.problem}
-      <p><b>It finds words, and by meaning only what it has read so far.</b> {search.problem}</p>
+      <Message title="The search does not find everything right now" mood="sorry" broke>
+        {#snippet says()}{#if why}<p>{why}</p>{/if}<p>It finds words, and by meaning only what it has read so far.</p>{/snippet}
+      </Message>
       <p>It tries again by itself. {now === "provider" ? "If it stays like this, look at the provider and the budget on AI, or let the cell read the texts itself." : "If it stays like this, look at the machines: the model needs memory and the internet once, to download."}</p>
     {:else if search.state === "on"}
       <p><b>It finds by meaning.</b> It has read everything, and reads what is new or changed within a minute.{#if now === "provider"}{" "}What it costs counts on <a class="lk" href="/ai">AI</a>.{/if}</p>
@@ -147,6 +153,7 @@
       <dt>In use</dt><dd class="mono">{search.with === "cell" ? search.model : search.with === "off" ? "none" : search.with}</dd>
       <dt>Chosen by</dt><dd>{search.by ? "an admin" : "the platform"}</dd>
       <dt>The cell's model</dt><dd><span class="mono">{search.model}</span>, open (MIT), more than 100 languages</dd>
+      {#if search.problem && !why}<dt>What it said</dt><dd class="mono">{search.problem}</dd>{/if}
     </dl>
   </details>
 </Sheet>
@@ -158,7 +165,7 @@
   figure {
     display: grid;
     gap: 2px;
-    margin: 0 0 var(--s4);
+    margin: var(--s3) 0 var(--s4);
     padding: var(--s3) var(--s4);
     border-radius: var(--r-md);
     background: var(--bg-page);
@@ -220,15 +227,6 @@
   }
   .state b {
     color: var(--ink);
-  }
-  .state.bad {
-    padding: 10px 14px;
-    border-radius: var(--r-md);
-    background: color-mix(in oklch, var(--bad) 10%, transparent);
-    overflow-wrap: anywhere;
-  }
-  .state.bad b {
-    color: var(--bad);
   }
   legend {
     font-weight: 600;

@@ -113,6 +113,7 @@ runAppCommand name
 runAppSql name
 runPlan name
 searchContext name
+searchEverything name
 sendRemoteMessage name
 setAppBandwidth name
 setAppSetup name

@@ -42,7 +42,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr));
     grid-auto-rows: 190px;
     /* The board under every row of jars. */
     background: repeating-linear-gradient(to bottom, transparent 0 var(--up), var(--hl) var(--up) calc(var(--up) + 3px), transparent calc(var(--up) + 3px) 190px);
