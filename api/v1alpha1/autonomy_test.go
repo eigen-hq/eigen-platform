@@ -149,7 +149,7 @@ func TestWidens(t *testing.T) {
 	next.Needs.Outbound, next.Needs.Internet = []Outbound{{Port: 445, Address: "nas.lan"}, {Port: 993}}, &yes
 	next.Source.Image.Repository = "ghcr.io/other/pad"
 	named, kinds := Widens("wiki", cur, next)
-	if want := []string{"marketing", "wiki.example.com", "nas.lan", "993", "pad"}; !slices.Equal(named, want) {
+	if want := []string{"marketing", "wiki.example.com", "nas.lan", "993", "ghcr.io/other/pad"}; !slices.Equal(named, want) {
 		t.Errorf("named %v, want %v", named, want)
 	}
 	if len(kinds) != 2 || !strings.Contains(kinds[0], "more places") || !strings.Contains(kinds[1], "internet") {

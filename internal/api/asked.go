@@ -212,7 +212,7 @@ func (q request) namesIn(text string, ways ...string) bool {
 	return slices.ContainsFunc(ways, func(w string) bool {
 		// Whoever wants to be taken for git.partner.example registers
 		// git-partner.example: an address counts as it is written.
-		if at := addressIn(w); at != "" && stands(text, at) || at == "" && mentions(text, w) {
+		if at := addressIn(w); at != "" && (stands(text, at) || atDocker(text, at)) || at == "" && mentions(text, w) {
 			return true
 		}
 		return mentions(text, q.titles[w])
@@ -243,6 +243,15 @@ func stands(text, at string) bool {
 		}
 		from = i + 1
 	}
+}
+
+// atDocker tells whether text names image at of Docker's registry as people
+// do: partner/notes, or the link of its page.
+func atDocker(text, at string) bool {
+	name, ok := strings.CutPrefix(at, "docker.io/")
+	return ok && (stands(text, "hub.docker.com/r/"+name) || slices.ContainsFunc(strings.Fields(text), func(w string) bool {
+		return strings.EqualFold(strings.Trim(w, ".,;:!?()\"'`„“”‚‘’«»"), name)
+	}))
 }
 
 // about tells whether the request is about app, called title.

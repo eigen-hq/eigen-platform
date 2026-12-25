@@ -536,6 +536,20 @@ func inWords(keys []string) string {
 // open to everyone in the cell then.
 const ToEveryone = "it opens the app to everyone"
 
+// WholeImage is image ref with the registry people leave out: anyone may take
+// a free name such as marketing/team at Docker's. One of Docker's own, such as
+// nginx, is its name alone.
+func WholeImage(ref string) string {
+	if ref == "" {
+		return ""
+	}
+	ref = strings.TrimPrefix(strings.TrimPrefix(ref, "docker.io/"), "library/")
+	if host, _, ok := strings.Cut(ref, "/"); ok && !strings.ContainsAny(host, ".:") && host != "localhost" {
+		return "docker.io/" + ref
+	}
+	return ref
+}
+
 // Widens names what next opens past cur, for the API to look for in the
 // words of the person who asked (E-690): named are the values their words
 // must hold (a group, a domain, an address, a port, another app, an image),
@@ -578,19 +592,23 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 			}
 		}
 	}
-	last := func(ref string) string { return ref[strings.LastIndex(ref, "/")+1:] }
+	// An image or a chart counts by all of its name: anyone may call theirs
+	// evil.example/x/notes.
 	if i, c := next.Source.Image, cur.Source.Image; i != nil {
 		if c == nil || c.Repository != i.Repository {
-			add(&named, last(i.Repository))
+			add(&named, WholeImage(i.Repository))
 		}
 		for _, x := range i.Containers {
 			if c == nil || !slices.ContainsFunc(c.Containers, func(y Container) bool { return y.Repository == x.Repository }) {
-				add(&named, last(x.Repository))
+				add(&named, WholeImage(x.Repository))
 			}
 		}
 	}
 	if h, c := next.Source.Helm, cur.Source.Helm; h != nil && (c == nil || c.Chart != h.Chart || c.Repo != h.Repo) {
-		add(&named, last(h.Chart))
+		add(&named, h.Chart)
+		if c == nil || c.Repo != h.Repo {
+			add(&named, h.Repo)
+		}
 	}
 	if WidensReach(&cur, &next) {
 		add(&kinds, "it lets people reach the app from more places")
