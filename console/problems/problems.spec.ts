@@ -33,6 +33,10 @@ for (const [id, how] of problems) {
     mkdirSync(dir, { recursive: true });
     const undo: (() => Promise<unknown>)[] = [];
     try {
+      // A run that was broken off may have left the stand-in switched on. The
+      // situation needs the answers it says itself.
+      mkdirSync(`${standin}/active`, { recursive: true });
+      if (!readdirSync(`${standin}/active`).length) await model("?live=false", "POST");
       const facts = await how.given({ browser, undo: (what) => undo.unshift(what) });
       const role = persons[p.who]!;
       if (role.is !== peter) {
@@ -44,7 +48,6 @@ for (const [id, how] of problems) {
       // From here on a stand-in answers for the AI in the product: one for all
       // runs that go on side by side.
       const begin = `${standin}/active/${id}-${run}`;
-      mkdirSync(`${standin}/active`, { recursive: true });
       writeFileSync(begin, "");
       await model("?live=true", "POST");
       undo.unshift(async () => {
