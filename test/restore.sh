@@ -9,26 +9,38 @@
 # installer's question, as a person does it, and the app they worked in comes
 # back by itself with its files, its database and its keys.
 #
-#   sudo test/restore.sh <image>    on a fresh Ubuntu machine it may keep
+#   sudo test/restore.sh <image> [sftp]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. The target is an
 # S3 server on this machine beside the cell, which outlives it, as a bucket
-# at a provider does.
+# at a provider does. With `sftp` it is a storage box, which someone enters
+# once the cell runs.
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 fail_more() {
   kc -n cell-system get configmap cell-move-in cell-found-backups -o yaml || true
   kc -n cell-system logs deploy/keycloak -c database --tail=20 || true
+  tail -n 20 "$work/sshd.log" 2>/dev/null || true
 }
 
 log "a backup target beside the cell"
-target_new
+if [ "${2:-}" = sftp ]; then
+  box_new
+  stored=$work/box/files/backups/$domain
+else
+  target_new
+  stored=$work/target/cell-backups/$domain
+fi
 
 log "the first cell"
 cell_install
 
 log "someone works here, with a password and a second factor of their own"
 person_new
+if [ "${2:-}" = sftp ]; then
+  log "they enter their storage box for the backups"
+  box_enter
+fi
 
 log "someone sets the cell up: a model provider, the company's name, an agent that asks first"
 llm=sk-$(rand)
@@ -108,12 +120,12 @@ sql() { kc -n cell-system exec "$primary" -c postgres -- psql -U postgres -Atc "
 wal=$(sql "select pg_walfile_name(pg_switch_wal())")
 archived() { [ "$(sql "select last_archived_wal >= '$wal' from pg_stat_archiver")" = t ]; }
 within 5 "the last changes do not reach the target" archived
-[ -d "$work/target/cell-backups/$domain/apps/cell-identity/crypt" ] || fail "nothing at apps/cell-identity in the target"
+[ -d "$stored/apps/cell-identity/crypt" ] || fail "nothing at apps/cell-identity in the target"
 # Encrypted before it leaves the cell: neither the person nor a name of the
 # database's files is to be read there.
-! grep -rqa "$(person name)" "$work/target" || fail "the target holds the person's name in the clear"
-! grep -rqa "$llm" "$work/target" || fail "the target holds the provider's key in the clear"
-[ -z "$(find "$work/target/cell-backups/$domain/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
+! grep -rqa "$(person name)" "$stored" || fail "the target holds the person's name in the clear"
+! grep -rqa "$llm" "$stored" || fail "the target holds the provider's key in the clear"
+[ -z "$(find "$stored/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
 
 log "the machine is lost"
 cell-remove --yes || fail "the cell did not go"

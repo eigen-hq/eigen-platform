@@ -83,6 +83,41 @@ target_up() {
 }
 target_down() { kill "$s3" 2>/dev/null || true; }
 
+# box_new makes the target a storage box instead, as many small companies rent
+# one: SFTP with a key, and nothing but files. Someone enters it in the cell
+# with box_enter.
+box_new() {
+  useradd -M -d / -s /usr/sbin/nologin box
+  usermod -p '*' box # without a password, not locked
+  mkdir -p "$work/box/files" /run/sshd
+  chmod 755 "$work/box"
+  chown box "$work/box/files"
+  ssh-keygen -q -t ed25519 -N '' -f "$work/box-host"
+  ssh-keygen -q -t ed25519 -N '' -f "$work/box-key"
+  cat >"$work/sshd" <<SSHD
+Port 8022
+HostKey $work/box-host
+AuthorizedKeysFile $work/box-key.pub
+StrictModes no
+UsePAM no
+PasswordAuthentication no
+AllowUsers box
+PidFile none
+ChrootDirectory $work/box
+Subsystem sftp internal-sftp
+ForceCommand internal-sftp
+SSHD
+  /usr/sbin/sshd -D -e -f "$work/sshd" >"$work/sshd.log" 2>&1 &
+  box=$!
+  trap 'kill "$box" 2>/dev/null || true' EXIT
+}
+box_enter() {
+  person ask PUT /v0/backup-target "$(python3 -c 'import json, sys
+print(json.dumps({"type": "sftp", "host": sys.argv[1], "port": 8022, "user": "box", "prefix": "files/backups", "privateKey": open(sys.argv[2]).read()}))' "$ip" "$work/box-key")" || fail "the storage box could not be entered"
+  box_taken() { person ask GET /v0/backup-target | python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["check"]["state"] != "passed")'; }
+  within 10 "the cell does not reach the storage box" box_taken
+}
+
 cell_install() {
   CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
   authority
