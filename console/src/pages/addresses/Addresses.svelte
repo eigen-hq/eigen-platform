@@ -19,6 +19,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../ds/Sheet.svelte";
@@ -166,7 +167,8 @@
   const setRecords = (rs: S["DNSStep"][]) =>
     doing.act("records", async () => {
       dns = { v: applied(await api.POST("/v0/dns/records", { body: { records: rs.map((r) => ({ type: r.type, name: r.name })) } })) };
-      return "Done. I noted what stood there before.";
+      say("Done. I noted what stood there before.");
+      return "I noted what stood there before.";
     });
   const checkPorts = () =>
     doing.act("ports", async () => {

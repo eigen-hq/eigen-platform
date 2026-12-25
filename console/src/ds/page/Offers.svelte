@@ -29,6 +29,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../alive";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
@@ -59,6 +60,7 @@
   function notNow(o: Offer) {
     off = { ...kept(), [o.key]: Date.now() };
     localStorage.setItem(KEY, JSON.stringify(off));
+    say("All right, not now.");
   }
   async function yes(o: Offer) {
     if (o.open) return o.open();
