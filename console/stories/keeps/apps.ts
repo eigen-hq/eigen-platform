@@ -554,7 +554,7 @@ export const apps: Record<string, Work> = {
       const home = page.url().split("/w/")[1]!.split("/")[0]!;
       const has = { note: "", words: word("Beim Richtfest an die Leiter denken "), file: "", sum: sum(dot) };
       const own = { headers: { Origin: new URL(page.url()).origin } };
-      has.note = (await post(`/api/workspaces/${home}/cloud/notes`, { ...own, data: { text: has.words, attachments: [] } })).id;
+      has.note = (await post(`/api/workspaces/${home}/cloud/notes`, { ...own, data: { text: `Richtfest\n${has.words}`, attachments: [] } })).id;
       has.file = (await post(`/api/workspaces/${home}/cloud/files?name=${word("Kran-")}.png`, { headers: { ...own.headers, "Content-Type": "image/png" }, data: dot })).node.id;
       return has;
     },
@@ -570,22 +570,24 @@ export const apps: Record<string, Work> = {
     before: "4.102.0",
     async fill(comes) {
       const page = await comes(anna);
+      await page.getByRole("button", { name: "cell account" }).click();
       await page.waitForURL(/\/(project|organization|setup)/);
       const { post } = pageOf(page);
       const key = (await post("/api/trpc/projectApiKeys.create", { data: { json: { projectId: "cell-agents", name: word("Shop ") } } })).result.data.json;
       const headers = { Authorization: `Basic ${Buffer.from(`${key.publicKey}:${key.secretKey}`).toString("base64")}` };
-      const has = { headers, prompt: word("angebot-"), says: word("Antworte kurz und freundlich "), trace: word("spur-"), asked: word("Was kostet ein Dach ") };
+      const has = { headers, prompt: word("angebot-"), says: word("Antworte kurz und freundlich "), trace: crypto.randomUUID().replaceAll("-", ""), asked: word("Was kostet ein Dach ") };
       await post("/api/public/v2/prompts", { headers, data: { type: "text", name: has.prompt, prompt: has.says, labels: ["production"] } });
-      const at = new Date().toISOString();
-      await post("/api/public/ingestion", { headers, data: { batch: [{ id: crypto.randomUUID(), type: "trace-create", timestamp: at, body: { id: has.trace, timestamp: at, name: "Angebot", input: has.asked } }] } });
+      const now = `${Date.now()}000000`, attributes = [{ key: "langfuse.observation.input", value: { stringValue: has.asked } }];
+      await post("/api/public/otel/v1/traces", { headers, data: { resourceSpans: [{ scopeSpans: [{ spans: [{ traceId: has.trace, spanId: has.trace.slice(16), name: "Angebot", kind: 1, startTimeUnixNano: now, endTimeUnixNano: now, attributes }] }] }] } });
       return has;
     },
     async see(comes, has: { headers: Record<string, string>; prompt: string; says: string; trace: string; asked: string }) {
       const page = await comes(anna);
+      await page.getByRole("button", { name: "cell account" }).click();
       await page.waitForURL(/\/(project|organization|setup)/);
       const read = async (path: string) => (await page.request.get(new URL(path, page.url()).href, { headers: has.headers })).text();
       expect(await read(`/api/public/v2/prompts/${has.prompt}`), "what the AI is told").toContain(has.says);
-      await expect.poll(() => read(`/api/public/traces/${has.trace}`), { message: "what somebody asked it", timeout: 60_000 }).toContain(has.asked);
+      await expect.poll(() => read(`/api/public/v2/observations?traceId=${has.trace}&fields=core,basic,io`), { message: "what somebody asked it", timeout: 60_000 }).toContain(has.asked);
     },
   },
 };
