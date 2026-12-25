@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"crypto/ecdsa"
 	"crypto/rand"
@@ -251,6 +252,17 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 			Next: []Step{{Text: "Open the app from one of those places."}, {Text: "Or let people reach it only when signed in to the cell, so its groups apply.", Operation: "setReach"},
 				{Text: "Or add a rule that lets them in after the cell's sign-in.", Operation: "setReachRules"}}}
 	}
+	// Nobody works as somebody who is not here without a word of theirs that
+	// still holds, whichever way the app knows them (E-1211). An app without
+	// a sign-in knows nobody.
+	on := func(how string) string { return how }
+	word := ""
+	if p.Token == "" && signedIn(app) {
+		if word, err = s.mayActFor(ctx, app, p); err != nil {
+			return "", err
+		}
+		on = func(how string) string { return how + ", on " + word }
+	}
 	// The login proxy's header: apps behind it trust it, others ignore it.
 	req.Header.Set(cell.UserHeader, p.Username)
 	mode := app.Spec.Access.Auth.Mode
@@ -266,7 +278,7 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	}
 	if key != nil {
 		req.Header.Set("Authorization", key.header())
-		return p.Username + "'s own key", nil
+		return on(p.Username + "'s own key"), nil
 	}
 	// Then the key the platform made for the app's admin, for those who
 	// are its admins anyway (E-596).
@@ -277,20 +289,20 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 		}
 		if header != "" {
 			req.Header.Set("Authorization", header)
-			return adminKeyHow, nil
+			return on(adminKeyHow), nil
 		}
 		// Its API takes only its own keys, whatever its sign-in (E-610).
 		return "", noOwnKey(app, p.Username)
 	}
 	if mode != "oidc" {
-		return "the cell's sign-in", nil
+		return on("the cell's sign-in"), nil
 	}
-	token, how, err := s.personToken(ctx, app, p)
+	token, err := s.personToken(ctx, app, p)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	return how, nil
+	return cmp.Or(word, p.Username+"'s sign-in"), nil
 }
 
 // pathOpen refuses a call at path of app that the app's rules keep from p
@@ -385,31 +397,31 @@ func noOwnKey(app *cellv1.App, username string) *Error {
 			{Text: "Or an admin of the cell asks for it."}}}
 }
 
-// personToken is a token of p meant for app alone, and what it rests on: their
-// own token or, when they are not here, their word (E-1211).
-func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (token, how string, err error) {
+// personToken is a token of p meant for app alone, traded for their own or,
+// when they are not here, had on their word (asPerson).
+func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (token string, err error) {
 	if s.Exchange == nil {
-		return "", "", notHere(app, p.Username, "this platform exchanges no tokens")
+		return "", notHere(app, p.Username, "this platform exchanges no tokens")
 	}
 	if p.Token == "" {
 		return s.onBehalf(ctx, app, p)
 	}
 	if token, err = s.Exchange.ForApp(ctx, p.Token, app.Name); err != nil {
-		return "", "", upstream(http.StatusBadGateway, err, "%s could not be signed in to %s", p.Username, app.Name)
+		return "", upstream(http.StatusBadGateway, err, "%s could not be signed in to %s", p.Username, app.Name)
 	}
-	return token, p.Username + "'s sign-in", nil
+	return token, nil
 }
 
 // refusedSignIn is the failure of an app that refused the person's token
 // from the identity: it takes only keys it makes itself.
 func refusedSignIn(app *cellv1.App, username string, status int, how string) *Error {
-	if how == adminKeyHow {
+	if strings.HasPrefix(how, adminKeyHow) {
 		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
 			Msg:    fmt.Sprintf("%s refused the key the cell made for its admin (%d)", titleOf(app), status),
 			Detail: titleOf(app) + " takes that key at its start; it was removed in the app since, or the app has not started with it yet.",
 			Next:   []Step{{Text: "Restart the app: its start puts the key back.", Operation: "restartApp"}}}
 	}
-	if strings.HasSuffix(how, "own key") {
+	if strings.HasPrefix(how, username+"'s own key") {
 		return &Error{Status: http.StatusBadGateway, Code: "app-refused-key",
 			Msg:    fmt.Sprintf("%s refused %s's key (%d)", titleOf(app), username, status),
 			Detail: "The key " + username + " gave for it no longer works there, or lacks the right for this.",

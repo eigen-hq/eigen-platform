@@ -113,18 +113,45 @@ func TestWorkGoesOnForSomebodyWhoIsNotHere(t *testing.T) {
 		}, 409, "new password"},
 		"the app was taken from them": {func(h *harness) { delete(ident(h).access, [2]string{"admin-user", "tasks"}) }, 403, ""},
 	} {
-		t.Run(name, func(t *testing.T) {
-			h, reqs, _ := appHarness(t, okJSON)
-			h.agentTask = agentWork
-			task(func(x *cellv1.Task) {
-				x.Spec.App, x.Spec.Kind, x.CreationTimestamp, x.Annotations[assistantAnnotation] = "", "ask", metav1.NewTime(now.Add(-time.Hour)), "false"
-			})(h)
-			c.set(h)
-			code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"})
-			if code != c.code || !strings.Contains(toJSON(body), c.says) || (len(*reqs) == 1) != (c.code == 200) {
-				t.Errorf("%d %v, %d calls reached the app", code, body, len(*reqs))
-			}
-		})
+		// Whichever way the app knows people.
+		for _, by := range []string{"token", "proxy", "key"} {
+			t.Run(name+", by "+by, func(t *testing.T) {
+				h, reqs, _ := appHarness(t, okJSON)
+				h.agentTask = agentWork
+				switch by {
+				case "proxy":
+					var app cellv1.App
+					if err := h.kube.Get(context.Background(), client.ObjectKey{Name: "tasks"}, &app); err != nil {
+						t.Fatal(err)
+					}
+					app.Spec.Access.Auth.Mode = "proxy"
+					if err := h.kube.Update(context.Background(), &app); err != nil {
+						t.Fatal(err)
+					}
+				case "key":
+					var kept corev1.Secret
+					if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: AppKeys}, &kept); err != nil {
+						t.Fatal(err)
+					}
+					kept.Data = map[string][]byte{appKeyName("tasks", "uid-admin-user"): []byte(`{"scheme":"Bearer","key":"k"}`)}
+					if err := h.kube.Update(context.Background(), &kept); err != nil {
+						t.Fatal(err)
+					}
+				}
+				task(func(x *cellv1.Task) {
+					x.Spec.App, x.Spec.Kind, x.CreationTimestamp, x.Annotations[assistantAnnotation] = "", "ask", metav1.NewTime(now.Add(-time.Hour)), "false"
+				})(h)
+				c.set(h)
+				code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"})
+				if code != c.code || !strings.Contains(toJSON(body), c.says) || (len(*reqs) == 1) != (c.code == 200) {
+					t.Errorf("%d %v, %d calls reached the app", code, body, len(*reqs))
+				}
+				// The record says on what word it went, and which way.
+				if as, _ := field(body, "as").(string); code == 200 && (!strings.Contains(as, "admin-user's word of 2026-11-") || strings.Contains(as, "own key") != (by == "key")) {
+					t.Errorf("as %q", as)
+				}
+			})
+		}
 	}
 }
 

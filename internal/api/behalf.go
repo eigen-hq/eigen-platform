@@ -137,28 +137,24 @@ func (s *Server) behalfKeys(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	return nil
 }
 
-// onBehalf is a token of p for app alone, without a sign-in of theirs, and on
-// what word of theirs.
-func (s *Server) onBehalf(ctx context.Context, app *cellv1.App, p whom) (token, how string, err error) {
-	how, err = s.mayActFor(ctx, app, p)
-	if err != nil {
-		return "", "", err
-	}
-	token, err = s.Exchange.ForPerson(ctx, p.ID, app.Name)
+// onBehalf is a token of p for app alone, without a sign-in of theirs. That it
+// may be had, asPerson asked before (mayActFor).
+func (s *Server) onBehalf(ctx context.Context, app *cellv1.App, p whom) (string, error) {
+	token, err := s.Exchange.ForPerson(ctx, p.ID, app.Name)
 	if errors.Is(err, errNotThem) {
 		// The identity has to know them first, once per account.
 		if err := s.Identity.KnowPerson(ctx, p.ID); err != nil {
-			return "", "", identityError(err)
+			return "", identityError(err)
 		}
 		token, err = s.Exchange.ForPerson(ctx, p.ID, app.Name)
 	}
 	if errors.Is(err, keycloak.ErrAway) {
-		return "", "", identityError(err)
+		return "", identityError(err)
 	}
 	if err != nil {
-		return "", "", upstream(http.StatusBadGateway, err, "%s could not be signed in to %s", p.Username, app.Name)
+		return "", upstream(http.StatusBadGateway, err, "%s could not be signed in to %s", p.Username, app.Name)
 	}
-	return token, how, nil
+	return token, nil
 }
 
 // mayActFor refuses to work in app as p, who is not here to call it, unless it

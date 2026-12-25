@@ -495,8 +495,9 @@ func TestCallAppAPIWithAdminKey(t *testing.T) {
 			if got := (*reqs)[0].Header.Get("Authorization"); got != "Bearer umami_k1" {
 				t.Errorf("app got %q", got)
 			}
-			// An agent working for the admin needs no word of theirs: the key serves.
+			// An agent working for the admin gets it on their word.
 			h.agentTask = agentWork
+			h.lastSaid(h.server.now())
 			var task cellv1.Task
 			if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
 				t.Fatal(err)
