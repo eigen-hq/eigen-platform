@@ -49,7 +49,7 @@ func (st Status) Says(apps []AppState, title func(app string) string) string {
 	case len(down) == 1:
 		out = append(out, fmt.Sprintf("No: %s does not run as it should. The other %s.", down[0], others(n-1)))
 	case len(down) > 1:
-		first := strings.Join(down[:len(down)-1], ", ") + " and " + down[len(down)-1]
+		first := cell.AndList(down)
 		if len(down) > 3 {
 			first = fmt.Sprintf("%d of %d apps, %s among them,", len(down), n, down[0])
 		}

@@ -24,7 +24,7 @@ type signInView struct {
 	// its setup done.
 	Pending bool               `json:"pending"`
 	Values  []cell.SignInValue `json:"values"`
-	Problem string             `json:"problem,omitempty"`
+	Problem string             `json:"problem,omitempty" said:"platform"`
 }
 
 // holdsSignIn tells whether the caller may read how the app's admin signs

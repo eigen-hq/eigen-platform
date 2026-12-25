@@ -92,8 +92,13 @@ func (s *Server) sendTest(ctx context.Context, name, u string) error {
 	if send == nil {
 		send = notify.Send
 	}
-	if err := send(ctx, u, "It works: your cell reaches you here",
-		cell.Letter{Say: []string{"This is only a test. From now on you hear here when your cell needs you."}, Raw: "channel " + name, Domain: cfg.Domain}.Text()); err != nil {
+	company, zone, err := cell.Reads(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	subject, body := cell.Letter{Subject: "It works: your cell reaches you here",
+		Say: []string{"This is only a test. From now on you hear here when your cell needs you."}, Raw: "channel " + name, Domain: cfg.Domain}.In(company, zone)
+	if err := send(ctx, u, subject, body); err != nil {
 		return errorf(http.StatusBadRequest, "The test message did not reach %s | The server is there, but it did not take it. | Check the address and what the server allows. | raw: %v", name, err)
 	}
 	return nil

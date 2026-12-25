@@ -66,7 +66,7 @@ type foundBackupsView struct {
 	// Checked is when the cell last looked, nil before its first look.
 	Checked *time.Time `json:"checked,omitempty"`
 	Looking bool       `json:"looking"`
-	Error   string     `json:"error,omitempty"`
+	Error   string     `json:"error,omitempty" said:"platform"`
 	Apps    []foundApp `json:"apps"`
 	// Newest is the newest backup of all, Bytes what the newest backup of
 	// each app comes to.
@@ -78,7 +78,7 @@ type foundApp struct {
 	Name    string             `json:"name"`
 	Title   string             `json:"title"`
 	Backups []cell.FoundBackup `json:"backups"`
-	Error   string             `json:"error,omitempty"`
+	Error   string             `json:"error,omitempty" said:"platform"`
 }
 
 func (s *Server) listFoundBackups(w http.ResponseWriter, r *http.Request, _ *Caller) error {

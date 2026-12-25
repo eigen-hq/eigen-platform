@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // A person's own assistants (E-430). Every assistant that registers gets a
@@ -75,7 +77,7 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 	if name == "" {
 		name = "An assistant"
 	}
-	return name + " on this computer", keep, nil
+	return say.Ours(name + " on this computer"), keep, nil
 }
 
 // redirectsOf checks an assistant's redirect addresses (E-433) and returns

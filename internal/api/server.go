@@ -32,6 +32,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -969,6 +970,7 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) wrap(rt route) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		w = speaking(w, r)
 		// A GET has no body. Go would wait for an announced one before any
 		// answer, so it is refused at once: the read ends now, and the
 		// connection closes after the answer.
@@ -1009,6 +1011,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					return
 				}
 			}
+			forWhom(w, c)
 			if err := s.roleMay(r, c, rt); err != nil {
 				s.refuse(rt, w, r, c, err)
 				return
@@ -1281,7 +1284,7 @@ type Error struct {
 
 // Step is a next step: text, and the operation that does it if one does.
 type Step struct {
-	Text string `json:"text"`
+	Text string `json:"text" said:"platform"`
 	// Operation is the OpenAPI operationId that does the step.
 	Operation string `json:"operation,omitempty"`
 }
@@ -1311,6 +1314,13 @@ func errorf(status int, format string, args ...any) *Error {
 func unfit(err error) *Error {
 	parts := strings.Split(err.Error(), " | ")
 	return inParts(http.StatusBadRequest, parts, parts)
+}
+
+// unfitAs is unfit with a code of its own.
+func unfitAs(code string, err error) *Error {
+	e := unfit(err)
+	e.Code = code
+	return e
 }
 
 // notTaken is what the cluster refused to store, as its rules for the
@@ -1395,9 +1405,9 @@ func codeOf(e *Error) string {
 
 // errorBody is an error as the API answers it (Error in openapi.yaml).
 type errorBody struct {
-	Error    string    `json:"error"`
+	Error    string    `json:"error" said:"platform"`
 	Code     string    `json:"code"`
-	Detail   string    `json:"detail,omitempty"`
+	Detail   string    `json:"detail,omitempty" said:"platform"`
 	Next     []Step    `json:"next,omitempty"`
 	Evidence string    `json:"evidence,omitempty"`
 	Raw      string    `json:"raw,omitempty"`
@@ -1413,8 +1423,9 @@ func writeError(w http.ResponseWriter, e *Error) {
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Add("Vary", "Accept-Language")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	_ = json.NewEncoder(w).Encode(say.Answer(languageOf(w), v))
 }
 
 // readJSON decodes a request body strictly: unknown fields are an error, so

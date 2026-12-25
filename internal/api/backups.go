@@ -23,9 +23,9 @@ import (
 type backupView struct {
 	Name        string     `json:"name"`
 	App         string     `json:"app"`
-	Reason      string     `json:"reason,omitempty"`
+	Reason      string     `json:"reason,omitempty" said:"mixed"`
 	Phase       string     `json:"phase"`
-	Message     string     `json:"message,omitempty"`
+	Message     string     `json:"message,omitempty" said:"platform"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	CompletedAt *time.Time `json:"completedAt"`
 	// Batch names the backup of several apps at once it is part of (E-401).
@@ -36,7 +36,7 @@ type backupView struct {
 	// too (E-403).
 	Keep         bool   `json:"keep,omitempty"`
 	Kept         bool   `json:"kept,omitempty"`
-	KeepMessage  string `json:"keepMessage,omitempty"`
+	KeepMessage  string `json:"keepMessage,omitempty" said:"platform"`
 	FormerTarget bool   `json:"formerTarget,omitempty"`
 	// Holds are the parts of the app a completed backup has (E-501).
 	Holds []string `json:"holds,omitempty"`
@@ -194,7 +194,7 @@ type backupGap struct {
 	Schedule string     `json:"schedule"`
 	LastCopy *time.Time `json:"lastCopy,omitempty"`
 	FailedAt *time.Time `json:"failedAt,omitempty"`
-	Message  string     `json:"message,omitempty"`
+	Message  string     `json:"message,omitempty" said:"platform"`
 	Running  bool       `json:"running"`
 }
 
@@ -296,7 +296,7 @@ type backupBatchRequest struct {
 
 type skippedView struct {
 	App    string `json:"app"`
-	Reason string `json:"reason"`
+	Reason string `json:"reason" said:"platform"`
 }
 
 type backupBatchView struct {

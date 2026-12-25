@@ -28,16 +28,16 @@ type platformUpdateView struct {
 	// (a cell from a clone of the repository, which takes no releases).
 	State string `json:"state"`
 	// Says is the same for a person, in one sentence.
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 	// RunsAt is when it comes, for window and postponed.
 	RunsAt *time.Time `json:"runsAt,omitempty"`
 	Early  bool       `json:"early,omitempty"`
-	Urgent string     `json:"urgent,omitempty"`
+	Urgent string     `json:"urgent,omitempty" said:"platform"`
 	// By and Reason: who postponed or held it, and why.
 	By     string `json:"by,omitempty"`
 	Reason string `json:"reason,omitempty"`
 	// Error is why the last look for a new release failed.
-	Error   string                      `json:"error,omitempty"`
+	Error   string                      `json:"error,omitempty" said:"platform"`
 	Looked  *time.Time                  `json:"looked,omitempty"`
 	History []cell.PlatformUpdateResult `json:"history"`
 }
@@ -277,7 +277,7 @@ type hostTold struct {
 
 type hostBack struct {
 	Release string `json:"release"`
-	Error   string `json:"error,omitempty"`
+	Error   string `json:"error,omitempty" said:"platform"`
 }
 
 // hostNews tells the cell's host, when it has one, which release runs and

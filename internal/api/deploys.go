@@ -47,8 +47,8 @@ type deployView struct {
 	Updates   *cellv1.DeployUpdates  `json:"updates,omitempty"`
 	Revision  int32                  `json:"revision"`
 	Stage     string                 `json:"stage"`
-	Summary   string                 `json:"summary"`
-	Question  string                 `json:"question,omitempty"`
+	Summary   string                 `json:"summary" said:"mixed"`
+	Question  string                 `json:"question,omitempty" said:"mixed"`
 	Asks      []cellv1.Wish          `json:"asks,omitempty"`
 	Proposed  string                 `json:"proposedName,omitempty"`
 	Detected  *cellv1.DeployDetected `json:"detected,omitempty"`
@@ -663,7 +663,7 @@ type deployFiles struct {
 	Text      *string      `json:"text,omitempty"`
 	Binary    bool         `json:"binary,omitempty"`
 	Truncated bool         `json:"truncated,omitempty"`
-	Withheld  string       `json:"withheld,omitempty"`
+	Withheld  string       `json:"withheld,omitempty" said:"platform"`
 }
 
 // What the packer reads reaches the cell's model provider: a file that

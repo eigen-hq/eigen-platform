@@ -596,7 +596,7 @@ type knowledgeSearch struct {
 	Memory  int64  `json:"memory"`
 	Free    int64  `json:"free"`
 	Machine string `json:"machine,omitempty"`
-	Room    string `json:"room,omitempty"`
+	Room    string `json:"room,omitempty" said:"platform"`
 	// Decide tells that an admin is asked: nobody chose, there is more to
 	// find than the guide, and no machine has the memory to spare.
 	Decide bool `json:"decide"`

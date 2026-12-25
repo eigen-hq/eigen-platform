@@ -37,7 +37,7 @@ func TestBackupWarningGoesToAgent(t *testing.T) {
 		app, failed)...)
 	var mails []string
 	h := &HealthChecker{Client: c, Reader: c,
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
 			mails = append(mails, subject+"|"+body)
 			return nil
@@ -112,7 +112,7 @@ func TestDefaultWarningsOpenOneTaskEach(t *testing.T) {
 	var mails []string
 	used := "524000000"
 	h := &HealthChecker{Client: c, Reader: c,
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
 			mails = append(mails, subject+"|"+body)
 			return nil

@@ -37,29 +37,30 @@ func TestTell(t *testing.T) {
 	mail := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}
 	ctx, now := context.Background(), time.Now()
-	admins := func(context.Context) ([]string, error) { return []string{"ann@example.org"}, nil }
+	news := cell.Letter{Subject: "s", Say: []string{"b"}}
+	admins := func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "ann@example.org"}}, nil }
 	mails := 0
 	send := func(context.Context, cell.Mail, []string, string, string) error { mails++; return nil }
 
 	rd := fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).Build()
-	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned != "" || err != nil {
+	if warned, err := tell(ctx, rd, send, admins, news, now); warned != "" || err != nil {
 		t.Errorf("nowhere: %q %v", warned, err)
 	}
 	rd = fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).WithObjects(channels).Build()
-	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned == "" || warned == nobody || err != nil || hits != 1 || mails != 0 {
+	if warned, err := tell(ctx, rd, send, admins, news, now); warned == "" || warned == nobody || err != nil || hits != 1 || mails != 0 {
 		t.Errorf("channel only: %q %v %d", warned, err, hits)
 	}
 	failing = true
-	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned != "" || err == nil {
+	if warned, err := tell(ctx, rd, send, admins, news, now); warned != "" || err == nil {
 		t.Errorf("channel failed, nothing went out: %q %v", warned, err)
 	}
 	rd = fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).WithObjects(channels, mail).Build()
-	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned == "" || err != nil || mails != 1 {
+	if warned, err := tell(ctx, rd, send, admins, news, now); warned == "" || err != nil || mails != 1 {
 		t.Errorf("mailed, channel failed: %q %v", warned, err)
 	}
 	failMail := func(context.Context, cell.Mail, []string, string, string) error { return errors.New("refused") }
 	before := hits
-	if _, err := tell(ctx, rd, failMail, admins, "s", "b", now); err == nil || hits != before {
+	if _, err := tell(ctx, rd, failMail, admins, news, now); err == nil || hits != before {
 		t.Errorf("a failed mail went on to the channels: %v", err)
 	}
 }

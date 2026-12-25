@@ -315,19 +315,25 @@ type addresses struct {
 	identity *keycloak.Client
 }
 
-// all are the admins' addresses.
-func (a addresses) all(ctx context.Context) ([]string, error) { return a.admins(ctx, false, false) }
+// all are the admins with an address, and the language each reads.
+func (a addresses) all(ctx context.Context) ([]cell.Reader, error) {
+	return a.admins(ctx, false, false)
+}
 
 // awake leaves out those in their quiet hours (E-554), for warnings that can
 // wait: the console keeps them.
-func (a addresses) awake(ctx context.Context) ([]string, error) { return a.admins(ctx, true, false) }
+func (a addresses) awake(ctx context.Context) ([]cell.Reader, error) {
+	return a.admins(ctx, true, false)
+}
 
 // urgent is for emergencies (data at risk, nobody able to work). They go to
 // all, but to a person who chose the cell's channels for them (E-568) only
 // while the cell has one.
-func (a addresses) urgent(ctx context.Context) ([]string, error) { return a.admins(ctx, false, true) }
+func (a addresses) urgent(ctx context.Context) ([]cell.Reader, error) {
+	return a.admins(ctx, false, true)
+}
 
-func (a addresses) admins(ctx context.Context, awake, urgent bool) ([]string, error) {
+func (a addresses) admins(ctx context.Context, awake, urgent bool) ([]cell.Reader, error) {
 	users, err := a.identity.ListUsers(ctx)
 	if err != nil {
 		return nil, err
@@ -343,26 +349,26 @@ func (a addresses) admins(ctx context.Context, awake, urgent bool) ([]string, er
 			return nil, err
 		}
 	}
-	var to []string
+	var to []cell.Reader
 	for _, u := range users {
 		// A locked or removed admin gets no warnings (E-271).
 		if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) && (!awake || !u.Preferences.Quiet(now, loc)) &&
 			(!urgent || len(channels) == 0 || u.Preferences.Emergency != "channels") {
-			to = append(to, u.Email)
+			to = append(to, cell.Reader{Address: u.Email, Language: u.Preferences.Language})
 		}
 	}
 	return to, nil
 }
 
-// of is the address of one person.
-func (a addresses) of(ctx context.Context, username string) (string, error) {
+// of is one person's.
+func (a addresses) of(ctx context.Context, username string) (cell.Reader, error) {
 	users, err := a.identity.ListUsers(ctx)
 	for _, u := range users {
 		if u.Username == username {
-			return u.Email, nil
+			return cell.Reader{Address: u.Email, Language: u.Preferences.Language}, nil
 		}
 	}
-	return "", err
+	return cell.Reader{}, err
 }
 
 func env(key, def string) string {

@@ -16,7 +16,7 @@ type roundsView struct {
 	Every string `json:"every"`
 	// Next is absent when none comes; Why says why.
 	Next *time.Time `json:"next,omitempty"`
-	Why  string     `json:"why,omitempty"`
+	Why  string     `json:"why,omitempty" said:"platform"`
 	// Running is the task of a round under way.
 	Running string      `json:"running,omitempty"`
 	Letter  *letterView `json:"letter,omitempty"`
@@ -26,7 +26,7 @@ type roundsView struct {
 type letterView struct {
 	Task       string    `json:"task"`
 	At         time.Time `json:"at"`
-	Summary    string    `json:"summary"`
+	Summary    string    `json:"summary" said:"platform"`
 	Recommends int       `json:"recommends"`
 }
 

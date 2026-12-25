@@ -201,6 +201,8 @@ type Mail struct {
 	Password string
 	From     string
 	TLS      bool
+	// Language is the one of the mail it sends (Letter.Post); "" is English.
+	Language string
 }
 
 // Own reports whether m is the cell's own mail server.
@@ -284,7 +286,7 @@ func (m Mail) Dial(ctx context.Context) (*smtp.Client, error) {
 func (m Mail) Send(ctx context.Context, to []string, subject, body string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	msg, err := message(m.From, to, subject, body)
+	msg, err := message(m.Language, m.From, to, subject, body)
 	if err != nil {
 		return err
 	}
@@ -315,7 +317,7 @@ func (m Mail) Send(ctx context.Context, to []string, subject, body string) error
 }
 
 // message is the whole mail, headers and both its forms.
-func message(from string, to []string, subject, body string) (string, error) {
+func message(lang, from string, to []string, subject, body string) (string, error) {
 	id := make([]byte, 12)
 	if _, err := rand.Read(id); err != nil {
 		return "", err
@@ -323,7 +325,7 @@ func message(from string, to []string, subject, body string) (string, error) {
 	_, domain, _ := strings.Cut(from, "@")
 	var forms strings.Builder
 	w := multipart.NewWriter(&forms)
-	for _, form := range [][2]string{{"text/plain", body}, {"text/html", letterHTML(subject, body)}} {
+	for _, form := range [][2]string{{"text/plain", body}, {"text/html", letterHTML(lang, subject, body)}} {
 		p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {form[0] + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
 		if err != nil {
 			return "", err

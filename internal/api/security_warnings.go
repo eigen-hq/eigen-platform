@@ -207,7 +207,7 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var to []string
+	var to []cell.Reader
 	if m != nil {
 		users, err := s.Identity.ListUsers(ctx)
 		if err != nil {
@@ -215,18 +215,11 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 		}
 		for _, u := range users {
 			if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) {
-				to = append(to, u.Email)
+				to = append(to, reader(u))
 			}
 		}
 	}
-	send := s.Send
-	if send == nil {
-		send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
-			return m.Send(ctx, to, subject, body)
-		}
-	}
-	// Admins read the times in the cell's zone, UTC beside them (E-426).
-	loc, err := cell.Zone(ctx, s.Kube)
+	company, zone, err := cell.Reads(ctx, s.Kube)
 	if err != nil {
 		return err
 	}
@@ -250,26 +243,25 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 		if a.Task != "" {
 			l.Raw += ", task " + a.Task
 		}
-		subject := "Did you know? " + what
+		l.Subject = "Did you know? " + what
 		if a.Action == leaveAction {
-			subject = what
+			l.Subject = what
 			l.Say[1] = "You do not have to do anything."
 			if a.Outcome == store.Failed {
 				l.Say[1] = "Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open."
 			}
 		}
-		body := l.Text()
-		body = cell.LocalTimes(body, loc)
 		// Told before it is recorded (E-82): a record that fails tells
 		// again, a mail that fails is tried again.
 		var went []string
 		if len(to) > 0 {
-			if err := send(ctx, *m, to, subject, body); err != nil {
+			if err := l.Post(ctx, *m, to, company, zone, s.send); err != nil {
 				errs = append(errs, fmt.Errorf("action %d: %w", a.ID, err))
 				continue
 			}
 			went = append(went, fmt.Sprintf("mailed %d admins", len(to)))
 		}
+		subject, body := l.In(company, zone)
 		sent, chErr := notify.All(ctx, channels, subject, body)
 		if sent > 0 {
 			went = append(went, fmt.Sprintf("sent to %d channels", sent))

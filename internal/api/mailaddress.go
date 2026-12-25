@@ -291,9 +291,11 @@ func (s *Server) mailCode(ctx context.Context, m cell.Mail, u *keycloak.User, ad
 	if _, err := s.Identity.SetNewAddress(ctx, u.Username, n); err != nil {
 		return identityError(err)
 	}
-	body := fmt.Sprintf("Hello %s,\n\nyour code is %s\n\nType it where you changed your mail address. From then on the platform writes to you here. The code works for %d minutes.\n\nYou did not ask for this? Then ignore this mail: without the code nothing changes.\n",
-		cmp.Or(u.Name, u.Username), code[:3]+" "+code[3:], int(codeValid.Minutes()))
-	if err := s.send(ctx, m, []string{address}, "Your code: "+code[:3]+" "+code[3:], body); err != nil {
+	shown := code[:3] + " " + code[3:]
+	l := cell.Letter{Subject: "Your code: " + shown, Say: []string{hello(*u), "Your code is " + shown + ".",
+		fmt.Sprintf("Type it where you changed your mail address. From then on the platform writes to you here. The code works for %s.", cell.Took(codeValid)),
+		"You did not ask for this? Then ignore this mail: without the code nothing changes."}}
+	if err := s.post(ctx, m, []cell.Reader{{Address: address, Language: u.Preferences.Language}}, l); err != nil {
 		if _, uerr := s.Identity.SetNewAddress(ctx, u.Username, nil); uerr != nil {
 			s.log().Error("a code nobody got stays until it runs out", "error", uerr)
 		}

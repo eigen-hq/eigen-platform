@@ -264,7 +264,7 @@ func (r *moveRun) current() *moveStep {
 type moveStep struct {
 	Name    string `json:"name"`
 	Phase   string `json:"phase"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	Done    int64  `json:"done"`
 	Total   int64  `json:"total"`
 }
@@ -378,7 +378,7 @@ type moveApp struct {
 	// What: "bring" (installed and filled from the export), "here" (an app
 	// of the name runs already and stays as it is) or "skip".
 	What  string `json:"what"`
-	Why   string `json:"why,omitempty"`
+	Why   string `json:"why,omitempty" said:"platform"`
 	Bytes int64  `json:"bytes"`
 	// Data: it comes with data of its own, which a restore fills in.
 	Data bool `json:"data"`
@@ -390,7 +390,7 @@ type moveApp struct {
 	// install, keys, files, database, start, then open once it runs with
 	// its data.
 	Phase   string `json:"phase,omitempty"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	Step    string `json:"step,omitempty"`
 	// URL is where it opens; Change and Restore are the records that hold
 	// the evidence.
@@ -420,7 +420,7 @@ type movePreview struct {
 		Messages  int64 `json:"messages"`
 		Bytes     int64 `json:"bytes"`
 		// Why the mail cannot come, empty when it can.
-		Why string `json:"why,omitempty"`
+		Why string `json:"why,omitempty" said:"platform"`
 	} `json:"mail"`
 	Settings bool                `json:"settings"`
 	Left     []cellv1.ExportLeft `json:"left"`
@@ -1195,7 +1195,7 @@ type moveInvite struct {
 	Link     string     `json:"link,omitempty"`
 	Password string     `json:"password,omitempty"`
 	Expires  *time.Time `json:"expires,omitempty"`
-	Error    string     `json:"error,omitempty"`
+	Error    string     `json:"error,omitempty" said:"platform"`
 }
 
 // sendMoveInvites invites everyone the move brought in who has not signed

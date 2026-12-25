@@ -376,7 +376,7 @@ type taskView struct {
 	CreatedAt  time.Time  `json:"createdAt"`
 	StartedAt  *time.Time `json:"startedAt"`
 	FinishedAt *time.Time `json:"finishedAt"`
-	Result     string     `json:"result"`
+	Result     string     `json:"result" said:"mixed"`
 	// Answer is the answer in parts, when the agent gave one (E-100).
 	Answer *answerView `json:"answer"`
 	Reply  *replyView  `json:"reply"`
@@ -433,15 +433,16 @@ type taskView struct {
 }
 
 type stopView struct {
-	By  string    `json:"by"`
-	At  time.Time `json:"at"`
-	Why string    `json:"why,omitempty"`
+	By   string    `json:"by" said:"platform,Ours"`
+	Ours bool      `json:"-"` // the platform itself, no account
+	At   time.Time `json:"at"`
+	Why  string    `json:"why,omitempty" said:"mixed"`
 }
 
 type replyView struct {
 	By   string    `json:"by"`
 	At   time.Time `json:"at"`
-	Text string    `json:"text"`
+	Text string    `json:"text" said:"mixed"`
 	// Change: the reply is the platform's news of this change (E-109).
 	Change string `json:"change,omitempty"`
 	// Attachments are the files the person sent with the reply (E-209).
@@ -465,7 +466,7 @@ func viewTask(t *cellv1.Task) taskView {
 		v.Queued = append(v.Queued, replyView{By: r.By, At: r.At.Time, Text: r.Text, Attachments: r.Attachments})
 	}
 	if st := t.Status.Stopped; st != nil {
-		v.Stopped = &stopView{By: st.By, At: st.At.Time, Why: st.Why}
+		v.Stopped = &stopView{By: st.By, Ours: st.By == "the platform", At: st.At.Time, Why: st.Why}
 	}
 	return v
 }

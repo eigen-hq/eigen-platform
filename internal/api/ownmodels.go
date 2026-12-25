@@ -39,7 +39,7 @@ func (s *Server) ownModelApps(ctx context.Context) (map[string]string, error) {
 // ownLimit is the AI limit of a person's own apps (E-492): Closed says why
 // they may not call the models at all, in words for the person.
 type ownLimit struct {
-	Closed   string  `json:"closed,omitempty"`
+	Closed   string  `json:"closed,omitempty" said:"platform"`
 	Limit    float64 `json:"limit"`
 	Spent    float64 `json:"spent"`
 	Currency string  `json:"currency"`

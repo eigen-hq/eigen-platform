@@ -823,12 +823,6 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	send := s.Send
-	if send == nil {
-		send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
-			return m.Send(ctx, to, subject, body)
-		}
-	}
 	// A mark is one budget told to one admin, kept for this month only: a
 	// server that refuses one address neither keeps the others from their
 	// mail nor mails them again when the next post tries the refused one.
@@ -859,9 +853,9 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		if len(sp.Unpriced) > 0 {
 			say = append(say, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
 		}
-		body := cell.Letter{Say: say,
-			See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-		if err := send(ctx, m, []string{u.Email}, "An AI budget is nearly used up", body); err != nil {
+		l := cell.Letter{Subject: "An AI budget is nearly used up", Say: say,
+			See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}
+		if err := s.post(ctx, m, []cell.Reader{reader(u)}, l); err != nil {
 			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
 			continue
 		}

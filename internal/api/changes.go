@@ -70,16 +70,16 @@ type changeView struct {
 	App       string        `json:"app"`
 	Action    string        `json:"action"`
 	Requester requesterView `json:"requester"`
-	Reason    string        `json:"reason"`
+	Reason    string        `json:"reason" said:"mixed"`
 	// AskedFor are the words of the person who asked an agent for it, WhyYou
 	// is why an agent's change waits for a person (E-690). Viewers get none.
 	AskedFor string `json:"askedFor,omitempty"`
-	WhyYou   string `json:"whyYou,omitempty"`
+	WhyYou   string `json:"whyYou,omitempty" said:"platform"`
 	// Catalog is what the catalog's entry brings the app with it (E-1170).
 	Catalog string `json:"catalog,omitempty"`
 	// WhoDecides tells an agent who may say yes and where, for its answer
 	// (E-798).
-	WhoDecides string          `json:"whoDecides,omitempty"`
+	WhoDecides string          `json:"whoDecides,omitempty" said:"platform"`
 	Risk       string          `json:"risk"`
 	Patch      json.RawMessage `json:"patch"`
 	// Replace is the whole manifest an update writes in place of Patch.
@@ -110,7 +110,7 @@ type changeView struct {
 	DeleteData bool            `json:"deleteData,omitempty"`
 	Approval   approvalView    `json:"approval"`
 	Phase      string          `json:"phase"`
-	Message    string          `json:"message,omitempty"`
+	Message    string          `json:"message,omitempty" said:"platform"`
 	// WaitsFor: no-room, an install that starts once the machines have room.
 	WaitsFor   string     `json:"waitsFor,omitempty"`
 	CreatedAt  time.Time  `json:"createdAt"`
@@ -145,7 +145,7 @@ type changeView struct {
 type triedView struct {
 	Change  string      `json:"change"`
 	Phase   string      `json:"phase"`
-	Message string      `json:"message,omitempty"`
+	Message string      `json:"message,omitempty" said:"platform"`
 	Checks  []checkView `json:"checks"`
 }
 
@@ -232,7 +232,7 @@ type checkView struct {
 	State    string     `json:"state,omitempty"`
 	Observed *int64     `json:"observed"`
 	Before   *int64     `json:"before"`
-	Message  string     `json:"message,omitempty"`
+	Message  string     `json:"message,omitempty" said:"platform"`
 	At       *time.Time `json:"at"`
 }
 
@@ -246,7 +246,7 @@ type approvalView struct {
 	Decision string     `json:"decision,omitempty"`
 	By       string     `json:"by,omitempty"`
 	At       *time.Time `json:"at"`
-	Reason   string     `json:"reason,omitempty"`
+	Reason   string     `json:"reason,omitempty" said:"mixed"`
 }
 
 func timePtr(t *metav1.Time) *time.Time {

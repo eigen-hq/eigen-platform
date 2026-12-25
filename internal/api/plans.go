@@ -43,7 +43,7 @@ type planStep struct {
 	// approves the plan, for what is no tool of the agent's (E-710).
 	Operation *planOperation `json:"operation,omitempty"`
 	// Says is the step in the platform's words, for the person who decides.
-	Says string `json:"says,omitempty"`
+	Says string `json:"says,omitempty" said:"platform"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
 	// plan may make (E-608): the places that may differ, or why calls like
 	// it are never learned. The platform writes it, as it writes Says.
@@ -109,10 +109,10 @@ const (
 )
 
 type stepResult struct {
-	Says    string `json:"says"`
+	Says    string `json:"says" said:"platform"`
 	Outcome string `json:"outcome"`
 	// Detail says why a step failed, or what it left to read.
-	Detail string `json:"detail,omitempty"`
+	Detail string `json:"detail,omitempty" said:"platform"`
 	// Change is the change a step started, which runs on after the plan.
 	Change string `json:"change,omitempty"`
 	// Output is what a command that ran at once printed.

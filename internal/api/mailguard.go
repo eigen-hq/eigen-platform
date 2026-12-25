@@ -68,8 +68,8 @@ const (
 type mailHold struct {
 	At       time.Time `json:"at"`
 	By       string    `json:"by"`
-	Why      string    `json:"why"`
-	Evidence []string  `json:"evidence,omitempty"`
+	Why      string    `json:"why" said:"platform"`
+	Evidence []string  `json:"evidence,omitempty" said:"platform"`
 }
 
 // senderCount are a sender's recipients and bounces by UTC day.
@@ -135,9 +135,9 @@ type heldView struct {
 	Address  string    `json:"address"`
 	At       time.Time `json:"at"`
 	By       string    `json:"by"`
-	Why      string    `json:"why"`
-	Evidence []string  `json:"evidence"`
-	Says     string    `json:"says"`
+	Why      string    `json:"why" said:"platform"`
+	Evidence []string  `json:"evidence" said:"platform"`
+	Says     string    `json:"says" said:"platform"`
 }
 
 func heldViews(held map[string]mailHold) []heldView {
@@ -776,7 +776,7 @@ func (s *Server) waitingHolds(ctx context.Context, add func(inboxItem)) error {
 		if h.By != guardBy {
 			by = byName(h.By)
 		}
-		add(inboxItem{ID: "hold:" + h.Address, Kind: "hold", Title: "Mail from " + h.Address + " is held", Why: why, By: by, At: h.At,
+		add(inboxItem{ID: "hold:" + h.Address, Kind: "hold", Title: "Mail from " + h.Address + " is held", Ours: true, Why: why, By: by, At: h.At,
 			Open: refp("listMailSenders"),
 			Actions: []inboxAction{
 				act("release", "Release, it was wanted", with(addr, "releaseMailSender"), nil),
@@ -813,7 +813,7 @@ func (s *Server) waitingAttacks(ctx context.Context, add func(inboxItem)) error 
 			by = byName(u.By)
 		}
 		add(inboxItem{ID: "attack:" + app + ":" + fmt.Sprint(u.Since.Unix()), Kind: "attack", App: app,
-			Title: app + " checks its visitors until " + u.Until.Format(cell.Stamp), Why: u.Why, By: by, At: u.Since,
+			Title: app + " checks its visitors until " + u.Until.Format(cell.Stamp), Ours: true, Why: u.Why, By: by, At: u.Since,
 			Open: refp("getProtection"),
 			Actions: []inboxAction{
 				act("off", "Switch the check off", with(name, "setUnderAttack"), map[string]any{"on": false}),

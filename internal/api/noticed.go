@@ -41,7 +41,7 @@ type noticed struct {
 	// Kind is memory, account, waiting or unread, for what could not be
 	// looked at.
 	Kind   string `json:"kind"`
-	Says   string `json:"says"`
+	Says   string `json:"says" said:"platform"`
 	App    string `json:"app,omitempty"`
 	Person string `json:"person,omitempty"`
 	// By is when it becomes a problem, where that can be told.

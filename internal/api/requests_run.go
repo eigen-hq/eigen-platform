@@ -639,7 +639,7 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 	}
 	if p := activePerson(r.users, q.Spec.Person.ID); !byApp && p != nil && p.Email != "" && r.mail != nil {
 		v := now.mine(q)
-		l := cell.Letter{Say: []string{v.Says}, Domain: r.cfg.Domain}
+		l := cell.Letter{Subject: "About your request: " + v.Title, Say: []string{v.Says}, Domain: r.cfg.Domain}
 		// The way back to where they asked: the app they did it in, or words
 		// for their assistant.
 		back := func(inApp, byWord string) {
@@ -650,22 +650,21 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 			}
 			l.Say = append(l.Say, byWord)
 		}
-		subject := "About your request: " + v.Title
 		switch q.Status.State {
 		case cellv1.RequestReady:
-			subject = v.Title + " is ready for you"
+			l.Subject = v.Title + " is ready for you"
 		case cellv1.RequestQuestion:
-			subject = "A question about your request: " + v.Title
+			l.Subject = "A question about your request: " + v.Title
 			back("Answer in %s", "Please answer where you asked for it. If you use your own assistant, tell it: \"answer the question about my request\".")
 		case cellv1.RequestDeclined:
 			if q.Status.App != "" {
 				// It came for others: what is left to ask for is the way in.
-				subject = v.Title + " is here, but not open to you yet"
+				l.Subject = v.Title + " is here, but not open to you yet"
 				l.Say = []string{q.Status.Why}
 				back("Ask for access in %s", "You can ask where you asked before. If you use your own assistant, tell it: \"ask for access to "+v.Title+"\".")
 				break
 			}
-			subject = "Not this time: " + v.Title
+			l.Subject = "Not this time: " + v.Title
 			l.Say = []string{"An admin of your company looked at your request and said no. Their reason: " + q.Status.Why}
 			if firstLine(q.Spec.What) != v.Title && q.Spec.What != "" {
 				l.Say = append(l.Say, "You had written: "+q.Spec.What)
@@ -676,7 +675,7 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 		if v.App != nil && v.App.URL != "" {
 			l.See, l.Link = "Open it", v.App.URL
 		}
-		if err := s.send(ctx, *r.mail, []string{p.Email}, subject, l.Text()); err != nil {
+		if err := s.post(ctx, *r.mail, []cell.Reader{reader(*p)}, l); err != nil {
 			return fmt.Errorf("mail for request %s: %w", q.Name, err)
 		}
 	}
@@ -695,7 +694,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		if p := activePerson(r.users, q.Spec.Person.ID); p != nil && p.Name != "" {
 			who = p.Name
 		}
-		l := cell.Letter{Say: []string{who + " asks for: " + title + "."}, See: "See what it is, what it may do and whether there is room, and decide",
+		l := cell.Letter{Subject: who + " asks for: " + title, Say: []string{who + " asks for: " + title + "."}, See: "See what it is, what it may do and whether there is room, and decide",
 			Link: fmt.Sprintf("https://%s/changes/requests/%s", r.cfg.Host("console"), q.Name), Raw: q.Status.Failed, Domain: r.cfg.Domain}
 		if q.Spec.What != "" {
 			l.Say = []string{"In their own words: " + q.Spec.What}
@@ -703,7 +702,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		if q.Status.Failed != "" {
 			l.Say = append(l.Say, "It was approved before, but setting it up did not work. It needs another look.")
 		}
-		if err := r.tell(ctx, s, who+" asks for: "+title, l.Text()); err != nil {
+		if err := r.tell(ctx, s, l); err != nil {
 			return err
 		}
 	}
@@ -753,16 +752,21 @@ func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
 // tell mails the admins and sends to every channel. Once it went out
 // somewhere it counts (E-267); with nowhere to go it counts too. A request
 // can wait: an admin in their quiet hours finds it in the console (E-554).
-func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) error {
-	var to []string
+func (r *outreach) tell(ctx context.Context, s *Server, l cell.Letter) error {
+	var to []cell.Reader
 	for _, u := range r.users {
 		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && !r.quiet(u) {
-			to = append(to, u.Email)
+			to = append(to, reader(u))
 		}
 	}
+	company, zone, err := cell.Reads(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	subject, body := l.In(company, zone)
 	var mailErr error
 	if mailed := r.mail != nil && len(to) > 0; mailed {
-		if mailErr = s.send(ctx, *r.mail, to, subject, body); mailErr == nil {
+		if mailErr = l.Post(ctx, *r.mail, to, company, zone, s.send); mailErr == nil {
 			_, err := notify.All(ctx, r.channels, subject, body)
 			if err != nil {
 				s.log().Warn("a warning channel did not take a request", "error", err)
@@ -775,6 +779,28 @@ func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) er
 		return nil
 	}
 	return errors.Join(mailErr, err)
+}
+
+// hello is how a letter to a person starts.
+func hello(u keycloak.User) string {
+	if first, _, _ := strings.Cut(u.Name, " "); first != "" {
+		return "Hi " + first + ","
+	}
+	return "Hi,"
+}
+
+// reader is a person as the cell writes to them.
+func reader(u keycloak.User) cell.Reader {
+	return cell.Reader{Address: u.Email, Language: u.Preferences.Language}
+}
+
+// post mails a letter to each in the language they read (E-1134).
+func (s *Server) post(ctx context.Context, m cell.Mail, to []cell.Reader, l cell.Letter) error {
+	company, zone, err := cell.Reads(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	return l.Post(ctx, m, to, company, zone, s.send)
 }
 
 // send is the Server's way to send a mail, or the mail server's.

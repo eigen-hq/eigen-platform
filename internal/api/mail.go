@@ -66,8 +66,8 @@ type ownServerView struct {
 	// Taken and Missing, before a switch: people whose address is on the
 	// domain but whose mail the cell would put into another person's
 	// mailbox, or bounce for want of one (strayMail).
-	Taken   []string `json:"taken,omitempty"`
-	Missing []string `json:"missing,omitempty"`
+	Taken   []string `json:"taken,omitempty" said:"platform"`
+	Missing []string `json:"missing,omitempty" said:"platform"`
 	// PausedSince is when the server began to answer other servers "try
 	// again later" (E-630), absent while it takes mail.
 	PausedSince *time.Time `json:"pausedSince,omitempty"`
@@ -124,7 +124,7 @@ type mailHealthView struct {
 }
 
 type uncheckedView struct {
-	Says    string       `json:"says"`
+	Says    string       `json:"says" said:"platform"`
 	Lookups []lookupView `json:"lookups"`
 }
 

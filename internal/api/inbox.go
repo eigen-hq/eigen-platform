@@ -37,7 +37,7 @@ type inboxRef struct {
 // platform knows it, and the fields the person still gives.
 type inboxAction struct {
 	Answer string `json:"answer"`
-	Label  string `json:"label"`
+	Label  string `json:"label" said:"platform"`
 	inboxRef
 	Body  map[string]any `json:"body,omitempty"`
 	Input []string       `json:"input,omitempty"`
@@ -52,8 +52,8 @@ type inboxBy struct {
 type inboxItem struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
-	Title string `json:"title"`
-	Why   string `json:"why,omitempty"`
+	Title string `json:"title" said:"platform,Ours"`
+	Why   string `json:"why,omitempty" said:"mixed"`
 	App   string `json:"app,omitempty"`
 	// Task is the task it came up in.
 	Task    string        `json:"task,omitempty"`
@@ -63,6 +63,9 @@ type inboxItem struct {
 	Actions []inboxAction `json:"actions"`
 	Later   *time.Time    `json:"later,omitempty"`
 
+	// Ours says that the platform wrote the title: it is no name of an app
+	// and not what an agent or a person wrote.
+	Ours bool `json:"-"`
 	// today is what the platform itself knows now; it comes before Why.
 	today string
 	// asked is the turn in which its agent asks for the yes once more.
@@ -271,7 +274,7 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 		} else if goes != nil {
 			today = goes.line()
 		}
-		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Why: cr.Spec.Reason, today: today, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Ours: true, Why: cr.Spec.Reason, today: today, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
@@ -482,7 +485,7 @@ func (s *Server) waitingRequests(ctx context.Context, hides bool, add func(inbox
 			why = strconv.Itoa(len(g)) + " people ask for it"
 		}
 		id := ref("", "id", first.Name)
-		add(inboxItem{ID: "request:" + first.Name, Kind: "request", Title: title, Why: why, App: first.Status.App,
+		add(inboxItem{ID: "request:" + first.Name, Kind: "request", Title: title, Ours: titledByUs(first), Why: why, App: first.Status.App,
 			By: inboxBy{Kind: "person", Name: first.Spec.Person.Name}, At: first.CreationTimestamp.UTC(), Open: refp("getRequest", "id", first.Name),
 			Actions: []inboxAction{
 				act("yes", "Yes", with(id, "decideRequest"), map[string]any{"outcome": "yes"}, "revision"),
@@ -533,7 +536,7 @@ func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
 		if len(p.Credentials) > 0 {
 			input = []string{"credentials"}
 		}
-		add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Title: cmp.Or(proposalTitles[p.Operation], p.Operation),
+		add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Title: cmp.Or(proposalTitles[p.Operation], p.Operation), Ours: true,
 			Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
 			Actions: []inboxAction{
 				act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
@@ -544,7 +547,8 @@ func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
 		if t.Status.FinishedAt != nil {
 			at = t.Status.FinishedAt.UTC()
 		}
-		add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Task: t.Name, Title: cmp.Or(summaryOf(t), "The agent asks you something"),
+		asks := summaryOf(t)
+		add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Task: t.Name, Title: cmp.Or(asks, "The agent asks you something"), Ours: asks == "",
 			App: t.Spec.App, By: by, At: at, Open: open,
 			Actions: []inboxAction{act("reply", "Reply", with(task, "replyTask"), nil, "text")}})
 	}
@@ -636,7 +640,7 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 		if v.LastAt != nil {
 			at = *v.LastAt
 		}
-		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: why, App: a.Spec.App,
+		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Ours: true, Why: why, App: a.Spec.App,
 			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: refp("getAlert", "name", a.Name),
 			Actions: []inboxAction{
 				does,

@@ -48,11 +48,11 @@ type WarningReconciler struct {
 	// Reader reads Secrets uncached (E-70).
 	Reader client.Reader
 	// Recipients are the admins' mail addresses.
-	Recipients func(context.Context) ([]string, error)
+	Recipients recipientsFunc
 	// Everyone are all admins' addresses, also of those in their quiet
 	// hours, for what cannot wait: the cell itself needs attention (E-554).
 	// nil means Recipients.
-	Everyone func(context.Context) ([]string, error)
+	Everyone recipientsFunc
 	// Send is cell.Mail.Send; tests replace it.
 	Send func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
 	Now  func() time.Time
@@ -230,15 +230,15 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		// How the agent's work broke off is no finding.
 		says, detail = "", strings.TrimSpace(detail+" "+strings.TrimPrefix(says, "What the agent found: "))
 	}
-	body := cell.Letter{Say: []string{strings.TrimSuffix(what, ".") + ".", means, needs, says},
+	l := cell.Letter{Subject: what, Say: []string{strings.TrimSuffix(what, ".") + ".", means, needs, says},
 		See: "See what the agent did and answer it there", Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name),
-		Raw: strings.TrimSpace(detail + foundOn(cause)), Domain: cfg.Domain}.Text()
+		Raw: strings.TrimSpace(detail + foundOn(cause)), Domain: cfg.Domain}
 	// Data at risk is an emergency: it reaches every admin at any hour (E-568).
 	to, waits := r.Recipients, true
 	if health.DataAtRisk(id) && r.Everyone != nil {
 		to, waits = r.Everyone, false
 	}
-	warned, err := deliver(ctx, r.Reader, r.Send, to, what, body, now, waits)
+	warned, err := deliver(ctx, r.Reader, r.Send, to, l, now, waits)
 	if err == nil {
 		warned, err = r.quietMark(ctx, warned)
 	}
@@ -504,24 +504,22 @@ func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, w
 		return "", err
 	}
 	to, waits := r.Recipients, true
-	subject := r.called(ctx, app) + " has a problem"
 	looks, err := looksInto(ctx, r.Reader, who, now)
 	if err != nil {
 		return "", err
 	}
-	l := cell.Letter{Say: []string{in.say, looks},
+	l := cell.Letter{Subject: r.called(ctx, app) + " has a problem", Say: []string{in.say, looks},
 		See: "See how it is going", Link: fmt.Sprintf("https://%s/apps/%s", cfg.Host("console"), app), Raw: in.raw, Domain: cfg.Domain}
 	if app == "" {
 		app = "the cell"
 		if r.Everyone != nil {
 			to, waits = r.Everyone, false
 		}
-		subject, l.Link = "Your cell has a problem", "https://"+cfg.Host("console")+"/"
+		l.Subject, l.Link = "Your cell has a problem", "https://"+cfg.Host("console")+"/"
 	}
-	body := l.Text()
 	// Sent before it is marked: a mark that fails sends it again, a mail
 	// that fails is tried again.
-	warned, err := deliver(ctx, r.Reader, r.Send, to, subject, body, now, waits)
+	warned, err := deliver(ctx, r.Reader, r.Send, to, l, now, waits)
 	if err != nil {
 		return "", fmt.Errorf("warning about %s: %w", app, err)
 	}
@@ -554,16 +552,14 @@ func (r *WarningReconciler) quietMark(ctx context.Context, warned string) (strin
 // when the cell has neither a mail server nor a channel. A channel that
 // fails once the warning went out elsewhere is only logged: trying again
 // would repeat it everywhere else.
-func tell(ctx context.Context, rd client.Reader, send sendFunc, recipients func(context.Context) ([]string, error),
-	subject, body string, now time.Time) (string, error) {
-	return deliver(ctx, rd, send, recipients, subject, body, now, false)
+func tell(ctx context.Context, rd client.Reader, send sendFunc, recipients recipientsFunc, l cell.Letter, now time.Time) (string, error) {
+	return deliver(ctx, rd, send, recipients, l, now, false)
 }
 
 // deliver is tell. A warning that waits (E-568) goes to the channels only
 // while some admin is awake: the channels are the cell's, not a person's,
 // so at night nothing that can wait rings them; the console holds it.
-func deliver(ctx context.Context, rd client.Reader, send sendFunc, recipients func(context.Context) ([]string, error),
-	subject, body string, now time.Time, waits bool) (string, error) {
+func deliver(ctx context.Context, rd client.Reader, send sendFunc, recipients recipientsFunc, l cell.Letter, now time.Time, waits bool) (string, error) {
 	m, err := cellMail(ctx, rd)
 	if err != nil {
 		return "", err
@@ -575,12 +571,6 @@ func deliver(ctx context.Context, rd client.Reader, send sendFunc, recipients fu
 	if m == nil && len(channels) == 0 {
 		return "", nil
 	}
-	// People read it: times in the cell's zone, UTC beside them (E-426).
-	loc, err := cell.Zone(ctx, rd)
-	if err != nil {
-		return "", err
-	}
-	subject, body = cell.LocalTimes(subject, loc), cell.LocalTimes(body, loc)
 	mailed := false
 	to, err := recipients(ctx)
 	if err != nil {
@@ -589,14 +579,17 @@ func deliver(ctx context.Context, rd client.Reader, send sendFunc, recipients fu
 	if waits && len(to) == 0 {
 		return nobody, nil
 	}
-	if m != nil {
-		if len(to) > 0 {
-			if err := sender(send)(ctx, *m, to, subject, body); err != nil {
-				return "", err
-			}
-			mailed = true
+	if m != nil && len(to) > 0 {
+		if err := post(ctx, rd, send, *m, to, l); err != nil {
+			return "", err
 		}
+		mailed = true
 	}
+	company, zone, err := cell.Reads(ctx, rd)
+	if err != nil {
+		return "", err
+	}
+	subject, body := l.In(company, zone)
 	sent, err := notify.All(ctx, channels, subject, body)
 	switch {
 	case err != nil && !mailed && sent == 0:
@@ -627,6 +620,18 @@ func cellMail(ctx context.Context, rd client.Reader) (*cell.Mail, error) {
 }
 
 type sendFunc func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
+
+// recipientsFunc finds whom the operator writes to.
+type recipientsFunc = func(context.Context) ([]cell.Reader, error)
+
+// post mails a letter to each in the language they read (E-1134).
+func post(ctx context.Context, rd client.Reader, send sendFunc, m cell.Mail, to []cell.Reader, l cell.Letter) error {
+	company, zone, err := cell.Reads(ctx, rd)
+	if err != nil {
+		return err
+	}
+	return l.Post(ctx, m, to, company, zone, sender(send))
+}
 
 // sender is send, or cell.Mail.Send when nil.
 func sender(send sendFunc) sendFunc {

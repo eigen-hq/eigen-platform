@@ -15,6 +15,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -29,7 +30,7 @@ type agEvent struct {
 	Role      string     `json:"role,omitempty"`
 	Delta     string     `json:"delta,omitempty"`
 	StepName  string     `json:"stepName,omitempty"`
-	Message   string     `json:"message,omitempty"`
+	Message   string     `json:"message,omitempty" said:"mixed"`
 	Outcome   *agOutcome `json:"outcome,omitempty"`
 }
 
@@ -42,7 +43,7 @@ type agOutcome struct {
 type agInterrupt struct {
 	ID      string `json:"id"`
 	Reason  string `json:"reason"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"mixed"`
 }
 
 // agRun is the event of task's phase; none for a task that waits to run.
@@ -230,7 +231,7 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	w.WriteHeader(http.StatusOK)
 	bw := bufio.NewWriter(w)
 	write := func(e agEvent) {
-		data, _ := json.Marshal(e)
+		data, _ := json.Marshal(say.Answer(languageOf(w), e))
 		_, _ = fmt.Fprintf(bw, "data: %s\n\n", data)
 	}
 	// shown is the turn as the reader has it; reread: it starts quiet again

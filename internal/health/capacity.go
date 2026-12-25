@@ -62,7 +62,7 @@ type DiskRoom struct {
 
 type Capacity struct {
 	Enough  bool         `json:"enough"`
-	Summary string       `json:"summary"`
+	Summary string       `json:"summary" said:"platform"`
 	Memory  ResourceRoom `json:"memory"`
 	CPU     ResourceRoom `json:"cpu"`
 	Disk    *DiskRoom    `json:"disk,omitempty"`
@@ -73,7 +73,7 @@ type Capacity struct {
 	// Short is Add without what only a machine's failure would take: what the
 	// cell needs with every machine running. Nil when it runs short of nothing.
 	Short   *Addition `json:"-"`
-	Reasons []string  `json:"reasons"`
+	Reasons []string  `json:"reasons" said:"platform"`
 }
 
 type Addition struct {

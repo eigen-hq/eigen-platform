@@ -74,7 +74,7 @@ type aiMissed struct {
 	Why string `json:"why"`
 	// Said is what the person said about the answer, else how the task's
 	// result begins; empty where the caller may not read it.
-	Said string `json:"said"`
+	Said string `json:"said" said:"mixed"`
 }
 
 // machineText is text of a program: an error that begins with the part it

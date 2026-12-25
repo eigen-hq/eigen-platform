@@ -35,7 +35,7 @@ import (
 type gain struct {
 	// ID names it, so a later manifest is compared with what an admin saw.
 	ID   string `json:"id"`
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 	// Wide says that it reaches past the app itself.
 	Wide bool `json:"wide"`
 }
@@ -268,7 +268,7 @@ type accessChoice struct {
 	// ID: people (only those who asked), everyone, group:<name> (open it to
 	// them) or join:<name> (those who asked join the group).
 	ID   string `json:"id"`
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 	// Opens are the titles of other apps it opens to them too.
 	Opens       []string `json:"opens,omitempty"`
 	Recommended bool     `json:"recommended"`
@@ -276,7 +276,7 @@ type accessChoice struct {
 
 type requestRoom struct {
 	Fits bool   `json:"fits"`
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 }
 
 type requestPlan struct {
@@ -294,7 +294,7 @@ type requestPlan struct {
 	Reuses   bool           `json:"-"`
 	Gets     []gain         `json:"gets"`
 	Room     *requestRoom   `json:"room,omitempty"`
-	Concerns []string       `json:"concerns"`
+	Concerns []string       `json:"concerns" said:"platform"`
 	Access   []accessChoice `json:"access"`
 }
 
@@ -314,7 +314,7 @@ type catalogChoice struct {
 type requestFound struct {
 	By       string    `json:"by"`
 	At       time.Time `json:"at"`
-	Summary  string    `json:"summary"`
+	Summary  string    `json:"summary" said:"platform"`
 	Concerns []string  `json:"concerns"`
 	Task     string    `json:"task,omitempty"`
 }
@@ -323,13 +323,14 @@ type requestDecision struct {
 	Outcome string    `json:"outcome"`
 	By      string    `json:"by"`
 	At      time.Time `json:"at"`
-	Why     string    `json:"why,omitempty"`
+	Why     string    `json:"why,omitempty" said:"mixed"`
 }
 
 type requestView struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform,Ours"`
+	Ours  bool   `json:"-"` // see titledByUs
 	State string `json:"state"`
 	// Waits says that it waits for an admin's decision; Preparing that the
 	// agent still looks for what it would be.
@@ -343,7 +344,7 @@ type requestView struct {
 	Same     []sameJob        `json:"same"`
 	Choices  []catalogChoice  `json:"choices"`
 	Found    *requestFound    `json:"found,omitempty"`
-	Failed   string           `json:"failed,omitempty"`
+	Failed   string           `json:"failed,omitempty" said:"platform"`
 	Decision *requestDecision `json:"decision,omitempty"`
 	App      *requestedApp    `json:"app,omitempty"`
 	Change   string           `json:"change,omitempty"`
@@ -475,7 +476,7 @@ func stateOf(g []*cellv1.Request) string {
 
 func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Request) (requestView, error) {
 	first := g[0]
-	v := requestView{ID: first.Name, Kind: first.Spec.Kind, Title: d.title(first), State: stateOf(g), People: []requestPerson{}, Same: []sameJob{}, Choices: []catalogChoice{},
+	v := requestView{ID: first.Name, Kind: first.Spec.Kind, Title: d.title(first), Ours: titledByUs(first), State: stateOf(g), People: []requestPerson{}, Same: []sameJob{}, Choices: []catalogChoice{},
 		CreatedAt: first.CreationTimestamp.UTC()}
 	for _, q := range g {
 		v.Product = cmp.Or(v.Product, q.Spec.Product)
@@ -895,7 +896,7 @@ func (s *Server) decideRequest(w http.ResponseWriter, r *http.Request, c *Caller
 				return errorf(http.StatusConflict, "This is not possible any more | The request moved on. | Look at it again. | raw: request %s is %s", q.Name, q.Status.State)
 			}
 			q.Status.State = cellv1.RequestQuestion
-			return say(q, cellv1.RequestMessage{At: now, By: c.Username, Admin: true, Text: text})
+			return addMessage(q, cellv1.RequestMessage{At: now, By: c.Username, Admin: true, Text: text})
 		})
 	default:
 		return errorf(http.StatusBadRequest, "outcome: yes, no or ask")

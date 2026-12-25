@@ -21,19 +21,22 @@ const RuleOrder = "A deny wins, also for every path below its own. Then the allo
 type RuleLine struct {
 	// Target: web, web:<path>, port:<name>, hosts (not covered) or out.
 	Target string   `json:"target"`
-	Text   string   `json:"text"`
+	Text   string   `json:"text" said:"platform"`
 	Rules  []string `json:"rules,omitempty"`
 	Raw    []string `json:"raw,omitempty"`
 }
 
-func or3(items []string) string {
-	switch len(items) {
-	case 0:
-		return ""
-	case 1:
-		return items[0]
+// orList joins as people do: "a, b or c", with the mark of cell.AndList where
+// a name has an "or" itself.
+func orList(items []string) string {
+	mark := ""
+	if slices.ContainsFunc(items, func(i string) bool { return strings.Contains(i, " or ") }) {
+		mark = "\u2060"
 	}
-	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
+	if len(items) < 2 {
+		return strings.Join(items, "") + mark
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " or" + mark + " " + items[len(items)-1]
 }
 
 // countryNames are the countries by their English names: "Germany".
@@ -56,10 +59,10 @@ func (m Match) whoWords() string {
 		parts = append(parts, "signed in")
 	}
 	if len(m.Groups) > 0 {
-		parts = append(parts, "in "+or3(m.Groups))
+		parts = append(parts, "in "+orList(m.Groups))
 	}
 	if len(m.People) > 0 {
-		parts = append(parts, "signed in as "+or3(m.People))
+		parts = append(parts, "signed in as "+orList(m.People))
 	}
 	if m.Network {
 		parts = append(parts, "from the company network")
@@ -68,13 +71,13 @@ func (m Match) whoWords() string {
 		parts = append(parts, "a device in the mesh")
 	}
 	if len(m.Places) > 0 {
-		parts = append(parts, "from "+or3(m.Places))
+		parts = append(parts, "from "+orList(m.Places))
 	}
 	if len(m.Addresses) > 0 {
-		parts = append(parts, "from "+or3(m.Addresses))
+		parts = append(parts, "from "+orList(m.Addresses))
 	}
 	if len(m.Countries) > 0 {
-		parts = append(parts, "from addresses registered in "+or3(countryNames(m.Countries)))
+		parts = append(parts, "from addresses registered in "+orList(countryNames(m.Countries)))
 	}
 	if len(parts) == 0 {
 		return "anyone"
@@ -94,13 +97,13 @@ func (m Match) toWords() string {
 	parts = append(parts, m.Places...)
 	parts = append(parts, m.Addresses...)
 	parts = append(parts, m.Names...)
-	t := or3(parts)
+	t := orList(parts)
 	if len(m.Ports) > 0 {
 		var ps []string
 		for _, p := range m.Ports {
 			ps = append(ps, fmt.Sprintf("%d/%s", p.Port, cmp.Or(string(p.Protocol), "TCP")))
 		}
-		t += " on port " + or3(ps)
+		t += " on port " + orList(ps)
 	} else if len(m.Names) > 0 {
 		t += " on port 443"
 	}
@@ -119,7 +122,7 @@ func (r Rule) words() string {
 			when = append(when, m.toWords())
 		}
 	}
-	t := or3(when)
+	t := orList(when)
 	if t == "" {
 		t = "anyone"
 		if r.dir() == RuleOut {
@@ -135,7 +138,7 @@ func (r Rule) words() string {
 				ex = append(ex, m.toWords())
 			}
 		}
-		t += " except " + or3(ex)
+		t += " except " + orList(ex)
 	}
 	return t
 }
@@ -241,7 +244,7 @@ func (s *AppSpec) explainTarget(env *RuleEnv, path, port string) RuleLine {
 		}
 	}
 	if len(s.Access.Groups) > 0 && port == "" {
-		parts = append(parts, "where the cell's sign-in stands, only "+or3(s.Access.Groups)+" (its groups)")
+		parts = append(parts, "where the cell's sign-in stands, only "+orList(s.Access.Groups)+" (its groups)")
 	}
 	line.Text = what + ": " + strings.Join(parts, "; ") + "."
 	if port != "" {
@@ -268,7 +271,7 @@ func (s *AppSpec) explainTarget(env *RuleEnv, path, port string) RuleLine {
 		if r.SignIn {
 			step = "sign-in, then the app"
 			if len(r.Groups)+len(r.People) > 0 {
-				step = "sign-in for " + or3(append(slices.Clone(r.Groups), r.People...)) + ", then the app"
+				step = "sign-in for " + orList(append(slices.Clone(r.Groups), r.People...)) + ", then the app"
 			}
 		}
 		if len(r.Limits) > 0 {
@@ -335,7 +338,7 @@ func (s *AppSpec) explainOut(env *RuleEnv) RuleLine {
 		for _, r := range allows {
 			where = append(where, r.words())
 		}
-		parts = append(parts, fmt.Sprintf("only %s (rule %s), besides the cell's services it needs", or3(where), quoted(allows)))
+		parts = append(parts, fmt.Sprintf("only %s (rule %s), besides the cell's services it needs", orList(where), quoted(allows)))
 	} else {
 		var need []string
 		if s.Internet() {

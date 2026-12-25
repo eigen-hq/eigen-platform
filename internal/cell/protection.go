@@ -196,13 +196,13 @@ func OfficeRange(s string) (netip.Prefix, error) {
 	}
 	switch {
 	case err != nil:
-		return p, fmt.Errorf("%s is no address: write one such as 203.0.113.7, or a range such as 203.0.113.0/28", s)
+		return p, Unfit("%s is no address | An office has an address such as 203.0.113.7, or a range such as 203.0.113.0/28. | Type it again.", s)
 	case p != p.Masked():
-		return p, fmt.Errorf("%s: a range starts at its first address, %s", s, p.Masked())
+		return p, Unfit("%s is no range | A range is named by its first address. | Enter %s instead.", s, p.Masked())
 	case p.Addr().IsPrivate() || p.Addr().IsLoopback() || !p.Addr().IsGlobalUnicast():
-		return p, fmt.Errorf("%s is no internet address: give the address your office reaches the internet from (it shows on any \"what is my IP\" page)", s)
+		return p, Unfit("%s is no address on the internet | It is one inside a network, and others have it too. The cell needs the one your office reaches the internet from. | Open a \"what is my IP\" page in the office and copy what it shows.", s)
 	case p.Addr().Is4() && p.Bits() < 16 || p.Addr().Is6() && p.Bits() < 32:
-		return p, fmt.Errorf("%s is more than an office: name a range of /16 (IPv4) or /32 (IPv6) or narrower", s)
+		return p, Unfit("%s is more than an office | So many addresses belong to others too. | Name a smaller range. | raw: /16 (IPv4) or /32 (IPv6) or narrower", s)
 	}
 	return p, nil
 }
@@ -224,7 +224,7 @@ type UnderAttack struct {
 	Since time.Time `json:"since"`
 	// By is who switched it on: a person, an agent or FloodRule.
 	By  string `json:"by"`
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"platform"`
 }
 
 // FloodRule is the cell's own rule that switches the check on in a flood.

@@ -37,7 +37,7 @@ type planRequest struct {
 // planNeed is a job and why it is in the plan.
 type planNeed struct {
 	Capability string `json:"capability"`
-	Title      string `json:"title"`
+	Title      string `json:"title" said:"platform"`
 	// Words of the person's text that asked for it.
 	Words []string `json:"words"`
 	// Because: said, picked, trade (their line of work needs it) or basic
@@ -62,10 +62,10 @@ type planApp struct {
 // (E-792): one an admin may want or not.
 type planService struct {
 	Name  string `json:"name"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform"`
 	// Says is what it does, Why the reason it is, or is not, recommended.
-	Says string `json:"says"`
-	Why  string `json:"why"`
+	Says string `json:"says" said:"platform"`
+	Why  string `json:"why" said:"platform"`
 	// Memory it asks for, in bytes; 0 while nobody knows.
 	Memory int64 `json:"memory,omitempty"`
 	// Fits: with the apps and the services before it, the machines have room.
@@ -76,7 +76,7 @@ type planService struct {
 // planOwn is a job the company asked for that the cell does by itself.
 type planOwn struct {
 	planNeed
-	Says string `json:"says"`
+	Says string `json:"says" said:"platform"`
 }
 
 type setupPlan struct {

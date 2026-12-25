@@ -142,7 +142,7 @@ type catalogFollows struct {
 	Newest   string     `json:"newest,omitempty"`
 	LookedAt *time.Time `json:"lookedAt,omitempty"`
 	// Unread says why the last look failed.
-	Unread string `json:"unread,omitempty"`
+	Unread string `json:"unread,omitempty" said:"platform"`
 }
 
 func viewFollows(a *cellv1.App, f cell.Followed, now time.Time) (*catalogFollows, error) {

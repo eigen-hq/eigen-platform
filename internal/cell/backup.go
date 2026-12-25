@@ -217,7 +217,7 @@ type PlaceCopy struct {
 	State   string     `json:"state"`
 	Started time.Time  `json:"started"`
 	Ended   *time.Time `json:"ended,omitempty"`
-	Message string     `json:"message,omitempty"`
+	Message string     `json:"message,omitempty" said:"platform"`
 	// Copied is when the last run that worked ended, Bytes what the place
 	// held then, Holds when it started: every backup that had ended by
 	// then is in the place.
@@ -271,7 +271,7 @@ func DescribePlace(conf, root string) BackupPlace {
 // BackupCheck is the last check of a target an admin asked for.
 type BackupCheck struct {
 	State   string `json:"state"` // CheckRunning | CheckPassed | CheckFailed
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	// Target is where the checked target points, also when it failed.
 	Target string `json:"target"`
 	// Place names the place the check is of; empty for the target (E-565).

@@ -65,7 +65,7 @@ type mcpServerView struct {
 type mcpLastCall struct {
 	OK    bool      `json:"ok"`
 	At    time.Time `json:"at"`
-	Error string    `json:"error,omitempty"`
+	Error string    `json:"error,omitempty" said:"platform"`
 }
 
 // call makes one request of an outside MCP server and keeps how it went

@@ -68,7 +68,7 @@ type Result struct {
 	Layer     Layer    `json:"layer"`
 	Component string   `json:"component"`
 	Severity  Severity `json:"severity"`
-	Detail    string   `json:"detail"`
+	Detail    string   `json:"detail" said:"platform"`
 	// Grace is how long a failure may last before it counts: a rollout,
 	// a reboot or a volume rebuild fails the checks for a while.
 	Grace time.Duration `json:"-"`

@@ -145,7 +145,7 @@ type Record struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 	// For says in words what it serves.
-	For string `json:"for"`
+	For string `json:"for" said:"platform"`
 	// own: the name is the cell's (its wildcard, its DKIM selector), so the
 	// cell replaces what it holds by itself.
 	own bool

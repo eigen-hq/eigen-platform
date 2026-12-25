@@ -1,15 +1,23 @@
 package cell
 
 import (
+	"cmp"
+	"context"
+	"errors"
 	"fmt"
 	"html"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 const (
 	technicians = "For technicians:"
-	sentBy      = "Sent by your cell "
+	sentBy      = "Sent by your cell"
 )
 
 var (
@@ -21,8 +29,11 @@ var (
 // Letter is a mail or a channel's warning as a person reads it (E-730):
 // first what happened, then why it matters and what the platform does about
 // it, then what they do, and one page to open. What only a technician reads
-// comes last, under its own name.
+// comes last, under its own name. The code writes it in English, and it goes
+// out in the language of whoever reads it (E-1134).
 type Letter struct {
+	// Subject is the mail's, and the headline of its page.
+	Subject string
 	// Say are the paragraphs in the order a person needs them. Empty ones
 	// are left out.
 	Say []string
@@ -34,8 +45,29 @@ type Letter struct {
 	Domain string
 }
 
-// Text is the letter's body.
-func (l Letter) Text() string {
+// In is the letter as somebody reads it: in their language, and with the
+// moments it names in the zone of the company.
+func (l Letter) In(lang string, zone *time.Location) (subject, body string) {
+	zone = cmp.Or(zone, time.UTC)
+	if lang = l.goesOutIn(lang); lang == "" {
+		return LocalTimes(l.Subject, zone), LocalTimes(l.Text(), zone)
+	}
+	return say.Times(lang, say.In(lang, l.Subject), zone), say.Times(lang, l.text(lang), zone)
+}
+
+// goesOutIn is lang, or "" for English while the subject has no words in it:
+// no letter is half of one language and half of another.
+func (l Letter) goesOutIn(lang string) string {
+	if say.Knows(lang, l.Subject) {
+		return lang
+	}
+	return ""
+}
+
+// Text is the letter's body in English, its moments in UTC.
+func (l Letter) Text() string { return l.text("") }
+
+func (l Letter) text(lang string) string {
 	var parts []string
 	add := func(s string) {
 		if s = strings.TrimSpace(s); s != "" {
@@ -43,14 +75,10 @@ func (l Letter) Text() string {
 		}
 	}
 	for _, s := range l.Say {
-		add(s)
+		add(say.In(lang, strings.TrimSpace(s)))
 	}
 	if l.Link != "" {
-		see := l.See
-		if see == "" {
-			see = "Have a look"
-		}
-		add(see + ":\n" + l.Link)
+		add(say.In(lang, cmp.Or(l.See, "Have a look")) + ":\n" + l.Link)
 	}
 	// Without blank lines, so nothing in it reads as a paragraph of ours.
 	if raw := blank.ReplaceAllString(strings.TrimSpace(l.Raw), "\n"); raw != "" {
@@ -58,12 +86,39 @@ func (l Letter) Text() string {
 		if strings.Contains(raw, "\n") {
 			sep = "\n"
 		}
-		add(technicians + sep + raw)
+		add(say.In(lang, technicians) + sep + raw)
 	}
 	if l.Domain != "" {
-		add(sentBy + l.Domain)
+		add(say.In(lang, sentBy) + " " + l.Domain)
 	}
 	return strings.Join(parts, "\n\n") + "\n"
+}
+
+// Reader is somebody the cell writes to, with the language they read; "" for
+// one who never said.
+type Reader struct{ Address, Language string }
+
+// Post mails the letter to everyone in their language, or in the company's.
+// send is the mail server's way, or a test's. Once it went out to somebody it
+// counts: trying again would repeat it to them.
+func (l Letter) Post(ctx context.Context, m Mail, to []Reader, company string, zone *time.Location, send func(ctx context.Context, m Mail, to []string, subject, body string) error) error {
+	in := map[string][]string{}
+	for _, r := range to {
+		lang := l.goesOutIn(cmp.Or(r.Language, company))
+		in[lang] = append(in[lang], r.Address)
+	}
+	var failed []error
+	for _, lang := range slices.Sorted(maps.Keys(in)) {
+		m.Language = lang
+		subject, body := l.In(lang, zone)
+		if err := send(ctx, m, in[lang], subject, body); err != nil {
+			failed = append(failed, err)
+		}
+	}
+	if len(failed) < len(in) {
+		return nil
+	}
+	return errors.Join(failed...)
 }
 
 // mailStyle is how every mail of the cell looks: one quiet sheet in the
@@ -82,15 +137,18 @@ p{margin:0 0 16px}ul{margin:0 0 16px;padding-left:20px}li{margin:0 0 8px}
 // page: the subject as its headline, lists as lists, the link it ends with
 // as a button. Every word is escaped, and only that last link is one: a text
 // someone else wrote stays text.
-func letterHTML(subject, text string) string {
+func letterHTML(lang, subject, text string) string {
 	parts := blank.Split(strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n")), -1)
+	is := func(part, end string) bool {
+		return strings.HasPrefix(part, end) || strings.HasPrefix(part, say.In(lang, end))
+	}
 	button := len(parts) - 1
-	for button > 0 && (strings.HasPrefix(parts[button], sentBy) || strings.HasPrefix(parts[button], technicians)) {
+	for button > 0 && (is(parts[button], sentBy) || is(parts[button], technicians)) {
 		button--
 	}
 	lines := func(s string) string { return strings.ReplaceAll(html.EscapeString(s), "\n", "<br>\n") }
 	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\n<title>" + html.EscapeString(subject) + "</title>\n<style>" +
+	b.WriteString("<!doctype html>\n<html lang=\"" + cmp.Or(lang, "en") + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\n<title>" + html.EscapeString(subject) + "</title>\n<style>" +
 		mailStyle + "</style></head>\n<body><div class=\"s\">\n<h1>" + html.EscapeString(subject) + "</h1>\n")
 	foot := ""
 	for i, p := range parts {
@@ -100,18 +158,23 @@ func letterHTML(subject, text string) string {
 			// The headline says it already.
 		case i == button && link != nil:
 			b.WriteString("<p><a class=\"b\" href=\"" + html.EscapeString(link[2]) + "\">" + html.EscapeString(link[1]) + "</a></p>\n")
-		case i > button && strings.HasPrefix(p, sentBy):
+		case i > button && is(p, sentBy):
 			foot = "<p class=\"f\">" + lines(p) + "</p>\n"
 		case i > button:
 			b.WriteString("<p class=\"t\">" + lines(p) + "</p>\n")
-		case strings.HasPrefix(p, "- "):
+		default:
+			said, list, ok := strings.Cut("\n"+p, "\n- ")
+			if said = strings.TrimPrefix(said, "\n"); said != "" {
+				b.WriteString("<p>" + lines(said) + "</p>\n")
+			}
+			if !ok {
+				break
+			}
 			b.WriteString("<ul>\n")
-			for _, item := range strings.Split(strings.TrimPrefix(p, "- "), "\n- ") {
+			for _, item := range strings.Split(list, "\n- ") {
 				b.WriteString("<li>" + lines(item) + "</li>\n")
 			}
 			b.WriteString("</ul>\n")
-		default:
-			b.WriteString("<p>" + lines(p) + "</p>\n")
 		}
 	}
 	return b.String() + "</div>\n" + foot + "</body></html>\n"

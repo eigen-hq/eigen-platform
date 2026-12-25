@@ -276,9 +276,10 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()},
 		node("slider-1", corev1.ConditionTrue), node("slider-2", corev1.ConditionFalse),
 		stuck("a-1", "slider-1"), stuck("a-2", "slider-2"))
-	var mails, admins []string
+	var mails []string
+	var admins []cell.Reader
 	h := &HealthChecker{Client: c, Reader: c,
-		Recipients: func(context.Context) ([]string, error) { return admins, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return admins, nil },
 		Send: func(_ context.Context, _ cell.Mail, to []string, subject, body string) error {
 			mails = append(mails, to[0]+"|"+subject+"|"+body)
 			return nil
@@ -344,7 +345,7 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 	if got := annotations(3*time.Minute, "slider-1")[WatchdogMailedAnnotation]; got != "" || len(mails) != 0 {
 		t.Fatalf("a report nobody got counts as mailed: %q %q", got, mails)
 	}
-	admins = []string{"it@example.com"}
+	admins = []cell.Reader{{Address: "it@example.com"}}
 	annotations(3*time.Minute, "slider-1")
 	if got := annotations(4*time.Minute, "slider-1")[WatchdogMailedAnnotation]; got != rebooted || len(mails) != 1 ||
 		!strings.HasPrefix(mails[0], "it@example.com|The machine slider-1 restarted itself|") ||

@@ -69,7 +69,7 @@ type scannerView struct {
 	Need         int64      `json:"need,omitempty"`
 	Free         int64      `json:"free,omitempty"`
 	Machine      string     `json:"machine,omitempty"`
-	Why          string     `json:"why,omitempty"`
+	Why          string     `json:"why,omitempty" said:"platform"`
 	Engine       string     `json:"engine,omitempty"`
 	Signatures   string     `json:"signatures,omitempty"`
 	SignaturesAt *time.Time `json:"signaturesAt,omitempty"`
