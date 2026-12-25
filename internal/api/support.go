@@ -276,6 +276,7 @@ func (s *Server) endSupport(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if u, err = s.Identity.EndSupport(r.Context(), u.Username); err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context(), u.Username)
 	writeJSON(w, http.StatusOK, s.viewSupport(u))
 	return nil
 }
@@ -306,6 +307,7 @@ func (s *Server) expireSupport(ctx context.Context) error {
 func (s *Server) endSupportNow(ctx context.Context, name, detail string) error {
 	return s.asOperator(ctx, "endSupport", "user/"+name, detail, func() error {
 		_, err := s.Identity.EndSupport(ctx, name)
+		s.accessChanged(ctx, name)
 		return err
 	})
 }

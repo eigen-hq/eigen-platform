@@ -65,10 +65,6 @@ type Client struct {
 	eventsOn bool
 	selfID   string
 
-	// OnAccounts hears of a change this process made to who may do what:
-	// an account, a group, a client that went. nil tells nobody.
-	OnAccounts func()
-
 	// asked is what several parts of one page read now, together; writes
 	// are the changes this process made in the identity (now).
 	asked  singleflight.Group
@@ -214,7 +210,7 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any) (ht
 	req.Header.Set("Content-Type", "application/json")
 	if method != http.MethodGet {
 		// Also when it fails: it may have changed something.
-		defer c.wrote(method, path)
+		defer c.writes.Add(1)
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
@@ -234,15 +230,6 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any) (ht
 		}
 	}
 	return resp.Header, nil
-}
-
-// wrote notes a change made at path.
-func (c *Client) wrote(method, path string) {
-	c.writes.Add(1)
-	who := strings.HasPrefix(path, "users/") || strings.HasPrefix(path, "groups/") || method == http.MethodDelete && strings.HasPrefix(path, "clients/")
-	if who && c.OnAccounts != nil {
-		c.OnAccounts()
-	}
 }
 
 // create posts a new object and returns its id from the Location header.

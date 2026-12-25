@@ -641,6 +641,7 @@ func (s *Server) lockMailSender(w http.ResponseWriter, r *http.Request, c *Calle
 	if _, err := s.Identity.LockUser(dctx, name); err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(dctx, name)
 	if _, err := s.revokeMail(dctx, name, name+" is locked"); err != nil {
 		return err
 	}

@@ -86,9 +86,8 @@ const (
 	toldRequests = "requests"
 	// toldMeaning: an admin chose another model for the search.
 	toldMeaning = "meaning"
-	// toldAccounts: an account or a group changed, so no earlier check of a
-	// token counts (E-1056).
-	toldAccounts = "accounts"
+	// toldAccess <username>: what a person may do changed.
+	toldAccess = "access"
 )
 
 // Heard takes what an API pod told.
@@ -128,29 +127,21 @@ func (s *Server) Heard(msg string) {
 		case s.meaningWake() <- struct{}{}:
 		default:
 		}
-	case toldAccounts:
-		if s.Forget != nil {
-			s.Forget()
-		}
+	case toldAccess:
+		s.rights.forget(rest, s.now())
 	}
-}
-
-// AccountsChanged has every API pod check each token anew: someone may be
-// locked, gone or in other groups now. This pod does at once, whether the
-// words get through or not.
-func (s *Server) AccountsChanged() {
-	s.Heard(toldAccounts)
-	go s.tellPods(context.Background(), toldAccounts)
 }
 
 // Lost is told that words may have gone missing: the open streams end,
 // and their clients read again when they reconnect. One of the words may have
-// been about an account, so each token is checked anew too.
+// been about somebody's access, so each token is checked anew too.
 func (s *Server) Lost(err error) {
 	if last := s.lostSaid.Load(); err != nil && !errors.Is(err, context.Canceled) && time.Now().Unix()-last >= 60 && s.lostSaid.CompareAndSwap(last, time.Now().Unix()) {
 		s.log().Warn("the API pods' words are not heard: the open streams end, and this pod listens again", "error", err)
 	}
-	s.Heard(toldAccounts)
+	if s.Forget != nil {
+		s.Forget()
+	}
 	s.turns.drop()
 	s.grown.drop()
 }

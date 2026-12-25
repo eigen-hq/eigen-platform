@@ -1006,7 +1006,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 					return
 				}
-				if c, err = s.Authenticate(r.Context(), token); errors.Is(err, keycloak.ErrAway) {
+				if c, err = s.caller(r.Context(), token); errors.Is(err, keycloak.ErrAway) {
 					writeError(w, signInAway(err))
 					return
 				} else if err != nil {

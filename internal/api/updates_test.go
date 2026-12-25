@@ -94,6 +94,7 @@ func TestNoPlaceForBackups(t *testing.T) {
 		return h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": p})
 	}
 	h := newHarness(t, notes.DeepCopy())
+	h.haveGroups("marketing")
 	if code, body := patch(h, map[string]any{"version": "1.1"}); code != 409 || field(body, "code") != "no-backup-place" || field(nth(field(body, "next").([]any), 0), "operation") != "setBackupTarget" {
 		t.Errorf("a new version: %d %v", code, body)
 	}

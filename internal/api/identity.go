@@ -449,6 +449,7 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return identityError(err)
 		}
+		s.accessChanged(r.Context(), name)
 		actionDetail(r.Context(), "a program's account, deleted at once")
 		w.WriteHeader(http.StatusNoContent)
 		return nil
@@ -549,6 +550,7 @@ func (s *Server) closeAccess(ctx context.Context, name string, dropMailbox bool)
 	if err != nil {
 		return userView{}, "", identityError(err)
 	}
+	s.accessChanged(ctx, name)
 	waits, err := s.revokeMail(ctx, name, name+" is removed")
 	if err != nil {
 		return userView{}, "", err
@@ -683,6 +685,7 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, identityError(err)
 	}
+	s.accessChanged(ctx, name)
 	// Gone, they read no shared mailbox (E-573).
 	s.syncSharedNow(hctx)
 	return waits, nil
@@ -870,6 +873,7 @@ func (s *Server) lockUser(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(ctx, name)
 	waits, err := s.revokeMail(ctx, name, name+" is locked")
 	if err != nil {
 		return err
@@ -884,7 +888,7 @@ func (s *Server) lockUser(w http.ResponseWriter, r *http.Request, c *Caller) err
 // lock, so the deletion of a person due waits for it or sees them restored.
 func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name := r.PathValue("name")
-	// A removed admin's token works a little longer: not to undo that.
+	// Not even with a token from before the removal.
 	if err := notYourself(name, c, "unlock"); err != nil {
 		return err
 	}
@@ -921,6 +925,7 @@ func (s *Server) endSessions(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context(), name)
 	writeJSON(w, http.StatusOK, map[string]int{"ended": n})
 	return nil
 }
@@ -1321,6 +1326,7 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context(), append(slices.Clone(req.Add), req.Remove...)...)
 	if r.PathValue("name") == GroupGuests {
 		if err := s.nowOutside(r.Context(), req.Add); err != nil {
 			return err

@@ -407,6 +407,13 @@ func newHarness(t *testing.T, objs ...client.Object) *harness {
 	return newHarnessWith(t, interceptor.Funcs{}, objs...)
 }
 
+// haveGroups gives the cell groups of these names, with nobody in them.
+func (h *harness) haveGroups(names ...string) {
+	for _, name := range names {
+		h.server.Identity.(*fakeIdentity).groups[name] = nil
+	}
+}
+
 // newHarnessWith lets the fake cluster misbehave (funcs).
 func withUID(o client.Object) {
 	if o.GetUID() == "" {
@@ -443,11 +450,16 @@ var contract = sync.OnceValues(func() (routers.Router, error) {
 	return legacy.NewRouter(doc)
 })
 
-func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
-	t.Helper()
+func newScheme() *runtime.Scheme {
 	scheme := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(scheme)
 	_ = cellv1.AddToScheme(scheme)
+	return scheme
+}
+
+func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
+	t.Helper()
+	scheme := newScheme()
 	var pods []runtime.Object
 	for _, o := range objs {
 		if p, ok := o.(*corev1.Pod); ok {
@@ -902,6 +914,7 @@ func TestInstallConflictsAndRejection(t *testing.T) {
 // Who asks for what they may approve themselves is not asked again (E-692).
 func TestApproveOwn(t *testing.T) {
 	h := newHarness(t, installed("notes", "oidc"))
+	h.haveGroups("sales")
 	code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"sales"}}}})
 	if code != 202 || field(body, "approval", "by") != "admin-user" || field(body, "mayDecide") != false {
 		t.Fatalf("the admin's own change: %d %v", code, body)
@@ -1037,6 +1050,7 @@ func TestAppChanges(t *testing.T) {
 	}
 
 	// Access: a low-risk update; an app without login cannot have groups.
+	h.haveGroups("finance")
 	// It is no agent's tool (E-96): only admins set access.
 	if code, body = h.do("PUT", "/v0/apps/notes/access", "agent", map[string]any{"groups": []string{"finance"}}); code != 403 {
 		t.Errorf("agent sets access: %d %v", code, body)
@@ -1047,6 +1061,11 @@ func TestAppChanges(t *testing.T) {
 	}
 	if code, _ = h.do("PUT", "/v0/apps/plain/access", "admin", map[string]any{"groups": []string{"finance"}}); code != 400 {
 		t.Errorf("groups without login: %d", code)
+	}
+	// A group that is not there is refused at once: the change would wait for it
+	// and leave the app open to whoever could use it before.
+	if code, body = h.do("PUT", "/v0/apps/notes/access", "admin", map[string]any{"groups": []string{"Finance"}}); code != 400 || field(body, "code") != "no-such-group" {
+		t.Errorf("access for a group that is not there: %d %v", code, body)
 	}
 	// A forgotten or null list never opens the app to everyone.
 	for _, req := range []any{map[string]any{"reason": "oops"}, map[string]any{"groups": nil}} {
@@ -1169,6 +1188,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 	// A machine account in the admins is no person who could decide. A
 	// person who is no admin or is locked gets no call at all (E-234).
 	id := h.server.Identity.(*fakeIdentity)
+	h.haveGroups("finance")
 	admin := id.users["admin-user"]
 	machine := admin
 	machine.Machine = true
@@ -2009,7 +2029,7 @@ func TestSignInAway(t *testing.T) {
 
 	// A lock, a removal or other groups, set through the API, count at once.
 	away = true
-	h.server.AccountsChanged()
+	h.server.rights.forget("admin-user", now)
 	who("an account changed since", "a", 503)
 	// So may one have while this pod did not hear the others.
 	away = false
@@ -2035,6 +2055,6 @@ func TestSignInAway(t *testing.T) {
 	// An identity that hangs holds nobody up whose check stands.
 	away, exp = false, now.Add(time.Hour)
 	key := sha256.Sum256([]byte("slow"))
-	tokens.cache[key] = cachedCaller{caller: Caller{Username: "admin-user", Role: RoleAdmin, Groups: []string{}}, stands: now.Add(time.Minute)}
+	tokens.cache[key] = cachedCaller{caller: Caller{Username: "admin-user", Role: RoleAdmin, Groups: []string{}, Checked: now}, stands: now.Add(time.Minute)}
 	who("hanging", "slow", 200)
 }

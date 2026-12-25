@@ -236,10 +236,9 @@ func TestLocalPart(t *testing.T) {
 	}
 }
 
-// Who asks hears whether the identity is away or refused (E-1056), and the
-// API of every change to who may do what.
+// Who asks hears whether the identity is away or refused (E-1056).
 func TestAway(t *testing.T) {
-	status, told := http.StatusOK, 0
+	status := http.StatusOK
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/token") {
 			_, _ = w.Write([]byte(`{"access_token":"t","expires_in":300}`))
@@ -247,19 +246,9 @@ func TestAway(t *testing.T) {
 		}
 		w.WriteHeader(status)
 	}))
-	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), OnAccounts: func() { told++ }}
-	for _, x := range []struct {
-		method, path string
-		tells        bool
-	}{{"GET", "users/u1", false}, {"PUT", "users/u1", true}, {"DELETE", "users/u1/groups/g1", true}, {"DELETE", "groups/g1", true},
-		{"PUT", "clients/c1", false}, {"DELETE", "clients/c1", true}} {
-		told = 0
-		if err := c.do(t.Context(), x.method, x.path, nil, nil); err != nil {
-			t.Fatal(err)
-		}
-		if told > 0 != x.tells {
-			t.Errorf("%s %s: told %d times", x.method, x.path, told)
-		}
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	if err := c.do(t.Context(), "GET", "users/u1", nil, nil); err != nil {
+		t.Fatal(err)
 	}
 	for code, away := range map[int]bool{404: false, 409: false, 500: true, 503: true} {
 		status = code

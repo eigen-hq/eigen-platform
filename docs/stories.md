@@ -4,7 +4,7 @@ What the people of a small company do with their cell, told from their side. The
 
 A new promise starts here: write the story, then build until its test passes. Numbers stay as they are, so a story can be named anywhere. *(real cell)* marks what only a cell on a real machine can show, *(not yet)* what the product does not keep yet: who builds it takes the mark away.
 
-**The company.** Müller Bau GmbH builds houses in Germany: 15 people, and nobody knows IT. Anna Weber runs the company and the cell. Jonas Keller keeps the books and runs the cell with her. Lea Hoffmann works in the office, Mira Schulz on site with her phone; neither runs anything. Carla Neumann is the tax adviser, from outside.
+**The company.** Müller Bau GmbH builds houses in Germany: 15 people, and nobody knows IT. Anna Weber runs the company and the cell. Jonas Keller keeps the books and runs the cell with her. Lea Hoffmann works in the office, Mira Schulz on site with her phone; neither runs anything. Carla Neumann is the tax adviser, from outside. The company speaks German; Anna and Jonas have set their computers to English and read the console in it.
 
 ## A. The first day
 
@@ -161,8 +161,9 @@ A bad file comes into an app or by mail.
 
 Tom's last day is the 31st.
 
-- On that day his account, his apps and his assistants close.
-- What he owned goes to someone who stays, and so does his mail.
+- On that day his account, his apps and his assistant close by themselves.
+- His mailbox goes to the colleague Anna chose.
+- What only he could open in an app goes to someone who stays. (not yet)
 - It can be undone for 20 days.
 
 ### C2 A folder was deleted three weeks ago

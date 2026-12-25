@@ -37,8 +37,9 @@ type Tokens struct {
 	Secret     string
 	ClientIDs  []string
 	HTTP       *http.Client
-	// TTL of a checked token in the cache; a change of the account made in
-	// the identity itself takes this long.
+	// TTL of a checked token in the cache; what changes in the identity
+	// itself takes this long, what the platform changes counts at once
+	// (Server.caller).
 	TTL time.Duration
 	Now func() time.Time
 
@@ -81,6 +82,10 @@ func signInAway(err error) *Error {
 	return e
 }
 
+// anew marks a call that asks the identity about a token again, however
+// short ago it answered.
+type anew struct{}
+
 func (t *Tokens) now() time.Time {
 	if t.Now != nil {
 		return t.Now()
@@ -102,13 +107,16 @@ func (a *audience) UnmarshalJSON(b []byte) error {
 
 // Check returns the caller a token belongs to. While the identity is away
 // (keycloak.ErrAway) the last check of the token stands for a while, unless
-// an account changed here since (Forget) or the identity refused the token.
+// their access changed since (Server.caller) or the identity refused the token.
 func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	key := sha256.Sum256([]byte(token))
 	now := t.now()
 	t.mu.Lock()
-	had, forgot := t.cache[key], t.forgot
+	had, forgot, again := t.cache[key], t.forgot, ctx.Value(anew{}) != nil
 	t.mu.Unlock()
+	if again {
+		had = cachedCaller{} // from before their access changed
+	}
 	if now.Before(had.fresh) {
 		return &had.caller, nil
 	}
@@ -117,7 +125,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		patient, enough = context.WithTimeout(ctx, awayPatience)
 	}
 	defer enough()
-	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %x", forgot, key), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
+	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %x %t", forgot, key, again), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
 	if err == nil {
 		return &caller, nil
 	}
@@ -127,7 +135,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	if errors.Is(err, keycloak.ErrAway) {
 		t.mu.Lock()
 		defer t.mu.Unlock()
-		if c := t.cache[key]; now.Before(c.stands) {
+		if c := t.cache[key]; !again && now.Before(c.stands) {
 			c.fresh = sooner(now.Add(awayAgain), c.stands)
 			t.cache[key] = c
 			return &c.caller, nil
@@ -136,8 +144,8 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	return nil, err
 }
 
-// Forget drops every check made so far: an account or a group changed, so
-// each token is checked anew before it counts again.
+// Forget drops every check made so far: somebody's access may have changed
+// unheard, so each token is checked anew before it counts again.
 func (t *Tokens) Forget() {
 	t.mu.Lock()
 	defer t.mu.Unlock()

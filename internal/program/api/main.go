@@ -249,7 +249,7 @@ func (s *setup) open(ctx context.Context) (err error) {
 	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
 	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
 	go repeat(ctx, s.log, "the record of what runs", s.db.KeepActions, time.Minute)
-	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock, OnAccounts: s.platform.AccountsChanged}
+	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
 	files, err := page("START_DIR", "start page")
 	if err != nil || files == nil {
 		return err
