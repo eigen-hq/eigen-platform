@@ -1,7 +1,5 @@
-the {name}{name2} agent
-  Agent {name}{name2}
-
 // {name}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+// {name2}: the cell itself | the platform | …
 the {~name}{~name2} agent
   Agent {name}{name2}
 

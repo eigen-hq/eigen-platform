@@ -20,5 +20,6 @@ disk
   {m} hat {bytes} verbraucht und {bytes2} angefordert
 
 // {short}: disk | memory | memory or disk
+// {what}: …
 {name} stopped on {nodeName} at {@utc}: the machine ran short of {~short}{~what}
   {name} wurde am {utc} auf {nodeName} angehalten: Auf dem Server wurde {short|memory=der Arbeitsspeicher knapp|disk=der Platz auf der Platte knapp|memory or disk=der Arbeitsspeicher oder der Platz auf der Platte knapp|{short}}{what|memory=der Arbeitsspeicher knapp|disk=der Platz auf der Platte knapp|memory or disk=der Arbeitsspeicher oder der Platz auf der Platte knapp|{what}}

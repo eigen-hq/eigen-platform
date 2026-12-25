@@ -28,6 +28,7 @@ stays
 {&x} are deleted from the cell for good.
   {x} werden hier endgültig gelöscht.
 
+// {stay}:  stay |  stays
 {title} goes; {&holds}{~stay} in the cell for when you install it again.
   {title} wird entfernt. Ihre Daten {stay| stay=bleiben| stays=bleiben|{holds}} hier, falls du die App wieder installierst.
 

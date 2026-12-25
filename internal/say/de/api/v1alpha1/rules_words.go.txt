@@ -63,6 +63,7 @@ of the rest,
   {lead|of the rest, =sonst |{lead}}alle, die die Adresse der Plattform erreichen (keine Regel sagt, wer hereindarf)
 
 // {lead}: of the rest, 
+// {reachText}: anyone who reaches the cell | people signed in to the cell | the company network and the mesh
 {~lead}{~reachText} (its reach)
   {lead|of the rest, =sonst |{lead}}{reachText} (so ist die App eingestellt)
 

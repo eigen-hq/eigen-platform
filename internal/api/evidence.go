@@ -620,7 +620,7 @@ func (e *evidencePack) sections() []evidenceSection {
 		case "holds":
 			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s stays on %s while %s is out: it does not update by itself.", u.Title, u.From, u.To), "/updates"})
 		case "wentBack":
-			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s %s went back once and waits for a person.", u.Title, u.To), "/updates"})
+			gaps = append(gaps, evidenceGap{fmt.Sprintf("The update of %s to %s went back once and waits for a person.", u.Title, u.To), "/updates"})
 		}
 	}
 	applied := tally(e.UpdatesApplied, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunSucceeded) })

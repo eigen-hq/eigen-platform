@@ -239,7 +239,7 @@ func once(texts []Text) []Text {
 	for _, all := range same {
 		args := make([][][]string, len(all))
 		for i, at := range all {
-			args[i] = argument.FindAllStringSubmatch(texts[at].Key, -1)
+			args[i] = argument.FindAllStringSubmatch(hide(texts[at].Key), -1)
 		}
 		var names, kinds []string
 		for n := range args[0] {
@@ -247,10 +247,10 @@ func once(texts []Text) []Text {
 			for i := range args {
 				a := args[i][n]
 				if i == 0 {
-					name, kind = a[3], a[2]
+					name, kind = a[2], a[1]
 					continue
 				}
-				name, kind = better(name, a[3], a[2]), both(kind, a[2])
+				name, kind = better(name, a[2], a[1]), both(kind, a[1])
 			}
 			for slices.Contains(names, name) {
 				name += "2"
@@ -259,13 +259,13 @@ func once(texts []Text) []Text {
 		}
 		for i, at := range all {
 			n := -1
-			texts[at].Key = argument.ReplaceAllStringFunc(texts[at].Key, func(m string) string {
+			texts[at].Key = show(argument.ReplaceAllStringFunc(hide(texts[at].Key), func(string) string {
 				n++
-				return m[:strings.IndexByte(m, '{')] + "{" + kinds[n] + names[n] + "}"
-			})
+				return "{" + kinds[n] + names[n] + "}"
+			}))
 			holds := map[string][]string{}
 			for n, a := range args[i] {
-				if h := texts[at].Holds[a[3]]; h != nil {
+				if h := texts[at].Holds[a[2]]; h != nil {
 					holds[names[n]] = h
 				}
 			}

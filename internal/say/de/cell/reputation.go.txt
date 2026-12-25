@@ -20,34 +20,34 @@ The cell does not know this list's terms: read them at the list's site before yo
   Die Bedingungen dieser Liste sind hier nicht bekannt. Lies sie auf der Seite der Liste, bevor du sie einschaltest.
 
 {#maxReputationLists} lists are the most
-  ?
+  Mehr als {maxReputationLists} Listen gehen nicht
 
 The cell asks each one about every mail.
-  ?
+  Die Plattform fragt jede von ihnen bei jeder Mail.
 
 Take one out first.
-  ?
+  Nimm erst eine heraus.
 
 "{zone}" is not the address of a list
-  ?
+  „{zone}“ ist nicht die Adresse einer Liste
 
 It looks like zen.dq.spamhaus.net.
-  ?
+  Sie sieht aus wie zen.dq.spamhaus.net.
 
 Copy it from the list's page.
-  ?
+  Kopiere sie von der Seite der Liste.
 
 {zone} is in there twice
-  ?
+  {zone} steht doppelt darin
 
 The cell asks each list once.
-  ?
+  Die Plattform fragt jede Liste nur einmal.
 
 Take one of the two out.
-  ?
+  Nimm eine der beiden heraus.
 
 A list's key has letters, digits and dashes, 63 at most.
-  ?
+  Der Schlüssel einer Liste hat Buchstaben, Ziffern und Bindestriche, höchstens 63.
 
 Copy it from your account with the list.
-  ?
+  Kopiere ihn aus deinem Konto bei der Liste.

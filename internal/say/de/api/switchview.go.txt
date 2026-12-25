@@ -64,9 +64,8 @@ Your browser then ends at a page that does not open. That is right: copy its add
 Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.
   Gib den Code bei Microsoft ein und melde dich als Admin an. Die Plattform macht von selbst weiter.
 
-// {codeLasts}: …
-Open {url} and enter the code {code}.{~codeLasts}
-  Öffne {url} und gib den Code {code} ein.{codeLasts}
+Open {url} and enter the code {code}.
+  Öffne {url} und gib den Code {code} ein.
 
 Sign in as a global administrator of your company and agree to what the cell may read. The platform goes on by itself.
   Melde dich als globaler Administrator deiner Firma an und erlaube der Plattform das Lesen. Sie macht dann von selbst weiter.

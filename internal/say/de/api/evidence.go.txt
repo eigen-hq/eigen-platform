@@ -166,7 +166,7 @@ changes to rights
 {title} stays on {from} while {to} is out: it does not update by itself.
   {title} bleibt auf {from}, obwohl es schon {to} gibt. Die App aktualisiert sich nicht von selbst.
 
-{title} {to} went back once and waits for a person.
+The update of {title} to {to} went back once and waits for a person.
   Das Update von {title} auf {to} wurde schon einmal zurückgenommen und wartet jetzt auf eine Entscheidung.
 
 Updates

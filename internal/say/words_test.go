@@ -13,9 +13,9 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/say/source"
 )
 
-// ready turns true once every sentence has its German: from then on a change
-// that says something new brings its German along.
-const ready = false
+// ready says that every sentence has its German: a change that says something
+// new brings its German along.
+const ready = true
 
 var tree = sync.OnceValues(func() (*source.Tree, error) { return source.Load("../..") })
 
@@ -91,9 +91,32 @@ func TestWords(t *testing.T) {
 
 var argument = regexp.MustCompile(`(^|[^\\])\{([#@&/~]*)([\p{L}\p{N}]+)\}`)
 
+// shapeOf is a sentence without the names of its arguments. Two that meet
+// share the place between them, so it takes two rounds.
+func shapeOf(key string) string {
+	return argument.ReplaceAllString(argument.ReplaceAllString(key, "$1{}"), "$1{}")
+}
+
+// wayOf is a value of an argument that the translation has a way of its own
+// for.
+func wayOf(ns []node, name string) string {
+	for _, n := range ns {
+		for _, c := range n.cases {
+			if n.name == name && !c.other {
+				return c.when
+			}
+			if w := wayOf(c.say, name); w != "" {
+				return w
+			}
+		}
+	}
+	return ""
+}
+
 // sample fills a sentence with names an app, a group or a person could have:
 // the platform itself has a Calendar and a Team chat, and an "and" of its own.
-func sample(key string) (text string, names []string) {
+// Words of the platform's own that the translation tells apart are those.
+func sample(key string, to []node) (text string, names []string) {
 	n := 0
 	text = argument.ReplaceAllStringFunc(key, func(m string) string {
 		p := argument.FindStringSubmatch(m)
@@ -109,6 +132,9 @@ func sample(key string) (text string, names []string) {
 		case "/", "/~":
 			names = append(names, "Calendar, Team chat oder This or That")
 			return p[1] + "Calendar, Team chat or" + Joined + " This or That"
+		}
+		if way := wayOf(to, p[3]); p[2] == "~" && way != "" {
+			return p[1] + way
 		}
 		name := []string{"Calendar", "Team chat", "Files", "anna@example.org"}[n%4]
 		if codes.MatchString(p[3]) {
@@ -156,7 +182,7 @@ func TestConsole(t *testing.T) {
 					continue
 				}
 				found = true
-				if e.Text != Open && !fits(e.Text) {
+				if e.Text != Open && e.Text != Same && !fits(e.Text) {
 					t.Errorf("the console looks for %s and does not find it in %q (%s:%d)", m[1], e.Text, name, e.Line)
 				}
 			}
@@ -188,15 +214,15 @@ func TestTranslations(t *testing.T) {
 					t.Errorf("%s: %v", at, err)
 					continue
 				}
-				shape := argument.ReplaceAllString(e.Key, "$1{}")
+				shape := shapeOf(e.Key)
 				if first := shapes[shape]; first != "" {
 					t.Errorf("%s: %q reads like the one at %s: let the code say it once", at, e.Key, first)
 				}
 				shapes[shape] = at
-				if strings.Contains(argument.ReplaceAllString(e.Key, "$1{}"), "{}{}") {
+				if strings.Contains(shape, "{}{}") {
 					continue // where two arguments meet, only real values can be told apart
 				}
-				text, names := sample(e.Key)
+				text, names := sample(e.Key, s.to)
 				values, ok := s.match(tb, text)
 				if !ok {
 					t.Errorf("%s: %q cannot be told from names like %q", at, e.Key, names)

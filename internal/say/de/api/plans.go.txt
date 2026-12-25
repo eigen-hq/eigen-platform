@@ -142,14 +142,14 @@ take {remove} out of {~called}
   {username} hat schon ein Konto, genau wie geplant (nichts zu ändern)
 
 Create an account for {name} ({who})
-  ?
+  Ein Konto für {name} anlegen ({who})
 
 Create an account for {name} ({who}) and mail an invite
-  ?
+  Ein Konto für {name} anlegen ({who}) und eine Einladung mailen
 
 // {s}: …
 {~s}; their access ends on {@utc}
-  ?
+  {s}; der Zugang endet am {utc}
 
 // {name}: Support | person
 {~name} already has an account

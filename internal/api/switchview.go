@@ -344,7 +344,7 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 				"Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press \"Go on\"."}
 		case v.Code != nil:
 			step("Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.", "")
-			m.Steps = []string{"Open " + v.Code.URL + " and enter the code " + v.Code.Code + "." + codeLasts(v.Code.Expires.Sub(s.now())),
+			m.Steps = []string{fmt.Sprintf("Open %s and enter the code %s. %s", v.Code.URL, v.Code.Code, codeLasts(v.Code.Expires.Sub(s.now()))),
 				"Sign in as a global administrator of your company and agree to what the cell may read. The platform goes on by itself.",
 				"If Microsoft does not take the code, " + page + " has another way."}
 		default:
@@ -427,9 +427,9 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 // codeLasts says how much time is left for a code.
 func codeLasts(left time.Duration) string {
 	if left < time.Minute {
-		return " It has run out, so ask for a new one first."
+		return "It has run out, so ask for a new one first."
 	}
-	return " It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
+	return "It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
 }
 
 // signsIn tells whether what is missing waits for the person's own sign-in.

@@ -132,10 +132,15 @@ func (f *File) String() string {
 	return b.String()
 }
 
-var argument = regexp.MustCompile(`(^|[^\\])\{([#@&/~]*)([\p{L}\p{N}]+)\}`)
+// argument is one of a sentence's, with its kind and name, once hide took the
+// braces that are text out of the way.
+var argument = regexp.MustCompile(`\{([#@&/~]*)([\p{L}\p{N}]+)\}`)
+
+func hide(key string) string { return strings.ReplaceAll(key, `\{`, "\x00") }
+func show(key string) string { return strings.ReplaceAll(key, "\x00", `\{`) }
 
 // shape is a sentence without the names of its arguments.
-func shape(key string) string { return argument.ReplaceAllString(key, "$1{}") }
+func shape(key string) string { return argument.ReplaceAllString(hide(key), "{}") }
 
 // carry takes a translation over to the same sentence with other names.
 func carry(from [2]string, to string) string {
@@ -145,10 +150,10 @@ func carry(from [2]string, to string) string {
 	if from[1] == "=" {
 		return "="
 	}
-	old, now := argument.FindAllStringSubmatch(from[0], -1), argument.FindAllStringSubmatch(to, -1)
+	old, now := argument.FindAllStringSubmatch(hide(from[0]), -1), argument.FindAllStringSubmatch(hide(to), -1)
 	names := map[string]string{}
 	for i := range old {
-		names[old[i][3]] = now[i][3]
+		names[old[i][2]] = now[i][2]
 	}
 	return regexp.MustCompile(`\{([\p{L}\p{N}]+)([|}])`).ReplaceAllStringFunc(from[1], func(s string) string {
 		name, end := s[1:len(s)-1], s[len(s)-1:]

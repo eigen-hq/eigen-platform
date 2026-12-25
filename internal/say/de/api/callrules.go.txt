@@ -58,9 +58,11 @@ A rule of {titleOf} covers this call: change {name} backs {titleOf2} up first, t
 {titleOf} answered {#status}
   {titleOf} hat mit {status} geantwortet
 
+// {arguments}: …
 In {titleOf}, use the tool {tool}{~arguments}
   In {titleOf} ein Werkzeug nutzen: {tool}{arguments}
 
+// {body}: …
 In {titleOf}, call {method} {path}{~body}
   In {titleOf} etwas aufrufen: {method} {path}{body}
 
