@@ -1929,7 +1929,8 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		// Without a transcript, such as after a cell came back from a backup,
 		// the agent starts over from the question (E-99). What a sent call
 		// came back with has no place then.
-		if p := t.Status.Proposal; len(items) == 0 && !queue && p != nil && p.Sent != nil {
+		approves := ctx.Value(begunKey{}) != nil
+		if p := t.Status.Proposal; !approves && len(items) == 0 && !queue && p != nil && p.Sent != nil {
 			return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 		}
 		files, err := s.files(ctx, c, key, ids)
@@ -1938,8 +1939,8 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		}
 		// A sent call whose answer the agent did not hear of gets it now,
 		// ahead of the reply that ends its proposal (E-203). One without an
-		// answer was cut off (E-1242).
-		if p := t.Status.Proposal; !queue && p != nil && p.Sent != nil && c.Role != RoleAgent {
+		// answer was cut off (E-1242); an approval that ends brings its own.
+		if p := t.Status.Proposal; !approves && !queue && p != nil && p.Sent != nil && c.Role != RoleAgent {
 			if err := s.callResult(ctx, t, fmt.Sprintf("approved-%d", p.Step), p, cmp.Or(p.Outcome, cutOff)); err != nil {
 				return err
 			}

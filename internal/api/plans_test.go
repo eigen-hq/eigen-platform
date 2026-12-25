@@ -133,7 +133,18 @@ func TestPlan(t *testing.T) {
 	}
 
 	// One cut off by a crash is not carried out again: the agent hears that
-	// nobody knows how far it got (E-1242).
+	// nobody knows how far it got (E-1242), and only then.
+	unsure := func() bool {
+		t.Helper()
+		items, err := mem.Items(ctx, "uid-job")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(items, func(i store.Item) bool { return strings.Contains(string(i.Item), "Nobody knows how far it got") })
+	}
+	if unsure() {
+		t.Error("the agent hears of a crash after an approval that ended")
+	}
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &tk); err != nil {
 		t.Fatal(err)
 	}
@@ -149,9 +160,8 @@ func TestPlan(t *testing.T) {
 	if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": "What happened?"}); code != 200 {
 		t.Fatalf("reply: %d %v", code, body)
 	}
-	items, err := mem.Items(ctx, "uid-job")
-	if err != nil || !slices.ContainsFunc(items, func(i store.Item) bool { return strings.Contains(string(i.Item), "Nobody knows how far it got") }) {
-		t.Errorf("what the agent hears of it: %v %v", err, items)
+	if !unsure() {
+		t.Error("the agent does not hear that the plan was cut off")
 	}
 }
 
