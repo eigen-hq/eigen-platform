@@ -12,6 +12,7 @@ import (
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
@@ -160,6 +161,33 @@ func TestAppMail(t *testing.T) {
 	if _, _, err := r.ensureMail(ctx, taken); err == nil || !errors.Is(err, mail.err) || !strings.Contains(err.Error(), "mail login anna@example.com") ||
 		!strings.Contains(err.Error(), "tries again") {
 		t.Fatalf("refused: %v", err)
+	}
+	// An app that can do without mail waits for a server that starts, but not
+	// for one that finds no room, which the app itself may hold: each would
+	// wait for the other (E-1243). Its removal does not wait for it either.
+	mail.err = stalwart.ErrDown
+	quiet := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quiet", Finalizers: []string{finalizer}},
+		Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true, Optional: []string{"mail"}}}}
+	if _, wait, err := r.ensureMail(ctx, quiet); err != nil || wait == "" {
+		t.Fatalf("the server starts: %q %v", wait, err)
+	}
+	small := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "a", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}},
+		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")},
+			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
+	dns.Data[cell.OwnMailAsleep] = "536870912"
+	if err := errors.Join(c.Create(ctx, small), c.Update(ctx, dns)); err != nil {
+		t.Fatal(err)
+	}
+	data, wait, err = r.ensureMail(ctx, quiet)
+	if err != nil || wait != "" || data["host"] != "" || len(quiet.Status.Without) != 1 || !strings.Contains(quiet.Status.Without[0].Message, "once there is room") {
+		t.Fatalf("no room for the server: %v %q %v %+v", data, wait, err, quiet.Status.Without)
+	}
+	if _, wait, err := r.ensureMail(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "must"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true}}}); err != nil || wait == "" {
+		t.Fatalf("one that needs mail: %q %v", wait, err)
+	}
+	delete(dns.Data, cell.OwnMailAsleep)
+	if err := c.Update(ctx, dns); err != nil {
+		t.Fatal(err)
 	}
 	mail.err = nil
 

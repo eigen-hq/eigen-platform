@@ -96,6 +96,7 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - A minute is refused for a database: it lies outside what the database reaches, and the answer names what it does reach. Pick a minute inside, or bring back a whole backup. Right after a restore, back the app up once to reach the minutes from then on.
 - A minute after which the database wrote nothing more works too: the database comes back as it was then. If a restore to a minute does fail at the database step, the cell gives up after 3 tries, within minutes, and puts the safety backup back, as for any failed restore: choose an earlier minute, or bring back a whole backup.
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
+- The app is broken and cannot be backed up any more: you can bring it back all the same. The cell tries the safety backup for a few minutes and goes on without it if it does not work. The change then shows that none was made, so this one restore cannot be undone. Every other backup stays.
 
 ## Details
 

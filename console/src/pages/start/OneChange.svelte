@@ -154,7 +154,7 @@
         ["Risk", `${c.risk} risk`],
         ["Asked", full(c.createdAt)],
         ...(c.finishedAt ? [["Ended", full(c.finishedAt)] as [string, string]] : []),
-        ...(c.backup ? [["Backup before", c.backup === "none" ? "nothing to back up" : c.backup] as [string, string]] : []),
+        ...(c.backup ? [["Backup before", c.backup === "none" ? "none was made" : c.backup] as [string, string]] : []),
         ...(c.restore ? [["Restore", c.restore] as [string, string]] : []),
         ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
         ...(c.path ? [["File", c.path] as [string, string]] : []),

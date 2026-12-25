@@ -82,7 +82,7 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 - **Still signed in**, on their sheet, shows each place they are signed in at: what it opened and when it was last used. The address it came from is in the sheet's details for technicians. **Sign out everywhere** ends all of them without locking the person.
 - A removed or locked person also loses access to outside services that use the cell's sign-in.
 - Apps that take their people from the cell follow within a minute: a locked person is signed out of them everywhere, desktop and phone apps included; a deleted one is let go of there, and what they made stays with the company.
-- With the account goes what the platform kept for them alone: their keys for apps, what agents noted about them, what they wrote in Knowledge and shared with nobody, and their ratings of answers. What they shared stays with the company. Their private conversations with agents stay closed to everyone else.
+- With the account goes what the platform kept for them alone: their keys for apps, what agents noted about them, what they wrote in Knowledge and shared with nobody, and their ratings of answers. What they shared stays with the company. Their private conversations with agents go too, since nobody else may read them (Guide: Know what is kept about people, and for how long).
 - Until the deletion, their username stays taken. Removing someone twice keeps the first date.
 - Their own apps that are being built or started are cancelled with the removal.
 

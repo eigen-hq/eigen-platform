@@ -1768,7 +1768,13 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 	nightly := &batchv1.CronJob{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "nightly"}}
 	paused := &batchv1.CronJob{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "paused"}, Spec: batchv1.CronJobSpec{Suspend: ptr(true)}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cron"}, Status: cellv1.AppStatus{PausedBy: "cron-r"}}
-	c := fakeClient(k8s.Scheme(), app, appJob, appPod, slowJob, slowPod, stuckJob, stuckPod, opJob, opPod, db, nightly, paused)
+	// What answers the check for a certificate runs until that ends, and what
+	// a chart runs on each machine always: neither is the app (E-1243).
+	solver := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "cm-acme-http-solver-x", Labels: map[string]string{"acme.cert-manager.io/http01-solver": "true"}},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
+	each := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "each-x", OwnerReferences: []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: "DaemonSet", Name: "each", UID: "u-each", Controller: ptr(true)}}},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
+	c := fakeClient(k8s.Scheme(), app, appJob, appPod, slowJob, slowPod, stuckJob, stuckPod, opJob, opPod, db, nightly, paused, solver, each)
 	now := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
 	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "cron-r"}, Spec: cellv1.RestoreSpec{App: "cron"}, Status: cellv1.RestoreStatus{StartedAt: ptr(metav1.NewTime(now))}}
@@ -1816,6 +1822,9 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 	}
 	if stopped, err := r.stop(ctx, rs, ns); err != nil || !stopped {
 		t.Fatalf("not stopped after the app's jobs ended: %v %v %q", stopped, err, rs.Status.Message)
+	}
+	if n, err := runningPods(ctx, c, ns); err != nil || n != 1 {
+		t.Errorf("a pause waits for %d pods beside the database: %v", n-1, err)
 	}
 	if err := r.start(ctx, rs, ns); err != nil {
 		t.Fatal(err)
