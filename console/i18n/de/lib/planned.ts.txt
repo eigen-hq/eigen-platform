@@ -31,6 +31,18 @@ Planned work on ${machineName(n.name)}
 ${w.by ? `Set by ${byWhom(w.by)}. ` : ""}The machine is left alone until then.
   ${w.by ? `Eingetragen von ${byWhom(w.by)}. ` : ""}Bis dahin lasse ich den Server in Ruhe.
 
+[person] Human
+  =
+
+[agent] Agent
+  =
+
+[operator] Operator
+  =
+
+[machine] Operator
+  =
+
 ${who} locked ${user} out
   ${who} hat ${user} gesperrt
 

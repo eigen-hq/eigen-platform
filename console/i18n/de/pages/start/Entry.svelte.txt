@@ -7,6 +7,9 @@ Document
 Ticket
   Vorgang
 
+[person] Person
+  =
+
 Company
   Firma
 

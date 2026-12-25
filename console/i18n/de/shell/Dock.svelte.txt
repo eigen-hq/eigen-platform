@@ -31,6 +31,12 @@ Your admins can read what we write here, but not where I opened something only y
 Conversation with the agent
   Gespräch mit dem Agenten
 
+Back to the conversation
+  Zurück zum Gespräch
+
+Back
+  Zurück
+
 Earlier conversations
   Frühere Gespräche
 
@@ -39,6 +45,15 @@ One moment
 
 Hello{name ? ` ${name}` : ""}.
   Hallo{name ? ` ${name}` : ""}.
+
+Open as a page
+  Als Seite öffnen
+
+New conversation
+  Neues Gespräch
+
+Close the conversation
+  Gespräch schließen
 
 reading your conversations
   das Laden deiner Gespräche
@@ -54,3 +69,6 @@ I noticed something
 
 Ask me
   Frag mich
+
+The agent noticed something
+  Dem Agenten ist etwas aufgefallen

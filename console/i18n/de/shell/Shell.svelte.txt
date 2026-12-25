@@ -16,10 +16,28 @@ Your apps
 Start
   Start
 
+needs you
+  braucht dich
+
+the agent is working on it
+  der Agent arbeitet daran
+
 Settings
   Einstellungen
 
+Menu
+  Menü
+
 Eigen
+  =
+
+Back to Start
+  Zurück zum Start
+
+Something waits here
+  Hier wartet etwas
+
+[aria-label] Start
   =
 
 Search

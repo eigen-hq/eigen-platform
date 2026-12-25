@@ -49,6 +49,12 @@ Group
 Members
   Mitglieder
 
+[stepKind] Person
+  =
+
+[stepKind] Access
+  Zugriff
+
 In the app
   In der App
 
@@ -60,6 +66,9 @@ body:
 
 Access key ID
   Zugriffsschlüssel-ID
+
+[password] Password
+  Passwort
 
 Private key
   Privater Schlüssel
@@ -75,9 +84,3 @@ The list's key
 
 back to the cell's domain
   zurück zur Domain der Plattform
-
-[stepKind] Access
-  Zugriff
-
-[password] Password
-  Passwort

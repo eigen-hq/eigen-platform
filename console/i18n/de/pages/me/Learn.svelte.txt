@@ -4,11 +4,20 @@ It stays as it is.
 Taken back.
   Zurückgenommen.
 
+Applies from now on
+  Gilt ab jetzt
+
+Stays as it is
+  Bleibt, wie es ist
+
 Agents ›
   Agenten ›
 
 the answer to what {offer.agent} learned
   das Speichern deiner Antwort an {offer.agent}
+
+[cells] Agent
+  =
 
 Kind
   Art
@@ -19,14 +28,8 @@ Decisions
 ${offer.count}, ${ago(offer.from)} to ${ago(offer.to)}
   ${offer.count}, ${ago(offer.from)} bis ${ago(offer.to)}
 
-none named
-  keine genannt
-
 [cells] Changes
   Änderungen
 
-Applies from now on
-  Gilt ab jetzt
-
-Stays as it is
-  Bleibt, wie es ist
+none named
+  keine genannt

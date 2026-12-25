@@ -145,6 +145,9 @@ User
 Sign in with
   Anmelden mit
 
+[options] Password
+  Passwort
+
 SSH key
   SSH-Schlüssel
 

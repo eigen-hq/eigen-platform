@@ -1,3 +1,6 @@
+[state] Waiting
+  =
+
 the cell opens it next
   wird als Nächstes geöffnet
 

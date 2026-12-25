@@ -139,20 +139,41 @@ Health check
 Checks
   Messwerte prüfen
 
+[BACKUP] Backup
+  =
+
 Back up the current state
   Jetzigen Stand sichern
 
 Check the manifest
   Bauplan prüfen
 
+[install] Done
+  Fertig
+
 Apply the change
   Änderung anwenden
+
+[update] Done
+  Fertig
 
 Bring the backup back
   Backup zurückholen
 
+[restore] Done
+  Fertig
+
+[restart] Done
+  Fertig
+
 Set the new password
   Neues Passwort setzen
+
+[password] Done
+  Fertig
+
+[remove] Done
+  Fertig
 
 Cut off
   Vom Netz trennen
@@ -160,20 +181,38 @@ Cut off
 Stop what it ran
   Stoppen, was lief
 
+[isolate] Done
+  Fertig
+
 Put back
   Wieder verbinden
+
+[reconnect] Done
+  Fertig
 
 Run
   Ausführen
 
+[command] Done
+  Fertig
+
 Read
   Lesen
+
+[direct] Done
+  Fertig
 
 Write
   Schreiben
 
 Call
   Aufrufen
+
+[call] Done
+  Fertig
+
+[steps] Done
+  Fertig
 
 ${s / 60} min
   ${s / 60} Min.
@@ -249,6 +288,18 @@ Did not run
 
 To come
   Kommt noch
+
+[tally] Passed
+  =
+
+[tally] Failed
+  =
+
+[tally] Inconclusive
+  =
+
+[tally] Ended
+  =
 
 rolls the change back
   wird die Änderung zurückgenommen
@@ -418,6 +469,9 @@ ${asked}, taken back by itself: the problem is gone
 ${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}
   ${asked}, ${d === "Approved" ? "freigegeben" : "abgelehnt"} von ${c.approval.by}
 
+[step] Failed
+  Nicht geklappt
+
 Rolling back
   Wird zurückgenommen
 
@@ -576,45 +630,6 @@ Reaches the internet: websites and services outside the cell
 
 Reaches the internet on ports 80 and 443 only
   Erreicht das Internet nur über die Ports 80 und 443
-
-[install] Done
-  Fertig
-
-[update] Done
-  Fertig
-
-[restore] Done
-  Fertig
-
-[restart] Done
-  Fertig
-
-[password] Done
-  Fertig
-
-[remove] Done
-  Fertig
-
-[isolate] Done
-  Fertig
-
-[reconnect] Done
-  Fertig
-
-[command] Done
-  Fertig
-
-[direct] Done
-  Fertig
-
-[call] Done
-  Fertig
-
-[steps] Done
-  Fertig
-
-[step] Failed
-  Nicht geklappt
 
 [deciders] you
   dich

@@ -34,6 +34,12 @@ ${called(r.app)} goes back to how it was before.
 ${called(a)} is being backed up.
   ${called(a)} wird gesichert.
 
+[FAILED] Failed
+  =
+
+[FAILED] Rejected
+  =
+
 The copy of ${called(r.app)} did not come up.
   Die Kopie von ${called(r.app)} ist nicht gestartet.
 

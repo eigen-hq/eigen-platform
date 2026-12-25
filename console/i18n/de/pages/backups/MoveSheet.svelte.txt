@@ -7,6 +7,9 @@ ${n} bytes
 App settings
   Einstellungen der Apps
 
+[people] People
+  Menschen
+
 Groups and departments
   Gruppen und Abteilungen
 
@@ -99,6 +102,12 @@ cannot come
 
 Install
   Installation
+
+[database] Database
+  Datenbank
+
+[start] Start
+  =
 
 Opens
   Bereit
@@ -376,9 +385,6 @@ bringing the cell in
 Reading the exports …
   Ich lade die Exporte …
 
-[people] People
-  Menschen
-
 [partLine] failed
   nicht geklappt
 
@@ -390,6 +396,3 @@ Reading the exports …
 
 [whenOf] starting
   startet
-
-[database] Database
-  Datenbank

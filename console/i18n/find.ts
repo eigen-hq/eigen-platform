@@ -303,7 +303,9 @@ function judge(said: string, slot: string, enums: ReadonlySet<string>): "text" |
   if (slot === "") return "text";
   if (NAMED.has(slot)) return "";
   if (SAID.has(slot)) return enums.has(t) || /^[a-z]+[A-Z]|[a-z]-[a-z]/.test(t) ? "word" : "text";
-  return /^\p{Lu}\p{Ll}+(-\p{L}+)*$/u.test(t) && !enums.has(t) ? "text" : "doubt";
+  // "Running" may be the API's word or ours: whoever writes the words says which.
+  if (/^\p{Lu}\p{Ll}+(-\p{L}+)*$/u.test(t)) return enums.has(t) ? "word" : "text";
+  return "doubt";
 }
 
 // ---- markup ----
