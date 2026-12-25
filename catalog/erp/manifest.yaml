@@ -114,6 +114,7 @@ spec:
   mcp:
     path: /mcp
     waiting: listWaiting
+    search: [listPartners, listDocuments]
   health:
     path: /healthz
     timeoutSeconds: 120

@@ -57,7 +57,7 @@ func (h *harness) useTool(token, tool string, args map[string]any) (string, bool
 func TestToolsOfPerson(t *testing.T) {
 	staff := []string{"answerMyRequest", "approveProposal", "callAppApi", "callOperation", "createMyRequest", "createTask", "describeAppData", "findAppApi",
 		"findOperation", "findSoftware", "getContextEntry", "getMyHandoff", "getTask", "listChanges", "listInbox", "listMyApps", "listMyRequests", "listTasks", "queryAppData",
-		"readAppApi", "readOperation", "replyTask", "searchContext", "stopTask", "webSearch", "whoami", "withdrawMyRequest"}
+		"readAppApi", "readOperation", "replyTask", "searchEverything", "stopTask", "webSearch", "whoami", "withdrawMyRequest"}
 	owner := append(slices.Clone(staff), "approveChange", "getChange", "rejectChange")
 	deploys := append(slices.Clone(staff), "cancelDeploy", "createDeploy", "getDeploy", "startDeploy")
 	h := newHarness(t, cellConfigWith("example-apps.com"), installed("notes", "oidc"),

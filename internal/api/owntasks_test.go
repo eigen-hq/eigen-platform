@@ -118,7 +118,7 @@ func TestAgentOfAColleague(t *testing.T) {
 	for _, x := range field(body, "reaches").([]any) {
 		reaches = append(reaches, x.(string))
 	}
-	for _, n := range []string{"reportProblem", "listMyApps", "callAppTool", "callOperation", "findOperation", "createPromise", "handOver", "searchContext"} {
+	for _, n := range []string{"reportProblem", "listMyApps", "callAppTool", "callOperation", "findOperation", "createPromise", "handOver", "searchEverything"} {
 		if !slices.Contains(reaches, n) {
 			t.Errorf("%s is missing in %v", n, reaches)
 		}

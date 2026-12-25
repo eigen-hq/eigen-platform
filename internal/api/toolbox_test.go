@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"maps"
@@ -28,8 +29,12 @@ type playedApps struct {
 	// answer back until it is closed.
 	waits map[string]map[string]string
 	hangs map[string]chan struct{}
-	asked []string // app method tool for whom
-	with  []string // the token of each of asked
+	// finds is what an app's tool answers for the words it is asked for, by
+	// "app tool words"; sought is what they were asked for.
+	finds  map[string]string
+	sought []string
+	asked  []string // app method tool for whom
+	with   []string // the token of each of asked
 }
 
 // inApps has the four apps of a company's daily work, with the tools they
@@ -71,7 +76,7 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 		p.mu.Lock()
 		hang := p.hangs[app]
 		p.mu.Unlock()
-		if hang != nil && in.Params.Name == "listWaiting" {
+		if hang != nil && in.Params.Name != "" {
 			<-hang
 		}
 		p.mu.Lock()
@@ -111,6 +116,18 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 			}
 			if says, ok := p.waits[app][r.Header.Get(cell.UserHeader)]; ok && in.Params.Name == "listWaiting" {
 				result = map[string]any{"content": []any{map[string]any{"type": "text", "text": says}}}
+				break
+			}
+			if p.finds != nil {
+				var args map[string]any
+				_ = json.Unmarshal(in.Params.Arguments, &args)
+				for _, by := range []string{"q", "text", "words"} {
+					if words, ok := args[by].(string); ok {
+						key := app + " " + in.Params.Name + " " + words
+						p.sought = append(p.sought, key)
+						result = map[string]any{"content": []any{map[string]any{"type": "text", "text": cmp.Or(p.finds[key], `{"found":[],"total":0}`)}}}
+					}
+				}
 				break
 			}
 			result = map[string]any{"content": []any{map[string]any{"type": "text", "text": in.Params.Name + string(in.Params.Arguments)}, map[string]any{"type": "image", "data": "AA==", "mimeType": "image/png"}},

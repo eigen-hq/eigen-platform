@@ -574,7 +574,7 @@ func noAPIDescription(app *cellv1.App, doc string) error {
 	return &Error{Status: http.StatusNotFound, Code: "no-api-description",
 		Msg:    fmt.Sprintf("%s describes no API %s", titleOf(app), where),
 		Detail: "The platform reads OpenAPI and Swagger descriptions the app serves itself.",
-		Next: []Step{{Text: "Find in the app's docs where it describes its API, and search there with doc.", Operation: "searchContext"},
+		Next: []Step{{Text: "Find in the app's docs where it describes its API, and search there with doc.", Operation: "searchEverything"},
 			{Text: "Or call the operations its docs name directly.", Operation: "callAppApi"},
 			{Text: "Or do the job with its CLI.", Operation: "readAppHelp"}}}
 }

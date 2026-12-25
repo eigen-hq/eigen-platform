@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -327,12 +326,7 @@ func (t *jsTask) item(app *cellv1.App, tools *appTools, loc *time.Location, now 
 		due = due.UTC()
 		it.Due = &due
 	}
-	// Only a page of its own: a person who presses it trusts the app they know.
-	if at, err := url.Parse(t.Links["open"].Href); err == nil && at.Host != "" && at.User == nil {
-		if own, err := url.Parse(app.Status.URL); err == nil && at.Scheme == own.Scheme && at.Host == own.Host {
-			it.URL = at.String()
-		}
-	}
+	it.URL = cmp.Or(ownPage(app, t.Links["open"].Href), it.URL)
 	return it
 }
 

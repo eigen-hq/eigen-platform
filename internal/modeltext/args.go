@@ -14,9 +14,10 @@ import (
 // Args is args with what a model wrote in another form than schema takes put
 // right, at every depth, where only one thing can be meant: a list or object
 // written as text, a list's only item without the list, a whole number or
-// true and false in quotes, and null for a field that takes none or that there
-// is none of, which says that it is left out (E-937, E-1213). Everything else stays as sent, for
-// whoever takes it to judge: "1.200" is one thing in English and another in
+// true and false in quotes, null for a field that takes none or that there is
+// none of, which says that it is left out (E-937, E-1213), and the words to
+// look for under another of their names (E-1215). Everything else stays as
+// sent, for whoever takes it to judge: "1.200" is one thing in English and another in
 // German, and a number for a postal code has lost its zero.
 func Args(schema map[string]any, args json.RawMessage) json.RawMessage {
 	v, err := decode(args)
@@ -34,6 +35,29 @@ func Args(schema map[string]any, args json.RawMessage) json.RawMessage {
 	return out
 }
 
+// Words are the names tools give the words they look for, the usual first.
+var Words = []string{"query", "q", "text", "words", "search", "term", "keywords"}
+
+// wordsNamed is what schema calls the words to look for, where in has them
+// under name, which it does not know; "" when it is not sure.
+func wordsNamed(props map[string]any, in map[string]any, name string) string {
+	if !slices.Contains(Words, name) {
+		return ""
+	}
+	of := ""
+	for _, w := range Words {
+		p, _ := props[w].(map[string]any)
+		if p == nil {
+			continue
+		}
+		if _, given := in[w]; given || of != "" || !slices.Contains(Kinds(p), "string") {
+			return ""
+		}
+		of = w
+	}
+	return of
+}
+
 func decode(raw json.RawMessage) (v any, err error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
@@ -41,7 +65,7 @@ func decode(raw json.RawMessage) (v any, err error) {
 }
 
 func mend(schema map[string]any, v any) (_ any, mended bool) {
-	if takes := kinds(schema); len(takes) == 1 {
+	if takes := Kinds(schema); len(takes) == 1 {
 		v, mended = as(takes[0], schema, v)
 	}
 	switch in := v.(type) {
@@ -55,9 +79,15 @@ func mend(schema map[string]any, v any) (_ any, mended bool) {
 	case map[string]any:
 		props, _ := schema["properties"].(map[string]any)
 		required, _ := schema["required"].([]any)
-		for name, has := range in {
+		for _, name := range slices.Collect(maps.Keys(in)) {
+			has := in[name]
 			p, _ := props[name].(map[string]any)
-			takes := kinds(p)
+			if as := wordsNamed(props, in, name); p == nil && as != "" {
+				delete(in, name)
+				in[as], name, mended = has, as, true
+				p, _ = props[name].(map[string]any)
+			}
+			takes := Kinds(p)
 			none := p == nil && schema["additionalProperties"] == false || takes != nil && !slices.Contains(takes, "null")
 			if has == nil && none && !slices.Contains(required, any(name)) {
 				delete(in, name)
@@ -106,8 +136,8 @@ func as(kind string, schema map[string]any, v any) (_ any, mended bool) {
 	return v, false
 }
 
-// kinds are the kinds of value schema takes, nil where it does not say.
-func kinds(schema map[string]any) []string {
+// Kinds are the kinds of value schema takes, nil where it does not say.
+func Kinds(schema map[string]any) []string {
 	switch t := schema["type"].(type) {
 	case string:
 		return []string{t}
@@ -170,7 +200,7 @@ func Misfits(schema map[string]any, value json.RawMessage) []string {
 func misfits(schema map[string]any, v any, at string) []string {
 	kind := kindOf(v)
 	takesIt := func(schema map[string]any) bool {
-		takes := kinds(schema)
+		takes := Kinds(schema)
 		return takes == nil || slices.Contains(takes, kind) || kind == "integer" && slices.Contains(takes, "number")
 	}
 	for _, key := range []string{"anyOf", "oneOf"} {
@@ -186,7 +216,7 @@ func misfits(schema map[string]any, v any, at string) []string {
 			if takesIt(form) {
 				meant = append(meant, form)
 			}
-			takes = append(takes, kinds(form)...)
+			takes = append(takes, Kinds(form)...)
 		}
 		switch len(meant) {
 		case 0:
@@ -198,7 +228,7 @@ func misfits(schema map[string]any, v any, at string) []string {
 	}
 	here := func(name string) string { return strings.TrimPrefix(at+"."+name, ".") }
 	if !takesIt(schema) {
-		return []string{notOf(at, kind, kinds(schema))}
+		return []string{notOf(at, kind, Kinds(schema))}
 	}
 	if of, ok := schema["enum"].([]any); ok && !slices.ContainsFunc(of, func(one any) bool { return literal(one) == literal(v) }) {
 		var words []string

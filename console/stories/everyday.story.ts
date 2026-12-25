@@ -395,8 +395,10 @@ story("B11", async ({ must, as, browser, undo }) => {
   await files(hers, [lea, 9]);
   // The books are Jonas's alone here.
   const books = (who: object) => api(hers, "PUT", "/v0/apps/erp/access", { groups: [], ...who });
-  undo(() => books({}));
+  undo(() => books({ people: { remove: [jonas.id] } }));
   expect((await books({ people: { add: [jonas.id] } })).ok()).toBe(true);
+  // The identity closes them a moment later.
+  await expect.poll(async () => JSON.stringify(await (await api(page, "GET", "/v0/me/apps")).json()), { timeout: 30_000 }).not.toContain('"erp"');
   undo(() => api(page, "DELETE", "/v0/me/assistants"));
   const assistant = await connectAssistant(page);
   const ask = (name: string, tool: string, args: Record<string, unknown> = {}) => assistant.call("readAppTool", { name, tool, arguments: args });
@@ -410,12 +412,22 @@ story("B11", async ({ must, as, browser, undo }) => {
     expect(await ask("hr", "getLeave")).toMatchObject({ refused: false, said: expect.stringMatching(/"left":9\b/) });
     expect(await ask("erp", "listDocuments")).toMatchObject({ refused: true, said: expect.stringContaining("may not open erp") });
   });
+  await must("She asks about a customer without naming an app, and gets what each of her apps has.", async () => {
+    const name = `Tischlerei Linde ${Date.now()}`;
+    expect(await assistant.call("callAppTool", { name: "crm", tool: "createCompany", arguments: { name } })).toMatchObject({ refused: false });
+    const { refused, said } = await assistant.call("searchEverything", { q: `Was gibt es Neues bei ${name}?` });
+    expect(refused).toBe(false);
+    const { apps, unreached = [] } = JSON.parse(said.slice(said.indexOf("{")));
+    expect(apps.find((a: { app: string }) => a.app === "crm").found[0]).toMatchObject({ title: name, tool: "findCompanies" });
+    // Of an app she may not open she hears nothing, not even that it exists.
+    expect([...apps, ...unreached].map((a: { app: string }) => a.app)).not.toContain("erp");
+  });
   await must("What it gets wrong it can put right by itself, and nothing happens until then.", async () => {
     const name = `Schreinerei ${Date.now()}`;
-    const known = async () => (await ask("crm", "findCompanies", { q: name })).said.includes(name);
+    const known = async () => (await ask("crm", "findCompanies", { text: name })).said.includes(name);
     // A name that is nearly right, an argument it does not take, and a tool that changes something where it only looks.
     expect(await ask("crm", "findCompany")).toMatchObject({ refused: true, said: expect.stringContaining("findCompanies") });
-    expect(await ask("crm", "findCompanies", { name })).toMatchObject({ refused: true, said: expect.stringContaining("q?: string") });
+    expect(await ask("crm", "findCompanies", { name })).toMatchObject({ refused: true, said: expect.stringContaining("text?: string") });
     expect(await ask("crm", "createCompany", { name })).toMatchObject({ refused: true, said: expect.stringContaining("callAppTool") });
     expect(await known()).toBe(false);
     expect(await assistant.call("callAppTool", { name: "crm", tool: "createCompany", arguments: { name } })).toMatchObject({ refused: false });

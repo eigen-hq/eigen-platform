@@ -394,6 +394,15 @@ type MCP struct {
 	// them in one place what waits in all their apps.
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]{1,128}$`
 	Waiting string `json:"waiting,omitempty"`
+	// Search names the tools that find things in the app by words, such as
+	// its customers and its invoices (E-1215). Each takes the words as its
+	// only required argument (query, q, text, words or search) and only
+	// reads: the platform asks them as the person who searches, all apps at
+	// once. Without any, a tool called search is one.
+	// +kubebuilder:validation:MaxItems=4
+	// +kubebuilder:validation:items:Pattern=`^[A-Za-z0-9_.-]{1,128}$`
+	// +listType=set
+	Search []string `json:"search,omitempty"`
 }
 
 // Traces is where an app takes OpenTelemetry traces: OTLP over HTTP with
