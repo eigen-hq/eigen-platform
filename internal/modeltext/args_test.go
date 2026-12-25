@@ -42,6 +42,27 @@ func TestArgs(t *testing.T) {
 	}
 }
 
+// The words to look for under another of their names (E-1215).
+func TestArgsWords(t *testing.T) {
+	text := map[string]any{"type": "string"}
+	for _, c := range []struct {
+		takes      map[string]any
+		args, want string
+	}{
+		{map[string]any{"q": text, "limit": map[string]any{"type": "integer"}}, `{"query":"Weber","limit":"5"}`, `{"limit":5,"q":"Weber"}`},
+		{map[string]any{"query": text}, `{"q":["Weber"]}`, `{"query":["Weber"]}`},
+		// Two that could be meant, one given already, one that takes no text, or a name of something else.
+		{map[string]any{"text": text, "words": text}, `{"q":"Weber"}`, `{"q":"Weber"}`},
+		{map[string]any{"query": text}, `{"q":"Weber","query":"Adler"}`, `{"q":"Weber","query":"Adler"}`},
+		{map[string]any{"text": map[string]any{"type": "boolean"}}, `{"q":"Weber"}`, `{"q":"Weber"}`},
+		{map[string]any{"query": text}, `{"name":"Weber"}`, `{"name":"Weber"}`},
+	} {
+		if got := string(Args(map[string]any{"properties": c.takes}, json.RawMessage(c.args))); got != c.want {
+			t.Errorf("%s: %s, want %s", c.args, got, c.want)
+		}
+	}
+}
+
 func TestMisfits(t *testing.T) {
 	var schema map[string]any
 	if err := json.Unmarshal([]byte(`{"type":"object","additionalProperties":false,"required":["kind","customer"],"properties":{

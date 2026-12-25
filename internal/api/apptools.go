@@ -216,7 +216,7 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 	if err != nil {
 		return nil, err
 	}
-	if method == "tools/call" {
+	if method == "tools/call" && ctx.Value(untold{}) == nil {
 		if err := s.readsAs(ctx, app); err != nil {
 			return nil, err
 		}
