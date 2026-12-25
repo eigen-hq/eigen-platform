@@ -38,6 +38,9 @@ type DB struct {
 	Console string
 	// forgot is when the words no entry holds any more last went.
 	forgot time.Time
+	// running are the actions this process runs, by id, each with its end
+	// (actionEnd) once that could not be written.
+	running sync.Map
 }
 
 // Open connects lazily: the API starts while the database is still coming
@@ -359,6 +362,10 @@ var migrations = []string{
 	// The words of the entries, to find one inside another (E-970): word as
 	// the search has it, plain as learn makes it. The API's start fills it.
 	`create table context_words (word text primary key, plain text not null)`,
+	// When the API process that runs an action last said that it does: one
+	// nobody speaks for any more was cut off (E-1056).
+	`alter table actions add column alive_at timestamptz not null default now();
+	create index actions_running on actions (alive_at) where ended_at is null`,
 }
 
 // usableFrom is the version of the schema whose code can still work with

@@ -14742,7 +14742,7 @@ components:
         targets: {type: array, items: {type: string}, description: "What it acted on, as kind/name (app/wiki, user/alice, node/n2), or cell for the cell's settings."}
         task: {type: string, description: The task an agent or a change acted in.}
         detail: {type: string, description: "What it did in a few words, or why it failed."}
-        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted is a proposed change that waits for an approval. Absent while it runs, or if the API stopped before it ended."}
+        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted is a proposed change that waits for an approval. Absent while it runs. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was cut off."}
         startedAt: {type: string, format: date-time}
         endedAt: {type: string, format: date-time}
         security: {type: string, description: "What the action means for the cell's security (an admin role granted or revoked, a second factor reset); the admins are mailed of it once, which the record shows as an action warnAdmins (E-261)."}

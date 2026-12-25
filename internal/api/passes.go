@@ -14,6 +14,8 @@ type Upkeep interface {
 	RelinkContext(ctx context.Context) error
 	PruneAttachments(ctx context.Context) error
 	PruneQuarantine(ctx context.Context) error
+	// EndCutOff ends the records of what a pod that went was doing.
+	EndCutOff(ctx context.Context) error
 }
 
 // repeated is one look over the cell, made again and again: it finds what is to
@@ -79,6 +81,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "security warnings", every: 30 * time.Second, run: s.warnSecurity},
 		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
+		{what: "ending what was cut off", every: time.Minute, waits: true, run: db.EndCutOff},
 		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
 		{what: "metering DNS lookups", every: time.Minute, memory: true, run: func(ctx context.Context) (err error) {
