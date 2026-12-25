@@ -714,7 +714,7 @@ func (s *Server) removeMailPassword(w http.ResponseWriter, r *http.Request, _ *C
 // revokeMail takes a person's mail passwords away when they are locked,
 // removed or start over with their second factor; the mail stays. The
 // caller held the name first (holdMail), so from before the change the
-// mail server starts in recovery mode, closed to mail apps (cmd/mailgate),
+// mail server starts in recovery mode, closed to mail apps (internal/program/mailgate),
 // and DrainMail revokes the passwords later if this does not, also after the
 // API ended halfway (E-215). A revocation that works lets go of the name. A
 // mail server that does not answer is enough only with no pod of it left; a

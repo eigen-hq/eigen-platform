@@ -22,7 +22,7 @@ import (
 
 // A company moves over from Microsoft 365 or Google Workspace (E-960): an
 // admin lets the cell in there once, the platform looks at who and what is
-// there and makes everyone their account and mailbox, cmd/mover copies
+// there and makes everyone their account and mailbox, internal/program/mover copies
 // mail, calendars, contacts and files while people go on working in the old
 // place, and on one yes the company works here. It only reads over there,
 // and takes its own access away at the end.

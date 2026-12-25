@@ -185,7 +185,8 @@ func (w *World) build(ctx context.Context) error {
 	base := regexp.MustCompile(`(?m)^FROM (\S+) AS operator$`).FindSubmatch(file)
 	start := regexp.MustCompile(`(?m)^ADD --checksum=sha256:([0-9a-f]{64}) (\S+/start\.tar\.gz) `).FindSubmatch(file)
 	programs := regexp.MustCompile(` -o /out/ ((?:\./cmd/\w+ ?)+)`).FindSubmatch(file)
-	if base == nil || start == nil || programs == nil {
+	links := regexp.MustCompile(`ln -s (\w+) (\w+)`).FindAllSubmatch(file, -1)
+	if base == nil || start == nil || programs == nil || links == nil {
 		return errors.New("the Dockerfile no longer names the platform image's base, its programs or the start page the way test/world reads it")
 	}
 	w.base = string(base[1])
@@ -209,6 +210,10 @@ func (w *World) build(ctx context.Context) error {
 	for _, main := range mains {
 		name := filepath.Base(main)
 		w.own = append(w.own, "-v", filepath.Join(image, name)+":/"+name+":ro")
+	}
+	// Each program is a link to the binary that holds it (E-1111).
+	for _, l := range links {
+		w.own = append(w.own, "-v", filepath.Join(image, string(l[1]))+":/"+string(l[2])+":ro")
 	}
 	return errors.Join(errs...)
 }

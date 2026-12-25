@@ -87,7 +87,7 @@ test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [
 
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
-	CATALOG_MALWARE=$(BIN)/malware CATALOG_ARCH=$(CATALOG_ARCH) go test -count=1 -v -timeout 3h -run TestCatalogBringsNoMalware ./cmd/source
+	CATALOG_MALWARE=$(BIN)/malware CATALOG_ARCH=$(CATALOG_ARCH) go test -count=1 -v -timeout 3h -run TestCatalogBringsNoMalware ./internal/program/source
 
 # Measured one after the other, with nothing else running; the report comes last and fails on a broken limit.
 PERF := $(CURDIR)/.perf

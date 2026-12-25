@@ -139,7 +139,7 @@ func sourceFiles(ctx context.Context, reg *oci.Registry, artifact, dir string, w
 	if err != nil {
 		return nil, err
 	}
-	// The fetch kept only links that end inside the tree (cmd/source).
+	// The fetch kept only links that end inside the tree (internal/program/source).
 	if at, err := oci.Resolve(links, dir); err != nil {
 		return nil, err
 	} else if at != dir {

@@ -38,7 +38,7 @@ const (
 // how it is to ConfigMap cell.ScanStateMap, which the front, the platform
 // API and the health checks read.
 //
-// The front (cmd/filescan) runs while anything uses the scanner; apps and
+// The front (internal/program/filescan) runs while anything uses the scanner; apps and
 // the mail server talk only to it. The engine (ClamAV) runs when the cell
 // has the room or an admin starts it anyway. From its first answer on,
 // files and mail are checked or wait; before that, and while an admin

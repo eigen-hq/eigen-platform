@@ -2,7 +2,7 @@ package switchover
 
 import "time"
 
-// Work is what cmd/mover does now, as the platform API tells it: the whole
+// Work is what internal/program/mover does now, as the platform API tells it: the whole
 // of it each time, so a mover that restarts goes on where it was.
 type Work struct {
 	// ID names the move; another one starts from nothing.
