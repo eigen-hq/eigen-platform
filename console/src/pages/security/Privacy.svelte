@@ -23,10 +23,14 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Flow, { type FlowNode } from "../../ds/viz/Flow.svelte";
+  import Breach from "./Breach.svelte";
+  import Breaches from "./Breaches.svelte";
   import PrivacyAnswer from "./PrivacyAnswer.svelte";
   import type { PageProps } from "../page";
 
-  let { admin }: PageProps = $props();
+  let { admin, open: at, onnavigate }: PageProps = $props();
+  const aCase = $derived(at?.startsWith("cases/") ? at.slice(6) : "");
+  let running = $state(0);
 
   type View = components["schemas"]["Processing"];
   type Activity = View["activities"][number];
@@ -131,19 +135,22 @@
   {:else}<Icon name="home" size={18} />{/if}
 {/snippet}
 
-{#if !v && failed}
+{#if aCase}
+  {#key aCase}<Breach id={aCase} {admin} />{/key}
+{:else if !v && failed}
   <Unread what="what is kept about people" error={failed} doing="putting the record together" onretry={load} />
 {:else if !v}
   <Waiting title="Putting your record together" />
 {:else}
   <Head
-    title={questions.length ? (questions.length === 1 ? "Your record is written, one answer is missing." : `Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.`) : "Your record is complete."}
+    title={running ? (running === 1 ? "Data may have got out. One case needs you." : `Data may have got out. ${Word(running)} cases need you.`) : questions.length ? (questions.length === 1 ? "Your record is written, one answer is missing." : `Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.`) : "Your record is complete."}
     sub="What your company does with people's data. I keep it up to date from what runs here."
-    dot={questions.length ? "warn" : ""}
+    dot={running ? "bad" : questions.length ? "warn" : ""}
     about="Data protection"
   />
 
   <div class="dgrid">
+    <Breaches {admin} {onnavigate} onopen={(n) => (running = n)}>
     {#if front}
       <Section icon="chat" title="Only you know this" statement={front.text} wide>
         {#snippet link()}{#if questions.length > 1}<span class="left">{questions.length - 1} more after this</span>{/if}{/snippet}
@@ -199,6 +206,8 @@
         </Row>
       {/each}
     </Section>
+
+    </Breaches>
 
     {#if admin}
       <Section icon="out" title="Somebody asks for it" statement="One page to hand over" caption="A data protection authority may ask for this record at any time. What is still open is marked in it." wide>

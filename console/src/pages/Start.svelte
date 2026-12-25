@@ -298,7 +298,7 @@
     // What happens inside an app wears its sign, whoever asks (E-1216).
     const inApp = i.kind === "app" || i.inApp;
     const a = inApp ? d?.apps.find((x) => x.name === i.app) : undefined;
-    const lead: Row["lead"] = inApp ? { app: { title: i.appTitle ?? a?.title ?? i.app ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
+    const lead: Row["lead"] = inApp ? { app: { title: i.appTitle ?? a?.title ?? i.app ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" || i.kind === "breach" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
     if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
@@ -408,9 +408,9 @@
   };
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
   const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
-  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection", app: "In an app", budget: "The agents wait" };
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection", breach: "Data may have got out", app: "In an app", budget: "The agents wait" };
   // Of an app's answers the first is what it recommends.
-  const primary = (a: Answer, i: Item) => (i.kind === "app" ? a === i.actions[0] : ["yes", "task", "done", "malicious", "delete", "release", "off"].includes(a.answer));
+  const primary = (a: Answer, i: Item) => (i.kind === "app" ? a === i.actions[0] : ["yes", "task", "done", "malicious", "delete", "release", "off", "close"].includes(a.answer));
 
   function go(href: string) {
     open = null;
