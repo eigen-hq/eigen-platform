@@ -77,15 +77,28 @@ apply() { render "$1" | new_claims | kubectl apply -f - >/dev/null; }
 
 # apply_stopped <file> <deployment>... applies a file with services that run
 # only once something uses them (E-797): the first time they come stopped, and
-# the operator starts them. Their files name no replicas.
+# the operator starts them. Their files name no replicas. A service made
+# running and stopped right after would still have its image downloaded
+# (E-1112), so it is made with none, and then the file is noted as applied:
+# the next run finds no replicas in either and leaves them alone.
 apply_stopped() {
   local file=$1 name new=()
   shift
   for name in "$@"; do
     [ -n "$(kubectl -n cell-system get deployment "$name" --ignore-not-found -o name)" ] || new+=("$name")
   done
-  apply "$file"
-  [ "${#new[@]}" = 0 ] || kubectl -n cell-system scale deployment "${new[@]}" --replicas=0 >/dev/null
+  if [ "${#new[@]}" = 0 ]; then apply "$file"; return; fi
+  render "$file" | new_claims | without_pods "${new[@]}" | kubectl apply -f - >/dev/null
+  render "$file" | new_claims | kubectl apply set-last-applied -f - >/dev/null
+}
+# without_pods <deployment>... gives these Deployments of the manifests on
+# stdin no replicas.
+without_pods() {
+  local d name
+  d=$(mktemp -d)
+  cat >"$d/all.yaml"
+  { printf 'resources: [all.yaml]\nreplicas:\n'; for name in "$@"; do printf '  - {name: %s, count: 0}\n' "$name"; done; } >"$d/kustomization.yaml"
+  kubectl kustomize "$d" && rm -rf "$d"
 }
 
 # bring_format runs base/format.yaml to its end, takes away what the release

@@ -1,0 +1,44 @@
+# What a cell costs a machine (E-1110): how long it takes to install, what it
+# downloads, and what it uses of disk, memory and processor at rest. Weekly on
+# main, and on a pull request that is about it; the numbers stand in the
+# run's summary, and as JSON in its log.
+name: footprint
+on:
+  schedule:
+    - cron: '23 4 * * 0'
+  pull_request:
+    paths: [test/footprint.sh, test/footprint.py, .github/workflows/footprint.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: footprint-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  footprint:
+    # A fork's pull request may not push the image the test needs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: The platform image of this commit, on a bare machine
+        id: machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install a cell and measure it
+        env:
+          IMAGE: ${{ steps.machine.outputs.image }}
+        run: |
+          sudo test/footprint.sh "$IMAGE" footprint.json
+          python3 -I test/footprint.py --table footprint.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::group::footprint.json"
+          python3 -c 'import json; print("footprint.json", json.dumps(json.load(open("footprint.json"))))'
+          echo "::endgroup::"
+      - name: The installer's log
+        if: failure()
+        run: sudo tail -n 200 /var/log/cell-install.log || true
