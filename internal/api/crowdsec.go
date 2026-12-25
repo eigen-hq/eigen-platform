@@ -334,7 +334,7 @@ func banReason(scenario string) string {
 type banView struct {
 	Address string `json:"address"`
 	// Reason is what it did, in plain words; Scenario the detection's name.
-	Reason   string `json:"reason" said:"mixed"`
+	Reason   string `json:"reason" said:"platform"`
 	Scenario string `json:"scenario"`
 	// Evidence is what it asked for: a few of its requests' paths and
 	// addresses, as the ingress logged them.

@@ -142,7 +142,7 @@ type protectionToday struct {
 }
 
 type reasonCount struct {
-	Reason string `json:"reason"`
+	Reason string `json:"reason" said:"platform"`
 	Count  int    `json:"count"`
 }
 
@@ -152,7 +152,7 @@ type underAttackView struct {
 	Paths []string  `json:"paths,omitempty"`
 	Since time.Time `json:"since"`
 	Until time.Time `json:"until"`
-	By    string    `json:"by"`
+	By    string    `json:"by" said:"mixed"`
 	Why   string    `json:"why,omitempty" said:"platform"`
 }
 
