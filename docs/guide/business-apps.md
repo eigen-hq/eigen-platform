@@ -23,6 +23,12 @@ It reads the mail you write with customers and keeps everything about them by it
 3. Read the step on top, change a word if you like and press Send. Nothing goes out before that.
 4. Ask in the line at the bottom, such as "Who is waiting for us?", or tell it what happened on the phone.
 5. On its page for new customers, say in your words who fits you. It searches the web and shows why each one fits. Where the law wants consent before a first mail, it prepares a call or a letter instead.
+6. Bring the list you have: drop the Excel file, the export of another CRM or a phone's contacts into the line at the bottom. It shows what will come of it before it takes it in, and one press takes all of it back.
+7. Say "Write to all customers that we are closed from 24 December". You read the text and see who gets it and who does not, and each gets a mail of their own.
+
+In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet.
+
+It is made for a phone too: put it on the home screen, and it opens without a network as well. What you tell it there arrives later.
 
 Everyone who can open it sees the mail with customers, not the rest of anybody's mailbox. Choose who that is (Guide: Choose who can open an app).
 
@@ -69,7 +75,7 @@ When someone starts, it makes their account and sends the invite; when they leav
 1. Open `https://archive.{{domain}}` and drop scans or photos anywhere on the page. After a few seconds each one is read, in German and English, and found by any word in it.
 2. With a model in the cell (Guide: Choose the AI models), it suggests titles and tags and answers questions about your papers.
 
-Everyone who opens Paperless sees new papers and can sort them; only the one who added a paper, or an admin, can delete it. To keep one to yourself, give it the tag "Private": the others no longer see it. For a paper nobody else should see even for a moment, such as an employment contract, let its file name start with the word private before you drop it in. Admins of the cell can still open private papers, and if Paperless was brought into Knowledge, a search there finds them too.
+Everyone who opens Paperless sees new papers and can sort them; only the one who added a paper, or an admin, can delete it. To keep one to yourself, give it the tag "Private": the others no longer see it. For a paper nobody else should see even for a moment, such as an employment contract, let its file name start with the word private before you drop it in. Admins of the cell can still open private papers. Knowledge never has them, also when Paperless was brought into it.
 
 A tag you take off again does not share the paper by itself: open it and choose under "Permissions" who sees it. Papers that were there before the company shared them stay with the person who added them; share those the same way. An admin who wants every paper to stay with its owner switches "Everyone sees new documents" off under "Workflows".
 
@@ -78,7 +84,7 @@ A tag you take off again does not share the paper by itself: open it and choose 
 1. Open `https://sign.{{domain}}`, upload the contract, add who signs and where, and send it.
 2. They get a mail, sign in the browser without an account, and you both get the signed copy.
 
-You stand in your company's area: everyone who opens Documenso sees the documents and templates in it, so a template made once is there for all. For a contract not everybody should read, such as an employment contract, press your company's name at the top right, choose "Personal Organisation" and then "Personal Team", and upload it there: only you see it.
+You stand in your company's area: everyone who opens Documenso sees the documents and templates in it, so a template made once is there for all. For a contract not everybody should read, such as an employment contract, press your company's name at the top right, choose "Personal Organisation" and then "Personal Team", and upload it there: only you see it, and Knowledge does not have it either.
 
 Each document is sealed with a certificate the cell made in your company's name. That is a simple electronic signature with proof of who opened and signed it when. A few contracts, such as some terminations or guarantees, need more by law: ask your lawyer for those.
 

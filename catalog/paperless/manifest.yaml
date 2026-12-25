@@ -252,6 +252,40 @@ spec:
       - session
     models:
       - name: default
+  # Knowledge gets what everyone here sees, and nothing a person keeps to
+  # themselves (E-1194). A new version of a document has the rights of its
+  # first.
+  knowledge:
+    shared:
+      - table: documents_document
+        where: >-
+          (owner_id is null and root_document_id is null) or exists (select 1 from guardian_groupobjectpermission p join auth_permission a on a.id = p.permission_id
+          join auth_group g on g.id = p.group_id where g.name = 'Everyone' and a.codename = 'view_document' and p.object_pk = coalesce(documents_document.root_document_id, documents_document.id)::text)
+        files:
+          - in: files:media/documents/originals
+            column: filename
+          - in: files:media/documents/archive
+            column: archive_filename
+      - table: documents_tag
+        alone: true
+        where: >-
+          owner_id is null or exists (select 1 from guardian_groupobjectpermission p join auth_permission a on a.id = p.permission_id
+          join auth_group g on g.id = p.group_id where g.name = 'Everyone' and a.codename = 'view_tag' and p.object_pk = documents_tag.id::text)
+      - table: documents_correspondent
+        alone: true
+        where: >-
+          owner_id is null or exists (select 1 from guardian_groupobjectpermission p join auth_permission a on a.id = p.permission_id
+          join auth_group g on g.id = p.group_id where g.name = 'Everyone' and a.codename = 'view_correspondent' and p.object_pk = documents_correspondent.id::text)
+      - table: documents_documenttype
+        alone: true
+        where: >-
+          owner_id is null or exists (select 1 from guardian_groupobjectpermission p join auth_permission a on a.id = p.permission_id
+          join auth_group g on g.id = p.group_id where g.name = 'Everyone' and a.codename = 'view_documenttype' and p.object_pk = documents_documenttype.id::text)
+      - table: documents_storagepath
+        alone: true
+        where: >-
+          owner_id is null or exists (select 1 from guardian_groupobjectpermission p join auth_permission a on a.id = p.permission_id
+          join auth_group g on g.id = p.group_id where g.name = 'Everyone' and a.codename = 'view_storagepath' and p.object_pk = documents_storagepath.id::text)
   firstSignIn:
     way: cell
   access:

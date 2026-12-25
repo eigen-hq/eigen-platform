@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path"
 	"slices"
@@ -112,6 +113,10 @@ func readerWorkload(app *cellv1.App, data map[string]any, address string, claims
 		{Name: "DOCUMENTS_URL", Value: cell.AppDocumentsURL(app.Name)},
 		secret("CONTEXT_KEY", cell.AppContextSecret, cell.AppContextKey),
 		{Name: "LEAVE_OUT", Value: strings.Join(app.Spec.Knowledge.LeaveOut, "\n")},
+	}
+	if shared := app.Spec.Knowledge.Shared; len(shared) > 0 {
+		raw, _ := json.Marshal(shared) // strings alone, it cannot fail
+		env = append(env, corev1.EnvVar{Name: "SHARED", Value: string(raw)})
 	}
 	text := func(of map[string]any, key string) string { s, _ := of[key].(string); return s }
 	if db, ok := data["database"].(map[string]any); ok && app.Spec.Needs.Database != nil {
