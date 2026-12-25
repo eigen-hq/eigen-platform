@@ -1,7 +1,8 @@
 <script lang="ts">
-  // How the agents talk to the person (E-554): the answers as they look,
-  // short or long, plain or technical, and the same message beside them as
-  // each setting says it.
+  // How the platform talks to the person (E-554, E-1130): the answers as they
+  // look, short or long, plain or technical, in their language, and the same
+  // message beside them as each setting says it.
+  import { LANGUAGE, LANGUAGES, type Language } from "../../lib/languages";
   import type { Preferences } from "../../lib/prefs.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -10,18 +11,35 @@
   let { draft, lost, result, save, onretry }: { draft: Preferences | null; lost: unknown; result: { saved?: boolean; failed?: unknown; again: () => void } | null; save: (change: Partial<Preferences>) => void; onretry: () => void } = $props();
 
   // One made-up outage, as each setting says it.
-  const SAY: Record<Preferences["words"], Record<Preferences["length"], string>> = {
-    plain: {
-      short: "Passwords was down briefly. It runs again.",
-      normal: "Passwords could not be reached for two minutes. I restarted it, and it runs again. You need not do anything.",
-      long: "Passwords could not be reached today from 9:12 to 9:14: the app had run out of memory. I gave it more, restarted it and then checked that signing in works. You need not do anything.",
+  const SAY: Record<Language, Record<Preferences["words"], Record<Preferences["length"], string>>> = {
+    en: {
+      plain: {
+        short: "Passwords was down briefly. It runs again.",
+        normal: "Passwords could not be reached for two minutes. I restarted it, and it runs again. You need not do anything.",
+        long: "Passwords could not be reached today from 9:12 to 9:14: the app had run out of memory. I gave it more, restarted it and then checked that signing in works. You need not do anything.",
+      },
+      technical: {
+        short: "Vaultwarden: OOM, limit raised to 512 MB, restarted.",
+        normal: "Vaultwarden was killed twice (OOM at 256 MB). Limit set to 512 MB, restarted, sign-in checked.",
+        long: "Vaultwarden was killed by the kernel at 9:12 and 9:13 (OOM, limit 256 MB). Since the update to 1.32.5 it holds more in memory. I set the limit to 512 MB, restarted the container and checked the sign-in.",
+      },
     },
-    technical: {
-      short: "Vaultwarden: OOM, limit raised to 512 MB, restarted.",
-      normal: "Vaultwarden was killed twice (OOM at 256 MB). Limit set to 512 MB, restarted, sign-in checked.",
-      long: "Vaultwarden was killed by the kernel at 9:12 and 9:13 (OOM, limit 256 MB). Since the update to 1.32.5 it holds more in memory. I set the limit to 512 MB, restarted the container and checked the sign-in.",
+    de: {
+      plain: {
+        short: "Passwörter war kurz nicht erreichbar. Es läuft wieder.",
+        normal: "Passwörter war zwei Minuten lang nicht erreichbar. Ich habe es neu gestartet, jetzt läuft es wieder. Du musst nichts tun.",
+        long: "Passwörter war heute von 9:12 bis 9:14 Uhr nicht erreichbar, weil der App der Arbeitsspeicher ausging. Ich habe ihr mehr gegeben, sie neu gestartet und geprüft, dass das Anmelden klappt. Du musst nichts tun.",
+      },
+      technical: {
+        short: "Vaultwarden: OOM, Limit auf 512 MB erhöht, neu gestartet.",
+        normal: "Vaultwarden wurde zweimal beendet (OOM bei 256 MB). Limit auf 512 MB gesetzt, neu gestartet, Anmeldung geprüft.",
+        long: "Vaultwarden wurde um 9:12 und 9:13 Uhr vom Kernel beendet (OOM, Limit 256 MB). Seit dem Update auf 1.32.5 hält es mehr im Speicher. Ich habe das Limit auf 512 MB gesetzt, den Container neu gestartet und die Anmeldung geprüft.",
+      },
     },
   };
+  const HELLO: Record<Language, string> = { en: "Hello", de: "Hallo" };
+  const MEMORY: Record<Language, string> = { en: "memory", de: "Speicher" };
+  const speaks = $derived(draft?.language ?? "en");
   // Each length by the lines of its answer.
   const LENGTHS: [Preferences["length"], string, number[]][] = [["short", "Short", [70]], ["normal", "Normal", [100, 60]], ["long", "In detail", [100, 86, 100, 48]]];
   const WORDS: [Preferences["words"], string][] = [["plain", "Plain"], ["technical", "Technical"]];
@@ -33,7 +51,7 @@
 {:else}
   <div class="dsec ht">
     <div>
-      <div class="ds-b first"><b>{LENGTH[draft.length]}, in {draft.words} words</b></div>
+      <div class="ds-b first"><b>{LENGTH[draft.length]}, in {draft.words} {LANGUAGE[speaks]}</b></div>
       <div class="pk" role="radiogroup" aria-label="Length of the answers">
         {#each LENGTHS as [k, name, lines] (k)}
           <button type="button" role="radio" aria-checked={draft.length === k} class:on={draft.length === k} onclick={() => save({ length: k })}>
@@ -44,13 +62,23 @@
       <div class="pk" role="radiogroup" aria-label="Words of the answers">
         {#each WORDS as [k, name] (k)}
           <button type="button" role="radio" aria-checked={draft.words === k} class:on={draft.words === k} onclick={() => save({ words: k })}>
-            <span class="bb w" aria-hidden="true">{#if k === "plain"}<u>memory</u>{:else}<code>512 MB</code>{/if}</span>{name}
+            <span class="bb w" aria-hidden="true">{#if k === "plain"}<u lang={speaks}>{MEMORY[speaks]}</u>{:else}<code>512 MB</code>{/if}</span>{name}
+          </button>
+        {/each}
+      </div>
+      <div class="pk" role="radiogroup" aria-label="Language">
+        {#each LANGUAGES as [k, name] (k)}
+          <button type="button" role="radio" lang={k} aria-checked={speaks === k} class:on={speaks === k} onclick={() => save({ language: k })}>
+            <span class="bb w" aria-hidden="true">{HELLO[k]}</span>{name}
           </button>
         {/each}
       </div>
       <Result {result} doing="saving how I talk to you" />
     </div>
-    <div class="say" aria-live="polite" aria-label="An example"><Mascot mood="hello" size={44} ring /><p>{SAY[draft.words][draft.length]}</p></div>
+    <div class="say" aria-live="polite" aria-label="An example">
+      <Mascot mood="hello" size={44} ring /><p lang={speaks}>{SAY[speaks][draft.words][draft.length]}</p>
+      {#if speaks !== "en"}<small>I write to you like this, in mails and answers. The sign-in and your apps follow; the pages here still speak English.</small>{/if}
+    </div>
   </div>
 {/if}
 
@@ -128,6 +156,12 @@
     grid-template-columns: 44px minmax(0, 1fr);
     gap: 14px;
     align-items: end;
+  }
+  .say small {
+    grid-column: 2;
+    font-size: var(--t-sm);
+    color: var(--mute);
+    text-wrap: pretty;
   }
   .say p {
     margin: 0;
