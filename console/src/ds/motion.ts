@@ -5,19 +5,57 @@
 import { theme } from "@cell/ui/theme";
 import { moves } from "./alive";
 
-/** Runs frame while the element is in sight and the look lets things move; kick() draws once more, also when all stands still. */
-export function loop(el: Element, frame: (dt: number, t: number, live: boolean) => void) {
-  let raf = 0, last = 0, seen = true, t = Math.random() * 100;
-  const step = (now: number) => {
-    raf = 0;
-    const live = moves(), dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
-    last = now;
-    if (live) t += dt;
-    frame(dt, t, live);
-    if (live && seen && !document.hidden) raf = requestAnimationFrame(step);
-    else last = 0;
+// One clock for all pictures on the page (E-1126). While someone points,
+// types or scrolls, and for a moment after a picture changed, it draws every
+// frame. After that a picture where light only breathes needs fewer for the
+// same look, and every picture does while the person works in another window.
+// The computer rests in between; one pace is drawn in one frame.
+const TOUCHED = 2000, CHANGED = 4000;
+type Run = { /** When it is to be drawn again. */ next: number; step(now: number): void };
+const runs = new Set<Run>();
+let raf = 0, nap: ReturnType<typeof setTimeout> | 0 = 0, awake = 0;
+function tick(now: number) {
+  raf = 0;
+  for (const r of runs) if (now < awake || now > r.next - 5) r.step(now);
+  if (!runs.size) return;
+  const wait = now < awake ? 0 : Math.min(...[...runs].map((r) => r.next)) - now;
+  if (wait < 20) raf = requestAnimationFrame(tick);
+  else nap = setTimeout(turn, wait - 9);
+}
+function turn() {
+  if (nap) clearTimeout(nap);
+  nap = 0;
+  if (runs.size) raf ||= requestAnimationFrame(tick);
+}
+const touched = () => {
+  awake = performance.now() + TOUCHED;
+  if (nap) turn();
+};
+for (const e of ["pointermove", "pointerdown", "keydown", "wheel", "scroll"]) addEventListener(e, touched, { passive: true, capture: true });
+
+/** Runs frame while the element is in sight and the look lets things move; kick() draws once more, also when all stands still. pace is how many frames a second look like every frame once nobody touches the page: 20 where things move a few pixels a second, 60 where they run. */
+export function loop(el: Element, frame: (dt: number, t: number, live: boolean) => void, pace = 60) {
+  let last = 0, seen = true, gone = false, t = Math.random() * 100, busy = 0;
+  const run: Run = {
+    next: 0,
+    step(now) {
+      const live = moves(), dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      if (live) t += dt;
+      run.next = now < busy ? now : now + 1000 / (document.hasFocus() ? pace : Math.min(pace, 30));
+      frame(dt, t, live);
+      if (live && seen && !document.hidden) return;
+      last = 0;
+      runs.delete(run);
+    },
   };
-  const kick = () => void (raf ||= requestAnimationFrame(step));
+  const kick = () => {
+    if (gone) return;
+    busy = performance.now() + CHANGED;
+    run.next = 0;
+    runs.add(run);
+    turn();
+  };
   const sight = new IntersectionObserver(([e]) => (seen = !!e?.isIntersecting) && kick());
   sight.observe(el);
   // Another tone or look, or the tab comes back.
@@ -28,8 +66,8 @@ export function loop(el: Element, frame: (dt: number, t: number, live: boolean) 
   return {
     kick,
     stop() {
-      cancelAnimationFrame(raf);
-      raf = -1;
+      gone = true;
+      runs.delete(run);
       sight.disconnect();
       look.disconnect();
       document.removeEventListener("visibilitychange", kick);
@@ -113,7 +151,7 @@ export type Paint = { ink: RGB; surface: RGB; accent: RGB; bad: RGB; ok: RGB; /*
 export const CALM = 0.5;
 
 /** The look's colors, resolved for a canvas; whole takes the gradient to its end, for a picture that tells no state. */
-export function palette(el: Element, whole = false): () => Paint {
+export function palette(el: HTMLCanvasElement, whole = false): () => Paint {
   let stamp = "", p: Paint | undefined;
   return () => {
     const root = document.documentElement, now = root.getAttribute("style") ?? "";
@@ -126,10 +164,10 @@ export function palette(el: Element, whole = false): () => Paint {
         css(color) {
           let c = known.get(color);
           if (!c) {
-            const probe = el.parentElement!.appendChild(document.createElement("i"));
-            probe.style.color = color;
-            known.set(color, (c = rgb(getComputedStyle(probe).color)));
-            probe.remove();
+            // On the canvas itself, which shows no color: a new element would lay the page out again.
+            el.style.color = color;
+            known.set(color, (c = rgb(getComputedStyle(el).color)));
+            el.style.color = "";
           }
           return c;
         },

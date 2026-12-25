@@ -361,6 +361,7 @@
     pointer-events: auto;
   }
   .me {
+    position: relative;
     width: 56px;
     height: 56px;
     flex: none;
@@ -381,11 +382,27 @@
     background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
   }
   :global(:root[data-lv][data-gring="1"]) .me {
-    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
-    animation: ang 20s linear infinite;
-    animation-play-state: var(--gplay, running);
+    background: none;
+    isolation: isolate;
     box-shadow: var(--shadow-lg), -9px -7px 26px -8px color-mix(in oklch, var(--g1) var(--glw), transparent), 9px -7px 26px -8px color-mix(in oklch, var(--g2) var(--glw), transparent),
       9px 9px 26px -8px color-mix(in oklch, var(--g3) var(--glw), transparent), -9px 9px 26px -8px color-mix(in oklch, var(--g4) var(--glw), transparent);
+  }
+  /* The ring turns as a whole under a disc of the page's color, so nothing
+     is painted anew (E-1126). */
+  :global(:root[data-lv][data-gring="1"]) .me::before,
+  :global(:root[data-lv][data-gring="1"]) .me::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--bg-page);
+  }
+  :global(:root[data-lv][data-gring="1"]) .me::before {
+    inset: -3px;
+    background: conic-gradient(in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1));
+    animation: spin 20s linear infinite;
+    animation-play-state: var(--gplay, running);
   }
   :global(:root[data-lv][data-gring="1"]) :is(.me:hover, .open .me) {
     box-shadow: var(--shadow-lg), -11px -9px 30px -6px color-mix(in oklch, var(--g1) calc(var(--glw) * 1.5), transparent), 11px -9px 30px -6px color-mix(in oklch, var(--g2) calc(var(--glw) * 1.5), transparent),

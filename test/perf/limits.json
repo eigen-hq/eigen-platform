@@ -10,6 +10,7 @@
     {"key": "open", "head": "open ms", "says": "ms until its headline, at best", "look": "which read does the headline wait for, and do its reads start at the same time?"},
     {"key": "back", "head": "back ms", "says": "ms until its headline when coming back, at best", "look": "console/src/lib/api/memory.ts and lib/visit.ts: a page comes back with what it last knew."},
     {"key": "requests", "head": "requests", "says": "requests while it opens", "look": "what the page reads (its load), and whether one list could answer it."},
+    {"key": "styles", "head": "styles/s", "says": "times a second its styles are worked out while nobody touches it", "look": "does something new move without an end? In CSS under a name in GLIDES of console/src/ds/alive.ts, on a canvas with a pace for loop (console/src/ds/motion.ts)."},
     {"key": "same", "head": "same route", "says": "requests of the same route", "look": "console/src/lib/api/memory.ts (readers of the same thing share one request), or a reload while the page opens."}
   ],
   "sections": [
@@ -26,7 +27,7 @@
         "/v0/boundary": {"max": {"cluster": 11, "identity": 55, "other": 1, "row": 26, "kB": 3}, "why": "The widest read there is: people, what each of them agreed to for an assistant, models and exits. It asks about them at once."},
         "/v0/capabilities": {"max": {"cluster": 1, "identity": 19, "other": 1, "row": 14, "kB": 5}, "why": "People, then one read of the new sign-ins for all apps; who signed in to each app is read once and kept."},
         "/v0/capacity": {"max": {"cluster": 24, "identity": 0, "other": 2, "row": 8, "kB": 2}, "why": "The pods of each app are a read of their own (the API's role is bound per app), so this grows with the apps; they are read at once."},
-        "/v0/catalog": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 3}, "why": "From the files of the release, plus the newer releases the cell found."},
+        "/v0/catalog": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 4}, "why": "From the files of the release, plus the newer releases the cell found. It grows with the catalog."},
         "/v0/changes": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 180}, "why": "From memory, and ended changes without the manifest they installed: the whole log was 1.1 MB on the wire."},
         "/v0/company": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One setting."},
         "/v0/context/graph": {"max": {"cluster": 0, "identity": 1, "other": 0, "row": 1, "kB": 2}, "why": "From the platform's database, plus the caller's groups."},
@@ -95,6 +96,15 @@
         "Security page": {"max": {"kB": 305, "requests": 23}, "why": "What it reads now, and two more."},
         "Team page": {"max": {"kB": 320, "requests": 20}, "why": "What it reads now, and two more."},
         "Map page": {"max": {"kB": 290, "requests": 14}, "why": "What it reads now, and two more."}
+      }
+    },
+    {
+      "key": "rest",
+      "title": "Console, a page left open",
+      "all": {"why": "Pages stay open all day. Measured 12 to 16 a second, and 60 when everything that moves was drawn for every frame (E-1126).", "max": {"styles": 25}},
+      "each": {
+        "Apps page": {"max": {}},
+        "Changes page": {"max": {}}
       }
     },
     {
