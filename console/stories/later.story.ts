@@ -1,6 +1,7 @@
 // The weeks and months after. Who and what comes and goes here is a story's own.
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
+import { slide } from "./keys.ts";
 import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
@@ -201,10 +202,7 @@ story("C10", async ({ must, as, browser, undo }) => {
     // She slides the lock to its other end.
     const lock = phone.getByRole("button", { name: "Leas ThinkPad sperren" });
     await forget(lea); // it signs her out everywhere
-    await lock.hover();
-    await phone.mouse.down();
-    await phone.mouse.move(phone.viewportSize()!.width, (await lock.boundingBox())!.y, { steps: 5 });
-    await phone.mouse.up();
+    await slide(lock);
     await expect(phone.getByRole("heading", { name: "Dein Computer ist zu." })).toBeVisible();
     await laptop.goto(app("passwords"));
     await expect(laptop.locator("#username")).toBeVisible();

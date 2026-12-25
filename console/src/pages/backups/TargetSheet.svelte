@@ -3,6 +3,7 @@
   // and the last one an admin asked for; and, for admins, the form that
   // sets a new one. The cell checks a new target before it uses it, so a
   // wrong one changes nothing.
+  import { arrived } from "@cell/ui/keyboard";
   import { byWhom } from "../../lib/who";
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -17,7 +18,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import { plainOf, quoted, sentenceOf } from "./backups";
+  import { quoted } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
   let { target: given, admin, asks = false, company = "", onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; /** Names the bucket it suggests. */ company?: string; onchanged: (checking?: boolean) => Promise<void> } = $props();
@@ -98,12 +99,12 @@
   <CopyTo title={kindTitle(t)} state={failing ? "failed" : "ok"} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"} />
   {#if failing}<p class="lead">New backups wait until this is fixed.</p>{/if}
   {#if failing && recheck?.message}
-    <div class="why"><Failure error={quoted("The last check failed.", recheck.message)} doing="checking the backup target" /><p class="hint">{sentenceOf(plainOf(recheck.message))}</p></div>
+    <div class="why"><Failure error={quoted("The last check failed.", recheck.message)} doing="checking the backup target" /></div>
   {/if}
 {/if}
 
 {#if check && check.target !== t.where && check.state === "failed"}
-  <div class="why"><Failure error={quoted("The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /><p class="hint">{sentenceOf(plainOf(check.message))}</p></div>
+  <div class="why"><Failure error={quoted(asks ? "That place did not pass." : "The new target did not pass. Nothing changed: backups go where they went before.", check.message)} doing="moving the backups to a new target" /></div>
 {:else if check && check.target !== t.where}
   <Row icon="cloud" title={check.state === "checking" ? (asks ? "I am trying that place …" : "Checking the new target …") : "The new target passed"} note={check.state === "checking" ? "a small file, written and deleted again; at most two minutes" : `asked by ${byWhom(check.by)}, ${ago(check.at)}`} />
 {/if}
@@ -126,9 +127,9 @@
   {:else if !editing}
     <div class="pact"><button class="b" class:p={!t.configured} disabled={busy} onclick={() => ((editing = true), (failed = null))}>{busy ? "Checking …" : t.configured ? "Move the backups" : asks ? "Try another place" : "Set a target"}</button></div>
   {:else}
-    <form class:asks onsubmit={submit}>
+    <form class:asks use:arrived onsubmit={submit}>
       <span class="cap2">{asks ? "Where do you have room?" : "Kind"}</span>
-      <Kinds bind:value={form.protocol} options={protocols.map((p) => ({ v: p.id, title: asks ? p.plain : p.title, note: asks && p.id === "s3" ? "I recommend this one: it is away from your machine" : p.hint, ...("logo" in p ? { logos: [p.logo] } : { icon: p.icon }) }))} label="Kind" />
+      <Kinds bind:value={form.protocol} options={protocols.map((p) => ({ v: p.id, title: asks ? p.plain : p.title, note: asks && p.id === "s3" ? "I recommend this one: it is away from your machine" : p.hint, ...("logo" in p ? { logos: [p.logo] } : { icon: p.icon }) }))} label={asks ? "Where do you have room?" : "Kind"} />
       {#if form.protocol === "s3"}
         <span class="cap2">Provider</span>
         <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Provider" />

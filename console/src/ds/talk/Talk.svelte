@@ -13,6 +13,7 @@
   import { accept, MAX_FILES, upload } from "../../lib/attach";
   import { boxOf, keep, recall } from "../../lib/draft";
   import { trail } from "../../lib/looking";
+  import { plain } from "../../lib/prose";
   import { headline } from "../../lib/change";
   import { itemPath } from "../../lib/route";
   import { heard, newsOf, said as spoken } from "../../lib/said";
@@ -29,12 +30,13 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Seg from "../page/Seg.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import Ok from "../page/Ok.svelte";
   import Answer from "./Answer.svelte";
   import Changed from "./Changed.svelte";
-  import { proposed } from "./proposal";
+  import { waiting } from "./proposal";
   import { Followed, running } from "./follow.svelte";
   import Trail from "./Trail.svelte";
 
@@ -123,7 +125,7 @@
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now and what is behind it, in words.
   const path = $derived(trail(current?.steps ?? [], f?.title));
-  const waits = $derived(!!t && (proposed(t) && !t.proposal?.sent || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open")));
+  const waits = $derived(t ? waiting(t) : []);
 
   // The words of the agent's latest turn: the answer's summary, else what it said.
   const said = $derived.by(() => {
@@ -132,6 +134,20 @@
     if (current?.outcome) return current.outcome.text;
     // A question the agent waits on, or its answer as text.
     return t.phase === "Succeeded" || t.phase === "WaitingForInput" ? t.result : "";
+  });
+
+  // Whoever listens hears each step (Trail), then the answer and what it
+  // waits for; of a conversation that opens the last words. What went wrong
+  // speaks for itself (Failure).
+  let was = { task: "", busy: false, text: "" };
+  $effect(() => {
+    const now = { task, busy: (!!pending && !sendFailed) || (!!t && running(t)), text: said };
+    if (t && !now.busy && (was.busy || was.task !== task || was.text !== said) && t.phase !== "Failed") {
+      const text = plain(said), long = text.length > 600;
+      const end = [t.stopped ? stopped(t.stopped) : "", choices.join(", "), waits.length ? `This waits for you: ${waits.map((x) => plain(x)).join(". ")}` : ""];
+      say([long ? `${text.slice(0, text.lastIndexOf(" ", 600))} …` : text, ...end].filter(Boolean).map((x) => (/[.!?:…]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`)).join(" "));
+    }
+    if (t || now.busy) was = now;
   });
 
   // The transcript opens with what the model reads; the person's own words
@@ -358,12 +374,12 @@
   // here; after an answer what follows from it, as the agent says it, else
   // what it said it did not look at.
   const follow = $derived(
-    !t || running(t) || choices.length || waits ? [] : t.answer?.followUps?.length ? t.answer.followUps : (t.answer?.unchecked ?? []).slice(0, 2).map((x) => `Look at this too: ${x.charAt(0).toLowerCase()}${x.slice(1)}`),
+    !t || running(t) || choices.length || waits.length ? [] : t.answer?.followUps?.length ? t.answer.followUps : (t.answer?.unchecked ?? []).slice(0, 2).map((x) => `Look at this too: ${x.charAt(0).toLowerCase()}${x.slice(1)}`),
   );
   const ideas = $derived(sending || closed || pending ? [] : task ? follow : suggest);
 
   $effect(() => {
-    mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
+    mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits.length ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
   });
 
   /** Starts the box with words; send sends them at once. */
@@ -414,7 +430,7 @@
   ondragleave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && (over = false)}
   ondrop={(e) => ((over = false), carries(e) && (e.preventDefault(), add(e.dataTransfer!.files)))}
 >
-  <div class="tk-th" aria-live="polite">
+  <div class="tk-th">
     {#if before && !task && !pending}{@render before()}{/if}
     {#if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
 
@@ -443,7 +459,7 @@
       <div class="tk-a" class:came={!running(t)}>
         {#if t.waits}
           {@const need = ["refused", "credit", "unknown"].includes(t.waits.reason)}
-          <span class="tx">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
+          <span class="tx" role="status">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
           <div class="btns">
             {#if need && admin}<a class="b sm p" href="/ai">See what to do</a>{:else if admin && t.waits.reason === "limit"}<a class="b sm p" href="/ai">See the limit</a>{/if}
             {#if !closed}<button type="button" class="b sm" disabled={sending} onclick={() => send("Try again now")}>Try now</button><button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
@@ -564,7 +580,7 @@
         </div>
         {#each files.filter((x) => x.error) as x (x)}<Notice kind="note">{x.error}</Notice>{/each}
       {/if}
-      <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send())}>
+      <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send(), e.submitter?.matches(":focus-visible") && input?.focus())}>
         {#if face}<Mascot {mood} size={24} />{/if}
         <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
         {#if canSpeak}

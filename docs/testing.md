@@ -14,9 +14,9 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
-| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
+| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
-| Everyone can use it | `console/a11y`, `console/a11y/signin` | `make a11y`, `make a11y-signin` | 4 min, 1 min |
+| Everyone can use it | `console/a11y`, `console/a11y/signin`; a way without a mouse and by ear is the story itself, told with `KEYS=1` | `make a11y`, `make a11y-signin`, `make stories RUN=B1 KEYS=1` | 4 min, 1 min, 2 min |
 | An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
@@ -71,6 +71,12 @@ story("B6", async ({ must, as }) => {
 3. `make world` in one terminal, `make stories RUN=B6` in another until it passes. It writes a trace: `npx playwright show-trace` shows every step.
 
 A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`; in a product of ours, `within(page, "hr", "listStaff")`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
+
+### Without a mouse, by ear
+
+`make stories RUN=B1 KEYS=1` tells the same story to somebody who sees nothing and has no mouse (`console/stories/keys.ts`): each click becomes a way there with Tab and the arrows, and a press. It fails where that way does not lead, where the keyboard falls back to the top of the page after a press, and where a press says nothing to a screen reader. Run it when you changed what a story presses; there is nothing to write for it. What is said it does not judge: whether it can be understood, listen to yourself (Orca on Linux, VoiceOver on a Mac, NVDA on Windows).
+
+The page may say a sentence a second time, in a line only a screen reader reads. So look a text up where a person sees it: `page.locator("main").getByText(…)`, or by its role.
 
 ## Rules
 

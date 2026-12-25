@@ -68,7 +68,9 @@
     held[o.key] = o;
     now[o.key] = { at: "doing" };
     try {
-      now[o.key] = { at: "done", ...(await o.run()) };
+      const did = await o.run();
+      now[o.key] = { at: "done", ...did };
+      say(did.said);
       moment.show("happy");
     } catch (error) {
       now[o.key] = { at: "failed", error, doing: o.yes, again: () => yes(o) };
@@ -94,7 +96,7 @@
   <div class="offers" class:two={shown.length > 1}>
     {#each shown as o (o.key)}
       {@const s = now[o.key]}
-      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} role="group" aria-label={o.say} aria-live="polite" transition:slide={{ duration: moves() ? 260 : 0 }}>
+      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} role="group" aria-label={s?.at === "done" ? s.said : o.say} transition:slide={{ duration: moves() ? 260 : 0 }}>
         <Mascot mood={s?.at === "doing" ? "think" : s?.at === "done" ? "happy" : s?.at === "failed" ? "sorry" : "ask"} size={32} ring={!s || s.at === "doing"} />
         <div class="of-t">
           {#if s?.at === "done"}
