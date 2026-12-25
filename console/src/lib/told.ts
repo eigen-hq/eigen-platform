@@ -127,6 +127,8 @@ export const TOLD: Record<string, string> = {
   setPlace: "change the place {on}",
   removePlace: "remove the place {on}",
   createEvidence: "make the proof for an audit",
+  createProcessingRecord: "make the record of processing",
+  setProcessing: "add to the record of processing",
   createMyData: "take along what is kept about them",
   createUserData: "take along what is kept about {on}",
   setLoginPolicy: "change how everyone signs in",

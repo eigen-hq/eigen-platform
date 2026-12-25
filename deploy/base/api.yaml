@@ -447,6 +447,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-capabilities]
     verbs: [get, patch]
+  # What only people know for the record of processing (E-1262).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-processing]
+    verbs: [get, patch]
   # Until when each person put off what waits for them (E-532).
   - apiGroups: [""]
     resources: [configmaps]
@@ -717,6 +722,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-capabilities
+  namespace: cell-system
+---
+# What only people know for the record of processing (E-1262); ships without
+# data, so an update keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-processing
   namespace: cell-system
 ---
 # How the cell protects itself (E-541): a key left out is its default, so
