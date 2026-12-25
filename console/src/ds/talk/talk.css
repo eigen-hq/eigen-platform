@@ -343,8 +343,13 @@
   color: var(--mute);
   font-size: var(--t-cap);
 }
-.tk-plan li .pw {
+.tk-plan li .pw,
+.tk-plan li .mn {
   display: block;
+  margin: 0;
+}
+/* What nothing takes back, said before the yes. */
+.tk-card .mn {
   margin: 0;
 }
 .tk-dl {

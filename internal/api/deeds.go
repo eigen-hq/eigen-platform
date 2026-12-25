@@ -1,0 +1,423 @@
+package api
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/store"
+)
+
+// What cannot be undone, costs money or lets something in again waits for a
+// person's yes to exactly that (x-needs-yes, E-710). Whoever gives it is often
+// no IT person and has one card before them on a busy day, so the card says
+// what the yes does in their words (E-1035): the thing by the name they know,
+// what becomes of it, and what nothing brings back. What every other call gets
+// (callable.says), the contract's sentence with the values behind it, would
+// read "Removes a person from the cell (name lea)".
+
+// deed is what a call does.
+type deed struct {
+	// Says is it in a line, without a period.
+	Says string
+	// Means is what follows from it for good, what stays or what held until
+	// now, in whole sentences; empty where the line says it all.
+	Means string
+}
+
+// whole is the deed as one text.
+func (d deed) whole() string {
+	if d.Means == "" {
+		return d.Says
+	}
+	return d.Says + ". " + d.Means
+}
+
+// deedOf says what op does with p, as far as c may know it.
+func (s *Server) deedOf(ctx context.Context, c *Caller, op *callable, p planOperation) deed {
+	if op.NeedsYes == "" {
+		return deed{Says: op.says(p)}
+	}
+	if d := s.finalDeed(ctx, c, p); d.Says != "" {
+		return d
+	}
+	return deed{Says: op.says(p), Means: sentence(op.NeedsYes) + "."}
+}
+
+// finalDeed says what a call does that needs a yes; TestFinalDeeds wants
+// words for each. What it cannot look up keeps the name the call has: the
+// person decides all the same. A new operation gets a case here with what the
+// console asks before it does the same.
+func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed {
+	name, id := p.Path["name"], p.Path["id"]
+	text := func(field string) string {
+		var v string
+		_ = json.Unmarshal(p.Body[field], &v)
+		return strings.TrimSpace(v)
+	}
+	person := func() string {
+		now, _ := s.peopleNow(ctx)
+		return now.called("user/" + name)
+	}
+	app := func(name string) string {
+		a, err := s.app(ctx, name)
+		if err != nil {
+			return name
+		}
+		return calledTo(c.Username, a)
+	}
+	switch p.Operation {
+	case "setModelsBudget":
+		return s.budgetDeed(ctx, p)
+	case "bookMachine":
+		return deed{"Ask your host for one more machine", "You see what it costs and buy it on your host's page. Until then it costs nothing."}
+	case "askMachineBudget":
+		return deed{"Let the platform book machines by itself, up to a limit you set", "You set the limit on your host's page. Nothing changes before that."}
+
+	case "removeUser":
+		return s.goodbyeDeed(ctx, p)
+	case "deleteGroup":
+		rm, _, err := s.removalOf(ctx, name)
+		if err != nil {
+			return deed{"Remove the group " + name, "Its people keep their accounts and lose what it opened for them, for good."}
+		}
+		now, _ := s.peopleNow(ctx)
+		return rm.deed(now)
+	case "removeMyPhone":
+		d := deed{"Take a phone out of your sign-in", "Its codes no longer let you in."}
+		if in, err := s.Identity.CredentialsOf(ctx, c.Username); err == nil {
+			for _, f := range in.Factors {
+				if f.ID == id && f.Name != "" {
+					d.Says = "Take the phone “" + f.Name + "” out of your sign-in"
+				}
+			}
+		}
+		return d
+	case "eraseDevice":
+		return deed{"Erase the computer " + text("name"), "Everything on it goes for good as soon as it is online, its person's own files too. Nothing brings them back."}
+	case "removeMyAssistant":
+		d := deed{"Delete your assistant", "What it learned, its schedules and every mail in it go for good."}
+		if a, err := s.assistantOf(ctx, c.Username); err == nil && a != nil {
+			d.Says += " " + titleOf(a)
+		}
+		return d
+
+	case "removeMailbox":
+		return deed{"Delete the mailbox of " + person() + " with all its mail", "Nothing brings it back, and mail to it bounces from then on."}
+	case "shareMailbox":
+		return deed{"Turn the mailbox of " + person() + " into a shared one", "Its mail stays and new mail keeps arriving. " + person() + " can no longer open it, and nobody reads it until you add people."}
+	case "removeSharedMailbox":
+		return deed{"Delete the shared mailbox " + name + " with all its mail", "Everyone who reads it loses it at once. Nothing brings it back, and mail to it bounces from then on."}
+	case "restoreMail":
+		d := deed{"Bring everyone's mailbox back to an earlier night", "Mail that came or was sent since then is lost."}
+		if at, ok := cell.MailCopyTime(text("copy")); ok {
+			d.Says = "Bring everyone's mailbox back to how it was on " + at.UTC().Format(cell.Stamp)
+		}
+		return d
+	case "switchOver":
+		d := deed{"Switch everyone over to this cell", "From then on they work here. Each gets an invite in the mailbox they know."}
+		if v, err := s.lastSwitch(ctx); err == nil && v != nil && v.Domain != "" && hasMail(v) {
+			d.Means = "From then on they work here, and mail to " + v.Domain + " arrives here. Each gets an invite in the mailbox they know."
+		}
+		return d
+
+	case "reconnectApp":
+		d := deed{"Let " + app(name) + " back onto the network", "The malware check had cut it off."}
+		var accepts []json.RawMessage
+		if _ = json.Unmarshal(p.Body["accepts"], &accepts); len(accepts) > 0 {
+			d.Means = "The malware check cut it off, and what it found is still in it."
+		}
+		if why := text("reason"); why != "" {
+			d.Means += " The reason that goes on record: “" + begin(strings.TrimSuffix(why, "."), 300) + "”."
+		}
+		return d
+	case "deleteFind":
+		d := deed{"Delete what the malware check locked away", "Nobody gets it back after that."}
+		if s.Finds == nil || c.Role != RoleAdmin {
+			return d
+		}
+		q, err := s.Finds.Quarantined(ctx, id)
+		if err != nil {
+			return d
+		}
+		file := q.Path
+		if file == "" && len(q.Files) > 0 {
+			file = q.Files[0].Name
+		}
+		if q.Kind == cell.ScanMail {
+			d.Says = "Delete the mail “" + begin(cmp.Or(q.Subject, "without a subject"), 80) + "” that the malware check stopped"
+		} else if file != "" {
+			d.Says = "Delete the file “" + begin(path.Base(file), 80) + "” that the malware check locked away"
+		}
+		return d
+	case "purgeNote":
+		// Its text stays out of the card: a note goes for good when a password got into it.
+		d := deed{"Delete a forgotten note for good", "Nothing brings it back."}
+		if s.Notes == nil || c.Role != RoleAdmin {
+			return d
+		}
+		notes, err := s.Notes.Notes(ctx, nil, true)
+		if err != nil {
+			return d
+		}
+		for _, n := range notes {
+			if strconv.FormatInt(n.ID, 10) == id && notOthers(c)(n) == nil {
+				d.Says = "Delete the forgotten note of " + n.CreatedAt.UTC().Format(cell.Stamp) + " for good"
+			}
+		}
+		return d
+	case "deleteContextEntry":
+		d := deed{"Delete an entry of the company's knowledge", "It is gone for good, also for everyone it is shared with."}
+		if e := s.ownEntry(ctx, c, id); e != nil {
+			d.Says = "Delete “" + begin(e.Title, 120) + "” from the company's knowledge"
+		}
+		return d
+
+	case "removeMachine":
+		return deed{"Take the machine " + name + " out of the cell", "What runs on it moves to the other machines first. After that nothing of the cell is on it."}
+	case "declareGone":
+		return deed{"Give up the machine " + name + " for good", "Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."}
+	case "removeLeftover":
+		d := deed{"Delete the data that " + name + " left behind when it was removed", "It is gone from the cell for good."}
+		switch newest, err := s.newestBackups(ctx); {
+		case err != nil:
+		case newest[name] == nil:
+			d.Means = "No backup holds it, so nothing brings it back."
+		default:
+			d.Means += " Its backup of " + newest[name].Format(cell.Stamp) + " stays."
+		}
+		return d
+	case "releaseBackup":
+		d := deed{"No longer keep a backup", "It is deleted for good once it is older than the backups you keep."}
+		var b cellv1.Backup
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &b); err == nil && b.Status.CompletedAt != nil {
+			d.Says = "No longer keep the backup of " + app(b.Spec.App) + " from " + b.Status.CompletedAt.UTC().Format(cell.Stamp)
+		}
+		if days, err := cell.RetentionDays(ctx, s.Kube); err == nil {
+			d.Means = "It is deleted for good once it is older than " + count(days, "day", "days") + "."
+		}
+		return d
+	case "removeBackupPlace":
+		where := name
+		if t, err := s.backupTarget(ctx); err == nil {
+			for _, x := range t.Places {
+				if x.Name == name {
+					where = cmp.Or(x.Title, x.Where, name)
+				}
+			}
+		}
+		return deed{"Stop copying the backups to " + where, "The copies that are there stay. No new ones come."}
+	case "setBackupSettings":
+		return s.keepingDeed(ctx, p)
+	case "deleteExport":
+		d := deed{"Delete an export", "It is gone from the backup storage for good."}
+		const at = "2006-01-02-150405" // how ExportFolder ends
+		if f := p.Path["folder"]; len(f) > len(at) {
+			if t, err := time.Parse(at, f[len(f)-len(at):]); err == nil {
+				d.Says = "Delete the export of " + t.Format(cell.Stamp)
+			}
+		}
+		return d
+	}
+	return deed{}
+}
+
+// goodbyeDeed is a removal of a person, or of a script's account.
+func (s *Server) goodbyeDeed(ctx context.Context, p planOperation) deed {
+	name := p.Path["name"]
+	now, _ := s.peopleNow(ctx)
+	called := now.called("user/" + name)
+	if u, _ := userNamed(now.users, name); u.Machine {
+		return deed{"Delete the account of the script " + called, "Whatever signs in with it stops working at once. Nothing brings it back."}
+	}
+	var apps cellv1.AppList
+	_ = s.Kube.List(ctx, &apps)
+	made, theirs, goes := 0, []string(nil), "go"
+	for _, a := range apps.Items {
+		if a.Spec.Owner == name && a.Spec.IsAssistant() {
+			theirs = append(theirs, "Their assistant")
+		} else if a.Spec.Owner == name {
+			made++
+		}
+	}
+	if len(theirs)+made == 1 {
+		goes = "goes"
+	}
+	if made > 0 {
+		theirs = append(theirs, count(made, "app", "apps")+" they made for themselves")
+	}
+	var d deed
+	if box := p.Query["mailbox"] == "true"; p.Query["now"] == "true" {
+		d = deed{"Delete the account of " + called + " at once", "Nothing brings it back."}
+		if box {
+			d.Means += " Their mailbox goes with it, with all its mail."
+		}
+	} else {
+		then := "their account is deleted for good"
+		if box {
+			then = "their account and their mailbox are deleted for good"
+		}
+		d = deed{"Remove " + called, fmt.Sprintf("They get in nowhere from now on. After %d days %s; until then you can bring them back.", int(removeAfter.Hours()/24), then)}
+	}
+	if len(theirs) > 0 {
+		d.Means += " " + cell.AndList(theirs) + " " + goes + " at once, for good."
+	}
+	return d
+}
+
+// ownEntry is the entry of the company's knowledge that c shared; nil when
+// it is not there or somebody else's.
+func (s *Server) ownEntry(ctx context.Context, c *Caller, id string) *store.ContextEntry {
+	ix, err := s.contextIndex()
+	n, bad := strconv.ParseInt(id, 10, 64)
+	if err != nil || bad != nil || c.ID == "" {
+		return nil
+	}
+	q, _, err := s.reader(ctx, c)
+	if err != nil {
+		return nil
+	}
+	q.ID, q.Limit = n, 1
+	es, err := ix.ContextEntries(ctx, q)
+	if err != nil || len(es) == 0 || !mine(es[0], c) {
+		return nil
+	}
+	return &es[0]
+}
+
+// keepingDeed is how long backups are kept from now on, and what that ends.
+func (s *Server) keepingDeed(ctx context.Context, p planOperation) deed {
+	var next BackupSettings
+	raw, err := json.Marshal(p.Body)
+	if err != nil || json.Unmarshal(raw, &next) != nil {
+		return deed{}
+	}
+	kept := func(b BackupSettings) string {
+		return count(b.RetentionDays, "day", "days") + ", and always the last " + strconv.Itoa(b.KeepCopies) + " of each app"
+	}
+	d := deed{Says: "Keep backups for " + kept(next)}
+	days, err := cell.RetentionDays(ctx, s.Kube)
+	if err != nil {
+		return d
+	}
+	copies, err := cell.KeepCopies(ctx, s.Kube)
+	if err != nil {
+		return d
+	}
+	d.Means = "Until now it was " + kept(BackupSettings{RetentionDays: days, KeepCopies: copies}) + "."
+	if next.RetentionDays < days || next.KeepCopies < copies {
+		d.Means += " What is older than that is deleted for good."
+	}
+	return d
+}
+
+// budgetDeed says each limit a call changes, that of all agents first:
+// "monthly 5000" tells nobody that it was 50.
+func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
+	was, err := s.budget(ctx)
+	raw, bad := json.Marshal(p.Body)
+	if err != nil || bad != nil || len(p.Body) == 0 {
+		return deed{}
+	}
+	next, err := was.with(raw)
+	if err != nil {
+		return deed{}
+	}
+	// What stays as it was, in the currency from now on.
+	same := was
+	if next.Currency != was.Currency {
+		same = was.in(next.Currency)
+	}
+	var out []deed
+	limit := func(who string, before, same, now float64) {
+		if same == now {
+			return
+		}
+		d := deed{"Let " + who + " spend up to " + amount(now, next.Currency) + " a month", "Until now it was " + amount(before, was.Currency) + "."}
+		if now <= 0 {
+			d.Says = "Let " + who + " spend without a limit"
+		}
+		if before <= 0 {
+			d.Means = "Until now there was no limit."
+		}
+		out = append(out, d)
+	}
+	limits := func(was, same, now map[string]float64, who func(name string) string) {
+		names := slices.AppendSeq(slices.Collect(maps.Keys(same)), maps.Keys(now))
+		slices.Sort(names)
+		for _, n := range slices.Compact(names) {
+			limit(who(n), was[n], same[n], now[n])
+		}
+	}
+	people, _ := s.peopleNow(ctx)
+	limit("the agents", was.Monthly, same.Monthly, next.Monthly)
+	limits(was.Agents, same.Agents, next.Agents, func(n string) string { return "the " + sentence(n) + " agent" })
+	limits(was.Departments, same.Departments, next.Departments, func(n string) string { return "the agents working for " + people.called("group/"+n) })
+	limits(was.Apps, same.Apps, next.Apps, func(n string) string {
+		if a, err := s.app(ctx, n); err == nil {
+			return titleOf(a)
+		}
+		return n
+	})
+	limits(was.Keys, same.Keys, next.Keys, func(n string) string { return "whoever uses the key " + n })
+	limit("the search of the company's knowledge", was.Knowledge, same.Knowledge, next.Knowledge)
+	// Of these, none means none.
+	const own = "the apps each person makes for themselves"
+	switch {
+	case same.OwnApps == next.OwnApps:
+	case next.OwnApps <= 0:
+		out = append(out, deed{"Let " + own + " use no AI any more", "Until now they could spend " + amount(was.OwnApps, was.Currency) + " a month."})
+	case was.OwnApps <= 0:
+		out = append(out, deed{"Let " + own + " use AI for up to " + amount(next.OwnApps, next.Currency) + " a month", "Until now they could not."})
+	default:
+		limit(own, was.OwnApps, same.OwnApps, next.OwnApps)
+	}
+	for _, m := range slices.Sorted(maps.Keys(next.Prices)) {
+		if now, old := next.Prices[m], same.Prices[m]; now.Input != old.Input || now.Output != old.Output {
+			out = append(out, deed{Says: fmt.Sprintf("Count %s at %s for a million tokens it reads and %s for a million it writes", m, amount(now.Input, next.Currency), amount(now.Output, next.Currency))})
+		}
+	}
+	for _, m := range slices.Sorted(maps.Keys(same.Prices)) {
+		if _, ok := next.Prices[m]; !ok {
+			out = append(out, deed{Says: "Count " + m + " at the price the platform knows for it"})
+		}
+	}
+	if next.Currency != was.Currency {
+		d := deed{Says: "Count what AI costs in " + next.Currency + " instead of " + was.Currency}
+		if same.Monthly == next.Monthly && was.Monthly > 0 {
+			d.Means = "The agents' limit of " + amount(was.Monthly, was.Currency) + " a month becomes " + amount(next.Monthly, next.Currency) + "."
+		}
+		out = append(out, d)
+	}
+	if len(out) == 0 {
+		return deed{"Leave the budget for AI as it is", "Nothing changes."}
+	}
+	d := out[0]
+	for _, more := range out[1:] {
+		d.Means = strings.TrimSpace(d.Means + " " + strings.TrimSuffix(more.whole(), ".") + ".")
+	}
+	return d
+}
+
+// amount is money as a person reads it: 5,000 USD, 12.50 EUR.
+func amount(v float64, currency string) string {
+	whole, cents, _ := strings.Cut(strconv.FormatFloat(v, 'f', 2, 64), ".")
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "," + whole[i:]
+	}
+	if cents != "00" {
+		whole += "." + cents
+	}
+	return whole + " " + currency
+}

@@ -8,7 +8,7 @@
   import { Whom, personName } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { argvText, grants, groupsOf, onFail, triedLine, type Change } from "../../lib/change";
+  import { argvText, goes, grants, groupsOf, onFail, triedLine, type Change } from "../../lib/change";
   import { ago } from "../../lib/time";
   import { sentence } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -20,7 +20,6 @@
 
   let { change: c, title, admin, ondecided }: { change: Change; title: string; admin: boolean; ondecided: () => void } = $props();
 
-  const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const agent = $derived(c.requester.kind === "Agent");
   const who = $derived(Whom(c.requester.name, c.requester.kind));
   const initials = (n: string) => n.split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).slice(0, 2).join("");
@@ -119,7 +118,7 @@
 </script>
 
 {#if c.removal}
-  <div class="prow" class:warn={c.deleteData}><span class="mt neu"><Icon name={c.deleteData ? "warn" : "files"} /></span><span class="nm">What goes, and what stays<small>{c.removal.says}{#if c.removal.lastBackup}{" "}The last one is from {full(c.removal.lastBackup)}.{/if}</small></span></div>
+  <div class="prow" class:warn={c.deleteData}><span class="mt neu"><Icon name={c.deleteData ? "warn" : "files"} /></span><span class="nm">What goes, and what stays<small>{goes(c)}</small></span></div>
 {/if}
 <div class="prow">
   <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else if c.requester.kind === "Operator"}<span class="mt neu"><Icon name="set" /></span>{:else}<span class="fa" data-i={initials(personName(c.requester.name))}></span>{/if}</span>

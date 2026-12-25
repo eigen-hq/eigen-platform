@@ -25,7 +25,7 @@ const TAPS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^\S+ will not do to-do \d+: ([\s\S]+?)\. It is off the list\.(?:[\s\S]*? They say: ([\s\S]+))?/, (m) => `We leave this out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}`],
   [/^\S+ gave you the right to ([\s\S]+?), in (this task only|every task from now on)\./, (m) => (m[2] === "this task only" ? "Yes, for this." : "Yes, always.")],
   [/^\S+ said no to your request to [\s\S]+?\. Do not ask/, () => "No, you may not."],
-  [/^Approved your proposal of step \d+[.:]/, () => "Yes, apply it."],
+  [/^Approved your proposal of step \d+[.:]/, () => "Yes, do it."],
   [/^Rejected\.$/, () => "No."],
   [/^Rejected your change \S+ \([^)]*\)(?:: ([\s\S]+)|\.)$/, (m) => `No, not this change.${m[1] ? ` ${m[1]}` : ""}`],
   [/^Go with option \d+: ([\s\S]+)$/, (m) => `Go with this: ${m[1]}`],
