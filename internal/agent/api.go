@@ -206,7 +206,8 @@ func (c *API) do(ctx context.Context, method, path, task string, in any) (int, [
 		case err != nil:
 			// What takes a tool too long takes it as long again.
 			var slow net.Error
-			again = passing(err) && (read || tool) && !(tool && errors.As(err, &slow) && slow.Timeout())
+			tooLong := errors.As(err, &slow) && slow.Timeout()
+			again = passing(err) && (read || tool) && (!tool || !tooLong)
 		case code >= http.StatusInternalServerError:
 			// The model may do without a read that keeps failing.
 			again = read && (!tool || attempt < 2)
