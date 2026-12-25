@@ -15,6 +15,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
@@ -121,6 +122,7 @@
     try {
       must(await api.DELETE("/v0/apps/{name}/database/clients/{client}", { params: { path: { name: c.app, client: c.name } } }));
       dropping = "";
+      say(`${c.name} no longer gets in.`);
       await load();
     } catch (e) {
       tried[key] = { error: e, again: () => drop(c) };
@@ -165,7 +167,7 @@
 
     {#if dbs.length}
       <section class="dsec wide">
-        <div class="ch"><span class="ct"><Icon name="db" /><span>{plural(dbs.length, "database")}, by size</span></span><Seg bind:value={view} options={[["shelf", "Side by side"], ["map", "Areas"]]} label="Show as" /></div>
+        <div class="ch"><span class="ct"><Icon name="db" /><h2>{plural(dbs.length, "database")}, by size</h2></span><Seg bind:value={view} options={[["shelf", "Side by side"], ["map", "Areas"]]} label="Show as" /></div>
         <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b></div>
         {#if view === "shelf"}
           <DbShelf items={shelf} onopen={(k) => (k === "rest" ? (all = true) : open(k))} {lead} label="Databases by size" />
@@ -192,7 +194,7 @@
 
     {#if timed.length && chosen}
       <section class="dsec wide" id="back">
-        <div class="ch"><span class="ct"><Icon name="backup" /><span>Bring back</span></span></div>
+        <div class="ch"><span class="ct"><Icon name="backup" /><h2>Bring back</h2></span></div>
         <div class="ds-b"><b>To the minute before it broke</b></div>
         <div class="pick" role="group" aria-label="The database">
           {#each timed as x (x.app)}<button type="button" class="b" class:on={x === chosen} aria-pressed={x === chosen} onclick={() => (picked = x.app)}>{@render lead(x.app)}{named(x)}</button>{/each}
@@ -216,11 +218,11 @@
       </Section>
 
       <section class="dsec" id="tools">
-        <div class="ch"><span class="ct"><Icon name="key" /><span>Tools outside the cell</span></span></div>
+        <div class="ch"><span class="ct"><Icon name="key" /><h2>Tools outside the cell</h2></span></div>
         <div class="ds-b"><b>{clients.length ? `${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own` : "No outside tool has a login"}</b></div>
         {#each clients as c (`${c.app}/${c.name}`)}
           {@const k = `${c.app}/${c.name}`}
-          <div class="wire" class:risk={c.write && c.public}>
+          <div class="wire" class:risk={c.write && c.public} role="group" aria-label="{c.name} in {named(c)}">
             <span class="end" title={c.public ? "From the internet" : "From the cell's network"}><Icon name={c.public ? "globe" : "lan"} size={16} /><b>{c.name}</b></span>
             <span class="ln" role="img" aria-label={reach(c)}><small>{c.write ? "reads and changes" : "reads"}</small><span><Thread back both={c.write} dashed={c.public} color={c.write && c.public ? "var(--bad)" : undefined} /></span></span>
             <span class="end"><AppIcon title={named(c)} mark={logo(c.app)} size={24} /><b>{named(c)}</b></span>

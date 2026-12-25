@@ -270,6 +270,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 	e := &evidencePack{Format: evidenceFormat, Cell: s.Domain, Since: since, Until: until, GeneratedAt: s.now().UTC()}
 	var (
 		changes  cellv1.ChangeRequestList
+		left     []cellv1.ChangeRequest
 		apps     cellv1.AppList
 		backups  cellv1.BackupList
 		nodes    corev1.NodeList
@@ -294,7 +295,13 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		return upstream(http.StatusServiceUnavailable, err, "No report was made: who may do what cannot be read right now")
 	}
 	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return cluster(s.Kube.List(gctx, &changes)) })
+	g.Go(func() (err error) {
+		if err := cluster(s.Kube.List(gctx, &changes)); err != nil {
+			return err
+		}
+		left, err = s.pastChanges(gctx, store.PastFilter{Since: since, Before: until})
+		return err
+	})
 	g.Go(func() error { return cluster(s.Kube.List(gctx, &apps)) })
 	g.Go(func() error { return cluster(s.Kube.List(gctx, &backups)) })
 	g.Go(func() error { return cluster(s.Kube.List(gctx, &nodes)) })
@@ -346,6 +353,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 	}
 
 	// The changes that were under way in the period.
+	changes.Items = withPast(changes.Items, left)
 	slices.SortFunc(changes.Items, func(a, b cellv1.ChangeRequest) int { return a.CreationTimestamp.Compare(b.CreationTimestamp.Time) })
 	for i := range changes.Items {
 		cr := &changes.Items[i]

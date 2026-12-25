@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"slices"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -21,6 +20,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // ensureDatabase creates the app's database cluster once. Afterwards only
@@ -53,19 +53,25 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if err != nil {
 		return false, "", err
 	}
-	patch := map[string]any{}
-	if _, hibernated := cluster.GetAnnotations()[hibernateKey]; hibernated {
-		patch["metadata"] = map[string]any{"annotations": map[string]any{hibernateKey: nil}}
+	patch, gone := map[string]any{}, map[string]any{}
+	drop := func(annotation string) {
+		if _, ok := cluster.GetAnnotations()[annotation]; ok {
+			gone[annotation] = nil
+			patch["metadata"] = map[string]any{"annotations": gone}
+		}
 	}
+	drop(hibernateKey)
 	spec := map[string]any{}
 	if target != nil && app.Backed() && serverName(cluster) == "" {
-		spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
+		if ok, err := mayArchive(ctx, r, cluster); err != nil {
+			return false, "", err
+		} else if ok {
+			spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
+			drop(cell.ArchivePaused)
+		}
 	}
 	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); !sameOwner(roles, app) {
 		spec["managed"] = map[string]any{"roles": []any{ownerRole(app)}}
-	}
-	if hba, _, _ := unstructured.NestedStringSlice(cluster.Object, "spec", "postgresql", "pg_hba"); !slices.Equal(hba, []string{outsideTLS}) {
-		spec["postgresql"] = map[string]any{"pg_hba": []any{outsideTLS}}
 	}
 	// CloudNativePG fills in the rest of monitoring: only the queries count.
 	if q, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "monitoring", "customQueriesConfigMap"); !equality.Semantic.DeepEqual(q, dbQueriesMonitoring()["customQueriesConfigMap"]) {
@@ -87,6 +93,15 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 			return false, "", err
 		}
 	}
+	if err := growClaims(ctx, r, r, cluster); err != nil {
+		return false, "", err
+	}
+	if cell.RanFull(cluster) {
+		if why := roomNotOurs(app); why != "" {
+			return false, cell.DatabaseFull + ", and gets no more by itself because " + why + "; give its database more room and it starts again", nil
+		}
+		return false, health.StoppedFull(ctx, apiReader(r.Reader, r)), nil
+	}
 	return readyCondition(cluster)
 }
 
@@ -103,8 +118,8 @@ func sameOwner(roles []any, app *cellv1.App) bool {
 
 // databaseChanges adds to the merge patch spec what the app asks of its
 // database cluster and the cluster lacks: more room (it only grows,
-// E-383), other memory, the app's placement (E-350), and how it stops and
-// leads. The rest of the cluster stays as created.
+// E-383), other memory, the app's placement (E-350), its settings, and how it
+// stops and leads. The rest of the cluster stays as created.
 func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec map[string]any) {
 	want := database(app, "").Object["spec"].(map[string]any)
 	room := app.Spec.Needs.Database.Room()
@@ -119,11 +134,15 @@ func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec m
 	}
 	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
 		spec["resources"] = wantRes // nil removes them
+		// Other memory restarts the database anyway: one of before E-1123
+		// takes the quicker check along.
+		spec["probes"] = want["probes"]
 	}
-	// Neither restarts the database: it takes the lease's times with its
-	// next start, and reads how long to wait when it stops.
+	// None restarts the database: it reads its settings anew, takes the
+	// lease's times with its next start, and reads how long to wait when it
+	// stops.
 	have, _, _ := unstructured.NestedMap(cluster.Object, "spec")
-	for _, k := range []string{"primaryLease", "smartShutdownTimeout"} {
+	for _, k := range []string{"postgresql", "primaryLease", "smartShutdownTimeout"} {
 		if !hasAll(have[k], want[k]) {
 			spec[k] = want[k]
 		}
@@ -209,7 +228,11 @@ func serviceName(app *cellv1.App, data map[string]any) (string, error) {
 	if app.Spec.Access.Service == "" {
 		return app.Name, nil
 	}
-	return cell.Render(app.Spec.Access.Service, data)
+	svc, err := cell.Render(app.Spec.Access.Service, data)
+	if err != nil {
+		return "", err
+	}
+	return svc, cellv1.CheckServiceName(svc)
 }
 
 // serviceURL is path on the app's own Service and access.port, as the

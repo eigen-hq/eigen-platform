@@ -25,6 +25,10 @@ The rows under **Waits for you** stand in the order that helps most often. None 
 3. **Go back to a backup**, on a cell without an AI: press **Pick a moment** and choose one when it still worked. What the app holds now stays in a safety backup.
 4. With an AI, **Repair it** lets the ops agent find out why.
 
+## What your people see meanwhile
+
+Whoever opens the app while nothing in it answers gets a page of the cell in their language: that it is starting, being updated, coming back from a backup, down or switched off, since when, and how long it took last time. The page opens the app by itself as soon as it is back, so nobody has to try again or ask around. A public page without a sign-in only says that it is back in a moment, without the app's name. What the app itself answers, such as the maintenance page of its own update, stays as it is.
+
 ## Restart it
 
 1. When the app is down, press **Restart** under **Waits for you**. Otherwise press **Show for technicians** at the end of the page, then **Restart** and "Yes, restart". Or write "restart it" in the ask box.

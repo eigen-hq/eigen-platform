@@ -58,11 +58,17 @@ func TestWarnings(t *testing.T) {
 	if err := c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()}); err != nil {
 		t.Fatal(err)
 	}
+	// A mail that fails is kept and goes out later, once, whatever restarts.
 	fail = errors.New("421 try later")
-	if err := run("new"); err == nil {
-		t.Error("a failed mail is not tried again")
+	if err := run("new"); err != nil {
+		t.Fatal(err)
 	}
 	fail = nil
+	for range 2 {
+		if err := (&Later{Client: c, Send: r.Send, Recipients: r.Recipients, Everyone: r.Recipients}).Pass(ctx, now.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, n := range []string{"new", "new", "old", "asked"} {
 		if err := run(n); err != nil {
 			t.Fatal(err)
@@ -73,8 +79,22 @@ func TestWarnings(t *testing.T) {
 		t.Errorf("mails %+v", mails)
 	}
 	var got cellv1.Task
-	if err := c.Get(ctx, client.ObjectKey{Name: "new"}, &got); err != nil || got.Annotations[WarnedAnnotation] == "" {
+	if err := c.Get(ctx, client.ObjectKey{Name: "new"}, &got); err != nil || got.Annotations[WarnedAnnotation] != notYet {
 		t.Errorf("not marked: %v %v", err, got.Annotations)
+	}
+	// While the app is still down it is never too late for its warning: the
+	// mail server may be new, or was the trouble (E-1054).
+	down := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Status: cellv1.AppStatus{Conditions: []metav1.Condition{
+		{Type: condReady, Status: metav1.ConditionFalse, LastTransitionTime: metav1.NewTime(now.Add(-2*time.Hour - time.Minute))}}}}
+	mails = nil
+	if err := errors.Join(c.Create(ctx, down), c.Status().Update(ctx, down), c.Create(ctx, task("before", "Operator", 5*time.Hour)), run("before"), run("old")); err != nil {
+		t.Fatal(err)
+	}
+	if len(mails) != 1 {
+		t.Errorf("the outage that lasts: %+v", mails)
+	}
+	if err := c.Delete(ctx, down); err != nil {
+		t.Fatal(err)
 	}
 
 	// The cell's incident mails once, and the apps it takes down mail
@@ -147,7 +167,7 @@ func TestWarnings(t *testing.T) {
 	if err := errors.Join(c.Create(ctx, night), run("night")); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Get(ctx, client.ObjectKey{Name: "night"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != asleep {
+	if err := c.Get(ctx, client.ObjectKey{Name: "night"}, &got); err != nil || len(mails) != 0 || got.Annotations[WarnedAnnotation] != health.Asleep {
 		t.Errorf("at night: %v %v %+v", err, got.Annotations, mails)
 	}
 	// A failing backup puts data at risk: it reaches the sleeping admins (E-568).
@@ -161,7 +181,7 @@ func TestWarnings(t *testing.T) {
 	if err := errors.Join(c.Status().Update(ctx, risk), run("risk")); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Get(ctx, client.ObjectKey{Name: "risk"}, &got); err != nil || got.Annotations[WarnedAnnotation] == asleep || got.Annotations[WarnedAnnotation] == "" {
+	if err := c.Get(ctx, client.ObjectKey{Name: "risk"}, &got); err != nil || got.Annotations[WarnedAnnotation] == health.Asleep || got.Annotations[WarnedAnnotation] == "" {
 		t.Errorf("backup at night: %v %v", err, got.Annotations)
 	}
 }
@@ -179,7 +199,8 @@ func TestChangeWarnings(t *testing.T) {
 		Spec: cellv1.ChangeRequestSpec{App: "wiki", Task: "asked", Checks: checks},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, Message: "app healthy", FinishedAt: &at, FollowedBy: followTask,
 			Checks: make([]cellv1.CheckResult, 2)}}
-	c := fakeClient(k8s.Scheme(), cr,
+	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "asked"}, Status: cellv1.TaskStatus{Phase: cellv1.RunRunning}}
+	c := fakeClient(k8s.Scheme(), cr, task,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
@@ -220,11 +241,11 @@ func TestChangeWarnings(t *testing.T) {
 	if len(bodies) != 0 {
 		t.Fatalf("good news warned: %q", bodies)
 	}
-	// A failure waits until the task heard it.
+	// A failure waits until the task heard it, and looks again: nothing else
+	// tells of an agent that starts to wait.
 	check(0, checkFailed, "1 container restarts")
-	run(cr.Name)
-	if len(bodies) != 0 {
-		t.Fatalf("warned before the task heard: %q", bodies)
+	if res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil || res.RequeueAfter == 0 || len(bodies) != 0 {
+		t.Fatalf("warned before the task heard: %+v %v %q", res, err, bodies)
 	}
 	tell()
 	run(cr.Name)
@@ -237,11 +258,21 @@ func TestChangeWarnings(t *testing.T) {
 	check(1, checkPassed, "peak 300Mi")
 	tell()
 	run(cr.Name)
+	// It waits for its AI provider: nobody hears of it unless a mail says so.
 	check(1, checkFailed, "reached 1Gi")
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Waits: &cellv1.TaskWaits{Reason: cellv1.WaitAway}}
+	if err := c.Status().Update(ctx, task); err != nil {
+		t.Fatal(err)
+	}
+	run(cr.Name)
 	tell()
 	run(cr.Name)
-	if len(bodies) != 2 || !strings.Contains(bodies[1], "check memory below") || strings.Contains(bodies[1], "no restarts") {
+	if len(bodies) != 2 || !strings.Contains(bodies[1], "check memory below") || strings.Contains(bodies[1], "no restarts") ||
+		!strings.Contains(bodies[1], "cannot look into it yet: it waits for the AI provider") {
 		t.Fatalf("second check: %q", bodies)
+	}
+	if err := c.Delete(ctx, task); err != nil {
+		t.Fatal(err)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Name: cr.Name}, cr); err != nil || cr.Annotations[WarnedAnnotation] != "check-0,check-1" {
 		t.Fatalf("marked %q %v", cr.Annotations[WarnedAnnotation], err)

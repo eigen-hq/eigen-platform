@@ -20,11 +20,9 @@ import (
 )
 
 // asRequester are the agent calls a person who is no admin makes through
-// their task although their role does not reach the route: an app's tools
-// run with that person's own login (E-143), and a child task works for the
-// same person and is checked the same way (E-165).
+// their task although their role does not reach the route: a child task works
+// for the same person and is checked the same way (E-165).
 var asRequester = map[string]bool{
-	"GET /v0/apps/{name}/tools": true, "POST /v0/apps/{name}/tools/{tool}": true,
 	"POST /v0/agents/{name}/messages": true, "GET /v0/agents/{name}/tasks/{id}": true,
 	// A promise is made to that person and wakes their own task (E-555).
 	"POST /v0/promises": true,

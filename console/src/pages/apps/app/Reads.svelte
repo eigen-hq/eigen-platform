@@ -62,7 +62,7 @@
 {#if k.off}
   <div class="ax-card">
     <Row icon="spark" title="People ask, instead of searching {title}" note="The search, your assistants and the agents then know what is in it: what was agreed, who is on it, what is due." />
-    <Row icon="team" title="Whoever may open {title} finds all of it" note="Also what someone keeps private in there, such as own notes or a board for two. {who}." >
+    <Row icon="team" title={k.shared ? `Whoever may open ${title} finds what everyone sees there` : `Whoever may open ${title} finds all of it`} note={k.shared ? `${who}. What someone keeps to themselves in ${title} stays out, also when it becomes private later.` : `Also what someone keeps private in there, such as own notes or a board for two. ${who}.`}>
       {#snippet trail()}<button class="b" onclick={onaccess}>Change who</button>{/snippet}
     </Row>
     <Row icon="shield" title="It is only read" note="Nothing in {title} changes, and passwords and keys stay where they are. Turned off again, all of it leaves Knowledge within a minute." />
@@ -73,6 +73,7 @@
   </div>
 {:else if places.length || left.length}
   <h3 class="ax-h">What is read</h3>
+  {#if k.shared}<p class="only">Only what everyone in {title} sees. What someone keeps to themselves there stays out.</p>{/if}
   <div class="ax-card">
     {#each shown as p (p.name)}
       <Row icon={p.kind === "files" ? "files" : "db"} title={p.title} note={says(p)}>
@@ -92,6 +93,10 @@
 {/if}
 
 <style>
+  .only {
+    margin: 0 0 var(--s3);
+    color: var(--mute);
+  }
   .go {
     margin-top: var(--s3);
   }

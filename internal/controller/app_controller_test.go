@@ -62,11 +62,17 @@ type fakeIdentity struct {
 	access  map[string][]string
 	deleted []string
 	down    bool // Delete fails: the identity service is unreachable
+	away    bool // it does not answer at all
 }
+
+var errAway = fmt.Errorf("identity: %w: connection refused", keycloak.ErrAway)
 
 func (f *fakeIdentity) EnsureAccess(_ context.Context, slug string, groups []string, owner, _ string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	if _, ok := f.oidc[slug]; !ok {
 		return fmt.Errorf("application %q: %w", slug, keycloak.ErrNotFound)
 	}
@@ -87,6 +93,9 @@ func (f *fakeIdentity) ScopeAccess(context.Context, string) error { return nil }
 func (f *fakeIdentity) EnsureOIDC(_ context.Context, o keycloak.OIDC) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	f.oidc[o.Slug] = o
 	return nil
 }
@@ -94,6 +103,9 @@ func (f *fakeIdentity) EnsureOIDC(_ context.Context, o keycloak.OIDC) error {
 func (f *fakeIdentity) Delete(_ context.Context, slug string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	if f.down {
 		return errors.New("identity service down")
 	}
@@ -133,6 +145,7 @@ func TestMain(m *testing.M) {
 	}
 	r := &AppReconciler{
 		Client:      mgr.GetClient(),
+		Reader:      mgr.GetAPIReader(),
 		Identity:    ident,
 		Buckets:     store,
 		SystemCAs:   []byte("SYSTEM ROOTS"),
@@ -149,6 +162,7 @@ func TestMain(m *testing.M) {
 			}
 			return errors.New("connection refused")
 		},
+		Gathered: gathered,
 		LookupHost: func(_ context.Context, host string) ([]string, error) {
 			if addrs, ok := dns.Load(host); ok {
 				return addrs.([]string), nil
@@ -164,7 +178,7 @@ func TestMain(m *testing.M) {
 	if err := (&BackupReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", RcloneImage: "rclone:test", Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
-	if err := (&RestoreReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
+	if err := (&RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
 		Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) { return nil, nil }}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
@@ -178,6 +192,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	if err := (&MeshReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+		panic(err)
+	}
+	if err := (&DoorReconciler{Client: mgr.GetClient(), Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
 	answer := func(context.Context, string, string) error { return nil }
@@ -205,9 +222,44 @@ func TestMain(m *testing.M) {
 	}
 	go runKeysPods(ctx)
 	code := m.Run()
+	misfilled.Range(func(what, app any) bool {
+		fmt.Fprintf(os.Stderr, "fatal error: App.Values (api/v1alpha1/values.go) says otherwise than the operator: %s, app %s\n", what, app)
+		code = 1
+		return true
+	})
 	cancel()
 	_ = env.Stop()
 	os.Exit(code)
+}
+
+// misfilled is where the placeholders the operator had a value for were not
+// those App.Unfilled goes by, over all tests: what differs -> an app.
+var misfilled sync.Map
+
+// gathered holds the two against each other (E-1171).
+func gathered(app *cellv1.App, values map[string]any) {
+	if app.Spec.CopyOf != nil {
+		return // it has empty values for what its original has
+	}
+	has := map[string]any{} // as plain maps: the operator's are of several types
+	if raw, err := json.Marshal(values); err != nil || json.Unmarshal(raw, &has) != nil {
+		misfilled.Store("the operator's values do not read", app.Name)
+	}
+	var lacks func(at string, m, other map[string]any, who string)
+	lacks = func(at string, m, other map[string]any, who string) {
+		for k, v := range m {
+			w, ok := other[k]
+			if !ok {
+				misfilled.Store(who+at+"."+k, app.Name)
+			}
+			sub, is := v.(map[string]any)
+			if deeper, _ := w.(map[string]any); ok && is {
+				lacks(at+"."+k, sub, deeper, who)
+			}
+		}
+	}
+	lacks("", has, app.Values(), "the operator alone has ")
+	lacks("", app.Values(), has, "the operator does not have ")
 }
 
 // runKeysPods plays the Job controller and the kubelet for the pods a
@@ -971,7 +1023,7 @@ func TestProxyApp(t *testing.T) {
 	phase(t, "board", cellv1.PhaseReady)
 	var ing networkingv1.Ingress
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-board", Name: "board"}, &ing); err != nil ||
-		ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-board-login@kubernetescrd" {
+		ing.Annotations["traefik.ingress.kubernetes.io/router.middlewares"] != "app-board-no-login-headers@kubernetescrd,app-board-login@kubernetescrd" {
 		t.Errorf("ingress without forward auth: %v %v", err, ing.Annotations)
 	}
 	// Who was shut out at the identity is out here within a minute, and the
@@ -1279,7 +1331,7 @@ func TestReader(t *testing.T) {
 			Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
 			Access:    cellv1.Access{Subdomain: name, Port: 8080, Auth: cellv1.Auth{Mode: "none"}},
 			Needs:     cellv1.Needs{Volumes: []cellv1.Volume{{Name: "files", MountPath: "/files", Size: resource.MustParse("1Gi")}}},
-			Knowledge: &cellv1.Knowledge{Read: true, LeaveOut: []string{"files:files/hr", "salaries"}},
+			Knowledge: &cellv1.Knowledge{Read: true, LeaveOut: []string{"files:files/hr", "salaries"}, Shared: []cellv1.SharedData{{Table: "notes", Where: "private = false"}}},
 		}}
 		if f != nil {
 			f(&a.Spec)
@@ -1329,7 +1381,7 @@ func TestReader(t *testing.T) {
 		}
 	}
 	if want := map[string]string{"APP_URL": "https://shelf.cell.localhost", "DOCUMENTS_URL": "http://cell-api.cell-system.svc.cluster.local/v0/apps/shelf/documents",
-		"CONTEXT_KEY": "cell-context/key", "LEAVE_OUT": "files:files/hr\nsalaries", "VOLUMES": "/volumes"}; !maps.Equal(env, want) || !slices.Equal(c.Command, []string{"/connector", "data"}) {
+		"CONTEXT_KEY": "cell-context/key", "LEAVE_OUT": "files:files/hr\nsalaries", "SHARED": `[{"table":"notes","where":"private = false"}]`, "VOLUMES": "/volumes"}; !maps.Equal(env, want) || !slices.Equal(c.Command, []string{"/connector", "data"}) {
 		t.Errorf("%v with %v", c.Command, env)
 	}
 	if i := slices.IndexFunc(c.VolumeMounts, func(m corev1.VolumeMount) bool { return m.MountPath == "/volumes/files" }); i < 0 || !c.VolumeMounts[i].ReadOnly {

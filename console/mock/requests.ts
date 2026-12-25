@@ -105,7 +105,7 @@ export function withInstead(c: Cell, r: S["Request"], { catalog, app, source }: 
   const who = r.people.map((p) => c.users.find((u) => u.username === p.username)?.name ?? p.username).join(" and ");
   if (catalog) return { ...r, revision: `${r.id}-${catalog}`, plan: install(c, catalog, [only(who), everyone]) };
   if (source) {
-    const gets = source.kind === "image" ? [gain(`image/${source.url}`, `Runs ${source.url}`, true)] : [];
+    const gets = [source.kind === "image" ? gain(`image/${source.url}`, `Runs ${source.url}`, true) : gain(`source/${source.url}@`, `Is built from ${source.url.replace("https://", "")}`, true)];
     const concerns = ["It is not from the catalog: nobody tested it here. Check who makes it before you say yes.", "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then."];
     return { ...r, revision: `${r.id}-${source.url}`, plan: { way: "source", title: source.url, source, gets, concerns, access: [only(who), everyone] } };
   }

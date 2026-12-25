@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -51,6 +53,16 @@ func TestBackupWarnings(t *testing.T) {
 	// Its last restore test failed (E-275); fine's passed.
 	tested := app("tested", "daily", 48*time.Hour)
 	tested.Status.RestoreTest = &cellv1.RestoreTest{At: ago(time.Hour), Backup: "tested-1", Message: "the restore failed: no snapshot"}
+	// The backup target damaged its files (E-1064).
+	broken := app("broken", "none", 48*time.Hour)
+	broken.Status.RestoreTest = &cellv1.RestoreTest{At: ago(time.Hour), Backup: "broken-1", Message: cell.DataNotBack + cell.OfFiles + "Fatal: There were 2 errors"}
+	// Its backups could not be tried out for five weeks (E-1051); held's
+	// only since last week.
+	untested, held := app("untested", "none", 60*24*time.Hour), app("held", "none", 60*24*time.Hour)
+	untested.Status.RestoreTest = &cellv1.RestoreTest{At: ago(35 * 24 * time.Hour), Passed: true}
+	held.Status.RestoreTest = &cellv1.RestoreTest{At: ago(8 * 24 * time.Hour), Passed: true}
+	untested.Status.RestoreTestHeld = &cellv1.RestoreTestHeld{At: ago(time.Hour), Message: "a copy of it needs 10 GiB of disk."}
+	held.Status.RestoreTestHeld = untested.Status.RestoreTestHeld
 	nodata := app("nodata", "daily", 48*time.Hour)
 	nodata.Spec.Needs.Bucket = false
 	personal := app("personal", "daily", 48*time.Hour)
@@ -59,7 +71,7 @@ func TestBackupWarnings(t *testing.T) {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 			Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3"), "root": []byte("bkt/cell")}},
 		app("fine", "daily", 48*time.Hour), backup("fine-1", "fine", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
-		tested, backup("tested-1", "tested", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
+		broken, tested, backup("tested-1", "tested", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
 		app("failed", "daily", 48*time.Hour), backup("failed-1", "failed", cellv1.RunCompleted, 26*time.Hour, 26*time.Hour),
 		backup("failed-2", "failed", cellv1.RunFailed, 2*time.Hour, 2*time.Hour),
 		app("late", "hourly", 48*time.Hour), backup("late-1", "late", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
@@ -68,7 +80,7 @@ func TestBackupWarnings(t *testing.T) {
 		app("running", "daily", 48*time.Hour), backup("running-1", "running", cellv1.RunCompleted, 30*time.Hour, 30*time.Hour),
 		backup("running-2", "running", cellv1.RunRunning, 20*time.Minute, -1),
 		app("stuck", "hourly", 48*time.Hour), backup("stuck-1", "stuck", cellv1.RunRunning, 3*time.Hour, -1),
-		app("unscheduled", "none", 48*time.Hour), nodata, personal,
+		app("unscheduled", "none", 48*time.Hour), nodata, personal, untested, held,
 		// Failed just now: the operator tries again first (E-265).
 		app("justfailed", "daily", 48*time.Hour), backup("justfailed-1", "justfailed", cellv1.RunFailed, 6*time.Minute, 5*time.Minute),
 		app("retried", "daily", 48*time.Hour), backup("retried-1", "retried", cellv1.RunFailed, 2*time.Hour, 2*time.Hour),
@@ -89,10 +101,18 @@ func TestBackupWarnings(t *testing.T) {
 	want := map[string]string{"failed": "the last backup failed: restic: no answer", "late": "the schedule is hourly",
 		"none": "no backup yet", "running": "the schedule is daily", "stuck": "no backup yet",
 		"justfailed": "the last backup failed: restic", "retried": "also when tried again: restic: no answer"}
+	if r := got["restore-test/app-broken"]; !strings.HasSuffix(r.Detail, "failed: the data could not be brought back. The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day Details: volumes: Fatal: There were 2 errors") {
+		t.Errorf("damaged at the target: %+v", r)
+	}
 	if r := got["restore-test/app-tested"]; r.Severity != Warn || !r.Notify || !strings.Contains(r.Detail, "restore test of backup tested-1 failed: the restore failed") {
 		t.Errorf("restore test: %+v", r)
 	}
 	delete(got, "restore-test/app-tested")
+	delete(got, "restore-test/app-broken")
+	if r := got["restore-test/held-untested"]; !r.Notify || !strings.Contains(r.Detail, "a copy of it needs 10 GiB of disk. The cell tries again") || !strings.Contains(Headline(r), "could not be tried out") {
+		t.Errorf("held restore test: %+v", r)
+	}
+	delete(got, "restore-test/held-untested")
 	if len(got) != len(want) {
 		t.Errorf("got %v", got)
 	}
@@ -103,6 +123,37 @@ func TestBackupWarnings(t *testing.T) {
 		}
 		if r.Hold != (name == "running" || name == "justfailed") {
 			t.Errorf("%s holds: %v", name, r.Hold)
+		}
+	}
+
+	// What people change does not arrive though the target answers (E-1050):
+	// one warning for all of them. Not for a stall within the hour, one the
+	// target has not been checked since, or one that is paused.
+	db := func(app string, since time.Duration) client.Object {
+		u := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": "db", "namespace": "app-" + app},
+			"spec": map[string]any{"plugins": []any{map[string]any{}}},
+			"status": map[string]any{"conditions": []any{map[string]any{"type": "ContinuousArchiving", "status": "False", "message": "exit code 1",
+				"lastTransitionTime": ago(since).UTC().Format(time.RFC3339)}}}}}
+		return u
+	}
+	paused := db("late", 3*time.Hour).(*unstructured.Unstructured)
+	paused.Object["spec"] = map[string]any{}
+	where := cell.DescribeBackupTarget(objs[0].(*corev1.Secret).Data).Where
+	for state, want := range map[string]string{cell.CheckPassed: "What people changed in failed, fine since 2026-12-05 09:00 UTC is not saved outside the cell. Details: exit code 1", cell.CheckFailed: ""} {
+		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Where: where, Recheck: &cell.BackupCheck{State: state, Target: where, At: ago(100 * time.Minute).Time}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		logs := fake.NewClientBuilder().WithScheme(s).WithObjects(append(objs, db("fine", 2*time.Hour), db("failed", 3*time.Hour), db("fresh", 50*time.Minute), db("none", 90*time.Minute), paused,
+			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, Data: map[string]string{cell.BackupTargetStatusKey: string(raw)}})...).Build()
+		detail := ""
+		for _, r := range checkBackups(context.Background(), logs, now) {
+			if r.ID == "backup/log" && r.Notify && r.Severity == Warn {
+				detail = r.Detail
+			}
+		}
+		if !strings.HasSuffix(detail, want) || (detail == "") != (want == "") {
+			t.Errorf("the target's check %s: %q", state, detail)
 		}
 	}
 
@@ -148,6 +199,10 @@ func TestMailBackupWarning(t *testing.T) {
 	rs := check(90*time.Hour, cell.MailBackup{At: now.Add(-30 * time.Hour), Error: "s3: unreachable"})
 	if len(rs) != 1 || !strings.Contains(rs[0].Detail, "s3: unreachable") || !rs[0].Notify {
 		t.Errorf("failed for a day: %+v", rs)
+	}
+	rs = check(90*time.Hour, cell.MailBackup{At: now.Add(-20 * time.Hour), Damage: "pack 9d contains 2 errors"})
+	if len(rs) != 1 || rs[0].ID != "backup/mail-damaged" || !rs[0].Notify || !strings.HasSuffix(rs[0].Detail, "a whole new copy there. Details: pack 9d contains 2 errors") {
+		t.Errorf("damaged copies: %+v", rs)
 	}
 	if rs := checkMailBackup(context.Background(), fake.NewClientBuilder().WithObjects(server).Build(), now); len(rs) != 0 {
 		t.Errorf("no target: %+v", rs)
@@ -243,20 +298,56 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3"), "root": []byte("bkt/cell")}}
 	where := cell.DescribeBackupTarget(secret.Data).Where
-	status := func(target string) *corev1.ConfigMap {
-		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Recheck: &cell.BackupCheck{State: cell.CheckFailed, Message: "AccessDenied", Target: target}})
+	recheck := func(c cell.BackupCheck) *corev1.ConfigMap {
+		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Recheck: &c})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus},
 			Data: map[string]string{cell.BackupTargetStatusKey: string(raw)}}
 	}
+	status := func(target string) *corev1.ConfigMap {
+		return recheck(cell.BackupCheck{State: cell.CheckFailed, Message: "It takes nothing. Details: AccessDenied", Target: target})
+	}
 	r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status(where)).Build())
-	if r.Severity != Warn || !r.Notify || r.Grace != 15*time.Minute || !strings.Contains(r.Detail, "AccessDenied") {
+	if r.Severity != Warn || !r.Notify || r.Grace != 15*time.Minute || r.Detail != "the hourly check failed: It takes nothing. No new backup is made until it works again. Details: AccessDenied" {
 		t.Errorf("failed recheck: %+v", r)
+	}
+	// It says since when nothing new is saved, and what paused for it (E-1050).
+	s := runtime.NewScheme()
+	if err := cellv1.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	if err := clientgoscheme.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	objs := []client.Object{secret, status(where), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Title: "Wiki"}}}
+	for i, phase := range []cellv1.RunPhase{cellv1.RunCompleted, cellv1.RunCompleted, cellv1.RunFailed} {
+		objs = append(objs, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "b-" + string(phase) + strconv.Itoa(i)},
+			Status: cellv1.BackupStatus{Phase: phase, CompletedAt: new(metav1.Date(2026, 12, 20+i, 3, 0, 0, 0, time.UTC))}})
+	}
+	for ns, name := range map[string]string{"app-wiki": "db", cell.SystemNamespace: "identity-db"} {
+		objs = append(objs, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster",
+			"metadata": map[string]any{"name": name, "namespace": ns, "annotations": map[string]any{cell.ArchivePaused: "2026-12-23T01:00:00Z"}}}})
+	}
+	r = CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithScheme(s).WithObjects(objs...).Build())
+	for _, want := range []string{"the newest is from 2026-12-21 03:00 UTC. To keep running", "each change in Wiki and the accounts for it"} {
+		if !strings.Contains(r.Detail, want) {
+			t.Errorf("%q lacks %q", r.Detail, want)
+		}
+	}
+	if r.Level != 1 {
+		t.Errorf("a target that also stopped the archives is worse: %d", r.Level)
 	}
 	if r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status("elsewhere")).Build()); r.Severity != OK {
 		t.Errorf("recheck of another target: %+v", r)
+	}
+	// It takes the backups, and a rule there deletes them (E-1064).
+	r = CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret,
+		recheck(cell.BackupCheck{State: cell.CheckPassed, Deletes: "deletes every file 30 days after it was written", Target: where})).Build())
+	if r.ID != "backup-target/rule" || r.Severity != Warn || !r.Notify || !strings.HasPrefix(r.Detail, "The bucket deletes every file 30 days after it was written, by a rule of its own.") ||
+		Headline(r) != "The place for the backups deletes them by itself" || !strings.Contains(Matters(r.ID), "a rule at the provider") {
+		t.Errorf("a bucket that deletes: %+v %q %q", r, Headline(r), Matters(r.ID))
 	}
 }
 
@@ -272,6 +363,35 @@ func TestPlatformUpdateWarning(t *testing.T) {
 	}
 	if got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().Build()); len(got) != 0 {
 		t.Errorf("without the ConfigMap: %+v", got)
+	}
+	// One that does not even begin, night after night, is one too, with what
+	// to do about it (E-1052); not while an admin holds the version.
+	disk, timer := "this machine has only 3 GB free on its disk, an update needs 6 GB", "the first machine did not take it up: "+cell.PlatformNoTimer
+	for _, c := range []struct {
+		errors []string
+		wish   string
+		want   string
+	}{
+		{[]string{disk, disk}, "", ""},
+		{[]string{disk, disk, timer}, "", "3 times in a row. The last one, to v0.7.0: " + disk + ". Everything runs on v0.6.0 as before, and it tries again every night. Free room"},
+		{[]string{timer, timer, timer, disk}, "", "4 times in a row. The last one, to v0.7.0: " + timer + ". Everything runs on v0.6.0 as before, and it tries again every night. Switch it on"},
+		{[]string{"could not download cell-v0.7.0.tar.gz of release v0.7.0", disk, disk}, "", "has to reach github.com"},
+		{[]string{disk, disk, disk}, `{"hold":true}`, ""},
+	} {
+		var st cell.PlatformUpdateState
+		for _, e := range c.errors {
+			st.History = append(st.History, cell.PlatformUpdateResult{Version: "v0.7.0", From: "v0.6.0", State: cell.PlatformNotLoaded, Error: e})
+		}
+		st.History = append(st.History, cell.PlatformUpdateResult{Version: "v0.6.0", From: "v0.5.0", State: cell.PlatformUpdated})
+		raw, err := json.Marshal(st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.PlatformUpdates}, Data: map[string]string{"state": string(raw), "wish": c.wish}}
+		got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().WithObjects(cm).Build())
+		if c.want == "" && len(got) != 0 || c.want != "" && (len(got) != 1 || !got[0].Notify || !strings.Contains(got[0].Detail, c.want)) {
+			t.Errorf("%v %s: %+v", c.errors, c.wish, got)
+		}
 	}
 }
 
@@ -311,8 +431,34 @@ func TestCheckArchive(t *testing.T) {
 		"a later one failed": {check(held, archives, is("LastBackupSucceeded", "False", "full")), Warn, "the last base backup of the accounts and passwords failed: full"},
 		"no archive":         {check(held, is("ContinuousArchiving", "False", "denied")), Warn, "do not reach the backup target: denied"},
 	} {
-		if c.got.Severity != c.sev || !strings.Contains(c.got.Detail, c.detail) {
+		if c.got.Severity != c.sev || !strings.Contains(c.got.Detail, c.detail) || c.got.Notify != (c.sev == Warn) {
 			t.Errorf("%s: %+v", name, c.got)
+		}
+	}
+	// One without an archive has no target yet, or paused (E-1050).
+	db := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": "identity-db", "namespace": cell.SystemNamespace}}}
+	if rs := checkAccountsBackup(context.Background(), fake.NewClientBuilder().WithObjects(db).Build()); len(rs) != 0 {
+		t.Errorf("without a target: %+v", rs)
+	}
+	db.SetAnnotations(map[string]string{cell.ArchivePaused: "2026-12-23T01:00:00Z"})
+	if rs := checkAccountsBackup(context.Background(), fake.NewClientBuilder().WithObjects(db).Build()); len(rs) != 1 || rs[0].Severity != Warn || !rs[0].Notify ||
+		!strings.Contains(rs[0].Detail, "the accounts and passwords are not saved outside the cell since 2026-12-23 01:00 UTC") {
+		t.Errorf("paused: %+v", rs)
+	}
+}
+
+// The platform's databases say in plain words that they stopped full (E-1050).
+func TestStoppedFullIsSaid(t *testing.T) {
+	var objs []client.Object
+	for _, name := range []string{"cell-db", "identity-db"} {
+		objs = append(objs, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": name, "namespace": cell.SystemNamespace},
+			"status": map[string]any{"phase": "Not enough disk space", "conditions": []any{map[string]any{"type": "Ready", "status": "False", "message": "Cluster Is Not Ready"}}}}})
+	}
+	c := fake.NewClientBuilder().WithObjects(objs...).Build()
+	for _, r := range []Result{checkPlatformDB(context.Background(), c)[0],
+		checkReady(context.Background(), c, "identity-db", schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}, cell.SystemNamespace, "identity-db")} {
+		if r.Severity != Fail || !strings.HasSuffix(r.Detail, ": it ran out of room and stopped; it gets more and starts again by itself") {
+			t.Errorf("%+v", r)
 		}
 	}
 }

@@ -714,6 +714,11 @@ func (s *Server) boundaryExits(ctx context.Context, problem func(string, error))
 			out = append(out, boundaryExit{Kind: "channel", Name: name, Service: notify.Service(channels[name]), Data: "warnings about the cell: what failed and where"})
 		}
 	}
+	if address, err := notify.PingAddress(ctx, s.Kube); err != nil {
+		problem("Ping address", err)
+	} else if address != "" {
+		out = append(out, boundaryExit{Kind: "channel", Name: "ping", Host: hostOf(address), Data: "a call every minute that says the cell is alive, and nothing else"})
+	}
 	var agents cellv1.RemoteAgentList
 	if err := s.Kube.List(ctx, &agents); err != nil {
 		problem("Outside agents", err)

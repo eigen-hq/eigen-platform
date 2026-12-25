@@ -39,7 +39,7 @@
 
 {#if ask.can}
   <section class="dsec dask" class:open={!!task}>
-    <div class="da-h"><b>{title}</b>{#if sub}<small>{sub}</small>{/if}</div>
+    <div class="da-h"><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
     {#if task && followed?.t}
       <div class="da-w"><Where f={followed} small /><button type="button" class="lk" onclick={() => (task = "")}>Ask something else</button><a class="lk" href="/agents/{encodeURIComponent(task)}">Open as a page ›</a></div>
     {/if}

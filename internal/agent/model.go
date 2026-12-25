@@ -11,11 +11,13 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -31,13 +33,26 @@ type Model struct {
 	// admin set.
 	Name string
 	HTTP *http.Client
-	// Retries are the attempts after the first while the gateway is busy or
-	// unreachable.
+	// Retries are the attempts after the first of a call that broke off,
+	// which costs, or that a provider refused: two of these hand over to the
+	// next provider (E-280). Any other waits for the gateway at least as often.
 	Retries int
+	// Patience is how long a call goes on asking while nobody answers for a
+	// reason that passes and costs nothing; then its task waits (E-1055).
+	Patience time.Duration
+	// once asks no second time for an answer that broke off, which costs: the
+	// run waited, and its task counts these (E-1055).
+	once bool
 	// Wait, if set, runs before each retry and tells the model to ask for
 	// then: a gateway that restarts for another provider cuts calls (E-211),
 	// and the agent's own model may change meanwhile (E-201).
 	Wait func(context.Context) (string, error)
+	// plain is the model that refused an effort: it gets none (E-1059).
+	plain string
+	// answered is the provider of the last answer, refused the ones that
+	// refused a call since for a reason only a person ends, with why.
+	answered string
+	refused  map[string]string
 }
 
 // message is one turn of a conversation.
@@ -201,10 +216,10 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		Messages      []wireMessage `json:"messages"`
 		Tools         []wireTool    `json:"tools,omitempty"`
 		MaxTokens     int           `json:"max_completion_tokens"`
-		Effort        string        `json:"reasoning_effort"`
+		Effort        string        `json:"reasoning_effort,omitempty"`
 		Stream        bool          `json:"stream"`
 		StreamOptions streamOptions `json:"stream_options"`
-	}{Model: m.Name, MaxTokens: 16000, Effort: effort, Stream: true, StreamOptions: streamOptions{IncludeUsage: true}}
+	}{MaxTokens: 16000, Stream: true, StreamOptions: streamOptions{IncludeUsage: true}}
 	sent := map[string]bool{}
 	for _, msg := range msgs {
 		w := wireMessage{Role: msg.Role, Content: content(msg, sent), ToolCallID: msg.CallID,
@@ -225,11 +240,26 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 		on = func(delta) {}
 	}
 	var body []byte
-	res, err := m.post(ctx, func() ([]byte, error) {
-		req.Model = m.Name
+	render := func() ([]byte, error) {
+		req.Model, req.Effort = m.Name, effort
+		if m.plain == m.Name {
+			req.Effort = ""
+		}
 		body, err = json.Marshal(req)
 		return body, err
-	}, on)
+	}
+	res, err := m.post(ctx, render, on)
+	// Each generation of models says how hard to think in its own way, and
+	// the gateway knows a new one only later: one that refuses the call gets
+	// it once without, and thinks as hard as it does by itself. A refused
+	// call costs nothing.
+	if unfit(err) && req.Effort != "" {
+		before := m.plain
+		m.plain = m.Name
+		if res, err = m.post(ctx, render, on); err != nil {
+			m.plain = before
+		}
+	}
 	if err != nil {
 		return message{}, "", usage{}, err
 	}
@@ -262,36 +292,52 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 	return reply, res.Choices[0].FinishReason, used, nil
 }
 
+// unfit tells whether a provider refused the call as it was put; some say
+// with the same code that the account there is out of credit.
+func unfit(err error) bool {
+	var se *statusError
+	return errors.As(err, &se) && (se.Code == http.StatusBadRequest || se.Code == http.StatusUnprocessableEntity) && !noCredit.Match(se.Body)
+}
+
 // errIdle cuts a call whose answer stopped coming.
 var errIdle = errors.New("the gateway sent nothing for too long")
 
 // post sends one request, again while the gateway is busy or unreachable
 // or its answer breaks off. It does not wait on the cell's token limit: the
-// gateway's 429 asks to wait until the hour refills (E-81), which would
-// hold the task that long. The HTTP client's timeout bounds each wait for
+// gateway's 429 asks to wait until the hour refills (E-81), which the task
+// does in the queue. The HTTP client's timeout bounds each wait for
 // the answer's next bytes, not the whole answer: a long turn streams for
 // minutes.
 func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(delta)) (*completion, error) {
 	hc := *m.HTTP
 	hc.Timeout = 0
+	began, tried := time.Now(), map[string]int{}
 	for attempt := 0; ; attempt++ {
 		b, err := body()
 		if err != nil {
 			return nil, err
 		}
 		on(delta{Start: true})
-		res, retry, err := m.ask(ctx, &hc, b, on)
+		res, err := m.ask(ctx, &hc, b, on)
 		if err == nil {
 			return res, nil
 		}
-		wait := time.Duration(500<<attempt) * time.Millisecond
-		var se *statusError
-		if errors.As(err, &se) {
-			if s, perr := strconv.Atoi(se.Header.Get("Retry-After")); perr == nil {
-				wait, retry = time.Duration(s)*time.Second, retry && s <= 60
+		why := troubleOf(err)
+		if why.provider != "" && slices.Contains([]string{cellv1.WaitRefused, cellv1.WaitCredit, cellv1.WaitUnknown}, why.reason) {
+			if m.refused == nil {
+				m.refused = map[string]string{}
 			}
+			m.refused[why.provider] = why.reason
 		}
-		if !retry || attempt >= m.Retries {
+		wait := max(why.after, pause(attempt))
+		tries := attempt
+		if slices.Contains([]string{cellv1.WaitCut, cellv1.WaitRefused, cellv1.WaitCredit}, why.reason) {
+			tries = tried[why.reason+why.provider]
+			tried[why.reason+why.provider]++
+		} else if time.Since(began)+wait < m.Patience {
+			tries = 0
+		}
+		if why.reason == "" || why.reason == cellv1.WaitUnknown || why.reason == cellv1.WaitCut && m.once || tries >= m.Retries || wait > time.Minute {
 			return nil, err
 		}
 		select {
@@ -309,9 +355,87 @@ func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(d
 	}
 }
 
-// ask sends one request and reads its answer, streamed or not; retry tells
-// whether asking again may help.
-func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delta)) (res *completion, retry bool, err error) {
+// pause is how long to wait after a failed attempt, from 0: twice as long
+// each time, at most a minute.
+func pause(attempt int) time.Duration {
+	return min(500*time.Millisecond<<min(attempt, 10), time.Minute)
+}
+
+// unanswered is a call that got no whole answer, for reason
+// (cellv1.Wait...): WaitCut once one had begun, or may have.
+type unanswered struct {
+	error
+	reason string
+}
+
+func (e *unanswered) Unwrap() error { return e.error }
+
+// trouble is why a model call got no answer: reason is what its task waits
+// for (cellv1.Wait...), "" when waiting does not help. provider is who
+// answered so, as the gateway names it, and after how long it asks to wait,
+// below 0 without a word.
+type trouble struct {
+	reason, provider string
+	after            time.Duration
+}
+
+// noCredit is how providers say that the account there is out of credit or
+// at a limit it set, besides 402: some do it with a 429, a 400 or a 403.
+var noCredit = regexp.MustCompile(`(?i)credit[ _]balance|insufficient_(quota|credit)|(spend|spending|usage|key)[ _]limit|(workspace|guardrail)_budget|billing_error`)
+
+// noModel is how a provider says with a 403 that the account there may not
+// use the model; any other 403 is about the one call, such as its words.
+var noModel = regexp.MustCompile(`(?i)model_not_found|access to (the )?model`)
+
+func troubleOf(err error) trouble {
+	t := trouble{after: -1}
+	var se *statusError
+	var un *unanswered
+	switch {
+	case errors.As(err, &se):
+	case errors.As(err, &un):
+		t.reason = un.reason
+		return t
+	case passing(err):
+		t.reason = cellv1.WaitPlatform
+		return t
+	default:
+		return t
+	}
+	t.provider = se.Header.Get(platform.ProviderHeader)
+	// At the cell's own limit the gateway says when the hour refills.
+	for _, h := range []string{"Retry-After", "X-Ratelimit-Reset"} {
+		if s, err := strconv.Atoi(se.Header.Get(h)); err == nil && (h == "Retry-After" || se.Header.Get("X-Ratelimit-Remaining") == "0") {
+			t.after = time.Duration(s) * time.Second
+			break
+		}
+	}
+	switch refused := t.provider != ""; {
+	case se.Code == http.StatusPaymentRequired, se.Code < 500 && noCredit.Match(se.Body):
+		t.reason = cellv1.WaitCredit
+	case se.limit():
+		t.reason = cellv1.WaitLimit
+	case se.Code == http.StatusTooManyRequests:
+		t.reason = cellv1.WaitBusy
+	// The gateway's own: it does not know the agent's key yet.
+	case se.Code == http.StatusUnauthorized && !refused:
+		t.reason = cellv1.WaitPlatform
+	case se.Code == http.StatusUnauthorized:
+		t.reason = cellv1.WaitRefused
+	// One a task or an agent names is theirs to correct: it fails at once.
+	case refused && !se.Named && (se.Code == http.StatusNotFound || se.Code == http.StatusForbidden && noModel.Match(se.Body)):
+		t.reason = cellv1.WaitUnknown
+	// The gateway ended a call that took too long: it may have been at work.
+	case se.Code == http.StatusGatewayTimeout:
+		t.reason = cellv1.WaitCut
+	case se.Code == http.StatusRequestTimeout || se.Code >= http.StatusInternalServerError:
+		t.reason = cellv1.WaitAway
+	}
+	return t
+}
+
+// ask sends one request and reads its answer, streamed or not.
+func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delta)) (res *completion, err error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	idle := m.HTTP.Timeout
@@ -320,48 +444,52 @@ func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delt
 		timer = time.AfterFunc(idle, func() { cancel(errIdle) })
 		defer timer.Stop()
 	}
-	cut := func(err error) error {
+	broke := func(err error, reason string) error {
 		if errors.Is(context.Cause(ctx), errIdle) {
-			return fmt.Errorf("%w (%s)", errIdle, platform.Took(idle))
+			return &unanswered{fmt.Errorf("%w (%s)", errIdle, platform.Took(idle)), cellv1.WaitCut}
 		}
-		return err
+		return &unanswered{err, reason}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(m.URL, "/")+"/v1/chat/completions", bytes.NewReader(b))
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+m.Key)
 	resp, err := hc.Do(req)
 	if err != nil {
-		return nil, true, cut(err)
+		return nil, broke(err, cellv1.WaitPlatform) // the gateway is the cell's own
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusOK {
+		m.answered = resp.Header.Get(platform.ProviderHeader)
+	}
 	r := &idleReader{r: resp.Body, timer: timer, idle: idle}
 	if resp.StatusCode != http.StatusOK {
 		out, err := io.ReadAll(r)
 		if err != nil {
-			return nil, true, cut(err)
+			return nil, broke(err, cellv1.WaitAway)
 		}
-		retry = resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
-		return nil, retry, &statusError{Code: resp.StatusCode, Header: resp.Header, Body: out}
+		return nil, &statusError{Code: resp.StatusCode, Header: resp.Header, Body: out, Named: m.Name != platform.ModelAlias && m.Name != platform.FastAlias}
 	}
 	if mt, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type")); mt == "text/event-stream" {
-		res, err = stream(r, on)
-		if err != nil {
-			return nil, true, cut(err)
+		res, begun, err := stream(r, on)
+		if err != nil && begun {
+			return nil, broke(err, cellv1.WaitCut)
+		} else if err != nil {
+			return nil, broke(err, cellv1.WaitAway)
 		}
-		return res, false, nil
+		return res, nil
 	}
 	out, err := io.ReadAll(r)
 	if err != nil {
-		return nil, true, cut(err)
+		return nil, broke(err, cellv1.WaitCut)
 	}
 	res = &completion{}
 	if err := json.Unmarshal(out, res); err != nil {
-		return nil, false, fmt.Errorf("answer of the gateway: %w", err)
+		return nil, fmt.Errorf("answer of the gateway: %w", err)
 	}
-	return res, false, nil
+	return res, nil
 }
 
 // idleReader pushes the idle limit back with each read that brings bytes.
@@ -384,8 +512,8 @@ func (r *idleReader) Read(p []byte) (int, error) {
 // each tool call's arguments joined by its index, the finish reason and the
 // last usage. A stream that ends without usage broke off: the gateway asks
 // for usage always, and drops a provider's error mid-stream, ending the
-// stream so.
-func stream(body io.Reader, on func(delta)) (*completion, error) {
+// stream so; begun tells whether any of the answer had come.
+func stream(body io.Reader, on func(delta)) (_ *completion, begun bool, _ error) {
 	var c struct {
 		Model   string `json:"model"`
 		Choices []struct {
@@ -422,7 +550,7 @@ func stream(body io.Reader, on func(delta)) (*completion, error) {
 		case err == io.EOF:
 			done = true
 		case err != nil:
-			return nil, err
+			return nil, chose, err
 		}
 		data, ok := strings.CutPrefix(strings.TrimSpace(line), "data:")
 		data = strings.TrimSpace(data)
@@ -434,16 +562,16 @@ func stream(body io.Reader, on func(delta)) (*completion, error) {
 		}
 		c.Model, c.Choices, c.Usage, c.Error = "", nil, nil, nil
 		if err := json.Unmarshal([]byte(data), &c); err != nil {
-			return nil, fmt.Errorf("stream of the gateway: %w", err)
+			return nil, chose, fmt.Errorf("stream of the gateway: %w", err)
 		}
 		if len(c.Error) > 0 && string(c.Error) != "null" {
-			return nil, fmt.Errorf("stream of the gateway: %s", c.Error)
+			return nil, chose, fmt.Errorf("stream of the gateway: %s", c.Error)
 		}
 		res.Model = cmp.Or(c.Model, res.Model)
 		if len(c.Usage) > 0 && string(c.Usage) != "null" {
 			res.Usage = nil // the last usage counts, whole
 			if err := json.Unmarshal(c.Usage, &res.Usage); err != nil {
-				return nil, fmt.Errorf("stream of the gateway: usage: %w", err)
+				return nil, chose, fmt.Errorf("stream of the gateway: usage: %w", err)
 			}
 			used = true
 		}
@@ -470,14 +598,14 @@ func stream(body io.Reader, on func(delta)) (*completion, error) {
 		}
 	}
 	if !used {
-		return nil, errors.New("stream of the gateway ended without usage: it broke off")
+		return nil, chose, errors.New("stream of the gateway ended without usage: it broke off")
 	}
 	if !chose {
-		return &res, nil // complete refuses an answer without a choice
+		return &res, chose, nil // complete refuses an answer without a choice
 	}
 	res.Choices = []choice{{FinishReason: finish, Message: wireMessage{Role: "assistant", Content: text.String(), ToolCalls: calls,
 		ReasoningContent: reasoning.String(), ReasoningSignature: signature.String()}}}
-	return &res, nil
+	return &res, chose, nil
 }
 
 // lists tells whether the gateway lists name among its models. It asks
@@ -514,7 +642,7 @@ func (m *Model) listed(ctx context.Context) (ids []string, retry bool, err error
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return nil, res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= http.StatusInternalServerError, fmt.Errorf("the gateway's model list: HTTP %d", res.StatusCode)
+		return nil, res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= http.StatusInternalServerError, &platformError{res.StatusCode, fmt.Errorf("the gateway's model list: HTTP %d", res.StatusCode)}
 	}
 	var list struct {
 		Data []struct {
@@ -530,11 +658,19 @@ func (m *Model) listed(ctx context.Context) (ids []string, retry bool, err error
 	return ids, false, nil
 }
 
-// statusError is an answer of the gateway other than 200.
+// statusError is an answer of the gateway other than 200. Named says that the
+// call named a model, instead of the cell's usual or fast one.
 type statusError struct {
 	Code   int
 	Header http.Header
 	Body   []byte
+	Named  bool
+}
+
+// limit tells the cell's own token limit: the gateway's 429 with none of its
+// tokens left. A provider's 429 carries the gateway's headers too.
+func (e *statusError) limit() bool {
+	return e.Code == http.StatusTooManyRequests && e.Header.Get(platform.ProviderHeader) == "" && e.Header.Get("X-Ratelimit-Remaining") == "0"
 }
 
 func (e *statusError) Error() string {
@@ -545,9 +681,6 @@ func (e *statusError) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", e.Code, strings.TrimSpace(body))
 }
 
-// modelError explains the cell's token limit: the gateway's 429 with none
-// of its tokens left. A provider's 429 carries the gateway's headers too,
-// with tokens left; it and any other error stay as they are.
 // stoppedByModel is a task's end when its model did not answer (E-519).
 func stoppedByModel(err error) string {
 	why := modelError(err)
@@ -557,11 +690,22 @@ func stoppedByModel(err error) string {
 	return platform.Failure{What: "The agent stopped", Why: "the model did not answer", Next: "Reply to let it try again; if this keeps happening, check the model provider on the AI page, under Models and budgets", Raw: why}.String()
 }
 
+// noAnswer ends a run whose model did not answer; its task waits, unless
+// waiting does not help (E-1055).
+func noAnswer(err error) answer {
+	a := failed(stoppedByModel(err))
+	if t := troubleOf(err); t.reason != "" {
+		a.Again = &later{Reason: t.reason, After: int(max(t.after, 0).Seconds())}
+	}
+	return a
+}
+
+// modelError explains the cell's token limit; any other error stays as it is.
 func modelError(err error) string {
 	var e *statusError
-	if errors.As(err, &e) && e.Code == http.StatusTooManyRequests {
+	if errors.As(err, &e) && e.limit() {
 		h := e.Header
-		if limit := h.Get("X-Ratelimit-Limit"); limit != "" && h.Get("X-Ratelimit-Remaining") == "0" {
+		if limit := h.Get("X-Ratelimit-Limit"); limit != "" {
 			wait := "later"
 			if s, perr := strconv.Atoi(h.Get("X-Ratelimit-Reset")); perr == nil {
 				if wait = "in a minute"; s > 60 {

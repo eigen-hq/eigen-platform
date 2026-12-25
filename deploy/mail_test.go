@@ -34,7 +34,7 @@ func TestMailRevokeGate(t *testing.T) {
 		t.Errorf("the mail pods are not labeled %s: %v", cell.OwnMailApp, d.Spec.Template.Labels)
 	}
 	spec := d.Spec.Template.Spec
-	// cmd/mailgate decides at every start of the server, a restart by the
+	// internal/program/mailgate decides at every start of the server, a restart by the
 	// liveness probe included, which runs no init container.
 	if len(spec.Containers) != 1 {
 		t.Fatalf("%d containers in the mail pod", len(spec.Containers))

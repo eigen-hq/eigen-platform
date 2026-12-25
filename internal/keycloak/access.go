@@ -290,41 +290,6 @@ func (c *Client) optionalScope(ctx context.Context, slug, name string, on bool, 
 	return c.deleteGone(ctx, "clients/"+id+"/optional-client-scopes/"+sid)
 }
 
-// GatewayAudiences sets the apps whose clients the gateway's tokens may
-// be exchanged for (E-445): those with their own login and MCP tools. A
-// standard token exchange only narrows the audiences the requester's
-// scopes add, so the gateway's client carries one audience mapper per
-// app; the exchange asks for one app's, and the token names that app alone.
-func (c *Client) GatewayAudiences(ctx context.Context, gateway string, apps []string) error {
-	id, err := c.clientID(ctx, gateway)
-	if err != nil {
-		return err
-	}
-	if id == "" {
-		return fmt.Errorf("client %q: %w", gateway, ErrNotFound)
-	}
-	base := "clients/" + id
-	var ms []map[string]any
-	for _, a := range apps {
-		ms = append(ms, audienceMapper(gatewayAudience+a, a))
-	}
-	if err := c.ensureMappers(ctx, base, ms...); err != nil {
-		return err
-	}
-	var existing []role
-	if err := c.do(ctx, http.MethodGet, base+"/protocol-mappers/models", nil, &existing); err != nil {
-		return err
-	}
-	for _, e := range existing {
-		if app, ok := strings.CutPrefix(e.Name, gatewayAudience); ok && !slices.Contains(apps, app) {
-			if err := c.deleteGone(ctx, base+"/protocol-mappers/models/"+e.ID); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
 // EnsureAPIClient registers a public client whose tokens the platform
 // takes: an account signs in with username and password (agents, cellctl).
 // A validity above zero sets how long its access tokens last.

@@ -106,6 +106,6 @@ func TestWorkplaceMoves(t *testing.T) {
 	// Their own request, and only theirs.
 	h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "what": "A board for the trade fair"}, 201)
 	want(ana, "requests")
-	h.server.reached(t.Context())
+	h.server.accessChanged(t.Context())
 	want(lena, "apps")
 }

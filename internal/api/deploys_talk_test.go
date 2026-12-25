@@ -12,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 const installThat = "Installier das. Name e2e-zip, nur für die Gruppe cell-admins"
@@ -140,6 +141,7 @@ func TestInstallGoesOnByItself(t *testing.T) {
 
 	spec := installed("e2e-zip", "proxy").Spec
 	spec.Access.Groups = []string{GroupAdmins}
+	spec.Source.Image.Repository = cell.AppRegistry + "/apps/e2e-zip" // built of the archive
 	install := func(name string, change func(*cellv1.AppSpec)) {
 		t.Helper()
 		next := *spec.DeepCopy()

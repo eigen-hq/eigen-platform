@@ -14,6 +14,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // viewChangeFor is a change as the caller sees it. One of the kind the
@@ -279,7 +280,7 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 	// Approved, it no longer waits for a yes: the operator starts it in a
 	// moment and writes its next phase then.
 	if cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == "Approved" {
-		v.Phase = string(cellv1.RunPending)
+		v.Phase, v.Message = string(cellv1.RunPending), "approved, starts in a moment"
 	}
 	for i, c := range cr.Spec.Checks {
 		cv := checkView{Kind: c.Kind, Max: c.Max, Text: c.Text, For: c.For}
@@ -349,6 +350,10 @@ func versionIn(manifest *apiextensionsv1.JSON) *apiextensionsv1.JSON {
 }
 
 func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	before, err := readBefore(r)
+	if err != nil {
+		return err
+	}
 	var list cellv1.ChangeRequestList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
@@ -373,20 +378,33 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if c.Role == RoleAgent {
 		whose = taskOf(r.Context()).Requester.Name
 	}
+	// Someone without a role reads what happened to their own apps (E-892).
+	shown := func(cr *cellv1.ChangeRequest) bool {
+		a := apps[cr.Spec.App]
+		return (app == "" || cr.Spec.App == app) && (rank[roleAs(c)] >= rank[RoleViewer] || a != nil && a.Spec.Owner == whose && !a.Spec.IsAssistant())
+	}
+	if !before.IsZero() {
+		f := store.PastFilter{Before: before}
+		if app != "" {
+			f.Apps = []string{app}
+		}
+		if list.Items, err = pageBefore(r.Context(), list.Items, s.pastChanges, f, shown); err != nil {
+			return err
+		}
+	}
 	out := []changeView{}
 	for i := range list.Items {
 		cr := &list.Items[i]
-		if app != "" && cr.Spec.App != app {
+		if !shown(cr) {
 			continue
 		}
 		a := apps[cr.Spec.App]
-		// Someone without a role reads what happened to their own apps (E-892).
-		if rank[roleAs(c)] < rank[RoleViewer] && (a == nil || a.Spec.Owner != whose || a.Spec.IsAssistant()) {
-			continue
-		}
 		if cr.Status.Phase.Ended() {
 			v := viewChangeFor(c, inLog(cr), nil, mine(cr, a), nil)
 			v.Rollback = nil // a question before the change
+			if onlyGrew(cr) {
+				v.Rollback = &rollbackView{Kind: "stays"} // nobody can take it back
+			}
 			out = append(out, v)
 			continue
 		}
@@ -425,14 +443,29 @@ func agentApp(ctx context.Context, c *Caller, app *string) error {
 }
 
 func (s *Server) change(ctx context.Context, name string) (*cellv1.ChangeRequest, error) {
+	cr, err := s.findChange(ctx, name)
+	if err == nil && cr == nil {
+		return nil, errorf(http.StatusNotFound, "This change is not there | The link is old, or it was never made. | See what changed (listChanges) | raw: %q", name)
+	}
+	return cr, err
+}
+
+// findChange is change name, also one that left the cluster (E-1057); nil
+// when there is none.
+func (s *Server) findChange(ctx context.Context, name string) (*cellv1.ChangeRequest, error) {
 	var cr cellv1.ChangeRequest
-	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &cr); err != nil {
-		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "This change is not there | The link is old, or it was never made. | See what changed (listChanges) | raw: %q", name)
-		}
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &cr)
+	if err == nil {
+		return &cr, nil
+	}
+	if !apierrors.IsNotFound(err) {
 		return nil, err
 	}
-	return &cr, nil
+	old, err := s.pastChanges(ctx, store.PastFilter{Name: name, Limit: 1})
+	if err != nil || len(old) == 0 {
+		return nil, err
+	}
+	return &old[0], nil
 }
 
 func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) error {

@@ -240,7 +240,7 @@
   {/if}
 
   <div class="dh">
-    <span class="ct"><Icon name="team" /><span>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</span></span>
+    <span class="ct"><Icon name="team" /><h2>{plural(here.length, "person", "people")}{guests.length ? `, ${guests.length} from outside` : ""}{agents.length ? `, ${plural(agents.length, "agent")}` : ""}</h2></span>
     <Seg bind:value={view} options={[["org", "Org chart"], ["cards", "Cards"]]} label="View" />
   </div>
 

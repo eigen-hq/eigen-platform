@@ -60,6 +60,9 @@ type pushConfig struct {
 	URL            string    `json:"url"`
 	Token          string    `json:"token,omitempty"`
 	Authentication *pushAuth `json:"authentication,omitempty"`
+	// By is the account that set it: the run may become one that only its
+	// person reads (E-892).
+	By string `json:"by,omitempty"`
 }
 
 type pushAuth struct {
@@ -98,7 +101,7 @@ func (p pushConfig) view() pushConfig {
 	if u, err := url.Parse(p.URL); err == nil {
 		p.URL = u.Scheme + "://" + u.Host + "/"
 	}
-	p.Token = ""
+	p.Token, p.By = "", ""
 	if p.Authentication != nil {
 		p.Authentication = &pushAuth{Scheme: p.Authentication.Scheme}
 	}
@@ -189,6 +192,7 @@ func (s *Server) a2aPushSet(ctx context.Context, c *Caller, agent string, raw js
 	if err := a2aParams(raw, &p); err != nil {
 		return nil, err
 	}
+	p.By = c.ID
 	t, n, err := s.a2aRun(ctx, c, agent, p.TaskID)
 	if err != nil {
 		return nil, err
@@ -339,8 +343,13 @@ func (s *Server) push(ctx context.Context, t *cellv1.Task, sent pushSent) {
 		key := p.TaskID + " " + p.ID
 		_, n, _ := runOf(p.TaskID)
 		v, kept := runView(t, n)
+		by := &Caller{ID: p.By}
+		if staysBetween(by, t) {
+			over = append(over, key)
+			continue
+		}
 		if kept {
-			if v, err = s.a2aView(ctx, t, n); err != nil {
+			if v, err = s.a2aView(ctx, by, t, n); err != nil {
 				s.log().Error("a2a push: decisions unread", "task", t.Name, "error", err)
 				return
 			}

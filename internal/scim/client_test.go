@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // fakeApp keeps users as an app's SCIM endpoint does (RFC 7644): pages,
@@ -178,5 +179,22 @@ func TestSync(t *testing.T) {
 	bad := &Client{Base: srv.URL + "/scim/v2", Token: "wrong"}
 	if _, err := bad.List(ctx); err == nil || !strings.Contains(err.Error(), "401: wrong token") {
 		t.Errorf("a refused token: %v", err)
+	}
+}
+
+// An app that always has one more page, and more people to come, is read to an
+// end (E-1075).
+func TestListEnds(t *testing.T) {
+	page := `{"totalResults":1000000000,"Resources":[` + strings.TrimSuffix(strings.Repeat(`{"id":"u"},`, pageSize), ",") + `]}`
+	pages := 0
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		pages++
+		_, _ = w.Write([]byte(page))
+	}))
+	defer app.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	if _, err := (&Client{Base: app.URL, Token: "t", HTTP: app.Client()}).List(ctx); err == nil || ctx.Err() != nil || pages != maxUsers/pageSize {
+		t.Errorf("after %d pages: %v", pages, err)
 	}
 }

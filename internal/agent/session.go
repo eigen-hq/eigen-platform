@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"net/url"
+	"runtime/debug"
 	"strings"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
@@ -40,10 +41,23 @@ type session struct {
 // over ends a step with the task's answer; a step that answers nil goes on.
 func over(with answer) *answer { return &with }
 
-// work lets the model work on a claimed task and returns its answer.
-func (a *Agent) work(ctx context.Context, t task) answer {
+// work lets the model work on a claimed task and returns its answer. A fault
+// of the harness ends this task alone, and not the others with it (E-1055).
+func (a *Agent) work(ctx context.Context, t task) (end answer) {
+	defer func() {
+		if p := recover(); p != nil {
+			a.Log.Error("a run broke", "task", t.Name, "panic", p, "stack", string(debug.Stack()))
+			end = failed(platform.Failure{What: "The agent stopped before it finished", Why: "it tripped over a mistake of its own, not of yours", State: "What it did so far is in the steps",
+				Next: "Reply to let it go on, or ask again", Raw: fmt.Sprint(p)}.String())
+		}
+	}()
 	s := &session{a: a, t: t, short: brevityFor(t), model: *a.Model,
 		tr: &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}}
+	if t.waited {
+		// It only looks whether it goes on: others wait too, and a call that
+		// breaks off costs.
+		s.model.Patience, s.model.once = 0, true
+	}
 	if err := s.begin(ctx); err != nil {
 		return stuck(err)
 	}
@@ -97,6 +111,16 @@ func (s *session) offered(ctx context.Context) (instructions string, err error) 
 	}
 	s.short.watch(s.tools)
 	return instructions, nil
+}
+
+// unkept ends a step whose answer the model gave and the platform could not
+// keep: the run asks for it again, which costs each time (E-1055).
+func unkept(err error) *answer {
+	a := stuck(err)
+	if a.Again != nil {
+		a.Again.Reason = cellv1.WaitCut
+	}
+	return &a
 }
 
 func (s *session) load(ctx context.Context, msgs []message) error {
@@ -165,11 +189,13 @@ func (s *session) turn(ctx context.Context) *answer {
 	}
 	see, fits, err := s.shown(ctx, fits, small)
 	if err != nil {
-		return over(stuck(err))
+		return unkept(err) // its summary
 	}
 	reply, stop, err := s.ask(ctx, see, fits)
 	if err != nil {
-		return over(failed(stoppedByModel(err)))
+		end := noAnswer(err)
+		end.Refused = s.model.refused
+		return &end
 	}
 	s.calls++
 	if stop != "stop" && (stop != "tool_calls" || len(reply.Calls) == 0) {
@@ -181,13 +207,13 @@ func (s *session) turn(ctx context.Context) *answer {
 		// As a turn that was cut: the note stands in its place.
 		if n := s.short.note(text); n != "" {
 			if err := s.say(ctx, message{Role: "user", Text: n}); err != nil {
-				return over(stuck(err))
+				return unkept(err)
 			}
 			return nil
 		}
 	}
 	if err := s.say(ctx, reply); err != nil {
-		return over(stuck(err))
+		return unkept(err)
 	}
 	if len(reply.Calls) == 0 {
 		return over(answer{Result: text})
@@ -303,12 +329,12 @@ func (s *session) ask(ctx context.Context, see []tool, fits int) (reply message,
 	used, err := complete()
 	// A reply, and a run taken up again after a restart, go on under the
 	// system prompt and tools of now: other notes, other instructions,
-	// another release. Claude refuses reasoning made under another one
-	// (preserved thinking), while older Claude models need a tool call's
-	// reasoning back: the first call sends it, and on a refusal the run
-	// goes on without any, which is allowed, and keeps it out.
-	var refused *statusError
-	if (first || s.retooled) && errors.As(err, &refused) && refused.Code == http.StatusBadRequest && unreason(s.msgs) {
+	// another release. Claude refuses reasoning made under another one, or
+	// before outputs trimmed since (preserved thinking), while older Claude
+	// models need a tool call's reasoning back: the first call sends it, and
+	// on a refusal the run goes on without any, which is allowed, and keeps
+	// it out.
+	if (first || s.retooled || size(s.msgs) > fits) && unfit(err) && unreason(s.msgs) {
 		if s.model.Name, err = s.model.Wait(ctx); err == nil {
 			used, err = complete()
 		}
@@ -319,6 +345,8 @@ func (s *session) ask(ctx context.Context, see []tool, fits int) (reply message,
 		return reply, stop, err
 	}
 	s.tr.count(used, s.billed)
+	s.tr.answered, s.tr.refused, s.model.refused = s.model.answered, s.model.refused, nil
+	s.model.Patience, s.model.once = s.a.Model.Patience, false
 	return reply, stop, nil
 }
 
@@ -332,7 +360,7 @@ func (s *session) ask(ctx context.Context, see []tool, fits int) (reply message,
 // lost.
 func (s *session) cutOff(ctx context.Context, reply message, stop string) *answer {
 	if err := s.say(ctx, message{Role: "user", Text: fmt.Sprintf(cutNote, stop)}); err != nil {
-		return over(stuck(err))
+		return unkept(err)
 	}
 	if s.cuts++; s.cuts == 2 {
 		return over(brokeOff(" ("+stop+")", strings.TrimSpace(reply.Text)))

@@ -127,7 +127,7 @@
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   <div class="dh">
-    <span class="ct"><Icon name="team" /><span>Who can use what</span></span>
+    <span class="ct"><Icon name="team" /><h2>Who can use what</h2></span>
     {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
   </div>
   <div class="dwrap">

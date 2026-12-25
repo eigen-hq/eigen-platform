@@ -8,6 +8,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { andList } from "../../lib/deploy";
+  import { boxOf, recall } from "../../lib/draft";
   import { groupNames } from "../../lib/groupname";
   import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
@@ -202,7 +203,8 @@
     if (open !== connecting?.id) untrack(() => (connecting = null));
   });
 
-  let form = $state<{ entry?: Entry } | null>(null);
+  // What someone was writing opens again with its words (E-1056).
+  let form = $state<{ entry?: Entry } | null>(untrack(() => (recall(boxOf(me.username, "share", "")) ? {} : null)));
   async function saved(e: Entry) {
     const fresh = !form?.entry;
     form = null;
@@ -300,7 +302,7 @@
       </div>
       {#if open}
         <aside class="dsec entry" aria-label="The entry">
-          <div class="ch"><span class="ct"><Icon name="know" /><span>Entry</span></span><a class="lk" href="/knowledge" aria-label="Close the entry"><Icon name="x" size={14} /></a></div>
+          <div class="ch"><span class="ct"><Icon name="know" /><h2>Entry</h2></span><a class="lk" href="/knowledge" aria-label="Close the entry"><Icon name="x" size={14} /></a></div>
           {#if connecting}
             <div class="connect">
               <label class="find"><Icon name="search" size={15} /><input type="search" bind:value={wanted} placeholder="Title of the other entry" aria-label="Title of the other entry" /></label>
@@ -331,10 +333,10 @@
         </aside>
       {:else if hits}
         <aside class="dsec entry" aria-label="Found">
-          <div class="ch"><span class="ct"><Icon name="search" /><span>Found</span></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
+          <div class="ch"><span class="ct"><Icon name="search" /><h2>Found</h2></span><button type="button" class="lk" aria-label="Clear the search" onclick={() => (q = "")}><Icon name="x" size={14} /></button></div>
           <div class="ds-b first" role="status"><b>{told}</b></div>
           {#each hits as e, i (e.id)}
-            {#if e.similar && i > 0 && !hits[i - 1]?.similar}<div class="lg-d">Means something similar</div>{/if}
+            {#if e.similar && i > 0 && !hits[i - 1]?.similar}<h3 class="lg-d">Means something similar</h3>{/if}
             <Row title={e.title.replace(/^Guide: /, "")} note={e.snippet || title(groupOf(e))} href="/knowledge/{e.id}">
               {#snippet lead()}{@render mark(e.app, e.kind, 32)}{/snippet}
             </Row>
@@ -412,6 +414,7 @@
     border-radius: var(--r-pill);
     background: var(--surface);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find input {
     flex: 1;

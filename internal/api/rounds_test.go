@@ -132,6 +132,7 @@ func TestAnswerToPlatform(t *testing.T) {
 	wiki := installed("wiki", "oidc")
 	wiki.Spec.Title, wiki.Spec.Access.Groups = "Wiki", []string{"staff"}
 	h := newHarness(t, round, wiki)
+	h.haveGroups("staff", "marketing")
 	h.server.Identity.(*fakeIdentity).users["boss"] = keycloak.User{UID: "uid-boss", Username: "boss", Active: true, Groups: []string{GroupAdmins}}
 	var ops cellv1.Agent
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {

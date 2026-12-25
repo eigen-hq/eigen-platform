@@ -15,11 +15,11 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"unicode/utf8"
 
 	"sigs.k8s.io/yaml"
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // maxResult caps what one tool call hands the model.
@@ -113,7 +113,7 @@ var everything = sync.OnceValues(func() ([]offer, error) {
 			o, _ := o.(map[string]any)
 			name, _ := o["operationId"].(string)
 			if says, _ := o["description"].(string); name != "" && o["x-closed"] == nil {
-				out = append(out, offer{Name: name, Path: path, Says: firstSentence(says), Tool: o["x-agent"] == true})
+				out = append(out, offer{Name: name, Path: path, Says: modeltext.FirstSentence(says), Tool: o["x-agent"] == true})
 			}
 		}
 	}
@@ -132,7 +132,7 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 	op := operation{Method: method, Path: path, in: map[string]string{}}
 	op.Name, _ = o["operationId"].(string)
 	op.Description, _ = o["description"].(string)
-	if op.Description = strings.TrimSpace(op.Description); op.Name == "" || op.Description == "" {
+	if op.Description = modeltext.Description(op.Description); op.Name == "" || op.Description == "" {
 		return op, errors.New("a tool needs an operationId and a description")
 	}
 	props, required := map[string]any{}, []string{}
@@ -152,25 +152,14 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 		if raw, _ := p.(map[string]any); raw["x-agent"] == false {
 			continue // for people only
 		}
-		p, err := apidoc.Inline(doc, p, 0)
+		name, in, schema, required, err := apidoc.Param(doc, p, path)
 		if err != nil {
 			return op, err
 		}
-		pm, _ := p.(map[string]any)
-		name, _ := pm["name"].(string)
-		in, _ := pm["in"].(string)
 		if in != "path" && in != "query" {
 			return op, fmt.Errorf("parameter %q in %q: only path and query become arguments", name, in)
 		}
-		schema, _ := pm["schema"].(map[string]any)
-		if schema == nil {
-			schema = map[string]any{}
-		}
-		if d, ok := pm["description"].(string); ok {
-			schema["description"] = d
-		}
-		req, _ := pm["required"].(bool)
-		if err := add(name, in, schema, in == "path" || req); err != nil {
+		if err := add(name, in, schema, required); err != nil {
 			return op, err
 		}
 	}
@@ -206,46 +195,6 @@ func parseOperation(doc map[string]any, method, path string, item, o map[string]
 		op.Params["required"] = required
 	}
 	return op, nil
-}
-
-// listed is args with each list a model wrote as text made one: the list as
-// JSON in a string, or its only item (E-937). Everything else stays as sent,
-// for the API to judge.
-func listed(schema map[string]any, args json.RawMessage) json.RawMessage {
-	props, _ := schema["properties"].(map[string]any)
-	var in map[string]json.RawMessage
-	if json.Unmarshal(args, &in) != nil {
-		return args
-	}
-	mended := false
-	for name, raw := range in {
-		p, _ := props[name].(map[string]any)
-		var s string
-		if p["type"] != "array" || json.Unmarshal(raw, &s) != nil {
-			continue
-		}
-		var list []json.RawMessage
-		items, _ := p["items"].(map[string]any)
-		switch s = strings.TrimSpace(s); {
-		case json.Unmarshal([]byte(s), &list) == nil:
-			in[name] = json.RawMessage(s)
-		case s == "":
-			in[name] = json.RawMessage("[]")
-		case items["type"] == "string":
-			in[name], _ = json.Marshal([]string{s})
-		default:
-			continue
-		}
-		mended = true
-	}
-	if !mended {
-		return args
-	}
-	out, err := json.Marshal(in)
-	if err != nil {
-		return args
-	}
-	return out
 }
 
 // numbered tells whether the contract takes a whole number for the argument.
@@ -336,7 +285,7 @@ func (a *Agent) tools(task string, names, without, given []string) ([]tool, erro
 	lacks := ""
 	for _, op := range ops {
 		if (!slices.Contains(names, "*") && !slices.Contains(names, op.Name) || slices.Contains(without, op.Name)) && !slices.Contains(given, op.Name) {
-			lacks += "\n- " + op.Name + ": " + firstSentence(op.Description)
+			lacks += "\n- " + op.Name + ": " + modeltext.FirstSentence(op.Description)
 			continue
 		}
 		tools = append(tools, tool{Name: op.Name, Description: op.Description, Params: op.Params,
@@ -417,19 +366,6 @@ func directly(tools []tool, args json.RawMessage) (tool, json.RawMessage, bool) 
 	return tools[i], raw, err == nil
 }
 
-// firstSentence is the start of a tool's description on one line, enough to
-// know what the tool is for.
-func firstSentence(s string) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if i := strings.IndexAny(s, ".:"); i > 0 {
-		s = s[:i]
-	}
-	if r := []rune(s); len(r) > 120 {
-		s = string(r[:120]) + "..."
-	}
-	return s
-}
-
 // answerName is the tool that ends a task with the answer in parts (E-100).
 const answerName = "answer"
 
@@ -491,21 +427,7 @@ func (a *Agent) call(ctx context.Context, method, path, task string, in any) (st
 	if err != nil {
 		return "", err
 	}
-	return step + noneFor(path, body) + forModel(body, maxResult), nil
-}
-
-// noneFor says of an empty list that a filter made it so, or "": a model
-// takes nothing found for nothing there (E-845).
-func noneFor(path string, body []byte) string {
-	_, query, _ := strings.Cut(path, "?")
-	var list []json.RawMessage
-	if query == "" || json.Unmarshal(body, &list) != nil || list == nil || len(list) > 0 {
-		return ""
-	}
-	if q, err := url.QueryUnescape(query); err == nil {
-		query = q
-	}
-	return "[nothing found with " + query + ". That does not show that it is not there: call this without it and look through all before you say so]\n"
+	return step + apidoc.Told(method, path, body, maxResult), nil
 }
 
 // answer makes one API call in task: the line that names its step, and its
@@ -521,92 +443,7 @@ func (a *Agent) answer(ctx context.Context, method, path, task string, in any) (
 		step = "[step " + strconv.Itoa(n) + "]\n"
 	}
 	if code >= 300 {
-		return "", nil, fmt.Errorf("%sHTTP %d: %s", step, code, cutMiddle(string(body), maxResult))
+		return "", nil, fmt.Errorf("%sHTTP %d: %s", step, code, modeltext.Cut(string(body), maxResult))
 	}
 	return step, body, nil
-}
-
-// forModel is an answer of the API as the model reads it, about n bytes at
-// most. How many entries a list has, or each list of an object, stands
-// before it, so the number is the platform's and not the model's count. A list too long keeps every entry
-// and loses its largest fields instead: with the middle cut out, the agent
-// would speak for apps it never saw.
-func forModel(body []byte, n int) string {
-	var list []json.RawMessage
-	if json.Unmarshal(body, &list) != nil || list == nil {
-		return countsOf(body) + cutMiddle(string(body), n)
-	}
-	said := fmt.Sprintf("[%d in this list]\n", len(list))
-	if len(body) <= n {
-		return said + string(body)
-	}
-	entries, size := make([]map[string]json.RawMessage, len(list)), map[string]int{}
-	for i, raw := range list {
-		if json.Unmarshal(raw, &entries[i]) != nil {
-			return said + cutMiddle(string(body), n)
-		}
-		for k, v := range entries[i] {
-			size[k] += len(v)
-		}
-	}
-	var left []string
-	for len(body) > n && len(size) > 1 {
-		big := ""
-		for k := range size {
-			if big == "" || size[k] > size[big] || size[k] == size[big] && k < big {
-				big = k
-			}
-		}
-		delete(size, big)
-		left = append(left, big)
-		for _, e := range entries {
-			delete(e, big)
-		}
-		short, err := json.Marshal(entries)
-		if err != nil {
-			return said + cutMiddle(string(body), n)
-		}
-		body = short
-	}
-	return said + "[too long, so every entry is here without: " + strings.Join(left, ", ") + ". Read one alone for those]\n" + cutMiddle(string(body), n)
-}
-
-// countsOf says how many entries each longer list of a JSON object has, or
-// "": a few entries a model counts right, and most objects are one thing
-// with short lists of its own.
-func countsOf(body []byte) string {
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(body, &fields) != nil {
-		return ""
-	}
-	var counts []string
-	for _, k := range slices.Sorted(maps.Keys(fields)) {
-		var list []json.RawMessage
-		if json.Unmarshal(fields[k], &list) == nil && len(list) > 4 {
-			counts = append(counts, fmt.Sprintf("%d in %s", len(list), k))
-		}
-	}
-	if len(counts) == 0 {
-		return ""
-	}
-	return "[" + strings.Join(counts, ", ") + "]\n"
-}
-
-// cutMiddle keeps at most n bytes of s: a third of them from its start and
-// the rest from its end, where logs and lists matter most, cut on whole
-// characters, with a line between that says how many bytes it left out.
-func cutMiddle(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	// The marker for all of s is the longest one the cut can need.
-	keep := n - len(fmt.Sprintf("\n[%d bytes left out]\n", len(s)))
-	i, j := keep/3, len(s)-(keep-keep/3)
-	for i > 0 && !utf8.RuneStart(s[i]) {
-		i--
-	}
-	for j < len(s) && !utf8.RuneStart(s[j]) {
-		j++
-	}
-	return fmt.Sprintf("%s\n[%d bytes left out]\n%s", s[:i], j-i, s[j:])
 }

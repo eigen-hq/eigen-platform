@@ -3,11 +3,13 @@ package cell
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"mime"
 	"mime/multipart"
 	"mime/quotedprintable"
@@ -21,6 +23,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // MailSettings is the Secret in SystemNamespace with the SMTP server the
@@ -47,11 +50,15 @@ const OwnMailPaused = "pausedSince"
 // ConfigMap OwnMail: OwnMailAsleep, the operator's, is the memory in bytes
 // the server takes once it starts, there while it is stopped;
 // OwnMailWanted, the API's, is when somebody last asked for it (RFC 3339),
-// which counts as use for OwnMailWish.
+// which counts as use for OwnMailWish. OwnMailSetUp, the API's, is when it
+// had set up a server that has to start once more to open its ports: the
+// operator restarts it, and notes the time on its pods (E-1124).
 const (
 	OwnMailAsleep = "asleep"
 	OwnMailWanted = "wantedAt"
 	OwnMailWish   = 30 * time.Minute
+	OwnMailSetUp  = "setUpAt"
+	MailSetUp     = "cell.internal/set-up-at"
 )
 
 // MailAwake is the annotation of the own mail server's Deployment with when
@@ -87,7 +94,7 @@ const OwnMailApp = "mail"
 // passwords the API is revoking or could not revoke yet (E-215); the API
 // writes a name there before it changes the person. Key MailRevokeNames
 // holds their usernames as a JSON array. The own mail server reads it at
-// every start (cmd/mailgate) and starts in recovery mode, closed to mail
+// every start (internal/program/mailgate) and starts in recovery mode, closed to mail
 // apps, unless MailClosed says otherwise. Key MailRevokeCheck is set by a
 // restore of the mail server's store (E-276): the copy brings back mail
 // passwords revoked since, so the API revokes them again before it lets go
@@ -163,11 +170,16 @@ func MailCopyTime(name string) (time.Time, bool) {
 // MailBackup is how the upload of the mail server's copies goes: when
 // the last one that worked started (At) and which copy it took, when the
 // last one started and ended, and its error. Copies are the copies the
-// backup target held after the last upload that worked, newest first.
+// backup target held after the last upload that worked, newest first. Read
+// is when a part of them was read back last, Part how many parts have passed
+// in this round, and Damage what was not as written (E-1051).
 type MailBackup struct {
 	At, Tried, Done time.Time
 	Copy, Error     string
 	Copies          []string
+	Read            time.Time
+	Part            int
+	Damage          string
 }
 
 // ReadMailBackup reads MailBackupStatus's data; a missing or garbled
@@ -177,14 +189,15 @@ func ReadMailBackup(data map[string]string) MailBackup {
 		t, _ := time.Parse(time.RFC3339, data[k])
 		return t
 	}
+	part, _ := strconv.Atoi(data["part"])
 	return MailBackup{At: at("at"), Tried: at("tried"), Done: at("done"), Copy: data["copy"], Error: data["error"],
-		Copies: strings.Fields(data["copies"])}
+		Copies: strings.Fields(data["copies"]), Read: at("read"), Part: part, Damage: data["damage"]}
 }
 
 // Data is the MailBackup as MailBackupStatus's data.
 func (b MailBackup) Data() map[string]string {
-	out := map[string]string{"copy": b.Copy, "error": b.Error, "copies": strings.Join(b.Copies, "\n")}
-	for k, t := range map[string]time.Time{"at": b.At, "tried": b.Tried, "done": b.Done} {
+	out := map[string]string{"copy": b.Copy, "error": b.Error, "copies": strings.Join(b.Copies, "\n"), "part": strconv.Itoa(b.Part), "damage": b.Damage}
+	for k, t := range map[string]time.Time{"at": b.At, "tried": b.Tried, "done": b.Done, "read": b.Read} {
 		if !t.IsZero() {
 			out[k] = t.UTC().Format(time.RFC3339)
 		}
@@ -220,6 +233,23 @@ func ReadMail(data map[string][]byte) (Mail, error) {
 	}
 	return Mail{Host: string(data["host"]), Port: port, Username: string(data["username"]), Password: string(data["password"]),
 		From: string(data["from"]), TLS: string(data["tls"]) == "true"}, nil
+}
+
+// LoadMail reads the cell's mail server; nil when none is set.
+func LoadMail(ctx context.Context, rd client.Reader) (*Mail, error) {
+	var s corev1.Secret
+	err := rd.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: MailSettings}, &s)
+	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	m, err := ReadMail(s.Data)
+	if err != nil {
+		return nil, err
+	}
+	return &m, nil
 }
 
 // ErrMailLogin is a mail server that answers and does not take the login.
@@ -279,8 +309,88 @@ func (m Mail) Dial(ctx context.Context) (*smtp.Client, error) {
 	return c, nil
 }
 
+// Refused is what a mail server answered for the recipients it did not take,
+// by address. The others have the mail, unless Nobody has it.
+type Refused struct {
+	By     map[string]error
+	Nobody bool
+}
+
+func (r *Refused) Error() string {
+	var said []string
+	for _, a := range slices.Sorted(maps.Keys(r.By)) {
+		said = append(said, fmt.Sprintf("recipient %s: %v", a, r.By[a]))
+	}
+	return strings.Join(said, "; ")
+}
+
+// Warnings is the Secret in SystemNamespace with what the cell remembers of
+// its warnings (E-1054; notify). The operator and the API both write it, each
+// thing under a key of its own.
+const Warnings = "cell-warnings"
+
+// RefusedAddress is an admin's address the mail server takes no mail for, and
+// what it answered; one key each in Secret Warnings.
+type RefusedAddress struct {
+	Address string `json:"address"`
+	Answer  string `json:"answer"`
+}
+
+const refusedKey = "refused-"
+
+// RefusedKey is the key of the address.
+func RefusedKey(address string) string {
+	sum := sha256.Sum256([]byte(address))
+	return refusedKey + hex.EncodeToString(sum[:8])
+}
+
+// ReadRefused reads one key of the Secret; false for another thing's.
+func ReadRefused(key string, value []byte) (r RefusedAddress, ok bool) {
+	ok = strings.HasPrefix(key, refusedKey) && json.Unmarshal(value, &r) == nil
+	return r, ok
+}
+
+// Undelivered is a warning some way has not taken yet (notify.Later), one key
+// each in Secret Warnings.
+type Undelivered struct {
+	Subject string    `json:"subject"`
+	Body    string    `json:"body"`
+	At      time.Time `json:"at"`
+	Tried   time.Time `json:"tried"`
+	Waits   bool      `json:"waits,omitempty"`
+	// Alone: only for the people whose addresses are Left.
+	Alone bool `json:"alone,omitempty"`
+	// Nobody: no way has taken it yet.
+	Nobody bool `json:"nobody,omitempty"`
+	// Left are the ways that have not: ByMail, ByMail and one address the
+	// server put off ("mail ann@example.org"), ToChannel and a channel's name.
+	Left []string `json:"left"`
+	// Said is why each did not, "" where the server only took no address.
+	Said map[string]string `json:"said,omitempty"`
+}
+
+// AwayAfter is how long a way takes nothing, or the mail server puts an
+// address off, until that is a finding of its own.
+const AwayAfter = 24 * time.Hour
+
+const (
+	UndeliveredKey = "later-"
+	ByMail         = "mail"
+	ToChannel      = "channel "
+)
+
+// Reached is the error of a Send as far as nobody has the mail: one that
+// reached somebody must not go out again for the address it did not reach.
+func Reached(err error) error {
+	if r := (*Refused)(nil); errors.As(err, &r) && !r.Nobody {
+		return nil
+	}
+	return err
+}
+
 // Send mails body to the given addresses, all in To: as plain text, and
-// drawn as a page for programs that show one (letterHTML).
+// drawn as a page for programs that show one (letterHTML). An address the
+// server refuses keeps no other from the mail: the error is a Refused then.
 func (m Mail) Send(ctx context.Context, to []string, subject, body string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -293,13 +403,26 @@ func (m Mail) Send(ctx context.Context, to []string, subject, body string) error
 		return err
 	}
 	defer func() { _ = c.Close() }()
-	if err := c.Mail(m.From); err != nil {
-		return fmt.Errorf("sender %s: %w", m.From, err)
+	return handOver(c, m.From, to, msg)
+}
+
+// handOver gives the server msg for everyone in to it takes mail for.
+func handOver(c *smtp.Client, from string, to []string, msg string) error {
+	if err := c.Mail(from); err != nil {
+		return fmt.Errorf("sender %s: %w", from, err)
 	}
+	refused := &Refused{By: map[string]error{}}
 	for _, a := range to {
 		if err := c.Rcpt(a); err != nil {
-			return fmt.Errorf("recipient %s: %w", a, err)
+			// 421 ends the whole connection, and so does anything but an answer.
+			if said := (*textproto.Error)(nil); !errors.As(err, &said) || said.Code == 421 {
+				return fmt.Errorf("recipient %s: %w", a, err)
+			}
+			refused.By[a] = err
 		}
+	}
+	if refused.Nobody = len(to) > 0 && len(refused.By) == len(to); refused.Nobody {
+		return refused
 	}
 	w, err := c.Data()
 	if err != nil {
@@ -311,7 +434,12 @@ func (m Mail) Send(ctx context.Context, to []string, subject, body string) error
 	if err := w.Close(); err != nil {
 		return err
 	}
-	return c.Quit()
+	// The server has the mail: whatever goes wrong now sends it no second time.
+	_ = c.Quit()
+	if len(refused.By) > 0 {
+		return refused
+	}
+	return nil
 }
 
 // message is the whole mail, headers and both its forms.

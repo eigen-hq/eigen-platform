@@ -41,7 +41,7 @@
 <section class="dsec todo" class:bad class:done aria-label={plain(question)}>
   <div class="tq">
     {#if icon}<span class="fc"><Icon name={icon} size={20} /></span>{:else}<Mascot {mood} size={44} ring={!done} />{/if}
-    <div>{#if label}<em>{label}</em>{/if}<b><Prose inline text={question} /></b>{#if sub}<small><Prose inline text={sub} /></small>{/if}</div>
+    <div>{#if label}<em>{label}</em>{/if}<h2><Prose inline text={question} /></h2>{#if sub}<small><Prose inline text={sub} /></small>{/if}</div>
     {#if when}<span class="tm">{when}</span>{/if}
   </div>
   {#if children}<div class="tb">{@render children()}</div>{/if}
@@ -97,7 +97,7 @@
   .bad .tq em {
     color: var(--bad);
   }
-  .tq b {
+  .tq h2 {
     display: block;
     font-size: var(--t-title);
     font-weight: 600;
@@ -106,7 +106,7 @@
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
-  .tq b:has(:global(strong)) {
+  .tq h2:has(:global(strong)) {
     font-weight: 400;
   }
   .tq small {

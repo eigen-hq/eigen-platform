@@ -58,7 +58,7 @@
 <div class="pkb" onclick={onclose}></div>
 <div class="peek" class:wide role="dialog" aria-label={title} tabindex="-1" bind:this={box} use:dialog style:top="{top}px">
   <header class="pkh">
-    <span class="t"><Icon name={icon} size={18} /><span>{title}</span></span>
+    <span class="t"><Icon name={icon} size={18} /><h2>{title}</h2></span>
     <span class="r">
       {#if page}<a class="lk" href={page} onclick={onclose}>Open page ›</a>{/if}
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
@@ -113,6 +113,10 @@
     gap: 12px;
     font-size: var(--t-lead);
     font-weight: 600;
+  }
+  .t h2 {
+    font: inherit;
+    letter-spacing: inherit;
   }
   .r {
     display: flex;

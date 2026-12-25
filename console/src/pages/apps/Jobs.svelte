@@ -159,7 +159,7 @@
   <div class="dgrid top">
     {#if map.overlaps.length}
       <section class="dsec wide" aria-label="More than one app for the same job">
-        <div class="ch"><span class="ct"><Icon name="apps" /><span>More than one app for the same job</span></span></div>
+        <div class="ch"><span class="ct"><Icon name="apps" /><h2>More than one app for the same job</h2></span></div>
         <div class="duels">
           {#each map.overlaps as o (o.capabilities.join())}
             {@const keep = mapped(o.keep)}
@@ -171,10 +171,10 @@
                     {@const a = mapped(x.app)}
                     {@const key = `${o.capabilities.join()}/${x.app}`}
                     <div class="side">
-                      <a href={itemPath("/apps", a.app)}>{@render tile(a.app, a.title, 52)}<span><b>{a.title}</b>{@render folk(a)}</span></a>
+                      <a href={itemPath("/apps", a.app)}>{@render tile(a.app, a.title, 52)}<span><b id="duel-{a.app}">{a.title}</b>{@render folk(a)}</span></a>
                       <span class="wy {x.advice}"><span class="ln"><Thread state="rest" color={x.advice === "remove" ? undefined : hue(0.5)} dashed={x.advice === "remove"} /></span><i><Icon name={WAY[x.advice]} size={14} /></i><small>{advice[x.advice].label}</small></span>
                     </div>
-                    <button type="button" class="b" disabled={!!busy} onclick={() => askAbout(o, x)}>{busy === key ? "Asking" : x.advice === "agree" ? "Ask Ops which to use" : "Ask Ops how to move it"}</button>
+                    <button type="button" class="b" aria-describedby="duel-{a.app}" disabled={!!busy} onclick={() => askAbout(o, x)}>{busy === key ? "Asking" : x.advice === "agree" ? "Ask Ops which to use" : "Ask Ops how to move it"}</button>
                     {#if askFailed?.key === key}<Failure error={askFailed.error} doing="asking about {a.title}" onretry={() => askAbout(o, x)} />{/if}
                   {/each}
                 </div>
@@ -188,7 +188,7 @@
     <Offers {offers} about="What your apps do" />
 
     <section class="dsec wide" aria-label="Every job">
-      <div class="ch"><span class="ct"><Icon name="todo" /><span>Every job</span></span><a class="lk" href="/guide/app-map">In the guide ›</a></div>
+      <div class="ch"><span class="ct"><Icon name="todo" /><h2>Every job</h2></span><a class="lk" href="/guide/app-map">In the guide ›</a></div>
       <div class="cov"><span class="num">{covered}</span><span class="bar" role="img" aria-label="{covered} of {map.capabilities.length} jobs have an app">{#each map.capabilities as c, i (c.id)}<i class:on={i < covered} style:--c={theme.ramp((i / map.capabilities.length) * 0.45)}></i>{/each}</span><small>of {map.capabilities.length}</small></div>
       <div class="board">
         {#each parts as p (p.g.id)}
@@ -215,7 +215,7 @@
 
     {#if unsaid.length || gaps.length}
       <section class="dsec wide" aria-label="Not on the board">
-        <div class="ch"><span class="ct"><Icon name="info" /><span>Not on the board</span></span></div>
+        <div class="ch"><span class="ct"><Icon name="info" /><h2>Not on the board</h2></span></div>
         <div class="lost">
           {#each unsaid as a (a.app)}<button type="button" onclick={() => edit(a.app)}>{@render tile(a.app, a.title, 44)}<span><b>{a.title}</b><small>Say what it is for</small></span></button>{/each}
           {#each gaps as { a, g, i } (`${a.app}/${i}`)}<button type="button" onclick={() => edit(a.app)} title="The list has no job for this">{@render tile(a.app, a.title, 44)}<span><b>{a.title}</b><small>also {g.what}</small></span></button>{/each}
@@ -235,7 +235,7 @@
     {#each on as a (a.app)}
       {@const x = o?.others.find((y) => y.app === a.app)}
       <div class="who" class:keep={o?.keep === a.app}>
-        <a href={itemPath("/apps", a.app)}>{@render tile(a.app, a.title, 52)}<span><b>{a.title}</b>{@render folk(a)}</span></a>
+        <a href={itemPath("/apps", a.app)}>{@render tile(a.app, a.title, 52)}<span><b id="duel-{a.app}">{a.title}</b>{@render folk(a)}</span></a>
         {#if o}<em>{o.keep === a.app ? "Keep" : x ? advice[x.advice].label : ""}</em>{/if}
         {#if o && (x?.why.length || o.keep === a.app)}<ul>{#each x?.why ?? o.why as w (w)}<li>{w}</li>{/each}</ul>{/if}
         <span class="bs"><small>{basis(a)}</small><button type="button" class="lk" onclick={() => edit(a.app)}>Not right?</button></span>

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -69,7 +70,29 @@ func workload(p *corev1.Pod) string {
 // both, the ingress and the cluster's name lookup.
 var runsForReal = map[string][]string{
 	"kube-system": {"coredns", "kube-dns", "traefik", "helm-install-traefik", "helm-install-traefik-crd", "helm-install-gateway-api-crd"},
-	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-s3", "cell-metrics", "cell-logs", "cell-models", "cell-mcp", "cell-agent-ops", "cell-agent-packer"},
+	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-s3", "cell-metrics", "cell-logs", "cell-models", "cell-mcp", "cell-agent-ops", "cell-agent-packer",
+		"backup-gateway"},
+}
+
+// realImages are the images that run as real containers wherever they are:
+// what copies files for the backups, and the company's own products, which
+// are small.
+var realImages = []string{"rclone/rclone", "restic/restic", "ghcr.io/eigen-hq/eigen-crm", "ghcr.io/eigen-hq/eigen-erp", "ghcr.io/eigen-hq/eigen-hr", "ghcr.io/eigen-hq/eigen-service"}
+
+func realImage(name string) bool {
+	return slices.ContainsFunc(realImages, func(of string) bool { return strings.HasPrefix(name, of+":") || strings.HasPrefix(name, of+"@") })
+}
+
+// runsReal is whether a pod runs as real containers.
+func runsReal(p *corev1.Pod) bool {
+	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
+		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return !realImage(c.Image) })
+}
+
+// before are the containers a pod starts with, but for the one that waits
+// until the network's rules hold (E-387): here nothing enforces them.
+func before(p *corev1.Pod) []corev1.Container {
+	return slices.DeleteFunc(slices.Clone(p.Spec.InitContainers), func(c corev1.Container) bool { return c.Name == "network-gate" })
 }
 
 // join registers the machine, as k3s does when it starts one.
@@ -92,12 +115,14 @@ func (m *machine) beat(ctx context.Context) error {
 		return err
 	}
 	was := node.DeepCopy()
-	room := func(cpu, memory, disk string) corev1.ResourceList {
-		return corev1.ResourceList{corev1.ResourceCPU: resource.MustParse(cpu), corev1.ResourceMemory: resource.MustParse(memory),
-			corev1.ResourceEphemeralStorage: resource.MustParse(disk), corev1.ResourcePods: resource.MustParse("250")}
+	memory, disk := m.w.size()
+	room := func(memory, disk int64) corev1.ResourceList {
+		return corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("8"), corev1.ResourceMemory: *resource.NewQuantity(memory, resource.BinarySI),
+			corev1.ResourceEphemeralStorage: *resource.NewQuantity(disk, resource.BinarySI), corev1.ResourcePods: resource.MustParse("250")}
 	}
-	node.Status.Capacity, node.Status.Allocatable = room("8", "32Gi", "480Gi"), room("8", "31Gi", "460Gi")
+	node.Status.Capacity, node.Status.Allocatable = room(memory, disk), room(memory-gib, disk*23/24)
 	node.Status.Addresses = []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: Address}, {Type: corev1.NodeHostName, Address: machineName}}
+	node.Status.DaemonEndpoints.KubeletEndpoint.Port = int32(m.w.door.Addr().(*net.TCPAddr).Port) //nolint:gosec // a port
 	node.Status.NodeInfo = corev1.NodeSystemInfo{OSImage: "Ubuntu 26.04 LTS", KernelVersion: "6.17.0", KubeletVersion: m.w.version("K3S_VERSION"),
 		ContainerRuntimeVersion: "containerd://2.1", OperatingSystem: "linux", Architecture: m.w.arch}
 	ready := corev1.NodeCondition{Type: corev1.NodeReady, Status: corev1.ConditionTrue, Reason: "KubeletReady", LastHeartbeatTime: metav1.Now(), LastTransitionTime: metav1.Now()}
@@ -116,7 +141,8 @@ func (m *machine) run(ctx context.Context) {
 	defer beats.Stop()
 	looks := time.NewTicker(200 * time.Millisecond)
 	defer looks.Stop()
-	for {
+	size := func() string { return fmt.Sprint(m.w.size()) }
+	for said := size(); ; {
 		select {
 		case <-ctx.Done():
 			return
@@ -125,6 +151,9 @@ func (m *machine) run(ctx context.Context) {
 				warn(ctx, "the machine could not say that it is there", "error", err)
 			}
 		case <-looks.C:
+			if now := size(); now != said && m.beat(ctx) == nil {
+				said = now
+			}
 			m.look(ctx)
 		}
 	}
@@ -160,7 +189,7 @@ func (m *machine) look(ctx context.Context) {
 			continue
 		}
 		if have == nil {
-			have = &pod{since: time.Now(), real: slices.Contains(runsForReal[p.Namespace], workload(p)), done: make(chan struct{})}
+			have = &pod{since: time.Now(), real: runsReal(p), done: make(chan struct{})}
 			m.pods[p.UID] = have
 			if have.real {
 				var own context.Context
@@ -205,6 +234,11 @@ func (m *machine) play(ctx context.Context, p *corev1.Pod, have *pod) {
 	}
 	if p.Status.Phase == want && ready(p) == (!broken && !job) && p.Status.PodIP != "" {
 		return
+	}
+	if want == corev1.PodRunning {
+		if err := m.keep(p); err != nil {
+			warn(ctx, "what an app keeps", "pod", p.Namespace+"/"+p.Name, "error", err)
+		}
 	}
 	was := p.DeepCopy()
 	if p.Status.PodIP == "" {
@@ -301,9 +335,9 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 		}
 	}
 	go m.refresh(ctx, p, dir)
-	for i := range p.Spec.InitContainers {
+	for _, first := range before(p) {
 		for {
-			run, err := m.containerArgs(ctx, p, &p.Spec.InitContainers[i], dir)
+			run, err := m.containerArgs(ctx, p, &first, dir)
 			if err == nil {
 				_, err = docker(ctx, slices.Concat([]string{"run", "--rm", "--name", container + "-init"}, args, run)...)
 			}
@@ -393,11 +427,14 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 				phase = corev1.PodFailed
 			}
 			said, _ := os.ReadFile(last)
+			if len(said) == 0 && code != 0 && c.TerminationMessagePolicy == corev1.TerminationMessageFallbackToLogsOnError {
+				tail := logs(ctx, container, 80)
+				said = []byte(tail[max(0, len(tail)-2048):])
+			}
 			state = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: int32(code), Message: string(said), //nolint:gosec // an exit code
 				Reason: map[bool]string{true: "Completed", false: "Error"}[code == 0], FinishedAt: metav1.Now()}}
 		default:
-			tail, _ := docker(ctx, "logs", "--tail", "15", container)
-			warn(ctx, "a container ended and starts again", "pod", p.Name, "code", code, "log", tail)
+			warn(ctx, "a container ended and starts again", "pod", p.Name, "code", code, "log", logs(ctx, container, 3))
 			m.w.keepLog(ctx, container, p.Name)
 			restarts++
 			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
@@ -428,6 +465,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 		was = now
 		if phase != corev1.PodRunning {
 			m.w.keepLog(ctx, container, p.Name)
+			<-ctx.Done() // what it wrote can be read until its pod goes
 			return
 		}
 	}
@@ -561,7 +599,7 @@ func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Co
 	if c.WorkingDir != "" {
 		args = append(args, "--workdir", c.WorkingDir)
 	}
-	image, mounts := m.w.image(c.Image)
+	image, mounts := m.w.image(c.Image, slices.ContainsFunc(c.VolumeMounts, func(v corev1.VolumeMount) bool { return v.MountPath == roots }))
 	args = append(args, mounts...)
 	command := c.Command
 	if len(command) == 0 && c.Image == ownImage {
@@ -718,14 +756,14 @@ func (m *machine) volumes(ctx context.Context, p *corev1.Pod, dir string) error 
 		var err error
 		switch {
 		case v.Secret != nil:
-			err = m.files(ctx, p.Namespace, at, &corev1.SecretProjection{LocalObjectReference: corev1.LocalObjectReference{Name: v.Secret.SecretName}, Items: v.Secret.Items, Optional: v.Secret.Optional}, nil)
+			err = m.files(ctx, p.Namespace, at, v.Secret.DefaultMode, &corev1.SecretProjection{LocalObjectReference: corev1.LocalObjectReference{Name: v.Secret.SecretName}, Items: v.Secret.Items, Optional: v.Secret.Optional}, nil)
 		case v.ConfigMap != nil:
-			err = m.files(ctx, p.Namespace, at, nil, &corev1.ConfigMapProjection{LocalObjectReference: v.ConfigMap.LocalObjectReference, Items: v.ConfigMap.Items, Optional: v.ConfigMap.Optional})
+			err = m.files(ctx, p.Namespace, at, v.ConfigMap.DefaultMode, nil, &corev1.ConfigMapProjection{LocalObjectReference: v.ConfigMap.LocalObjectReference, Items: v.ConfigMap.Items, Optional: v.ConfigMap.Optional})
 		case v.Projected != nil:
 			for _, s := range v.Projected.Sources {
 				switch {
 				case s.Secret != nil || s.ConfigMap != nil:
-					err = m.files(ctx, p.Namespace, at, s.Secret, s.ConfigMap)
+					err = m.files(ctx, p.Namespace, at, v.Projected.DefaultMode, s.Secret, s.ConfigMap)
 				case s.ServiceAccountToken != nil:
 					err = m.token(ctx, p, filepath.Join(at, s.ServiceAccountToken.Path))
 				case s.DownwardAPI != nil:
@@ -805,7 +843,7 @@ func (m *machine) token(ctx context.Context, p *corev1.Pod, file string) error {
 }
 
 // files writes the keys of a Secret or a ConfigMap as files below dir.
-func (m *machine) files(ctx context.Context, ns, dir string, s *corev1.SecretProjection, c *corev1.ConfigMapProjection) error {
+func (m *machine) files(ctx context.Context, ns, dir string, mode *int32, s *corev1.SecretProjection, c *corev1.ConfigMapProjection) error {
 	var data map[string][]byte
 	var err error
 	var items []corev1.KeyToPath
@@ -836,8 +874,15 @@ func (m *machine) files(ctx context.Context, ns, dir string, s *corev1.SecretPro
 		if m.w.onlyIPv4 { // what listens on every address then has to say so for IPv4
 			v = bytes.ReplaceAll(v, []byte("[::]:"), []byte("0.0.0.0:"))
 		}
-		if err := write(filepath.Join(dir, i.Path), v); err != nil {
+		file := filepath.Join(dir, i.Path)
+		if err := write(file, v); err != nil {
 			return err
+		}
+		// Everybody may read it here; a script still runs only where it says so.
+		if x := *cmp.Or(i.Mode, mode, new(int32)) & 0o111; x != 0 {
+			if err := os.Chmod(file, 0o644|os.FileMode(x)); err != nil { //nolint:gosec // at most three bits
+				return err
+			}
 		}
 	}
 	return nil

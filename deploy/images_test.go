@@ -172,3 +172,27 @@ func TestManifestVersionsAreExported(t *testing.T) {
 		}
 	}
 }
+
+// k3s uninstalls a chart whose upgrade failed and installs it anew unless told
+// otherwise: with Longhorn go the volumes of every app (E-1052).
+func TestChartsAreNotReinstalled(t *testing.T) {
+	files, err := filepath.Glob("base/*.yaml")
+	if err != nil || len(files) == 0 {
+		t.Fatal(files, err)
+	}
+	seen := 0
+	for _, f := range files {
+		for doc := range strings.SplitSeq(read(t, f), "\n---\n") {
+			if !strings.Contains(doc, "\nkind: HelmChart\n") {
+				continue
+			}
+			seen++
+			if !strings.Contains(doc, "\n  failurePolicy: retry\n") {
+				t.Errorf("%s: a HelmChart without failurePolicy: retry", f)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no HelmChart found")
+	}
+}

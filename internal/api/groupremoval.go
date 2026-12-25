@@ -291,7 +291,7 @@ func (s *Server) deleteGroup(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := s.Identity.DeleteGroup(ctx, name); err != nil {
 		return identityError(err)
 	}
-	s.reached(ctx)
+	s.accessChanged(ctx)
 	actionDetail(ctx, fmt.Sprintf("removed; %d app changes", len(rm.Changes)))
 	writeJSON(w, http.StatusOK, rm)
 	return nil

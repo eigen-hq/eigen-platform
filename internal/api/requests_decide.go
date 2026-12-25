@@ -673,6 +673,13 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *requestDesk) error {
 	if src.Kind == "image" {
 		p.Gets = append(p.Gets, gain{ID: "image/" + repo(src.URL), Says: "Runs " + repo(src.URL), Wide: true})
+	} else {
+		// Its name is what a colleague typed: the yes is for this address.
+		from := gain{ID: "source/" + src.URL + "@" + src.Ref, Says: "Is built from " + strings.TrimPrefix(src.URL, "https://"), Wide: true}
+		if src.Ref != "" {
+			from.Says += ", version " + src.Ref
+		}
+		p.Gets = append(p.Gets, from)
 	}
 	const later = "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then."
 	if dep == nil {
@@ -699,7 +706,11 @@ func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *req
 	if err := json.Unmarshal(dep.Status.Manifest.Raw, &spec); err != nil {
 		return fmt.Errorf("deploy %s: %w", dep.Name, err)
 	}
-	p.Gets, p.Room = gains(dep.Status.Name, &spec, d.groupsCalled), d.fits(&spec)
+	gets := gains(dep.Status.Name, &spec, d.groupsCalled)
+	if src.Kind != "image" { // which gains names itself
+		gets = append(p.Gets, gets...)
+	}
+	p.Gets, p.Room = gets, d.fits(&spec)
 	return nil
 }
 
@@ -1148,7 +1159,7 @@ func (s *Server) join(ctx context.Context, group string, g []*cellv1.Request) er
 	if _, err := s.Identity.ChangeGroupMembers(ctx, group, names, nil); err != nil {
 		return identityError(err)
 	}
-	s.reached(ctx, names...)
+	s.accessChanged(ctx, names...)
 	return nil
 }
 

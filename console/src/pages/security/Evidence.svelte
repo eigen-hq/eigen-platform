@@ -97,7 +97,7 @@
   <div class="dwrap dtop">
     <section class="dsec proof" aria-busy={reading}>
       <div class="ch">
-        <span class="ct"><Icon name="shield" /><span>What you can prove</span></span>
+        <span class="ct"><Icon name="shield" /><h2>What you can prove</h2></span>
         <Seg bind:value={span} options={SPANS} label="Period" />
       </div>
       {#if span === "own"}
@@ -189,7 +189,7 @@
     font: inherit;
     color: var(--ink);
     background: var(--bg-page);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-sm);
     padding: 4px 8px;
   }

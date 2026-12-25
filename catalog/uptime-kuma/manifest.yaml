@@ -63,6 +63,8 @@ spec:
             // own tables; INSERT IGNORE keeps what is there:
             // - its version check off (E-553), which its About page can switch on
             //   again;
+            // - its own store of names off: the cell keeps one, and starting it
+            //   takes a shell, which the cell's sensor reports (E-1191);
             // - its one account, with a password nobody knows, and its own login
             //   off (Settings, Security; E-610): the cell's login in front is the
             //   only one. Kuma counts its accounts once at its first start, after
@@ -86,7 +88,7 @@ spec:
                   const unknown = bcrypt.hashSync(require("node:crypto").randomBytes(32).toString("hex"), 10);
                   await c.query("INSERT INTO `user` (username, password) SELECT 'admin', ? FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `user`)", [unknown]);
                   await c.query("INSERT IGNORE INTO setting (`key`, `value`, `type`) VALUES ('disableAuth', 'true', 'general')");
-                  await c.query("INSERT IGNORE INTO setting (`key`, `value`) VALUES ('checkUpdate', 'false')");
+                  await c.query("INSERT IGNORE INTO setting (`key`, `value`) VALUES ('checkUpdate', 'false'), ('nscd', 'false')");
                   return null;
                 } catch (e) {
                   return e;

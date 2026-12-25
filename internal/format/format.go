@@ -342,11 +342,41 @@ func App(raw []byte) (*cellv1.App, error) {
 	return &app, nil
 }
 
+// A manifest or Compose file from people, apps and repositories holds at most
+// this (E-1075). What it takes in memory follows its parts, up to 300 times its
+// size for many tiny ones, and the operator and the API have 256 MiB each. The
+// largest in the catalog has 20 KiB.
+const (
+	maxDoc   = 256 << 10
+	maxParts = 50_000
+)
+
+// Parts are how many fields and entries a YAML or JSON document has at most.
+func Parts(raw []byte) int {
+	n := 0
+	for _, c := range []string{"{", "[", ",", ":", "\n", "-"} {
+		n += bytes.Count(raw, []byte(c))
+	}
+	return n
+}
+
+// TooLarge refuses a document that is no manifest or Compose file by its size
+// alone, before it is read.
+func TooLarge(raw []byte) error {
+	if len(raw) > maxDoc || Parts(raw) > maxParts {
+		return fmt.Errorf("it is too large to read: at most %d KiB with %d fields and entries", maxDoc>>10, maxParts)
+	}
+	return nil
+}
+
 // AppJSON is the App or the bare App spec in raw (YAML or JSON) in today's
 // form, as JSON.
 func AppJSON(raw []byte) ([]byte, error) { return appJSON(steps, raw) }
 
 func appJSON(steps [][]Change, raw []byte) ([]byte, error) {
+	if err := TooLarge(raw); err != nil {
+		return nil, err
+	}
 	js, err := yaml.YAMLToJSON(raw)
 	if err != nil {
 		return nil, err

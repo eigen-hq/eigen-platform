@@ -97,6 +97,7 @@ func yesHarness(t *testing.T, more ...client.Object) *harness {
 	mine.Spec.Owner, theirs.Spec.Owner = "admin-user", "ben"
 	mine.Spec.Assistant = &cellv1.AssistantSettings{}
 	h := newHarness(t, append([]client.Object{talk, notes, mine, theirs}, more...)...)
+	h.haveGroups("sales")
 	h.server.Domain, h.agentTask = "cell.test", "talk"
 	h.server.Attachments = h.server.Transcripts.(*store.Memory)
 	h.server.Identity.(*fakeIdentity).users["ben"] = keycloak.User{UID: "uid-ben", Username: "ben", Name: "Ben", Active: true}

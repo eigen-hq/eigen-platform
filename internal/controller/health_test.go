@@ -356,6 +356,13 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 	if len(mails) != 2 || !strings.HasPrefix(mails[1], "it@example.com|The machine slider-1 needs you|") {
 		t.Fatalf("stop mail: %q", mails)
 	}
+	// A machine that must not restart itself, since its disk is full (E-1053).
+	report(strconv.FormatInt(t0.Unix(), 10) + " full k3s does not run")
+	annotations(5*time.Minute, "slider-1")
+	if len(mails) != 3 || !strings.HasPrefix(mails[2], "it@example.com|The disk of the machine slider-1 is full|") || !strings.Contains(mails[2], "https://console.example.com/storage") {
+		t.Fatalf("full disk mail: %q", mails)
+	}
+	mails = mails[:2]
 	// A new address of a cell with a domain of its own (E-453): only the
 	// first machine says where the domain should point.
 	const asked = "|Your cell has a new address"

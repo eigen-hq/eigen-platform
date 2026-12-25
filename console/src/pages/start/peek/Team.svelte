@@ -39,9 +39,9 @@
 </script>
 
 <div class="ppl">
-  <span class="faces">
+  <span class="faces" role="img" aria-label={names(people.map((u) => u.name || u.username))}>
     {#each people.slice(0, 12) as u (u.username)}
-      <span class="face" title="{u.name || u.username}{no2.has(u.username) ? ' · no second factor' : ''}">{face(u)}<span class="sh" class:no={no2.has(u.username)}></span></span>
+      <span class="face" title="{u.name || u.username}{no2.has(u.username) ? ' · no second factor' : ''}" data-i={face(u)}><span class="sh" class:no={no2.has(u.username)}></span></span>
     {/each}
     {#if people.length > 12}<span class="face more">+{people.length - 12}</span>{/if}
   </span>

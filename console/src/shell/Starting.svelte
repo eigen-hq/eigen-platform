@@ -1,12 +1,13 @@
 <script lang="ts">
   // Says over any page that a click still works on: the mail server starts
-  // with its first use, which takes minutes the first time (E-797).
+  // with its first use, which takes minutes the first time (E-797), or the
+  // sign-in is away for a moment, such as during an update (E-1056).
   import Icon from "@cell/ui/Icon.svelte";
 
-  let { mail }: { /** How many calls wait for it. */ mail: number } = $props();
+  let { mail, signin }: { /** How many calls wait for each. */ mail: number; signin: number } = $props();
   // Read once, it makes way: on a phone it would stand over the page for minutes.
   let brief = $state(false);
-  const starts = $derived(mail > 0);
+  const starts = $derived(mail + signin > 0);
   $effect(() => {
     brief = false;
     if (!starts) return;
@@ -16,8 +17,10 @@
 </script>
 
 <div class="at" role="status">
-  {#if mail}
-    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to five minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
+  {#if signin}
+    <p><Icon name="key" size={18} /><span><b>The sign-in is restarting.</b> {#if !brief}That takes a minute or two. You stay signed in, what you wrote is kept, and I go on by myself.{:else}I go on by myself.{/if}</span></p>
+  {:else if mail}
+    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to two minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
   {/if}
 </div>
 
@@ -29,6 +32,10 @@
     display: grid;
     justify-items: center;
     pointer-events: none;
+  }
+  /* Over a conversation it leaves the box free one writes in. */
+  :global(body:has(.tk-in)) .at {
+    inset: 16px 16px auto;
   }
   p {
     display: flex;

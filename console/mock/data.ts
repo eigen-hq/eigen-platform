@@ -61,6 +61,7 @@ export type Cell = {
   // What the platform took over of each app's first sign-in (E-420).
   signIns: Record<string, { values: S["SignInValue"][]; problem?: string }>;
   channels: S["Channel"][];
+  ping: S["Ping"];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
   modelsUsage: S["ModelsUsage"];
@@ -322,7 +323,7 @@ export function cell(now: number, domain: string): Cell {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
-      knowledge: { connector: true, data: true, off: true, entries: 0 },
+      knowledge: { connector: true, data: true, off: true, entries: 0, shared: true },
       appTools: [{ app: "memos", title: "Memos", groups: ["finance"], here: true, tools: true }, { app: "crm", title: "Eigen CRM", groups: [], here: false, tools: false }],
       domain: {
         name: "docs.example.com",
@@ -505,9 +506,9 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.1.6", "crm", { database: undefined, storage: "5Gi" }),
+    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.2.1", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.8", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.2.1", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
@@ -518,7 +519,7 @@ export function cell(now: number, domain: string): Cell {
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("paperless", "Paperless-ngx", "Files and documents", "Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.", "3.6.3", "archive", { storage: "12Gi" }),
     entry("penpot", "Penpot", "Marketing", "Design screens, flyers and logos together in the browser, click through them as if they were real, and hand them to whoever builds them. Your AI can read and draw along.", "2.20.0", "design", { storage: "10Gi" }),
-    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.1.5", "service", { database: undefined, storage: "5Gi" }),
+    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.7.0", "service", { database: undefined, storage: "5Gi" }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
     entry("vaultwarden", "Vaultwarden", "Security", "Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.", "1.37.5", "passwords", { storage: "2Gi" }),
@@ -874,6 +875,9 @@ export function cell(now: number, domain: string): Cell {
     change("paperless-access-2d19", "paperless", "update", "Succeeded", 12 * DAY, { patch: { access: { groups: ["finance"] } }, reason: "Only finance reads the invoices." }),
     change("nextcloud-restore-c0de", "nextcloud", "restore", "Succeeded", 17 * DAY, { restores: "nextcloud-nightly-3", reason: "A folder was removed by mistake.", approval: { required: true, decision: "Approved", by: "anna", at: at(17 * DAY - 2 * MIN) } }),
     change("memos-install-a1f3", "memos", "install", "Succeeded", 24 * DAY),
+    // Over for so long that the lists no longer carry it (E-1057).
+    change("nextcloud-memory-1x4d", "nextcloud", "update", "Succeeded", 41 * DAY, { requester: { kind: "Agent", name: "ops" }, reason: "It ran out of memory twice on one morning.", patch: { size: { maxMemory: "2Gi" } } }),
+    change("nextcloud-install-3e8b", "nextcloud", "install", "Succeeded", 76 * DAY),
     // A busy day: the agents tuned every app at once, so the chart must scale.
     ...Array.from({ length: 48 }, (_, i) =>
       change(`tune-${i}`, apps[i % apps.length]!.name, "update", i % 9 === 4 ? "RolledBack" : i % 13 === 7 ? "Rejected" : "Succeeded", 6 * DAY + i * 7 * MIN, {
@@ -1745,6 +1749,14 @@ export function cell(now: number, domain: string): Cell {
         { at: at(50 * MIN - 20_000), call: "GET /v0/context/guide-assistant" },
         { at: at(50 * MIN - 30_000), call: "GET /v0/me/assistants" },
       ],
+    }),
+    task("ask-nextcloud-slow-2k7v", "ask", "nextcloud", "Succeeded", 41 * DAY, {
+      input: "Nextcloud is slow this morning. What is going on?",
+      result: "It ran out of memory twice since eight, so it started again each time. I gave it more room, and it has been quick since.",
+      changes: ["nextcloud-memory-1x4d"],
+      readOnly: true,
+      readOnlyWhy: "It ended more than a month ago. You can still read all of it here, but it no longer goes on.",
+      replyClosed: true,
     }),
     task("diagnose-paperless-m0vc", "diagnose", "paperless", "Failed", 2 * DAY, {
       requester: { kind: "Operator", name: "operator" },
@@ -2627,6 +2639,7 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
+    ping: { host: "hc-ping.com", at: new Date(Date.now() - 40e3).toISOString() },
     signIns: {
       nextcloud: { values: [{ label: "Password", value: "Hq4vN8tWz2mKc7Rx", login: "admin", source: "password", context: "" }] },
       paperless: { values: [{ label: "Password", value: "Lm9pT3xVq6sWd2Ny", login: "anna", source: "command", context: "" }] },
@@ -2755,7 +2768,8 @@ export function cell(now: number, domain: string): Cell {
         // The default warnings (E-260).
         { id: "evicted/app-forgejo", layer: "app", component: "forgejo", severity: "warn", detail: "forgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB", since: at(10 * MIN), confirmed: false, task: "diagnose-forgejo-evicted-2c7d" },
         { id: "pressure/m1", layer: "machine", component: "m1", severity: "warn", detail: "28.1 GiB of 31.3 GiB in use for 10 minutes (90 %); it runs short now: the cell stops apps that use more than they asked for, the platform last; the most: forgejo 6.2 GiB, the platform 5.1 GiB, office 3.9 GiB", since: at(12 * MIN), confirmed: false },
-        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used; past 75% no new data fits there; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
+        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used; past 75% it takes no new app and gives none more room; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
+        { id: "reboot/m2", layer: "machine", component: "m2", severity: "warn", detail: "An update of its system has waited 16 days for a restart. Until then the old version runs, with holes that are known by now. Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes", since: at(2 * DAY), confirmed: false },
         { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
         { id: "vulns/vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "4 known vulnerabilities, critical or high, have a fix in a newer package; the catalog has version 1.36.1, which the app does not take by itself. getVulnerabilities lists them", since: at(5 * HOUR), confirmed: false, task: "diagnose-vaultwarden-vulns-3h9p" },
         { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, task: "memos-diagnose-77aa10b2" },

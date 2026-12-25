@@ -21,6 +21,9 @@ const rightsTTL = 30 * time.Second
 type rights struct {
 	mu sync.Mutex
 	m  map[[2]string]rightsEntry
+	// changed is when the platform last changed a person's access: what the
+	// identity said about them before no longer counts.
+	changed map[string]time.Time
 }
 
 type rightsEntry struct {
@@ -31,23 +34,49 @@ type rightsEntry struct {
 	of int64
 }
 
-// forget drops what is known of a person's access, after it changed; of
+// forget drops what is known of a person's access, which changed at now; of
 // everybody's without a username.
-func (r *rights) forget(username string) {
+func (r *rights) forget(username string, now time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.changed == nil {
+		r.changed = map[string]time.Time{}
+	}
+	r.changed[username] = now
 	maps.DeleteFunc(r.m, func(k [2]string, _ rightsEntry) bool { return username == "" || k[0] == username })
 }
 
-// reached says that what these people may open changed in the identity, for
-// nobody named everybody's: every API pod asks it anew, and the pages they
-// have open show it (E-1135).
-func (s *Server) reached(ctx context.Context, usernames ...string) {
-	if len(usernames) > 50 {
-		usernames = nil // a word between the pods is short
+// accessChanged makes a change of people's access count at once, for nobody
+// named everybody's: on every API pod, for their apps, for whoever comes with
+// a token of theirs, and on the pages they have open (E-1135). It is called
+// after the change.
+func (s *Server) accessChanged(ctx context.Context, usernames ...string) {
+	if len(usernames) == 0 || len(usernames) > 50 { // a word between the pods is short
+		usernames = []string{""}
 	}
-	s.rights.forget("") // here at once, whatever becomes of the word
-	s.tellPods(ctx, strings.Join(append([]string{toldReach}, usernames...), " "))
+	for _, name := range usernames {
+		s.rights.forget(name, s.now()) // here at once, whatever becomes of the word
+	}
+	s.tellPods(ctx, toldAccess+" "+strings.Join(usernames, " "))
+}
+
+// caller is who a token belongs to. What the identity said about it is
+// remembered for moments (Tokens), but not from before their access changed.
+func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
+	c, err := s.Authenticate(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	s.rights.mu.Lock()
+	changed := s.rights.changed[c.Username]
+	if all := s.rights.changed[""]; all.After(changed) {
+		changed = all
+	}
+	s.rights.mu.Unlock()
+	if !changed.IsZero() && !c.Checked.After(changed) {
+		return s.Authenticate(context.WithValue(ctx, anew{}, true), token)
+	}
+	return c, nil
 }
 
 // mayUse tells whether a person may use an app (E-144): the check of the

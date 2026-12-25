@@ -13,6 +13,9 @@ Keep it
 From {who}
   Von {who}
 
+Forgotten
+  Vergessen
+
 From ${who},
   Von ${who},
 
@@ -24,6 +27,9 @@ For everyone
 
 bringing the note back
   das Zurückholen der Notiz
+
+It is back.
+  Sie ist wieder da.
 
 deleting the note
   das Löschen der Notiz

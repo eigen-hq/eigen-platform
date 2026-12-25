@@ -42,6 +42,9 @@ export function question(r: Request, plan: Plan | undefined = r.plan): string {
 /** The yes, as a button says it. */
 export const yes = (plan?: Plan) => ({ access: "Let them in", share: "Share it", catalog: "Install it", source: "Set it up" })[plan?.way ?? "source"];
 
+/** Where something from outside the catalog comes from: its name is only what a colleague typed. */
+export const from = (plan?: Plan) => (plan?.way === "source" ? plan.gets.find((g) => /^(source|image|chart)\//.test(g.id))?.says : undefined);
+
 /** Whom a person asks for. */
 export const forWhom = (p: { for: string; groups?: string[] }) => (p.for === "everyone" ? "for everyone" : p.for === "groups" ? `for ${groupNames(p.groups ?? []).join(", ")}` : "for themselves");
 

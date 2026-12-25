@@ -1,0 +1,102 @@
+package api
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"sigs.k8s.io/yaml"
+)
+
+// An AI gets a list of apps in short, also when it calls it by its name: what
+// a look over all needs, and where the rest is (E-1201).
+func TestToldInShort(t *testing.T) {
+	body := []byte(`[{"name":"notes","phase":"Ready","groups":[],"open":false,"spec":{"image":"` + strings.Repeat("x", 4000) + `"},"uid":"1"},{"name":"wiki","phase":"Failed","trouble":{"says":"It does not start"}}]`)
+	want := `[in short, without what is empty or no: getApp has all of one]` + "\n[2 in this list]\n" + `[{"name":"notes","phase":"Ready"},{"name":"wiki","phase":"Failed","trouble":{"says":"It does not start"}}]`
+	for _, path := range []string{"/v0/apps", "/v0/apps?for=notes", "/v0/operations/listApps"} {
+		if got := Told("GET", path, body, 1<<20); got != want {
+			t.Errorf("%s: %s", path, got)
+		}
+	}
+	if got := Told("GET", "/v0/apps/notes", []byte(`{"spec":{}}`), 1<<20); got != `{"spec":{}}` {
+		t.Errorf("one app: %s", got)
+	}
+	if got := Told("GET", "/v0/apps", []byte(`{"error":"no"}`), 1<<20); got != `{"error":"no"}` {
+		t.Errorf("a refusal: %s", got)
+	}
+	// What it recorded, wherever in the contract it stands, not the manifest.
+	change := []byte(`{"name":"notes-install-1","app":"notes","phase":"Pending","message":"","patch":{"source":{}},"approval":{"required":false}}`)
+	want = `[in short, without what is empty or no: getChange has all of one]` + "\n" + `{"app":"notes","approval":{"required":false},"name":"notes-install-1","phase":"Pending"}`
+	for _, at := range [][2]string{{"POST", "/v0/apps"}, {"POST", "/v0/apps/notes/restart"}, {"POST", "/v0/operations/installApp"}} {
+		if got := Told(at[0], at[1], change, 1<<20); got != want {
+			t.Errorf("%s %s: %s", at[0], at[1], got)
+		}
+	}
+	if got := Told("POST", "/v0/apps", []byte(`{"error":"no","name":"notes"}`), 1<<20); got != `{"error":"no","name":"notes"}` {
+		t.Errorf("a refused change: %s", got)
+	}
+	if got := Told("GET", "/v0/apps?for=trello", []byte(`[]`), 1<<20); !strings.Contains(got, "nothing found with for=trello") {
+		t.Errorf("nothing found: %s", got)
+	}
+}
+
+// What x-brief keeps are fields of the answer or of its entries, and whole is
+// an operation.
+func TestBriefNamesFields(t *testing.T) {
+	var doc map[string]any
+	if err := yaml.Unmarshal(OpenAPI, &doc); err != nil {
+		t.Fatal(err)
+	}
+	type fields struct {
+		Properties map[string]any `json:"properties"`
+	}
+	check := func(at string, brief, answer any) {
+		var b Brief
+		raw, _ := json.Marshal(brief)
+		if err := json.Unmarshal(raw, &b); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(OpenAPI), "operationId: "+b.Whole+"\n") {
+			t.Errorf("%s: there is no operation %q", at, b.Whole)
+		}
+		answer, err := Inline(doc, answer, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ = json.Marshal(answer)
+		var of struct {
+			Content map[string]struct {
+				Schema struct {
+					fields
+					Items fields `json:"items"`
+				} `json:"schema"`
+			} `json:"content"`
+		}
+		if err := json.Unmarshal(raw, &of); err != nil {
+			t.Fatal(err)
+		}
+		has := of.Content["application/json"].Schema
+		for _, k := range b.Keep {
+			if has.Properties[k] == nil && has.Items.Properties[k] == nil {
+				t.Errorf("%s: the answer has no %q", at, k)
+			}
+		}
+	}
+	n := 0
+	for path, item := range doc["paths"].(map[string]any) {
+		get, _ := item.(map[string]any)["get"].(map[string]any)
+		if get["x-brief"] != nil {
+			n++
+			check(path, get["x-brief"], get["responses"].(map[string]any)["200"])
+		}
+	}
+	for name, answer := range doc["components"].(map[string]any)["responses"].(map[string]any) {
+		if b := answer.(map[string]any)["x-brief"]; b != nil {
+			n++
+			check(name, b, answer)
+		}
+	}
+	if n < 3 {
+		t.Errorf("only %d answers have x-brief", n)
+	}
+}

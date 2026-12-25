@@ -46,7 +46,7 @@
   {:else if promised.length}
     <div class="rail prm" class:wd={wide || !admin}>
       {#each promised as g (g.key)}
-        <div class="lg-d">{g.day}</div>
+        <h3 class="lg-d">{g.day}</h3>
         {#each g.items as p (p.id)}
           <div class="prow ln two">
             <span class="pr-o" class:done={p.state !== "open"}><i></i></span>

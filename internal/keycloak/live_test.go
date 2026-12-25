@@ -407,11 +407,11 @@ func TestLive(t *testing.T) {
 	}
 	// Someone's own assistants: none, one they agreed to, none after they
 	// signed it out; an account that is gone has none.
-	must(c.EnsureAssistants(ctx, "gw-"+s, "not a secret"))
+	must(c.EnsureAssistants(ctx, "not a secret"))
 	assistant, name, err := c.RegisterAssistant(ctx, "Claude", []string{"https://assistant.example.test/cb"})
 	must(err)
 	t.Cleanup(func() {
-		for _, id := range []string{assistant, "gw-" + s} {
+		for _, id := range []string{assistant, GatewayClient} {
 			if id, err := c.clientID(ctx, id); err == nil && id != "" {
 				_ = c.deleteGone(ctx, "clients/"+id)
 			}
@@ -433,9 +433,20 @@ func TestLive(t *testing.T) {
 	if as := theirs(); len(as) > 0 {
 		t.Fatalf("assistants before one was agreed to: %+v", as)
 	}
-	agree(t, base, assistant, p, "a long enough password")
+	token := agree(t, base, assistant, p, "a long enough password")
 	if as := theirs(); len(as) != 1 || as[0].ID != assistant || as[0].Name != name || time.Since(as[0].Since) > time.Minute || as[0].LastUsed == nil || time.Since(*as[0].LastUsed) > time.Minute {
 		t.Fatalf("the assistant %s (%s) agreed to: %+v", assistant, name, as)
+	}
+	// The gateway turns their token into one of the app a tool belongs to:
+	// for that app alone, with the person's groups, by which an app knows
+	// what they may do there (E-1070).
+	must(c.ActInApps(ctx, []string{app}))
+	of := exchange(t, base, GatewayClient, "not a secret", token, app)
+	if aud, _ := of["aud"].(string); aud != app || of["azp"] != GatewayClient || of["sub"] != pu.ID {
+		t.Fatalf("the token for %s: %v", app, of)
+	}
+	if got, _ := of["groups"].([]any); !slices.Contains(got, any(team)) {
+		t.Fatalf("the token for %s names no group of %s: %v", app, p, of["groups"])
 	}
 	must(c.SignOutAssistant(ctx, p, assistant))
 	if as := theirs(); len(as) > 0 {
@@ -575,7 +586,7 @@ func (c cookies) Cookies(*url.URL) []*http.Cookie { return slices.Collect(maps.V
 
 // agree signs a person in to an assistant as a browser does: the sign-in,
 // the consent, and the assistant's first tokens, with access that lasts.
-func agree(t *testing.T, base, assistant, username, password string) {
+func agree(t *testing.T, base, assistant, username, password string) string {
 	t.Helper()
 	const back = "https://assistant.example.test/cb"
 	verifier := rand.Text() + rand.Text()
@@ -616,15 +627,39 @@ func agree(t *testing.T, base, assistant, username, password string) {
 	if err != nil || to.Query().Get("code") == "" {
 		t.Fatalf("no code for the assistant: HTTP %d, %v", resp.StatusCode, err)
 	}
-	resp, err = http.PostForm(Issuer(base)+"/protocol/openid-connect/token", url.Values{"grant_type": {"authorization_code"}, "client_id": {assistant},
+	return token(t, base, url.Values{"grant_type": {"authorization_code"}, "client_id": {assistant},
 		"code": {to.Query().Get("code")}, "redirect_uri": {back}, "code_verifier": {verifier}})
+}
+
+// exchange is what the MCP gateway does with a person's token: the claims
+// of the one it gets for an app.
+func exchange(t *testing.T, base, gateway, secret, of, app string) map[string]any {
+	t.Helper()
+	parts := strings.Split(token(t, base, url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:token-exchange"}, "client_id": {gateway}, "client_secret": {secret},
+		"subject_token": {of}, "subject_token_type": {"urn:ietf:params:oauth:token-type:access_token"}, "audience": {app}}), ".")
+	var claims map[string]any
+	if raw, err := base64.RawURLEncoding.DecodeString(parts[min(1, len(parts)-1)]); err != nil || json.Unmarshal(raw, &claims) != nil {
+		t.Fatalf("no token to read: %v", err)
+	}
+	return claims
+}
+
+// token asks for an access token.
+func token(t *testing.T, base string, form url.Values) string {
+	t.Helper()
+	resp, err := http.PostForm(Issuer(base)+"/protocol/openid-connect/token", form)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("the assistant got no tokens: HTTP %d", resp.StatusCode)
+	defer func() { _ = resp.Body.Close() }()
+	body, _ := io.ReadAll(resp.Body)
+	var got struct {
+		Token string `json:"access_token"`
 	}
+	if err := json.Unmarshal(body, &got); err != nil || resp.StatusCode != http.StatusOK || got.Token == "" {
+		t.Fatalf("no token: HTTP %d %s", resp.StatusCode, body)
+	}
+	return got.Token
 }
 
 // failOn fails every request whose path holds the text.

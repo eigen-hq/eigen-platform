@@ -31,7 +31,7 @@ type signInView struct {
 // in, and make a new password for it: people only, an admin or the owner of
 // a personal app; never an agent, an assistant or support.
 func holdsSignIn(ctx context.Context, c *Caller, app *cellv1.App) bool {
-	if withholds(c) || agentOf(ctx) != nil {
+	if c.Role == RoleAgent || agentOf(ctx) != nil {
 		return false
 	}
 	return c.Role == RoleAdmin && !forViewer(c) || app.Spec.Owner != "" && app.Spec.Owner == c.Username

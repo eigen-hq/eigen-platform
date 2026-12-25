@@ -52,23 +52,23 @@
   <div class="dsec ht">
     <div>
       <div class="ds-b first"><b>{LENGTH[draft.length]}, in {draft.words} {LANGUAGE[speaks]}</b></div>
-      <div class="pk" role="radiogroup" aria-label="Length of the answers">
+      <div class="pk" role="group" aria-label="Length of the answers">
         {#each LENGTHS as [k, name, lines] (k)}
-          <button type="button" role="radio" aria-checked={draft.length === k} class:on={draft.length === k} onclick={() => save({ length: k })}>
+          <button type="button" aria-pressed={draft.length === k} class:on={draft.length === k} onclick={() => save({ length: k })}>
             <span class="bb" aria-hidden="true">{#each lines as w, i (i)}<i style:width="{w}%"></i>{/each}</span>{name}
           </button>
         {/each}
       </div>
-      <div class="pk" role="radiogroup" aria-label="Words of the answers">
+      <div class="pk" role="group" aria-label="Words of the answers">
         {#each WORDS as [k, name] (k)}
-          <button type="button" role="radio" aria-checked={draft.words === k} class:on={draft.words === k} onclick={() => save({ words: k })}>
+          <button type="button" aria-pressed={draft.words === k} class:on={draft.words === k} onclick={() => save({ words: k })}>
             <span class="bb w" aria-hidden="true">{#if k === "plain"}<u lang={speaks}>{MEMORY[speaks]}</u>{:else}<code>512 MB</code>{/if}</span>{name}
           </button>
         {/each}
       </div>
-      <div class="pk" role="radiogroup" aria-label="Language">
+      <div class="pk" role="group" aria-label="Language">
         {#each LANGUAGES as [k, name] (k)}
-          <button type="button" role="radio" lang={k} aria-checked={speaks === k} class:on={speaks === k} onclick={() => save({ language: k })}>
+          <button type="button" lang={k} aria-pressed={speaks === k} class:on={speaks === k} onclick={() => save({ language: k })}>
             <span class="bb w" aria-hidden="true">{HELLO[k]}</span>{name}
           </button>
         {/each}

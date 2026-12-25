@@ -64,6 +64,9 @@ spec:
       containers:
         - name: collector
           image: victoriametrics/vlagent:${VICTORIALOGS_VERSION}
+          env:
+            # It sets its own pace of cleaning up, lower than lean.yaml's.
+            - {name: GOGC, value: ""}
           args:
             - -kubernetesCollector
             # Only the apps' logs, which the checks count, the DNS's, which
@@ -85,6 +88,9 @@ spec:
             # Read offsets and lines the store has not taken yet stay on the
             # machine across restarts.
             - -tmpDataPath=/var/lib/cell-logs-collector
+            # At most this much, the oldest goes first: a store that is away
+            # for days must not fill the machine's disk (E-1053).
+            - -remoteWrite.maxDiskUsagePerURL=512MiB
             - -httpListenAddr=127.0.0.1:9429
           volumeMounts:
             - name: varlog
@@ -148,6 +154,9 @@ spec:
       containers:
         - name: store
           image: victoriametrics/victoria-logs:${VICTORIALOGS_VERSION}
+          env:
+            # It sets its own pace of cleaning up, lower than lean.yaml's.
+            - {name: GOGC, value: ""}
           args:
             - -storageDataPath=/storage
             # A check's watch runs up to 7 days.
@@ -157,6 +166,7 @@ spec:
           ports:
             - name: http
               containerPort: 9428
+          startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /health, port: http}
           volumeMounts:

@@ -124,9 +124,10 @@ func TestGatewayProxy(t *testing.T) {
 		}
 	}
 	script := strings.ReplaceAll(cm.Data["proxy"], "/target/", dir+"/")
-	// rclone only obscures.
+	// rclone only obscures, and says which key a listing signs with.
 	fakeRclone := `#!/bin/sh
-[ "$1" = obscure ] && echo "obscured-$2"
+[ "$1" != obscure ] || echo "obscured-$2"
+[ "$1" != lsd ] || echo "$RCLONE_S3_ACCESS_KEY_ID $RCLONE_S3_SECRET_ACCESS_KEY"
 `
 	bin := filepath.Join(dir, "bin")
 	if err := os.Mkdir(bin, 0o700); err != nil {
@@ -214,6 +215,22 @@ func TestGatewayProxy(t *testing.T) {
 	lost, err := proxy("cell-backups")
 	if err != nil || lost["type"] != "union" || lost["upstreams"] != `"target:bucket/cell/apps:ro" :memory::ro` || lost["_secret_access_key"] != gk.appSecret("cell-backups") {
 		t.Errorf("backups key: %v %v", lost, err)
+	}
+	// The liveness probe's key opens nothing of the target's, so a target
+	// that is away never restarts the gateway (E-1051); the probe signs with
+	// the secret the proxy knows.
+	live, err := proxy("cell-live")
+	if err != nil || live["type"] != "memory" || live["remote"] != "" || live["upstreams"] != "" || live["_secret_access_key"] != gk.appSecret("cell-live") {
+		t.Errorf("the probe's key: %v %v", live, err)
+	}
+	probe := gatewayContainer(t).LivenessProbe
+	if probe == nil || probe.Exec == nil || !slices.Equal(probe.Exec.Command, []string{"sh", "/proxy/live"}) || probe.TimeoutSeconds < 20 || probe.FailureThreshold*probe.PeriodSeconds < 300 {
+		t.Errorf("the gateway's liveness probe: %+v", probe)
+	}
+	ask := exec.Command("sh", "-c", strings.ReplaceAll(cm.Data["live"], "/target/", dir+"/"))
+	ask.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
+	if out, err := ask.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "cell-live "+gk.appSecret("cell-live") {
+		t.Errorf("the probe asks with %s: %v", out, err)
 	}
 	part, err := proxy("notes.export.cell.test-20261212-0300")
 	base := "target:bucket/exports/cell.test-20261212-0300/apps/notes"

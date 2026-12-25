@@ -42,23 +42,30 @@ func (r *Reader) listTables(ctx context.Context, d *database, in string) ([]conn
 	if err != nil {
 		return nil, nil, err
 	}
-	d.tables, d.readings = tables, map[string]*reading{}
+	d.tables, d.readings, d.points = tables, map[string]*reading{}, map[*column]*table{}
+	if len(r.cfg.Shared) > 0 {
+		d.rules = r.rulesOf(in)
+	}
 	var items []connector.Item
 	var places []connector.Place
 	names := d.names()
 	for _, name := range slices.Sorted(maps.Keys(tables)) {
 		t, place := tables[name], in+name
+		seen, ok := d.seen(t)
+		if !ok {
+			continue
+		}
 		d.bytesAsText(ctx, t)
-		sample, err := d.rows(ctx, t, t.asked(), "", nil, "", sampleRows, 0)
+		sample, err := d.rows(ctx, t, t.asked(), seen, nil, "", sampleRows, 0)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, nil, ctx.Err()
 			}
-			r.cfg.Log.Warn("reading a table", "table", place, "error", err)
-			r.unsure = append(r.unsure, place)
+			r.missed(ctx, d, place, err)
 			continue
 		}
-		rd := decide(t, sample)
+		rd := decide(t, sample, d.rules[name] != nil)
+		rd.seen = seen
 		d.readings[name] = rd
 		if rd.skip == skipMachine || rd.skip == skipEmpty {
 			continue
@@ -70,7 +77,7 @@ func (r *Reader) listTables(ctx context.Context, d *database, in string) ([]conn
 		if r.leftOut(place) {
 			p.Skipped = skipLeft
 		}
-		if p.Found, err = d.count(ctx, t, "", nil); err != nil && ctx.Err() != nil {
+		if p.Found, err = d.count(ctx, t, seen, nil); err != nil && ctx.Err() != nil {
 			return nil, nil, ctx.Err()
 		}
 		if p.Skipped == "" {
@@ -79,8 +86,7 @@ func (r *Reader) listTables(ctx context.Context, d *database, in string) ([]conn
 				if ctx.Err() != nil {
 					return nil, nil, ctx.Err()
 				}
-				r.cfg.Log.Warn("reading a table", "table", place, "error", err)
-				r.unsure = append(r.unsure, place)
+				r.missed(ctx, d, place, err)
 			}
 			if p.Read, items = len(is), append(items, is...); p.Found <= maxRows {
 				p.Found = p.Read // the rest is in the app's bin, or without a word
@@ -89,6 +95,16 @@ func (r *Reader) listTables(ctx context.Context, d *database, in string) ([]conn
 		places = append(places, p)
 	}
 	return items, places, nil
+}
+
+// missed is a table that could not be read: what the index has of it stays
+// until it can. Where only what is shared may be read it goes, as nobody can
+// say then whether it still is, unless the database itself is away.
+func (r *Reader) missed(ctx context.Context, d *database, place string, err error) {
+	r.cfg.Log.Warn("reading a table", "table", place, "error", err)
+	if d.rules == nil || d.db.PingContext(ctx) != nil {
+		r.unsure = append(r.unsure, place)
+	}
 }
 
 // bytesAsText finds the columns of bytes that hold text, as calendars keep
@@ -141,6 +157,16 @@ func (d *database) columns(rd *reading, in string) []connector.Column {
 // pointed is the table c's value is a key of: as the database declares it,
 // or as its name says (project_id of projects).
 func (d *database) pointed(t *table, c *column) *table {
+	of, ok := d.points[c]
+	if !ok {
+		if of = d.pointing(t, c); d.points != nil {
+			d.points[c] = of
+		}
+	}
+	return of
+}
+
+func (d *database) pointing(t *table, c *column) *table {
 	if c.of != "" {
 		for _, o := range d.tables {
 			if o.name == c.of && o.schema == t.schema && len(o.key) == 1 {
@@ -180,11 +206,15 @@ func (n *naming) of(ctx context.Context, t *table, key string) string {
 	if n.have[t] == nil {
 		n.have[t] = map[string]string{}
 		// Which column names it needs no sample: accounts have a name too.
-		by := decide(t, nil).title
+		by := decide(t, nil, false).title
 		if by == "" {
 			return ""
 		}
-		rows, err := n.d.rows(ctx, t, []string{t.key[0], by}, "", nil, "", maxNames, 0)
+		seen := ""
+		if rule := n.d.rules[t.says()]; rule != nil {
+			seen = rule.Where // a label only its owner sees names nothing
+		}
+		rows, err := n.d.rows(ctx, t, []string{t.key[0], by}, seen, nil, "", maxNames, 0)
 		if err != nil {
 			return ""
 		}
@@ -285,7 +315,7 @@ func (r *Reader) listRows(ctx context.Context, d *database, rd *reading, place s
 			names.of(ctx, of, " ")
 		}
 	}
-	err := d.each(ctx, rd.t, rd.needed(), "", nil, order, maxRows, 0, func(row map[string]any) {
+	err := d.each(ctx, rd.t, rd.needed(), rd.seen, nil, order, maxRows, 0, func(row map[string]any) {
 		doc, ok := d.document(ctx, rd, place, row, names)
 		if !ok {
 			return
@@ -471,7 +501,7 @@ func (r *Reader) readRow(ctx context.Context, at rowAt, d *connector.Document) e
 	for i, k := range at.r.t.key {
 		where = append(where, at.d.quote(k)+" = "+at.d.arg(i+1))
 	}
-	rows, err := at.d.rows(ctx, at.r.t, at.r.needed(), strings.Join(where, " and "), at.key, "", 1, 0)
+	rows, err := at.d.rows(ctx, at.r.t, at.r.needed(), and(append(where, at.r.seen)...), at.key, "", 1, 0)
 	if err != nil {
 		if perr := at.d.db.PingContext(ctx); perr != nil {
 			return fmt.Errorf("%w: %w", connector.ErrAway, errors.Join(err, perr))

@@ -59,7 +59,7 @@ At your provider's firewall for the machine that holds the cell's address, allow
 - Every port you opened for an app, with the same protocol.
 - The media ports of each app's call server, TCP and UDP, from 7881 on: **Calls** on the app's page names them.
 
-Do not open 6443, 5001 or 51820 to the internet: they are for the cell's machines among themselves.
+Do not open 6443 or 51820 to the internet: they are for the cell's machines among themselves.
 
 ## If it does not work
 

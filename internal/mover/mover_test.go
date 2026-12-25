@@ -117,7 +117,7 @@ func TestDatesComeOnceAndStayTheirs(t *testing.T) {
 	defer a.Close()
 	defer b.Close()
 	brought := map[string]string{}
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }} // as cmd/mover's
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }} // as internal/program/mover's
 	run := func() switchover.Part {
 		t.Helper()
 		var p switchover.Part

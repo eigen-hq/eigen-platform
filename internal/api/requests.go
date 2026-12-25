@@ -204,12 +204,22 @@ func ofCompany(g string) bool { return !strings.HasPrefix(g, "cell-") }
 
 func titleOf(a *cellv1.App) string { return cmp.Or(a.Spec.Title, a.Name) }
 
+// calledTo is how the platform calls a when it turns username away: what
+// somebody else made for themselves only by the name they asked with, as its
+// title is none of their business.
+func calledTo(username string, a *cellv1.App) string {
+	if a.Spec.Owner != "" && a.Spec.Owner != username {
+		return a.Name
+	}
+	return titleOf(a)
+}
+
 // audiencesOf are those c may ask for: themselves, groups they are in, all.
 func audiencesOf(c *Caller, apps map[string]*cellv1.App, titles map[string]string) []requestFor {
 	out := []requestFor{{For: "me", Title: "Just me"}}
 	for _, g := range c.Groups {
 		// Who opens one app one by one is no group to ask for.
-		m := ownName.FindStringSubmatch(g)
+		m := singlesName.FindStringSubmatch(g)
 		if own := m != nil && apps[m[1]] != nil && slices.Contains(apps[m[1]].Spec.Access.Groups, g); ofCompany(g) && !own {
 			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: cmp.Or(titles[g], g)})
 		}

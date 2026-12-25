@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"path"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // Apps call the platform for the person signed in to them (E-445): the
@@ -56,7 +56,7 @@ var notForApps = map[string]bool{
 	"stopTask": true, "decideRequest": true, "findOperation": true, "callOperation": true, "getMyHandoff": true,
 }
 
-func forApps(op operation) bool { return (op.Assistant || op.App) && !notForApps[op.ID] }
+func forApps(op operation) bool { return (op.Assistant != nil || op.App) && !notForApps[op.ID] }
 
 func opList(ids []string) string {
 	if len(ids) == 0 {
@@ -145,14 +145,12 @@ func platformOpsOf(raw json.RawMessage) []platformOp {
 // firstSentence is a description's first sentence without the decisions
 // it names, which an admin does not need.
 func firstSentence(s string) string {
-	s = strings.Join(strings.Fields(decisionRef.ReplaceAllString(s, "")), " ")
+	s = strings.Join(strings.Fields(modeltext.Description(s)), " ")
 	if i := strings.Index(s, ". "); i >= 0 {
 		s = s[:i+1]
 	}
 	return s
 }
-
-var decisionRef = regexp.MustCompile(`\s*\(E-\d+[^)]*\)`)
 
 // myApp is an app as a person who may use it sees it: where to open it.
 type myApp struct {
@@ -173,6 +171,9 @@ type myApp struct {
 	Personal bool `json:"personal,omitempty"`
 	// Down says that it has a problem for everyone right now (E-981).
 	Down bool `json:"down,omitempty"`
+	// State says why they cannot use it right now, empty for one that runs
+	// (E-1061).
+	State string `json:"state,omitempty"`
 	// Logo is the product's name its logo is filed under (E-981).
 	Logo string `json:"logo,omitempty"`
 }
@@ -233,7 +234,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			continue
 		}
 		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: words.usedFor(a, languageOf(r.Context())), Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
-			Down: isDown(a), Logo: logoOf(a)}
+			Down: isDown(a), State: awayState(a), Logo: logoOf(a)}
 		byName := named(a)
 		if asks != nil && !asks(a, m.Capabilities, words) && !byName {
 			continue

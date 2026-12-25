@@ -97,6 +97,11 @@ type Caller struct {
 	Desk string `json:"-"`
 }
 
+// toModel tells whether what c reads goes on to a model or an app that is
+// not the cell's to answer for: an agent's reads, and those of an assistant
+// or app that acts for a person. No secret does (E-103).
+func (c *Caller) toModel() bool { return c.Role == RoleAgent || c.Via != "" }
+
 // ViaAssistant marks a call a person's assistant makes through the MCP
 // gateway (E-141).
 const ViaAssistant = "assistant"
@@ -249,14 +254,20 @@ type Server struct {
 	// GuestGate is set once the identity keeps people from outside to the
 	// apps they were let in to; no one is from outside before (E-939).
 	GuestGate atomic.Bool
-	// Authenticate turns a bearer token into a caller.
+	// Authenticate turns a bearer token into a caller, or answers
+	// keycloak.ErrAway when nobody can tell now; Forget drops what it
+	// remembers of the tokens (nil: nothing).
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
+	Forget       func()
 	// Locks hold a change's lock across every API process (E-537); nil
 	// holds it in this one (tests).
 	Locks Locks
 	// Headers keeps the tasks' headers, so a restore brings conversations
 	// back read-only (E-537); nil keeps none.
 	Headers Headers
+	// History keeps the changes and tasks that ended long ago and left the
+	// cluster (E-1057); nil keeps them all there.
+	History History
 	// Shared is what every API pod reads alike (E-620); nil keeps it in
 	// this process (tests).
 	Shared    Shared
@@ -433,6 +444,8 @@ type Server struct {
 	apiDocs  apiDocs
 	requests requestWork
 	devices  deviceWork
+	// toolOffers keeps what each app offers each person's AI (E-1204).
+	toolOffers offerCache
 	// warning holds the budget warnings under way; lockBudget lets one at
 	// a time check, send and mark.
 	warning sync.WaitGroup
@@ -445,8 +458,7 @@ type Server struct {
 	// the internet (E-438). Tests set it.
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
 	firstAccount  sync.Mutex
-	metaMu        sync.Mutex
-	meta          *metadata
+	meta          atomic.Pointer[metadata]
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool
@@ -490,6 +502,7 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/first-account", "", s.getFirstAccount},
 		{"POST", "/v0/first-account", "", s.makeFirstAccount},
 		{"GET", "/v0/whoami", RoleNone, s.whoami},
+		{"POST", toolsPath, RoleNone, s.serveTools},
 		{"GET", "/v0/catalog", RoleViewer, s.listCatalog},
 		{"GET", "/v0/catalog/{name}", RoleViewer, s.getCatalogEntry},
 		{"GET", "/v0/apps", RoleViewer, s.listApps},
@@ -668,6 +681,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/channels/{name}", RoleAdmin, s.setChannel},
 		{"DELETE", "/v0/channels/{name}", RoleAdmin, s.removeChannel},
 		{"POST", "/v0/channels/{name}/test", RoleAdmin, s.testChannel},
+		{"GET", "/v0/health/ping", RoleAdmin, s.getPingAddress},
+		{"PUT", "/v0/health/ping", RoleAdmin, s.setPingAddress},
+		{"DELETE", "/v0/health/ping", RoleAdmin, s.removePingAddress},
 		{"GET", "/v0/mail/revoking", RoleAdmin, s.getRevoking},
 		{"GET", "/v0/mail/backup", RoleAdmin, s.getMailBackup},
 		{"POST", "/v0/mail/restore", RoleAdmin, s.restoreMail},
@@ -875,8 +891,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/updates/{name}/notes", RoleViewer, s.getUpdateNotes},
 		{"PUT", "/v0/updates/{name}/postponement", RoleAdmin, s.postponeUpdate},
 		{"DELETE", "/v0/updates/{name}/postponement", RoleAdmin, s.resumeUpdate},
-		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
-		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
+		{"GET", "/v0/apps/{name}/tools", RoleNone, s.listAppTools},
+		{"POST", appToolPath, RoleNone, s.callAppTool},
 		{"GET", "/v0/apps/{name}/api", RoleNone, s.findAppAPI},
 		{"POST", "/v0/apps/{name}/api", RoleNone, s.callAppAPI},
 		{"GET", "/v0/me/app-keys", RoleNone, s.listMyAppKeys},
@@ -1004,7 +1020,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 					return
 				}
-				if c, err = s.Authenticate(r.Context(), token); err != nil {
+				if c, err = s.caller(r.Context(), token); errors.Is(err, keycloak.ErrAway) {
+					writeError(w, signInAway(err))
+					return
+				} else if err != nil {
 					writeError(w, s.signedOut(r.Context(), err))
 					return
 				}
@@ -1081,7 +1100,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			run.handle = s.agentRun(rt)
 		}
 		// Support's reads are recorded too (E-392).
-		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && rt.path == callPath) {
+		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && (rt.path == callPath || rt.path == appToolPath)) {
 			s.act(run, w, r, c)
 			return
 		}
@@ -1206,8 +1225,9 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		return err
 	}
 	// A support account without a running grant calls nothing but whoami
-	// (E-405), not even what is open to everyone signed in.
-	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami"
+	// (E-405), not even what is open to everyone signed in; its assistant
+	// finds that one tool.
+	noGrant := c.Support != "" && c.Role == RoleNone && call != "GET /v0/whoami" && call != "POST "+toolsPath
 	got, ok := rank[c.Role]
 	if !noGrant && (ok && got >= rank[rt.role] || granted[c.Role][call] || c.Role == RoleAgent && agentTool(call) || supportMay(c.Role, rt) || s.memberMay(r, c, rt) || s.ownerMay(r, c, rt) || s.ownTaskMay(r, c, rt)) {
 		return nil
@@ -1224,22 +1244,31 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		}
 		return notYours(name)
 	}
-	admin, admins := s.team(r.Context()).anAdmin(c.Username)
-	no := &Error{Status: http.StatusForbidden, Msg: "You cannot do this", Detail: "It takes the role " + rt.role + ", and yours is " + c.Role + ".",
-		Next: []Step{{Text: "Ask " + admin + " to do it, or for the role.", People: admins}}}
-	if c.Role == RoleNone {
-		no.Msg, no.Detail = "You cannot open this yet", "Only who runs the IT here, or keeps an eye on it, sees this."
-		no.Next[0].Text = "If you need it, ask " + admin + " for access."
-		no.Raw = c.Username + " is in none of " + strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", ")
+	// Whoever reads this, a person or their AI, gets it done all the same:
+	// those who can hear of it.
+	need, yours := rt.role, "yours is "+string(c.Role)
+	if need == RoleAgent {
+		need = RoleAdmin // the next one a person can have
 	}
-	return no
+	if c.Role == RoleNone {
+		yours = "you have none"
+	}
+	admin, admins := s.team(r.Context()).anAdmin(c.Username)
+	return &Error{Status: http.StatusForbidden, Code: "forbidden", Msg: "This is for those who run the IT here",
+		Detail: fmt.Sprintf("It takes the role %s, and %s. Nothing was done.", need, yours),
+		Next: []Step{{Text: "Hand it to them: say what you want to reach.", Operation: "createTask"},
+			{Text: "Should you be able to do it yourself? Ask " + admin + " for the role.", People: admins}}}
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-		apiErr = unexpected(err)
+		if apiErr = unexpected(err); errors.Is(err, keycloak.ErrAway) {
+			if apiErr = signInAway(err); r.Method != http.MethodGet {
+				apiErr.Code = "" // it had begun, so it is not repeated blindly
+			}
+		}
 	}
 	writeError(w, apiErr)
 }

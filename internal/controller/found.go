@@ -154,7 +154,7 @@ func (f *BackupFinder) look(ctx context.Context, cm *corev1.ConfigMap, found cel
 	var lost []string
 	for _, name := range folders {
 		// The platform's own (the mail server's copies) are cell-*.
-		if !foundName.MatchString(name) || strings.HasPrefix(name, "cell-") ||
+		if !foundName.MatchString(name) || cellv1.PlatformName(name) ||
 			slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == name }) {
 			continue
 		}

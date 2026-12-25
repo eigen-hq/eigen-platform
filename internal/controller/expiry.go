@@ -140,7 +140,7 @@ func (r *ExpiryReconciler) expire(ctx context.Context, app *cellv1.App, now time
 // warn mails the owner when the app goes and how to keep it. Without a
 // mail server or an address there is no mail; the console shows the date.
 func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, now time.Time) error {
-	m, err := cellMail(ctx, r.Reader)
+	m, err := cell.LoadMail(ctx, r.Reader)
 	if err != nil || m == nil {
 		return err
 	}

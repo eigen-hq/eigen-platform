@@ -30,6 +30,9 @@ pin_images() {
     while (<STDIN>) {
       s{([A-Za-z0-9._/-]+:[A-Za-z0-9._-]+)(?![A-Za-z0-9._@-])}{exists $d{$1} ? "$1\@$d{$1}" : $1}ge;
       if ($strict && /^\s*-?\s*image:\s+"?([^"\s#]+)/) { my $i = $1; push @bad, $i unless $i =~ /\@sha256:/ }
+      # What is named by its digest never changes: the copy on the machine
+      # does, also while the internet is away (E-1065).
+      s/^(\s*-?\s*imagePullPolicy:\s+)"?Always"?\s*$/$1IfNotPresent\n/ if $strict;
       $out .= $_;
     }
     # Nothing reaches stdout (and so kubectl) when an image is unpinned.
@@ -37,12 +40,28 @@ pin_images() {
     print $out;
   ' "${CELL_IMAGES_LOCK:-$BASE_DIR/../images.lock}" "$1"
 }
-# on_server pins every Deployment of a manifest to the first machine, with
-# the platform (E-240).
+# alone switches the election of a leader off in the Deployments on stdin that
+# hold one: each of these programs wrote to the cluster every few seconds that
+# it still leads, though it is the only one (E-1121). An update stops the old
+# pod before it starts the new one.
+alone() {
+  perl -0777 -pe '
+    $_ = join "---\n", map {
+      if (/^kind: Deployment$/m) {
+        my $n = s/^( *- )"?--(leader-elect|enable-leader-election|leader-election)(=true)?"?$/$1--$2=false/mg;
+        $n += s/^( *- )--leader-election-namespace=\S+$/$1--leader-elect=false/mg;
+        s/^spec:\n/spec:\n  strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 0, maxUnavailable: 1}}\n/m if $n && !/^  strategy:/m;
+      }
+      $_
+    } split /^---\n/m;
+  '
+}
+# on_server runs every Deployment of a manifest on the first machine, with the
+# platform (E-240), as one pod, alone.
 on_server() {
   local d
   d=$(mktemp -d)
-  cat >"$d/all.yaml"
+  alone >"$d/all.yaml"
   cat >"$d/kustomization.yaml" <<'EOF'
 resources: [all.yaml]
 patches:
@@ -51,7 +70,7 @@ patches:
       apiVersion: apps/v1
       kind: Deployment
       metadata: {name: any}
-      spec: {template: {spec: {nodeSelector: {node-role.kubernetes.io/control-plane: "true"}}}}
+      spec: {replicas: 1, template: {spec: {nodeSelector: {node-role.kubernetes.io/control-plane: "true"}}}}
 EOF
   kubectl kustomize "$d" && rm -rf "$d"
 }
@@ -74,6 +93,35 @@ new_claims() {
   '
 }
 apply() { render "$1" | new_claims | kubectl apply -f - >/dev/null; }
+
+# flux_manifest prints the two controllers of Flux the cell uses, as Flux's own
+# program writes them. The program has 80 MB and no other use here, so it does
+# not stay; what it wrote does, for the next run (E-1120).
+flux_kept=/var/lib/cell/flux
+flux_manifest() {
+  local kept=$flux_kept-$FLUX_VERSION.yaml dir arch flux_sum flux=flux
+  if [ -s "$kept" ]; then
+    cat "$kept"
+    return
+  fi
+  dir=$(mktemp -d)
+  if [ "$(flux version --client 2>/dev/null | awk '{print $2}')" != "v$FLUX_VERSION" ]; then
+    case $(uname -m) in
+      x86_64) arch=amd64 flux_sum=$FLUX_SHA256_AMD64 ;;
+      aarch64 | arm64) arch=arm64 flux_sum=$FLUX_SHA256_ARM64 ;;
+      *) refuse "Flux has no pinned build for $(uname -m)" ;;
+    esac
+    fetch "https://github.com/fluxcd/flux2/releases/download/v$FLUX_VERSION/flux_${FLUX_VERSION}_linux_$arch.tar.gz" "$flux_sum" | tar xz -C "$dir" flux || return
+    flux=$dir/flux
+  fi
+  "$flux" install --version="v$FLUX_VERSION" --components=source-controller,helm-controller --export >"$dir/manifest" || return
+  if [ -d "${kept%/*}" ]; then
+    rm -f "$flux_kept"-*.yaml
+    cp "$dir/manifest" "$kept.new" && mv "$kept.new" "$kept"
+  fi
+  cat "$dir/manifest"
+  rm -rf "$dir"
+}
 
 # apply_stopped <file> <deployment>... applies a file with services that run
 # only once something uses them (E-797): the first time they come stopped, and
@@ -125,13 +173,14 @@ bring_format() {
   done < <(sed -n 's/^gone //p' <<<"$out")
 }
 
-# retry covers webhooks and CRDs that need a moment after install.
+# retry covers webhooks and CRDs that need a moment after install: it tries
+# again after a second at first, then every five.
 retry() {
   local n=1
-  while [ "$n" -lt "${RETRY_ATTEMPTS:-60}" ]; do
+  while [ "$n" -lt "${RETRY_ATTEMPTS:-64}" ]; do
     "$@" 2>/dev/null && return 0
+    sleep "${RETRY_DELAY:-$((n > 5 ? 5 : 1))}"
     n=$((n + 1))
-    sleep "${RETRY_DELAY:-5}"
   done
   "$@" && return 0 # the last attempt shows its errors
   local rc=$?
@@ -143,10 +192,17 @@ retry() {
 # database_serves <cluster> <what> waits for a database of the platform. The
 # operator makes it (E-537, E-871), from a lost cell's archive when the backup
 # target holds one, which takes a few minutes. A standby on another machine
-# may still be on its way: one instance serving is enough.
+# may still be on its way: one instance serving is enough. It serves from this
+# release's image: until the operator gets to it, an update's is the one from
+# before, and would say nothing about the new one (E-1220).
 database_serves() {
-  local why
-  one_serves() { [ "$(kubectl -n cell-system get cluster "$1" -o jsonpath='{.status.readyInstances}')" -ge 1 ]; }
+  local why image
+  image=$(kubectl -n cell-system get deployment cell-operator -o 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="PLATFORM_POSTGRES_IMAGE")].value}')
+  one_serves() {
+    kubectl -n cell-system get pods -l "cnpg.io/cluster=$1,cnpg.io/podRole=instance" \
+      -o 'jsonpath={range .items[*]}{.spec.containers[?(@.name=="postgres")].image} {.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' |
+      grep -xF "$image true" >/dev/null
+  }
   ! RETRY_ATTEMPTS=180 retry one_serves "$1" || return 0
   why=$(operator_error "$1: ")
   die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"
@@ -181,6 +237,57 @@ wait_ready() {
 Why: $why}
 Run the installation again: it keeps what is done and goes on here. If it stops here again, look at: kubectl -n $ns get pods"
     fi
+    sleep 1
+  done
+}
+
+# snapshotter <folder> prints the manifests external-snapshotter has there, as
+# kustomize puts them together: from the disk like fetch (downloads.sh), else
+# from its git repository, pinned by the commit.
+snapshotter() {
+  cat "${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$EXTERNAL_SNAPSHOTTER_COMMIT-${1##*/}" 2>/dev/null ||
+    kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/$1?ref=$EXTERNAL_SNAPSHOTTER_COMMIT"
+}
+
+# longhorn_kept keeps the Longhorn that runs when this release names an older
+# one, as the release before does when an update went back: Longhorn refuses
+# that way, and its volumes may be in the newer one's form already (E-1052).
+longhorn_kept() {
+  local runs
+  runs=$(kubectl -n longhorn-system get daemonset longhorn-manager --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}')
+  runs=${runs##*:v}
+  [ -n "$runs" ] && [ "$(printf '%s\n' "$runs" "$LONGHORN_VERSION" | sort -V | tail -n 1)" != "$LONGHORN_VERSION" ] || return 0
+  note "Longhorn stays on $runs: it cannot go back to $LONGHORN_VERSION, and works with this release too"
+  export LONGHORN_VERSION=$runs
+}
+
+# longhorn_runs <minutes> waits until the machines run this release's
+# Longhorn. Its Deployments say nothing during an update: those of the version
+# before are ready too, while the job that brings this one may have failed. A
+# machine that is away stops no update.
+longhorn_runs() {
+  local end left="its installation has not begun" why
+  end=$(($(date +%s) + $1 * 60))
+  while :; do
+    # The DaemonSet names this version, and on every machine that is ready it
+    # runs. None at all is the moment between the old ones and the new.
+    left=$({
+      kubectl -n longhorn-system get daemonset longhorn-manager --no-headers -o custom-columns='K:.kind,I:.spec.template.spec.containers[0].image'
+      kubectl get nodes --no-headers -o custom-columns='K:.kind,N:.metadata.name,R:.status.conditions[?(@.type=="Ready")].status'
+      kubectl -n longhorn-system get pods -l app=longhorn-manager --no-headers -o custom-columns='K:.kind,N:.spec.nodeName,I:.spec.containers[0].image,R:.status.conditions[?(@.type=="Ready")].status'
+    } 2>/dev/null | awk -v want=":v$LONGHORN_VERSION" '
+      function is(image) { return substr(image, length(image) - length(want) + 1) == want }
+      $1 == "DaemonSet" {named = is($2)}
+      $1 == "Node" && $3 == "True" {up[$2]}
+      $1 == "Pod" && $2 in up {if (is($3) && $4 == "True") on++; else left++}
+      END {if (!named) print "its installation has not begun"; else if (left || !on) printf "%d of %d machines run it\n", on, on + left}') || left="the cluster does not answer"
+    [ -n "$left" ] || return 0
+    progress "Longhorn $LONGHORN_VERSION: $left"
+    [ "$(date +%s)" -lt "$end" ] || {
+      why=$(kubectl -n kube-system logs job/helm-install-longhorn --tail=3 2>/dev/null | tr '\n' ' ' | cut -c1-300) || why=""
+      die "Longhorn, the storage of the apps, did not get to version $LONGHORN_VERSION in $1 minutes: $left.${why:+ Its installation said last: $why}
+The volumes are as they were. Look at: kubectl -n kube-system logs job/helm-install-longhorn"
+    }
     sleep 3
   done
 }
@@ -189,6 +296,32 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
 apps_ready() {
   kubectl get apps.cell.internal --ignore-not-found -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}' |
     awk '$2 == "Ready" {print $1}' | sort
+}
+
+# ran_before <release dir> notes the apps that run well before this run
+# changes anything and prints the file they are in. An update that goes on
+# after a power cut keeps the list of its first run, which waits with the
+# release before (E-1052): after a start of the machine the apps are not back
+# yet, and what the release broke would pass for what never ran.
+ran_before() {
+  local file=$CELL_STEP_DIR/ran
+  # The list of an update that went back is over.
+  rm -f "$1/.ran"
+  [ ! -d "$1.old" ] || file=$1.old/.ran
+  if [ ! -s "$file" ]; then
+    KUBECONFIG=/etc/rancher/k3s/k3s.yaml apps_ready >"$file.new" 2>/dev/null || : >"$file.new"
+    mv "$file.new" "$file"
+  fi
+  echo "$file"
+}
+
+# update_start <release dir> prints what cell-update.service runs: update.sh
+# of the release, or of the one before while that waits beside it and this
+# one's file is empty or broken (E-1052). Without either the unit fails, and
+# the cell says that its updates do not run.
+update_start() {
+  printf "ExecStart=/bin/bash -c '[ -s \"%s\" ] && bash -n \"%s\" && exec bash \"%s\"; exec bash \"%s\"'" \
+    "$1/deploy/update.sh" "$1/deploy/update.sh" "$1/deploy/update.sh" "$1.old/deploy/update.sh"
 }
 
 # release_works <file> [minutes] says whether the release that was just

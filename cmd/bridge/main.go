@@ -8,6 +8,8 @@ import (
 	"net"
 	"os"
 	"sync"
+
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit"
 )
 
 func main() {

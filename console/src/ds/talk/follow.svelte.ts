@@ -9,6 +9,7 @@ import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
 import { follow, hear, quiet, settled, type RunEvent } from "../../lib/live";
 import { coalesce, newest, STALE } from "@cell/ui/newest";
+import { withItsChanges } from "../../lib/older.svelte";
 import { asksAgent, transcriptHolds, withTranscript, type Task } from "../../lib/task";
 
 type Entry = components["schemas"]["TranscriptEntry"];
@@ -65,7 +66,7 @@ export class Followed {
             return { ...x, parents: !p || p.response.status === 404 ? [] : [must(p)] };
           }),
           around(),
-        ]),
+        ]).then(async ([x, a]) => [x, { ...a, changes: await withItsChanges(x.task, a.changes) }] as const),
       );
       if (got === STALE) return;
       const [x, { changes, apps, titles }] = got;

@@ -132,11 +132,8 @@ func (s *Server) namesOther(ctx context.Context, text string, t *cellv1.Task) (b
 	if a := t.Status.Answer; a != nil {
 		said += "\n" + a.Summary
 	}
-	for name, ways := range known {
-		if n := (request{Words: text}); !n.names(append(ways, name)...) {
-			continue
-		}
-		if !(request{Words: said}).names(append(ways, name)...) {
+	for _, c := range known {
+		if ways := slices.Concat(c.ids, c.ways); (request{Words: text}).names(ways...) && !(request{Words: said}).names(ways...) {
 			return true, nil
 		}
 	}

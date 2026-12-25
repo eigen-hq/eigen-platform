@@ -52,7 +52,7 @@
 <div class="back" onclick={onclose}></div>
 <div class="sheet" class:wide class:mid role="dialog" aria-label={title} tabindex="-1" use:dialog>
   <header>
-    <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<span>{title}</span></span>
+    <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<h2>{title}</h2></span>
     <span class="r">
       {#if page}<a class="lk" href={page} onclick={onclose}>{page.startsWith("/guide") ? "In the guide" : "Open page"} ›</a>{/if}
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
@@ -113,6 +113,9 @@
     font-size: var(--t-lead);
     font-weight: 600;
   }
+  h2 {
+    font: inherit;
+  }
   .r {
     display: flex;
     align-items: center;
@@ -154,7 +157,7 @@
     padding: 0 4px 0 6px;
     border-radius: var(--r-pill);
     border: 1.5px solid transparent;
-    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(transparent, transparent) border-box;
+    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
   }
   .ask:focus-within {
     background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;

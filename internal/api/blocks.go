@@ -243,9 +243,8 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 				return bad("block %s: step %d reads entry %s, which is no section of the platform's guide: show only a guide section as Guide", b.ID, b.Step, read.Params["id"])
 			}
 		case "getChange":
-			var cr cellv1.ChangeRequest
-			err := s.Kube.Get(ctx, client.ObjectKey{Name: read.Params["name"]}, &cr)
-			if apierrors.IsNotFound(err) || apierrors.IsInvalid(err) {
+			cr, err := s.findChange(ctx, read.Params["name"])
+			if err == nil && cr == nil || apierrors.IsInvalid(err) {
 				return bad("block %s: step %d reads change %s, which does not exist", b.ID, b.Step, read.Params["name"])
 			}
 			if err != nil {
@@ -355,9 +354,8 @@ func (s *Server) checkSubject(ctx context.Context, t *cellv1.Task, b cellv1.Task
 			return bad("%v", err)
 		}
 	case "change":
-		var cr cellv1.ChangeRequest
-		err := s.Kube.Get(ctx, client.ObjectKey{Name: b.Subject}, &cr)
-		if apierrors.IsNotFound(err) || apierrors.IsInvalid(err) {
+		cr, err := s.findChange(ctx, b.Subject)
+		if err == nil && cr == nil || apierrors.IsInvalid(err) {
 			return bad("there is no change %s: name one listChanges shows", b.Subject)
 		}
 		if err != nil {

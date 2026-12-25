@@ -28,7 +28,7 @@ const (
 	// ConfigName is the ConfigMap with the cell's own config (LoadConfig).
 	ConfigName = "cell-config"
 	// HostPortsConfigMap holds, in "ports", what the cell's machine listens
-	// on itself at the cell's address ("tcp/22 udp/5353"), as cmd/hostports
+	// on itself at the cell's address ("tcp/22 udp/5353"), as internal/program/hostports
 	// last saw it (E-214).
 	HostPortsConfigMap = "cell-host-ports"
 	// Issuer is the ClusterIssuer every cell certificate comes from.

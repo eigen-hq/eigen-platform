@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: '17 2 * * *'
   pull_request:
-    paths: [get.sh, deploy/install.sh, deploy/update.sh, test/update.sh, .github/actions/cell-machine/action.yml, .github/workflows/update-test.yml]
+    paths: [get.sh, deploy/install.sh, deploy/lib.sh, deploy/update.sh, test/update.sh, .github/actions/cell-machine/action.yml, .github/workflows/update-test.yml]
   workflow_dispatch:
 permissions:
   contents: read

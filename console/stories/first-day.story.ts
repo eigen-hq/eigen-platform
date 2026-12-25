@@ -72,8 +72,10 @@ story("A2", async ({ must, as, skip }) => {
 
 story("A4", async ({ must, as, skip }) => {
   const page = await as(anna);
-  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; providers: { model: string; fast?: string }[] };
-  skip((await ai()).configured, "the AI has its key already");
+  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; pending?: boolean; providers: { model: string; fast?: string }[] };
+  // Pending: it has one, and the gateway is just taking it in, as after a restart.
+  const has = await ai();
+  skip(has.configured || !!has.pending, "the AI has its key already");
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
   const connect = async (key: string) => {
@@ -102,6 +104,57 @@ story("A4", async ({ must, as, skip }) => {
   });
   await must("It gets a spending limit by itself.", async () => {
     await expect(page.locator("main").getByText(/^Thank you\. I can think now.* I spend at most \$50 a month\.$/)).toBeVisible();
+  });
+});
+
+story("A9", async ({ must, as, skip }) => {
+  const page = await as(anna);
+  const { steps } = (await (await api(page, "GET", "/v0/setup")).json()) as { steps: { id: string; state: string }[] };
+  skip(!steps.some((s) => s.id === "backups" && s.state === "open"), "the setup is further along");
+  const [off, next] = [page.getByRole("heading", { name: "Where should the copies of your data go?" }), "Which mailbox should I send from?"];
+  // She puts one question off and goes home at the next.
+  await page.goto("/setup");
+  await off.waitFor();
+  await page.getByRole("button", { name: "Later" }).click();
+  await page.getByRole("heading", { name: next }).waitFor();
+  await page.goto("/");
+  await must("The console offers the next open step, one at a time.", async () => {
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(next);
+  });
+  await must("What she put off with Later stays put off.", async () => {
+    await expect(page.getByText("One thing only you have.")).toBeVisible();
+  });
+});
+
+story("A5", async ({ must, as, skip }) => {
+  const page = await as(anna);
+  const place = (await (await api(page, "GET", "/v0/backup-target")).json()) as { configured: boolean };
+  skip(place.configured, "the backups have a place already");
+  await page.goto("/setup#backups");
+  await page.getByText("Another service", { exact: true }).click();
+  await page.getByLabel("Endpoint").fill("https://s3.provider.example");
+  await page.getByLabel("Bucket", { exact: true }).fill("mueller-bau");
+  const use = async (secret: string) => {
+    await page.getByLabel("Access key").fill("mueller-bau");
+    await page.getByLabel("Secret key").fill(secret);
+    await page.getByRole("button", { name: "Use this place" }).click();
+    await expect(page.getByText("I am trying that place …")).toBeVisible();
+  };
+  await must("A wrong password is named as the cause.", async () => {
+    await use("a-wrong-key");
+    await expect(page.getByText(/It does not accept the access key or password/)).toBeVisible({ timeout: 60_000 });
+  });
+  await must("With the right one the cell checks the place and says when the first backup comes.", async () => {
+    await page.getByRole("button", { name: "Try another place" }).click();
+    await use("the-right-key");
+    await expect(page.locator("main").getByText(/^That place works\. The first copy goes there right away/)).toBeVisible({ timeout: 60_000 });
+  });
+  await must("The emergency sheet is offered.", async () => {
+    await page.goto("/backups");
+    await expect(page.getByText("You have no emergency sheet yet.")).toBeVisible();
+    const sheet = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download it" }).click();
+    expect((await sheet).suggestedFilename()).toBeTruthy();
   });
 });
 

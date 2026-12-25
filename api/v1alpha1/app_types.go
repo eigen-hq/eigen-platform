@@ -27,6 +27,7 @@ import (
 // +kubebuilder:printcolumn:name="URL",type=string,JSONPath=`.status.url`
 // +kubebuilder:validation:XValidation:rule="self.metadata.name.matches('^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$')",message="name must be a DNS label of at most 40 characters"
 // +kubebuilder:validation:XValidation:rule="!self.metadata.name.startsWith('cell-')",message="names starting with cell- belong to the platform (its own clients in the identity)"
+// +kubebuilder:validation:XValidation:rule="!(self.metadata.name in ['account', 'account-console', 'admin-cli', 'broker', 'realm-management', 'security-admin-console'])",message="names of the identity's own clients belong to the platform"
 // +kubebuilder:validation:XValidation:rule="!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t, t.app != self.metadata.name)",message="access.appTools names other apps: an app calls its own tools directly"
 type App struct {
 	metav1.TypeMeta   `json:",inline"`
@@ -387,6 +388,12 @@ type MCP struct {
 	// Path of the endpoint, e.g. /mcp.
 	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
 	Path string `json:"path"`
+	// Waiting names the tool that lists what waits for the person who asks,
+	// as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+	// reads: the platform calls it as each of the app's people and shows
+	// them in one place what waits in all their apps.
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]{1,128}$`
+	Waiting string `json:"waiting,omitempty"`
 }
 
 // Traces is where an app takes OpenTelemetry traces: OTLP over HTTP with
@@ -456,6 +463,48 @@ type Knowledge struct {
 	// +kubebuilder:validation:items:MaxLength=300
 	// +listType=set
 	LeaveOut []string `json:"leaveOut,omitempty"`
+	// Shared says what everyone who opens the app sees in it (E-1194), for
+	// an app in which people also keep things to themselves: with it nothing
+	// else is read. Of a table not named here only the rows that belong to
+	// shared ones are, as a comment belongs to its document.
+	// +kubebuilder:validation:MaxItems=50
+	// +listType=map
+	// +listMapKey=table
+	Shared []SharedData `json:"shared,omitempty"`
+}
+
+// SharedData are the rows of one table that everyone in the app sees.
+type SharedData struct {
+	// Table is the table, as the platform names it: documents, or
+	// data/app.db|documents in an SQLite file on the volume data.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=300
+	Table string `json:"table"`
+	// Where is the condition they meet, in the SQL of the app's database. A
+	// row it says nothing of (null) is not shared.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=2000
+	Where string `json:"where"`
+	// Alone is for a table of labels: a shared row with a label that is not
+	// shared stays readable, only without that label.
+	Alone bool `json:"alone,omitempty"`
+	// Files are the files the rows name: of all the app's files only those
+	// are read.
+	// +kubebuilder:validation:MaxItems=10
+	Files []SharedFiles `json:"files,omitempty"`
+}
+
+// SharedFiles are files that rows of a table name.
+type SharedFiles struct {
+	// In is where the names start: a volume (files:media), a folder of one
+	// (files:media/originals), the bucket (bucket) or a folder of it.
+	// +kubebuilder:validation:Pattern=`^(files:|bucket)[^\x00]*$`
+	// +kubebuilder:validation:MaxLength=300
+	In string `json:"in"`
+	// Column holds the name.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=200
+	Column string `json:"column"`
 }
 
 // Reads tells whether the platform reads the app's data for the cell's
@@ -517,6 +566,10 @@ type RestoreTestHeld struct {
 type Archive struct {
 	Name  string      `json:"name"`
 	Since metav1.Time `json:"since"`
+	// Paused is when the database stopped writing to it to keep running: the
+	// changes the backup target did not take filled its volume (E-1050). It
+	// goes on in a new archive.
+	Paused *metav1.Time `json:"paused,omitempty"`
 }
 
 // BackupPolicy says how often the platform backs the app up outside the
@@ -1392,8 +1445,8 @@ type Database struct {
 	// +kubebuilder:default="1Gi"
 	Size resource.Quantity `json:"size,omitempty"`
 	// Memory the database server gets, requested and its limit. Empty:
-	// Postgres runs without a limit, MariaDB and MySQL get 256Mi and may
-	// grow to 1Gi.
+	// Postgres gets 128Mi, MariaDB and MySQL 256Mi, and each may grow to
+	// 1Gi.
 	Memory *resource.Quantity `json:"memory,omitempty"`
 	// CopyOf fills a person's own app's database with a copy of a company
 	// app's PostgreSQL database from one of its backups (E-493), never the
@@ -1655,7 +1708,7 @@ type Host struct {
 // refuse the ports the cell's own services take on the address (the web,
 // mail, the TURN server and its relay ports, the mesh relay, node ports,
 // E-252); a port the machine itself listens on (SSH, the cluster, its
-// network) stays closed by the live report of cmd/hostports (E-214).
+// network) stays closed by the live report of internal/program/hostports (E-214).
 // +kubebuilder:validation:XValidation:rule="self.protocol != 'TCP' || !(self.port in [25, 80, 443, 465, 993, 3478])",message="TCP ports 25, 80, 443, 465, 993 and 3478 belong to the cell (mail, web, TURN server; an app that needs TURN declares needs.turn)"
 // +kubebuilder:validation:XValidation:rule="self.protocol != 'UDP' || !(self.port == 3478 || self.port == 41478 || (self.port >= 49152 && self.port <= 49407))",message="UDP ports 3478, 41478 and 49152 to 49407 belong to the cell (TURN server and its relay, mesh relay; an app that needs TURN declares needs.turn)"
 // +kubebuilder:validation:XValidation:rule="self.port < 30000 || self.port > 32767",message="ports 30000 to 32767 belong to the cluster's node ports"
@@ -1826,6 +1879,9 @@ type AppStatus struct {
 	// replicas ("Deployment/web": 1), set back when it starts; nil while
 	// it runs.
 	Stopped map[string]int32 `json:"stopped,omitempty"`
+	// Away is since when nothing of the app answers at its address: who
+	// opens it reads why, and is let in once it is back (E-1061).
+	Away *metav1.Time `json:"away,omitempty"`
 	// WorkloadGeneration is the spec generation the operator configured the
 	// workloads for (for Helm apps: and Flux applied) since the app was last
 	// paused; 0 while paused.
@@ -1900,7 +1956,7 @@ const (
 	CopyOff     = "Off"     // one copy of each volume
 	CopyCopying = "Copying" // a second copy is being made
 	CopyOn      = "On"      // each volume has a copy on two machines
-	CopyWaiting = "Waiting" // for a second machine the app can run on
+	CopyWaiting = "Waiting" // for a second machine the app can run on, with room for the copy
 )
 
 // Without is an optional need the app runs without (E-444): mail, turn,

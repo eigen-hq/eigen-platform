@@ -110,17 +110,41 @@ ui_notes() {
   : >"$CELL_STEP_FILE.notes"
 }
 
+sum_of() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | awk '{print $1}'; }
+
+# ahead <pattern> starts the downloads a later step fetches, while this one
+# waits for something else (E-1120): those of downloads.sh with such an
+# address, unless they are on the disk. A script this one runs finds them too.
+ahead() {
+  local name url _ f
+  [ -n "${CELL_STEP_DIR:-}" ] || return 0
+  while read -r name url _; do
+    f=$CELL_STEP_DIR/ahead.$name
+    [[ $name =~ ^[0-9a-f]{64}$ && $url =~ $1 ]] && [ ! -e "$f.pid" ] && [ ! -e "${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$name" ] || continue
+    (trap - ERR && exec curl -fsSL --retry 3 -o "$f" "$url") </dev/null >/dev/null 2>&1 &
+    echo $! >"$f.pid"
+  done < <("${CELL_DOWNLOADS_LIST:-$(dirname "${BASH_SOURCE[0]}")/downloads.sh}")
+}
+
 # fetch <url> <sha256> prints the file at url once it matches its pin in
 # versions.env (E-65). Otherwise it prints nothing and fails: a pipe after
-# it gets no part of a file that was changed or cut short.
+# it gets no part of a file that was changed or cut short. During an update
+# the file is here already: get.sh had it before the release took its place,
+# so that no outage in the middle stops it, or its way back (E-1052). One that
+# came ahead and is not whole is downloaded again, now with its error.
 fetch() {
-  local f sum
+  local f sum kept=${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$2 came=${CELL_STEP_DIR:-}/ahead.$2
+  if [ -e "$came.pid" ]; then
+    while kill -0 "$(cat "$came.pid")" 2>/dev/null; do sleep 0.2; done
+    rm -f "$came.pid"
+  fi
   f=$(mktemp)
-  if ! curl -fsSL --retry 3 -o "$f" "$1"; then
+  if ! { mv "$came" "$f" 2>/dev/null && [ "$(sum_of "$f")" = "$2" ]; } &&
+    ! { cp "$kept" "$f" 2>/dev/null && [ "$(sum_of "$f")" = "$2" ]; } && ! curl -fsSL --retry 3 -o "$f" "$1"; then
     rm -f "$f"
     die "could not download $1"
   fi
-  sum=$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | awk '{print $1}')
+  sum=$(sum_of "$f")
   if [ "$sum" != "$2" ]; then
     rm -f "$f"
     die "$1 is not the pinned file (sha256 $sum, pinned $2): refusing it"

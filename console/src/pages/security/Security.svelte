@@ -268,7 +268,7 @@
         {#if sure === a.name}
           <p class="said">Nobody opens {a.title}, and it reaches nothing outside its own data, until you put it back. A backup is taken when it has backups.</p>
         {/if}
-        <div class="pact">
+        <div class="pact" role="group" aria-label={alertLine(a)}>
           {#if admin && a.state === "unsure"}
             {#if sure === a.name}
               <button type="button" class="b p" disabled={busy === a.name} onclick={() => decide(a, "malicious")}>Yes, cut it off</button>
@@ -297,7 +297,7 @@
 {#if loaded}
   <div class="dwrap top">
     <section class="dsec pic">
-      <div class="ch"><span class="ct"><Icon name="sec" /><span>{Word(ls.length)} layers of protection</span></span></div>
+      <div class="ch"><span class="ct"><Icon name="sec" /><h2>{Word(ls.length)} layers of protection</h2></span></div>
       {#if shells.length}
         <div class="two">
           <Dome layers={shells} caught={edge?.caught ?? 0} selected={shown?.key} onpick={(k) => (picked = k)} />
@@ -343,7 +343,7 @@
 
     {#if protection}
       <section class="dsec wide" id="gates">
-        <div class="ch"><span class="ct"><Icon name="shield" /><span>Gates</span></span></div>
+        <div class="ch"><span class="ct"><Icon name="shield" /><h2>Gates</h2></span></div>
         <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed` : "Every gate holds"}</b></div>
         <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
       </section>

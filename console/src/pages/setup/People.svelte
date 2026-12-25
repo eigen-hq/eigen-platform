@@ -13,6 +13,7 @@
   import type { TeamData } from "../team/data";
   import Invite from "../team/Invite.svelte";
   import type { Onboard } from "./onboard.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   type Sent = Guest & { mailed: boolean; link: string; password: string; failed?: unknown };
   let { on, title = $bindable(), me, door = $bindable(), inside = $bindable(), said, onnext }: { on: Onboard; title?: HTMLElement; me: string; /** Those named so far, and those who are in: the picture shows them. */ door: Guest[]; inside: string[]; said: string; onnext: () => void } = $props();
@@ -77,12 +78,10 @@
   let copied = $state("");
   async function copy(s: Sent) {
     try {
-      await navigator.clipboard.writeText(note(s, company, s.link, s.password));
+      await toClipboard(note(s, company, s.link, s.password));
       copied = s.username;
-      say("Copied.");
     } catch {
       copied = `!${s.username}`; // the values stand there to select
-      say("Select it instead.");
     }
   }
   const star = (n: string) => (runs = runs.includes(n) ? runs.filter((x) => x !== n) : [...runs, n]);

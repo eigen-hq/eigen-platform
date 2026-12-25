@@ -12,12 +12,14 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -217,13 +219,13 @@ func (f *fakeMailboxes) RevokePasswords(ctx context.Context, names ...string) ma
 	return failed
 }
 
-// restart starts the server on its kept data the way cmd/mailgate does: in
+// restart starts the server on its kept data the way internal/program/mailgate does: in
 // recovery mode unless Secret cell.MailRevoke is gone or holds nobody.
 func (f *fakeMailboxes) restart(t *testing.T, kube client.Client) {
 	t.Helper()
 	var sec corev1.Secret
 	err := kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, &sec)
-	// As cmd/mailgate: an error is logged and closes.
+	// As internal/program/mailgate: an error is logged and closes.
 	closed, err := cell.MailClosed(&sec, err)
 	if err != nil {
 		t.Log(err)
@@ -1345,6 +1347,52 @@ func TestAsleepIsNoAnswer(t *testing.T) {
 	}
 	if h.server.MailAsleep(ctx) {
 		t.Error("it has a pod: it runs, and its silence is no answer")
+	}
+}
+
+// shutPort is a mail server whose ports opens after some looks, or never.
+type shutPort struct {
+	*fakeMailboxes
+	looks, opens int
+}
+
+func (s *shutPort) AppsPortOpen(context.Context) bool {
+	s.looks++
+	return s.opens > 0 && s.looks >= s.opens
+}
+
+// A mail server set up for the first time starts once more to open its
+// ports; one that is about to open them, or keeps them shut while mail
+// passwords wait to be revoked, does not (E-1124).
+func TestMailSetUp(t *testing.T) {
+	revoke := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, Data: map[string][]byte{cell.MailRevokeCheck: []byte("restore-1")}}
+	for name, c := range map[string]struct {
+		opens int
+		more  []client.Object
+		want  bool
+	}{
+		"open":                 {opens: 1},
+		"about to open":        {opens: 3},
+		"shut":                 {want: true},
+		"shut on purpose":      {more: []client.Object{revoke}},
+		"open, with passwords": {opens: 1, more: []client.Object{revoke}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}}
+				kube := fake.NewClientBuilder().WithObjects(append(c.more, own)...).Build()
+				s := &Server{Kube: kube, Mailboxes: &shutPort{fakeMailboxes: &fakeMailboxes{}, opens: c.opens}}
+				if err := s.MailSetUp(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+				if err := kube.Get(t.Context(), client.ObjectKeyFromObject(own), own); err != nil {
+					t.Fatal(err)
+				}
+				if got := own.Data[cell.OwnMailSetUp] != ""; got != c.want {
+					t.Errorf("asks for one more start: %v, want %v", got, c.want)
+				}
+			})
+		})
 	}
 }
 

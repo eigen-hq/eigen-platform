@@ -2016,6 +2016,29 @@ func TestDeployImageByPacker(t *testing.T) {
 		t.Fatalf("after a packer that added nothing: %v %s %q %s", err, d.Status.Stage, d.Status.Change, d.Status.Summary)
 	}
 
+	// An image that says all it needs does not wait with its packer for the AI.
+	away := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-away"}, Spec: *d.Spec.DeepCopy(),
+		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: d.Status.Detected, Manifest: &apiextensionsv1.JSON{Raw: raw}, Image: d.Status.Image}}
+	away.Spec.Start.Name = "away"
+	cl = fakeClient(k8s.Scheme(), away, modelsSet())
+	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
+	if _, err := r.start(ctx, away); err != nil || away.Status.Task == "" {
+		t.Fatal(err, away.Status.Summary)
+	}
+	if err := cl.Get(ctx, client.ObjectKey{Name: away.Status.Task}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Status.Phase, task.Status.Waits = cellv1.RunPending, &cellv1.TaskWaits{Reason: cellv1.WaitAway}
+	if err := cl.Status().Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.step(ctx, away); err != nil || away.Status.Change != "dep-away-r0" {
+		t.Fatalf("while its packer waits: %v %s %s", err, away.Status.Stage, away.Status.Summary)
+	}
+	if err := cl.Get(ctx, client.ObjectKeyFromObject(&task), &task); err != nil || task.Status.Phase != cellv1.RunFailed || task.Status.Waits != nil {
+		t.Errorf("its packer goes on: %v %+v", err, task.Status)
+	}
+
 	// An image that names no port: the packer is told to find it, and when
 	// it finds none the deploy fails in plain words, not as a broken app.
 	bare := []byte(`{"version":"1.0","digests":{"1.0":"` + testDigest + `"},"source":{"image":{"repository":"ghcr.io/o/chat"}},"access":{"auth":{"mode":"proxy"}}}`)
@@ -2030,7 +2053,15 @@ func TestDeployImageByPacker(t *testing.T) {
 	if err := cl.Get(ctx, client.ObjectKey{Name: noport.Status.Task}, &task); err != nil || !strings.Contains(task.Spec.Input, "access.port") {
 		t.Fatalf("packer's task names no port: %v %q", err, task.Spec.Input)
 	}
-	task.Status.Phase, task.Status.Result = cellv1.RunCompleted, "Nothing to add."
+	// Only the packer may find it, so the deploy waits with it for the AI.
+	task.Status.Phase, task.Status.Waits = cellv1.RunPending, &cellv1.TaskWaits{Reason: cellv1.WaitAway}
+	if err := cl.Status().Update(ctx, &task); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.step(ctx, noport); err != nil || noport.Status.Stage != cellv1.DeployBuild || !strings.Contains(noport.Status.Summary, "The packer waits for the AI provider") {
+		t.Fatalf("while the packer waits: %v %s %s", err, noport.Status.Stage, noport.Status.Summary)
+	}
+	task.Status.Phase, task.Status.Result, task.Status.Waits = cellv1.RunCompleted, "Nothing to add.", nil
 	if err := cl.Status().Update(ctx, &task); err != nil {
 		t.Fatal(err)
 	}
@@ -2145,7 +2176,7 @@ func TestDeployRoom(t *testing.T) {
 	if err := cl.Create(ctx, node); err != nil {
 		t.Fatal(err)
 	}
-	for size, why := range map[string]string{"20Gi": "", "30Gi": "It needs 30 GB of disk in one piece, and the disks have at most 25 GB free for it"} {
+	for size, why := range map[string]string{"20Gi": "", "30Gi": "One part of its data alone needs 30 GB of disk, and no disk has more than 25 GB free for it"} {
 		s := app("128Mi")
 		s.Needs.Volumes = []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}, {Name: "files", Size: resource.MustParse(size)}}
 		if got, err := r.room(ctx, "app", s); err != nil || why == "" && got != "" || !strings.Contains(got, why) {

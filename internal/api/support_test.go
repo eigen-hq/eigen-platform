@@ -273,7 +273,9 @@ func TestSupportRoutes(t *testing.T) {
 		}
 	}
 	slices.Sort(writes)
-	want := []string{"support-fix POST /v0/apps/{name}/backups", "support-fix POST /v0/apps/{name}/restart", "support-fix POST /v0/apps/{name}/restore"}
+	// serveTools is the way of an assistant's calls, each checked for itself.
+	want := []string{"support-fix POST /v0/apps/{name}/backups", "support-fix POST /v0/apps/{name}/restart", "support-fix POST /v0/apps/{name}/restore",
+		"support-fix POST " + toolsPath, "support-look POST " + toolsPath}
 	if !slices.Equal(writes, want) {
 		t.Errorf("support writes %v, want %v", writes, want)
 	}

@@ -107,7 +107,7 @@ opencode:
 
 ## Another MCP client
 
-Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and either names itself by the description its maker publishes (a client ID metadata document, as Claude and Claude Code do) or registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. The cell keeps no list of assistants. One known by its description is named by its name and the address that publishes it, such as "Claude Code (claude.ai)". One that registered and signs in on the web is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
+Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and either names itself by the description its maker publishes (a client ID metadata document, as Claude and Claude Code do) or registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. One known by its description is named by its name and the address that publishes it, such as "Claude Code (claude.ai)". One that registered and signs in on the web is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
 
 Each access the client gets lasts five minutes, and it renews it by itself while its sign-in lasts; when that ends, it asks you to sign in again.
 
@@ -122,26 +122,26 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 - The sign-in page names an address you do not recognize: do not agree. A web assistant is named by the address it signs in at, never by the name it claims.
 - The assistant says the cell refused its address ("invalid_redirect_uri"): it wants its sign-in back at a plain `http` address on another computer, which the cell never accepts. Tell your admin which assistant and version it is.
 - It finds no sign-in or says the server is unreachable: check that the address is exactly `https://mcp.{{domain}}/mcp`.
-- It is connected but finds nothing: it has your rights. A person without a role sees only who they are and what is shared in Knowledge.
+- It has fewer tools than a colleague's: it gets the ones you can use. When your role changes, or a new app is there, start a new conversation, or connect it again, so it reads the list anew.
 - The assistant has no place to add an MCP server: see its plan above; in a company workspace an admin often adds it or allows it first.
 
 ## What it may do, and what stays with you
 
-It acts with your rights, never more. It reads the cell, its apps, machines, backups and changes as you may; searches what people shared with you and this guide; uses the tools of every app with an MCP endpoint that you may open, an app with its own sign-in getting a signed token of you so it checks who you are itself (Guide: See what an app does in people's names); calls the own API of an app without such tools as you (Guide: Let agents work inside your apps), with your own key where the app keeps a sign-in of its own (Guide: Tell the agents how you like it); and, for admins, asks the cell's agents for work and brings in apps.
+It acts with your rights, never more. It reads the cell as you may; searches what people shared with you and this guide; uses the tools of every app you may open (Guide: See what an app does in people's names); calls the own API of an app without such tools as you (Guide: Let agents work inside your apps), with your own key where the app keeps a sign-in of its own (Guide: Tell the agents how you like it); and hands a question or a problem to the cell's agents.
 
-Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. It looks up what it has no tool of its own for with `findOperation` and does it with `callOperation`. It can hand over files too: a small app it wrote with you goes in as it is (`uploadDeploy`), and a file for an agent with `uploadAttachment`.
+Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. Every tool says whether it only reads or changes something, so it need not ask you before each look. It can hand over files too: a small app it wrote with you goes in as it is (`uploadDeploy`), and a file for an agent with `uploadAttachment`.
 
 Three things stay with you:
 
 - What cannot be undone or costs money. Your assistant tells you what it does and asks for your yes to exactly that, such as deleting an app's data or booking a machine.
-- Passwords and keys, and files the platform gives out. They never go through an assistant. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
+- Passwords and keys, and files the platform gives out. They never go through an assistant; a log shows it `<withheld>`. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
 - Your sign-in. It cannot sign in as you anywhere, and it never does more than your role allows.
 
 As an admin you can also let it look after the cell by itself, every hour or every morning (Guide: Let your own assistant do the agents' work).
 
-It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log record what it did as yours, marked as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
+It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log mark what it did as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
 
-Your role still applies: only admins bring in apps for the company. Everyone hands a question or a problem to the cell's agents (`createTask`) and reads their own conversations with them. A person without a role reads besides that only `whoami`, the apps they may open (`listMyApps`), the changes of their own apps and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.
+Your role still applies: only admins bring in apps for the company. Without a role, it reads the apps you may open, your own requests and conversations with the agents, the changes of your own apps and what is shared in Knowledge, this guide included.
 
 ## Sign your assistants out
 
@@ -149,17 +149,21 @@ Your role still applies: only admins bring in apps for the company. Everyone han
 
 ## Details
 
-The tools of the platform are named `cell-api_` followed by the operation. What is used most has a tool of its own:
+Your apps' tools are its own while they are few (`notes_find_note`). When there are many it knows them by name, looks things up with one tool and does things with another (`callAppTool`). Called the wrong way, they say what is right, and nothing happens.
+
+Of the platform it gets what your role reaches: about 25 tools for everyone who works here, about 50 for an admin, two for someone let in from outside. What is used most has a tool of its own:
 
 - Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices" or with a word of their title), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
 - Decide: `listInbox` lists everything that waits for you, with the calls that answer it (Guide: Decide what waits for you).
 - Search Knowledge: `searchContext`, `getContextEntry`. Look into an app: `describeAppData`, `queryAppData`.
-- Ask the cell's agents: `createTask`, `getTask`, `listTaskItems`, `replyTask`.
+- Ask the cell's agents: `createTask`, `getTask`, `listTasks`, `replyTask`, `stopTask`.
+- Ask for software or access: `findSoftware`, `createMyRequest`, `listMyRequests`.
+- Work in an app without tools of its own: `findAppApi`, `readAppApi`, `callAppApi`.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 
-Everything else: `findOperation` with a few words of the job names the operation and what it takes, `callOperation` calls it. What it answers for you alone, and what waits for you to finish, comes as a link (`getMyHandoff` says whether you did).
+Everything else: `findOperation` with a few words of the job names the operation, `readOperation` looks something up with it and `callOperation` changes something. `getMyHandoff` says whether you finished what came as a link.
 
-Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address, made from it and read again at most every ten minutes; the cell reads a description only from the public internet, 5 KB at most, without following a redirect. A client nobody signed in with goes a day after it was made.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address; the cell reads it only from the public internet.
 
 ## The other direction
 

@@ -114,6 +114,7 @@ func TestVersionPinnedWhenAsked(t *testing.T) {
 
 	// Who opens the app moves no image: no registry is asked.
 	asked = nil
+	h.haveGroups("finance")
 	if code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"finance"}}}}); code != 202 || len(asked) != 0 {
 		t.Errorf("groups: %d %v, asked %v", code, body, asked)
 	}

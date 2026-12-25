@@ -75,7 +75,7 @@
         ctx.fill();
         ctx.stroke();
       }
-    });
+    }, 30);
     return () => (drawn?.stop(), at.stop());
   });
   $effect(() => (void y, void head, void tight, drawn?.kick()));

@@ -26,9 +26,14 @@ import (
 type operation struct {
 	ID          string `json:"operationId"`
 	Description string `json:"description"`
-	Agent       bool   `json:"x-agent"`
+	// Asked is how people ask for it where they use other words than the
+	// description does, one way after the other, split by "; " (E-1201).
+	Asked string `json:"x-asked"`
+	Agent bool   `json:"x-agent"`
 	// Assistant makes it a tool of its own for people's assistants (E-141).
-	Assistant bool `json:"x-assistant"`
+	Assistant *assistantSays `json:"x-assistant"`
+	// Reads says that it only looks, though it takes a body.
+	Reads bool `json:"x-reads"`
 	// App lets apps call it for the person signed in to them, as they call
 	// the assistants' tools (E-445), without making it one of those.
 	App bool `json:"x-app"`
@@ -42,6 +47,20 @@ type operation struct {
 	NeedsYes string `json:"x-needs-yes"`
 	// Opens says that it gives rights or reach.
 	Opens bool `json:"x-opens"`
+}
+
+// assistantSays is what an assistant reads of an operation that is a tool of
+// its own (E-1200). The operation's description is for everyone else.
+type assistantSays struct {
+	Title string `json:"title"`
+	Says  string `json:"says"`
+	// Adds says that it only adds something, Outside that it reaches outside
+	// the cell.
+	Adds    bool `json:"adds"`
+	Outside bool `json:"outside"`
+	// Without are the arguments left to callOperation: a tool is read with
+	// every message, and hardly any call needs them.
+	Without []string `json:"without"`
 }
 
 // directly refuses a person's assistant what the contract closes to every
@@ -61,9 +80,11 @@ func directly(ctx context.Context, rt route) error {
 	switch through, _ := ctx.Value(throughKey{}).(bool); {
 	case op == nil:
 		return errorf(http.StatusForbidden, "an assistant does not call %s %s: the contract does not name it", rt.method, rt.path)
+	case rt.path == toolsPath:
+		// How its tools come to it.
 	case op.Closed != "":
 		return errorf(http.StatusForbidden, "an assistant does not call %s: %s", op.ID, op.Closed)
-	case !through && !op.Assistant && (op.ForPerson || op.NeedsYes != "" || len(op.enter) > 0):
+	case !through && op.Assistant == nil && (op.ForPerson || op.NeedsYes != "" || len(op.enter) > 0):
 		return errorf(http.StatusForbidden, "an assistant calls %s with callOperation, which keeps what is the person's with them", op.ID)
 	}
 	return nil

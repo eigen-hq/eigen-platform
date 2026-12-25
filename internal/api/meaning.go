@@ -383,7 +383,11 @@ func (s *Server) searchWith(ctx context.Context, by string, runs bool) (string, 
 // of what the model may use.
 func (s *Server) keepMeaning(ctx context.Context) {
 	for said := ""; ; {
-		more, err := s.readKnowledge(ctx)
+		more := false
+		err := cell.Try(ctx, func(ctx context.Context) (err error) {
+			more, err = s.readKnowledge(ctx)
+			return err
+		})
 		wait := 10 * time.Second
 		now := ""
 		if err != nil && ctx.Err() == nil {

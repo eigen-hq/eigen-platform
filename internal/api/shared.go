@@ -86,9 +86,9 @@ const (
 	toldRequests = "requests"
 	// toldMeaning: an admin chose another model for the search.
 	toldMeaning = "meaning"
-	// toldReach [<username> ...]: what these people may open changed in the
-	// identity, without a name everybody's.
-	toldReach = "reach"
+	// toldAccess [<username> ...]: what these people may do or open changed,
+	// without a name everybody's.
+	toldAccess = "access"
 )
 
 // Heard takes what an API pod told.
@@ -128,23 +128,27 @@ func (s *Server) Heard(msg string) {
 		case s.meaningWake() <- struct{}{}:
 		default:
 		}
-	case toldReach:
+	case toldAccess:
 		who := strings.Fields(rest)
 		if len(who) == 0 {
 			who = []string{""}
 		}
 		for _, name := range who {
-			s.rights.forget(name)
+			s.rights.forget(name, s.now())
 			s.reach.send(name)
 		}
 	}
 }
 
 // Lost is told that words may have gone missing: the open streams end,
-// and their clients read again when they reconnect.
+// and their clients read again when they reconnect. One of the words may have
+// been about somebody's access, so each token is checked anew too.
 func (s *Server) Lost(err error) {
 	if last := s.lostSaid.Load(); err != nil && !errors.Is(err, context.Canceled) && time.Now().Unix()-last >= 60 && s.lostSaid.CompareAndSwap(last, time.Now().Unix()) {
 		s.log().Warn("the API pods' words are not heard: the open streams end, and this pod listens again", "error", err)
+	}
+	if s.Forget != nil {
+		s.Forget()
 	}
 	s.turns.drop()
 	s.grown.drop()

@@ -62,8 +62,13 @@ func (s *Server) decisionsOf(t *cellv1.Task, changes []inboxItem) []inboxItem {
 	return out
 }
 
-// a2aView is run n of task t for A2A callers, with what it waits for.
-func (s *Server) a2aView(ctx context.Context, t *cellv1.Task, n int32) (a2aTask, error) {
+// a2aView is run n of task t for A2A caller c, with what it waits for. One
+// that read what only its person reads is there for that person alone, also
+// when it came to that while someone followed it (E-892).
+func (s *Server) a2aView(ctx context.Context, c *Caller, t *cellv1.Task, n int32) (a2aTask, error) {
+	if staysBetween(c, t) {
+		return a2aTask{}, rpcErr(a2aTaskNotFound, "no task %s-%d", t.Name, n)
+	}
 	v, _ := runView(t, n)
 	changes, err := s.changesByTask(ctx)
 	if err != nil {
@@ -111,7 +116,7 @@ func (s *Server) a2aDecide(ctx context.Context, c *Caller, agent, id string, ds 
 		}
 	}
 	t, err := s.task(ctx, name)
-	if err != nil || id == "" || t.Spec.Agent != agent || t.Spec.Parent != "" || !seesTask(c, t) {
+	if err != nil || id == "" || t.Spec.Agent != agent || t.Spec.Parent != "" || !readsTask(c, t) {
 		return nil, rpcErr(a2aTaskNotFound, "no task %q: a decision names the task it answers", id)
 	}
 	var links []string
@@ -142,7 +147,7 @@ func (s *Server) a2aDecide(ctx context.Context, c *Caller, agent, id string, ds 
 			return nil, err
 		}
 	}
-	v, err := s.a2aView(ctx, t, n)
+	v, err := s.a2aView(ctx, c, t, n)
 	if err != nil {
 		return nil, err
 	}

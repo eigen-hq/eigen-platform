@@ -3,7 +3,7 @@
    page; the band where the agent answers in place. Pages compose these
    classes through the components in ds/page; a new look changes them
    here, never in a page. */
-.seg2{display:inline-flex;background:var(--raised);border-radius:var(--r-pill);padding:2px;font-size:var(--t-micro);font-weight:500}.seg2>span{padding:1px 8px;border-radius:var(--r-pill);color:var(--mute);cursor:pointer}.seg2>span.on{background:var(--ink);color:var(--bg-page)}
+.seg2{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--raised);border-radius:var(--r-pill);padding:2px;font-size:var(--t-micro);font-weight:500}.seg2>span{padding:1px 8px;border-radius:var(--r-pill);color:var(--mute);cursor:pointer}.seg2>span.on{background:var(--ink);color:var(--bg-page)}
 .mt{width:24px;height:24px;border-radius:var(--r-sm);background:var(--c);display:grid;place-items:center;color:#fff}.mt svg{width:14px;height:14px;fill:#fff}
 .mt.neu{background:var(--accent-soft);color:var(--accent-ink)}.mt.neu svg{fill:none}
 .cap2{display:block;font-size:var(--t-micro);color:var(--mute);letter-spacing:0}
@@ -11,7 +11,7 @@
 .mt.neu svg{fill:currentColor}
 .ch{display:flex;align-items:center;justify-content:space-between;gap:8px;height:20px;flex:none}
 .ct{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);font-weight:500;color:var(--t2);white-space:nowrap;min-width:0}
-.ct svg{width:16px;height:16px;flex:none}.ct span{overflow:hidden;text-overflow:ellipsis}
+.ct svg{width:16px;height:16px;flex:none}.ct :is(span,h2){overflow:hidden;text-overflow:ellipsis}.ct h2{font:inherit;letter-spacing:inherit}
 .cflag{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-cap);font-weight:600;white-space:nowrap}
 .cflag i{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:pulse var(--pulse) ease-in-out infinite;flex:none}
 .cflag.bad{color:var(--bad)}.cflag.warn i{background:var(--grad)}
@@ -32,7 +32,7 @@
 .prow time{font-size:var(--t-cap);color:var(--mute);font-variant-numeric:tabular-nums}
 .stp{display:inline-flex;align-items:center;gap:2px;background:var(--bg-page);border-radius:var(--r-pill);padding:2px}
 .stp button{width:calc(var(--h-b) - 4px);height:calc(var(--h-b) - 4px);border-radius:50%;background:transparent;font-size:var(--t-lead);line-height:1;display:grid;place-items:center;padding:0}
-.stp button:hover{background:var(--tint2)}.stp button:disabled{opacity:.3;cursor:default;background:transparent}
+.stp button:hover{background:var(--tint2)}.stp button[aria-disabled=true]{opacity:.3;cursor:default;background:transparent}
 .stp b{min-width:60px;text-align:center;font-size:var(--t-sm);font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap}
 .pline0{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 0 8px}
 .pline0 .cap2{font-size:var(--t-cap);margin:0 auto 0 0}.pline0 .cap2+.cap2{margin:0}.cap2.badc{color:var(--bad);font-weight:500}
@@ -62,7 +62,7 @@
 .dsec .b,.ap-a .b,.clear .tk .dsec .b{height:var(--h-b);padding:0 12px;font-size:var(--t-sm);font-weight:500;display:inline-flex;align-items:center;border-radius:var(--r-pill);box-shadow:none;white-space:nowrap;cursor:pointer;transition:background var(--d1) var(--ease),color var(--d1) var(--ease),opacity var(--d1) var(--ease)}
 .dsec.dask{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:var(--s4) var(--s8);align-items:center}
 .dsec.dask.open{grid-template-columns:minmax(0,1fr);align-items:start}
-.da-h b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2}
+.da-h h2{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2}
 .da-h small{display:block;font-size:var(--t-sm);color:var(--mute);margin-top:6px;line-height:1.35;max-width:40ch;text-wrap:pretty}
 .dask .tk{gap:12px}
 .dask.open .tk{max-width:760px}.dask.open .da-h small{max-width:none}
@@ -94,7 +94,7 @@
 .st-ch .lgl{font-size:var(--t-micro)}
 .tnav{display:flex;align-items:center;gap:var(--s4);min-width:0}
 .tnav .crumb{flex:none;height:40px}.tnav .crumb b{font-size:var(--t-body);letter-spacing:var(--tr-s)}
-.dlast{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:var(--s2) var(--s2) 0;font-size:var(--t-sm);color:var(--mute)}
+.dlast{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:var(--s2) var(--s2) 0;font-size:var(--t-sm);color:var(--mute);overflow-wrap:anywhere}
 .dlast .lk{font-size:var(--t-sm);font-weight:500}
 .dsec.wide{grid-column:1 / -1}
 /* A card with nothing beside it takes the row: no half-empty rows, whatever a page has to show today. */

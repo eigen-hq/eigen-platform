@@ -1,8 +1,11 @@
 package deploy
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -39,13 +42,18 @@ func TestCopiesFindTheirOwnDatabase(t *testing.T) {
 func clusterDNS(t *testing.T) string {
 	t.Helper()
 	script := read(t, "bootstrap.sh")
-	from, to := strings.Index(script, "\ncopies=\n"), strings.Index(script, "\n# Cluster DNS stays with the platform")
+	from, to := strings.Index(script, "\nsearched=\n"), strings.Index(script, "\n# Cluster DNS stays with the platform")
 	if from < 0 || to < from {
 		t.Fatal("bootstrap.sh: no cluster DNS step")
 	}
+	// The machine's own search domains, as its provider or router sets them.
+	resolv := filepath.Join(t.TempDir(), "resolv.conf")
+	if err := os.WriteFile(resolv, []byte("nameserver 192.0.2.1\nsearch office.example abc.cloud.example .\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	out, err := exec.Command("bash", "-euc", `kubectl() { cat; }
 CELL_DOMAIN=cell.example domain_re='cell\.example' ptr=
-`+script[from:to]+`
+`+strings.Replace(script[from:to], "//p' /etc/resolv.conf", "//p' "+resolv, 1)+`
 printf '%s' "$dns"`).CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
@@ -67,5 +75,32 @@ func TestServedHostsAnswerAddressesOnly(t *testing.T) {
 	}
 	if strings.Contains(served, "view ") || !strings.Contains(served, "hosts /etc/coredns/custom/served.hosts") {
 		t.Errorf("served hosts:\n%s", served)
+	}
+}
+
+// A name of the cell with a search domain behind it is answered inside: the
+// machine's own search domain would send it outside, and without an answer
+// from there many images take the name itself for unreachable (E-1058).
+func TestSearchedNamesStayInside(t *testing.T) {
+	block := regexp.MustCompile(`(?s)search\.override: \|\n(.*?)\n  \S`).FindStringSubmatch(clusterDNS(t))
+	if block == nil {
+		t.Fatal("no answer for searched names")
+	}
+	var inside []*regexp.Regexp
+	for _, m := range regexp.MustCompile(`match (\S+)`).FindAllStringSubmatch(block[1], -1) {
+		inside = append(inside, regexp.MustCompile(m[1]))
+	}
+	for name, want := range map[string]bool{
+		"db-rw.app-shop.svc.cluster.local.office.example.": true,
+		"auth.cell.example.office.example.":                true,
+		"cell.example.abc.cloud.example.":                  true,
+		"db-rw.app-shop.svc.cluster.local.":                false,
+		"auth.cell.example.":                               false,
+		"files.cell.example.s3.provider.example.":          false, // a bucket named after the company
+		"my-cell.example.office.example.":                  false,
+	} {
+		if got := slices.ContainsFunc(inside, func(re *regexp.Regexp) bool { return re.MatchString(name) }); got != want {
+			t.Errorf("%s: answered inside %v, want %v", name, got, want)
+		}
 	}
 }

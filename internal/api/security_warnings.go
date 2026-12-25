@@ -10,10 +10,6 @@ import (
 	"strings"
 	"time"
 
-	corev1 "k8s.io/api/core/v1"
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"sigs.k8s.io/controller-runtime/pkg/client"
-
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/notify"
@@ -246,63 +242,24 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	if len(due) == 0 {
 		return importErr
 	}
-	// Mail when a mail server is set, and every channel (E-267).
-	var m *cell.Mail
-	var secret corev1.Secret
-	err = s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, &secret)
-	if err != nil && !apierrors.IsNotFound(err) {
-		return err
-	}
-	if err == nil {
-		mail, err := cell.ReadMail(secret.Data)
-		if err != nil {
-			return err
-		}
-		m = &mail
-	}
-	channels, err := notify.Read(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
-	if m == nil && len(channels) == 0 {
-		return importErr // nowhere to tell: tried again until the hour is over
-	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {
 		return err
 	}
-	users, err := s.Identity.ListUsers(ctx)
-	if err != nil {
-		return err
-	}
-	var admins []keycloak.User
-	for _, u := range users {
-		if m != nil && u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) {
-			admins = append(admins, u)
-		}
-	}
-	send := s.Send
-	if send == nil {
-		send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
-			return m.Send(ctx, to, subject, body)
-		}
-	}
-	// Admins read the times in the cell's zone, UTC beside them (E-426).
-	loc, err := cell.Zone(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
+	// While the identity is away the admins are those it named last, and
+	// everyone goes by the name in the record.
+	users, away := s.Identity.ListUsers(ctx)
+	admins, unknown := notify.Admins(ctx, s.Kube, func(context.Context) ([]keycloak.User, error) { return users, away })
 	var errs []error
 	for _, a := range due {
 		what, subject, body := securityLetter(a, users, nil, cfg)
-		body = cell.LocalTimes(body, loc)
 		// Whoever did it knows, and so does a new admin. Whom it was done to
 		// reads it as theirs, also without a part in running the cell.
 		knows, theirs := newAdmins(a), accountsOf(a)
 		if a.ActorKind == store.ByPerson {
 			knows = append(knows, a.Actor)
 		}
-		if a.Action == leaveAction {
+		if a.Action == leaveAction || away != nil {
 			theirs = nil
 		}
 		var to []string
@@ -312,52 +269,45 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 			}
 		}
 		// Told before it is recorded (E-82): a record that fails tells
-		// again, a mail that fails is tried again.
-		var went []string
-		if len(to) > 0 {
-			if err := send(ctx, *m, to, subject, body); err != nil {
-				errs = append(errs, fmt.Errorf("action %d: %w", a.ID, err))
-				continue
-			}
-			went = append(went, "mailed "+count(len(to), "admin", "admins"))
+		// again. A way that fails gets it later (notify.Later).
+		told, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Subject: subject, Body: body, To: to, Unknown: unknown}, now)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("action %d: %w", a.ID, err))
+			continue
 		}
-		var refused error
+		if told.Nowhere {
+			break // tried again until the hour is over
+		}
+		var went []string
+		if told.Admins > 0 {
+			went = append(went, "mailed "+count(told.Admins, "admin", "admins"))
+		}
+		if told.Channels > 0 {
+			went = append(went, "sent to "+count(told.Channels, "channel", "channels"))
+		}
 		for i, u := range users {
-			if m == nil || u.Email == "" || !canSignIn(u) || slices.Contains(knows, u.Username) || !slices.Contains(theirs, u.Username) {
+			if u.Email == "" || !canSignIn(u) || slices.Contains(knows, u.Username) || !slices.Contains(theirs, u.Username) {
 				continue
 			}
 			_, subject, body := securityLetter(a, users, &users[i], cfg)
-			if err := send(ctx, *m, []string{u.Email}, subject, cell.LocalTimes(body, loc)); err != nil {
-				refused = errors.Join(refused, fmt.Errorf("action %d: to %s: %w", a.ID, u.Username, err))
-				continue
+			own, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Subject: subject, Body: body, To: []string{u.Email}, Alone: true}, now)
+			told.Missed = errors.Join(told.Missed, cmp.Or(err, own.Missed))
+			if own.Admins > 0 {
+				went = append(went, "told "+cmp.Or(u.Name, u.Username))
 			}
-			went = append(went, "told "+cmp.Or(u.Name, u.Username))
-		}
-		if refused != nil {
-			errs = append(errs, refused)
-			if len(went) == 0 {
-				continue // tried again; else the others have theirs, not all of it again
-			}
-		}
-		sent, chErr := notify.All(ctx, channels, subject, body)
-		if sent > 0 {
-			went = append(went, "sent to "+count(sent, "channel", "channels"))
 		}
 		detail := "nobody: no admin has a mail address"
 		if len(admins) > 0 {
 			detail = "nobody: every admin knows, they did it or it is about them"
 		}
 		switch {
-		case len(went) == 0 && chErr != nil:
-			// Nothing went out: tried again, the channels that failed too.
-			errs = append(errs, fmt.Errorf("action %d: %w", a.ID, chErr))
-			continue
 		case len(went) > 0:
 			detail = strings.Join(went, ", ") + ": " + what
+		case told.Missed != nil:
+			detail = "nobody at first: " + what
 		}
-		if chErr != nil {
-			// Once it went out, a channel that failed is said, not tried again.
-			detail += "; " + chErr.Error()
+		if told.Missed != nil {
+			detail += "; not yet everywhere, the cell tries again: " + told.Missed.Error()
 		}
 		at := now
 		if _, err := s.Actions.RecordAction(ctx, store.Action{Key: warnKey(a.ID), ActorKind: store.ByOperator, Actor: operator,

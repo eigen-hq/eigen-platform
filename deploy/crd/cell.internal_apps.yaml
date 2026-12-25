@@ -424,7 +424,7 @@ spec:
                         refuse the ports the cell's own services take on the address (the web,
                         mail, the TURN server and its relay ports, the mesh relay, node ports,
                         E-252); a port the machine itself listens on (SSH, the cluster, its
-                        network) stays closed by the live report of cmd/hostports (E-214).
+                        network) stays closed by the live report of internal/program/hostports (E-214).
                       properties:
                         description:
                           description: Description tells people what the port is for.
@@ -1065,6 +1065,70 @@ spec:
                   read:
                     description: Read turns it on; off, what was read goes.
                     type: boolean
+                  shared:
+                    description: |-
+                      Shared says what everyone who opens the app sees in it (E-1194), for
+                      an app in which people also keep things to themselves: with it nothing
+                      else is read. Of a table not named here only the rows that belong to
+                      shared ones are, as a comment belongs to its document.
+                    items:
+                      description: SharedData are the rows of one table that everyone
+                        in the app sees.
+                      properties:
+                        alone:
+                          description: |-
+                            Alone is for a table of labels: a shared row with a label that is not
+                            shared stays readable, only without that label.
+                          type: boolean
+                        files:
+                          description: |-
+                            Files are the files the rows name: of all the app's files only those
+                            are read.
+                          items:
+                            description: SharedFiles are files that rows of a table
+                              name.
+                            properties:
+                              column:
+                                description: Column holds the name.
+                                maxLength: 200
+                                minLength: 1
+                                type: string
+                              in:
+                                description: |-
+                                  In is where the names start: a volume (files:media), a folder of one
+                                  (files:media/originals), the bucket (bucket) or a folder of it.
+                                maxLength: 300
+                                pattern: ^(files:|bucket)[^\x00]*$
+                                type: string
+                            required:
+                            - column
+                            - in
+                            type: object
+                          maxItems: 10
+                          type: array
+                        table:
+                          description: |-
+                            Table is the table, as the platform names it: documents, or
+                            data/app.db|documents in an SQLite file on the volume data.
+                          maxLength: 300
+                          minLength: 1
+                          type: string
+                        where:
+                          description: |-
+                            Where is the condition they meet, in the SQL of the app's database. A
+                            row it says nothing of (null) is not shared.
+                          maxLength: 2000
+                          minLength: 1
+                          type: string
+                      required:
+                      - table
+                      - where
+                      type: object
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - table
+                    x-kubernetes-list-type: map
                 type: object
               mcp:
                 description: |-
@@ -1074,6 +1138,14 @@ spec:
                   path:
                     description: Path of the endpoint, e.g. /mcp.
                     pattern: ^/[A-Za-z0-9._~/-]*$
+                    type: string
+                  waiting:
+                    description: |-
+                      Waiting names the tool that lists what waits for the person who asks,
+                      as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+                      reads: the platform calls it as each of the app's people and shows
+                      them in one place what waits in all their apps.
+                    pattern: ^[A-Za-z0-9_.-]{1,128}$
                     type: string
                 required:
                 - path
@@ -1211,8 +1283,8 @@ spec:
                         - type: string
                         description: |-
                           Memory the database server gets, requested and its limit. Empty:
-                          Postgres runs without a limit, MariaDB and MySQL get 256Mi and may
-                          grow to 1Gi.
+                          Postgres gets 128Mi, MariaDB and MySQL 256Mi, and each may grow to
+                          1Gi.
                         pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
                         x-kubernetes-int-or-string: true
                       size:
@@ -3116,6 +3188,13 @@ spec:
                   properties:
                     name:
                       type: string
+                    paused:
+                      description: |-
+                        Paused is when the database stopped writing to it to keep running: the
+                        changes the backup target did not take filled its volume (E-1050). It
+                        goes on in a new archive.
+                      format: date-time
+                      type: string
                     since:
                       format: date-time
                       type: string
@@ -3124,6 +3203,12 @@ spec:
                   - since
                   type: object
                 type: array
+              away:
+                description: |-
+                  Away is since when nothing of the app answers at its address: who
+                  opens it reads why, and is let in once it is back (E-1061).
+                format: date-time
+                type: string
               certificate:
                 description: |-
                   Certificate is the app's certificate for its own TLS
@@ -3939,6 +4024,9 @@ spec:
         - message: names starting with cell- belong to the platform (its own clients
             in the identity)
           rule: '!self.metadata.name.startsWith(''cell-'')'
+        - message: names of the identity's own clients belong to the platform
+          rule: '!(self.metadata.name in [''account'', ''account-console'', ''admin-cli'',
+            ''broker'', ''realm-management'', ''security-admin-console''])'
         - message: 'access.appTools names other apps: an app calls its own tools directly'
           rule: '!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t,
             t.app != self.metadata.name)'

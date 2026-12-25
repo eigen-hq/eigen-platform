@@ -416,7 +416,7 @@
     border: 0;
     border-radius: var(--r-pill);
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--edge);
     color: inherit;
     font: inherit;
     font-weight: 500;

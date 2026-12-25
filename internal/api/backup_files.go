@@ -19,8 +19,8 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-// One file back from a night (E-570): what changed in an app's files from
-// a backup to its newest, and one file brought back as a change. File
+// One file or folder back from a night (E-570, E-1032): what changed in an
+// app's files from a backup to its newest, and one brought back as a change. File
 // names are the app's content: admins only.
 
 const (
@@ -186,20 +186,31 @@ func (s *Server) backupChanges(ctx context.Context, b *cellv1.Backup, app *cellv
 		v.State, v.Message = "failed", "The backups could not be compared: "+lines[len(lines)-1]
 		return v, nil
 	}
-	v.State = "listed"
-	v.Files, v.Cut, err = readDiff(stream, b.Status.Claims, app.Spec.MountOf)
-	return v, err
+	files, cut, whole, err := readDiff(stream, b.Status.Claims, app.Spec.MountOf)
+	if err != nil {
+		return v, err
+	}
+	if !whole {
+		v.State, v.Message = "failed", "The backups could not be compared: the list of files did not arrive in full."
+		return v, nil
+	}
+	v.State, v.Files, v.Cut = "listed", files, cut
+	return v, nil
 }
 
 // readDiff reads what the operator's restic diff printed: the files of
 // claims that were removed or whose content or type changed, directories
-// and the snapshot's own folders left out, each where the app sees it.
-func readDiff(r io.Reader, claims []string, mount func(string) string) ([]changedFile, bool, error) {
-	out := []changedFile{}
-	cut := false
+// and the snapshot's own folders left out, each where the app sees it. cut:
+// there are more than it takes; whole: the list was read to its end, or cut.
+func readDiff(r io.Reader, claims []string, mount func(string) string) (out []changedFile, cut, whole bool, err error) {
+	out = []changedFile{}
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
+		if sc.Text() == cellv1.ChangesEnd {
+			whole = true
+			break
+		}
 		var line struct {
 			Type     string `json:"message_type"`
 			Path     string `json:"path"`
@@ -213,7 +224,7 @@ func readDiff(r io.Reader, claims []string, mount func(string) string) ([]change
 			continue
 		}
 		if len(out) == filesShown {
-			cut = true
+			cut, whole = true, true
 			break
 		}
 		f := changedFile{Path: claim + "/" + rel, Shown: claim + "/" + rel, Change: "changed"}
@@ -225,17 +236,19 @@ func readDiff(r io.Reader, claims []string, mount func(string) string) ([]change
 		}
 		out = append(out, f)
 	}
-	return out, cut, sc.Err()
+	return out, cut, whole, sc.Err()
 }
 
-// filePath checks a file of backup b as listed: under one of its volumes,
-// without .. or the restore's own folder.
+// filePath checks a file of backup b as listed, or a folder on the way to
+// one with a slash at its end: under one of its volumes, without .. or the
+// restore's own folder.
 func filePath(b *cellv1.Backup, p string) error {
-	claim, rel, _ := strings.Cut(p, "/")
-	bad := path.Clean(p) != p || rel == "" || len(p) > 1000 || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 ||
+	name := strings.TrimSuffix(p, "/")
+	claim, rel, _ := strings.Cut(name, "/")
+	bad := path.Clean(name) != name || rel == "" || len(p) > 1000 || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 ||
 		slices.Contains(strings.Split(p, "/"), "..") || strings.HasPrefix(rel, ".cell-restore-")
 	if bad {
-		return errorf(http.StatusBadRequest, "path %q: a file as getBackupChanges lists it, its volume and then its path there, without ..", p)
+		return errorf(http.StatusBadRequest, "path %q: a file as getBackupChanges lists it, its volume and then its path there, or a folder on that way with a / at its end, without ..", p)
 	}
 	if !slices.Contains(b.Status.Claims, claim) {
 		return errorf(http.StatusBadRequest, "path %q: backup %s holds no volume %s; it holds %s", p, b.Name, claim, strings.Join(b.Status.Claims, ", "))

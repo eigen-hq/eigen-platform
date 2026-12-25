@@ -36,6 +36,8 @@ data:
   # reads it and writes nothing (E-508).
   # "cell-backups" reads the backups of every app of the cell's folder and
   # writes nothing: a new cell lists a lost cell's apps (E-522).
+  # "cell-live" opens an empty folder in memory and never the target: the
+  # liveness probe asks with it (E-1051).
   proxy: |
     #!/bin/sh
     set -eu
@@ -51,6 +53,9 @@ data:
     secret=$(printf '%s:%s' "$key" "$user" | sha256sum | cut -c1-64)
     exports="$(dirname "$root")/exports"
     case "$user" in
+      cell-live)
+        printf '{"type":"memory","_root":"","_secret_access_key":"%s"}\n' "$secret"
+        exit ;;
       cell-exports)
         printf '{"type":"alias","remote":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "target:$exports")" "$secret"
         exit ;;
@@ -100,6 +105,16 @@ data:
       exit
     fi
     printf '{"type":"combine","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "postgres=$crypt:postgres") $(quote "bucket=$crypt:bucket")")" "$secret"
+  # A signed request through the S3 server, its auth proxy and its file
+  # layer, as a backup makes them: what hangs there answers no backup either.
+  live: |
+    #!/bin/sh
+    set -eu
+    export RCLONE_CONFIG=/dev/null RCLONE_S3_PROVIDER=Other RCLONE_S3_ENDPOINT=http://127.0.0.1:8080
+    export RCLONE_S3_ACCESS_KEY_ID=cell-live
+    RCLONE_S3_SECRET_ACCESS_KEY=$(printf '%s:cell-live' "$(cat /target/gatewayKey)" | sha256sum | cut -c1-64)
+    export RCLONE_S3_SECRET_ACCESS_KEY
+    exec rclone lsd :s3: --contimeout 5s --timeout 20s --retries 1 --low-level-retries 1
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -150,8 +165,19 @@ spec:
           ports:
             - name: s3
               containerPort: 8080
+          startupProbe: {tcpSocket: {port: s3}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             tcpSocket: {port: s3}
+          # A gateway that hangs is started again after five minutes without
+          # an answer (E-1051); before, every backup stood still while the
+          # target looked fine. A target that is away restarts nothing: the
+          # probe does not reach it, and a restart would cost the copies
+          # that wait for it.
+          livenessProbe:
+            exec: {command: [sh, /proxy/live]}
+            periodSeconds: 60
+            timeoutSeconds: 30
+            failureThreshold: 5
           volumeMounts:
             - {name: target, mountPath: /target, readOnly: true}
             - {name: ssh, mountPath: /ssh, readOnly: true}

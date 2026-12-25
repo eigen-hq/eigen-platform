@@ -116,7 +116,7 @@ func testMover(t *testing.T, p *platform, mail http.Handler, vandelay, rclone st
 	at := func(s string) *url.URL { u, _ := url.Parse(s); return u }
 	return &Mover{API: at(api.URL), Key: "mover-key", Mail: at(server.URL), MailPassword: "mail-secret", Front: "127.0.0.1:0",
 		Dir: t.TempDir(), Secrets: t.TempDir(), Vandelay: program(t, vandelay), Rclone: program(t, rclone),
-		HTTP: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, // as cmd/mover's
+		HTTP: &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, // as internal/program/mover's
 		Log:  slog.New(slog.DiscardHandler), Hour: 30 * time.Second}
 }
 

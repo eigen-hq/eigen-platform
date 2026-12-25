@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"regexp"
@@ -26,6 +27,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	corev1ac "k8s.io/client-go/applyconfigurations/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -45,7 +47,8 @@ const (
 	// checkSeconds bounds the check: a target that does not answer fails it.
 	checkSeconds = 120
 	// The target in use is checked again every recheckEvery, and
-	// recheckAgain after a failed check: one failure alone warns nobody.
+	// recheckAgain after a failed check, as one failure alone warns nobody,
+	// or while a database waits for it (waitsForTarget).
 	recheckEvery = time.Hour
 	recheckAgain = 10 * time.Minute
 )
@@ -69,6 +72,33 @@ type BackupTargetReconciler struct {
 	Now         func() time.Time
 	// ScanHostKeys reads an SFTP server's host keys; nil: scanHostKeys.
 	ScanHostKeys func(ctx context.Context, host string, port int) ([]byte, error)
+	// Rule reads what a rule of the bucket's own does to the backups
+	// (BucketRule); nil: nobody asks.
+	Rule func(ctx context.Context, conf, root string) string
+}
+
+// BucketRule asks the store of an S3 target for the bucket's own rules
+// (E-1064). Many keys may not read them, and some stores have none: then
+// nothing is said, and the weekly restore test finds out what is gone.
+func BucketRule(ctx context.Context, conf, root string) string {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	d := net.Dialer{Timeout: 10 * time.Second, Control: refuseOwnAddresses}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.DialContext = d.DialContext
+	defer tr.CloseIdleConnections()
+	rule, err := cell.BucketRule(ctx, conf, root, &http.Client{Transport: tr})
+	if err != nil {
+		ctrl.LoggerFrom(ctx).V(1).Info("the bucket's own rules cannot be read", "error", err.Error())
+	}
+	return rule
+}
+
+func (r *BackupTargetReconciler) rule(ctx context.Context, conf, root string) string {
+	if r.Rule == nil {
+		return ""
+	}
+	return r.Rule(ctx, conf, root)
 }
 
 func (r *BackupTargetReconciler) now() time.Time {
@@ -196,6 +226,11 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 	if err := r.Apply(ctx, apply, client.FieldOwner(fieldOwner), client.ForceOwnership); err != nil {
 		return ctrl.Result{}, err
 	}
+	if recheck != nil && recheck.State == cell.CheckPassed && recheck.Target == status.Where {
+		if err := r.bringBack(ctx, recheck.At); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	if !done {
 		if check != nil && check.State == cell.CheckRunning || placeCheck != nil && placeCheck.State == cell.CheckRunning {
 			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
@@ -301,6 +336,11 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	if err != nil {
 		return ended(cell.CheckFailed, checkMessage(job, out, q.AccessKey, q.SecretKey, q.Password, cell.Obscure(q.Password)))
+	}
+	// Backups there would go by themselves, unseen until one is needed.
+	if does := r.rule(ctx, conf, root); does != "" {
+		return ended(cell.CheckFailed, "This bucket "+does+", by a rule of its own. A backup needs files older than that, so one day none could be brought back. "+
+			"Remove the rule at the provider, who may call it lifecycle or expiration, or choose another bucket. The cell removes old backups by itself.")
 	}
 	// A place passed: it is kept, and the target stays as it is (E-565).
 	if place != "" {
@@ -409,7 +449,8 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 
 // recheck checks the target in use as a new one is checked (E-262), so a
 // target that stopped taking copies shows before a backup fails. last is
-// the check before; it stays while the next runs. after: when to look again.
+// the check before; it stays while the next runs. after: when to look again,
+// at the latest after recheckAgain, as a database may pause meanwhile.
 func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Secret, last *cell.BackupCheck) (*cell.BackupCheck, time.Duration, error) {
 	t := cell.DescribeBackupTarget(target.Data)
 	if !t.Configured {
@@ -418,11 +459,15 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	now := r.now().UTC().Truncate(time.Millisecond)
 	every, run := recheckEvery, "first"
 	if last != nil && last.Target == t.Where {
-		if last.State == cell.CheckFailed {
+		waits, err := r.waitsForTarget(ctx, last.At)
+		if err != nil {
+			return last, 0, err
+		}
+		if last.State == cell.CheckFailed || waits {
 			every = recheckAgain
 		}
 		if wait := every - now.Sub(last.At); wait > 0 {
-			return last, wait, nil
+			return last, min(wait, recheckAgain), nil
 		}
 		// One run per check before: a retry finds its Job.
 		run = strconv.FormatInt(last.At.UnixMilli(), 10)
@@ -435,11 +480,55 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	if !finished {
 		return last, 5 * time.Second, err
 	}
-	c, every := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}, recheckEvery
+	c := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}
 	if err != nil {
-		c.State, c.Message, every = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...), recheckAgain
+		c.State, c.Message = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...)
+	} else {
+		c.Deletes = r.rule(ctx, string(target.Data["rclone.conf"]), string(target.Data["root"]))
 	}
-	return c, every, r.deleteJob(ctx, recheckJobName)
+	return c, recheckAgain, r.deleteJob(ctx, recheckJobName)
+}
+
+// waitsForTarget tells whether a database paused its archive after the last
+// check: the next one that passes takes it up again (E-1050), so that one
+// comes sooner.
+func (r *BackupTargetReconciler) waitsForTarget(ctx context.Context, last time.Time) (bool, error) {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(gvkCluster.GroupVersion().WithKind("ClusterList"))
+	err := r.Reader.List(ctx, list)
+	return slices.ContainsFunc(list.Items, func(db unstructured.Unstructured) bool { return cell.PausedAt(&db).After(last) }), err
+}
+
+// bringBack tries again to bring back each app that a failed restore left
+// stopped, once the target answered after it at passed (E-1051): with the
+// target away for an evening, the restore and the way back had both failed,
+// and the app stayed down although its backup was there.
+func (r *BackupTargetReconciler) bringBack(ctx context.Context, passed time.Time) error {
+	var apps cellv1.AppList
+	var restores cellv1.RestoreList
+	if err := errors.Join(r.List(ctx, &apps), r.List(ctx, &restores)); err != nil {
+		return err
+	}
+	for i := range apps.Items {
+		app := &apps.Items[i]
+		// A change that still runs decides itself; a copy is made anew.
+		if !app.DeletionTimestamp.IsZero() || app.Spec.CopyOf != nil || app.Annotations[lockKey] != "" {
+			continue
+		}
+		last, tries := wayBack(restores.Items, app)
+		if last == nil || !passed.After(last.Status.CompletedAt.Time) {
+			continue
+		}
+		name, _, _ := strings.Cut(last.Name, "-again-")
+		n := strconv.Itoa(tries + 1)
+		if err := client.IgnoreAlreadyExists(r.Create(ctx, &cellv1.Restore{
+			ObjectMeta: metav1.ObjectMeta{Name: name + "-again-" + n, Labels: map[string]string{cellv1.LabelApp: app.Name, labelAgain: n}},
+			Spec:       cellv1.RestoreSpec{App: app.Name, Backup: last.Spec.Backup, At: last.Spec.At},
+		})); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // confSecrets are the keys in an rclone.conf the target holds, a password
@@ -608,9 +697,6 @@ func checkMessage(job *batchv1.Job, out string, secrets ...string) string {
 			}
 		}
 		return "It failed without saying why. Try again in a few minutes."
-	}
-	if r := []rune(line); len(r) > 300 {
-		line = string(r[:300]) + "..."
 	}
 	return cell.StorageCause(line)
 }

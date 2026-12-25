@@ -1,0 +1,49 @@
+# What a cell must live through without help (E-1058): killed parts, a power
+# cut without internet, a backup target that is away, a full database, a full
+# disk, damaged backups, failing disks. Weekly on main, by hand with the parts to run, and on a pull request
+# that changes the test: it takes a machine for about an hour and a half.
+name: outage-test
+on:
+  schedule:
+    - cron: '11 4 * * 6'
+  pull_request:
+    paths: [test/outage.sh, test/machine.sh, .github/workflows/outage-test.yml]
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 'What goes wrong (parts power target database disk full damaged failing); empty runs all'
+        default: ''
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: outage-test-${{ github.ref }}-${{ inputs.parts }}
+  cancel-in-progress: true
+jobs:
+  outage:
+    # A fork's pull request may not push the image the test needs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      # What one breaks must not hide what another finds.
+      fail-fast: false
+      matrix:
+        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full", "damaged failing"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: The platform image of this commit, on a bare machine
+        id: machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Outage test
+        env:
+          IMAGE: ${{ steps.machine.outputs.image }}
+          PARTS: ${{ matrix.parts }}
+        run: sudo test/outage.sh "$IMAGE" $PARTS # words on purpose
+      - name: The installer's log
+        if: failure()
+        run: sudo tail -n 200 /var/log/cell-install.log || true

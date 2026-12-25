@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
@@ -33,20 +35,59 @@ type Tokens struct {
 	// client (keycloak.PlatformClient) asks it with Secret.
 	Introspect string
 	Secret     string
-	ClientIDs  []string
-	HTTP       *http.Client
-	// TTL of a checked token in the cache; group changes take this long.
+	// Gateway is the secret of the MCP gateway's client, whose tokens apps
+	// take (E-1203).
+	Gateway   string
+	ClientIDs []string
+	HTTP      *http.Client
+	// TTL of a checked token in the cache; what changes in the identity
+	// itself takes this long, what the platform changes counts at once
+	// (Server.caller).
 	TTL time.Duration
 	Now func() time.Time
 
 	mu    sync.Mutex
 	cache map[[32]byte]cachedCaller
+	// forgot counts Forget: a check from before it is no longer kept.
+	forgot int
+	asking singleflight.Group
 }
 
 type cachedCaller struct {
-	caller  Caller
-	expires time.Time
+	caller Caller
+	// fresh is until when the check answers for the identity, stands until
+	// when it does while the identity is away.
+	fresh, stands time.Time
 }
+
+// standFor is how long the last check of a token stands while the identity
+// is away (E-1056): long enough for its restart on a slow machine. A token
+// never outlives its own end, five minutes for people and agents alike.
+const standFor = 10 * time.Minute
+
+// awayPatience is how long a call whose last check stands waits for an
+// identity that hangs, and awayAgain when the next one asks it again.
+const (
+	awayPatience = 2 * time.Second
+	awayAgain    = 10 * time.Second
+)
+
+// codeSignInAway: whoever calls could not be checked, so nothing of the call
+// was done. The same call works in a moment; the console repeats it.
+const codeSignInAway = "sign-in-away"
+
+// signInAway answers a call the identity could not vouch for now. It is no
+// 401: that would send someone who is signed in to the sign-in, away from
+// what they write.
+func signInAway(err error) *Error {
+	e := errorf(http.StatusServiceUnavailable, "The sign-in does not answer right now | Mostly it restarts, which takes a minute or two. You stay signed in, and nothing is lost. | Try again in a minute. | raw: %v", err)
+	e.Code, e.Retry = codeSignInAway, 5*time.Second
+	return e
+}
+
+// anew marks a call that asks the identity about a token again, however
+// short ago it answered.
+type anew struct{}
 
 func (t *Tokens) now() time.Time {
 	if t.Now != nil {
@@ -67,39 +108,118 @@ func (a *audience) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, (*[]string)(a))
 }
 
-// endedToken is the error of a token the identity takes no more. The same
-// token was somebody's until now, so whoever holds it may read what became of
-// that account.
+// errRefused: the identity takes the token no more.
+var errRefused = errors.New("the identity does not accept it")
+
+// endedToken is the error of such a token that was somebody's until now, so
+// whoever holds it may read what became of that account (Server.signedOut).
 type endedToken struct{ was Caller }
 
-func (*endedToken) Error() string { return "the identity does not accept it" }
+func (*endedToken) Error() string { return errRefused.Error() }
 
 // Check returns the caller a token belongs to; an endedToken for one that was
-// somebody's before.
+// somebody's before. While the identity is away
+// (keycloak.ErrAway) the last check of the token stands for a while, unless
+// their access changed since (Server.caller) or the identity refused the token.
 func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	key := sha256.Sum256([]byte(token))
 	now := t.now()
 	t.mu.Lock()
-	before, seen := t.cache[key]
+	had, forgot, again := t.cache[key], t.forgot, ctx.Value(anew{}) != nil
 	t.mu.Unlock()
-	if seen && now.Before(before.expires) {
-		return &before.caller, nil
+	if again {
+		had = cachedCaller{} // from before their access changed
 	}
+	if now.Before(had.fresh) {
+		return &had.caller, nil
+	}
+	patient, enough := ctx, func() {}
+	if now.Before(had.stands) {
+		patient, enough = context.WithTimeout(ctx, awayPatience)
+	}
+	defer enough()
+	caller, err := cell.Together(patient, &t.asking, fmt.Sprintf("%d %x %t", forgot, key, again), func(ctx context.Context) (Caller, error) { return t.ask(ctx, key, token, forgot) })
+	if err == nil {
+		return &caller, nil
+	}
+	if gone := patient.Err(); gone != nil && errors.Is(err, gone) {
+		err = fmt.Errorf("%w: %w", keycloak.ErrAway, err)
+	}
+	if errors.Is(err, keycloak.ErrAway) {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		if c := t.cache[key]; !again && now.Before(c.stands) {
+			c.fresh = sooner(now.Add(awayAgain), c.stands)
+			t.cache[key] = c
+			return &c.caller, nil
+		}
+	}
+	return nil, err
+}
 
+// Forget drops every check made so far: somebody's access may have changed
+// unheard, so each token is checked anew before it counts again.
+func (t *Tokens) Forget() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.cache = nil
+	t.forgot++
+}
+
+// ask has the identity check a token and keeps its answer, unless Forget came
+// between.
+func (t *Tokens) ask(ctx context.Context, key [32]byte, token string, forgot int) (Caller, error) {
+	now := t.now()
+	caller, exp, err := t.introspect(ctx, token)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if err != nil {
+		if had, seen := t.cache[key]; seen && !errors.Is(err, keycloak.ErrAway) {
+			// It counts no more; whose it was stays known, however often they ask.
+			if t.cache[key] = (cachedCaller{caller: had.caller}); errors.Is(err, errRefused) {
+				err = &endedToken{was: had.caller}
+			}
+		}
+		return Caller{}, err
+	}
+	caller.Checked = now
+	if forgot != t.forgot {
+		return caller, nil
+	}
+	if t.cache == nil || len(t.cache) > 10000 {
+		t.cache = map[[32]byte]cachedCaller{} // ponytail: drop all instead of LRU; refill costs one introspection per token
+	}
+	t.cache[key] = cachedCaller{caller: caller, fresh: sooner(now.Add(t.TTL), exp), stands: sooner(now.Add(standFor), exp)}
+	return caller, nil
+}
+
+func sooner(a, b time.Time) time.Time {
+	if a.Before(b) {
+		return a
+	}
+	return b
+}
+
+// introspect asks the identity whom a token belongs to and when it ends. Any
+// answer that is none about the token is keycloak.ErrAway.
+func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Time, error) {
+	refuse := func(format string, args ...any) (Caller, time.Time, error) {
+		return Caller{}, time.Time{}, fmt.Errorf(format, args...)
+	}
 	form := url.Values{"token": {token}, "token_type_hint": {"access_token"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.Introspect, strings.NewReader(form.Encode()))
 	if err != nil {
-		return nil, err
+		return Caller{}, time.Time{}, err
 	}
 	req.SetBasicAuth(keycloak.PlatformClient, t.Secret)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := t.HTTP.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("identity unreachable: %w", err)
+		return refuse("%w: %w", keycloak.ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("identity: introspection failed (HTTP %d)", resp.StatusCode)
+		return refuse("%w: introspection failed (HTTP %d)", keycloak.ErrAway, resp.StatusCode)
 	}
 	var info struct {
 		Active   bool     `json:"active"`
@@ -114,25 +234,22 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		Locale   string   `json:"locale"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
-		return nil, fmt.Errorf("introspection: %w", err)
+		return refuse("%w: introspection: %w", keycloak.ErrAway, err)
 	}
 	if !info.Active {
-		if seen {
-			return nil, &endedToken{was: before.caller}
-		}
-		return nil, errors.New("the identity does not accept it")
+		return Caller{}, time.Time{}, errRefused
 	}
 	// Keycloak also calls ID and refresh tokens active; only an access token counts.
 	if info.Type != "Bearer" {
-		return nil, fmt.Errorf("a %q token is no access token", info.Type)
+		return refuse("a %q token is no access token", info.Type)
 	}
 	if info.Username == "" || info.Sub == "" {
-		return nil, errors.New("token lacks preferred_username or sub")
+		return refuse("token lacks preferred_username or sub")
 	}
 	// Keycloak introspects only tokens meant for the introspecting client;
 	// checked here too, as an app's exchanged token rests on it (E-445).
 	if !slices.Contains(info.Aud, keycloak.PlatformClient) {
-		return nil, fmt.Errorf("token is not meant for %s", keycloak.PlatformClient)
+		return refuse("token is not meant for %s", keycloak.PlatformClient)
 	}
 	var via, app string
 	switch {
@@ -144,27 +261,16 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		// platform's scope; its own sign-ins never carry it.
 		via, app = ViaApp, info.Client
 	case info.Client != "":
-		return nil, fmt.Errorf("token is from %q, which is neither the platform's client nor an assistant's, and was not exchanged with scope %s", info.Client, keycloak.PlatformScope)
+		return refuse("token is from %q, which is neither the platform's client nor an assistant's, and was not exchanged with scope %s", info.Client, keycloak.PlatformScope)
 	default:
-		return nil, errors.New("token names no client (azp)")
+		return refuse("token names no client (azp)")
 	}
-	exp := time.Unix(info.Exp, 0)
 	if via != "" && slices.Contains(info.Groups, cell.AgentGroup) {
-		return nil, errors.New("an agent's account calls the API with a token of its own, not through an assistant or an app")
+		return refuse("an agent's account calls the API with a token of its own, not through an assistant or an app")
 	}
-	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Language: cell.LanguageOf(info.Locale), Checked: now}
+	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Language: cell.LanguageOf(info.Locale)}
 	if caller.Groups == nil {
 		caller.Groups = []string{}
 	}
-	expires := now.Add(t.TTL)
-	if exp.Before(expires) {
-		expires = exp
-	}
-	t.mu.Lock()
-	if t.cache == nil || len(t.cache) > 10000 {
-		t.cache = map[[32]byte]cachedCaller{} // ponytail: drop all instead of LRU; refill costs one introspection per token
-	}
-	t.cache[key] = cachedCaller{caller: caller, expires: expires}
-	t.mu.Unlock()
-	return &caller, nil
+	return caller, time.Unix(info.Exp, 0), nil
 }

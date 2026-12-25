@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/cel-go/cel"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -92,11 +94,13 @@ func TestModelsConfig(t *testing.T) {
 				Name, Visibility string
 				Provider         any
 				Params           map[string]string
+				ResponseHeaders  struct{ Set map[string]string }
 				PromptCaching    *struct{}
 				Authorization    struct{ Rules []struct{ Allow string } }
 				Transformation   map[string]string
 				Health           *struct {
-					Eviction struct {
+					UnhealthyExpression string `json:"unhealthyExpression"`
+					Eviction            struct {
 						ConsecutiveFailures int `json:"consecutiveFailures"`
 					}
 				}
@@ -119,6 +123,9 @@ func TestModelsConfig(t *testing.T) {
 						KeyHash string `json:"keyHash"`
 					}
 				} `json:"apiKey"`
+				Timeout struct {
+					RequestTimeout string `json:"requestTimeout"`
+				}
 			}
 		} `json:"llm"`
 	}
@@ -142,6 +149,12 @@ func TestModelsConfig(t *testing.T) {
 		t.Fatalf("models %+v", m)
 	}
 	m = m[1:]
+	// Each answer says whose it is (E-1055).
+	for _, x := range m[:3] {
+		if x.ResponseHeaders.Set[cell.ProviderHeader] != "anthropic" {
+			t.Errorf("answers of %s come from %v", x.Name, x.ResponseHeaders.Set)
+		}
+	}
 	if m[0].Name != "default:anthropic" || m[0].Visibility != "internal" || m[1].Name != "anthropic/*" || m[2].Name != "*" {
 		t.Fatalf("models %+v", m)
 	}
@@ -223,6 +236,29 @@ func TestModelsConfig(t *testing.T) {
 		if m[e].Health == nil || m[e].Health.Eviction.ConsecutiveFailures != failuresBeforePause {
 			t.Errorf("model %+v pauses not", m[e])
 		}
+	}
+	// It fails where it gives no answer, and where it refuses the key or the
+	// account; what is wrong with one call is no reason to pause it (E-1055).
+	env, err := cel.NewEnv(cel.Variable("response", cel.MapType(cel.StringType, cel.IntType)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ast, iss := env.Compile(m[0].Health.UnhealthyExpression)
+	if iss.Err() != nil {
+		t.Fatal(iss.Err())
+	}
+	program, err := env.Program(ast)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for code, fails := range map[int]bool{200: false, 400: false, 401: true, 402: true, 403: false, 404: false, 413: false, 429: true, 500: true, 503: true, 504: true, 529: true} {
+		if out, _, err := program.Eval(map[string]any{"response": map[string]int{"code": code}}); err != nil || out.Value() != fails {
+			t.Errorf("an answer with %d counts as a failure: %v, %v", code, out, err)
+		}
+	}
+	// One that says nothing gets a 504 of the gateway before its caller leaves.
+	if d, err := time.ParseDuration(conf.LLM.Policies.Timeout.RequestTimeout); err != nil || d < 5*time.Minute || d >= 10*time.Minute {
+		t.Errorf("a silent provider fails after %q", conf.LLM.Policies.Timeout.RequestTimeout)
 	}
 	if tg := conf.LLM.VirtualModels[0].Routing.Failover.Targets; len(tg) != 2 || tg[0].Model != "default:main" || tg[1].Model != "default:spare" || tg[1].Priority <= tg[0].Priority {
 		t.Errorf("failover %+v", tg)
@@ -516,6 +552,31 @@ func TestOpenModel(t *testing.T) {
 // own still works, and its key reaches no other hosted model (E-230,
 // E-447). The speech model and the voice answer only apps that declared
 // speech.
+// The gateway learns of each Claude model the cell names that it takes an
+// effort, not of the older ones that think within a budget, nor of other
+// models (E-1059).
+func TestModelCatalog(t *testing.T) {
+	m := cell.Models{LongContext: cell.LongContext{Model: "main/claude-opus-9"},
+		Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "claude-opus-5-6", Fast: "claude-haiku-4-5"}, {Name: "eu", Provider: cell.ProviderOpenAI, Model: "mistral-large"}}}
+	raw, err := json.Marshal(modelCatalog(m, []modelsKey{
+		{asks: "main/claude-sonnet-5-6"}, {asks: "claude-opus-4-1-20250805"}, {asks: "claude-3-5-sonnet-latest"},
+		{models: []cellv1.AppModel{{Name: "default"}, {Name: "tags", Model: "claude-opus-4-6"}, {Name: "old", Model: "main/claude-sonnet-4-20250514"}}},
+	}))
+	want := `[{"inline":{"providers":{"anthropic":{"models":{`
+	for i, name := range []string{"claude-opus-4-6", "claude-opus-5-6", "claude-opus-9", "claude-sonnet-5-6"} {
+		if i > 0 {
+			want += ","
+		}
+		want += `"` + name + `":{"tags":["adaptive_thinking"]}`
+	}
+	if want += `}}}}}]`; err != nil || string(raw) != want {
+		t.Errorf("%s, %v, want %s", raw, err, want)
+	}
+	if got := modelCatalog(cell.Models{Providers: m.Providers[1:]}, nil); got != nil {
+		t.Errorf("a list without a Claude model: %v", got)
+	}
+}
+
 func TestModelsConfigPinsApps(t *testing.T) {
 	p := cell.Models{Providers: []cell.ModelProvider{{Name: "main", Provider: cell.ProviderAnthropic, Model: "m-default", Fast: "m-quick", APIKey: "pk"},
 		{Name: "spare", Provider: cell.ProviderOpenAI, BaseURL: "https://spare.example.com/v1", Model: "m-spare"}}}

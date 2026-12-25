@@ -3,10 +3,12 @@ package controller
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -16,10 +18,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
@@ -83,7 +87,13 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		p.values, p.credentials, p.services, p.calls, p.certificate, p.mail, p.volumes, p.database, p.cache, p.bucket, p.login,
 		p.workload, p.ports, p.hosts, p.guard, p.publish, p.settle, p.answers,
 	} {
-		if wait, err := step(ctx); err != nil || wait != "" {
+		wait, err := step(ctx)
+		if errors.Is(err, keycloak.ErrAway) {
+			// A state, not an error: tried again soon, not after a growing pause.
+			ctrl.LoggerFrom(ctx).Info("the app waits for the sign-in", "app", app.Name, "error", err.Error())
+			wait, err = signInAway, nil
+		}
+		if err != nil || wait != "" {
 			return false, wait, err
 		}
 	}
@@ -509,7 +519,14 @@ func (p *installPass) login(ctx context.Context) (string, error) {
 	if p.served.live != "" {
 		hosts = append(hosts, p.served.live)
 	}
-	if err := p.ensureLogin(ctx, p.app, p.cfg, hosts, p.addr, p.data); err != nil {
+	err := p.ensureLogin(ctx, p.app, p.cfg, hosts, p.addr, p.data)
+	if errors.Is(err, keycloak.ErrAway) && p.loginStands(p.app, p.addr) {
+		ctrl.LoggerFrom(ctx).Info("the sign-in is away; the app keeps the login it has", "app", p.app.Name, "error", err.Error())
+		p.condition(p.app, condLogin, true, "SignInAway", "the cell's sign-in does not answer right now; the app keeps the login it has")
+		p.calm.by(p.app.Name, p.now().Add(time.Minute))
+		return "", nil
+	}
+	if err != nil {
 		p.condition(p.app, condLogin, false, "Error", err.Error())
 		return "login: " + err.Error(), err
 	}
@@ -520,6 +537,9 @@ func (p *installPass) login(ctx context.Context) (string, error) {
 func (p *installPass) workload(ctx context.Context) (string, error) {
 	if err := p.copyWithout(ctx, p.app, p.data); err != nil {
 		return "", err
+	}
+	if p.Gathered != nil {
+		p.Gathered(p.app, p.data)
 	}
 	if err := p.clearVolumes(ctx, p.app); err != nil {
 		return "", err
@@ -789,7 +809,7 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 		p.app.Status.URL = "https://" + p.addr
 	}
 	if c := findKind(p.published, "Certificate"); c != nil {
-		if ok, msg, err := p.issued(ctx, c); err != nil || !ok {
+		if ok, msg, err := p.issued(ctx, p.app, c); err != nil || !ok {
 			return certPrefix + msg, err
 		}
 	}

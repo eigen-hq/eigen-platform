@@ -277,7 +277,7 @@
     padding: 4px 6px;
     border-radius: var(--r-pill);
     border: 1.5px solid transparent;
-    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(transparent, transparent) border-box;
+    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
   }
   .say:focus-within {
     background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;

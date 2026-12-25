@@ -189,6 +189,7 @@ func (s *Server) endHosting(ctx context.Context, data map[string]string) error {
 		if err := s.asOperator(ctx, "deleteUser", "user/"+name, "the host handed the cell over", func() error { return s.Identity.RemoveUser(ctx, name) }); err != nil {
 			return err
 		}
+		s.accessChanged(ctx, name)
 	}
 	gone := map[string]any{}
 	for k := range data {

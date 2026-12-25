@@ -128,7 +128,7 @@
 
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 <div class="bye" class:done>
-  <span class="face"><i>{initials(nameOf(u))}</i><b>{done ? `${first} is out` : `${first} is leaving`}</b></span>
+  <span class="face"><i data-i={initials(nameOf(u))}></i><b>{done ? `${first} is out` : `${first} is leaving`}</b></span>
   <ul>
     {#if !done}
       <li>

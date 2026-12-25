@@ -10,6 +10,42 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 /** Whether things may move: the person's look and the system both allow it. */
 export const moves = () => theme.level > 0 && !still.matches;
 
+// What moves slowly and without end needs no sixty frames a second, and none
+// where nobody sees it (E-1126). In so many steps a second the eye sees the
+// same glide, and the computer rests in between; all that starts together
+// steps together, so the screen is drawn once for all of it. Rounds shorter
+// than the second number are quick, and stay as they are.
+const GLIDES: Record<string, [perSecond: number, shortest: number]> = { drift: [12, 6], spin: [20, 6], ang: [20, 6], shim: [30, 6], ping: [30, 1.5], pulse: [30, 1.5], breathe: [30, 1.5] };
+const paced = new WeakSet<Animation>(), resting = new WeakSet<Animation>();
+const inView = new IntersectionObserver((seen) => {
+  const play: Animation[] = [], pause: Animation[] = [];
+  for (const { target, isIntersecting } of seen)
+    for (const a of target.getAnimations({ subtree: true }))
+      if (isIntersecting) resting.has(a) && play.push(a);
+      else if (a.effect?.getTiming().iterations === Infinity && a.playState === "running") pause.push(a);
+  for (const a of play) resting.delete(a), a.play();
+  for (const a of pause) resting.add(a), a.pause();
+});
+// A moment after they began and all at once, so a page that opens does not
+// work out its styles anew for each of them.
+let soon = 0;
+document.addEventListener("animationstart", () => {
+  soon ||= window.setTimeout(() => {
+    soon = 0;
+    const all = document.getAnimations().flatMap((a) => {
+      if (!(a instanceof CSSAnimation) || paced.has(a)) return [];
+      const { duration, iterations } = a.effect!.getTiming(), el = (a.effect as KeyframeEffect).target;
+      return iterations === Infinity && el ? [{ a, el, name: a.animationName, long: Number(duration) / 1000 }] : [];
+    });
+    for (const { a, el, name, long } of all) {
+      const [per, shortest] = GLIDES[name] ?? [60, Infinity];
+      paced.add(a);
+      if (long >= shortest) a.effect!.updateTiming({ easing: `steps(${Math.round(long * per)})` });
+      inView.observe((el as SVGElement).ownerSVGElement ?? el);
+    }
+  }, 400);
+});
+
 const CARD = ".dsec, .play";
 
 /** On the page's main element: cards wait until they are in sight, and light follows the pointer. */

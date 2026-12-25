@@ -19,6 +19,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Sheet from "../../ds/Sheet.svelte";
@@ -42,6 +43,7 @@
   import OwnName from "./names/OwnName.svelte";
   import Way from "./names/Way.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -165,7 +167,8 @@
   const setRecords = (rs: S["DNSStep"][]) =>
     doing.act("records", async () => {
       dns = { v: applied(await api.POST("/v0/dns/records", { body: { records: rs.map((r) => ({ type: r.type, name: r.name })) } })) };
-      return "Done. I noted what stood there before.";
+      say("Done. I noted what stood there before.");
+      return "I noted what stood there before.";
     });
   const checkPorts = () =>
     doing.act("ports", async () => {
@@ -175,7 +178,7 @@
   let copied = $state("");
   const copy = (v: string) =>
     doing.act("copy", async () => {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = v;
       setTimeout(() => (copied = ""), 1600);
       return "";
@@ -267,7 +270,7 @@
     {@const way = wayOf(a, c)}
     <div class="dwrap top">
       <section class="dsec">
-        <div class="ch"><span class="ct"><Icon name="globe" /><span>From the browser to the app</span></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
+        <div class="ch"><span class="ct"><Icon name="globe" /><h2>From the browser to the app</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
         <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
         {#key a.key}<Way {a} cert={c} />{/key}
         <div class="dock">

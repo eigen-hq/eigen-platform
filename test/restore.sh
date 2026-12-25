@@ -15,73 +15,20 @@
 # S3 server on this machine beside the cell, which outlives it, as a bucket
 # at a provider does.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
-image=${1:?usage: test/restore.sh <image>@sha256:<digest>}
-[[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }
-[ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
-source "$root/deploy/versions.env"
-domain=cell.test
-work=$(mktemp -d)
-export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-log() { printf '\n\033[1m==> %s (%s min)\033[0m\n' "$*" "$((SECONDS / 60))"; }
-kc() { kubectl --request-timeout=30s "$@"; }
-fail() {
-  echo "FAIL: $*" >&2
-  kc -n cell-system get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io,objectstores.barmancloud.cnpg.io >&2 || true
-  kc -n cell-system get clusters.postgresql.cnpg.io -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
-  kc get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
-  kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
-  kc -n cell-system logs deploy/cell-api --tail=40 >&2 || true
-  kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true
-  kc -n cell-system get configmap cell-move-in cell-found-backups -o yaml >&2 || true
-  kc -n cell-system logs deploy/keycloak -c database --tail=20 >&2 || true
-  kc -n cell-system logs deploy/keycloak --tail=40 >&2 || true
-  kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
-  exit 1
+source "$(dirname "$0")/machine.sh"
+fail_more() {
+  kc -n cell-system get configmap cell-move-in cell-found-backups -o yaml || true
+  kc -n cell-system logs deploy/keycloak -c database --tail=20 || true
 }
-# within <minutes> <what is wrong> <command...> waits for the command.
-within() {
-  local end=$((SECONDS + $1 * 60)) what=$2
-  shift 2
-  until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
-}
-rand() { openssl rand -hex 16; }
-
-ip=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
-echo "$ip auth.$domain api.$domain console.$domain" >>/etc/hosts
 
 log "a backup target beside the cell"
-curl -fsSL -o "$work/rclone.zip" "https://github.com/rclone/rclone/releases/download/v$RCLONE_VERSION/rclone-v$RCLONE_VERSION-linux-$(dpkg --print-architecture).zip"
-python3 -m zipfile -e "$work/rclone.zip" "$work/rclone"
-rclone=$(echo "$work"/rclone/*/rclone)
-chmod +x "$rclone"
-mkdir -p "$work/target/cell-backups"
-export CELL_BACKUP_S3_ENDPOINT=http://$ip:8098 CELL_BACKUP_S3_BUCKET=cell-backups CELL_BACKUP_S3_REGION=us-east-1 CELL_BACKUP_S3_PRIVATE_NETWORK=true
-CELL_BACKUP_S3_ACCESS_KEY=$(rand) CELL_BACKUP_S3_SECRET_KEY=$(rand) CELL_BACKUP_PASSWORD=$(rand)
-export CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY CELL_BACKUP_PASSWORD
-# The value is a list in CSV: quoted, the pair is one entry of it.
-RCLONE_AUTH_KEY="\"$CELL_BACKUP_S3_ACCESS_KEY,$CELL_BACKUP_S3_SECRET_KEY\"" "$rclone" serve s3 "$work/target" --addr ":8098" >"$work/s3.log" 2>&1 &
-s3=$!
-trap 'kill "$s3" 2>/dev/null || true' EXIT
-# Without its key it answers 403.
-answers() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$CELL_BACKUP_S3_ENDPOINT/")" = 403 ]; }
-for _ in {1..20}; do ! answers || break; sleep 1; done
-answers || { cat "$work/s3.log" >&2; fail "the backup target does not run"; }
-
-cell_install() {
-  CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
-  authority
-}
-authority() { kc -n cert-manager get secret cell-ca -o jsonpath='{.data.ca\.crt}' | base64 -d >"$work/ca.crt"; }
-person() { python3 "$root/test/person.py" "$domain" "$work/ca.crt" "$work/person.json" "$@"; }
+target_new
 
 log "the first cell"
 cell_install
 
 log "someone works here, with a password and a second factor of their own"
-pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)
-CELL_PLATFORM_SECRET=$pt person make "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person could not be made"
-person sign-in || fail "the person cannot sign in on the first cell"
+person_new
 
 log "someone sets the cell up: a model provider, the company's name, an agent that asks first"
 llm=sk-$(rand)
@@ -94,15 +41,8 @@ copied() { [[ $(settings saved) > $since ]]; }
 within 8 "what was set does not reach the target" copied
 
 log "they work in an app that keeps files, a database and a key of its own"
-person ask POST /v0/apps '{"catalog":"umami","reason":"the visitors of the bakery"}' >/dev/null || fail "the app could not be asked for"
-umami() { kc -n app-umami "$@"; }
-ready() { kc wait --for=condition=Ready app/umami --timeout=1s; }
-within 15 "the app does not run" ready
-app_sql() { umami exec "$(umami get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(umami get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc "$1"; }
+app_new
 app_key() { umami get secret -o json | python3 -c 'import json,sys; print(sorted((s["metadata"]["name"], s["data"]["password"]) for s in json.load(sys.stdin)["items"] if s["metadata"]["name"].endswith("admin") and "password" in s.get("data", {})))'; }
-note=$(rand)
-umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt" || fail "no file could be written"
-app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
 key=$(app_key)
 [[ $key == *admin* ]] || fail "the app has no key of its own: $key"
 batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
@@ -131,7 +71,7 @@ person ask DELETE '/v0/apps/umami-copy?deleteData=true' >/dev/null || fail "the 
 
 log "someone keeps the emergency sheet"
 person ask POST /v0/emergency-sheet >"$work/sheet.html" || fail "there is no emergency sheet"
-sed -n 's/.*<code id="code">\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code"
+sed -n 's/.*<code id="code"[^>]*>\([^<]*\)<.*/\1/p' "$work/sheet.html" >"$work/code"
 [ -s "$work/code" ] || fail "the sheet holds no code"
 echo "its code has $(wc -c <"$work/code") characters"
 
@@ -201,8 +141,7 @@ within 5 "the new cell warns about the backup of the accounts" healthy
 
 log "the app comes back by itself, with what it held"
 within 30 "the app does not come back by itself" ready
-back() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
-within 15 "the app came back without its files or its database" back
+within 15 "the app came back without its files or its database" holds_note
 [ "$(app_key)" = "$key" ] || fail "the app has other keys than before"
 echo "everything is back after $(((SECONDS - lost) / 60)) minutes"
 

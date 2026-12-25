@@ -69,16 +69,7 @@ func (r *ExportReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	// target: a new cell lists the exports it may bring in before it made
 	// one (E-508).
 	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
-		for {
-			if err := ensureExportsKey(ctx, r.Client); err != nil {
-				ctrl.Log.Error(err, "the API's key to the exports")
-			}
-			select {
-			case <-ctx.Done():
-				return nil
-			case <-time.After(5 * time.Minute):
-			}
-		}
+		return again(ctx, 5*time.Minute, "the API's key to the exports", func(ctx context.Context) error { return ensureExportsKey(ctx, r.Client) })
 	})); err != nil {
 		return err
 	}

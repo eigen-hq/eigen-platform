@@ -117,7 +117,14 @@ spec:
         - path: /cell/start.sh
           content: |
             node /cell/workspace.mjs &
-            exec /usr/local/bin/kaneo-entrypoint.sh
+            # Upstream writes its settings into the pages with a shell that
+            # "find" starts. That looks like a break-in to the cell's sensor, at
+            # every start, so here the script itself does the same (E-1191).
+            start=$(mktemp -d /tmp/start.XXXXXX)
+            cp /docker-entrypoint.d/* "$start"
+            sed -i -e "s/^\\(find .*\\) -exec .* '\$/set -- \$(\\1); eval '/" -e "s/^' sh {} +\$/'/" "$start/env.sh"
+            sed "s|^/docker-entrypoint.d/|sh $start/|" /usr/local/bin/kaneo-entrypoint.sh > "$start/entrypoint.sh"
+            exec sh "$start/entrypoint.sh"
         - path: /cell/workspace.mjs
           content: |
             // Runs beside Kaneo at every start, once its tables are there: founds

@@ -2,8 +2,8 @@
   // Bring something back (E-552, E-570, E-577), the main act of Backups, in
   // three steps: what is missing and where, the moment before it went
   // wrong on a line of time, and what comes back, with what became of it.
-  // A file comes back beside the original, an app keeps its state from
-  // before, so both can be taken back.
+  // A file comes back beside the original, a folder only where something is
+  // missing, and an app keeps its state from before: nothing gets lost.
   import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -49,7 +49,7 @@
   }: { apps: App[]; backups: Backup[]; changes?: Change[]; /** A night picked in the picture: the line starts there. */ day?: number; configured: boolean; /** The emergency sheet, while the company needs one. */ sheet?: S["BackupTarget"]["sheet"]; /** What is missing and from which app, when the page knows already. */ kind?: Kind | ""; chosen?: string; onload: () => Promise<void>; onmove: () => void } = $props();
 
   const KINDS: { id: Kind; icon: IconName; title: string; note: string }[] = [
-    { id: "file", icon: "files", title: "A file", note: "it was deleted or overwritten" },
+    { id: "file", icon: "files", title: "A file or folder", note: "deleted or overwritten" },
     { id: "app", icon: "apps", title: "An app", note: "entries are gone, or it shows wrong data" },
     { id: "all", icon: "server", title: "Everything", note: "the whole cell is gone" },
   ];
@@ -138,7 +138,7 @@
   const bringFile = (a: App, x: Backup, f: Changed) =>
     act(`file:${x.name}:${f.path}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, path: f.path, reason: `bring back one file as it was ${w}, asked on the Backups page` } }));
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, path: f.path, reason: `bring back one ${f.path.endsWith("/") ? "folder" : "file"} as it was ${w}, asked on the Backups page` } }));
       asked({ key: `file:${x.name}:${f.path}`, what: "file", app: a, text: w, file: f }, c);
     });
   const undo = (r: Run) =>
@@ -164,7 +164,11 @@
       must(await api.POST("/v0/backups", { body: { apps: [a.name] } }));
       moment.show("happy", `${called(a)} is being backed up.`);
     });
-  const base = (p: string) => p.split("/").pop() ?? p;
+  // A folder's path ends with a slash (E-1032).
+  const base = (p: string) => p.replace(/\/$/, "").split("/").pop() ?? p;
+  // What brings a file of the list back: its own run, or that of a folder it lay in.
+  const bringing = (x: Backup, f: Changed) =>
+    runs.find((r) => r.file && r.key.startsWith(`file:${x.name}:`) && (r.file.path === f.path || (f.change === "deleted" && r.file.path.endsWith("/") && f.path.startsWith(r.file.path))));
   const FAILED = ["Failed", "Rejected", "RolledBack"];
   // What did not happen, by its name: a copy that failed says nothing about the app itself, which nobody touched.
   const missed = (r: Run) => (r.what === "copy" ? `The copy of ${called(r.app)} did not come up.` : `${r.file ? base(r.file.shown) : called(r.app)} did not come back.`);
@@ -234,7 +238,7 @@
     {:else if c?.phase === "Succeeded"}
       <Mascot mood="happy" size={32} />
       {#if r.file}
-        <span><b>{base(r.file.shown)} is back.</b><small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.</small></span>
+        <span><b>{base(r.file.shown)} is back.</b><small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.</small></span>
       {:else if r.what === "copy"}
         <span><b>A copy of {called(r.app)} as it was {r.text} runs beside it.</b><small>Take what you need, then remove the copy on its page.</small></span><a class="b p" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>Open the copy</a>
       {:else}
@@ -248,9 +252,9 @@
 {/snippet}
 
 <section class="dsec wide" id="back">
-  <div class="ch"><span class="ct"><Icon name="undo" /><span>Bring something back</span></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
+  <div class="ch"><span class="ct"><Icon name="undo" /><h2>Bring something back</h2></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
   <ol>
-    <Step n={1} state={kind && (kind === "all" || app) ? "done" : "now"} title={kind === "all" ? "Everything" : app ? `${kind === "file" ? "A file from" : "The app"} ${called(app)}` : "What is missing?"}>
+    <Step n={1} state={kind && (kind === "all" || app) ? "done" : "now"} title={kind === "all" ? "Everything" : app ? `${kind === "file" ? "Files from" : "The app"} ${called(app)}` : "What is missing?"}>
       {#if !kind || (kind !== "all" && !app)}
         <div class="kinds" role="group" aria-label="What is missing">
           {#each KINDS as k, i (k.id)}<button type="button" class="kind" class:on={kind === k.id} aria-pressed={kind === k.id} style:--i={i} onclick={() => start(k.id)}><i aria-hidden="true"><em><Icon name={k.icon} size={20} /></em><Icon name="arrow" size={15} /><em class="back"><Icon name={k.icon} size={20} /></em></i><b>{k.title}</b><small>{k.note}</small></button>{/each}
@@ -286,7 +290,7 @@
         {/if}
       </Step>
 
-      <Step n={3} state={app && b ? "now" : "later"} title={!app || !b ? "What comes back" : kind === "file" ? "Pick the file" : `${called(app)} goes back`} note={!app || !b ? "" : kind === "file" ? "It comes back next to the original; nothing is overwritten" : ""}>
+      <Step n={3} state={app && b ? "now" : "later"} title={!app || !b ? "What comes back" : kind === "file" ? "Pick what is missing" : `${called(app)} goes back`} note={!app || !b ? "" : kind === "file" ? "Nothing that is there gets overwritten" : ""}>
         {#if app && b && kind === "file"}
           {@const v = fc[b.name]}
           {#if fcFailed[b.name]}
@@ -309,15 +313,15 @@
             <ChangedFiles files={v.files}>
               {#snippet trail(f)}
                 {@const key = `file:${b.name}:${f.path}`}
-                {@const c = changeOf(runOf(key))}
+                {@const c = changeOf(bringing(b, f))}
                 {#if c?.phase === "Succeeded"}<Ok text="back" />
                 {:else if c && waits(c)}<span class="cap2">waits for a yes</span>
                 {:else if c && !FAILED.includes(c.phase)}<span class="cap2">coming back …</span>
-                {:else}<button class="b" disabled={doing === key} onclick={() => bringFile(app, b, f)}>Bring back</button>{/if}
+                {:else}<button class="b" disabled={doing === key} aria-label="Bring back {base(f.shown)}" onclick={() => bringFile(app, b, f)}>Bring back</button>{/if}
               {/snippet}
             </ChangedFiles>
             {#if v.cut}<p class="q">More changed than shown. Not there? Ask me, or open a copy of the whole app.</p>{/if}
-            {#each v.files as f (f.path)}{@render failure(`file:${b.name}:${f.path}`)}{/each}
+            {#each Object.keys(tried).filter((k) => k.startsWith(`file:${b.name}:`)) as k (k)}{@render failure(k)}{/each}
           {/if}
           {#each runs.filter((r) => r.file && r.key.startsWith(`file:${b.name}:`)) as r (r.key)}{@render result(r)}{/each}
         {:else if app && b}

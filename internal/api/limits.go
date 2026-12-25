@@ -84,7 +84,9 @@ func init() {
 // unlimited are the probes of the cell itself.
 // The ingress asks /v0/geo/pass for each request a country rule filters
 // (E-547): a visitor's page with many parts would outrun a limit.
-var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true, "POST /v0/quarantine": true, "GET /v0/geo/pass": true}
+var unlimited = map[string]bool{"GET /healthz": true, "GET /readyz": true, "POST /v0/quarantine": true, "GET /v0/geo/pass": true,
+	// The call a tool stands for counts, not the way to it (E-1200).
+	"POST " + toolsPath: true}
 
 // limiter keeps a bucket per limit and caller in this process: while the
 // platform database does not answer, or without one (tests).

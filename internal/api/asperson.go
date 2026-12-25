@@ -68,7 +68,7 @@ func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh st
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := t.HTTP.Do(req)
 	if err != nil {
-		return "", "", fmt.Errorf("identity unreachable: %w", err)
+		return "", "", fmt.Errorf("%w: %w", keycloak.ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -78,7 +78,7 @@ func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh st
 		Error   string `json:"error_description"`
 	}
 	if json.Unmarshal(body, &tok) != nil || resp.StatusCode != http.StatusOK || tok.Access == "" {
-		why := errNoToken
+		why := keycloak.ErrAway
 		if resp.StatusCode/100 == 4 {
 			why = errNotThem
 		}
@@ -92,11 +92,46 @@ func exchangeForm(token string) url.Values {
 		"subject_token_type": {"urn:ietf:params:oauth:token-type:access_token"}, "scope": {keycloak.AppsScope}}
 }
 
+// ForApp has the MCP gateway's client trade the token: an app takes only
+// tokens that client got for it (E-445), whoever acts in the app for the
+// person (E-1203). It trades only a token meant for it, so one that is not is
+// traded for such a one first.
 func (t *Tokens) ForApp(ctx context.Context, token, app string) (string, error) {
+	if !slices.Contains(audienceOf(token), keycloak.GatewayClient) {
+		form := exchangeForm(token)
+		form.Set("audience", keycloak.GatewayClient)
+		var err error
+		if token, _, err = t.grant(ctx, form); err != nil {
+			return "", err
+		}
+	}
 	form := exchangeForm(token)
+	form.Del("scope")
+	form.Set("client_id", keycloak.GatewayClient)
+	form.Set("client_secret", t.Gateway)
 	form.Set("audience", app)
 	access, _, err := t.grant(ctx, form)
 	return access, err
+}
+
+// audienceOf is whom a token of the identity's is for, as it says itself: it
+// decides the way to the next one, and the identity checks it there.
+func audienceOf(token string) []string {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return nil
+	}
+	var claims struct {
+		Aud audience `json:"aud"`
+	}
+	if json.Unmarshal(raw, &claims) != nil {
+		return nil
+	}
+	return claims.Aud
 }
 
 func (t *Tokens) Keep(ctx context.Context, token string) (string, error) {
@@ -212,6 +247,12 @@ func (s *Server) personFor(ctx context.Context, task string, r cellv1.Requester)
 	return whom{ID: u.UID, Username: u.Username}, nil
 }
 
+// mayNotOpen refuses work in an app its person cannot open. It names the app
+// as they did: what somebody's own app is called, only they know.
+func mayNotOpen(app *cellv1.App, p whom) error {
+	return errorf(http.StatusForbidden, "%s may not open %s | So nothing works in it for them either. | Do they need it? Ask for access in their name, and those who run the IT say yes or no (createMyRequest).", p.Username, app.Name)
+}
+
 // asPerson sets on req what tells app the person p, for a call at path of
 // the app. how says which way, for the record and the answer. A person
 // must be able to open the app, and that path of it.
@@ -221,7 +262,7 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 		return "", err
 	}
 	if !ok {
-		return "", errorf(http.StatusForbidden, "%s may not open %s | So no agent works in it for them. | Give them access first, if they should have it.", p.Username, app.Name)
+		return "", mayNotOpen(app, p)
 	}
 	if err := s.pathOpen(ctx, app, p, path); err != nil {
 		return "", err
@@ -359,9 +400,8 @@ func (s *Server) adminKey(ctx context.Context, app *cellv1.App, p whom) (string,
 	return app.Spec.Access.Auth.AdminKey.Scheme + " " + string(sec.Data[cell.AppAdminKey]), nil
 }
 
-// errNotThem: the identity takes this sign-in no more, or never did;
-// errNoToken: it could not say.
-var errNotThem, errNoToken = errors.New("identity refused"), errors.New("identity gave no token")
+// errNotThem: the identity takes this sign-in no more, or never did.
+var errNotThem = errors.New("identity refused")
 
 // codeNoSignIn: nothing of the person opens the app for the platform.
 const codeNoSignIn = "no-sign-in"
@@ -392,6 +432,9 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (stri
 			return "", noSignIn(app, p.Username, "the platform holds none of "+p.Username+"'s now: it keeps one from their last word to a task while they stay signed in, and they gave none yet")
 		}
 		access, next, err := s.Exchange.Renew(ctx, refresh)
+		if errors.Is(err, keycloak.ErrAway) {
+			return "", err // it says nothing about the sign-in, which stays
+		}
 		if err != nil {
 			if err := s.setSignIn(ctx, p.ID, ""); err != nil {
 				s.log().Warn("an ended sign-in is not dropped", "user", p.Username, "err", err)
@@ -494,4 +537,39 @@ func (s *Server) appKey(ctx context.Context, app, id string) (*appKey, error) {
 		return nil, fmt.Errorf("key of %s for %s: %w", id, app, err)
 	}
 	return &k, nil
+}
+
+// forgetSignIns deletes what lets anyone act as the person of account id in
+// the cell's apps: the sign-in kept for agents (E-535) and the keys they gave
+// for apps with a sign-in of their own. An app takes such a key also when the
+// account is gone.
+func (s *Server) forgetSignIns(ctx context.Context, id string) error {
+	for name, theirs := range map[string]func(string) bool{
+		SignIns: func(k string) bool { return k == id },
+		AppKeys: func(k string) bool { return strings.HasSuffix(k, "."+id) },
+	} {
+		var sec corev1.Secret
+		if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &sec); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return fmt.Errorf("secret %s: %w", name, err)
+		}
+		gone := map[string]any{}
+		for k := range sec.Data {
+			if theirs(k) {
+				gone[k] = nil
+			}
+		}
+		if len(gone) == 0 {
+			continue
+		}
+		patch, err := json.Marshal(map[string]any{"data": gone})
+		if err != nil {
+			return err
+		}
+		if err := s.Kube.Patch(ctx, &sec, client.RawPatch(types.MergePatchType, patch)); err != nil {
+			return fmt.Errorf("secret %s: %w", name, err)
+		}
+	}
+	return nil
 }

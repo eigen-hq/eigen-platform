@@ -40,7 +40,7 @@ Sees the apps their groups give them, Knowledge, where people share how-tos, pol
 
 Access shows the same under **Console roles** as stairs: the higher the step, the more someone may do, with the people who have the role on it. Press a step to tap people in or out.
 
-Result: the role works within about 30 seconds; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins, and to whoever is no admin any more (Guide: Read the audit log).
+Result: the role works at once; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins, and to whoever is no admin any more (Guide: Read the audit log).
 
 ## Details
 
@@ -52,5 +52,5 @@ Result: the role works within about 30 seconds; the console's tabs follow at its
 - Admins cannot lock, remove or sign out themselves: another admin does it. **Console roles** on Access names every account that can change everything.
 - The console does not let you change your own role: another admin does it. A new admin, an admin removed and a changed admin role are security events.
 - Machine accounts for scripts get the role of their groups (Guide: Add a person). Agent accounts (`cell-agents`) are the platform's own, with a role of their own: do not put people there. A support account has no role of its own; its grant gives it one for a while (Guide: Let outside support in).
-- "You cannot open this yet" means the person has no role and tried a page that needs one. "It takes the role admin, and yours is manager" means the button is for admins, or the app is open to more than the manager's departments. Both say who here can help.
+- "This is for those who run the IT here" means that somebody tried a page or call their role does not cover. The message names the role it takes, theirs, and who can give it. A manager reads it for what is only for admins, and for an app that is open to more than their departments.
 - A role change that does not show: wait half a minute, and sign in again.

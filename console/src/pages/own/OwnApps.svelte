@@ -16,6 +16,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Head from "../../ds/page/Head.svelte";
@@ -93,6 +94,7 @@
       must(await api.DELETE("/v0/apps/{name}", { params: { path: { name: a.name }, query: { deleteData: true, reason: "removed by its owner on Your own apps" } } }));
       gone = [...gone, a.name];
       removing = "";
+      say(`${a.title} is gone, and its data too.`);
     });
   const at = (deploy: string) => ({ params: { path: { name: deploy } } });
   const cancel = (st: Start) => act(async () => void must(await api.POST("/v0/deploys/{name}/cancel", at(st.deploy))));
@@ -144,14 +146,14 @@
     {/each}
 
     <section class="dsec" aria-label="Running for you">
-      <div class="ch"><span class="ct"><Icon name="user" /><span>Running for you</span></span><a class="lk" href="/guide/personal-apps">In the guide ›</a></div>
+      <div class="ch"><span class="ct"><Icon name="user" /><h2>Running for you</h2></span><a class="lk" href="/guide/personal-apps">In the guide ›</a></div>
       <ul class="rooms">
         {#each view.apps as a, i (a.name)}
           {@const going = gone.includes(a.name)}
           {@const down = a.phase === "Failed"}
           <li class:going class:down style:--i={i}>
             {#if removing === a.name && !going}
-              <div class="sure">
+              <div class="sure" role="group" aria-label={a.title}>
                 <AppIcon title={a.title} mark={tile(a.name)} size={44} />
                 <b>Its data goes too.</b><small>Own apps have no backup.</small>
                 <button class="b warn" disabled={busy} onclick={() => remove(a)}>Remove with its data</button>
@@ -165,7 +167,7 @@
               <b>{a.title}</b>
               <small class:bad={down}>{going ? "Goes within a minute" : down ? "Does not run" : a.phase === "Ready" ? a.reaches.map((r) => way(r)[2]).join(", ") || `since ${ago(a.since)}` : a.phase || "Starting"}</small>
               {#if !going}
-                <span class="act">
+                <span class="act" role="group" aria-label={a.title}>
                   {#if a.url && a.phase === "Ready"}<a class="b p" href={a.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={13} /></a>{/if}
                   <button class="b" onclick={() => (removing = a.name)}>Remove</button>
                 </span>

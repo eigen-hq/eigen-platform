@@ -10,6 +10,7 @@
   import { bucketName, HETZNER } from "../../lib/keyhelp";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { toClipboard } from "../../lib/clipboard";
   import CopyTo from "./CopyTo.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -63,10 +64,10 @@
   });
   async function copyName() {
     try {
-      await navigator.clipboard.writeText(form.bucket);
+      await toClipboard(form.bucket);
       copied = true;
     } catch {
-      // the name stands there to select
+      // It is said, and the name stands there to select.
     }
   }
   const city = $derived(hetznerRegions.find((r) => r.id === form.region)?.city ?? "");
@@ -284,7 +285,7 @@
     padding: 0 12px;
     font-size: var(--t-sm);
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--bg-page);
     color: var(--ink);
   }

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"maps"
 	"math"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -16,11 +15,12 @@ import (
 // operation by the words of a job (E-894) is the way to everything without a
 // tool of its own, for the cell's agents and for people's own assistants, so
 // it has to understand those words. TestFindsWhatPeopleMean holds what people
-// say; a request that found nothing useful goes in there, and its word below.
+// say; a request that found nothing useful goes in there. The ways people ask for
+// one operation stand with it in the contract (x-asked, E-1201), words that mean
+// the same everywhere below.
 
-// alike are words that mean the same thing here, each line with the
-// contract's own word first. A word of the job stands for all of its line,
-// most for the first.
+// alike are words that mean the same thing here: one of the job stands for
+// all of its line.
 var alike = [][]string{
 	{"user", "person", "people", "employee", "staff", "colleague", "coworker", "member", "worker", "hire", "starter", "human"},
 	{"guest", "outside", "outsider", "external", "adviser", "advisor", "accountant", "freelancer", "contractor", "agency", "consultant"},
@@ -51,7 +51,7 @@ var alike = [][]string{
 	{"export", "takeout", "take along", "copy of everything"},
 	{"move out", "migrate", "another hoster", "other hoster", "switch hoster"},
 	{"domain", "address", "url", "hostname", "subdomain"},
-	{"actions", "log", "history", "audit", "who changed", "who did"},
+	{"actions", "log", "history", "audit"},
 	{"security", "safe", "secure", "hacked", "attack"},
 	{"support", "helpdesk"},
 	{"company", "firm", "organisation", "organization", "business", "logo", "branding"},
@@ -81,14 +81,28 @@ var alike = [][]string{
 	{"round", "check up", "checkup", "patrol"},
 	{"log", "error", "crash"},
 	{"goes", "go", "sent", "travel"},
+	{"app", "software", "application", "program", "tool", "wiki", "crm", "erp", "chat", "website", "portal", "shop", "calendar", "helpdesk"},
+	{"copy", "duplicate", "clone"},
+	{"restore", "rewind"},
+	{"down", "offline", "unreachable", "dead"},
+	{"broken", "fails", "failing", "wrong", "problem"},
+	{"slow", "sluggish", "lag", "hangs", "stuck"},
+	{"question", "ask", "contact"},
 }
 
 // smallWords say nothing about a job.
-var smallWords = map[string]bool{"a": true, "an": true, "the": true, "of": true, "to": true, "for": true, "in": true, "on": true, "and": true, "or": true,
-	"my": true, "our": true, "is": true, "it": true, "with": true, "from": true, "by": true, "how": true, "do": true, "i": true, "can": true, "all": true,
-	"we": true, "us": true, "me": true, "his": true, "her": true, "their": true, "this": true, "that": true, "someone": true, "something": true, "be": true,
-	"are": true, "was": true, "has": true, "have": true, "what": true, "where": true, "which": true, "at": true, "please": true, "need": true, "want": true,
-	"cannot": true, "not": true, "now": true, "more": true, "today": true, "who": true, "s": true, "t": true}
+var smallWords = func() map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.Fields(`a an the of to for in on at with from by and or but if so as than then
+		i me my mine we us our you your he she they them his her their it its this that these those who what where which how
+		is are was were be been am do does did has have had can cannot could should would will shall
+		not no don doesn didn isn aren won can s t ll ve re d
+		please need needs want wants someone something somebody everything all any some every each more just still also really
+		here there now today already again yet too very`) {
+		out[w] = true
+	}
+	return out
+}()
 
 // What a word of the job counts by where the operation says it.
 const (
@@ -99,10 +113,12 @@ const (
 )
 
 // findable is where a word of an operation stands, by its stem: how much a
-// hit there counts.
+// hit there counts. asked are the ways people ask for it, each by the stems
+// of its words, with those that tell something true.
 type findable struct {
 	op    *callable
 	words map[string]float64
+	asked []map[string]bool
 }
 
 // finder is the contract made searchable.
@@ -115,12 +131,8 @@ type finder struct {
 	same map[string][]way
 }
 
-// way is one way to say a thing, by the stems of its words; ours is the one
-// the contract uses.
-type way struct {
-	words []string
-	ours  bool
-}
+// way is one way to say a thing, by the stems of its words.
+type way []string
 
 var finding = sync.OnceValues(func() (*finder, error) {
 	ops, err := callables()
@@ -142,21 +154,32 @@ var finding = sync.OnceValues(func() (*finder, error) {
 		add(op.Path, inPath)
 		add(firstSentence(op.Description), inFirst)
 		add(apart(op.ID), inName)
+		in := maps.Clone(x.words)
+		for way := range strings.SplitSeq(op.Asked, ";") {
+			words := map[string]bool{}
+			for _, w := range strings.Fields(wordsOf(way)) {
+				words[stem(w)] = !smallWords[w]
+				if !smallWords[w] {
+					in[stem(w)] = inText
+				}
+			}
+			x.asked = append(x.asked, words)
+		}
 		f.ops = append(f.ops, x)
-		for w := range x.words {
+		for w := range in {
 			f.rare[w]++
 		}
 	}
 	for w, n := range f.rare {
-		f.rare[w] = math.Log(1 + float64(len(f.ops))/n)
+		f.rare[w] = math.Log(1 + float64(len(f.ops))/max(n, 3))
 	}
 	for _, line := range alike {
 		var all []way
-		for i, term := range line {
-			all = append(all, way{words: stems(term), ours: i == 0})
+		for _, term := range line {
+			all = append(all, stems(term))
 		}
 		for _, w := range all {
-			k := strings.Join(w.words, " ")
+			k := strings.Join(w, " ")
 			f.same[k] = append(f.same[k], all...)
 		}
 	}
@@ -193,14 +216,10 @@ func stem(w string) string {
 	return w
 }
 
-// jobWords are the words of a job that tell something.
-func jobWords(job string) []string {
-	return slices.DeleteFunc(strings.Fields(wordsOf(job)), func(w string) bool { return smallWords[w] })
-}
-
 // meanings are the things a job names, each with the ways to say it: the
-// words as they stand first, then what means the same.
-func (f *finder) meanings(job string) [][]way {
+// words as they stand first, then what means the same. The name of one of the
+// apps means an app.
+func (f *finder) meanings(job string, apps []string) [][]way {
 	words := strings.Fields(wordsOf(job))
 	var out [][]way
 	for i := 0; i < len(words); i++ {
@@ -208,7 +227,7 @@ func (f *finder) meanings(job string) [][]way {
 		if i+1 < len(words) {
 			two := []string{stem(words[i]), stem(words[i+1])}
 			if same := f.same[strings.Join(two, " ")]; same != nil {
-				out = append(out, append([]way{{words: two}}, same...))
+				out = append(out, append([]way{two}, same...))
 				i++
 				continue
 			}
@@ -217,76 +236,186 @@ func (f *finder) meanings(job string) [][]way {
 			continue
 		}
 		one := []string{stem(words[i])}
-		out = append(out, append([]way{{words: one}}, f.same[one[0]]...))
+		same := f.same[one[0]]
+		if same == nil && slices.Contains(apps, words[i]) {
+			same = f.same[stem("app")]
+		}
+		out = append(out, append([]way{one}, same...))
 	}
 	return out
 }
 
+// What tells the operations of a job apart, tried on 580 jobs in people's
+// words, most of them written by someone who had not seen the words here.
+const (
+	// asAskedTells is how much more a way people ask for it tells than the
+	// words of the description.
+	asAskedTells = 1.5
+	// likeIt is how well a word that means the same stands for the one said.
+	likeIt = 0.7
+	// otherWay is what is left of one that reads where the job is to do
+	// something, or the other way round.
+	otherWay = 0.5
+	// theirOwn and notTheirOwn are for what is about whoever asks, when
+	// the job says so (my laptop) and when it does not.
+	theirOwn    = 1.2
+	notTheirOwn = 0.85
+	// nearBest is how much of the best one's score another needs to be named:
+	// what stood below never was what somebody meant, in 686 jobs.
+	nearBest = 0.3
+)
+
 // found are the operations that do what the words of a job ask for, the best
-// first, and whether the first is sure to be meant: it says every part of the
-// job up front. No table knows all words, so otherwise whoever asks gets the
-// names of everything besides and picks.
-func found(ops map[string]*callable, job string) (hits []*callable, sure bool) {
+// first.
+func found(ops map[string]*callable, job string, names []string) []*callable {
 	f, err := finding()
 	if err != nil {
-		return nil, false
+		return nil
 	}
-	means := f.meanings(job)
+	// Words no operation knows, such as a name, tell nothing here.
+	var apps []string
+	for _, n := range names {
+		apps = append(apps, strings.Fields(wordsOf(n))...)
+	}
+	means := slices.DeleteFunc(f.meanings(job, apps), func(ways []way) bool { return f.tells(ways) == 0 })
+	most := 0.0
+	for _, ways := range means {
+		most += f.tells(ways)
+	}
+	if most == 0 {
+		return nil
+	}
+	mine := says(job, []string{"my", "i", "me", "mine", "myself"})
 	score := map[*callable]float64{}
-	named := map[*callable]int{}
-	plain := map[*callable]int{}
+	var hits []*callable
 	for _, x := range f.ops {
 		if ops[x.op.ID] == nil {
 			continue
 		}
-		for _, ways := range means {
-			best, first := 0.0, false
-			for i, way := range ways {
-				n, least := 0.0, inName
-				for _, w := range way.words {
-					at := x.words[w]
-					if at == 0 {
-						n, least = 0, 0
-						break
-					}
-					n += at * f.rare[w]
-					least = min(least, at)
-				}
-				first = first || least >= inPath && (i == 0 || way.ours)
-				switch {
-				case i == 0:
-				case way.ours:
-					n *= 0.8
-				default:
-					n *= 0.4
-				}
-				best = max(best, n/float64(len(way.words)))
-			}
-			if best > 0 {
-				score[x.op] += best
-				named[x.op]++
-			}
-			if first {
-				plain[x.op]++
+		n := f.inWords(x, means)/most/inName + asAskedTells*f.asAsked(x, means)
+		if n == 0 {
+			continue
+		}
+		// Doing something is no reading; one that says it begins the change
+		// is none either.
+		begins := strings.Fields(wordsOf(x.op.Description))
+		if reads := x.op.reads() && (len(begins) == 0 || !slices.Contains(doing, begins[0])); reads && says(job, doing) || !reads && says(job, looking) || x.op.Closed != "" {
+			n *= otherWay
+		}
+		if strings.Contains(x.op.Path, "/me/") {
+			if mine {
+				n *= theirOwn
+			} else {
+				n *= notTheirOwn
 			}
 		}
-		if score[x.op] > 0 {
-			// One that has every part of the job beats one that has a
-			// single part of it many times, and doing something is no
-			// reading; one that says it begins the change is none either.
-			score[x.op] *= float64(named[x.op]) / float64(len(means))
-			begins := strings.Fields(wordsOf(x.op.Description))
-			if reads := x.op.Method == http.MethodGet && (len(begins) == 0 || !slices.Contains(doing, begins[0])); reads && says(job, doing) || !reads && says(job, looking) || x.op.Closed != "" {
-				score[x.op] *= 0.6
-			}
-			hits = append(hits, x.op)
-		}
+		score[x.op] = n
+		hits = append(hits, x.op)
 	}
 	slices.SortFunc(hits, func(a, b *callable) int {
 		return cmp.Or(cmp.Compare(score[b], score[a]), strings.Compare(a.ID, b.ID))
 	})
 	hits = hits[:min(len(hits), maxFound)]
-	return hits, len(hits) > 0 && plain[hits[0]] == len(means)
+	for i, hit := range hits {
+		if score[hit] < nearBest*score[hits[0]] {
+			return hits[:i]
+		}
+	}
+	return hits
+}
+
+// tells is how much a part of a job tells: as much as the word itself, or
+// where no operation has it, the one that means the same.
+func (f *finder) tells(ways []way) float64 {
+	n := 0.0
+	for i, way := range ways {
+		of := 0.0
+		for _, w := range way {
+			of += f.rare[w] / float64(len(way))
+		}
+		if i == 0 && of > 0 {
+			return of
+		}
+		n = max(n, of)
+	}
+	return n
+}
+
+// alikeness is how well the i-th way to say a thing stands for the one in the
+// job, which comes first.
+func alikeness(i int) float64 {
+	if i == 0 {
+		return 1
+	}
+	return likeIt
+}
+
+// inWords is how much of a job stands in an operation's own words.
+func (f *finder) inWords(x findable, means [][]way) float64 {
+	score, named := 0.0, 0
+	for _, ways := range means {
+		best := 0.0
+		for i, way := range ways {
+			n := 0.0
+			for _, w := range way {
+				at := x.words[w]
+				if at == 0 {
+					n = 0
+					break
+				}
+				n += at * f.rare[w]
+			}
+			best = max(best, n*alikeness(i)/float64(len(way)))
+		}
+		if best > 0 {
+			score += best
+			named++
+		}
+	}
+	// One that has every part of the job beats one that has a single part
+	// of it many times.
+	return score * float64(named) / float64(max(len(means), 1))
+}
+
+// asAsked is how near a job comes to one of the ways people ask for an
+// operation: 1 for the same words.
+func (f *finder) asAsked(x findable, means [][]way) float64 {
+	best := 0.0
+	for _, asked := range x.asked {
+		whole, has := 0.0, map[string]float64{}
+		for w, tells := range asked {
+			if tells {
+				whole += f.rare[w]
+			}
+		}
+		said, job := 0.0, 0.0
+		for _, ways := range means {
+			tells, hit := f.tells(ways), 0.0
+			job += tells
+			for i, way := range ways {
+				if slices.ContainsFunc(way, func(w string) bool { _, ok := asked[w]; return !ok }) {
+					continue
+				}
+				like := alikeness(i)
+				hit = max(hit, like)
+				for _, w := range way {
+					has[w] = max(has[w], like)
+				}
+			}
+			said += tells * hit
+		}
+		if said == 0 {
+			continue
+		}
+		covers := 0.0
+		for w, like := range has {
+			if asked[w] {
+				covers += f.rare[w] * like
+			}
+		}
+		best = max(best, math.Sqrt(covers/whole)*said/job)
+	}
+	return best
 }
 
 // doing are the words that ask to change something, looking those that only
@@ -301,12 +430,12 @@ func says(job string, words []string) bool {
 	return slices.ContainsFunc(strings.Fields(wordsOf(job)), func(w string) bool { return slices.Contains(words, w) })
 }
 
-// areasOf are the names of all operations open to an AI, by the part of the
-// platform they are about.
-func areasOf(ops map[string]*callable) map[string][]string {
+// areasOf are the names of all operations open to an AI whose person can call
+// them, by the part of the platform they are about.
+func areasOf(ops map[string]*callable, can func(*callable) bool) map[string][]string {
 	out := map[string][]string{}
 	for _, id := range slices.Sorted(maps.Keys(ops)) {
-		if op := ops[id]; op.Closed == "" {
+		if op := ops[id]; op.Closed == "" && can(op) {
 			area, _, _ := strings.Cut(strings.TrimPrefix(op.Path, "/v0/"), "/")
 			out[area] = append(out[area], id)
 		}

@@ -35,7 +35,7 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 	st := health.Status{State: health.StateDegraded, Findings: []health.Finding{
 		warning("mail/dns/MX/example.com", health.Platform, "mail", now), warning("mail/dns/TXT/example.com", health.Platform, "mail", now),
 		warning("backup-target", health.Platform, "backups", now), warning("backup/app-wiki", health.App, "wiki", now), warning("backup/mail", health.Platform, "mail", now),
-		early}}
+		early, warning("platform-db-backup", health.Platform, "cell-db", now), warning("identity-db-backup", health.Platform, "identity-db", now)}}
 	count := func() int {
 		t.Helper()
 		if _, err := h.handOver(ctx, &st, now); err != nil {
@@ -55,8 +55,14 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 		t.Fatalf("%d tasks, want one for the mail and one for the target: %+v", n, st.Findings)
 	}
 	f := st.Findings
-	if f[0].Task == "" || f[0].Task != f[1].Task || f[2].Task == "" || f[3].Task != f[2].Task || f[4].Task != f[2].Task || f[5].Task != "" {
+	if f[0].Task == "" || f[0].Task != f[1].Task || f[2].Task == "" || f[3].Task != f[2].Task || f[4].Task != f[2].Task || f[5].Task != "" ||
+		f[6].Task != f[2].Task || f[7].Task != f[2].Task {
 		t.Errorf("tasks of the findings: %+v", f)
+	}
+	// With a target that answers, the platform's databases share one.
+	own := health.Status{State: health.StateOK, Findings: []health.Finding{warning("platform-db-backup", health.Platform, "cell-db", now), warning("identity-db-backup", health.Platform, "identity-db", now)}}
+	if _, err := (&HealthChecker{Client: fakeClient(healthScheme())}).handOver(ctx, &own, now); err != nil || own.Findings[0].Task == "" || own.Findings[0].Task != own.Findings[1].Task {
+		t.Errorf("the platform's databases: %v %+v", err, own.Findings)
 	}
 	var mail cellv1.Task
 	if err := c.Get(ctx, client.ObjectKey{Name: f[0].Task}, &mail); err != nil || mail.Spec.App != "" || mail.Annotations[cellv1.AnnotationFinding] == "" ||
@@ -137,6 +143,7 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		mail   string // what the mail says, "" for none
 		mark   string // the mark without a mail
 		told   bool   // someone who works here told of it (E-892)
+		noMail bool   // there is no mail server
 	}{
 		{name: "told of and at work", told: true},
 		{name: "told of and solved", told: true, status: ended(cellv1.RunSucceeded, "It loads again."), mark: solved},
@@ -151,6 +158,8 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		{name: "a change that mailed itself", status: ended(cellv1.RunSucceeded, "It failed."), open: true, change: change(cellv1.RunFailed, "end"), mark: "with change c"},
 		{name: "failed", status: ended(cellv1.RunFailed, "no model"), open: true, mail: "could not solve it"},
 		{name: "nobody took it", open: true, age: 2 * time.Hour, mail: "No agent has solved it"},
+		{name: "nowhere to tell it, for days", status: ended(cellv1.RunFailed, "no model"), open: true, age: 50 * time.Hour, noMail: true},
+		{name: "nowhere to tell it until it was over", status: ended(cellv1.RunFailed, "no model"), age: 50 * time.Hour, noMail: true, mark: solved},
 		{name: "the app went down", open: true, ready: metav1.ConditionFalse, mail: "does not answer any more"},
 	} {
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t", CreationTimestamp: metav1.NewTime(t0.Add(-tc.age)), Annotations: map[string]string{cellv1.AnnotationFinding: "memory/app-wiki"}},
@@ -172,8 +181,10 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		objs := []client.Object{task, app,
 			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.com"}},
 			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
-				Data: map[string]string{health.Key: `{"state":"ok","checked":"` + t0.Format(time.RFC3339) + `","findings":` + findings + `}`}},
-			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: m.Data()}}
+				Data: map[string]string{health.Key: `{"state":"ok","checked":"` + t0.Format(time.RFC3339) + `","findings":` + findings + `}`}}}
+		if !tc.noMail {
+			objs = append(objs, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: m.Data()})
+		}
 		if tc.change != nil {
 			objs = append(objs, tc.change)
 		}

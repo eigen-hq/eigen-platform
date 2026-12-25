@@ -61,7 +61,7 @@
     border-radius: var(--r-sm);
     background: var(--bg-page);
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--hl);
+    box-shadow: inset 0 0 0 1px var(--edge);
     font-family: "Geist Mono Variable", ui-monospace, monospace;
     font-size: var(--t-sm);
     outline: 0;

@@ -107,6 +107,11 @@ func apiMay(rules map[string][]rbacv1.PolicyRule, verb, group, resource, namespa
 	})
 }
 
+// kinds names the kind of what the server asks for. The scheme of the fake
+// client does not serve for that: it still writes into it while it answers,
+// behind a lock of its own.
+var kinds = sync.OnceValue(newScheme)
+
 // asTheAPI is kube with the rights of the API, for its server; the tests
 // themselves go on with kube.
 func asTheAPI(t *testing.T, kube client.WithWatch) client.WithWatch {
@@ -116,7 +121,7 @@ func asTheAPI(t *testing.T, kube client.WithWatch) client.WithWatch {
 		t.Fatal(err)
 	}
 	may := func(verb string, o runtime.Object, sub, namespace, name string) error {
-		gvk, err := apiutil.GVKForObject(o, kube.Scheme())
+		gvk, err := apiutil.GVKForObject(o, kinds())
 		if err != nil {
 			return err
 		}

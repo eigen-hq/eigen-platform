@@ -13,14 +13,35 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Break lets a workload of a namespace fall over, and keeps it down until it
 // is healed: an app that does not start, a Job that fails, a sign-in or a
-// database that is gone. Without a workload it is the whole namespace.
-func (w *World) Break(namespace, workload string) { w.lever(namespace, workload, "broken") }
+// database that is gone. Without a workload it is the whole namespace. Healed
+// at once, it has started again.
+func (w *World) Break(ctx context.Context, namespace, name string) error {
+	w.lever(namespace, name, "broken")
+	var pods corev1.PodList
+	if err := w.seen.List(ctx, &pods, client.InNamespace(namespace)); err != nil {
+		return err
+	}
+	for i := range pods.Items {
+		if p := &pods.Items[i]; runsReal(p) && w.is("broken", namespace, workload(p)) {
+			_, _ = docker(ctx, "kill", label+"-"+p.Name) // one that is down already is down
+		}
+	}
+	return nil
+}
 
 // Hold lets what starts there go on starting until it is healed, so that a
 // test sees the time in between. What runs for real does not wait.
@@ -53,8 +74,21 @@ func (w *World) is(how, namespace, workload string) bool {
 func (w *World) Env() []string {
 	return []string{
 		"KUBECONFIG=" + filepath.Join(w.dir, "kubeconfig"), "WORLD_DOMAIN=" + Domain, "WORLD_LINK=" + w.Link,
-		"WORLD_OUTSIDE=" + w.Outside, "WORLD_INSIDE=" + w.Inside, "WORLD_CONTROL=" + w.control,
+		"WORLD_OUTSIDE=" + w.Outside, "WORLD_INSIDE=" + w.Inside, "WORLD_CONTROL=" + w.control, "WORLD_FILES=" + filepath.Join(w.dir, "claims"),
 	}
+}
+
+// Host makes the cell one that somebody hosts, with what the host offers.
+func (w *World) Host(ctx context.Context, offers map[string]string) error {
+	if _, err := cell.ReadHosting(offers); err != nil {
+		return err
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.HostingProfile}}
+	if err := client.IgnoreNotFound(w.kube.Delete(ctx, cm)); err != nil || len(offers) == 0 {
+		return err
+	}
+	cm.Data = offers
+	return w.kube.Create(ctx, cm)
 }
 
 // serve offers the levers, the mails and what the model says over HTTP, for
@@ -66,29 +100,73 @@ func (w *World) serve(ctx context.Context) error {
 	}
 	w.control = "http://" + ln.Addr().String()
 	mux := http.NewServeMux()
-	pull := func(do func(string, string)) http.HandlerFunc {
+	pull := func(do func(ctx context.Context, namespace, workload string) error) http.HandlerFunc {
 		return func(rw http.ResponseWriter, r *http.Request) {
 			if r.FormValue("namespace") == "" {
 				http.Error(rw, "which namespace?", http.StatusBadRequest)
-				return
+			} else if err := do(r.Context(), r.FormValue("namespace"), r.FormValue("workload")); err != nil {
+				http.Error(rw, err.Error(), http.StatusInternalServerError)
 			}
-			do(r.FormValue("namespace"), r.FormValue("workload"))
 		}
+	}
+	quiet := func(do func(string, string)) http.HandlerFunc {
+		return pull(func(_ context.Context, namespace, workload string) error { do(namespace, workload); return nil })
 	}
 	mux.HandleFunc("GET /{$}", func(http.ResponseWriter, *http.Request) {})
 	mux.HandleFunc("POST /break", pull(w.Break))
-	mux.HandleFunc("POST /hold", pull(w.Hold))
-	mux.HandleFunc("POST /heal", pull(w.Heal))
+	mux.HandleFunc("POST /hold", quiet(w.Hold))
+	mux.HandleFunc("POST /heal", quiet(w.Heal))
 	mux.HandleFunc("POST /renew", func(rw http.ResponseWriter, r *http.Request) {
 		if err := w.Renew(r.Context()); err != nil {
 			http.Error(rw, err.Error(), http.StatusInternalServerError)
+		}
+	})
+	// How large the machine is (Machine) and how full an app's volumes are
+	// (Fill), such as memory=8Gi&disk=40Gi and namespace=app-nextcloud&percent=90.
+	mux.HandleFunc("POST /machine", func(rw http.ResponseWriter, r *http.Request) {
+		var size [2]int64
+		for i, of := range []string{"memory", "disk"} {
+			if r.FormValue(of) == "" {
+				continue
+			}
+			q, err := resource.ParseQuantity(r.FormValue(of))
+			if err != nil {
+				http.Error(rw, of+": "+err.Error(), http.StatusBadRequest)
+				return
+			}
+			size[i] = q.Value()
+		}
+		if err := w.Machine(r.Context(), size[0], size[1]); err != nil {
+			http.Error(rw, err.Error(), http.StatusBadRequest)
+		}
+	})
+	mux.HandleFunc("POST /fill", func(rw http.ResponseWriter, r *http.Request) {
+		percent, err := strconv.ParseInt(r.FormValue("percent"), 10, 64)
+		if err == nil {
+			err = w.Fill(r.Context(), r.FormValue("namespace"), percent)
+		}
+		if err != nil {
+			http.Error(rw, err.Error(), http.StatusBadRequest)
+		}
+	})
+	// What the cell's host offers, as the installer writes it (cell.Hosting),
+	// such as planName=...&planURL=...; without a word the cell has no host.
+	mux.HandleFunc("POST /host", func(rw http.ResponseWriter, r *http.Request) {
+		says := map[string]string{}
+		if err := r.ParseForm(); err == nil {
+			for k := range r.Form {
+				says[k] = r.Form.Get(k)
+			}
+		}
+		if err := w.Host(r.Context(), says); err != nil {
+			http.Error(rw, err.Error(), http.StatusBadRequest)
 		}
 	})
 	inside, err := url.Parse(w.Inside)
 	if err != nil {
 		return err
 	}
-	for _, path := range []string{"/mails", "/model"} {
+	for _, path := range []string{"/mails", "/model", "/microsoft"} {
 		mux.Handle(path, httputil.NewSingleHostReverseProxy(inside))
 	}
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}

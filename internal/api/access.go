@@ -94,6 +94,11 @@ func (s *Server) setAccess(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if req.Groups == nil && req.People == nil {
 		return errorf(http.StatusBadRequest, "Nobody is chosen yet | Who opens %s stays as it is. | Choose groups or people. No group at all opens it to everyone who works here. | raw: groups or people; groups [] is everyone", titleOf(app))
 	}
+	if req.Groups != nil {
+		if err := s.accessFits(ctx, app, *req.Groups); err != nil {
+			return err
+		}
+	}
 	var open []string
 	var let func() error
 	if req.People != nil {
@@ -231,8 +236,8 @@ func ownGroup(app string, open []string, groups []keycloak.Group) *keycloak.Grou
 	return &groups[i]
 }
 
-// ownName is what freeGroup calls one, for where a name is all there is.
-var ownName = regexp.MustCompile(`^(.+)-users(?:-\d+)?$`)
+// singlesName is what freeGroup calls one, for where a name is all there is.
+var singlesName = regexp.MustCompile(`^(.+)-users(?:-\d+)?$`)
 
 // freeGroup is a group for app's single people, and whether it is there: one
 // that holds somebody else, as from an earlier app of the name, is not its own.
@@ -270,7 +275,7 @@ func (s *Server) changeOwnGroup(ctx context.Context, g *keycloak.Group, there bo
 	if _, err := s.Identity.ChangeGroupMembers(ctx, g.Name, add, remove); err != nil {
 		return identityError(err)
 	}
-	s.reached(ctx, who...)
+	s.accessChanged(ctx, who...)
 	return nil
 }
 

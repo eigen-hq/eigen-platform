@@ -14,12 +14,14 @@ How to read the columns:
 |---|---|---|---|---|---|
 | k3s | v1.37.2+k3s1 | Apache-2.0 (LICENSE) | yes | notices on redistribution; we download, not redistribute | none known; pulls its bundled images |
 | k3s's bundled CoreDNS, local-path, metrics-server, klipper | with k3s | Apache-2.0 (not read) | yes | as k3s | none known |
-| Traefik (k3s chart 41.6.1) | 3.7.15 | MIT (LICENSE.md) | yes | none | version check was on: **off** (E-548); usage stats off (set explicitly) |
+| Traefik (k3s chart 41.6.1) | 3.7.23 (its own image, not k3s's 3.7.15) | MIT (LICENSE.md) | yes | none | version check was on: **off** (E-548); usage stats off (set explicitly) |
 | CrowdSec bouncer plugin for Traefik | v1.8.4 | Apache-2.0 (LICENSE) | yes | none | only the cell's CrowdSec (config) |
 | gVisor | 20261207.3 | Apache-2.0 (LICENSE) | yes | none | none known |
+| smartmontools (E-1066) | Ubuntu's own package, 7.4 in 24.04 | GPL-2.0-or-later (debian/copyright) | yes | none: a program of its own, installed from Ubuntu, only on machines with disks of their own | none: its service is off, and only `update-smart-drivedb`, which the cell never runs, fetches anything (read) |
 | cert-manager | v1.21.3 | Apache-2.0 (LICENSE) | yes | none | function: ACME at the chosen CA |
 | CloudNativePG, barman-cloud plugin | 1.30.2, v0.16.0 | Apache-2.0 (LICENSE) | yes | none | function: backups to the admin's target |
-| PostgreSQL operand image | 18.7-system-trixie | PostgreSQL License (not read) | yes | none | none known |
+| PostgreSQL operand image | 18.7-minimal-trixie, for apps' databases 18.7-standard-trixie | PostgreSQL License (COPYRIGHT) | yes | none | none known |
+| pgvector, as CloudNativePG's extension image | 1.0.0-18-trixie | PostgreSQL License (LICENSE); the image's build files Apache-2.0 (LICENSE) | yes | none | none: a library PostgreSQL loads |
 | PgBouncer | 1.26.1 | ISC (COPYRIGHT) | yes | keep notice | none known |
 | Keycloak | 26.8.3 | Apache-2.0 (LICENSE.txt) | yes | none | none known |
 | oauth2-proxy | v7.15.6 | MIT (LICENSE) | yes | none | none known |
@@ -61,7 +63,7 @@ How to read the columns:
 | ClamAV | 1.5.5_base | GPL-2.0 (COPYING.txt) | yes | as Knot | function: signatures from Cisco's mirror; freshclam sends ClamAV's version, OS, CPU and a random install ID in its User-Agent (source read) |
 | ClamAV signatures | daily | GPL-2.0 (COPYING inside the database) | yes | none for use | as above |
 | Falco | 0.45.2 | Apache-2.0 (LICENSE) | yes | none | none: modern eBPF, our own rules, no rule downloads (config) |
-| CrowdSec | v1.8.3 | MIT (LICENSE) | yes | none | central API, usage data and console off unless the admin takes the community blocklist (config, start script read); hub index and the collections the cell names from CrowdSec's CDN at start; no hub upgrade (E-548) |
+| CrowdSec | v1.8.3-slim | MIT (LICENSE) | yes | none | central API, usage data and console off unless the admin takes the community blocklist (config, start script read); hub index and the collections the cell names from CrowdSec's CDN at start; no hub upgrade (E-548) |
 | CrowdSec hub content (parsers, scenarios, AppSec rules) | CDN, unpinned | MIT (crowdsecurity/hub LICENSE) | yes | none | as above |
 | MaxMind GeoLite2 (in the CrowdSec image, through its linux collection) | with the image | MaxMind's EULA: **fails** guardrail 12 | **no** | | its parser is **off** and the files stay out of the data folder, so nothing loads them (E-548, checked: CrowdSec warns that GeoIP is off and still bans); they remain inside upstream's image |
 | Anubis | v1.29.0 | MIT (LICENSE) | yes | none | none known; Techaro's Thoth needs a key, none set (search) |
@@ -96,11 +98,11 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 | Nextcloud | 34.0.6 | AGPL-3.0; user_oidc and files_antivirus from its app store, AGPL | version check and news feed: **off** (E-548); its app store: at first start for the two apps the cell installs, and from its admin pages; its connectivity check when an admin opens the overview (function) |
 | Paperless-ngx | 3.6.3 | GPL-3.0 (image label) | update check: **off** (E-1001); its AI asks the cell's models only |
 | Penpot (web server, backend, exporter, MCP) | 2.20.0 | MPL-2.0 (image label) | usage reports: **off**, and their address leads nowhere, since upstream sends the mail addresses of people who tick its newsletter even so (E-1002); its server fetches a Google font when a design uses one (function) |
-| Eigen CRM | 0.1.6 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none: it reads a website, or looks up a mail provider's settings, only when a person asks for it; mailboxes elsewhere only when their person connects one |
-| Eigen ERP | 0.1.8 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none; it reaches the cell only (no outbound) |
+| Eigen CRM | 0.2.1 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | the website of a company it is given or writes with, once, for what stands there (keeping to its `robots.txt`) and its logo; a mail provider's settings and mailboxes elsewhere only when their person connects one; nothing else, and nothing to us |
+| Eigen ERP | 0.2.1 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none; it reaches the cell only (no outbound) |
 | Eigen HR | 0.1.5 | AGPL-3.0-only; the licenses of what it is made of are in its image under `/notices` | none; it reaches the cell only (no outbound) |
 | Eigen Office | 0.1.5 | AGPL-3.0-only | none found (partial check) |
-| Eigen Service | 0.1.5 | AGPL-3.0-only (LICENSE, read at v0.1.5) | none: it reads a website, or looks up a mail provider's settings, only when a person asks for it; whether an address someone typed can get mail it asks the cell's own name server |
+| Eigen Service | 0.7.0 | AGPL-3.0-only (LICENSE, read at v0.7.0); the licenses of what it is made of are in its image under `/notices` | none: it reads a website, with its logo and color, or looks up a mail provider's settings, only when a person asks for it; whether an address someone typed can get mail it asks the cell's own name server |
 | Langfuse (web and worker) | 4.103.0 | MIT without the `ee/` folders (LICENSE, read at v4.103.0); those are in the image under its Enterprise licence and stay off without a key, which the cell never sets. Images on Red Hat UBI 9 (its terms allow passing them on) | usage reports: **off** (`TELEMETRY_ENABLED=false`); update check to langfuse.com: cannot get out, the app reaches nothing outside the cell (E-775); a star counter from img.shields.io in the browser, on a card one can close (**open**: no setting for it) |
 | ClickHouse (in Langfuse's pod) | 26.3.62.3 | Apache-2.0 (LICENSE, read at v26.3.62.3-lts) | crash reports to crash.clickhouse.com, on in the image: **off** (E-775) |
 | Umami | 3.5.1 | MIT (LICENSE, read at v3.5.1) | telemetry, update check and Prisma's version check at start: **off** (E-596); MaxMind GeoLite2 City and ASN come in upstream's image and are **never loaded**: countries from the cell's open country data (below), which its start fetches from the project's GitHub release when it changed (function) |
@@ -115,8 +117,8 @@ Dev and test only, never in a cell: k3d v5.9.0 (MIT), Lima 2.3.0 (Apache-2.0), k
 ## Dependencies of the platform's own code
 
 - Go (106 modules linked, 2026-12-14): Apache-2.0 42, MIT 29, BSD-3-Clause 23, BSD-2-Clause 7, MPL-2.0 3, ISC 1, and `github.com/eclipse/paho.golang` v0.24.0, offered under EPL-2.0 or EDL-1.0: we use it under EDL-1.0, a BSD-3-Clause license. Since E-547 also `github.com/oschwald/maxminddb-golang/v2` v2.10.0 (ISC, LICENSE). Since E-920 also `github.com/ledongthuc/pdf` 5d80f2d4399e (BSD-3-Clause, LICENSE; the text of PDFs) and `modernc.org/sqlite` v1.64.0 (BSD-3-Clause, LICENSE; SQLite itself is in the public domain, LICENSE-SQLITE) with `modernc.org/libc`, `mathutil`, `memory` and `github.com/remyoudompheng/bigfft` (BSD-3-Clause), `github.com/dustin/go-humanize` and `github.com/ncruces/go-strftime` (MIT), all read in their LICENSE files; none calls out.
-- Console, shipped: MIT 19, Apache-2.0 3, BSD-3-Clause 1, OFL-1.1 12 (Geist Mono and the eleven fonts a look can pick, E-552); the Phosphor icons 2.1.1 (MIT) come as paths with the shared look `@cell/ui` 0.4.6 (Apache-2.0, our own, E-980), with their notice. Build and tests only: MIT, MPL-2.0 (axe-core and `@axe-core/playwright` 4.14.1 among them, E-591), Apache-2.0, ISC, Python-2.0, CC0-1.0, BSD-3-Clause, 0BSD.
-- Start page, shipped as the release file of `eigen-hq/eigen-start` 0.1.8 (AGPL-3.0, our own, E-981), with every license in `/notices/start`: the console's packages without the code highlighter (MIT, Apache-2.0), Plus Jakarta Sans (OFL-1.1), `@cell/ui` 0.4.5 with the apps' logos (next line). It calls only the cell itself.
+- Console, shipped: MIT 19, Apache-2.0 3, BSD-3-Clause 1, OFL-1.1 12 (Geist Mono and the eleven fonts a look can pick, E-552); the Phosphor icons 2.1.1 (MIT) come as paths with the shared look `@cell/ui` 0.4.13 (Apache-2.0, our own, E-980), with their notice. Build and tests only: MIT, MPL-2.0 (axe-core and `@axe-core/playwright` 4.14.1 among them, E-591), Apache-2.0, ISC, Python-2.0, CC0-1.0, BSD-3-Clause, 0BSD.
+- Start page, shipped as the release file of `eigen-hq/eigen-start` 0.1.12 (AGPL-3.0, our own, E-981), with every license in `/notices/start`: the console's packages without the code highlighter (MIT, Apache-2.0), Plus Jakarta Sans (OFL-1.1), `@cell/ui` 0.4.13 with the apps' logos (next line). It calls only the cell itself.
 - Logos: simple-icons (CC0-1.0); the drawings of the apps in `@cell/ui` (`src/app/logos` there) and of the rest in `console/src/lib/logos`, each per its README: Forgejo's under CC BY-SA 4.0 (attribution below), the rest Apache-2.0 or MIT, Nextcloud's, Devin's and Langdock's without a stated license, shown as the products' own marks.
 - Check again when adding a dependency: `go list -deps ./cmd/...` and the license fields of `console/package-lock.json`.
 

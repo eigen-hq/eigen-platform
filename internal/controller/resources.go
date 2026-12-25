@@ -47,9 +47,8 @@ const (
 	oidcSecret    = "oidc"
 	filesConfig   = "files"
 	authMiddle    = "login"
-	// insideMiddle lets in only the company's network and the mesh, and
-	// stripMiddle drops the login headers where no login stands in front
-	// (E-528).
+	// insideMiddle lets in only the company's network and the mesh (E-528),
+	// and stripMiddle drops the login's headers a visitor sends.
 	insideMiddle = "inside"
 	stripMiddle  = "no-login-headers"
 	loginProxy   = "login-proxy"
@@ -666,6 +665,7 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	spec := map[string]any{
 		"instances":    int64(1),
 		"primaryLease": primaryLease(1),
+		"probes":       databaseProbes(),
 		// It stops at once: an app's pooled connections never end by
 		// themselves, and until they do nobody gets a new one (E-1023).
 		"smartShutdownTimeout": int64(0),
@@ -675,8 +675,13 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 			"database": dbName(app), "owner": dbName(app),
 			"secret": map[string]any{"name": dbCredentials},
 		}},
-		"managed":    map[string]any{"roles": []any{ownerRole(app)}},
-		"postgresql": map[string]any{"pg_hba": []any{outsideTLS}},
+		"managed": map[string]any{"roles": []any{ownerRole(app)}},
+		"postgresql": map[string]any{
+			"pg_hba": []any{outsideTLS},
+			// No standby will ever ask for the 512 MB of its log that
+			// CloudNativePG keeps for one: half of a volume of 1 GiB.
+			"parameters": map[string]any{"wal_keep_size": "0"},
+		},
 	}
 	if PostgresImage != "" {
 		spec["imageName"] = PostgresImage
@@ -771,6 +776,18 @@ func digestSuffix(app *cellv1.App) string {
 	return ""
 }
 
+// pullOf is when a machine asks the registry for image. Kubernetes asks at
+// each start for any tag "latest", also one named by its digest, so without
+// the internet the app stays down though its image lies there (E-1053). A
+// digest names the same image for good. One without, such as a container
+// whose tag is the app's version, keeps Kubernetes' way: it follows its tag.
+func pullOf(image string) corev1.PullPolicy {
+	if cell.PinnedTag.MatchString(image) {
+		return corev1.PullIfNotPresent
+	}
+	return ""
+}
+
 // imageWorkload is the Deployment, Service, volumes and files of an image app.
 // bridgeImage, if set, adds the loopback bridge of local cells (see bridge.go).
 // restart are annotations of its pods whose change starts them again: the
@@ -848,14 +865,15 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 		}}})
 	}
 	containers := []corev1.Container{{
-		Name:         "app",
-		Image:        image,
-		Command:      src.Command,
-		Args:         src.Args,
-		Env:          mergeEnv(shared, src.Env, creds),
-		Ports:        []corev1.ContainerPort{{Name: "http", ContainerPort: app.Spec.Access.Port}},
-		VolumeMounts: slices.Concat(mounts, appMounts, fileMounts),
-		Resources:    src.Resources,
+		Name:            "app",
+		Image:           image,
+		ImagePullPolicy: pullOf(image),
+		Command:         src.Command,
+		Args:            src.Args,
+		Env:             mergeEnv(shared, src.Env, creds),
+		Ports:           []corev1.ContainerPort{{Name: "http", ContainerPort: app.Spec.Access.Port}},
+		VolumeMounts:    slices.Concat(mounts, appMounts, fileMounts),
+		Resources:       src.Resources,
 	}}
 	withProbes(&containers[0], src.Probes, app.Spec.Access.Port)
 	names := []string{"app"}
@@ -873,7 +891,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 			own = append(own, corev1.VolumeMount{Name: "vol-" + m.Volume, MountPath: m.Path})
 		}
 		containers = append(containers, corev1.Container{
-			Name: c.Name, Image: img, Command: c.Command, Args: c.Args,
+			Name: c.Name, Image: img, ImagePullPolicy: pullOf(img), Command: c.Command, Args: c.Args,
 			Env: env, VolumeMounts: own, Resources: c.Resources,
 		})
 		withProbes(&containers[len(containers)-1], c.Probes, app.Spec.Access.Port)
@@ -1294,13 +1312,15 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]str
 			"patch":  "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: any\nspec:\n  suspend: true\n",
 		})
 	}
-	// A network rule of the chart's own adds to what the pods may reach, so a
-	// release that is cut off has none (E-463); back on the network, Flux
-	// puts them back.
-	if app.CutOff() {
+	// Where the app is reached and what it reaches say its manifest alone
+	// (E-1075). Network rules add up, so one of the chart's own would open a
+	// way past them, and its own Ingress one past the login: left out here, a
+	// chart that ships them installs all the same. Those made another way the
+	// cluster refuses (cell-chart-fence).
+	for _, kind := range []string{"NetworkPolicy", "Ingress"} {
 		patches = append(patches, map[string]any{
-			"target": map[string]any{"kind": "NetworkPolicy"},
-			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: any\n",
+			"target": map[string]any{"kind": kind},
+			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: " + kind + "\nmetadata:\n  name: any\n",
 		})
 	}
 	// Its pods restart when people enter a credential anew or its
@@ -1551,18 +1571,14 @@ func ingress(app *cellv1.App, host, svc string, extra []extraHost, domain string
 			"sourceRange": toAnySlice(inside),
 		}}))
 	}
-	switch {
-	case app.Spec.CellLogin() || app.Spec.Guarded():
-		chain = append(chain, authMiddle)
-	case app.Spec.Access.Auth.Mode == "proxy":
-		// An app that trusts the login's headers, with no login in front:
-		// nobody may send them to pass as a person signed in.
+	if app.Spec.Access.Auth.Mode == "proxy" {
+		// The app trusts the login's headers: nobody may send them to pass as
+		// a person signed in, with or without a login in front.
 		chain = append(chain, stripMiddle)
-		drop := map[string]any{}
-		for _, h := range proxyHeaders {
-			drop[h] = ""
-		}
-		objs = append(objs, middleware(app, stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}))
+		objs = append(objs, middleware(app, stripMiddle, dropLoginHeaders()))
+	}
+	if app.Spec.CellLogin() || app.Spec.Guarded() {
+		chain = append(chain, authMiddle)
 	}
 	if len(chain) > 0 {
 		ing.Annotations[routerMiddlewares] = middlewares(app, chain...)
@@ -1734,6 +1750,41 @@ func loginCookies() []any {
 // proxyHeaders name the person the login proxy let in (auth mode proxy).
 // Apps may trust them; the MCP gateway sets the first and removes the rest.
 var proxyHeaders = []string{cell.UserHeader, "X-Auth-Request-User", "X-Auth-Request-Email", "X-Auth-Request-Groups"}
+
+// dropLoginHeaders takes the login's headers off a visitor's request, in each
+// spelling an app may read as one: PHP, WSGI and CGI turn every dash of a
+// name into an underscore, and PHP every dot too, so X_Auth.Request-User
+// would name the person there beside the login's own (E-1074). Not all names
+// with an underscore: some apps take their API key in one.
+func dropLoginHeaders() map[string]any {
+	drop := map[string]any{}
+	for _, h := range proxyHeaders {
+		for _, n := range spellings(h) {
+			drop[n] = ""
+		}
+	}
+	return map[string]any{"headers": map[string]any{"customRequestHeaders": drop}}
+}
+
+// spellings are header h and its names with a dot or an underscore for any
+// of its dashes.
+func spellings(h string) []string {
+	out := []string{""}
+	for i, part := range strings.Split(h, "-") {
+		var next []string
+		for _, o := range out {
+			if i == 0 {
+				next = append(next, part)
+				continue
+			}
+			for _, sep := range []string{"-", "_", "."} {
+				next = append(next, o+sep+part)
+			}
+		}
+		out = next
+	}
+	return out
+}
 
 func toAnySlice(s []string) []any {
 	out := make([]any, len(s))

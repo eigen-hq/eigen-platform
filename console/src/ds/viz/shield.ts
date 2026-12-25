@@ -165,7 +165,7 @@ export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
       }
     }
     ctx.globalAlpha = 1;
-  });
+  }, o.small ? 20 : 60);
   return { kick: run.kick, stop: () => (run.stop(), at.stop()) };
 }
 

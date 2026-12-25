@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -112,7 +113,7 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 		if !metav1.IsControlledBy(&s, &a) {
 			continue
 		}
-		keys = append(keys, modelsKey{account: cell.AgentPrefix + a.Name, key: s.Data[cell.AgentModelKey]})
+		keys = append(keys, modelsKey{account: cell.AgentPrefix + a.Name, key: s.Data[cell.AgentModelKey], asks: a.Spec.Model})
 	}
 	var apps cellv1.AppList
 	if err := r.List(ctx, &apps); err != nil {
@@ -281,7 +282,8 @@ func (r *ModelsReconciler) rollGateway(ctx context.Context, route string) (bool,
 const nowhere = "http://127.0.0.1:1/v1"
 
 // modelsKey is a key to the gateway, the account it counts for and, for
-// an app, its name, the models it declared and whether it speaks.
+// an app, its name, the models it declared and whether it speaks; for an agent
+// the model of its own it asks for (E-201).
 type modelsKey struct {
 	account string
 	key     []byte
@@ -290,6 +292,7 @@ type modelsKey struct {
 	app    string
 	models []cellv1.AppModel
 	speech bool
+	asks   string
 	// traced: its calls go to the apps that take traces (E-777).
 	traced bool
 }
@@ -326,13 +329,20 @@ func appModel(target string, m cell.Models, routes map[string]map[string]any, ho
 	return kind, params, true
 }
 
-// Failover between providers (E-280): a provider whose answers fail
-// (5xx, 429 or no connection) this many times in a row pauses for
+// Failover between providers (E-280): a provider that fails (5xx, no
+// connection or no word within firstWord), is busy (429) or refuses the
+// cell's key or account (401, 402; E-1055) this many times in a row pauses for
 // pauseFor, and calls to the cell's model go to the next one. Two, so an
-// agent's retries reach the next provider within one call.
+// agent's retries reach the next provider within one call. A 403 is about the
+// call more often than the key: a prompt its filter turned down.
 const (
 	failuresBeforePause = 2
-	pauseFor            = "1m"
+	providerFails       = "response.code in [401, 402, 429] || response.code >= 500"
+	// firstWord is just under the 10 minutes after which agents and the usual
+	// SDKs give up: a call its client ended tells the gateway nothing. A
+	// streamed answer may take longer once it began.
+	firstWord = "9m"
+	pauseFor  = "1m"
 )
 
 // An OpenAI-compatible server is reached through Chat Completions alone,
@@ -387,6 +397,41 @@ var appDayBucket = fmt.Sprintf(`apiKey.account.startsWith(%q) ? apiKey.account :
 // platform's own gets one per second, which it never empties: the hour's
 // limit is for agents and apps, and the knowledge is read once (E-482).
 var tokenBucket = fmt.Sprintf(`apiKey.account == %q ? apiKey.account + " " + string(request.startTime).substring(0, 19) : apiKey.account`, cell.PlatformAccount)
+
+// budgetThinkers are the Claude models that think within a budget of tokens;
+// every one after them takes an effort instead and refuses a budget.
+var budgetThinkers = regexp.MustCompile(`claude-(instant|[0-3]|(opus|sonnet|haiku)-4(-[015])?([-@]\d{8}.*)?$)`)
+
+// modelCatalog tells the gateway which models take an effort (E-1059). It
+// turns the effort a call asks for into a budget for each Claude model its
+// own list does not name yet, so on the day a new one came out it refused
+// every call. The gateway knows whole names only: those the cell has set. It
+// takes a change without a restart.
+func modelCatalog(m cell.Models, accounts []modelsKey) []any {
+	asked := []string{m.LongContext.Model}
+	for _, p := range m.Providers {
+		asked = append(asked, p.Model, p.Fast)
+	}
+	for _, a := range accounts {
+		asked = append(asked, a.asks)
+		for _, am := range a.models {
+			asked = append(asked, am.Target())
+		}
+	}
+	models := map[string]any{}
+	for _, name := range asked {
+		for _, p := range m.Providers {
+			name = strings.TrimPrefix(name, p.Name+"/")
+		}
+		if strings.Contains(name, "claude-") && !budgetThinkers.MatchString(name) {
+			models[name] = map[string]any{"tags": []string{"adaptive_thinking"}}
+		}
+	}
+	if len(models) == 0 {
+		return nil
+	}
+	return []any{map[string]any{"inline": map[string]any{"providers": map[string]any{"anthropic": map[string]any{"models": models}}}}}
+}
 
 // modelsConfig renders the gateway's configuration: the name of a model
 // the cell runs goes to its copies (E-230), the aliases to the first
@@ -444,6 +489,9 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	if len(limits) > 0 {
 		policies["localRateLimit"] = limits
 	}
+	if len(m.Providers) > 1 {
+		policies["timeout"] = map[string]any{"requestTimeout": firstWord}
+	}
 	models := []any{}
 	// The params of each name of the cell's own that runs.
 	routes := map[string]map[string]any{}
@@ -485,6 +533,10 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	// system prompt after them names the task, so without it every task pays
 	// for them in full, and again when it opens a topic (E-776).
 	caching := map[string]any{"cacheTools": true}
+	// Whose answer it is, so that a refusal names its provider (E-1055).
+	from := func(provider string) map[string]any {
+		return map[string]any{"set": map[string]string{cell.ProviderHeader: provider}}
+	}
 	// What serves each alias, in the providers' order.
 	targets := map[string][]any{}
 	for i, p := range m.Providers {
@@ -492,9 +544,9 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		serves := func(alias, model string) {
 			pinned := maps.Clone(params)
 			pinned["model"] = model
-			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching}
+			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching, "responseHeaders": from(p.Name)}
 			if len(m.Providers) > 1 {
-				target["health"] = map[string]any{"unhealthyExpression": "response.code == 429 || response.code >= 500",
+				target["health"] = map[string]any{"unhealthyExpression": providerFails,
 					"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
 			}
 			models = append(models, target)
@@ -515,7 +567,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		// An agent's own model (E-201) and any model a key from outside
 		// asks for (E-231) go by name, so a new one needs no new
 		// configuration and no reload; the provider gets its own name.
-		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": caching,
+		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(p.Name),
 			"transformation": map[string]any{"model": fmt.Sprintf("llmRequest.model.regexReplace(%q, \"\")", "^"+p.Name+"/")},
 			"authorization":  named})
 	}
@@ -581,7 +633,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	}
 	if hosted != nil {
 		kind, params := gatewayProvider(*hosted, routes)
-		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": caching, "authorization": agents})
+		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(hosted.Name), "authorization": agents})
 	}
 	// Any other key asking for the speech names fails in the gateway
 	// instead of falling through to a hosted provider with the recording.
@@ -627,9 +679,13 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 			},
 		}
 	}
+	// Token usage per account, read by the API (GET /v0/models/usage).
+	conf := map[string]any{"metrics": map[string]any{"fields": map[string]any{"add": map[string]any{"account": "apiKey.account"}}}}
+	if c := modelCatalog(m, accounts); c != nil {
+		conf["modelCatalog"] = c
+	}
 	return yaml.Marshal(map[string]any{
-		// Token usage per account, read by the API (GET /v0/models/usage).
-		"config":           map[string]any{"metrics": map[string]any{"fields": map[string]any{"add": map[string]any{"account": "apiKey.account"}}}},
+		"config":           conf,
 		"frontendPolicies": front,
 		"llm":              llm,
 	})

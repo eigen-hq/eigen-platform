@@ -52,5 +52,6 @@ When the room lasts less than two weeks, or the disks are 85 percent full, **Two
 
 - How full the disks are and how fast they fill come from the cell's own measurements of the last 7 days. The page names a date only when the disks fill steadily.
 - What each app takes is what its volumes hold on the disks, measured by the cell's storage. A cell without that storage measures no app; the page then shows the room each app set aside instead.
+- What people delete in an app frees the machine's disk in the night after, not at once.
 - The room for files lies on one machine's disk; a second machine does not add to it. A cell without the cell's own disk storage shows no room for files.
 - Agents and scripts use `capacity`, `nodeUsage`, `getStorage`, `setFileRoom` and `removeLeftover`.

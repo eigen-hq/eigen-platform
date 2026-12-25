@@ -18,7 +18,6 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
-	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // Users and groups live in the identity; the API passes them through. An
@@ -471,6 +470,7 @@ func (s *Server) removeUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 		if err != nil {
 			return identityError(err)
 		}
+		s.accessChanged(r.Context(), name)
 		actionDetail(r.Context(), "a program's account, deleted at once")
 		w.WriteHeader(http.StatusNoContent)
 		return nil
@@ -571,6 +571,7 @@ func (s *Server) closeAccess(ctx context.Context, name string, dropMailbox bool)
 	if err != nil {
 		return userView{}, "", identityError(err)
 	}
+	s.accessChanged(ctx, name)
 	waits, err := s.revokeMail(ctx, name, name+" is removed")
 	if err != nil {
 		return userView{}, "", err
@@ -698,6 +699,9 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if err := s.forget(ctx, name); err != nil {
+		return false, err
+	}
 	err = s.Identity.RemoveUser(ctx, name)
 	if errors.Is(err, keycloak.ErrServiceAccount) {
 		return false, errorf(http.StatusBadRequest, "This account belongs to an agent | It goes when the agent goes. | Remove the agent instead. | raw: %v", err)
@@ -705,9 +709,33 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, identityError(err)
 	}
+	s.accessChanged(ctx, name)
 	// Gone, they read no shared mailbox (E-573).
 	s.syncSharedNow(hctx)
 	return waits, nil
+}
+
+// forget deletes what the platform keeps for the person of this name alone:
+// their keys for apps and the sign-in it kept for agents, which work on
+// without the account, what agents noted about them, knowledge nobody else
+// reads, their ratings. It goes before the account, since nobody could find
+// it after.
+func (s *Server) forget(ctx context.Context, name string) error {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	u, ok := userNamed(users, name)
+	if !ok || u.UID == "" { // the deletion says so
+		return nil
+	}
+	if err = s.forgetSignIns(ctx, u.UID); err == nil && s.Notes != nil {
+		err = s.Notes.ForgetPerson(ctx, u.UID)
+	}
+	if err != nil {
+		return upstream(http.StatusServiceUnavailable, err, "%s is still here, because what the platform kept about them could not be deleted", cmp.Or(u.Name, name))
+	}
+	return nil
 }
 
 // deleteRemoved deletes the people removed 20 days ago or more who are
@@ -746,36 +774,26 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 	if i < 0 || !s.due(users[i]) {
 		return nil
 	}
+	detail := "removed on " + users[i].Removed.Format("January 2") + ", deleted after 20 days"
+	if users[i].DropMailbox {
+		detail += " with the mailbox"
+	}
 	// The record starts before the deletion: one that cannot be written
 	// stops it, so no person goes without a trace.
-	var id int64
-	if s.Actions != nil {
-		id, err = s.Actions.StartAction(ctx, store.Action{ActorKind: store.ByOperator, Actor: operator, Action: "deleteUser",
-			Targets: []string{"user/" + name}, StartedAt: s.now().UTC()})
-		if err != nil {
-			return fmt.Errorf("%s not deleted: its record in the audit log: %w", name, err)
+	return s.asOperator(ctx, "deleteUser", "user/"+name, detail, func() error {
+		// The mailbox first: one that cannot go keeps the person for the next
+		// pass (E-272). The removal revoked the mail passwords, or the drain
+		// still revokes them; a locked person gets no new one.
+		if users[i].DropMailbox {
+			if err := s.dropMailbox(ctx, name); err != nil {
+				return err
+			}
 		}
-	}
-	// The mailbox first: one that cannot go keeps the person for the next
-	// pass (E-272). The removal revoked the mail passwords, or the drain
-	// still revokes them; a locked person gets no new one.
-	with := ""
-	if users[i].DropMailbox {
-		err, with = s.dropMailbox(ctx, name), " with the mailbox"
-	}
-	if err == nil {
-		err = identityError(s.Identity.RemoveUser(ctx, name))
-	}
-	if s.Actions != nil {
-		outcome, detail := store.Succeeded, "removed on "+users[i].Removed.Format("January 2")+", deleted after 20 days"+with
-		if err != nil {
-			outcome, detail = store.Failed, err.Error()
+		if err := s.forget(ctx, name); err != nil {
+			return err
 		}
-		if eerr := s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil); eerr != nil {
-			err = errors.Join(err, eerr)
-		}
-	}
-	return err
+		return identityError(s.Identity.RemoveUser(ctx, name))
+	})
 }
 
 // updateUser changes a person's name or mail address; a field left out
@@ -905,6 +923,7 @@ func (s *Server) lockUser(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(ctx, name)
 	waits, err := s.revokeMail(ctx, name, name+" is locked")
 	if err != nil {
 		return err
@@ -919,7 +938,7 @@ func (s *Server) lockUser(w http.ResponseWriter, r *http.Request, c *Caller) err
 // lock, so the deletion of a person due waits for it or sees them restored.
 func (s *Server) unlockUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name := r.PathValue("name")
-	// A removed admin's token works a little longer: not to undo that.
+	// Not even with a token from before the removal.
 	if err := notYourself(name, c, "unlock"); err != nil {
 		return err
 	}
@@ -956,6 +975,7 @@ func (s *Server) endSessions(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context(), name)
 	writeJSON(w, http.StatusOK, map[string]int{"ended": n})
 	return nil
 }
@@ -1339,7 +1359,7 @@ func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Ca
 	if err != nil {
 		return identityError(err)
 	}
-	s.reached(r.Context())
+	s.accessChanged(r.Context())
 	actionDetail(r.Context(), strings.TrimSpace(kind+" "+req.Parent))
 	writeJSON(w, http.StatusOK, viewGroup(g))
 	return nil
@@ -1373,7 +1393,7 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 	if err != nil {
 		return identityError(err)
 	}
-	s.reached(r.Context(), append(slices.Clone(req.Add), req.Remove...)...)
+	s.accessChanged(r.Context(), append(slices.Clone(req.Add), req.Remove...)...)
 	if r.PathValue("name") == GroupGuests {
 		if err := s.nowOutside(r.Context(), req.Add); err != nil {
 			return err

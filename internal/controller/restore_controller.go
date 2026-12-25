@@ -56,6 +56,10 @@ const cnpgUnrecoverable = "Cluster is unrecoverable and needs manual interventio
 // ends and that CloudNativePG does not report as failed (E-185).
 const recoveryDeadline = 6 * time.Hour
 
+// stopWithin is how long a restore waits, from its start, for a running
+// step of the app's own to finish.
+const stopWithin = 15 * time.Minute
+
 // errRecoveryFailed reports a database recovery that will not finish.
 var errRecoveryFailed = errors.New("database recovery failed")
 
@@ -223,13 +227,16 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			return false, err
 		}
 	}
-	if err := scaleWorkloads(ctx, r, ns, rs.Status.Replicas, true, nil); err != nil {
+	if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, rs.Status.Replicas, true, nil); err != nil {
 		return false, err
 	}
 	// The app's own Jobs (from its chart or CronJobs) may write to the
-	// volumes too; they finish first. The operator's Jobs carry a run label;
-	// the database's (CloudNativePG, e.g. a recovery that never ends) go
-	// with its cluster in the database step.
+	// volumes too; they finish first. One whose pods never ran, such as a
+	// migration whose image does not come, or that outlasts stopWithin goes:
+	// the app is stopped meanwhile, and its data is replaced anyway
+	// (E-1051). The operator's Jobs carry a run label; the database's
+	// (CloudNativePG, e.g. a recovery that never ends) go with its cluster
+	// in the database step.
 	var jobs batchv1.JobList
 	if err := r.List(ctx, &jobs, client.InNamespace(ns)); err != nil {
 		return false, err
@@ -247,15 +254,23 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			lost = append(lost, cellv1.LostClaim{Name: n})
 		}
 	}
-	ours := map[string]bool{}
+	ours, running := map[string]bool{}, false
 	for _, j := range jobs.Items {
 		_, isDB := j.Labels["cnpg.io/cluster"]
 		own := j.Labels[labelRun] != "" || isDB
+		stuck := false
+		if !own && !jobFinished(&j) {
+			mine, err := jobPods(ctx, apiReader(r.Reader, r), &j)
+			if err != nil {
+				return false, err
+			}
+			stuck = !ran(mine) || rs.Status.StartedAt != nil && r.now().Sub(rs.Status.StartedAt.Time) > stopWithin
+		}
 		// A move deletes every Job that mounts a lost volume, finished or
 		// not, ours too: a running one would wait for it forever, the pods
 		// of a finished one keep its claim from going. With the database
 		// lost, the app's unfinished Jobs go too: one may wait for it.
-		if mountsLost(&j.Spec.Template.Spec, lost) || (rs.Status.LostDatabase || lostMySQL(rs, &app)) && !own && !jobFinished(&j) {
+		if stuck || mountsLost(&j.Spec.Template.Spec, lost) || (rs.Status.LostDatabase || lostMySQL(rs, &app)) && !own && !jobFinished(&j) {
 			if j.DeletionTimestamp.IsZero() {
 				if err := r.Delete(ctx, &j, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
 					return false, err
@@ -267,10 +282,11 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			ours[j.Name] = true
 			continue
 		}
-		if !jobFinished(&j) {
-			rs.Status.Message = "waiting for a running step of the app to finish"
-			return false, nil
-		}
+		running = running || !jobFinished(&j)
+	}
+	if running {
+		rs.Status.Message = "waiting for a running step of the app to finish"
+		return false, nil
 	}
 	var pods corev1.PodList
 	if err := r.List(ctx, &pods, client.InNamespace(ns)); err != nil {
@@ -306,7 +322,7 @@ func (r *RestoreReconciler) start(ctx context.Context, rs *cellv1.Restore, ns st
 	if err != nil {
 		return err
 	}
-	return scaleWorkloads(ctx, r, ns, rs.Status.Replicas, false, chart)
+	return scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, rs.Status.Replicas, false, chart)
 }
 
 // restoreStartWait is how long a restore may get no pod running.
@@ -334,8 +350,8 @@ var annWhenScaled = cellv1.GroupVersion.Group + "/when-scaled"
 // what was recorded comes from the version rolled back: a workload of the
 // deployed chart gets what the chart sets, any other gets the recorded
 // value unless someone else (the App reconciler) set the field since the
-// stop.
-func scaleWorkloads(ctx context.Context, r client.Client, ns string, recorded map[string]int32, stop bool, chart map[string]string) error {
+// stop. rd reads past the cache, which does not hold who set a field.
+func scaleWorkloads(ctx context.Context, r client.Client, rd client.Reader, ns string, recorded map[string]int32, stop bool, chart map[string]string) error {
 	for key, n := range recorded {
 		kind, name := splitKey(key)
 		var obj client.Object
@@ -356,7 +372,7 @@ func scaleWorkloads(ctx context.Context, r client.Client, ns string, recorded ma
 				value = "true"
 			}
 		}
-		if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj); err != nil {
+		if err := rd.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj); err != nil {
 			if apierrors.IsNotFound(err) {
 				continue
 			}

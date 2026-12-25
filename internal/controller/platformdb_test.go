@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"testing"
@@ -19,8 +20,8 @@ import (
 
 func platformDBFixture(t *testing.T, nodes []string, gone []string, target bool, objs ...client.Object) client.Client {
 	t.Helper()
-	PostgresImage = "registry.example/pg:18@sha256:abc"
-	t.Cleanup(func() { PostgresImage = "" })
+	PlatformPostgresImage, VectorImage = "registry.example/pg:18@sha256:abc", "registry.example/vector:1@sha256:def"
+	t.Cleanup(func() { PlatformPostgresImage, VectorImage = "", "" })
 	for _, n := range nodes {
 		objs = append(objs, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: n}})
 	}
@@ -171,6 +172,9 @@ func TestPlatformDBKeep(t *testing.T) {
 	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 2 {
 		t.Errorf("instances %d", n)
 	}
+	if ext, _, _ := unstructured.NestedSlice(u.Object, "spec", "postgresql", "extensions"); len(ext) != 1 || !hasAll(ext[0], map[string]any{"name": "pgvector", "image": map[string]any{"reference": VectorImage}}) {
+		t.Errorf("no vectors: %v", ext)
+	}
 	sn := serverName(u)
 	if sn != "crypt-20261213t100000" {
 		t.Errorf("archive %q", sn)
@@ -180,6 +184,14 @@ func TestPlatformDBKeep(t *testing.T) {
 	}
 	if n, ok, _ := unstructured.NestedInt64(u.Object, "spec", "smartShutdownTimeout"); !ok || n != 0 {
 		t.Errorf("smart shutdown %d %v", n, ok)
+	}
+	// The lock of an API pod whose machine died goes within half a minute
+	// (E-1050).
+	if s, _, _ := unstructured.NestedStringMap(u.Object, "spec", "postgresql", "parameters"); s["tcp_keepalives_idle"] != "10" || s["tcp_keepalives_count"] != "3" {
+		t.Errorf("parameters %v", s)
+	}
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "probes", "startup", "periodSeconds"); n != 1 {
+		t.Errorf("while it starts it is asked every %d seconds", n)
 	}
 	// The standby takes over soon after the first machine goes; without one
 	// the database writes its lease a fifth as often.
@@ -280,7 +292,7 @@ func TestIdentityDBKeep(t *testing.T) {
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	old := platformCluster(identityDB, 1, "", "")
 	c := platformDBFixture(t, []string{"server"}, nil, true)
-	old.Object["spec"].(map[string]any)["imageName"] = PostgresImage
+	old.Object["spec"].(map[string]any)["imageName"] = PlatformPostgresImage
 	delete(old.Object["spec"].(map[string]any), "smartShutdownTimeout")
 	if err := unstructured.SetNestedSlice(old.Object, []any{map[string]any{"type": "ContinuousArchiving", "status": "True"}}, "status", "conditions"); err != nil {
 		t.Fatal(err)
@@ -444,6 +456,52 @@ func TestBaseBackupInfo(t *testing.T) {
 		}
 		if got != want {
 			t.Errorf("%s: %q, want %q", key, got, want)
+		}
+	}
+}
+
+// A standby whose machine is switched off for a weekend does not fill the
+// disk of the one that serves (E-1062).
+func TestStandbyAwayTooLong(t *testing.T) {
+	now := time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
+	pod := func(name string, ready corev1.ConditionStatus, since time.Duration, of string) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name, Labels: map[string]string{"cnpg.io/cluster": of, "cnpg.io/podRole": "instance"}},
+			Status: corev1.PodStatus{Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: ready, LastTransitionTime: metav1.NewTime(now.Add(-since))}}}}
+	}
+	for name, c := range map[string]struct {
+		pods            []client.Object
+		primary, target string
+		gives           string
+	}{
+		"its machine restarts": {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "False", 20*time.Minute, "cell-db")}},
+		"its machine is off":   {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "False", 3*time.Hour, "cell-db")}, gives: "cell-db-2"},
+		"both run":             {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "True", 3*time.Hour, "cell-db")}},
+		"the first one went, the second serves": {pods: []client.Object{pod("cell-db-1", "False", 3*time.Hour, "cell-db"), pod("cell-db-2", "True", 90*time.Hour, "cell-db")},
+			primary: "cell-db-2", target: "cell-db-2", gives: "cell-db-1"},
+		// Then the copy may be all there is.
+		"neither runs":           {pods: []client.Object{pod("cell-db-1", "False", 3*time.Hour, "cell-db"), pod("cell-db-2", "False", 3*time.Hour, "cell-db")}},
+		"they are changing over": {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "False", 3*time.Hour, "cell-db")}, target: "cell-db-2"},
+		"another database's":     {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("other-2", "False", 3*time.Hour, "other")}},
+	} {
+		cluster := &unstructured.Unstructured{Object: map[string]any{"metadata": map[string]any{"name": "cell-db", "namespace": cell.SystemNamespace},
+			"status": map[string]any{"instanceNames": []any{"cell-db-1", "cell-db-2"}, "currentPrimary": cmp.Or(c.primary, "cell-db-1"), "targetPrimary": cmp.Or(c.target, "cell-db-1")}}}
+		k := fake.NewClientBuilder().WithObjects(c.pods...).Build()
+		p := &PlatformDB{Client: k, Now: func() time.Time { return now }}
+		if err := p.renewStandby(context.Background(), k, cluster); err != nil {
+			t.Fatal(name, err)
+		}
+		var pods corev1.PodList
+		if err := k.List(context.Background(), &pods); err != nil {
+			t.Fatal(err)
+		}
+		gave := ""
+		for _, pod := range pods.Items {
+			if pod.Annotations[standbyLost] == "true" {
+				gave += pod.Name
+			}
+		}
+		if gave != c.gives {
+			t.Errorf("%s: gave up %q, want %q", name, gave, c.gives)
 		}
 	}
 }

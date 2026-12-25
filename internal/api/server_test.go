@@ -53,6 +53,7 @@ import (
 // --- test doubles -----------------------------------------------------------
 
 type fakeIdentity struct {
+	away     error    // what an identity that is away answers
 	replaced []string // passwords ended by replacePassword
 	// ended are those whose sessions ended, signedOut whose assistants did.
 	ended, signedOut []string
@@ -412,6 +413,13 @@ func newHarness(t *testing.T, objs ...client.Object) *harness {
 	return newHarnessWith(t, interceptor.Funcs{}, objs...)
 }
 
+// haveGroups gives the cell groups of these names, with nobody in them.
+func (h *harness) haveGroups(names ...string) {
+	for _, name := range names {
+		h.server.Identity.(*fakeIdentity).groups[name] = nil
+	}
+}
+
 // newHarnessWith lets the fake cluster misbehave (funcs).
 func withUID(o client.Object) {
 	if o.GetUID() == "" {
@@ -448,11 +456,16 @@ var contract = sync.OnceValues(func() (routers.Router, error) {
 	return legacy.NewRouter(doc)
 })
 
-func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
-	t.Helper()
+func newScheme() *runtime.Scheme {
 	scheme := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(scheme)
 	_ = cellv1.AddToScheme(scheme)
+	return scheme
+}
+
+func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
+	t.Helper()
+	scheme := newScheme()
 	var pods []runtime.Object
 	for _, o := range objs {
 		if p, ok := o.(*corev1.Pod); ok {
@@ -779,7 +792,7 @@ func TestAuthentication(t *testing.T) {
 	if code, body := h.do("GET", "/v0/whoami", "none", nil); code != 200 || field(body, "role") != "none" {
 		t.Errorf("whoami without role: %d %v", code, body)
 	}
-	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "cell-viewers") {
+	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "takes the role viewer") || field(nth(field(body, "next"), 0), "operation") != "createTask" {
 		t.Errorf("no role lists apps: %d %v", code, body)
 	}
 }
@@ -910,6 +923,7 @@ func TestInstallConflictsAndRejection(t *testing.T) {
 // Who asks for what they may approve themselves is not asked again (E-692).
 func TestApproveOwn(t *testing.T) {
 	h := newHarness(t, installed("notes", "oidc"))
+	h.haveGroups("sales")
 	code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"sales"}}}})
 	if code != 202 || field(body, "approval", "by") != "admin-user" || field(body, "mayDecide") != false {
 		t.Fatalf("the admin's own change: %d %v", code, body)
@@ -1045,6 +1059,7 @@ func TestAppChanges(t *testing.T) {
 	}
 
 	// Access: a low-risk update; an app without login cannot have groups.
+	h.haveGroups("finance")
 	// It is no agent's tool (E-96): only admins set access.
 	if code, body = h.do("PUT", "/v0/apps/notes/access", "agent", map[string]any{"groups": []string{"finance"}}); code != 403 {
 		t.Errorf("agent sets access: %d %v", code, body)
@@ -1055,6 +1070,11 @@ func TestAppChanges(t *testing.T) {
 	}
 	if code, _ = h.do("PUT", "/v0/apps/plain/access", "admin", map[string]any{"groups": []string{"finance"}}); code != 400 {
 		t.Errorf("groups without login: %d", code)
+	}
+	// A group that is not there is refused at once: the change would wait for it
+	// and leave the app open to whoever could use it before.
+	if code, body = h.do("PUT", "/v0/apps/notes/access", "admin", map[string]any{"groups": []string{"Finance"}}); code != 400 || field(body, "code") != "no-such-group" {
+		t.Errorf("access for a group that is not there: %d %v", code, body)
 	}
 	// A forgotten or null list never opens the app to everyone.
 	for _, req := range []any{map[string]any{"reason": "oops"}, map[string]any{"groups": nil}} {
@@ -1177,6 +1197,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 	// A machine account in the admins is no person who could decide. A
 	// person who is no admin or is locked gets no call at all (E-234).
 	id := h.server.Identity.(*fakeIdentity)
+	h.haveGroups("finance")
 	admin := id.users["admin-user"]
 	machine := admin
 	machine.Machine = true
@@ -1258,7 +1279,7 @@ func TestAgentChangesApplyThemselves(t *testing.T) {
 		{"safe file", image("files", map[string]any{"path": "/etc/notes.conf", "content": "level = debug"}), cellv1.PolicyAutonomy},
 		{"other env", image("env", map[string]any{"name": "ADMIN_GROUP", "value": "all"}), ""},
 		{"safe env from a secret", image("env", map[string]any{"name": "LOG_LEVEL", "valueFrom": map[string]any{"secretKeyRef": map[string]any{"name": "s", "key": "k"}}}), ""},
-		{"safe env templated", image("env", map[string]any{"name": "LOG_LEVEL", "value": "{{ .Secret }}"}), ""},
+		{"safe env templated", image("env", map[string]any{"name": "LOG_LEVEL", "value": "{{ .app.name }}"}), ""},
 		{"safe env reading another", image("env", map[string]any{"name": "LOG_LEVEL", "value": "$(DB_PASSWORD)"}), ""},
 		{"safe file executable", image("files", map[string]any{"path": "/etc/notes.conf", "content": "x", "executable": true}), ""},
 		{"the list itself", map[string]any{"safeConfig": map[string]any{"env": []string{"ADMIN_GROUP"}}}, ""},
@@ -1971,4 +1992,78 @@ func TestTokens(t *testing.T) {
 	if _, err := tokens.Check(ctx, "fresh"); err == nil || !strings.Contains(err.Error(), "HTTP 401") {
 		t.Errorf("introspection with a wrong secret: %v", err)
 	}
+}
+
+// An identity that is away signs nobody out (E-1056): the last check of a
+// token stands until the token itself ends, at most ten minutes, and never
+// for one the identity refused or once an account changed here. Everyone
+// else hears that the sign-in is away, not that theirs ran out.
+func TestSignInAway(t *testing.T) {
+	away, hangs, revoked := false, make(chan struct{}), false
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	exp := now.Add(time.Hour)
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if away {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if r.PostFormValue("token") == "slow" {
+			<-hangs
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": !revoked, "typ": "Bearer", "sub": "u1", "preferred_username": "admin-user", "groups": []string{GroupAdmins}, "azp": "cell-console", "exp": exp.Unix(), "aud": "cell-platform"})
+	}))
+	defer identity.Close()
+	defer close(hangs)
+	tokens := &Tokens{Introspect: identity.URL, ClientIDs: []string{"cell-console"}, HTTP: identity.Client(), TTL: 30 * time.Second, Now: func() time.Time { return now }}
+	h := newHarness(t)
+	h.server.Authenticate, h.server.Forget = tokens.Check, tokens.Forget
+	who := func(what, token string, want int) any {
+		t.Helper()
+		code, body := h.do("GET", "/v0/whoami", token, nil)
+		if code != want {
+			t.Fatalf("%s: %d %v, want %d", what, code, body, want)
+		}
+		return body
+	}
+	who("signed in", "a", 200)
+	away, now = true, now.Add(5*time.Minute)
+	who("away for five minutes", "a", 200)
+	if body := who("never checked before", "b", 503); field(body, "code") != codeSignInAway {
+		t.Errorf("a new caller while the identity is away: %v", body)
+	}
+	now = now.Add(5 * time.Minute)
+	who("away for ten minutes", "a", 503)
+	away = false
+	who("back", "a", 200)
+
+	// A lock, a removal or other groups, set through the API, count at once.
+	away = true
+	h.server.rights.forget("admin-user", now)
+	who("an account changed since", "a", 503)
+	// So may one have while this pod did not hear the others.
+	away = false
+	who("back again", "a", 200)
+	away = true
+	h.server.Lost(nil)
+	who("words went missing", "a", 503)
+
+	// A token the identity refused stays refused when it goes away.
+	away = false
+	who("checked again", "a", 200)
+	revoked, now = true, now.Add(time.Minute)
+	who("revoked", "a", 401)
+	away = true
+	who("revoked, then away", "a", 503)
+
+	// Nor does a check outlive its token.
+	away, revoked, exp = false, false, now.Add(time.Minute)
+	who("a token of a minute", "short", 200)
+	away, now = true, now.Add(2*time.Minute)
+	who("ended while the identity is away", "short", 503)
+
+	// An identity that hangs holds nobody up whose check stands.
+	away, exp = false, now.Add(time.Hour)
+	key := sha256.Sum256([]byte("slow"))
+	tokens.cache[key] = cachedCaller{caller: Caller{Username: "admin-user", Role: RoleAdmin, Groups: []string{}, Checked: now}, stands: now.Add(time.Minute)}
+	who("hanging", "slow", 200)
 }

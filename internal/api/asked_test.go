@@ -31,6 +31,7 @@ func TestAskedFor(t *testing.T) {
 	notes.Spec.Title, wiki.Spec.Title = "Notes", "Wiki"
 	notes.Spec.Access.Groups = []string{"staff"}
 	h := newHarness(t, job, notes, wiki)
+	h.haveGroups("marketing", "finance", "sales")
 	h.agentTask = "job"
 	groups := func(names ...string) map[string]any { return map[string]any{"access": map[string]any{"groups": names}} }
 	internet := map[string]any{"needs": map[string]any{"internet": true}}
@@ -494,6 +495,7 @@ func TestAnswerRuns(t *testing.T) {
 	budget := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget},
 		Data: map[string]string{cell.BudgetKey: `{"currency":"USD","knowledge":5,"prices":{"m":{"input":1,"output":10}}}`}}
 	h := newHarness(t, job, wiki, budget)
+	h.haveGroups("sales", "marketing")
 	mem := &store.Memory{}
 	h.server.Transcripts, h.server.Actions, h.server.Usage = mem, mem, mem
 	if err := mem.Append(ctx, "uid-job", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"x"}]}`)}); err != nil {

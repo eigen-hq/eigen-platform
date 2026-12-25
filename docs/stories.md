@@ -4,7 +4,7 @@ What the people of a small company do with their cell, told from their side. The
 
 A new promise starts here: write the story, then build until its test passes. Numbers stay as they are, so a story can be named anywhere. *(real cell)* marks what only a cell on a real machine can show, *(not yet)* what the product does not keep yet: who builds it takes the mark away.
 
-**The company.** Müller Bau GmbH builds houses in Germany: 15 people, and nobody knows IT. Anna Weber runs the company and the cell. Jonas Keller keeps the books and runs the cell with her. Lea Hoffmann works in the office, Mira Schulz on site with her phone; neither runs anything. Carla Neumann is the tax adviser, from outside.
+**The company.** Müller Bau GmbH builds houses in Germany: 15 people, and nobody knows IT. Anna Weber runs the company and the cell. Jonas Keller keeps the books and runs the cell with her. Lea Hoffmann works in the office, Mira Schulz on site with her phone; neither runs anything. Carla Neumann is the tax adviser, from outside. The company speaks German; Anna and Jonas have set their computers to English and read the console in it.
 
 ## A. The first day
 
@@ -109,8 +109,9 @@ Lea forgot her password, and Jonas lost his phone.
 
 Lea opens an app that does not run.
 
-- She reads in plain words that it is down and that it is being looked after. (not yet)
-- The cell starts it again by itself.
+- She reads in plain words that it is down and that it is being looked after.
+- Her start page says so too.
+- The cell starts it again by itself, and the page she left open is the app again.
 - Anna reads what happened, not a log.
 
 ### B5 A new version breaks an app
@@ -141,14 +142,14 @@ Carla may use one app until the end of February.
 
 Mira asks on her start page how many days she has left.
 
-- The answer comes from the HR app and is about her, never about anyone else. (real cell)
+- The answer comes from the HR app and is about her, never about anyone else.
 
 ### B9 Jonas has an invoice written
 
 Jonas says who gets an invoice, and for what.
 
-- A draft stands in the books, and nothing leaves before his yes. (real cell)
-- The yes sends exactly what he was shown. (real cell)
+- A draft stands in the books, and nothing leaves before his yes.
+- The yes sends exactly what he was shown. (not yet)
 
 ### B10 A file carries malware
 
@@ -157,20 +158,28 @@ A bad file comes into an app or by mail.
 - It is held, and Anna reads what it was and that nothing happened. (real cell)
 - She can let it out if it is harmless. (real cell)
 
+### B11 Lea asks her own assistant
+
+Lea uses Claude at work, and it knows the company's apps.
+
+- It looks things up in every app she may open, as her, and in no other.
+- What it gets wrong it can put right by itself, and nothing happens until then.
+
 ## C. Months later
 
 ### C1 Tom leaves
 
 Tom's last day is the 31st.
 
-- On that day his account, his apps and his assistants close.
-- What he owned goes to someone who stays, and so does his mail.
+- On that day his account, his apps and his assistant close by themselves.
+- His mailbox goes to the colleague Anna chose.
+- What only he could open in an app goes to someone who stays. (not yet)
 - It can be undone for 20 days.
 
 ### C2 A folder was deleted three weeks ago
 
-- Anna finds the night before it went and brings back that one folder. (real cell)
-- Nothing else changes, and the app runs on. (real cell)
+- Anna finds the night before it went and brings back that one folder.
+- Nothing else changes, and the app runs on.
 
 ### C3 The disk fills up
 
@@ -214,7 +223,7 @@ Anna reads one letter with her coffee.
 Lea's laptop is gone, and she has her phone.
 
 - She locks it from there, and the apps are closed to it at once.
-- The lock reaches the laptop when it is online. (real cell)
+- The lock reaches the laptop when it is online.
 
 ## D. Never
 

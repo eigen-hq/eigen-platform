@@ -72,11 +72,53 @@ func (m *model) next(c agenttest.Conversation) (agenttest.Turn, error) {
 	m.asked = append(m.asked, c)
 	for _, q := range slices.Backward(m.cues) {
 		if q.when.MatchString(c.Last) && c.Since < len(q.Turns) {
-			return q.Turns[c.Since], nil
+			return read(q.Turns[c.Since], c.Results), nil
 		}
 	}
 	return agenttest.Turn{Text: "I have nothing to add."}, nil
 }
+
+// blank is a name in what the model says, such as {{left}}.
+var blank = regexp.MustCompile(`{{(\w+)}}`)
+
+// read is a turn with its blanks filled from what the tools answered just
+// now: {{left}} is the value they gave under "left". So what a person reads,
+// and what the model calls next, comes from the app, as it does from a real
+// model.
+func read(t agenttest.Turn, results []string) agenttest.Turn {
+	answers := strings.ReplaceAll(strings.Join(results, "\n"), `\"`, `"`)
+	value := func(b string) (raw, text string, ok bool) {
+		got := regexp.MustCompile(`"` + strings.Trim(b, `"{}`) + `"\s*:\s*("([^"]*)"|[^",}\]\s]+)`).FindStringSubmatch(answers)
+		if got == nil {
+			return "", "", false
+		}
+		return got[1], strings.Trim(got[1], `"`), true
+	}
+	t.Text = blank.ReplaceAllStringFunc(t.Text, func(b string) string {
+		if _, text, ok := value(b); ok {
+			return text
+		}
+		return b
+	})
+	t.Calls = slices.Clone(t.Calls)
+	for i, call := range t.Calls {
+		in, err := json.Marshal(call.Input)
+		if err != nil {
+			continue
+		}
+		// A blank alone keeps its type, so that a number stays one.
+		t.Calls[i].Input = json.RawMessage(blankValue.ReplaceAllStringFunc(string(in), func(b string) string {
+			if raw, _, ok := value(b); ok {
+				return raw
+			}
+			return b
+		}))
+	}
+	return t
+}
+
+// blankValue is a blank that is a value of its own in JSON.
+var blankValue = regexp.MustCompile(`"{{\w+}}"`)
 
 // cue takes what the model is to say from now on; a later one comes first.
 func (m *model) cue(w http.ResponseWriter, r *http.Request) {

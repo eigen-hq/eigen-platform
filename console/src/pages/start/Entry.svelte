@@ -7,6 +7,7 @@
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { arrived } from "@cell/ui/keyboard";
   import { newest, STALE } from "@cell/ui/newest";
   import { groupName } from "../../lib/groupname";
   import { opens, plural, readable } from "../../lib/text";
@@ -148,11 +149,6 @@
   const links = $derived(entry?.links ?? []);
   const shown = $derived(all || links.length <= FEW + 2 ? links : links.slice(0, FEW));
   const clean = (t: string) => t.replace(/^Guide: /, "");
-
-  // With the keyboard the focus moves on to the entry that opened, from the link that is gone.
-  const land = (node: HTMLElement) => {
-    if (document.activeElement === document.body) node.focus({ preventScroll: true });
-  };
 </script>
 
 {#if back}
@@ -166,7 +162,7 @@
   <article>
     <header>
       <span class="from">{@render mark(entry.app, entry.kind, 22)}{from}</span>
-      {#key entry.id}<h2 tabindex="-1" use:land>{clean(entry.title)}</h2>{/key}
+      {#key entry.id}<h2 use:arrived>{clean(entry.title)}</h2>{/key}
       {#if !guide}<p class="small">{who(entry)}, {ago(entry.updatedAt)}{#if entry.reviewBy}; <span class:due>{due ? "review due since" : "review by"} {entry.reviewBy}</span>{/if}</p>{/if}
       <!-- Who found it here goes on in its app: the way there comes before its text. -->
       {#if entry.externalId && !guide && opens(entry.ref)}<a class="b p" href={opens(entry.ref)} target="_blank" rel="noreferrer"><Icon name="go" size={14} />Open in {title(entry.app ?? "")}</a>{/if}

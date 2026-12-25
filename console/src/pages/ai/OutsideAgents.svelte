@@ -12,6 +12,7 @@
   import AgentPick from "./AgentPick.svelte";
   import { cap, keepEscape } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   type Remote = components["schemas"]["RemoteAgent"];
   let { onclose }: { onclose: () => void } = $props();
@@ -83,7 +84,7 @@
   let copied = $state("");
   async function copy(card: string) {
     try {
-      await navigator.clipboard.writeText(card);
+      await toClipboard(card);
       copied = card;
       setTimeout(() => (copied = ""), 1600);
     } catch {

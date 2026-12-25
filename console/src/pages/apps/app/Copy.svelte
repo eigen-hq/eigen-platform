@@ -2,13 +2,14 @@
   // A value to hand on, as a pill that copies it on a click; a secret one
   // shows dots until asked.
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../../lib/clipboard";
 
   let { value, secret = false, label = "" }: { value: string; secret?: boolean; label?: string } = $props();
   let copied = $state(false);
   let shown = $state(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await toClipboard(value);
       copied = true;
       setTimeout(() => (copied = false), 1600);
     } catch {

@@ -137,6 +137,8 @@ export const TOLD: Record<string, string> = {
   setChannel: "den Kanal[ {on}] für Warnungen einrichten",
   removeChannel: "den Kanal[ {on}] für Warnungen entfernen",
   testChannel: "den Kanal[ {on}] für Warnungen testen",
+  setPingAddress: "die Ping-Adresse einrichten",
+  removePingAddress: "die Ping-Adresse entfernen",
 
   // Menschen.
   makeFirstAccount: "das erste Konto anlegen",
@@ -241,6 +243,7 @@ export const TOLD: Record<string, string> = {
   signOutAssistants: "alle eigenen Assistenten abmelden",
   signOutAssistant: "einen eigenen Assistenten abmelden",
   registerAssistant: "einen Assistenten anmelden",
+  serveTools: "einem Assistenten seine Werkzeuge geben",
   callOperation: "die Plattform[ für {on}] nutzen",
 
   // KI-Modelle, Datenbanken und Wissen.

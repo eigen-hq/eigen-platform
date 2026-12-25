@@ -5,7 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { logoOf, yes, type Request } from "../../lib/request";
+  import { from, logoOf, yes, type Request } from "../../lib/request";
   import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -69,6 +69,7 @@
       </button>
       <b>{who(r)} {r.kind === "access" ? "into" : r.kind === "share" ? "shares" : r.people.length > 1 ? "want" : "wants"} {r.plan?.title ?? r.title}</b>
       {#if r.people[0]?.what}<q>{r.people[0].what}</q>{/if}
+      {#if from(r.plan)}<small class="from">{from(r.plan)}</small>{/if}
       {#if r.same[0]}<small class="hint">{r.same[0].title} does this already</small>{/if}
       {#if said[r.id]}
         <Notice>{said[r.id]}</Notice>
@@ -78,7 +79,7 @@
           <span class="acts"><button class="b p" disabled={busy === r.id || !saying[r.id]?.trim()}>Decline</button><button type="button" class="b" onclick={() => delete saying[r.id]}>Not now</button></span>
         </form>
       {:else}
-        <span class="acts">
+        <span class="acts" role="group" aria-label="{who(r)}: {r.plan?.title ?? r.title}">
           {#if ready(r)}<button class="b p" disabled={busy === r.id} onclick={() => decide(r, "yes")}>{yes(r.plan)}</button>{:else}<button class="b p" onclick={() => onlook(r)}>{r.plan?.reading ? "Still reading it" : r.plan ? "Pick who gets in" : "Pick what does it"}</button>{/if}
           <button class="b" disabled={busy === r.id} onclick={() => (saying[r.id] = "")}>No</button>
         </span>
@@ -186,6 +187,12 @@
     color: var(--mute);
     overflow-wrap: anywhere;
   }
+  .from {
+    font-size: var(--t-cap);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
   .hint {
     font-size: var(--t-cap);
     font-weight: 600;
@@ -211,7 +218,7 @@
     height: 36px;
     padding: 0 14px;
     border-radius: var(--r-pill);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--surface);
     color: var(--ink);
     font: inherit;

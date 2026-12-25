@@ -10,8 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +23,7 @@ import (
 	storagev1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -41,11 +44,11 @@ const (
 // DataAtRisk says whether the warning with this finding ID puts the
 // company's data at risk (E-568): a backup or its target failing, the
 // platform's own data not archived, storage or volumes failing, a disk
-// that fills. It is an emergency: it reaches the admins in their quiet hours.
+// that fills or fails. It is an emergency: it reaches the admins in their quiet hours.
 func DataAtRisk(id string) bool {
 	kind, _, _ := strings.Cut(id, "/")
 	switch kind {
-	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk":
+	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk", "disk-failing":
 		return true
 	}
 	return false
@@ -69,6 +72,9 @@ type Result struct {
 	Component string   `json:"component"`
 	Severity  Severity `json:"severity"`
 	Detail    string   `json:"detail"`
+	// Level rises as the same finding gets worse (Worse says what it
+	// means): a higher one than people were told of is told again (E-1054).
+	Level int `json:"level,omitempty"`
 	// Grace is how long a failure may last before it counts: a rollout,
 	// a reboot or a volume rebuild fails the checks for a while.
 	Grace time.Duration `json:"-"`
@@ -132,6 +138,10 @@ var diskFull = regexp.MustCompile(`^(?:\(combined from similar events\): )?Insuf
 // way in shows (the login through the public address). metrics, nil
 // outside the cell, asks the metrics store for the memory warning.
 func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, metrics Query) []Result {
+	asked := &store{query: metrics, left: storeTime}
+	if metrics != nil {
+		metrics = asked.ask
+	}
 	out := checkMachines(ctx, rd, now)
 	// ponytail: checkMachines lists the pods too; pass them down once two
 	// lists a minute weigh on a busy cell.
@@ -155,18 +165,25 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
+	out = append(out, checkWays(ctx, rd, now)...)
 	out = append(out, checkMailPause(ctx, rd, now)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
 	out = append(out, checkFiles(ctx, rd)...)
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
-		// Longhorn's view of a disk replaces the kubelet's report of it.
+		out = append(out, checkSystems(nodes.Items, now)...)
+		out = append(out, checkFaults(nodes.Items)...)
 		if cfg.Storage == "longhorn" {
-			for _, d := range checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics), diskImages(ctx, metrics)) {
-				out = slices.DeleteFunc(out, func(r Result) bool { return r.ID == d.ID })
-				out = append(out, d)
+			growth := diskGrowth(ctx, metrics)
+			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics))
+			for i := range disks {
+				// How fast it fills nobody can say now: a warning of that stays.
+				if d := &disks[i]; d.Severity == OK && growth == nil && metrics != nil {
+					d.Severity, d.Hold = Warn, true
+				}
 			}
+			out = mergeDisks(out, disks)
 		}
 	}
 	namespaces := []string{"kube-system", "cert-manager", "cnpg-system", "flux-system", cell.SystemNamespace, "cell-build"}
@@ -188,6 +205,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 			out = append(out, checkRoom(ctx, metrics)...)
 		}
 	}
+	out = append(out, asked.result()...)
 	if cfg.TLS == "names" {
 		out = append(out, checkNamesAddress(ctx, rd, now)...)
 	}
@@ -200,8 +218,44 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkVulns(ctx, rd, now)...)
 	out = append(out, checkScanner(ctx, rd, now)...)
 	out = append(out, checkDuty(ctx, rd, now)...)
+	out = append(out, checkModels(ctx, rd, now)...)
 	hold(out)
 	return out
+}
+
+// mergeDisks adds Longhorn's view of the machines' disks to out. It replaces
+// the kubelet's report of the same disk; where the volumes have a disk of
+// their own, the kubelet's is the system's, which stays (E-1053).
+func mergeDisks(out, longhorn []Result) []Result {
+	for _, d := range longhorn {
+		if i := slices.IndexFunc(out, func(r Result) bool { return r.ID == d.ID }); i >= 0 && sameDisk(out[i].Detail, d.Detail) {
+			out = slices.Delete(out, i, i+1)
+		} else if i >= 0 {
+			out[i].ID = "system-" + d.ID
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
+// diskUse is how the kubelet and checkDisks both begin: "66% of 74.8 GiB used".
+var diskUse = regexp.MustCompile(`^(\d{1,3})% of ([0-9.]+) ([KMGTP]i)B used`)
+
+// sameDisk tells whether two results speak of one disk: as large, and about
+// as full. The kubelet counts what is reserved for root (5 %) as used,
+// Longhorn does not.
+func sameDisk(a, b string) bool {
+	read := func(s string) (use, size float64) {
+		if m := diskUse.FindStringSubmatch(s); m != nil {
+			q, _ := resource.ParseQuantity(m[2] + m[3])
+			use, _ = strconv.ParseFloat(m[1], 64)
+			size = q.AsApproximateFloat64()
+		}
+		return use, size
+	}
+	useA, sizeA := read(a)
+	useB, sizeB := read(b)
+	return math.Abs(sizeA-sizeB) <= sizeB/100 && math.Abs(useA-useB) <= 10
 }
 
 // certCheck names the check of the certificate the sign-in serves: the
@@ -350,7 +404,9 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 		// It only warns: a disk that is really full fails the machine
 		// through the kubelet's DiskPressure.
 		if use, ok := disk[n.Name]; ok {
-			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn,
+			share, _, _ := strings.Cut(use, "%")
+			percent, _ := strconv.Atoi(share)
+			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn, Level: diskLevel(float64(percent) / 100),
 				Detail: use + ", past the line where unused images go, and none is left to remove", Notify: true, Grace: diskGrace})
 		}
 	}
@@ -530,6 +586,9 @@ func checkReady(ctx context.Context, rd client.Reader, id string, gvk schema.Gro
 				return r
 			}
 			r.Severity, r.Detail = Fail, fmt.Sprintf("%s %s: %v", gvk.Kind, name, cond["message"])
+			if cell.RanFull(u) {
+				r.Detail = gvk.Kind + " " + name + ": " + StoppedFull(ctx, rd)
+			}
 			return r
 		}
 	}
@@ -551,6 +610,9 @@ func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
 	want, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances")
 	ready, _, _ := unstructured.NestedInt64(u.Object, "status", "readyInstances")
 	_, why := condition(u, "Ready")
+	if cell.RanFull(u) {
+		why = StoppedFull(ctx, rd)
+	}
 	switch {
 	case ready < 1:
 		r.Severity, r.Detail = Fail, "no instance of the platform database serves: "+why
@@ -579,10 +641,16 @@ func checkAccountsBackup(ctx context.Context, rd client.Reader) []Result {
 // the changes since reach it.
 func checkArchive(ctx context.Context, rd client.Reader, u *unstructured.Unstructured, id, what string) []Result {
 	plugins, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins")
-	if len(plugins) == 0 {
-		return nil // no backup target yet: CheckBackupTarget says so
-	}
 	r := Result{ID: id, Layer: Platform, Component: u.GetName(), Severity: OK, Detail: what + " are archived", Grace: time.Hour}
+	if len(plugins) == 0 {
+		paused := cell.PausedAt(u)
+		if paused.IsZero() {
+			return nil // no backup target yet: CheckBackupTarget says so
+		}
+		r.Severity, r.Notify = Warn, true
+		r.Detail = what + " are not saved outside the cell since " + paused.UTC().Format(cell.Stamp) + ": the backup target took nothing, and what waited for it filled the database's room. It goes on by itself once the target passes its check"
+		return []Result{r}
+	}
 	archiver, _ := plugins[0].(map[string]any)
 	archive, _, _ := unstructured.NestedString(archiver, "parameters", "serverName")
 	store := &unstructured.Unstructured{}
@@ -603,6 +671,7 @@ func checkArchive(ctx context.Context, rd client.Reader, u *unstructured.Unstruc
 	case last == "False":
 		r.Severity, r.Detail = Warn, "the last base backup of "+what+" failed: "+failed
 	}
+	r.Notify = r.Severity == Warn
 	return []Result{r}
 }
 
@@ -704,22 +773,113 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 	r.Severity, r.Detail = OK, t.Where
 	// The operator checks the target in use every hour (E-262). A failed
 	// check is checked again within minutes: one failure alone mails nobody.
-	var cm corev1.ConfigMap
-	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, &cm); client.IgnoreNotFound(err) != nil {
+	st, err := cell.ReadBackupTarget(ctx, rd)
+	if err != nil {
 		r.Severity, r.Detail = Fail, err.Error()
 		return r
 	}
-	var st cell.BackupTarget
-	if raw := cm.Data[cell.BackupTargetStatusKey]; raw != "" {
-		if err := json.Unmarshal([]byte(raw), &st); err != nil {
-			r.Severity, r.Detail = Fail, "backup target status: "+err.Error()
-			return r
-		}
-	}
 	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == t.Where {
-		r.Severity, r.Detail, r.Notify, r.Grace = Warn, "the hourly check failed: "+c.Message, true, 15*time.Minute
+		why, raw, _ := strings.Cut(c.Message, cell.CauseDetails)
+		r.Severity, r.Notify, r.Grace = Warn, true, 15*time.Minute
+		means, paused := withoutTarget(ctx, rd)
+		r.Detail = "the hourly check failed: " + strings.TrimSuffix(why, ".") + ". " + means
+		if paused {
+			r.Level = 1
+		}
+		if raw != "" {
+			r.Detail += cell.CauseDetails + raw
+		}
+	} else if c != nil && c.Deletes != "" && c.Target == t.Where {
+		r.ID, r.Severity, r.Notify = "backup-target/rule", Warn, true
+		r.Detail = "The bucket " + c.Deletes + ", by a rule of its own. Every backup needs files older than that, so soon none can be brought back. " +
+			"Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself"
 	}
 	return r
+}
+
+// withoutTarget says what a backup target that fails means for the cell now:
+// since when nothing new is saved, and whose database paused its archive to
+// keep running (E-1050), if any. What cannot be read stays out.
+func withoutTarget(ctx context.Context, rd client.Reader) (means string, stopped bool) {
+	var backups cellv1.BackupList
+	var apps cellv1.AppList
+	_, _ = rd.List(ctx, &backups), rd.List(ctx, &apps)
+	var newest time.Time
+	for _, b := range backups.Items {
+		if at := b.Status.CompletedAt; b.Status.Phase == cellv1.RunCompleted && at != nil && at.After(newest) {
+			newest = at.Time
+		}
+	}
+	says := "No new backup is made until it works again"
+	if !newest.IsZero() {
+		says += "; the newest is from " + newest.UTC().Format(cell.Stamp)
+	}
+	var paused []string
+	for _, db := range databases(ctx, rd) {
+		if !cell.PausedAt(&db).IsZero() {
+			paused = append(paused, databaseOf(&db, apps.Items))
+		}
+	}
+	if len(paused) == 0 {
+		return says + ".", false
+	}
+	names := cell.AndList(paused)
+	if len(paused) > 3 {
+		names = summary(paused)
+	}
+	return says + ". To keep running, the cell no longer collects each change in " + names +
+		" for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself.", true
+}
+
+// databases are the clusters of the cell's PostgreSQL databases, none while
+// they cannot be read.
+func databases(ctx context.Context, rd client.Reader) []unstructured.Unstructured {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "ClusterList"})
+	_ = rd.List(ctx, list)
+	return list.Items
+}
+
+// databaseOf names a database by what it is of.
+func databaseOf(db *unstructured.Unstructured, apps []cellv1.App) string {
+	name, ok := strings.CutPrefix(db.GetNamespace(), "app-")
+	if !ok {
+		if db.GetName() == "identity-db" {
+			return "the accounts"
+		}
+		return "the platform itself"
+	}
+	for _, a := range apps {
+		if a.Name == name {
+			return cmp.Or(a.Spec.Title, name)
+		}
+	}
+	return name
+}
+
+// checkLogs warns when what people change in apps does not reach the backup
+// target though that answers (E-1050): one warning for all of them, as they
+// share the way there. While the target fails, its own warning says so.
+func checkLogs(ctx context.Context, rd client.Reader, apps []cellv1.App, st cell.BackupTarget, now time.Time) []Result {
+	var of []string
+	var first time.Time
+	raw := ""
+	for _, db := range databases(ctx, rd) {
+		since := cell.StalledSince(&db)
+		if since.IsZero() || !strings.HasPrefix(db.GetNamespace(), "app-") || now.Sub(since) < cell.StalledAfter || !st.Answered(since) {
+			continue
+		}
+		of = append(of, databaseOf(&db, apps))
+		if first.IsZero() || since.Before(first) {
+			first = since
+			_, raw = condition(&db, "ContinuousArchiving")
+		}
+	}
+	if len(of) == 0 {
+		return nil
+	}
+	return []Result{{ID: "backup/log", Layer: Platform, Component: "backups", Severity: Warn, Notify: true,
+		Detail: "the backup target answers, but not everything arrives: What people changed in " + summary(of) + " since " + first.UTC().Format(cell.Stamp) + " is not saved outside the cell." + cell.CauseDetails + raw}}
 }
 
 // checkBackups warns of each app whose scheduled backup did not come in
@@ -736,13 +896,9 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 	// While a target is checked and switched, the apps' first backups on
 	// it are still to come (they start before the check ends): what is
 	// open stays, nothing opens.
-	var cm corev1.ConfigMap
-	if err == nil {
-		err = client.IgnoreNotFound(rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, &cm))
-	}
 	var st cell.BackupTarget
-	if raw := cm.Data[cell.BackupTargetStatusKey]; err == nil && raw != "" {
-		err = json.Unmarshal([]byte(raw), &st)
+	if err == nil {
+		st, err = cell.ReadBackupTarget(ctx, rd)
 	}
 	if err == nil && st.Check != nil && st.Check.State == cell.CheckRunning {
 		return []Result{{ID: "backups", Layer: Platform, Component: "backups", Severity: OK, Detail: "the backup target changes", Keep: []string{"backup/"}}}
@@ -754,7 +910,7 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 		return []Result{{ID: "backups", Layer: Platform, Component: "backups", Severity: Warn, Detail: "reading the backups: " + err.Error(),
 			Keep: []string{"backup/"}}}
 	}
-	out := checkPlaces(st, now)
+	out := append(checkPlaces(st, now), checkLogs(ctx, rd, apps.Items, st, now)...)
 	for i := range apps.Items {
 		a := &apps.Items[i]
 		interval := cellv1.BackupInterval(a.Spec.Backup.Schedule)
@@ -788,9 +944,26 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 	// test that passes clears it.
 	for i := range apps.Items {
 		if a := &apps.Items[i]; a.Status.RestoreTest != nil && !a.Status.RestoreTest.Passed && a.Backed() && a.DeletionTimestamp.IsZero() {
-			out = append(out, Result{ID: "restore-test/app-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
-				Detail: "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message})
+			detail := "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message
+			// The next copy mends what is damaged there (E-1064).
+			if cell.FilesNotBack(a.Status.RestoreTest) {
+				detail = strings.Replace(detail, cell.CauseDetails, ". The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day"+cell.CauseDetails, 1)
+			}
+			out = append(out, Result{ID: "restore-test/app-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true, Detail: detail})
 		}
+	}
+	// One nobody could try out for weeks is no backup to rely on (E-1051).
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		since, held := a.CreationTimestamp, a.Status.RestoreTestHeld
+		if t := a.Status.RestoreTest; t != nil {
+			since = t.At
+		}
+		if held == nil || !a.Backed() || !a.DeletionTimestamp.IsZero() || now.Sub(since.Time) < untestedFor || a.Status.RestoreTest != nil && !a.Status.RestoreTest.Passed {
+			continue
+		}
+		out = append(out, Result{ID: "restore-test/held-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
+			Detail: "No backup of it could be tried out since " + since.UTC().Format(cell.Stamp) + ": " + strings.TrimSuffix(held.Message, ".") + ". The cell tries again every day. If room is what is missing, one more machine gives it"})
 	}
 	out = append(out, checkMailBackup(ctx, rd, now)...)
 	return append(out, checkNamesBackup(ctx, rd, now)...)
@@ -800,7 +973,7 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 // a day (E-570): the cell holds fewer copies than the admin set. While
 // the target fails its check, its own warning says why none is copied.
 func checkPlaces(st cell.BackupTarget, now time.Time) []Result {
-	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == st.Where {
+	if st.Fails() {
 		return nil
 	}
 	var out []Result
@@ -895,9 +1068,14 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 	return []Result{r}
 }
 
+// platformNotLoaded is how many times in a row an update of the platform may
+// not even begin before a person hears of it: each try is a night.
+const platformNotLoaded = 3
+
 // checkPlatformUpdate warns when an update of the platform failed and going
 // back failed too (E-750): the machine keeps trying, and a person should
-// know before the apps' next night.
+// know before the apps' next night. It warns too when the updates do not even
+// begin any more (E-1052): the cell runs, but no fix reaches it.
 func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 	r := Result{ID: "platform-update", Layer: Platform, Component: "updates", Severity: Warn}
 	u, err := cell.ReadPlatformUpdate(ctx, rd)
@@ -905,10 +1083,27 @@ func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 		r.Detail = "reading how the platform's update went: " + err.Error()
 		return []Result{r}
 	}
-	if u.Result == nil || u.Result.State != cell.PlatformStuck {
-		return nil
-	}
 	r.Notify = true
+	if u.Result == nil || u.Result.State != cell.PlatformStuck {
+		n := slices.IndexFunc(u.State.History, func(h cell.PlatformUpdateResult) bool { return h.State != cell.PlatformNotLoaded })
+		if n < 0 {
+			n = len(u.State.History)
+		}
+		if n < platformNotLoaded || u.Wish.Hold {
+			return nil
+		}
+		last := u.State.History[0]
+		next := "The first machine has to reach github.com and ghcr.io: sudo journalctl -u cell-update on it says more"
+		switch {
+		case strings.Contains(last.Error, "free on its disk"):
+			next = "Free room on the first machine or give it a larger disk: Machines shows what fills it"
+		case strings.Contains(last.Error, cell.PlatformNoTimer):
+			next = "Switch it on, on the first machine: sudo systemctl enable --now cell-update.timer"
+		}
+		r.Detail = fmt.Sprintf("the platform's update did not even begin, %d times in a row. The last one, to %s: %s. Everything runs on %s as before, and it tries again every night. %s",
+			n, last.Version, strings.TrimSuffix(last.Error, "."), last.From, next)
+		return []Result{r}
+	}
 	r.Detail = "the platform's update to " + u.Result.Version + " failed, and so did going back to " + u.Result.From + ": " + u.Result.Error +
 		". The first machine tries again every hour; sudo journalctl -u cell-update on it says more"
 	return []Result{r}
@@ -961,8 +1156,13 @@ func checkDNSRecords(ctx context.Context, rd client.Reader) []Result {
 	return out
 }
 
+// untestedFor is how long an app's backups may go without a restore test
+// that could run: four of them, one a week.
+const untestedFor = 28 * 24 * time.Hour
+
 // checkMailBackup warns when the mailboxes went into no backup for more
-// than a day (E-276): the upload failed or the server wrote no copy.
+// than a day (E-276): the upload failed or the server wrote no copy. And
+// when the target gave a part of the copies back damaged (E-1051).
 func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Result {
 	var server appsv1.Deployment
 	var cm corev1.ConfigMap
@@ -992,14 +1192,22 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if at, err := time.Parse(time.RFC3339, server.Annotations[cell.MailAwake]); err == nil && at.After(since) {
 		since = at
 	}
+	var out []Result
+	if st.Damage != "" {
+		out = append(out, Result{ID: "backup/mail-damaged", Layer: Platform, Component: "mail", Severity: Warn, Notify: true,
+			Detail: "The cell read back a part of the mail copies, twice, and the backup target gave back something else than it was given. " +
+				"The mailboxes themselves are fine. The cell repairs the damage with its copy of the next night; what only older copies held stays damaged until they expire. " +
+				"If it comes back, the storage there is failing: set another place for the backups, and the cell writes a whole new copy there." +
+				cell.CauseDetails + st.Damage})
+	}
 	if now.Sub(since) < 26*time.Hour {
-		return nil
+		return out
 	}
 	detail := "the mailboxes went into no backup since " + since.UTC().Format(cell.Stamp)
 	if st.Error != "" {
 		detail += ": " + st.Error
 	}
-	return []Result{{ID: "backup/mail", Layer: Platform, Component: "mail", Severity: Warn, Detail: detail, Notify: true}}
+	return append(out, Result{ID: "backup/mail", Layer: Platform, Component: "mail", Severity: Warn, Detail: detail, Notify: true})
 }
 
 // Status is what the operator keeps of its last check.
@@ -1026,7 +1234,51 @@ type Finding struct {
 	// Warned is what became of that task's mail, once it is decided: when
 	// it went out, or why none did (E-82).
 	Warned string `json:"warned,omitempty"`
+	// Told is the level people were told of, and Again when they were last
+	// told that it lasts (E-1054). Worse is since when its level is higher.
+	Told  int       `json:"told,omitempty"`
+	Again time.Time `json:"again,omitzero"`
+	Worse time.Time `json:"worse,omitzero"`
 }
+
+// GotWorse: people were told of it when it was not as bad yet, and that
+// lasted its grace, as its first warning had to.
+func (f Finding) GotWorse(now time.Time) bool {
+	return f.Level > f.Told && !f.Worse.IsZero() && now.Sub(f.Worse) >= f.Grace && f.Warned != "" && f.Planned == ""
+}
+
+// RemindAfter is how long people are left alone with what lasts.
+const RemindAfter = 7 * 24 * time.Hour
+
+// Remind: it puts data, or the way to the cell, at risk, and nobody has been
+// told so for a week. A warning that found every admin in their quiet hours
+// told nobody.
+func (f Finding) Remind(now time.Time) bool {
+	kind, _, _ := strings.Cut(f.ID, "/")
+	switch {
+	case f.Planned != "" || !f.Notify && !f.Confirmed:
+		return false
+	case kind == "disk" || kind == "system-disk":
+		// Before its line it only fills up: nothing is refused yet.
+		if f.Level == 0 && !f.Confirmed {
+			return false
+		}
+	case !DataAtRisk(f.ID) && kind != "cert" && kind != "names-address":
+		return false
+	}
+	told := f.Since
+	if at, err := time.Parse(time.RFC3339, f.Warned); err == nil {
+		told = at
+	}
+	if f.Again.After(told) {
+		told = f.Again
+	}
+	return now.Sub(told) >= RemindAfter || f.Again.IsZero() && f.Warned == Asleep
+}
+
+// Asleep is the mark of a warning that could wait and found every admin with
+// an address in their quiet hours (E-554): the console holds it.
+const Asleep = "nobody: every admin is in their quiet hours"
 
 const (
 	StateOK       = "ok"
@@ -1062,6 +1314,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if !checked[f.ID] && slices.ContainsFunc(results, func(r Result) bool {
 			return slices.ContainsFunc(r.Keep, func(p string) bool { return strings.HasPrefix(f.ID, p) })
 		}) {
+			f.Worse = time.Time{} // nobody looked, so whether it lasts counts anew
 			st.Findings = append(st.Findings, f)
 		}
 	}
@@ -1070,7 +1323,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if r.Severity == OK || r.Hold && !wasOpen {
 			continue
 		}
-		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned}
+		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned, Told: was.Told, Again: was.Again}
 		// A failure only reports show began with its report, not with
 		// the check that read it.
 		if !r.Seen.IsZero() {
@@ -1078,6 +1331,11 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		}
 		if t, ok := since[sinceKey(r)]; ok {
 			f.Since = t
+		}
+		if f.Level > f.Told {
+			if f.Worse = was.Worse; f.Worse.IsZero() {
+				f.Worse = now
+			}
 		}
 		f.Confirmed = r.Severity == Fail && r.Planned == "" && now.Sub(f.Since) >= r.Grace && (r.Seen.IsZero() || r.Seen.Sub(f.Since) >= r.Grace)
 		switch {

@@ -141,6 +141,8 @@ export const TOLD: Record<string, string> = {
   setChannel: "set the channel for warnings[ {on}]",
   removeChannel: "remove the channel for warnings[ {on}]",
   testChannel: "test the channel for warnings[ {on}]",
+  setPingAddress: "set the ping address",
+  removePingAddress: "remove the ping address",
 
   // People.
   makeFirstAccount: "make the first account",
@@ -245,6 +247,7 @@ export const TOLD: Record<string, string> = {
   signOutAssistants: "sign out all their assistants",
   signOutAssistant: "sign out one of their assistants",
   registerAssistant: "register an assistant",
+  serveTools: "give an assistant its tools",
   callOperation: "use the platform[ for {on}]",
 
   // AI models, databases and knowledge.

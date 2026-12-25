@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -132,6 +134,34 @@ func TestSecurityWarnings(t *testing.T) {
 		t.Fatalf("audit log: %d %v", code, body)
 	}
 
+	// The mail server is away: what no way took is kept for later, not tried
+	// over and over, and a letter to one person waits for them alone (E-1054).
+	mailed := h.server.Send
+	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error {
+		return errors.New("connection refused")
+	}
+	record(store.ByPerson, "ann", "resetSecondFactor", "", store.Succeeded, time.Minute, "user/lea")
+	told()
+	// So is the sign-in: whom to mail is still known, by the name in the record.
+	h.server.Identity = awayIdentity{people}
+	record(store.ByPerson, "jon", "resetSecondFactor", "", store.Succeeded, time.Minute, "user/ann")
+	told()
+	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 9 ||
+		!strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann by jon") || !strings.HasPrefix(list[1].Detail, "nobody at first: The second step to sign in was reset for Lea Hoffmann by Ann Weber") {
+		t.Fatalf("marks: %v %+v", err, list)
+	}
+	admins := func(context.Context) ([]string, error) { return []string{"ann@example.org", "bob@example.org"}, nil }
+	for range 2 {
+		if err := notify.Later(ctx, h.server.Kube, mailed, admins, admins, now.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	slices.Sort(sent)
+	if len(sent) != 2 || !strings.HasPrefix(sent[0], "ann@example.org,bob@example.org,jon@example.org|2 messages from your cell that you missed|") || !strings.HasPrefix(sent[1], "lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|") {
+		t.Fatalf("later: %q", sent)
+	}
+	h.server.Identity, h.server.Send = people, mailed
+
 	// Changes made in the identity's own console reach the record and the
 	// admins once each, also when the platform did not make them (E-264).
 	people.changes = []keycloak.AdminChange{
@@ -152,6 +182,13 @@ func TestSecurityWarnings(t *testing.T) {
 	if len(sent) != 6 {
 		t.Errorf("%d mails of the identity's changes:\n%s", len(sent), all)
 	}
+}
+
+// awayIdentity is an identity that names nobody.
+type awayIdentity struct{ *fakeIdentity }
+
+func (awayIdentity) ListUsers(context.Context) ([]keycloak.User, error) {
+	return nil, errors.New("connection refused")
 }
 
 func (f *fakeIdentity) AdminChanges(_ context.Context, since time.Time) ([]keycloak.AdminChange, error) {

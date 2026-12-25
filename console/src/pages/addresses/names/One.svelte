@@ -13,6 +13,7 @@
   import Row from "../../../ds/page/Row.svelte";
   import Tech from "../../../ds/page/Tech.svelte";
   import Way from "./Way.svelte";
+  import { toClipboard } from "../../../lib/clipboard";
 
   let { a, cert, zone, mailEnds, onname, onclose }: { a: Address; cert?: Cert; zone: { icon: IconName; word: string }; /** Until when the mail server's certificate is valid. */ mailEnds?: string; onname?: () => void; onclose: () => void } = $props();
   const w = $derived(waiting(a)[0]);
@@ -27,7 +28,7 @@
   let copied = $state("");
   const copy = (v: string) =>
     doing.act("copy", async () => {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = v;
       setTimeout(() => (copied = ""), 1600);
       return "";

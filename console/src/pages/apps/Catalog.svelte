@@ -161,19 +161,19 @@
     <Offers {offers} about="Catalog" />
 
     <section class="dsec wide">
-      <div class="ch"><span class="ct"><Icon name="apps" /><span>Picked and tested</span></span></div>
+      <div class="ch"><span class="ct"><Icon name="apps" /><h2>Picked and tested</h2></span></div>
       <ul class="shelf">
         {#each lies as e, i (e.name)}
           {@const st = stateOf(e)}
           {@const moving = st === "coming" || st === "asked"}
           <li class:here={st === "here"} style:--i={i}>
-            <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) || e.title}: {e.title}. See what comes with it">
+            <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. See what comes with it">
               <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : ""} size={84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>
               <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b>{" "}<small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
             </button>
             {#if st === "free"}<button type="button" class="b p" onclick={() => install(e)} aria-label="Install {e.title}">{asked[e.name]?.error ? "Try again" : "Install"}</button>
-            {:else if st === "own"}<a class="b" href="/assistant">Switch on</a>
-            {:else if st === "here"}<a class="b" href="/apps/{encodeURIComponent(e.name)}">Open</a>
+            {:else if st === "own"}<a class="b" href="/assistant" aria-label="Switch on {e.title}">Switch on</a>
+            {:else if st === "here"}<a class="b" href="/apps/{encodeURIComponent(e.name)}" aria-label="Open {e.title}">Open</a>
             {:else}<span class="mv">{underway.get(e.name) ?? asked[e.name]?.text ?? "Being set up"}</span>{/if}
           </li>
         {/each}

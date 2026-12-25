@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path"
 	"slices"
@@ -99,7 +100,7 @@ func (r *AppReconciler) ensureReader(ctx context.Context, app *cellv1.App, data 
 // readerWorkload is the connector of an app the platform reads itself. Files
 // belong to whatever user the app runs as, so it reads them as root, which
 // here may pass by file permissions and nothing else; a file's text is taken
-// by a child process of no user at all (cmd/connector).
+// by a child process of no user at all (internal/program/connector).
 func readerWorkload(app *cellv1.App, data map[string]any, address string, claims []string, node string) []client.Object {
 	pods := map[string]string{componentLabel: cell.Connector}
 	port := intstr.FromInt32(cell.ConnectorPort)
@@ -112,6 +113,10 @@ func readerWorkload(app *cellv1.App, data map[string]any, address string, claims
 		{Name: "DOCUMENTS_URL", Value: cell.AppDocumentsURL(app.Name)},
 		secret("CONTEXT_KEY", cell.AppContextSecret, cell.AppContextKey),
 		{Name: "LEAVE_OUT", Value: strings.Join(app.Spec.Knowledge.LeaveOut, "\n")},
+	}
+	if shared := app.Spec.Knowledge.Shared; len(shared) > 0 {
+		raw, _ := json.Marshal(shared) // strings alone, it cannot fail
+		env = append(env, corev1.EnvVar{Name: "SHARED", Value: string(raw)})
 	}
 	text := func(of map[string]any, key string) string { s, _ := of[key].(string); return s }
 	if db, ok := data["database"].(map[string]any); ok && app.Spec.Needs.Database != nil {

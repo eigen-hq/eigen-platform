@@ -29,6 +29,7 @@
   import { ask } from "../../shell/ask.svelte";
   import { moment } from "../../shell/moment.svelte";
   import { moves } from "../alive";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
@@ -59,6 +60,7 @@
   function notNow(o: Offer) {
     off = { ...kept(), [o.key]: Date.now() };
     localStorage.setItem(KEY, JSON.stringify(off));
+    say("All right, not now.");
   }
   async function yes(o: Offer) {
     if (o.open) return o.open();
@@ -92,11 +94,11 @@
   <div class="offers" class:two={shown.length > 1}>
     {#each shown as o (o.key)}
       {@const s = now[o.key]}
-      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} aria-live="polite" transition:slide={{ duration: moves() ? 260 : 0 }}>
+      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} role="group" aria-label={o.say} aria-live="polite" transition:slide={{ duration: moves() ? 260 : 0 }}>
         <Mascot mood={s?.at === "doing" ? "think" : s?.at === "done" ? "happy" : s?.at === "failed" ? "sorry" : "ask"} size={32} ring={!s || s.at === "doing"} />
         <div class="of-t">
           {#if s?.at === "done"}
-            <b>{s.said}</b>
+            <h2>{s.said}</h2>
             <div class="of-b">
               {#if s.href}<a class="b p" href={s.href}>{s.label ?? "Show me"}</a>{/if}
               {#if s.undo}<button class="b" onclick={() => undo(o, s.undo!)}><Icon name="undo" size={14} />Undo</button>{/if}
@@ -106,11 +108,11 @@
             <Failure error={s.error} doing={s.doing} onretry={s.again} />
             <div class="of-b"><button class="b q" onclick={() => close(o)}>Close</button></div>
           {:else}
-            <b>{o.say}</b>
+            <h2>{o.say}</h2>
             <p>{s?.at === "doing" ? "I am on it …" : o.why}</p>
             {#if !s}
               <div class="of-b">
-                {#if o.href}<a class="b p" href={o.href}>{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
+                {#if o.href}<a class="b p" href={o.href} target={o.href.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
                 <button class="b" onclick={() => notNow(o)}>Not now</button>
                 {#if ask.brain}<button class="b q back" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`, false, `${o.say} What do you want to know about it?`)}><Icon name="chat" size={14} /><span>Ask back</span></button>{/if}
               </div>
@@ -138,7 +140,7 @@
     gap: var(--s4);
     align-items: start;
   }
-  .of-t b {
+  .of-t h2 {
     display: block;
     padding-top: 3px;
     font-size: var(--t-lead);

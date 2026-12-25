@@ -21,6 +21,9 @@ spec:
   version: ${LONGHORN_VERSION}
   targetNamespace: longhorn-system
   createNamespace: true
+  # A failed upgrade is tried again. The default uninstalls the chart and
+  # installs it anew, and with Longhorn go the volumes (E-1052).
+  failurePolicy: retry
   valuesContent: |
     persistence:
       defaultClass: true
@@ -31,6 +34,13 @@ spec:
       # What volumes ask for together may be twice the disk (E-487): they
       # take only what is written. health.Room counts the same.
       storageOverProvisioningPercentage: 200
+      # Longhorn brings a volume back after a hard stop only on a disk it
+      # would also give a new one (E-1053): at its default of 25 % free, a
+      # power cut on a disk three quarters full left every volume down, the
+      # sign-in's too. Under 5 % the kubelet starts no pod either. That
+      # nothing new takes the last quarter is the cell's own rule
+      # (health.Disks, cell.Files.Room), not Longhorn's.
+      storageMinimalAvailablePercentage: 5
       # Nothing to Longhorn's upgrade server (E-548): no version checks, no
       # usage data. The cell's updates bring Longhorn's.
       upgradeChecker: false

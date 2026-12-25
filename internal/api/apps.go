@@ -279,15 +279,15 @@ func forViewer(c *Caller) bool {
 	return c.Role != RoleAdmin && c.Role != RoleAgent || c.For != "" && c.For != RoleAdmin
 }
 
-// viewAppFor is a as c reads it. What an agent reads reaches the model
-// provider: a secret's value in the spec stays back (E-103), and updateApp
-// puts it back from the app.
+// viewAppFor is a as c reads it. What an agent or a person's assistant reads
+// reaches a model's provider: a secret's value in the spec stays back
+// (E-103), and updateApp puts it back from the app.
 func viewAppFor(c *Caller, a *cellv1.App, f *hostFirewall) (appView, error) {
 	v, err := viewApp(a)
 	f.on(a, v.Ports)
-	if err == nil && c.Role == RoleAgent {
+	if err == nil && c.toModel() {
 		v.Spec = cell.WithholdJSON(v.Spec)
-		// The setup in the words of the spec the agent reads.
+		// The setup in the words of the spec the model reads.
 		var withheld cellv1.AppSpec
 		if err := json.Unmarshal(v.Spec, &withheld); err != nil {
 			return v, err
