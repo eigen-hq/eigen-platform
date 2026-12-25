@@ -14,6 +14,10 @@
 #   failing   one of two mirrored disks fails, and another one meets damage
 #   memory    the app takes more memory than it may, then others take all the
 #             machine has, for ten minutes, and all the processes it can have
+#   build     an app of one's own is built: its build has to make room for
+#             another app, and the power goes while it begins again
+#   broken    the app's database is destroyed, and someone brings the app back
+#             from its backup
 #   second    a second machine, which the app runs on, loses its power and comes
 #             back, then never comes back; only by itself
 # After each, and with nobody touching the cell, the person signs in, the app
@@ -27,7 +31,7 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 source "$(dirname "$0")/second.sh"
 shift
-parts=${*:-older parts power target database disk full damaged failing memory}
+parts=${*:-older parts power target database disk full damaged failing memory build broken}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
@@ -426,6 +430,63 @@ while True:
   back 15 "after a program beside the cell took all memory"
 }
 
+build_stops() {
+  log "an app of one's own is built, and its build has to make room"
+  local d said
+  mkdir -p "$work/own"
+  cat >"$work/own/Dockerfile" <<'OWN'
+FROM public.ecr.aws/docker/library/busybox:1.37
+RUN sleep 60
+RUN mkdir /www && echo hello >/www/index.html
+USER 1000
+EXPOSE 8080
+CMD ["httpd", "-f", "-p", "8080", "-h", "/www"]
+OWN
+  tar -czf "$work/own.tar.gz" -C "$work/own" Dockerfile
+  d=$(person ask POST '/v0/deploys/upload?file=hello.tar.gz' "@$work/own.tar.gz") || fail "the app's files are not taken"
+  d=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["name"])' "$d")
+  deploy_says() { kc get deploys.cell.internal "$d" -o jsonpath="{.status.$1}"; }
+  stage_is() { [ "$(deploy_says stage)" = "$1" ]; }
+  within 10 "the app's files are not understood" stage_is Understood
+  person ask POST "/v0/deploys/$d/start" '{"name":"hello","mode":"personal"}' >/dev/null || fail "the app cannot be started"
+  # In the middle: both of its pods run, and the Dockerfile has begun.
+  builds() { [ "$(kc -n cell-build get pods -l "$1" -o jsonpath='{.items[*].status.phase}')" = Running ]; }
+  building() { builds app.kubernetes.io/name=cell-build-daemon && builds "batch.kubernetes.io/job-name=$d-build"; }
+  within 15 "the app is not built" building
+  sleep 15
+  # What the scheduler does to it for an app that needs the room.
+  said=$(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[0].metadata.name}')
+  echo '{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"'"$said"'","namespace":"cell-build"}}' |
+    kc create --raw "/api/v1/namespaces/cell-build/pods/$said/eviction" -f - >/dev/null || fail "the build cannot be stopped"
+  again() { [ "$(deploy_says cutOff)" = "$1" ] && building; }
+  within 10 "a build that made room does not begin again" again 1
+  log "the power goes while it is built again"
+  sleep 15
+  power_cut
+  power_back
+  within 15 "a build does not begin again after a power cut" again 2
+  within 30 "the app is not there after its build was stopped twice" stage_is Ready
+  back 15 "after a build was stopped twice"
+}
+
+app_broken() {
+  log "the app's database is destroyed"
+  local c
+  db_exec sh -c 'find /var/lib/postgresql/data/pgdata/base /var/lib/postgresql/data/pgdata/global -type f -exec truncate -s 0 {} +' || fail "the database cannot be destroyed"
+  crash app-umami/cnpg.io/cluster=db
+  crash app-umami/cell.internal/app=umami
+  not_there() { ! ready; }
+  within 10 "the app runs without its database" not_there
+  log "someone brings it back from its backup"
+  c=$(person ask POST /v0/apps/umami/restore '{"reason":"the visitors of the bakery are gone"}') || fail "a broken app cannot be brought back"
+  c=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["name"])' "$c")
+  change_ended() { [[ $(kc get changerequests.cell.internal "$c" -o jsonpath='{.status.phase}') =~ ^(Succeeded|Failed|RolledBack|Rejected)$ ]]; }
+  within 45 "bringing it back does not end" change_ended
+  kc get changerequests.cell.internal "$c" -o jsonpath='{.status.phase}{": "}{.status.message}{"\n"}'
+  [ "$(kc get changerequests.cell.internal "$c" -o jsonpath='{.status.phase}')" = Succeeded ] || fail "a broken app does not come back from its backup"
+  back 10 "after its database was destroyed"
+}
+
 second_dies() {
   log "the second machine loses its power, with the app on it"
   local since on
@@ -504,6 +565,8 @@ for part in $parts; do
   damaged) target_damaged ;;
   failing) disks_fail ;;
   memory) memory_short ;;
+  build) build_stops ;;
+  broken) app_broken ;;
   second)
     second_dies
     second_gone
