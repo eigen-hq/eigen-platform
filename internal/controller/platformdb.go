@@ -548,6 +548,7 @@ func platformSpec(machines int) map[string]any {
 				// it locked (store.Lock) stays locked while its connection
 				// counts: 25 seconds instead of two hours.
 				"tcp_keepalives_idle": "10", "tcp_keepalives_interval": "5", "tcp_keepalives_count": "3",
+				"wal_keep_size": logKept(instances),
 			},
 			"synchronous": sync,
 			"extensions":  []any{map[string]any{"name": "pgvector", "image": map[string]any{"reference": VectorImage}}},
@@ -571,7 +572,18 @@ func identitySpec(int) map[string]any {
 		// lives on it: the kubelet never stops it for room.
 		"resources":         map[string]any{"requests": map[string]any{"memory": "256Mi"}, "limits": map[string]any{"memory": "1Gi"}},
 		"priorityClassName": "system-cluster-critical",
+		"postgresql":        map[string]any{"parameters": map[string]any{"wal_keep_size": logKept(1)}},
 	}
+}
+
+// logKept is how much of its log a database keeps for a standby that comes
+// back: with one, what CloudNativePG (1.30) keeps by itself, and nothing
+// without, which was a quarter of the volume.
+func logKept(instances int64) string {
+	if instances > 1 {
+		return "512MB"
+	}
+	return "0"
 }
 
 // primaryLease is how often a database says that it is the primary, and how
