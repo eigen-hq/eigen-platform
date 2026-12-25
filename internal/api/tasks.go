@@ -1051,6 +1051,9 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	} else if t.Status.Waits != nil && t.Status.From != nil && said >= *t.Status.From {
 		// It goes on where it was (E-1055).
 		t.Status.Phase, t.Status.ResumedAt = cellv1.RunRunning, nil
+		if c.Desk != "" {
+			t.Status.StartedAt = &now // whoever sits down has their time (clearDesks)
+		}
 	} else {
 		t.Status.Phase, t.Status.Assignee, t.Status.StartedAt = cellv1.RunRunning, c.Username, &now
 		// The run starts where the transcript ends. It goes on after a
