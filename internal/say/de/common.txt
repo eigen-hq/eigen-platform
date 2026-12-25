@@ -34,6 +34,9 @@
 1 person
   1 Person
 
+1 warning
+  1 Warnung
+
 100 characters are the most.
   Höchstens 100 Zeichen sind möglich.
 
@@ -1110,6 +1113,9 @@ warn
 
 {#n} people
   {n} Personen
+
+{#n} warnings
+  {n} Warnungen
 
 {#x} MB
   {x} MB
