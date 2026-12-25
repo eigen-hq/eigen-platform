@@ -272,15 +272,36 @@ func waitsForPerson(t *cellv1.Task) bool {
 func (n *needed) oldChanges(all []cellv1.ChangeRequest) []cellv1.ChangeRequest {
 	all = slices.Clone(all)
 	slices.SortFunc(all, func(a, b cellv1.ChangeRequest) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
+	// How an app is doing says the change that ended last, of all and of those
+	// that touched it (AppReconciler.activity): without it an older failure
+	// that stays would count as the last.
+	last := map[string]*cellv1.ChangeRequest{}
+	ended := func(sort string, cr *cellv1.ChangeRequest) {
+		app, at := n.apps[cr.Spec.App], cr.Status.FinishedAt
+		if app == nil || at == nil || !cr.Status.Phase.Ended() || cr.Status.Phase == cellv1.RunRejected ||
+			cr.Status.AppUID != string(app.UID) && (cr.Status.AppUID != "" || cr.CreationTimestamp.Before(&app.CreationTimestamp)) {
+			return
+		}
+		if l := last[sort+app.Name]; l == nil || at.After(l.Status.FinishedAt.Time) {
+			last[sort+app.Name] = cr
+		}
+	}
 	// A restore is undone as long as its backup is there and nothing came
 	// after it (undoRestore): what came after has to be there to say so.
 	for i := range all {
 		cr := &all[i]
+		ended("any/", cr)
+		if cr.Status.AppliedGeneration > 0 || cr.Status.Restore != "" {
+			ended("touched/", cr)
+		}
 		if at := cr.Status.FinishedAt; cr.Spec.Action == "restore" && at != nil && n.backups[cr.Status.Backup] {
 			if since, ok := n.undo[cr.Spec.App]; !ok || at.Time.Before(since) {
 				n.undo[cr.Spec.App] = at.Time
 			}
 		}
+	}
+	for _, cr := range last {
+		n.named[cr.Name] = true
 	}
 	var old []cellv1.ChangeRequest
 	for i := range all {

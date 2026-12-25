@@ -63,6 +63,7 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 			cr.Labels, cr.Spec.Requester.Kind = map[string]string{l: "x"}, "Operator"
 		}
 	}
+	touched := func(cr *cellv1.ChangeRequest) { cr.Status.AppliedGeneration = 2 }
 	agents := func(cr *cellv1.ChangeRequest) { cr.Spec.Requester = cellv1.Requester{Kind: "Agent", Name: "ops"} }
 	operators := func(t *cellv1.Task) { t.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "cell-operator"} }
 	changes := []*cellv1.ChangeRequest{
@@ -73,8 +74,10 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		oldChange("same-setting", "wiki", 298, sets(`{"title":"A"}`, `{"title":"B"}`)),
 		oldChange("last-of-setting", "wiki", 297, sets(`{"title":"B"}`, `{"title":"C"}`)),
 		oldChange("said-no", "wiki", 296, label(cell.LabelNewRights)),
-		oldChange("rolled-back", "wiki", 295, label(cell.LabelUpdateTo), func(cr *cellv1.ChangeRequest) { cr.Status.Phase = cellv1.RunRolledBack }),
-		oldChange("went-through", "wiki", 294, label(cell.LabelUpdateTo)),
+		// The app is well by the one that touched it last, so that one stays too.
+		oldChange("rolled-back", "wiki", 295, label(cell.LabelUpdateTo), touched, func(cr *cellv1.ChangeRequest) { cr.Status.Phase = cellv1.RunRolledBack }),
+		oldChange("went-through-before", "wiki", 294, label(cell.LabelUpdateTo), touched),
+		oldChange("went-through", "wiki", 293, label(cell.LabelUpdateTo), touched),
 		oldChange("has-backup", "wiki", 293, func(cr *cellv1.ChangeRequest) { cr.Status.Backup = "wiki-kept" }),
 		oldChange("had-backup", "wiki", 292, func(cr *cellv1.ChangeRequest) { cr.Status.Backup = "wiki-pruned" }),
 		oldChange("in-talk", "wiki", 291, func(cr *cellv1.ChangeRequest) { cr.Spec.Task = "talk-open" }),
@@ -149,7 +152,7 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 	for _, x := range n.oldChanges(crs) {
 		left = append(left, x.Name)
 	}
-	if want := []string{"gone", "before-reinstall", "same-setting", "went-through", "had-backup", "in-old-talk", "alone", "crm-before"}; !sameNames(left, want) {
+	if want := []string{"gone", "before-reinstall", "same-setting", "went-through-before", "had-backup", "in-old-talk", "alone", "crm-before"}; !sameNames(left, want) {
 		t.Errorf("changes that left: %v, want %v", left, want)
 	}
 	if left[0] != "before-reinstall" {
