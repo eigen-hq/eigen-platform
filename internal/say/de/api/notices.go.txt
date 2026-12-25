@@ -1,0 +1,113 @@
+I cannot tell you anything on your phone yet
+  Aufs Handy kann ich dir noch nichts schreiben
+
+The platform's database is not there.
+  Die Datenbank der Plattform ist gerade nicht da.
+
+An app cannot change this
+  Das kann eine App nicht ändern
+
+How somebody hears of what waits is theirs to say.
+  Wie jemand davon erfährt, was wartet, bestimmt die Person selbst.
+
+Change it on your start page, under your initials.
+  Ändere es auf deiner Startseite unter deinen Initialen.
+
+I cannot reach this browser
+  Diesen Browser erreiche ich nicht
+
+What it gave me is not an address for messages.
+  Was er mir gegeben hat, ist keine Adresse für Nachrichten.
+
+Load the page again and press the button once more.
+  Lade die Seite neu und klick noch einmal auf den Knopf.
+
+The address it gave me is not on the internet.
+  Die Adresse, die er mir gegeben hat, liegt nicht im Internet.
+
+This is one device too many
+  Das ist ein Gerät zu viel
+
+I tell you on up to {#maxNoticeBrowsers}, and you have that many.
+  Auf bis zu {maxNoticeBrowsers} Geräten gebe ich dir Bescheid, und so viele hast du schon.
+
+Take one away that you no longer use (disconnectMyNotices).
+  Nimm eins heraus, das du nicht mehr benutzt (disconnectMyNotices).
+
+This device is not connected any more
+  Dieses Gerät ist nicht mehr verbunden
+
+You took it away, or the browser on it did.
+  Du hast es herausgenommen, oder der Browser darauf hat es getan.
+
+Connect it again on the device itself.
+  Verbinde es auf dem Gerät selbst noch einmal.
+
+This is how I tell you
+  So gebe ich dir Bescheid
+
+Once in the morning, and at once when something cannot wait.
+  Morgens einmal, und sofort, wenn etwas nicht warten kann.
+
+{name} did not take my message
+  {name} hat meine Nachricht nicht angenommen
+
+The service that carries messages there did not answer.
+  Der Dienst, der Nachrichten dorthin bringt, hat nicht geantwortet.
+
+{name} takes no messages from me any more
+  {name} nimmt keine Nachrichten mehr von mir an
+
+The browser on it took that back.
+  Der Browser darauf hat das zurückgenommen.
+
+This waits for you.
+  Das wartet auf dich.
+
+Waits for you in {appTitle} and is overdue
+  Wartet in {appTitle} auf dich und ist überfällig
+
+Waits for you in {appTitle} until {at} today
+  Wartet in {appTitle} auf dich, heute bis {at} Uhr
+
+Waits for you in {appTitle} until this evening
+  Wartet in {appTitle} auf dich, bis heute Abend
+
+Waits for you in {appTitle} until tomorrow
+  Wartet in {appTitle} auf dich, bis morgen
+
+Waits for you in {appTitle}
+  Wartet in {appTitle} auf dich
+
+{#items} things wait for you
+  {items} Dinge warten auf dich
+
+See what waits
+  Ansehen, was wartet
+
+Waits for you in {app}: {title}
+  Wartet in {app} auf dich: {title}
+
+Waits for you: {title}
+  Wartet auf dich: {title}
+
+One more thing is on your page.
+  Noch eine Sache steht auf deiner Seite.
+
+{#n} more things are on your page.
+  {n} weitere Dinge stehen auf deiner Seite.
+
+This mail comes once in the morning, and only when there is something new. On your start page, under your initials, you turn it off or have your phone tell you instead.
+  Diese Mail kommt morgens einmal und nur, wenn es etwas Neues gibt. Auf deiner Startseite schaltest du sie unter deinen Initialen ab oder lässt dir stattdessen aufs Handy Bescheid geben.
+
+{appTitle}, overdue: {title}
+  {appTitle}, überfällig: {title}
+
+{appTitle}, until {at} today: {title}
+  {appTitle}, heute bis {at} Uhr: {title}
+
+{appTitle}, until this evening: {title}
+  {appTitle}, bis heute Abend: {title}
+
+{appTitle}, until tomorrow: {title}
+  {appTitle}, bis morgen: {title}

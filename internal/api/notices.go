@@ -99,7 +99,7 @@ func (s *Server) notices() (Notices, error) {
 // myNotices is what each of these calls starts with: a person, for themselves.
 func (s *Server) myNotices(r *http.Request, c *Caller) (Notices, *keycloak.User, error) {
 	if c.Via == ViaApp {
-		return nil, nil, errorf(http.StatusForbidden, "a person says themselves how they hear of what waits")
+		return nil, nil, errorf(http.StatusForbidden, "An app cannot change this | How somebody hears of what waits is theirs to say. | Change it on your start page, under your initials.")
 	}
 	u, err := s.self(r, c)
 	if err != nil {
@@ -626,12 +626,12 @@ func waitsWhere(it inboxItem, now time.Time) string {
 // morningLetter is the word by mail.
 func (s *Server) morningLetter(items []inboxItem, now time.Time) cell.Letter {
 	l := cell.Letter{Subject: fmt.Sprintf("%d things wait for you", len(items)), See: "See what waits", Link: s.startLink(waitingPage), Domain: s.Domain}
-	switch first := items[0]; {
+	switch title, app := oneLine(items[0].Title, 80), items[0].AppTitle; {
 	case len(items) > 1:
-	case first.AppTitle != "":
-		l.Subject = fmt.Sprintf("Waits for you in %s: %s", first.AppTitle, oneLine(first.Title, 80))
+	case app != "":
+		l.Subject = fmt.Sprintf("Waits for you in %s: %s", app, title)
 	default:
-		l.Subject = "Waits for you: " + oneLine(first.Title, 80)
+		l.Subject = "Waits for you: " + title
 	}
 	lines, more := []string{}, ""
 	for _, it := range items[:min(len(items), noticeLines)] {
