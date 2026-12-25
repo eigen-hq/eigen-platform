@@ -14,14 +14,17 @@
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Changed from "../../ds/talk/Changed.svelte";
   import Impact from "./Impact.svelte";
 
   type Action = components["schemas"]["Action"];
-  let { a, admin, person, word, onclose }: { a: Action; admin: boolean; /** Who did it, by name. */ person: string; /** What it acted on, in words. */ word: (target: string) => string; onclose: () => void } = $props();
+  let { a, admin, person, word, onback, onclose }: { a: Action; admin: boolean; /** Who did it, by name. */ person: string; /** What it acted on, in words. */ word: (target: string) => string; /** Reads the record again. */ onback: () => Promise<void>; onclose: () => void } = $props();
 
   const END = { succeeded: "Done", accepted: "Waits for an approval", failed: "Did not go through", rolledBack: "Rolled back" } as const;
   const KIND = { person: "a person", agent: "an agent", machine: "a machine", operator: "by itself" } as const;
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  // What was made and is taken back again has no page any more.
+  const gone = $derived(a.undo === "done" ? (a.parts ?? []).filter((p) => !p.stays && /^create(User|Group)$/.test(p.action)).flatMap((p) => p.targets) : []);
   const charted = $derived(a.targets.find((t) => t.startsWith("app/") || t.startsWith("node/")));
   let impact = $state<{ id: string; target: string } | null>(null);
 </script>
@@ -33,11 +36,12 @@
       <span class="ap-z"><span class="zs {notDone(a) ? 'warn' : a.outcome || a.endedAt ? '' : 'off'}"><i></i>{a.outcome ? END[a.outcome] : a.endedAt ? "Ended without a result" : "Still running"}</span>{#if a.endedAt}<span>ended {full(a.endedAt)}</span>{/if}</span>
     </div>
   </div>
-  {#if a.detail}<p class="sh-p">{localTimes(a.detail)}</p>{/if}
+  {#if a.detail && !a.parts}<p class="sh-p">{localTimes(a.detail)}</p>{/if}
   {#if a.security}<p class="sec">{a.security}</p>{/if}
+  {#if a.parts || (admin && a.undo)}<div class="did"><Changed {a} may={admin} says="What was done" title={(app) => word(`app/${app}`)} {onback} /></div>{/if}
   <div class="pcard">
     {#each a.targets as t (t)}
-      {@const href = targetHref(t)}
+      {@const href = gone.includes(t) ? undefined : targetHref(t)}
       {@const k = t.split("/")[0]}
       <Row icon={k === "app" ? "apps" : k === "user" ? "user" : k === "node" ? "server" : k === "group" ? "team" : "log"} title={word(t)} {href}>
         {#snippet trail()}{#if href}<Icon name="go" size={14} />{/if}{/snippet}
@@ -63,6 +67,9 @@
 </Sheet>
 
 <style>
+  .did {
+    margin-bottom: var(--s3);
+  }
   .sec {
     margin: 0 0 var(--s3);
     padding-left: 12px;

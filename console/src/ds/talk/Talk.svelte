@@ -33,6 +33,7 @@
   import type { Mood } from "@cell/ui/mascot";
   import Ok from "../page/Ok.svelte";
   import Answer from "./Answer.svelte";
+  import Changed from "./Changed.svelte";
   import { proposed } from "./proposal";
   import { Followed, running } from "./follow.svelte";
   import Trail from "./Trail.svelte";
@@ -431,6 +432,7 @@
         {#if turn.from}{@render opened(turn.from)}{/if}
         <div class="tk-a past">
           {#if turn.outcome}<div class="tx"><Prose text={turn.outcome.text} /></div>{:else}<span class="tx mute">That turn ended without an answer.</span>{/if}
+          {#each f.didIn(turn.start, thread[i + 1]?.start) as a (a.id)}<Changed {a} title={f.title} onback={() => f!.load()} />{/each}
         </div>
       {/each}
       {#if current?.from}{@render opened(current.from)}
@@ -467,7 +469,7 @@
             {#each choices as c, i (i)}<button type="button" class="b sm" class:p={i === 0} disabled={sending} onclick={() => send(c)}>{c}</button>{/each}
           </div>
         {/if}
-        <Answer {f} {admin} {closed} text={said} at={current?.outcome?.seq} steps={current?.steps ?? []} took={current ? lasted(current) : ""} onabout={(x) => put(x)} onreply={reply} />
+        <Answer {f} {admin} {closed} text={said} at={current?.outcome?.seq} steps={current?.steps ?? []} from={current?.start} took={current ? lasted(current) : ""} onabout={(x) => put(x)} onreply={reply} />
       </div>
       {/key}
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}

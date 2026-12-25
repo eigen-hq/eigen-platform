@@ -324,6 +324,9 @@ func (s *Server) setGuestApps(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if len(gone) > 0 {
 		done = append(done, "no longer in "+strings.Join(gone, ", "))
 	}
+	if len(done) > 0 {
+		did(ctx, calling("setGuestApps", name, map[string]any{"apps": orEmpty(have)}), "setGuestApps", "user/"+name)
+	}
 	actionDetail(ctx, cmp.Or(strings.Join(done, "; "), "nothing changed"))
 	v, err := s.viewPerson(ctx, u)
 	if err != nil {

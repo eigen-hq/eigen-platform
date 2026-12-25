@@ -15,7 +15,7 @@ Each section says whether it **runs today** or is **planned**. Planned parts nam
 | Judge its proposal | One proposed change with its diff and risk | Options with risk, reversibility, effort and what "done" means |
 | Know the fix worked | Health check after the change; a failed update rolls back | Agreed checks right after the change and over the following week |
 | See what a change did | Change log | Before and after figures on every change, markers on every chart |
-| Hand over a whole job: departments, people, who opens which app, rights inside an app | One plan that runs at once when the admin asked for all of it, else approved once (E-690); commands inside an app found out from its docs and its CLI's help, with no declarations needed | A plan that only narrows applies itself; the apps' destructive tools and their own APIs as steps |
+| Hand over a whole job: departments, people, who opens which app, rights inside an app | One plan that runs at once when the admin asked for all of it, else approved once (E-690), and is taken back as one (E-1033); commands inside an app found out from its docs and its CLI's help, with no declarations needed | A plan that only narrows applies itself; the apps' destructive tools and their own APIs as steps |
 | Use the cell from Claude or another assistant | Sign-in through the cell's login, platform reads, tasks and app tools at the MCP endpoint, the platform's guide in the context index ([guide](guide/assistant.md)) | A task it opens runs with the rights both the person and the agent have |
 
 ## The idea
