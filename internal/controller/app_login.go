@@ -3,11 +3,16 @@ package controller
 import (
 	"cmp"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -188,7 +193,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 		}
 	}
 	app.Status.Clients = own
-	r.loginSynced.Store(app.Name, loginSync{generation: app.Generation, launch: launch, at: r.now()})
+	r.loginSynced.Store(app.Name, loginSync{generation: app.Generation, launch: launch, at: r.now(), says: loginSays(app, launch)})
 	r.condition(app, condLogin, true, "Ready", mode)
 	return nil
 }
@@ -215,6 +220,43 @@ type loginSync struct {
 	// domain going live rewrites it.
 	launch string
 	at     time.Time
+	// says is what the app's spec said about its login then (loginSays).
+	says string
+}
+
+// loginSays is all of the app's spec that its login in the identity follows.
+func loginSays(app *cellv1.App, launch string) string {
+	s := app.Spec
+	b, _ := json.Marshal([]any{launch, s.Title, s.Owner, s.Access, s.Needs.Mailboxes, s.MCP != nil, s.Guarded(), s.RulesSignIn()})
+	return string(b)
+}
+
+// loginStands tells whether the identity already holds the app's login as its
+// spec wants it, so the app needs no word with an identity that is away
+// (E-1056). Anything else about it, such as fewer people, waits: what an app
+// shows as done is done.
+func (r *AppReconciler) loginStands(app *cellv1.App, launch string) bool {
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condLogin)
+	if c == nil || c.Status != metav1.ConditionTrue {
+		return false
+	}
+	v, ok := r.loginSynced.Load(app.Name)
+	return c.ObservedGeneration == app.Generation || ok && v.(loginSync).says == loginSays(app, launch)
+}
+
+// signInAway is what an app waits for while the identity does not answer.
+const signInAway = "the cell's sign-in does not answer right now, mostly because it restarts; the app goes on by itself once it does"
+
+// lastSaid is the last answer the identity gave, which stands while it is away.
+type lastSaid[T any] struct{ atomic.Pointer[T] }
+
+func (l *lastSaid[T]) or(v T, err error) (T, error) {
+	if err == nil {
+		l.Store(&v)
+	} else if was := l.Load(); was != nil && errors.Is(err, keycloak.ErrAway) {
+		return *was, nil
+	}
+	return v, err
 }
 
 // origins are the https addresses of hosts.

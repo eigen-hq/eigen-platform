@@ -108,7 +108,7 @@ func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) 
 	has := slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == owner })
 	email := ""
 	if r.People != nil {
-		users, err := r.People.ListUsers(ctx)
+		users, err := r.people.or(r.People.ListUsers(ctx))
 		if err != nil {
 			return person{}, err
 		}

@@ -521,13 +521,12 @@ func (s *Server) waitingInTasks(ctx context.Context, c, who *Caller, add func(in
 
 // taskWaits are what task t waits for.
 func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
-	// A decision reaches the agent once it answered or asked.
-	ended := t.Status.Phase == cellv1.RunSucceeded || t.Status.Phase == cellv1.RunFailed || t.Status.Phase == cellv1.RunWaitingForInput
 	agent, _, _ := cell.AgentOf(t.Status.Assignee)
 	by := inboxBy{Kind: "agent", Name: cmp.Or(agent, "An agent")}
 	task := ref("", "name", t.Name)
 	open := refp("getTask", "name", t.Name)
-	if p := t.Status.Proposed(); p != nil && p.Sent == nil && ended && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
+	// A decision reaches the agent once it answered, asked or had to wait.
+	if p := t.Status.Proposed(); p != nil && p.Sent == nil && t.Status.Rests() && (p.ApprovingUntil == nil || !p.ApprovingUntil.After(s.now())) {
 		step := int(p.Step)
 		var input []string
 		if len(p.Credentials) > 0 {

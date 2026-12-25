@@ -491,6 +491,27 @@ if [ "$(cat "$frugal" 2>/dev/null)" != "$(frugal_containerd)" ]; then
   changed=1 unpack=1
 fi
 sweep_sandboxes "$sandboxes" "$sandbox"
+# keep_datastore <k3s data dir> <version> keeps the cluster's state as the
+# k3s of that version leaves it, one copy beside it, before a newer one takes
+# it over: what that one wrote an older one may not read (E-1057). Going back
+# to an older k3s leaves the copy alone, as it is what the way back needs. No
+# program writes while it is made; the install script starts k3s again, and so
+# does the watchdog, should this end in the middle.
+keep_datastore() {
+  local dir=$1/server copy=$1/server/db-before
+  if [ ! -f "$dir/db/state.db" ] || [ "$2" = "$K3S_VERSION" ] || [ "$(printf '%s\n' "$2" "$K3S_VERSION" | sort -V | tail -n 1)" != "$K3S_VERSION" ]; then
+    return 0
+  fi
+  systemctl stop k3s || return
+  rm -rf "$copy.new"
+  if mkdir -m 700 "$copy.new" && cp -a "$dir"/db/state.db* "$copy.new/" && echo "$2" >"$copy.new/version"; then
+    rm -rf "$copy" && mv "$copy.new" "$copy"
+    return
+  fi
+  rm -rf "$copy.new"
+  systemctl start k3s
+  die "could not copy the cluster's state before Kubernetes changes, most likely for want of room on the disk; it runs on as it was"
+}
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
 # Both are downloaded and checked first: a failed download leaves the k3s
@@ -506,6 +527,7 @@ install_k3s() {
   script=$(fetch "https://raw.githubusercontent.com/k3s-io/k3s/$K3S_VERSION/install.sh" "$K3S_INSTALL_SHA256") || return
   fetch "https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}/$file" "$sum" >"$2/k3s.new" || return
   chmod 755 "$2/k3s.new"
+  [ "$1" = agent ] || keep_datastore /var/lib/rancher/k3s "$("$2/k3s" --version 2>/dev/null | awk 'NR==1{print $3}')" || return
   mv -f "$2/k3s.new" "$2/k3s"
   INSTALL_K3S_BIN_DIR=$2 INSTALL_K3S_SKIP_DOWNLOAD=binary INSTALL_K3S_FORCE_RESTART=true sh -s - "$1" <<<"$script"
 }

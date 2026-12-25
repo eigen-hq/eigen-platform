@@ -27,9 +27,11 @@ rules:
     resources: [backups]
     # update: an admin keeps or releases a backup (E-403).
     verbs: [create, update]
+  # delete: what ended long ago, once the platform database has it (E-1057);
+  # the policy cell-api-history below holds it to what ended.
   - apiGroups: [cell.internal]
     resources: [changerequests]
-    verbs: [get, list, watch, create, update]
+    verbs: [get, list, watch, create, update, delete]
   # Deploys (E-186): what a person dropped in, their start and cancel, the
   # packer's manifests. Only the API writes their spec (cell-deploy-spec).
   - apiGroups: [cell.internal]
@@ -55,10 +57,11 @@ rules:
     resources: [namespaces]
     verbs: [get]
   # Tasks for agents: created by admins, claimed, recorded and finished by
-  # agents through the API; patched to mark an assistant's reply (E-205).
+  # agents through the API; patched to mark an assistant's reply (E-205);
+  # deleted like changes (E-1057).
   - apiGroups: [cell.internal]
     resources: [tasks]
-    verbs: [get, list, watch, create, patch]
+    verbs: [get, list, watch, create, patch, delete]
   - apiGroups: [cell.internal]
     resources: [tasks/status]
     verbs: [update]
@@ -410,11 +413,12 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-knowledge-search]
     verbs: [get, patch]
-  # The update window (E-380), how often an agent makes its round (E-891) and
-  # whose assistant does the agents' work (E-893).
+  # The update window (E-380), how often an agent makes its round (E-891),
+  # whose assistant does the agents' work (E-893) and which AI provider
+  # refuses the cell (E-1055).
   - apiGroups: [""]
     resources: [configmaps]
-    resourceNames: [cell-updates, cell-platform-updates, cell-rounds, cell-duty]
+    resourceNames: [cell-updates, cell-platform-updates, cell-rounds, cell-duty, cell-models-refused]
     verbs: [get, patch]
   # What admins said an app is for (E-464).
   - apiGroups: [""]
@@ -530,8 +534,8 @@ spec:
     - name: api
       expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
   validations:
-    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-dns-zones', 'cell-devices'] && object.type == 'Opaque'"
-      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels, the keys of the company's DNS zones and the password of its Wi-Fi"
+    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-warnings', 'cell-ping', 'cell-dns-zones', 'cell-devices'] && object.type == 'Opaque'"
+      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels and what they missed, the ping address, the keys of the company's DNS zones and the password of its Wi-Fi"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -667,6 +671,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-duty
+  namespace: cell-system
+---
+# Which AI provider refuses the cell, with why (E-1055); ships without data,
+# so an update keeps what the agents met.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-models-refused
   namespace: cell-system
 ---
 # How the cell takes the platform's own releases (E-750): the operator's
@@ -839,6 +851,38 @@ subjects:
   - kind: ServiceAccount
     name: cell-api
     namespace: cell-system
+---
+# The API takes changes and tasks out of the cluster once the platform
+# database has them (E-1057): only what ended, as RunPhase.Ended tells it,
+# never what waits or runs.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cell-api-history
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cell.internal]
+        apiVersions: ["*"]
+        operations: [DELETE]
+        resources: [changerequests, tasks]
+  matchConditions:
+    - name: api
+      expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
+  validations:
+    - expression: >-
+        has(oldObject.status) && has(oldObject.status.phase) &&
+        oldObject.status.phase in ['Succeeded', 'Failed', 'RolledBack', 'Rejected']
+      message: "the platform API deletes only changes and tasks that ended"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cell-api-history
+spec:
+  policyName: cell-api-history
+  validationActions: [Deny]
 ---
 # The API checks apps against the cluster's schema and rules before an
 # admin approves them, with a dry run. It never creates one: the operator
@@ -1162,7 +1206,9 @@ spec:
 ---
 # The tokens of remote agents (E-146) and outside MCP servers (E-163): the
 # API alone reads them, to call each with its own. The warning channels
-# (E-267): the API writes them, the operator reads them too.
+# (E-267): the API writes them, the operator reads them too, and the address
+# it calls to say that the cell is alive. Both write what the cell remembers
+# of its warnings (E-1054).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -1171,7 +1217,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-remote-agents, cell-mcp-servers, cell-channels]
+    resourceNames: [cell-remote-agents, cell-mcp-servers, cell-channels, cell-warnings, cell-ping]
     verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

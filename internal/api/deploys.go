@@ -741,7 +741,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 		})
 	}
 	if err := walk(want); err != nil {
-		return nil, nil, err
+		return nil, nil, unreadSource(d, err)
 	}
 	// A file, or its folder, behind a link: read where it really is.
 	reals, real := map[string]string{}, []string{}
@@ -759,7 +759,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 	}
 	if len(real) > 0 {
 		if err := walk(real); err != nil {
-			return nil, nil, err
+			return nil, nil, unreadSource(d, err)
 		}
 		for n, r := range reals {
 			texts[n] = texts[r]
@@ -865,6 +865,20 @@ func composeNames(text []byte, dir string, secrets, envs map[string]bool) error 
 	return nil
 }
 
+// unreadSource says why the files deploy d fetched cannot be read: they are
+// damaged, or the operator let go of them (ImageKeeper, E-1057).
+func unreadSource(d *cellv1.Deploy, err error) error {
+	switch {
+	case errors.Is(err, oci.ErrGone):
+		e := errorf(http.StatusGone, "The files of this version are no longer kept | The cell keeps the files of an app's last builds, and those of a removed app for a while. This version is older. Nothing that runs is affected. | Open the app to look into the version it runs now (listApps) | The original is where the files came from: in the repository, or with whoever sent them. | raw: %s: %v", d.Name, err)
+		e.Code = "files-gone"
+		return e
+	case errors.Is(err, oci.ErrPermanent):
+		return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
+	}
+	return err
+}
+
 // maxTree is the most entries of a source's tree the console gets.
 const maxTree = 20000
 
@@ -920,10 +934,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 		return nil
 	})
 	if err != nil {
-		if errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
-		}
-		return err
+		return unreadSource(d, err)
 	}
 	sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Path < out.Files[j].Path })
 	writeJSON(w, http.StatusOK, out)
@@ -1036,10 +1047,7 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 		return nil
 	})
 	if err != nil {
-		if errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
-		}
-		return err
+		return unreadSource(d, err)
 	}
 	if !found && len(seen) == 0 && p != "/" {
 		return errorf(http.StatusNotFound, "This file is not there | The app's files have no such path. | Go back to the list and pick one. | raw: %s has no %s", d.Name, out.Path)

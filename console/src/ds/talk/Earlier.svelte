@@ -6,17 +6,19 @@
   import { plain } from "../../lib/prose";
   import { inWords } from "../../lib/failure";
   import { said } from "../../lib/said";
-  import { type Task } from "../../lib/task";
+  import { waitsFor, type Task } from "../../lib/task";
   import { ago, byDay } from "../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import { running } from "./follow.svelte";
 
-  let { tasks, title, brief = false, onpick }: {
+  let { tasks, title, brief = false, older, onpick }: {
     /** The person's own questions, newest first. */
     tasks: Task[];
     title: (app: string) => string;
     /** Only what one may want to go on with now. */
     brief?: boolean;
+    /** What is long over, read when asked for. */
+    older?: { more: () => Promise<void>; end: boolean; busy: boolean };
     onpick: (task: string) => void;
   } = $props();
 
@@ -26,7 +28,7 @@
   const when = (t: Task) => t.finishedAt ?? t.startedAt ?? t.createdAt;
   const waits = (t: Task) => !t.replyClosed && (t.phase === "WaitingForInput" || needsYou(t));
   const words = (t: Task) => said(t.input).text.split("\n")[0]!;
-  const came = (t: Task) => (running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
+  const came = (t: Task) => (t.waits ? waitsFor(t) : running(t) ? "At work on it" : waits(t) ? plain(t.todos.find((d) => d.state === "open")?.title ?? t.rights.find((r) => r.state === "open")?.what ?? t.result) : plain(t.answer?.summary || inWords(t.result)) || t.stopped?.why || (t.stopped ? "Stopped" : "No answer")).split("\n")[0]!;
 
   const hits = $derived.by(() => {
     const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -39,9 +41,9 @@
 
 {#snippet row(t: Task)}
   <button type="button" class="row" onclick={() => onpick(t.name)}>
-    <i class:bad={waits(t)} class:live={running(t)} class:warn={t.phase === "Failed" && !t.stopped}></i>
+    <i class:bad={waits(t)} class:live={running(t) && !t.waits} class:warn={t.phase === "Failed" && !t.stopped}></i>
     <span class="tx"><b>{words(t)}</b><small>{t.app ? `${title(t.app)}: ` : ""}{came(t)}</small></span>
-    <time class:bad={waits(t)}>{waits(t) ? "Asks you" : running(t) ? "Now" : ago(when(t))}</time>
+    <time class:bad={waits(t)}>{waits(t) ? "Asks you" : t.waits ? "Waits" : running(t) ? "Now" : ago(when(t))}</time>
   </button>
 {/snippet}
 
@@ -56,7 +58,8 @@
   {:else}
     <p class="none">{q.trim() ? `Nothing about "${q.trim()}".` : "We have not talked yet. What you ask me stays here, so you can go on with it later."}</p>
   {/each}
-  {#if hits.length > shown}<button type="button" class="lk more" onclick={() => (shown += PAGE)}>{hits.length - shown} more</button>{/if}
+  {#if hits.length > shown}<button type="button" class="lk more" onclick={() => (shown += PAGE)}>{hits.length - shown} more</button>
+  {:else if older && !older.end}<button type="button" class="lk more" disabled={older.busy} onclick={() => older.more().then(() => (shown += PAGE))}>{older.busy ? "Reading …" : "Look further back"}</button>{/if}
 {/if}
 
 <style>

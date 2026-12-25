@@ -21,11 +21,12 @@ metadata:
   namespace: cell-build
 data:
   # The builder's account reads and writes, never deletes: every build has
-  # a tag of its own, so no tag a rollback needs is overwritten. Anyone in
-  # the cell may read apps/ (the kubelet pulls without an account); only
-  # the builder reads sources/.
-  # ponytail: no retention; images and sources stay, and the volume grows with
-  # them while the disk has room (E-942). A cleanup must keep every digest an App or ChangeRequest names.
+  # a tag of its own, so no tag a rollback needs is overwritten. The keeper's,
+  # which only the operator has, deletes what nothing can bring back any more
+  # (ImageKeeper, E-1057) and writes nothing. Anyone in the cell may read apps/
+  # (the kubelet pulls without an account); only these two read sources/.
+  # gc frees what no tag leads to an hour after it was written, so a push that
+  # is under way keeps its layers.
   config.json: |
     {
       "distSpecVersion": "1.1.1",
@@ -38,11 +39,11 @@ data:
           "disableAnonymousCatalog": true,
           "repositories": {
             "apps/**": {
-              "policies": [{"users": ["builder"], "actions": ["read", "create", "update"]}],
+              "policies": [{"users": ["builder"], "actions": ["read", "create", "update"]}, {"users": ["keeper"], "actions": ["read", "delete"]}],
               "anonymousPolicy": ["read"]
             },
             "sources/**": {
-              "policies": [{"users": ["builder"], "actions": ["read", "create", "update"]}]
+              "policies": [{"users": ["builder"], "actions": ["read", "create", "update"]}, {"users": ["keeper"], "actions": ["read", "delete"]}]
             }
           }
         }
@@ -100,6 +101,9 @@ spec:
             - name: REGISTRY_PASSWORD
               valueFrom:
                 secretKeyRef: {name: registry-builder, key: password}
+            - name: REGISTRY_KEEPER_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: registry-builder, key: keeper}
           volumeMounts:
             - {name: auth, mountPath: /auth}
           resources:

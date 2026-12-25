@@ -26,7 +26,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
-import { ai } from "./ai.ts";
+import { ai, awayAI } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
@@ -47,6 +47,7 @@ type S = components["schemas"];
 // MOCK_HOSTED=1 shows a cell somebody hosts for its company (E-473).
 // MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
 // MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
+// MOCK_MODELS=away, limit, refused, credit or unknown shows an AI provider that does not answer, or refuses (E-1055, ai.ts).
 // MOCK_FOUND=microsoft or google shows a company whose mail is there today (E-960, switchover.ts).
 // MOCK_ROLE=viewer, manager, auditor, none (a person without a console role) or guest (someone from outside, E-939) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
@@ -299,6 +300,13 @@ const streams = new Set<ServerResponse>();
 const tell = (e: object) => streams.forEach((s) => s.write(`data: ${JSON.stringify(e)}\n\n`));
 
 // A task as the API shows it: its steps only when read alone (E-245).
+// What ended long ago is in the lists only for those who go back to it (E-1057).
+function listed<T extends { createdAt: string }>(all: T[], query: URLSearchParams): T[] {
+  const before = query.get("before");
+  const left = new Date(Date.now() - 30 * 864e5).toISOString();
+  return before ? all.filter((x) => x.createdAt < before).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100) : all.filter((x) => x.createdAt >= left);
+}
+
 function taskView({ steps, ...t }: Cell["tasks"][number], alone = false) {
   return { ...t, stepCount: steps.length, lastStep: steps.at(-1) ?? null, ...(alone ? { steps } : {}) };
 }
@@ -854,7 +862,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   const now = new Date().toISOString();
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
-  const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
+  const key = `${method} ${[a, b && (a === "models" || a === "mail" || a === "health" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
   if (method === "DELETE" && a === "me" && b === "assistants" && d) {
     if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
     assistants = assistants.filter((x) => x.id !== d);
@@ -1743,12 +1751,12 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "GET changes":
       if (role === "none") return []; // of their own apps, and none changed
-      return c.changes.filter((x) => !query.get("app") || x.app === query.get("app")).map((x) => decides(c, x));
+      return listed(c.changes, query).filter((x) => !query.get("app") || x.app === query.get("app")).map((x) => decides(c, x));
     case "GET changes/:name":
       return decides(c, find(c.changes, b!, "change"));
     case "GET tasks":
       // Everyone but the admins sees their own conversations (E-892).
-      return c.tasks.filter((t) => role === "admin" || t.requester.name === me.username).map((t) => between(taskView(t)));
+      return listed(c.tasks, query).filter((t) => role === "admin" || t.requester.name === me.username).map((t) => between(taskView(t)));
     case "GET tasks/:name":
       return between(taskView(find(c.tasks, b!, "task"), true));
     case "GET tasks/:name/items": {
@@ -2125,6 +2133,18 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE channels/:name":
       c.channels = c.channels.filter((x) => x.name !== b);
+      return undefined;
+    case "GET health/ping":
+      return c.ping;
+    case "PUT health/ping": {
+      const url = String(body.url ?? "").trim();
+      if (!/^https?:\/\/[^/]+/.test(url)) throw new Refused(400, "This is no address the cell can call | It starts with https:// and leads to a service on the internet. | Copy the whole ping address from the service again.");
+      const host = new URL(url).hostname;
+      if (url.includes("fail")) throw new Refused(400, `The service at ${host} did not take the call | The cell called the address once before saving it, and nothing good came back. Nothing changed. | Check that you copied the whole address, and that the service is on the internet: the cell calls none in its own network. | raw: it answered 404 Not Found`);
+      return (c.ping = { host, at: new Date().toISOString() });
+    }
+    case "DELETE health/ping":
+      c.ping = {};
       return undefined;
     case "POST channels/:name/test":
       if (!c.channels.some((x) => x.name === b)) throw new Refused(404, `This channel is not there any more | ${b} was removed. | Connect it again if you want messages there.`);
@@ -3110,6 +3130,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         if (approved || body.proposal !== undefined) throw new Refused(409, `task ${task.name} is ${task.phase}`);
         task.queued = [...(task.queued ?? []), { by: me.username, at: now, text: String(body.text ?? "") }];
         tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
+        // One that waits for the AI provider tries at once (E-1055).
+        if (task.waits) (delete task.waits, play(task, c.items, tell, String(body.text ?? "")));
         return task;
       }
       const step = approved ? body.step : body.proposal;
@@ -3213,6 +3235,7 @@ export function mock(): Plugin {
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
           withoutModel(state);
+          if (process.env.MOCK_MODELS) awayAI(state, process.env.MOCK_MODELS as Parameters<typeof awayAI>[1]);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);
@@ -3237,6 +3260,11 @@ export function mock(): Plugin {
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
           res.end(text ? body : JSON.stringify(body));
         };
+        // The cookie mock-signin=away: the sign-in restarts (E-1056), until the cookie is gone.
+        if (/(?:^|; )mock-signin=away/.test(req.headers.cookie ?? "")) {
+          res.setHeader("Retry-After", "2");
+          return send(503, { error: "The sign-in does not answer right now", code: "sign-in-away", detail: "Mostly it restarts, which takes a minute or two. You stay signed in, and nothing is lost.", next: [{ text: "Try again in a minute." }] });
+        }
         if (path === "/v0/events") {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           res.write(": connected\n\n");
@@ -3276,7 +3304,10 @@ export function mock(): Plugin {
           let n = 0;
           let queue: S["RunEvent"][] = [];
           // A question asked here plays its own scene (talk.ts): its steps say enough.
-          if (/^ask-mock-/.test(name)) return;
+          if (/^ask-mock-/.test(name)) {
+            const alive = setInterval(() => res.write(": keepalive\n\n"), 15_000);
+            return void req.on("close", () => clearInterval(alive));
+          }
           const beat = setInterval(() => {
             if (!queue.length) queue = turn(`${name}-m${n++}`);
             say(queue.shift()!);

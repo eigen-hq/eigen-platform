@@ -400,6 +400,17 @@ if ! private_ip "$CELL_INGRESS_IP" && [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
       cache 30
     }"
 fi
+# A pod tries a name with fewer than five dots with each search domain
+# first, the machine's own last. That try left the cell, also for the cell's
+# own names, and without an answer (the internet is away) many images take
+# the name itself for unreachable (musl): apps lost their database (E-1058).
+searched=
+for d in $(sed -n 's/^search[[:space:]]//p' /etc/resolv.conf); do
+  [[ $d =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || continue
+  d=${d%.}
+  searched="$searched
+      match (^|\\.)$domain_re\\.${d//./\\.}\\.\$"
+done
 # What an app wrote into its data names its database inside the cell
 # (Nextcloud's config.php): in a copy the original's names, app-<name>, are
 # the copy's own (E-476). The copy's network policy keeps it off the
@@ -441,6 +452,13 @@ data:
   log.override: |
     log . "cell-out {remote} {type} {name} {rcode}" {
       class success
+    }
+  # The cell's own names with something behind them: nobody outside is asked.
+  search.override: |
+    template ANY ANY {
+      match \.cluster\.local\..+\.\$$searched
+      rcode NXDOMAIN
+      fallthrough
     }
   cluster.server: |
     cluster.local:53 {
@@ -545,17 +563,21 @@ kubectl -n kube-system patch deployment coredns --type merge \
 case $dns in *unchanged*) ;; *) kubectl -n kube-system rollout restart deployment/coredns >/dev/null ;; esac
 later wait_ready "Name lookup (CoreDNS)" kube-system 10 coredns
 
-# The registry the cell builds into and the builder's account (E-188). One
-# password: cell-system holds it for the operator and the API, cell-build
-# for the registry, which reads it only at start.
+# The registry the cell builds into and its accounts: the builder's (E-188),
+# whose password cell-system holds for the operator and the API, and the
+# keeper's, who deletes (E-1057), for the operator alone. cell-build holds
+# both for the registry, which reads them only at start.
 step "Registry (Zot $ZOT_VERSION)"
 apply sandbox.yaml
 ensure_secret cell-system registry-builder Opaque password="$(rand)"
+ensure_secret cell-system registry-keeper Opaque password="$(rand)"
 apply build.yaml
 registry_pw=$(secret_value cell-system registry-builder password)
 [ -n "$registry_pw" ] || die "secret cell-system/registry-builder holds no password"
-changed=$(data_manifest cell-build registry-builder password="$registry_pw" | apply_secret)
-unset registry_pw
+keeper_pw=$(secret_value cell-system registry-keeper password)
+[ -n "$keeper_pw" ] || die "secret cell-system/registry-keeper holds no password"
+changed=$(data_manifest cell-build registry-builder password="$registry_pw" keeper="$keeper_pw" | apply_secret)
+unset registry_pw keeper_pw
 case $changed in *unchanged*) ;; *) kubectl -n cell-build rollout restart deployment/cell-registry >/dev/null ;; esac
 later wait_ready Registry cell-build 10 cell-registry
 

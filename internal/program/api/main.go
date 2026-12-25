@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -108,11 +109,15 @@ func run(log *slog.Logger) error {
 	return serve(ctx, log, cfg, kube, clientset.CoreV1(), ln)
 }
 
-// door answers for the API: while it starts, only its liveness.
-type door struct{ api atomic.Pointer[http.Handler] }
+// door answers for the API: while it starts, its liveness, and until it is
+// ready, that it is not.
+type door struct {
+	api   atomic.Pointer[http.Handler]
+	ready atomic.Bool
+}
 
 func (d *door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if h := d.api.Load(); h != nil {
+	if h := d.api.Load(); h != nil && (d.ready.Load() || r.URL.Path != "/readyz") {
 		(*h).ServeHTTP(w, r)
 	} else if r.URL.Path == "/healthz" {
 		w.Header().Set("Content-Type", "text/plain")
@@ -125,9 +130,9 @@ func (d *door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // serve starts the API on the cluster. The mail passwords that wait to be
 // revoked (E-215) need only the cluster and the mail server, so their passes
 // start before the database and the identity, which may still be starting.
-// Meanwhile the API answers only its liveness (/healthz), so the kubelet does
-// not restart it while it waits; its readiness (/readyz) and every other
-// route come with the setup.
+// Its readiness (/readyz) comes with the setup of the sign-in, or once the
+// identity turns out to be away: then people see the console, which says so
+// and goes on by itself, instead of nothing (E-1056).
 func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.WithWatch, pods corev1client.PodsGetter, ln net.Listener) error {
 	front := &door{}
 	srv := &http.Server{Handler: front, ReadHeaderTimeout: 10 * time.Second}
@@ -153,15 +158,25 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	}
 	defer s.db.Close()
 	s.mail(ctx)
-	// The identity side of the API: its login client and the role groups.
-	if err := cellapi.Retry(ctx, log, "identity setup", func() error { return s.signIn(ctx) }); err != nil {
-		return err
-	}
 	if err := s.wire(cfg); err != nil {
 		return err
 	}
 	s.detection(ctx)
-	s.gates(ctx)
+	handler := platform.Handler()
+	front.api.Store(&handler)
+	// The identity side of the API: its login client and the role groups.
+	asked, once := make(chan struct{}), sync.Once{}
+	go func() {
+		if cellapi.Retry(ctx, log, "identity setup", func() error {
+			err := s.signIn(ctx)
+			if err == nil || s.away(ctx, err) {
+				once.Do(func() { close(asked) })
+			}
+			return err
+		}) == nil {
+			s.gates(ctx)
+		}
+	}()
 	go platform.FollowSearch(ctx)
 	lead(ctx, log, cfg, func(ctx context.Context) { platform.RunPasses(ctx, s.db) })
 	// The first page that opens finds the memory filled; the API before this
@@ -171,9 +186,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		log.Warn("ready before the platform's objects are in memory")
 	}
 	filled()
-	handler := platform.Handler()
-	front.api.Store(&handler)
-	log.Info("api ready")
+	select {
+	case <-asked:
+		front.ready.Store(true)
+		log.Info("api ready")
+	case <-ctx.Done():
+	}
 	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
@@ -217,16 +235,20 @@ func (s *setup) open(ctx context.Context) (err error) {
 	}()
 	// Changes hold their locks in the database, in every API pod, and it
 	// keeps the tasks' headers, so a restore brings conversations back
-	// (E-537).
-	s.platform.Locks, s.platform.Headers = s.db, s.db
+	// (E-537), and what ended long ago (E-1057).
+	s.platform.Locks, s.platform.Headers, s.platform.History = s.db, s.db, s.db
 	// What every API pod reads alike, and the words they tell each other
 	// (E-620).
 	s.platform.Shared = s.db
-	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
 	s.db.Console = "https://" + s.cell.Host("console")
 	s.platform.ModelsHost, s.platform.Domain = s.cell.Host(cell.ModelsSubdomain), s.cell.Domain
 	s.authOrigin, s.consoleURL = "https://"+s.cell.Host("auth"), "https://"+s.cell.Host("console")+"/"
 	s.authURL = env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
+	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret,
+		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
+	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
+	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
+	go repeat(ctx, s.log, "the record of what runs", s.db.KeepActions, time.Minute)
 	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
 	files, err := page("START_DIR", "start page")
 	if err != nil || files == nil {
@@ -345,6 +367,17 @@ func (s *setup) signIn(ctx context.Context) error {
 	return s.mesh(ctx)
 }
 
+// away tells whether the setup of the sign-in failed because the identity is
+// away. One that still tells its metadata is not: when it answers a call of the
+// setup with a 5xx all the same, this API cannot work and gets not ready.
+func (s *setup) away(ctx context.Context, err error) bool {
+	if !errors.Is(err, keycloak.ErrAway) {
+		return false
+	}
+	_, err = s.identity.Discovery(ctx)
+	return errors.Is(err, keycloak.ErrAway)
+}
+
 // mesh lets members of cell-mesh and the admins join the mesh (E-56) with
 // their cell login.
 func (s *setup) mesh(ctx context.Context) error {
@@ -366,8 +399,6 @@ func (s *setup) mesh(ctx context.Context) error {
 // wire hands the API what it works with.
 func (s *setup) wire(cfg *rest.Config) error {
 	issuer := keycloak.Issuer(s.authOrigin)
-	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret,
-		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
 	files, err := page("CONSOLE_DIR", "console")
 	if err != nil {
 		return err
@@ -379,7 +410,7 @@ func (s *setup) wire(cfg *rest.Config) error {
 	if p.Join, err = joining(cfg, s.cell); err != nil {
 		return err
 	}
-	p.Identity, p.Authenticate, p.Exchange = s.identity, tokens.Check, tokens
+	p.Identity = s.identity
 	p.Login = &cellapi.Login{
 		Issuer:                issuer,
 		AuthorizationEndpoint: issuer + "/protocol/openid-connect/auth",
@@ -545,7 +576,8 @@ func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.C
 	go repeat(ctx, log, "mail passwords not revoked", drain, every)
 	for {
 		wait := every
-		switch err := setup(ctx); {
+		// One that fails, also with a panic, is followed like any other.
+		switch err := cell.Try(ctx, setup); {
 		case err == nil:
 			wait = 10 * time.Minute
 		case errors.Is(err, stalwart.ErrDown):
@@ -565,16 +597,7 @@ func keepMail(ctx context.Context, log *slog.Logger, setup, drain func(context.C
 // repeat runs f now and after every pause until ctx ends and logs its errors
 // as what.
 func repeat(ctx context.Context, log *slog.Logger, what string, f func(context.Context) error, every time.Duration) {
-	for {
-		if err := f(ctx); err != nil {
-			log.Error(what, "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(every):
-		}
-	}
+	cell.Every(ctx, f, func() time.Duration { return every }, func(err error) { log.Error(what, "error", err) })
 }
 
 func env(key, def string) string {

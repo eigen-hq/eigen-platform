@@ -706,6 +706,30 @@ func TestReloadIdentity(t *testing.T) {
 	}
 }
 
+// While the identity does not answer, the server takes 30 seconds to read
+// its settings: whoever changes one does not wait for it, and the next pass
+// makes sure the server has it (E-1060).
+func TestSlowReload(t *testing.T) {
+	defer func(d time.Duration) { reloadWait = d }(reloadWait)
+	reloadWait = 20 * time.Millisecond
+	answer, reloads := make(chan struct{}), make(chan struct{}, 5)
+	srv := fakeServer(map[string][]map[string]any{}, func() bool {
+		reloads <- struct{}{}
+		<-answer
+		return true
+	})
+	defer srv.Close()
+	c := &Client{URL: srv.URL, Password: "pw", Domain: "example.org", HTTP: srv.Client(), settled: true}
+	if err := c.SetLimits(context.Background(), Limits{Hour: 100}); err != nil || c.settled {
+		t.Fatalf("a slow reload: %v, settled %v", err, c.settled)
+	}
+	close(answer)
+	reloadWait = 10 * time.Second
+	if err := c.SetLimits(context.Background(), Limits{Hour: 100}); err != nil || !c.settled || len(reloads) != 2 {
+		t.Errorf("the next pass: %v, settled %v, %d reloads", err, c.settled, len(reloads))
+	}
+}
+
 // A server nobody listens at is asleep only if the platform says so (E-797):
 // then it holds nothing, but what has to be set is due once it runs.
 func TestAsleep(t *testing.T) {

@@ -204,6 +204,19 @@ func TestLeftAtTheDesk(t *testing.T) {
 	if _, body := h.do("POST", "/v0/duty/work", "assistant", nil); field(body, "name") != nil {
 		t.Errorf("taken from under the agent: %v", body)
 	}
+	// Whoever sits down at work that waited since yesterday has their time.
+	yesterday, from := metav1.NewTime(now.Add(-24*time.Hour)), int32(0)
+	old := opened("diagnose-old", "diagnose", "notes", "slow", 24*time.Hour)
+	old.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Assignee: h.taskNow("diagnose-notes").Status.Assignee, StartedAt: &yesterday, From: &from, Waits: &cellv1.TaskWaits{Reason: cellv1.WaitAway, Since: yesterday, Until: metav1.NewTime(now)}}
+	if err := h.kube.Create(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("POST", "/v0/duty/work", "assistant", nil); field(body, "name") != "diagnose-old" {
+		t.Fatalf("takeWork: %v", body)
+	}
+	if err := h.server.clearDesks(ctx); err != nil || h.taskNow("diagnose-old").Status.Phase != cellv1.RunRunning {
+		t.Errorf("taken back at once: %v", err)
+	}
 }
 
 func changeAgents(t *testing.T, h *harness, change func(*cellv1.Agent)) {

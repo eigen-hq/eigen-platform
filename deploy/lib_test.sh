@@ -668,6 +668,30 @@ out=$(: >"$CELL_STEP_FILE"; K3S_TEST_FAIL=none k3s_sums install_k3s agent "$tmp/
 check "install_k3s puts the pinned k3s in place and sets up the service" "0:new k3s:binary $tmp/k3s/bin agent" "$rc:$(cat "$tmp/k3s/bin/k3s"):$(cat "$tmp/k3s/ran" 2>/dev/null)"
 unset -f curl uname k3s_sums sha install_k3s
 
+# keep_datastore copies k3s' state before a newer k3s takes it over, while
+# nothing writes it, and keeps the last copy only; going back to an older k3s,
+# or starting the same one again, leaves the copy alone.
+eval "$(functions "$here/node.sh" keep_datastore)"
+data=$tmp/k3s/data
+mkdir -p "$data/server/db"
+systemctl() { echo "$1" >>"$tmp/k3s/systemctl"; }
+state() { rm -f "$tmp/k3s/systemctl" && printf '%s' "$1" >"$data/server/db/state.db" && printf 'log' >"$data/server/db/state.db-wal"; }
+copy() { echo "$(cat "$data/server/db-before/version"):$(cat "$data/server/db-before/state.db")$(cat "$data/server/db-before/state.db-wal"):$(cat "$tmp/k3s/systemctl" 2>/dev/null)"; }
+K3S_VERSION=v1.37.2+k3s1 keep_datastore "$data" ""
+check "a new machine has nothing to copy" "no" "$([ -e "$data/server/db-before" ] && echo yes || echo no)"
+state one && K3S_VERSION=v1.37.2+k3s1 keep_datastore "$data" v1.37.0+k3s1
+check "a newer k3s finds a copy of the state before it" "v1.37.0+k3s1:onelog:stop" "$(copy)"
+state two && K3S_VERSION=v1.37.10+k3s1 keep_datastore "$data" v1.37.2+k3s1
+check "only the last copy stays" "v1.37.2+k3s1:twolog:stop" "$(copy)"
+state three && K3S_VERSION=v1.37.10+k3s1 keep_datastore "$data" v1.37.10+k3s1
+check "the same k3s copies nothing" "v1.37.2+k3s1:twolog:" "$(copy)"
+state three && K3S_VERSION=v1.37.2+k3s1 keep_datastore "$data" v1.37.10+k3s1
+check "nor does going back" "v1.37.2+k3s1:twolog:" "$(copy)"
+out=$(: >"$CELL_STEP_FILE"; state four; cp() { return 1; }; K3S_VERSION=v1.38.0+k3s1 keep_datastore "$data" v1.37.10+k3s1 2>&1) && rc=0 || rc=$?
+check "without room for a copy k3s runs on and nothing changes" "1:v1.37.2+k3s1:twolog:stop
+start" "$rc:$(copy)"
+unset -f systemctl state copy keep_datastore
+
 # name_k3s_runc widens the apparmor package's runc profile to k3s' runc and
 # loads it on every run, so a failed load is tried again (E-83).
 eval "$(functions "$here/node.sh" name_k3s_runc)"

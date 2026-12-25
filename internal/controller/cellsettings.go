@@ -72,6 +72,7 @@ var keptSettings = []keptSetting{
 	{kind: "Secret", name: cell.ModelSettings},
 	{kind: "Secret", name: cell.MailSettings},
 	{kind: "Secret", name: notify.Secret},
+	{kind: "Secret", name: notify.PingSecret},
 	{kind: "Secret", name: "cell-mcp-servers"},
 	{kind: "Secret", name: "cell-remote-agents"},
 	{kind: "Secret", name: "cell-app-keys"},

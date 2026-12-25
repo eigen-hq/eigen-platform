@@ -43,6 +43,7 @@ ConfigMap/cell-system/cell-mailboxes name
 ConfigMap/cell-system/cell-mesh name
 ConfigMap/cell-system/cell-metrics-collector name
 ConfigMap/cell-system/cell-model-keys name
+ConfigMap/cell-system/cell-models-refused name
 ConfigMap/cell-system/cell-names-dns name
 ConfigMap/cell-system/cell-own-apps name
 ConfigMap/cell-system/cell-places name
@@ -233,6 +234,7 @@ TLSStore/cell-system/default name
 ValidatingAdmissionPolicy/-/cell-api-backup-target name
 ValidatingAdmissionPolicy/-/cell-api-detection-restart name
 ValidatingAdmissionPolicy/-/cell-api-dry-run name
+ValidatingAdmissionPolicy/-/cell-api-history name
 ValidatingAdmissionPolicy/-/cell-api-join-keys name
 ValidatingAdmissionPolicy/-/cell-change-approval name
 ValidatingAdmissionPolicy/-/cell-deploy-spec name
@@ -243,6 +245,7 @@ ValidatingAdmissionPolicy/-/cell-requests name
 ValidatingAdmissionPolicyBinding/-/cell-api-backup-target name
 ValidatingAdmissionPolicyBinding/-/cell-api-detection-restart name
 ValidatingAdmissionPolicyBinding/-/cell-api-dry-run name
+ValidatingAdmissionPolicyBinding/-/cell-api-history name
 ValidatingAdmissionPolicyBinding/-/cell-api-join-keys name
 ValidatingAdmissionPolicyBinding/-/cell-change-approval name
 ValidatingAdmissionPolicyBinding/-/cell-deploy-spec name

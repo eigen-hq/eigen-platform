@@ -255,13 +255,7 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 			if v.Task != nil {
 				l.Say = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:\n\n"+v.Task.Text)
 			}
-			send := s.Send
-			if send == nil {
-				send = func(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
-					return m.Send(ctx, to, subject, body)
-				}
-			}
-			if err := send(ctx, *mail, to, fmt.Sprintf("Your changes to %s need a look", title), l.Text()); err != nil {
+			if err := s.send(ctx, *mail, to, fmt.Sprintf("Your changes to %s need a look", title), l.Text()); err != nil {
 				return err
 			}
 		}
