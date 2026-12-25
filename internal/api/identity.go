@@ -1335,6 +1335,11 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 	if err != nil {
 		return identityError(err)
 	}
+	if r.PathValue("name") == GroupGuests {
+		if err := s.nowOutside(r.Context(), req.Add); err != nil {
+			return err
+		}
+	}
 	done := []string{}
 	if len(req.Add) > 0 {
 		done = append(done, "added "+strings.Join(req.Add, ", "))

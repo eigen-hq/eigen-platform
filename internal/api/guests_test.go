@@ -175,6 +175,25 @@ func TestGuest(t *testing.T) {
 	}
 }
 
+// A colleague who is from outside from now on is out of what is open, too: the
+// gate stands at the sign-in, which an open app and an assistant never pass
+// again (E-939, E-947).
+func TestNowOutside(t *testing.T) {
+	h := guestHarness(t)
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["tom"] = keycloak.User{Username: "tom", Name: "Tom Berg", Active: true}
+	ident.groups["sales"] = nil
+	if code, body := h.do("PATCH", "/v0/groups/sales/members", "admin", map[string]any{"add": []string{"tom"}}); code != 200 || len(ident.ended)+len(ident.signedOut) != 0 {
+		t.Fatalf("a new team signs nobody out: %d %v, %v %v", code, body, ident.ended, ident.signedOut)
+	}
+	if code, body := h.do("PATCH", "/v0/groups/"+GroupGuests+"/members", "admin", map[string]any{"add": []string{"tom"}}); code != 200 {
+		t.Fatal(code, body)
+	}
+	if want := []string{"tom"}; !slices.Equal(ident.ended, want) || !slices.Equal(ident.signedOut, want) {
+		t.Errorf("sessions of %v and assistants of %v ended, want tom's", ident.ended, ident.signedOut)
+	}
+}
+
 // One plan makes the account, lets them in and mails the invite, and runs at
 // once when the person asked for all of it (E-690).
 func TestGuestPlan(t *testing.T) {
