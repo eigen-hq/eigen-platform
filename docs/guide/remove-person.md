@@ -23,6 +23,8 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 
 Result: they cannot sign in any more, and their sheet shows how many days are left to change your mind. On that date the platform deletes the account by itself. Their own apps are being removed already: Changes shows one removal for each, decided by you.
 
+What they read: a page of the cell they still have open says within a minute that their account here is closed, who of you can open it again and until when. The sign-in page says so too.
+
 ## Let someone leave on a set date
 
 Anna's last day is the 31st, or everything of hers should close on Friday at 18:00: say it once, today.

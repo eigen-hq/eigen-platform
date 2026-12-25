@@ -48,6 +48,7 @@ type S = components["schemas"];
 // MOCK_NEW=1, host or admin shows a cell right after its install (E-652, setup.ts).
 // MOCK_DUTY=none, on or late shows a cell without a model of its own (E-893, duty.ts).
 // MOCK_FOUND=microsoft or google shows a company whose mail is there today (E-960, switchover.ts).
+// MOCK_ENDED=account-closed, account-locked or guest-closed ends the account 15 seconds after the page opened (internal/api/signedout.go).
 // MOCK_ROLE=viewer, manager, auditor, none (a person without a console role) or guest (someone from outside, E-939) signs in as such.
 const people = { admin: { username: "anna", groups: ["cell-admins", "engineering"] }, viewer: { username: "paul", groups: ["cell-viewers"] }, manager: { username: "jonas", groups: ["cell-managers", "engineering"] }, auditor: { username: "ida", groups: ["cell-auditors"] }, none: { username: "lea", groups: ["finance"] }, guest: { username: "carla.neumann", groups: ["cell-guests"] } };
 const role = (["viewer", "manager", "auditor", "none"] as const).find((r) => r === process.env.MOCK_ROLE) ?? (process.env.MOCK_ROLE === "guest" ? "none" : "admin");
@@ -175,6 +176,12 @@ function nameFree(c: Cell, name: string, self: string) {
 }
 
 // The code of a failure without one of its own, as the API gives it.
+const ENDS: Record<string, string> = {
+  "account-closed": "Your account here is closed | The apps of Example GmbH no longer open for you. | If that is a mistake, ask Bea Brandt or Jonas Klein, who can open it again until 14 January 2027.",
+  "account-locked": "Your account is locked for now | Nothing opens until it is unlocked. Nothing of yours is deleted. | Ask Bea Brandt or Jonas Klein to unlock it.",
+  "guest-closed": "Your time as a guest here is over | The apps of Example GmbH you were let in to no longer open for you. | If you still need them, ask Anna Weber, who invited you and can let you in again.",
+};
+let opened = 0;
 const codes: Record<number, string> = { 400: "invalid", 401: "signed-out", 403: "forbidden", 404: "not-found", 409: "conflict", 413: "too-large", 415: "unsupported-media-type", 429: "rate-limited", 500: "internal", 502: "upstream", 503: "unavailable" };
 
 // scanner brings the malware scanner into a phase, as the operator tells it.
@@ -3282,6 +3289,11 @@ export function mock(): Plugin {
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
           res.end(text ? body : JSON.stringify(body));
         };
+        const over = ENDS[process.env.MOCK_ENDED ?? ""];
+        if (over && path !== "/v0/login" && Date.now() > (opened ||= Date.now()) + 15_000) {
+          const { message, parts } = new Refused(401, over);
+          return send(401, { error: message, code: process.env.MOCK_ENDED, ...parts });
+        }
         if (path === "/v0/events") {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           res.write(": connected\n\n");

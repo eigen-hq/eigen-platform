@@ -10530,7 +10530,7 @@ components:
       required: [error, code]
       properties:
         error: {type: string, description: "The headline: what failed, with its subject, in one sentence."}
-        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
+        code: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$", description: "Stable; a client may branch on it. A 401 with account-closed, account-locked or guest-closed is an account that signs in no more: say so and stop asking, a new sign-in would be refused. Without one of its own, the status's: invalid, signed-out, forbidden, not-found, conflict, too-large, rate-limited, internal, upstream, unavailable, timeout."}
         detail: {type: string, description: The cause in plain words.}
         next:
           type: array
@@ -10543,6 +10543,7 @@ components:
               text: {type: string}
               operation: {type: string, description: The operationId of this API that does the step.}
               link: {type: string, format: uri, description: "The page outside the cell where the person does the step, such as their account at an AI provider."}
+              people: {type: array, items: {type: string}, description: "Who else can do the step, by name, when the person cannot: `text` names them too."}
         evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
         raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
         ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "On `no-room`: what makes room, the recommended first (E-791)."}

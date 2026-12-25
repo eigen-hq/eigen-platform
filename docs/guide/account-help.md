@@ -52,7 +52,7 @@ Note: this also ends their password, app passwords, sessions and mail passwords,
 
 On the sheet of someone marked "locked", press **Unlock**.
 
-They sign in again with the password and second factor they had. App passwords and mail passwords the lock ended stay ended: send a link, and for mail make a new mail password.
+Until then their open page says that the account is locked for now and which admins unlock it; the sign-in page says that it is closed. After that they sign in again with the password and second factor they had. App passwords and mail passwords the lock ended stay ended: send a link, and for mail make a new mail password.
 
 ## Good to know
 

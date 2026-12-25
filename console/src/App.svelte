@@ -3,7 +3,7 @@
   // the path picks.
   import { onMount, tick } from "svelte";
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
+  import { api, ApiError, isEnded, must, noAnswer, onEnded, onStarting, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { turned } from "@cell/ui/keyboard";
   import { newest, STALE } from "@cell/ui/newest";
@@ -36,7 +36,7 @@
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -189,8 +189,13 @@
   // then the console says so instead of staying as it was.
   function broke(x: unknown) {
     const e = noAnswer(x);
+    if (isEnded(e)) {
+      const { error, detail, next } = e.problem;
+      return void (screen = { kind: "error", title: `${error}.`, message: [detail, next?.[0]?.text].filter(Boolean).join(" ") });
+    }
     screen = { kind: "error", message: e.message.split(" Details: ")[0]!, away: e instanceof ApiError && e.problem.code === "unavailable" };
   }
+  onEnded(broke);
   $effect(() => {
     if (screen.kind !== "error" || !screen.away) return;
     const t = setInterval(() => fetch("/v0/login").then((r) => r.ok && location.reload(), () => {}), 10_000); // not there yet: again in ten seconds
@@ -340,7 +345,7 @@
 {:else if screen.kind === "error"}
   <div class="notice" role="alert">
     <Mascot mood="worry" size={48} />
-    <h1>I could not open the console.</h1>
+    <h1>{screen.title ?? "I could not open the console."}</h1>
     <p>{screen.message}</p>
     {#if screen.away}
       <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>

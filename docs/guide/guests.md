@@ -39,7 +39,7 @@ They keep their account and password.
 
 ## End it
 
-It ends by itself on the day you set: at the end of that day they get in nowhere any more. What they made in the apps stays there.
+It ends by itself on the day you set: at the end of that day they get in nowhere any more. What they made in the apps stays there. Their start page then says that their time as a guest is over, and that you, who invited them, can let them in again.
 
 To end it sooner, press **End it now** on their sheet, and once more to confirm. For 20 days **Restore** on their sheet brings them back; then the account is deleted.
 

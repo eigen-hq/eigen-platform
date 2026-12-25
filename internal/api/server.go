@@ -1004,7 +1004,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					return
 				}
 				if c, err = s.Authenticate(r.Context(), token); err != nil {
-					writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
+					writeError(w, s.signedOut(r.Context(), err))
 					return
 				}
 				c.Token = token
@@ -1294,6 +1294,8 @@ type Step struct {
 	// Link is the page outside the cell where the person does the step, such
 	// as their account at a provider (E-1138).
 	Link string `json:"link,omitempty"`
+	// People are who else can do it, by the names people have.
+	People []string `json:"people,omitempty"`
 }
 
 // Error is all of it but the technical text, for whoever passes it on as

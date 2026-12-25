@@ -67,17 +67,24 @@ func (a *audience) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, (*[]string)(a))
 }
 
-// Check returns the caller a token belongs to.
+// endedToken is the error of a token the identity takes no more. The same
+// token was somebody's until now, so whoever holds it may read what became of
+// that account.
+type endedToken struct{ was Caller }
+
+func (*endedToken) Error() string { return "the identity does not accept it" }
+
+// Check returns the caller a token belongs to; an endedToken for one that was
+// somebody's before.
 func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	key := sha256.Sum256([]byte(token))
 	now := t.now()
 	t.mu.Lock()
-	if c, ok := t.cache[key]; ok && now.Before(c.expires) {
-		t.mu.Unlock()
-		caller := c.caller
-		return &caller, nil
-	}
+	before, seen := t.cache[key]
 	t.mu.Unlock()
+	if seen && now.Before(before.expires) {
+		return &before.caller, nil
+	}
 
 	form := url.Values{"token": {token}, "token_type_hint": {"access_token"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.Introspect, strings.NewReader(form.Encode()))
@@ -110,6 +117,9 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		return nil, fmt.Errorf("introspection: %w", err)
 	}
 	if !info.Active {
+		if seen {
+			return nil, &endedToken{was: before.caller}
+		}
 		return nil, errors.New("the identity does not accept it")
 	}
 	// Keycloak also calls ID and refresh tokens active; only an access token counts.

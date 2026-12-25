@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // teamFor is how old a person's name may be where it only stands beside
@@ -47,6 +49,14 @@ func (s *Server) team(ctx context.Context) team {
 		}
 		return last
 	}
+	k := teamOf(users)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.last, c.until = k, s.now().Add(teamFor)
+	return k
+}
+
+func teamOf(users []keycloak.User) team {
 	k := team{names: map[string]string{}, byID: map[string]string{}}
 	for _, u := range users {
 		if u.Machine {
@@ -62,9 +72,6 @@ func (s *Server) team(ctx context.Context) team {
 		}
 	}
 	slices.SortFunc(k.admins, func(a, b string) int { return cmp.Or(cmp.Compare(k.names[a], k.names[b]), cmp.Compare(a, b)) })
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.last, c.until = k, s.now().Add(teamFor)
 	return k
 }
 
