@@ -277,6 +277,13 @@ func (q request) opens(named, kinds []string) bool {
 	})
 }
 
+// means tells whether the request can be about the operation id, whose call
+// names nothing the request could name.
+func (q request) means(id string) bool {
+	says := saysOperation[id]
+	return says == nil || says.MatchString(spoken(q.Words)) || says.MatchString(spoken(q.Seen))
+}
+
 // covers tells whether the request asks for change spec of app (nil for an
 // install).
 func (q request) covers(spec cellv1.ChangeRequestSpec, app *cellv1.App) bool {
@@ -321,7 +328,7 @@ var whenAsked = map[string]func(r *http.Request, body map[string]any) []string{
 	},
 	"PUT /v0/models/cell/{name}": func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("name")} },
 	"PUT /v0/places/{place}":     func(r *http.Request, _ map[string]any) []string { return []string{r.PathValue("place")} },
-	// The one thing it can be about: it needs no name.
+	// The one thing it can be about: it needs no name, only a word for it.
 	"PUT /v0/platform-update": func(*http.Request, map[string]any) []string { return nil },
 	"POST /v0/deploys": func(_ *http.Request, b map[string]any) []string {
 		if text(b["kind"]) == "catalog" {
@@ -367,7 +374,7 @@ func (s *Server) orAsked(rt route, propose func(http.ResponseWriter, *http.Reque
 				return propose(w, r, c)
 			}
 		}
-		if rt.path == "/v0/users/{name}/leave" && !s.leaveAsked(q, raw) {
+		if rt.path == "/v0/users/{name}/leave" && !s.leaveAsked(q, raw) || rt.path == "/v0/platform-update" && !q.means("setPlatformUpdate") {
 			return propose(w, r, c)
 		}
 		to, err := s.newAddresses(r, rt.method+" "+rt.path, raw)

@@ -84,6 +84,23 @@ var (
 	}
 	searched = anyOf(`search\p{L}* findable knowledge index\p{L}*
 		such(?:e|b)\p{L}* durchsuch\p{L}* auffindbar\p{L}* wissen\p{L}*`)
+	// saysOperation has the words of a request for an operation whose call
+	// names nothing: a request about something else is none for it.
+	saysOperation = map[string]*regexp.Regexp{
+		"setPlatformUpdate": anyOf(`platform\p{L}* cell system release\p{L}* plattform\p{L}* zelle`),
+		"setUpdateSettings": anyOf(`updates window\p{L}* nights? hours? timezone zone automatic\p{L}* aktualisierungen \p{L}*fenster\p{L}* nachts? uhr\p{L}* zeitzone automatisch\p{L}*`),
+		"setRounds":         anyOf(`rounds? letters? checks? daily weekly monthly runden? rundgang\p{L}* briefe? täglich\p{L}* wöchentlich\p{L}* monatlich\p{L}*`),
+		"endDuty":           anyOf(`assistant\p{L}* duty duties looks? looking assistent\p{L}* dienst\p{L}* kümmer\p{L}*`),
+		"signOutAssistants": anyOf(`assistants? connections? connected assistent\p{L}* verbindung\p{L}* verbunden\p{L}*`),
+		"startSwitchover":   moves, "copySwitchover": moves, "finishSwitchover": moves, "stopSwitchover": moves,
+		"setExportSchedule": anyOf(`export\p{L}* cop(?:y|ies) kopien? \p{L}*export\p{L}*`),
+		"setFileRoom":       anyOf(`files? room space storage disks? limits? gb tb dateien speicher\p{L}* platz limit`),
+		"endMachineBudget":  anyOf(`budget\p{L}* machines? servers? money buy\p{L}* book\p{L}* maschinen? geld kauf\p{L}* buch\p{L}* ausgeb\p{L}*`),
+		"removeDeviceWiFi":  regexp.MustCompile(` (?:wifi|wi fi|wlan|wireless|networks?|netz|netzwerke?) `),
+		"takeMailAgain":     anyOf(`e?mail\p{L}*`),
+	}
+	moves = anyOf(`mov(?:e|es|ing) switch\p{L}* migrat\p{L}* microsoft google office workspace gmail outlook exchange
+		umzug\p{L}* umzieh\p{L}* zieh\p{L}* umstieg\p{L}* umsteig\p{L}* wechs\p{L}*`)
 	traced = anyOf(`traces? tracing ai models? prompts? conversations? agents? records? recordings? quality
 		ki modell\p{L}* gespräch\p{L}* qualität aufzeichn\p{L}* protokoll\p{L}* unterhaltung\p{L}*`)
 	// deletes asks for something to go. Only there "we don't use it any

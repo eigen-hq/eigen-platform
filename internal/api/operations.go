@@ -943,7 +943,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			named++
 		}
 	}
-	return all && (!op.Opens || named > 0), nil
+	return all && (named > 0 || !op.Opens && q.means(op.ID)), nil
 }
 
 // inCell are the cell's people, groups and apps by their names, each with

@@ -2443,6 +2443,7 @@ paths:
     put:
       operationId: setDeviceSettings
       x-asked: screen lock on all laptops; updates on every computer; firewall on computers
+      x-opens: true
       description: |
         What every company computer does by itself (E-830): install its
         system's updates each day, lock its screen after some idle minutes,
