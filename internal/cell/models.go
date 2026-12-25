@@ -73,6 +73,9 @@ const (
 	// account alone; the API's meter writes this one.
 	OwnAccountPrefix = "own-"
 	ModelsSubdomain  = "models"
+	// ProviderHeader names the provider that gave an answer of the gateway, a
+	// refusal too; the gateway's own answers have none (E-1055).
+	ProviderHeader = "X-Cell-Provider"
 	// ModelAlias is the model name agents ask for; the gateway sends the
 	// configured model.
 	ModelAlias = "default"

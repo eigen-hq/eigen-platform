@@ -155,6 +155,10 @@ type TaskStatus struct {
 	// +kubebuilder:validation:Minimum=0
 	ResumedAt *int32 `json:"resumedAt,omitempty"`
 	Stalls    int32  `json:"stalls,omitempty"`
+	// Waits is set once something that may pass stopped the current run
+	// (E-1055): the task is Pending until its time, then the run goes on
+	// where it was. It stays while the run goes on, to count from.
+	Waits *TaskWaits `json:"waits,omitempty"`
 	// For is the role of the person the task works for at its first claim
 	// (E-234): what its conversation holds was read with that role, so a
 	// later claim or model call under a lower one stops it.
@@ -218,6 +222,35 @@ type TaskStatus struct {
 	// (E-145). Only the last MaxRuns are kept.
 	// +kubebuilder:validation:MaxItems=20
 	Runs []TaskRun `json:"runs,omitempty"`
+}
+
+// What a run waits for (E-1055): the first three pass by themselves, the
+// next three only a person ends, and WaitCut costs money each time.
+const (
+	WaitAway     = "away"     // the AI provider does not answer
+	WaitBusy     = "busy"     // it, or the cell's limit, takes no more for now
+	WaitPlatform = "platform" // the platform itself does not answer
+	WaitRefused  = "refused"  // the provider refuses the key
+	WaitCredit   = "credit"   // the account there has no credit
+	WaitUnknown  = "unknown"  // the provider has no such model
+	WaitCut      = "cut"      // the provider breaks its answers off
+)
+
+// TaskWaits is what stopped a run, and when it goes on (E-1055).
+type TaskWaits struct {
+	// +kubebuilder:validation:Enum=away;busy;platform;refused;credit;unknown;cut
+	Reason string `json:"reason"`
+	// Since is when the run first stopped without getting on since, Until
+	// when it is tried next, Tries how often it stopped so, and Cuts how
+	// often of these at an answer that broke off, which costs.
+	Since metav1.Time `json:"since"`
+	Until metav1.Time `json:"until"`
+	Tries int32       `json:"tries"`
+	Cuts  int32       `json:"cuts,omitempty"`
+	// At is where the transcript stood then: a run that got on since starts
+	// to count anew.
+	// +kubebuilder:validation:Minimum=0
+	At int32 `json:"at"`
 }
 
 // The states of a right an agent asked for.
@@ -413,6 +446,7 @@ func (s *TaskStatus) GoOn(r *TaskReply) {
 // a run that waits for input goes on instead. It drops the oldest run past
 // MaxRuns.
 func (s *TaskStatus) EndRun() {
+	s.Waits = nil
 	if s.Phase != RunSucceeded && s.Phase != RunFailed {
 		return
 	}

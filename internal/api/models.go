@@ -476,6 +476,7 @@ func (s *Server) writeModels(w http.ResponseWriter, r *http.Request, data map[st
 		if err := s.shared().PutState(r.Context(), modelsSaved, raw); err != nil {
 			return dbDown(err)
 		}
+		s.tryWaiting(r.Context())
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil

@@ -392,6 +392,8 @@ type taskView struct {
 	Rights []rightView `json:"rights"`
 	// Stopped: who stopped the task, while it stays stopped (E-101).
 	Stopped *stopView `json:"stopped"`
+	// Waits: what a pending task waits for, and when it goes on (E-1055).
+	Waits *waitsView `json:"waits,omitempty"`
 	// StepCount is how many API calls the agent made in the task, over all
 	// its runs; LastStep is the last. Steps lists them all, on a single
 	// task (E-245).
@@ -432,6 +434,26 @@ type taskView struct {
 	Reaches []string `json:"reaches,omitempty"`
 }
 
+// waitsView is what a task waits for: For says it in words, Until when it is
+// tried again.
+type waitsView struct {
+	For    string    `json:"for"`
+	Reason string    `json:"reason"`
+	Since  time.Time `json:"since"`
+	Until  time.Time `json:"until"`
+}
+
+// waitsFor says what a task waits for (E-1055), after "waits for".
+var waitsFor = map[string]string{
+	cellv1.WaitAway:     "the AI provider, which does not answer",
+	cellv1.WaitBusy:     "the AI provider, which takes no more requests for now",
+	cellv1.WaitPlatform: "the platform, a part of which does not answer",
+	cellv1.WaitRefused:  "a new key for the AI provider, which refuses the one it has",
+	cellv1.WaitCredit:   "credit at the AI provider",
+	cellv1.WaitUnknown:  "another model, because the AI provider does not have the one chosen",
+	cellv1.WaitCut:      "the AI provider, which breaks its answers off",
+}
+
 type stopView struct {
 	By  string    `json:"by"`
 	At  time.Time `json:"at"`
@@ -466,6 +488,9 @@ func viewTask(t *cellv1.Task) taskView {
 	}
 	if st := t.Status.Stopped; st != nil {
 		v.Stopped = &stopView{By: st.By, At: st.At.Time, Why: st.Why}
+	}
+	if w := t.Status.Waits; w != nil && t.Status.Phase == cellv1.RunPending {
+		v.Waits = &waitsView{For: waitsFor[w.Reason], Reason: w.Reason, Since: w.Since.Time, Until: w.Until.Time}
 	}
 	return v
 }
@@ -988,6 +1013,9 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if resume {
 		t.Status.Attempts++
 		t.Status.ResumedAt = &said
+	} else if t.Status.Waits != nil && t.Status.From != nil && said >= *t.Status.From {
+		// It goes on where it was (E-1055).
+		t.Status.Phase, t.Status.ResumedAt = cellv1.RunRunning, nil
 	} else {
 		t.Status.Phase, t.Status.Assignee, t.Status.StartedAt = cellv1.RunRunning, c.Username, &now
 		// The run starts where the transcript ends. It goes on after a
@@ -1105,11 +1133,94 @@ type finishTaskRequest struct {
 	// Waiting: the result is a question to the person, whose reply the
 	// agent needs to go on.
 	Waiting bool `json:"waiting"`
+	// Again says that what failed may pass (E-1055): the task waits and goes
+	// on where it was. Result is what it ends with if that takes too long.
+	Again *waitRequest `json:"again"`
 	// Answer is the answer in parts (E-100), in place of Result.
 	Answer *cellv1.TaskAnswer `json:"answer"`
 	// Check only checks Answer against the task and leaves the task as it
 	// is: the agent's answer tool, so the model can correct it.
 	Check bool `json:"check"`
+}
+
+type waitRequest struct {
+	Reason string `json:"reason"`
+	// After is how many seconds the provider asked to wait, if it did.
+	After int `json:"after"`
+}
+
+// A run that something stopped waits firstWait, twice as long each time, at
+// most maxWait (E-1055). One that gets no further ends after giveUp, or where
+// each try costs after maxCuts. A diagnosis the platform asked for waits
+// longer: it ends once the problem is gone (TodoReconciler).
+const (
+	firstWait = 5 * time.Minute
+	maxWait   = time.Hour
+	giveUp    = 24 * time.Hour
+	maxCuts   = 3
+)
+
+// waitOn has t, whose run something stopped that may pass, wait for its next
+// try. It says whether t waits: not without a place to go on from, nor once
+// it waited too long.
+func (s *Server) waitOn(ctx context.Context, t *cellv1.Task, a *waitRequest, now metav1.Time) (bool, error) {
+	if a == nil || waitsFor[a.Reason] == "" || t.Status.From == nil || s.Transcripts == nil {
+		return false, nil
+	}
+	key, err := transcriptOf(t)
+	if err != nil {
+		return false, err
+	}
+	said, err := s.Transcripts.ItemCount(ctx, key)
+	if err != nil {
+		return false, err
+	}
+	w := cellv1.TaskWaits{Since: now, At: int32(said)}
+	if had := t.Status.Waits; had != nil && had.At == w.At {
+		w = *had
+	}
+	patient := giveUp
+	if t.Spec.Kind == "diagnose" && t.Spec.Requester.Kind == "Operator" {
+		patient *= 7
+	}
+	if a.Reason == cellv1.WaitCut {
+		w.Cuts++
+	}
+	if now.Sub(w.Since.Time) >= patient || w.Cuts > maxCuts {
+		return false, nil
+	}
+	wait := min(firstWait<<min(w.Tries, 10), maxWait)
+	if a.After > 0 {
+		wait = min(max(time.Duration(a.After)*time.Second, time.Minute), maxWait)
+	}
+	w.Reason, w.Until, w.Tries = a.Reason, metav1.NewTime(now.Add(wait)), w.Tries+1
+	t.Status.Phase, t.Status.Waits = cellv1.RunPending, &w
+	return true, nil
+}
+
+// tryNow ends the wait of t, if it waits for its next try.
+func tryNow(t *cellv1.Task, now metav1.Time) bool {
+	w := t.Status.Waits
+	if w == nil || t.Status.Phase != cellv1.RunPending || !now.Before(&w.Until) {
+		return false
+	}
+	w.Until = now
+	return true
+}
+
+// tryWaiting has every task that waits try now: an admin just changed the
+// models it may wait for. One this misses tries by itself within the hour.
+func (s *Server) tryWaiting(ctx context.Context) {
+	var tasks cellv1.TaskList
+	err := s.Kube.List(ctx, &tasks)
+	for i := range tasks.Items {
+		if t := &tasks.Items[i]; tryNow(t, metav1.NewTime(s.now())) {
+			err = errors.Join(err, s.Kube.Status().Update(ctx, t))
+		}
+	}
+	if err != nil {
+		s.log().Warn("waiting tasks try later", "error", err)
+	}
 }
 
 // maxResult is the most of a result the task keeps, in bytes.
@@ -1169,6 +1280,16 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			}
 		}
 		now := metav1.NewTime(s.now())
+		if req.Failed {
+			// What people wrote meanwhile stays queued: the run reads it as it
+			// goes on.
+			if waits, err := s.waitOn(r.Context(), t, req.Again, now); err != nil {
+				return err
+			} else if waits {
+				return s.Kube.Status().Update(r.Context(), t)
+			}
+		}
+		t.Status.Waits = nil
 		said := req.Result
 		if req.Answer != nil {
 			said = req.Answer.Summary
@@ -1736,6 +1857,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)
+			tryNow(t, r.At)
 			return s.Kube.Status().Update(ctx, t)
 		}
 		// What kept a right past the answer may have ended since, a to-do

@@ -115,6 +115,12 @@ type task struct {
 	Attempt int  `json:"attempt"`
 	// Desk is set while someone's own assistant does the work (E-893).
 	Desk *struct{} `json:"desk"`
+	// Waits is set on a pending task that something stopped on the way: it
+	// goes on at Until (E-1055). waited is a run that goes on so.
+	Waits *struct {
+		Until time.Time `json:"until"`
+	} `json:"waits"`
+	waited bool
 }
 
 type person struct {
@@ -217,19 +223,34 @@ func notesPrompt(notes []note) string {
 // answer tool, E-100), why the task failed, or the model's question to the
 // person, whose reply it needs to go on (E-99).
 type answer struct {
-	Result  string          `json:"result"`
-	Failed  bool            `json:"failed"`
-	Waiting bool            `json:"waiting"`
-	Answer  json.RawMessage `json:"answer,omitempty"`
+	Result  string `json:"result"`
+	Failed  bool   `json:"failed"`
+	Waiting bool   `json:"waiting"`
+	// Again says that what stopped the run may pass: the task waits and goes
+	// on where it was (E-1055).
+	Again  *later          `json:"again,omitempty"`
+	Answer json.RawMessage `json:"answer,omitempty"`
+}
+
+// later is why a task is tried again, and after how many seconds if somebody
+// said so.
+type later struct {
+	Reason string `json:"reason"`
+	After  int    `json:"after,omitempty"`
 }
 
 func failed(why string) answer { return answer{Result: why, Failed: true} }
 
 // stuck ends a task the platform kept from going on; what it said stays in
-// the details, for whoever looks into it (E-519).
+// the details, for whoever looks into it (E-519). While the platform is only
+// away, the task waits for it.
 func stuck(err error) answer {
-	return failed(platform.Failure{What: "The agent stopped before an answer", Why: "something on the platform's side went wrong",
+	a := failed(platform.Failure{What: "The agent stopped before an answer", Why: "something on the platform's side went wrong",
 		Next: "Reply to let it try again", Raw: err.Error()}.String())
+	if passing(err) {
+		a.Again = &later{Reason: cellv1.WaitPlatform}
+	}
+	return a
 }
 
 // Run works on tasks until ctx ends: as soon as the event stream tells of
@@ -529,7 +550,7 @@ func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 	}
 	busy := a.busy()
 	pending = slices.DeleteFunc(pending, func(t task) bool {
-		return busy[t.Name] || t.Assignee != "" && t.Assignee != a.API.Username
+		return busy[t.Name] || t.Assignee != "" && t.Assignee != a.API.Username || t.Waits != nil && time.Now().Before(t.Waits.Until)
 	})
 	if len(pending) == 0 {
 		return 0, nil
@@ -560,6 +581,7 @@ func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 		if err != nil {
 			return n, err
 		}
+		t.waited = p.Waits != nil
 		n++
 		a.spawn(ctx, t, done)
 	}
@@ -1382,7 +1404,7 @@ func (c *API) JSON(ctx context.Context, method, path, task string, in, out any) 
 		return err
 	}
 	if code >= 300 {
-		return fmt.Errorf("%s %s: HTTP %d: %s", method, path, code, body)
+		return &platformError{code, fmt.Errorf("%s %s: HTTP %d: %s", method, path, code, body)}
 	}
 	return json.Unmarshal(body, out)
 }

@@ -107,7 +107,7 @@ Result: the task ends at once. A change it proposed stays under Changes, and an 
 ## If it does not work
 
 - **Waiting for an agent**: no model provider works (Guide: Choose the AI models), the agent is paused, its budget is reached, or every agent that takes this kind of task is full (**Tasks at once**). See Guide: Control what the agents may do.
-- **Could not finish**: the page says why, such as a failed model provider, an ended budget, no steps left, or a stop. Reply to go on, or ask again.
+- **Could not finish**: the page says why, such as an ended budget, no steps left, a stop, or a provider that did not answer for a day. Reply to go on, or ask again.
 - The reply box says the agent cannot go on: it is gone, paused or no longer takes this kind of task. Ask again in a new task.
 - An answer you do not believe: press **How I got there** for what it checked (each cause Confirmed, Suspected or Ruled out), or **Show for technicians** for every step it took.
 - Nothing happens after you approve: open the change on Changes for its steps and checks.

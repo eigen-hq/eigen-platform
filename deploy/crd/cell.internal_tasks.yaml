@@ -1056,6 +1056,52 @@ spec:
                   type: object
                 maxItems: 10
                 type: array
+              waits:
+                description: |-
+                  Waits is set once something that may pass stopped the current run
+                  (E-1055): the task is Pending until its time, then the run goes on
+                  where it was. It stays while the run goes on, to count from.
+                properties:
+                  at:
+                    description: |-
+                      At is where the transcript stood then: a run that got on since starts
+                      to count anew.
+                    format: int32
+                    minimum: 0
+                    type: integer
+                  cuts:
+                    format: int32
+                    type: integer
+                  reason:
+                    enum:
+                    - away
+                    - busy
+                    - platform
+                    - refused
+                    - credit
+                    - unknown
+                    - cut
+                    type: string
+                  since:
+                    description: |-
+                      Since is when the run first stopped without getting on since, Until
+                      when it is tried next, Tries how often it stopped so, and Cuts how
+                      often of these at an answer that broke off, which costs.
+                    format: date-time
+                    type: string
+                  tries:
+                    format: int32
+                    type: integer
+                  until:
+                    format: date-time
+                    type: string
+                required:
+                - at
+                - reason
+                - since
+                - tries
+                - until
+                type: object
             type: object
         required:
         - spec

@@ -14520,6 +14520,16 @@ components:
             by: {type: string}
             at: {type: string, format: date-time}
             why: {type: string, description: "Why the platform ended it by itself, such as the app it is about was removed."}
+        waits:
+          type: object
+          additionalProperties: false
+          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once."
+          required: [for, reason, since, until]
+          properties:
+            for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}
+            reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut], description: "refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
+            since: {type: string, format: date-time}
+            until: {type: string, format: date-time, description: When it is tried again.}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
         lastStep:
           allOf: [{$ref: "#/components/schemas/TaskStep"}]
@@ -15034,6 +15044,14 @@ components:
         result: {type: string}
         failed: {type: boolean, default: false}
         waiting: {type: boolean, default: false, description: "The result is a question to the person; the task waits for a reply. Not together with failed."}
+        again:
+          type: object
+          additionalProperties: false
+          description: "With failed: what stopped the run may pass (E-1055). The task waits, longer each time, and goes on where it was; the result is what it ends with if that takes too long."
+          required: [reason]
+          properties:
+            reason: {type: string, enum: [away, busy, platform, refused, credit, unknown, cut]}
+            after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
         answer: {$ref: "#/components/schemas/TaskAnswer"}
         check: {type: boolean, default: false, description: "Only check the answer; the task stays as it is."}
     TaskAnswer:

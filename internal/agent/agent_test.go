@@ -36,6 +36,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -464,8 +465,7 @@ func TestFailures(t *testing.T) {
 	if got, _ := c.task(t, "board-diagnose-2"); got.Status.Phase != cellv1.RunRunning {
 		t.Errorf("another agent's task %+v", got.Status)
 	}
-	// The model's server fails: the task fails with the error, the agent
-	// goes on.
+	// The gateway is away: the task waits for it (E-1055), the agent goes on.
 	// The API fails the first attempt to finish: the agent tries again
 	// instead of leaving the task running.
 	c.agent.Model = &Model{URL: "http://127.0.0.1:1", HTTP: http.DefaultClient}
@@ -486,13 +486,161 @@ func TestFailures(t *testing.T) {
 	if err := c.agent.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-3"); got.Status.Phase != cellv1.RunFailed || !strings.HasPrefix(got.Status.Result, "The agent stopped: ") || finishes.Load() != 2 {
+	if got, _ := c.task(t, "board-diagnose-3"); got.Status.Phase != cellv1.RunPending || got.Status.Waits == nil || got.Status.Waits.Reason != cellv1.WaitPlatform || finishes.Load() != 2 {
 		t.Errorf("task without a model %+v after %d finish requests", got.Status, finishes.Load())
 	}
 }
 
+// The provider goes away in the middle of a task and comes back later
+// (E-1055): the task waits, the agent leaves it alone until its time, and
+// then it goes on where it was, without a call or a brief twice.
+func TestOutage(t *testing.T) {
+	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		if conv.Turn == 0 {
+			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "getApp", Input: map[string]any{"name": "board"}}}}, nil
+		}
+		if err := want(conv.Turn == 1 && len(conv.Results) == 1 && strings.Contains(conv.Results[0], "board"), "turn %d, results %q", conv.Turn, conv.Results); err != nil {
+			return agenttest.Turn{}, err
+		}
+		return agenttest.Turn{Text: "It is well again."}, nil
+	}, board.DeepCopy(), &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "board-diagnose-1"},
+		Spec: cellv1.TaskSpec{Kind: "diagnose", App: "board", Input: "it is down", Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}}})
+	target, err := url.Parse(c.model.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	var away atomic.Bool
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1); calls.Load() > 1 && away.Load() {
+			w.Header().Set(platform.ProviderHeader, "first")
+			http.Error(w, "upstream connect error", http.StatusServiceUnavailable)
+			return
+		}
+		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+	}))
+	t.Cleanup(gateway.Close)
+	away.Store(true)
+	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 1
+	c.agent.Model.Patience = 3 * time.Second
+	once := func() (*cellv1.Task, int32) {
+		t.Helper()
+		calls.Store(min(calls.Load(), 1))
+		if err := c.agent.Once(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := c.task(t, "board-diagnose-1")
+		return got, calls.Load() - 1
+	}
+	// 0, 0.5 and 1.5 s after the first refusal; the next would be past 3 s.
+	got, tries := once()
+	if w := got.Status.Waits; got.Status.Phase != cellv1.RunPending || w == nil || w.Reason != cellv1.WaitAway || tries != 3 || got.Status.Result != "" {
+		t.Fatalf("while the provider is away: %+v after %d tries", got.Status, tries)
+	}
+	if _, tries = once(); tries > 0 {
+		t.Errorf("a waiting task was tried %d times before its time", tries)
+	}
+	due := func() {
+		t.Helper()
+		got.Status.Waits.Until = metav1.NewTime(time.Now().Add(-time.Second))
+		if err := c.kube.Status().Update(context.Background(), got); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Still away: it only looks, and waits longer.
+	due()
+	if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Tries != 2 || tries != 2 {
+		t.Fatalf("still away: %+v after %d tries", got.Status, tries)
+	}
+	away.Store(false)
+	due()
+	got, _ = once()
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "It is well again." || got.Status.Waits != nil {
+		t.Errorf("once it is back: %+v", got.Status)
+	}
+	if got, want := c.transcript(t, "board-diagnose-1"), []string{"message:user", "reasoning:sig-0", "function_call:getApp", "function_call_output:call_1_0",
+		"reasoning:sig-1", "message:assistant"}; !slices.Equal(got, want) {
+		t.Errorf("transcript %q, want %q", got, want)
+	}
+}
+
+// Why a model did not answer says whether to ask again and what the task
+// waits for (E-1055): what costs nothing is asked again for a while, what was
+// refused or broke off only as often as it takes to reach the next provider.
+func TestNoAnswer(t *testing.T) {
+	ask := func(t *testing.T, m Model, reply func(http.ResponseWriter)) (int32, error) {
+		var calls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			reply(w)
+		}))
+		defer srv.Close()
+		m.URL, m.HTTP = srv.URL, http.DefaultClient
+		_, _, _, err := m.complete(context.Background(), []message{{Role: "user", Text: "x"}}, nil, "high", nil)
+		return calls.Load(), err
+	}
+	refuse := func(provider string, code int, body string) func(http.ResponseWriter) {
+		return func(w http.ResponseWriter) {
+			if provider != "" {
+				w.Header().Set(platform.ProviderHeader, provider)
+			}
+			w.WriteHeader(code)
+			_, _ = io.WriteString(w, body)
+		}
+	}
+	streamed := func(events ...string) func(http.ResponseWriter) {
+		return func(w http.ResponseWriter) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, e := range events {
+				_, _ = io.WriteString(w, "data: "+e+"\n\n")
+			}
+		}
+	}
+	for name, tc := range map[string]struct {
+		reply  func(http.ResponseWriter)
+		reason string
+		calls  int32
+	}{
+		// Asked again after 0.5 s; the next would be past the second it has.
+		"away":           {refuse("first", 503, "upstream connect error"), cellv1.WaitAway, 2},
+		"overloaded":     {refuse("first", 529, `{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2},
+		"busy":           {refuse("first", 429, `{"error":{"type":"rate_limit_error"}}`), cellv1.WaitBusy, 2},
+		"key refused":    {refuse("first", 401, `{"error":{"type":"authentication_error"}}`), cellv1.WaitRefused, 2},
+		"no rights":      {refuse("first", 403, `{"error":{"type":"permission_error"}}`), cellv1.WaitRefused, 2},
+		"no card":        {refuse("first", 402, `{"error":{"type":"billing_error"}}`), cellv1.WaitCredit, 2},
+		"no credit":      {refuse("first", 429, `{"error":{"code":"credit_balance_exhausted"}}`), cellv1.WaitCredit, 2},
+		"no model":       {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), cellv1.WaitUnknown, 1},
+		"a wrong call":   {refuse("first", 400, `{"error":{"type":"invalid_request_error"}}`), "", 1},
+		"key not there":  {refuse("", 401, "authentication failed"), cellv1.WaitPlatform, 2},
+		"took too long":  {refuse("", 504, "request timeout"), cellv1.WaitCut, 2},
+		"broke off":      {streamed(`{"choices":[{"delta":{"content":"The cause"}}]}`), cellv1.WaitCut, 2},
+		"never answered": {streamed(`{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			calls, err := ask(t, Model{Retries: 1, Patience: time.Second}, tc.reply)
+			reason := ""
+			if a := noAnswer(err); a.Again != nil {
+				reason = a.Again.Reason
+			}
+			if err == nil || reason != tc.reason || calls != tc.calls {
+				t.Errorf("waits for %q after %d calls, want %q after %d: %v", reason, calls, tc.reason, tc.calls, err)
+			}
+		})
+	}
+	// A second provider that refuses too is asked as often as the first.
+	turn := 0
+	if calls, err := ask(t, Model{Retries: 2}, func(w http.ResponseWriter) {
+		turn++
+		w.Header().Set("Retry-After", "0")
+		refuse([]string{"first", "first", "second", "second", "second"}[min(turn, 5)-1], 401, "")(w)
+	}); calls != 5 || troubleOf(err).provider != "second" {
+		t.Errorf("two providers that refuse: %d calls, %v", calls, err)
+	}
+}
+
 // Many pending tasks with large inputs: the agent reads the whole list
-// and works on every task.
+// and works on every task, once each while the gateway is away.
 func TestLargeBacklog(t *testing.T) {
 	var tasks []client.Object
 	input := strings.Repeat("x", 64000)
@@ -506,8 +654,8 @@ func TestLargeBacklog(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range 20 {
-		if got, _ := c.task(t, fmt.Sprintf("app%d-package-1", i)); got.Status.Phase != cellv1.RunFailed {
-			t.Errorf("task %d %+v", i, got.Status.Phase)
+		if got, _ := c.task(t, fmt.Sprintf("app%d-package-1", i)); got.Status.Waits == nil || got.Status.Waits.Tries != 1 {
+			t.Errorf("task %d %+v", i, got.Status)
 		}
 	}
 }
@@ -1082,6 +1230,10 @@ func TestTokenLimit(t *testing.T) {
 	}
 	if got := modelError(err); !strings.Contains(got, "30 tokens per hour") || !strings.Contains(got, "in 50 minutes") {
 		t.Errorf("limit message: %s", got)
+	}
+	// The task waits until the hour refills (E-1055).
+	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitBusy, After: 3000}) {
+		t.Errorf("limit: the task waits %+v", a.Again)
 	}
 	n, err = ask(map[string]string{"Retry-After": "0", "X-Ratelimit-Limit": "30", "X-Ratelimit-Remaining": "5"})
 	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") {

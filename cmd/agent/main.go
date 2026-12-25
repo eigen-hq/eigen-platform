@@ -15,6 +15,11 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
+// patience is how long a call waits for the platform or a provider that is
+// away before its task waits instead (E-1055): longer than an update takes to
+// restart the API.
+const patience = 4 * time.Minute
+
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 	if err := run(log); err != nil {
@@ -35,7 +40,7 @@ func run(log *slog.Logger) error {
 			URL:      env("CELL_API_URL", "http://cell-api.cell-system.svc.cluster.local"),
 			TokenURL: env("CELL_TOKEN_URL", "http://keycloak.cell-system.svc.cluster.local:8080/realms/cell/protocol/openid-connect/token"),
 			ClientID: "cell-api", Username: username, Password: password,
-			HTTP: &http.Client{Timeout: 60 * time.Second},
+			HTTP: &http.Client{Timeout: 60 * time.Second}, Patience: patience,
 		},
 		Log: log,
 		// The event stream wakes the agent for a new task (E-106); the
@@ -47,7 +52,7 @@ func run(log *slog.Logger) error {
 		// bounds each wait for more of a streamed turn (Model.post): a
 		// provider that answers unstreamed can take minutes.
 		a.Model = &agent.Model{URL: env("CELL_MODELS_URL", cell.ModelsURL), Key: key, Name: cell.ModelAlias,
-			HTTP: &http.Client{Timeout: 10 * time.Minute}, Retries: 2}
+			HTTP: &http.Client{Timeout: 10 * time.Minute}, Retries: 2, Patience: patience}
 	}
 	log.Info("agent started", "account", username, "modelKey", a.Model != nil)
 	return a.Run(ctx)

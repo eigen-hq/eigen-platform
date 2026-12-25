@@ -44,6 +44,10 @@ func over(with answer) *answer { return &with }
 func (a *Agent) work(ctx context.Context, t task) answer {
 	s := &session{a: a, t: t, short: brevityFor(t), model: *a.Model,
 		tr: &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}}
+	if t.waited {
+		// It only looks whether the provider is back: others wait too.
+		s.model.Patience = 0
+	}
 	if err := s.begin(ctx); err != nil {
 		return stuck(err)
 	}
@@ -169,7 +173,7 @@ func (s *session) turn(ctx context.Context) *answer {
 	}
 	reply, stop, err := s.ask(ctx, see, fits)
 	if err != nil {
-		return over(failed(stoppedByModel(err)))
+		return over(noAnswer(err))
 	}
 	s.calls++
 	if stop != "stop" && (stop != "tool_calls" || len(reply.Calls) == 0) {
@@ -319,6 +323,7 @@ func (s *session) ask(ctx context.Context, see []tool, fits int) (reply message,
 		return reply, stop, err
 	}
 	s.tr.count(used, s.billed)
+	s.model.Patience = s.a.Model.Patience
 	return reply, stop, nil
 }
 

@@ -133,7 +133,7 @@ type transcript struct {
 const postSize = 512 << 10
 
 // add records turns, in posts of at most postSize. The positions make a
-// repeated call harmless, so it tries again for about a minute while the
+// repeated call harmless, so it tries again for a few minutes while the
 // API fails.
 func (tr *transcript) add(ctx context.Context, turns ...message) error {
 	var items []item
@@ -156,7 +156,7 @@ func (tr *transcript) add(ctx context.Context, turns ...message) error {
 		if tr.used != (usage{}) {
 			post["usage"] = tr.used
 		}
-		if err := tr.a.send(ctx, tr.path, post, http.StatusNoContent, 7); err != nil {
+		if err := tr.a.send(ctx, tr.path, post, http.StatusNoContent, 9); err != nil {
 			return fmt.Errorf("transcript: %w", err)
 		}
 		tr.next, tr.used = tr.next+n, usage{}
@@ -176,7 +176,7 @@ func (a *Agent) send(ctx context.Context, path string, in any, ok, tries int) er
 			return nil
 		}
 		if err == nil {
-			err = fmt.Errorf("HTTP %d: %s", code, body)
+			err = &platformError{code, fmt.Errorf("HTTP %d: %s", code, body)}
 			if code < http.StatusInternalServerError {
 				return fmt.Errorf("POST %s: %w", path, err)
 			}

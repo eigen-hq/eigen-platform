@@ -402,3 +402,99 @@ func TestStalls(t *testing.T) {
 		}
 	}
 }
+
+// A run that something stopped which may pass waits and goes on where it was
+// (E-1055): longer each time, as long as it got no further, for a day at most,
+// and only three times where each try costs. A person's message and a change
+// of the models have it try at once; one written meanwhile stays queued.
+func TestWaits(t *testing.T) {
+	asked, broken := pendingTask("asked"), pendingTask("broken")
+	asked.UID, broken.UID = "u-asked", "u-broken"
+	asked.Spec.Requester = cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}
+	h := newHarness(t, asked, broken)
+	h.agentTask, h.server.Transcripts = "", &store.Memory{}
+	now := time.Now().Truncate(time.Second)
+	h.server.Now = func() time.Time { return now }
+	post := func(path string, body any, want int) any {
+		t.Helper()
+		code, out := h.do("POST", "/v0/tasks/"+path, "agent", body)
+		if code != want {
+			t.Fatalf("%s: %d %v, want %d", path, code, out, want)
+		}
+		return out
+	}
+	say := func(name string, at int) {
+		t.Helper()
+		post(name+"/items", map[string]any{"from": at, "items": []any{map[string]any{"type": "compaction", "text": "So far."}}}, 204)
+	}
+	stop := func(name string, again map[string]any) any {
+		t.Helper()
+		return post(name+"/finish", map[string]any{"result": "The agent stopped.", "failed": true, "again": again}, 200)
+	}
+	away := map[string]any{"reason": "away"}
+	claimed := post("asked/claim", nil, 200)
+	say("asked", 0)
+	started := field(claimed, "startedAt")
+	for i, minutes := range []int{5, 10, 5, 10, 20, 40, 60, 60} {
+		if i == 2 {
+			say("asked", 1) // it got on: it counts anew
+		}
+		body := stop("asked", away)
+		until := now.Add(time.Duration(minutes) * time.Minute).UTC().Format(time.RFC3339)
+		if field(body, "phase") != "Pending" || field(body, "waits", "until") != until || field(body, "result") != "" || field(body, "finishedAt") != nil ||
+			!strings.Contains(field(body, "waits", "for").(string), "AI provider") {
+			t.Fatalf("try %d: %v, want until %s", i, body, until)
+		}
+		body = post("asked/claim", nil, 200)
+		if field(body, "from") != 0.0 || field(body, "waits") != nil || field(body, "startedAt") != started {
+			t.Fatalf("try %d goes on: %v", i, body)
+		}
+	}
+	// The provider's own time counts, an hour at most.
+	for after, until := range map[int]time.Duration{1: time.Minute, 600: 10 * time.Minute, 86400: time.Hour} {
+		if body := stop("asked", map[string]any{"reason": "busy", "after": after}); field(body, "waits", "until") != now.Add(until).UTC().Format(time.RFC3339) {
+			t.Errorf("after %d s: %v", after, field(body, "waits"))
+		}
+		post("asked/claim", nil, 200)
+	}
+	// A word of the person: it tries now, and reads it as it goes on.
+	stop("asked", away)
+	if code, body := h.do("POST", "/v0/tasks/asked/reply", "admin", map[string]any{"text": "Are you there?"}); code != 200 ||
+		field(body, "waits", "until") != now.UTC().Format(time.RFC3339) || len(field(body, "queued").([]any)) != 1 {
+		t.Errorf("a reply to a waiting task: %d %v", code, body)
+	}
+	post("asked/claim", nil, 200)
+	if body := stop("asked", away); field(body, "phase") != "Pending" || len(field(body, "queued").([]any)) != 1 {
+		t.Errorf("stopped again with a message queued: %v", body)
+	}
+	// So does a change of the models.
+	h.server.tryWaiting(context.Background())
+	if _, body := h.do("GET", "/v0/tasks/asked", "admin", nil); field(body, "waits", "until") != now.UTC().Format(time.RFC3339) {
+		t.Errorf("after a change of the models: %v", field(body, "waits"))
+	}
+	post("asked/claim", nil, 200)
+	// Three tries that cost are enough, whatever came between.
+	for i, reason := range []string{"cut", "away", "cut", "cut", "cut"} {
+		body := stop("asked", map[string]any{"reason": reason})
+		// The message queued starts the next run then, as after any other end.
+		if ended := field(body, "waits") == nil && len(field(body, "queued").([]any)) == 0; ended != (i == 4) {
+			t.Fatalf("cut %d: %v", i, body)
+		}
+		post("asked/claim", nil, 200)
+	}
+	// A day without getting on ends it; what the platform asked for itself
+	// waits on while its problem may be open.
+	post("broken/claim", nil, 200)
+	say("broken", 0)
+	stop("asked", away)
+	stop("broken", away)
+	now = now.Add(giveUp)
+	post("asked/claim", nil, 200)
+	post("broken/claim", nil, 200)
+	if body := stop("asked", away); field(body, "phase") != "Failed" || field(body, "result") != "The agent stopped." || field(body, "waits") != nil {
+		t.Errorf("after a day: %v", body)
+	}
+	if body := stop("broken", away); field(body, "phase") != "Pending" {
+		t.Errorf("a diagnosis after a day: %v", body)
+	}
+}
