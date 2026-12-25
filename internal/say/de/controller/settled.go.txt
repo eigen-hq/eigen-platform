@@ -1,11 +1,11 @@
 the cell is healthy again
-  ?
+  hier läuft wieder alles
 
 the app has been healthy since {@utc}
-  ?
+  die App läuft seit dem {utc} wieder richtig
 
 a newer version went in on {@utc}
-  ?
+  seit dem {utc} läuft eine neuere Version
 
 a later build of {name} went in
-  ?
+  inzwischen läuft ein neuerer Build von {name}

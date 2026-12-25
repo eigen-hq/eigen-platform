@@ -1,8 +1,8 @@
 miner
-  ?
+  =
 
 shell
-  ?
+  =
 
 secrets
-  ?
+  =

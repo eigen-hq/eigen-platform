@@ -1,23 +1,23 @@
 What people write in {name} stays with its owner
-  ?
+  Was in {name} geschrieben wird, sieht nur, wem die App gehört
 
 Only a company app can show what it asks AI models.
-  ?
+  Nur bei einer Firmen-App lässt sich zeigen, was sie die KI fragt.
 
 {name} asks no AI model through the cell
-  ?
+  {name} fragt über die Plattform keine KI
 
 If it uses a provider of its own, the cell does not see those calls.
-  ?
+  Hat die App einen eigenen Anbieter, bekommt die Plattform von den Fragen nichts mit.
 
 Send them from the app itself (getContextEntry with id guide-ai-quality)
-  ?
+  Lass die App sie selbst senden (getContextEntry mit der ID guide-ai-quality)
 
 There is no app here yet that shows it
-  ?
+  Hier gibt es noch keine App, die das zeigt
 
 What {name} asks its AI needs a place to be looked at, such as Langfuse from the catalog.
-  ?
+  Um zu sehen, was {name} die KI fragt, brauchst du eine App dafür, etwa Langfuse aus dem Katalog.
 
 Install Langfuse first.
-  ?
+  Installiere zuerst Langfuse.

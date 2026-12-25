@@ -1,47 +1,47 @@
 Tool {tool} of {name} reaches outside the cell, so a person says where to
-  ?
+  =
 
 The app says so of it, or the call names an address there. It runs at once when the person named every address it goes to.
-  ?
+  =
 
 Propose it as a step of a plan, with their words in askedFor if they asked for exactly this: {step}
-  ?
+  =
 
 Tool {tool} of {name} may change or destroy data, so a person approves it
-  ?
+  =
 
 The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.
-  ?
+  =
 
 {titleOf} offers no MCP tools
-  ?
+  {titleOf} bietet keine MCP-Werkzeuge an
 
 Use its own API: find the operation in the description it serves, then call it.
-  ?
+  Nutze die API der App: Suche die Operation in der Beschreibung, die sie bereitstellt, und rufe sie auf.
 
 Or its CLI.
-  ?
+  Oder nutze die Befehlszeile der App.
 
 App {name} did not answer as it should
-  ?
+  Die App {name} hat nicht so geantwortet, wie sie soll
 
 The app {name} did not do this
-  ?
+  Die App {name} hat das nicht gemacht
 
 It answered with an error of its own.
-  ?
+  Sie hat selbst einen Fehler gemeldet.
 
 The app {name} sent an answer nobody can read
-  ?
+  Die Antwort der App {name} kann niemand lesen
 
 It does not speak MCP, the language agents use tools in.
-  ?
+  Sie spricht nicht MCP, die Sprache, in der Agenten Werkzeuge nutzen.
 
 See on its page whether an update waits.
-  ?
+  Sieh auf ihrer Seite nach, ob ein Update wartet.
 
 {name} could not do this
-  ?
+  {name} konnte das nicht tun
 
 Try again with other values.
-  ?
+  Versuch es mit anderen Werten noch einmal.

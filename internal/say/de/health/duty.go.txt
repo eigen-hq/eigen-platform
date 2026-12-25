@@ -1,8 +1,8 @@
 agents
-  ?
+  Agenten
 
 the assistant of {name} last came by on {@utc}
-  ?
+  der Assistent von {name} war zuletzt am {utc} hier
 
 the assistant of {name} comes by
-  ?
+  der Assistent von {name} kommt regelmäßig vorbei

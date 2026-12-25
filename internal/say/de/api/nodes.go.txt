@@ -1,69 +1,69 @@
 "{site}" does not work as a place
-  ?
+  „{site}“ geht nicht als Standort
 
 Letters, digits, dashes and dots, 63 at most, no spaces.
-  ?
+  Erlaubt sind Buchstaben, Ziffern, Bindestriche und Punkte, höchstens 63 Zeichen, keine Leerzeichen.
 
 Try one like berlin.
-  ?
+  Nimm zum Beispiel berlin.
 
 {name} cannot stay where it is
-  ?
+  {name} dürfte dann nicht auf diesem Server bleiben
 
 // {why}: its images do not run on this machine | …
 It runs on {name}: {~why}.
-  ?
+  Sie läuft auf {name}, aber {why}.
 
 Change where {name} runs first.
-  ?
+  Ändere zuerst, wo {name} läuft.
 
 For at most 24 hours, so nobody forgets that the cell repairs nothing meanwhile.
-  ?
+  Mehr als 24 Stunden gehen nicht, damit niemand vergisst, dass die Plattform so lange nichts repariert.
 
 Pick an earlier end.
-  ?
+  Wähle ein früheres Ende.
 
 it stays in site {site}
-  ?
+  sie soll am Standort {site} bleiben
 
 it is sensitive and runs only on trusted machines
-  ?
+  sie hat sensible Daten und läuft nur auf freigegebenen Servern
 
 it is a personal app, and those never run on trusted machines
-  ?
+  sie ist eine persönliche App, und die laufen nie auf freigegebenen Servern
 
 its images do not run on this machine
-  ?
+  ihre Images laufen auf diesem Server nicht
 
 This machine cannot go
-  ?
+  Dieser Server kann nicht weg
 
 {name} is the one the cell runs on.
-  ?
+  Auf {name} läuft die Plattform selbst.
 
 To change servers, move the whole cell: Backups, Take it along.
-  ?
+  Willst du den Server wechseln, nimm die ganze Plattform mit: unter „Backups“, „Alles mitnehmen“.
 
 {name} is there and works
-  ?
+  {name} ist da und läuft
 
 Only a machine that no longer answers can be given up.
-  ?
+  Als verloren melden kannst du nur einen Server, der nicht mehr antwortet.
 
 To take it out, remove it: its apps move first.
-  ?
+  Soll er weg, nimm ihn heraus: Seine Apps ziehen vorher um.
 
 Too early to give this machine up
-  ?
+  Es ist zu früh, diesen Server als verloren zu melden
 
 {name} is away only since {@utc} and may come back.
-  ?
+  {name} ist erst seit dem {utc} weg und kommt vielleicht wieder.
 
 Wait until it has been away for {@goneAfter}.
-  ?
+  Warte, bis er seit {goneAfter} weg ist.
 
 The apps have nowhere to go
-  ?
+  Für die Apps ist sonst nirgends Platz
 
 {name} is the only machine that can run them right now.
-  ?
+  {name} ist gerade der einzige Server, auf dem sie laufen können.

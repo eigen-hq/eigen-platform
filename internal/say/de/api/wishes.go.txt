@@ -1,20 +1,20 @@
 Nothing is asked here any more
-  ?
+  Hier ist keine Frage mehr offen
 
 Someone answered already, or it went on by itself.
-  ?
+  Jemand hat schon geantwortet, oder es ging von selbst weiter.
 
 Look at the install again.
-  ?
+  Sieh dir die Installation noch einmal an.
 
 {name} belongs to {owner}, and only they say what it may reach.
-  ?
+  {name} gehört {owner}, und nur diese Person sagt, was die App erreichen darf.
 
 Your yes or no is missing
-  ?
+  Dein Ja oder Nein fehlt noch
 
 The question is: {key}
-  ?
+  Die Frage ist: {key|internet=Darf die App ins Internet?|models=Darf die App die KI-Modelle der Firma nutzen?|{key}}
 
 This is not your app
-  ?
+  Das ist nicht deine App

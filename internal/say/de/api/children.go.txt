@@ -1,17 +1,17 @@
 The agent does not wait for an answer
-  ?
+  Der Agent wartet nicht mehr auf eine Antwort
 
 It went on by itself.
-  ?
+  Er hat von selbst weitergemacht.
 
 Open the conversation to see how far it is.
-  ?
+  Öffne das Gespräch, dann siehst du, wie weit er ist.
 
 This agent takes a break
-  ?
+  Dieser Agent macht gerade Pause
 
 {name} was paused.
-  ?
+  {name} wurde pausiert.
 
 An admin wakes it up under AI.
-  ?
+  Ein Admin weckt ihn unter „KI“ wieder auf.

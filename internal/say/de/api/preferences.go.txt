@@ -1,8 +1,8 @@
 Your account cannot do this
-  ?
+  Dein Konto kann das nicht
 
 It is locked, or belongs to a program.
-  ?
+  Es ist gesperrt oder gehört zu einem Programm.
 
 Ask an admin to look at it under Team.
-  ?
+  Bitte einen Admin, es sich unter „Team“ anzusehen.

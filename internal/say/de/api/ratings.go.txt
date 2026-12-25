@@ -1,44 +1,44 @@
 Only a person rates an answer
-  ?
+  Nur eine Person kann eine Antwort bewerten
 
 It says whether the answer helped them.
-  ?
+  Die Bewertung sagt, ob die Antwort geholfen hat.
 
 Sign in with an account of your own.
-  ?
+  Melde dich mit einem eigenen Konto an.
 
 The answer is named by its position
-  ?
+  =
 
 That is a number from 0, as in the conversation's list.
-  ?
+  =
 
 Take seq from listTaskItems.
-  ?
+  =
 
 The rating is up or down
-  ?
+  Eine Bewertung ist Daumen hoch oder Daumen runter
 
 Nothing was kept.
-  ?
+  Gespeichert wurde nichts.
 
 Send one of the two.
-  ?
+  Wähle eins von beiden.
 
 Your comment is too long
-  ?
+  Dein Kommentar ist zu lang
 
 It has {#n} characters, and {#maxRatingComment} fit.
-  ?
+  Er hat {n} Zeichen, {maxRatingComment} passen hinein.
 
 Shorten it a little.
-  ?
+  Kürze ihn ein wenig.
 
 There is no answer to rate here
-  ?
+  Hier gibt es keine Antwort zum Bewerten
 
 The agent said nothing at this place of the conversation.
-  ?
+  An dieser Stelle des Gesprächs hat der Agent nichts gesagt.
 
 Open the conversation again and rate the answer there.
-  ?
+  Öffne das Gespräch noch einmal und bewerte die Antwort dort.

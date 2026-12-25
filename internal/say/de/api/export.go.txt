@@ -1,206 +1,206 @@
 There is no place for backups yet
-  ?
+  Es gibt noch keinen Ort für Backups
 
 An export is written there, beside them.
-  ?
+  Ein Export kommt an denselben Ort, neben die Backups.
 
 Choose where backups go.
-  ?
+  Wähle, wohin die Backups kommen.
 
 This export is not there
-  ?
+  Diesen Export gibt es nicht
 
 Its folder {folder} was deleted, or the export never finished.
-  ?
+  Sein Ordner {folder} wurde gelöscht, oder der Export wurde nie fertig.
 
 Make a new export
-  ?
+  Mach einen neuen Export
 
 An export is still being written
-  ?
+  Ein Export wird noch geschrieben
 
 Only one runs at a time, so each is complete in itself.
-  ?
+  Es läuft immer nur einer, damit jeder für sich vollständig ist.
 
 Wait until it is done; its progress shows under Backups.
-  ?
+  Warte, bis er fertig ist. Wie weit er ist, siehst du unter „Backups“.
 
 It
-  ?
+  Er
 
 It is from {@utc} and
-  ?
+  Er ist vom {utc} und
 
 On the server it came from, open Backups and press Export everything. The new export shows up here by itself.
-  ?
+  Öffne auf dem Server, von dem er kommt, „Backups“ und klick auf „Alles exportieren“. Der neue Export erscheint hier von selbst.
 
 Only need the files? Download it: it holds everything except those keys.
-  ?
+  Brauchst du nur die Dateien? Lade ihn herunter: Er enthält alles außer diesen Schlüsseln.
 
 This export is too old to bring in
-  ?
+  Dieser Export ist zu alt, um ihn hierher zu holen
 
 // {made}: It | …
 {~made} was made by an early version of the platform, which did not save the apps' keys yet. Without its key, an app cannot open its own data.
-  ?
+  {made|It=Er|{made}} stammt aus einer frühen Version der Plattform, die die Schlüssel der Apps noch nicht mitgesichert hat. Ohne ihren Schlüssel kommt eine App nicht an ihre eigenen Daten.
 
 Update this cell first, then bring the export in
-  ?
+  Aktualisiere zuerst diese Plattform und hol den Export dann hierher
 
 // {made}: It | …
 {~made} was made by a newer version of the platform than this cell runs, so parts of it are unknown here.
-  ?
+  {made|It=Er|{made}} stammt aus einer neueren Version der Plattform, als hier läuft. Deshalb ist manches darin hier noch unbekannt.
 
 Update this cell, then look inside the export again.
-  ?
+  Aktualisiere diese Plattform und sieh dann noch einmal in den Export hinein.
 
 This export was never finished
-  ?
+  Dieser Export wurde nie fertig
 
 Parts of it are missing, so it would bring in only half of the company's data.
-  ?
+  Teile davon fehlen. Mit ihm käme nur die Hälfte der Firmendaten an.
 
 This export is damaged
-  ?
+  Dieser Export ist beschädigt
 
 The file that lists what it holds cannot be read.
-  ?
+  Das Verzeichnis seines Inhalts lässt sich nicht lesen.
 
 It was never finished or was deleted halfway, or another cell is writing it right now.
-  ?
+  Er wurde nie fertig oder nur halb gelöscht, oder eine andere Plattform schreibt ihn gerade.
 
 An export just started
-  ?
+  Gerade hat ein Export angefangen
 
 Only one runs at a time.
-  ?
+  Es läuft immer nur einer.
 
 // {who}: the platform | …
 by {~who}
-  ?
+  von {who|the platform=der Plattform|{who}}
 
 This export is not there any more
-  ?
+  Diesen Export gibt es nicht mehr
 
 It was deleted, or belongs to another cell.
-  ?
+  Er wurde gelöscht oder gehört zu einer anderen Plattform.
 
 Make a new one.
-  ?
+  Mach einen neuen.
 
 This export is being brought in right now
-  ?
+  Dieser Export wird gerade hierher geholt
 
 Deleting it would stop the move halfway.
-  ?
+  Löschst du ihn jetzt, bricht der Umzug mittendrin ab.
 
 Wait until everything is in.
-  ?
+  Warte, bis alles da ist.
 
 the copy to the backup target made no progress for {@exportStall}
-  ?
+  das Kopieren ans Ziel der Backups kam {exportStall} lang nicht voran
 
 The rest of the export goes on without it
-  ?
+  Der Rest des Exports läuft weiter
 
 The export of the {name}
-  ?
+  Der Export {name|manifests=der App-Einstellungen|people=der Konten|groups=der Gruppen|settings=der Einstellungen|knowledge=des Wissens|mail=der Mails|von {name}}
 
 the cell keeps no knowledge
-  ?
+  hier ist kein Wissen gespeichert
 
 the cell runs no mail server of its own: the mail stays with the mail provider
-  ?
+  hier läuft kein eigener Mailserver, die Mails bleiben beim Mailanbieter
 
 volume {v} is not in the backup target
-  ?
+  das Volume {v} fehlt am Ziel der Backups
 
 the database dump is not in the backup target
-  ?
+  die Sicherung der Datenbank fehlt am Ziel der Backups
 
 its manifest is not in the backup target
-  ?
+  ihr Manifest fehlt am Ziel der Backups
 
 not complete: {failed} failed; the rest is in the folder
-  ?
+  nicht vollständig: Bei {failed} hat es nicht geklappt. Der Rest liegt im Ordner
 
 Every person's password and second factor
-  ?
+  Passwort und zweiter Faktor von allen
 
 nothing that signs in leaves a cell
-  ?
+  nichts, womit man sich anmeldet, verlässt die Plattform
 
 On the new cell, press Send the invites: each person sets a new password and second factor
-  ?
+  Klick auf der neuen Plattform auf „Einladungen senden“. Dann legt jede Person ein neues Passwort und einen neuen zweiten Faktor fest
 
 The backup target and the backup key
-  ?
+  Das Ziel der Backups und der Schlüssel dazu
 
 they belong to where this cell keeps its backups
-  ?
+  sie gehören zu dem Ort, an dem diese Plattform ihre Backups hat
 
 Install the new cell with the same backup target to bring this export in; its backups then start anew
-  ?
+  Installiere die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort hereinholen. Ihre eigenen Backups fangen danach neu an
 
 The programs of {built}
-  ?
+  Die Programme von {built}
 
 they were built in this cell; their data and settings are in the export
-  ?
+  sie wurden hier gebaut. Ihre Daten und Einstellungen sind im Export
 
 On the new cell, deploy each again from its source under the same name before you bring the export in
-  ?
+  Installiere jede auf der neuen Plattform unter demselben Namen noch einmal aus ihrer Quelle, bevor du den Export dort hereinholst
 
 Personal apps: {personal}
-  ?
+  Persönliche Apps: {personal}
 
 each belongs to its person, who tries it alone
-  ?
+  jede gehört einer Person, die sie allein ausprobiert
 
 Each person installs theirs again on the new cell
-  ?
+  Jede Person installiert ihre auf der neuen Plattform noch einmal
 
 App passwords of mail programs
-  ?
+  App-Passwörter für Mailprogramme
 
 they are passwords
-  ?
+  auch das sind Passwörter
 
 Each person makes new ones under their account on the new cell
-  ?
+  Jede Person erstellt sich auf der neuen Plattform in ihrem Konto neue
 
 The address {data}
-  ?
+  Die Adresse {data}
 
 it is a name from the naming service, which this cell's server holds
-  ?
+  sie kommt vom Namensdienst, und der Zugang dazu liegt auf dem Server dieser Plattform
 
 To keep it, download names.env under Move to a new server and copy it to /etc/cell/names.env on the new one before you install there; otherwise the new cell gets a name of its own
-  ?
+  Willst du sie behalten, lade unter „Server wechseln“ die Datei names.env herunter und kopiere sie auf dem neuen Server nach /etc/cell/names.env, bevor du dort installierst. Sonst bekommt die neue Plattform einen eigenen Namen
 
 DNS records of {domains}
-  ?
+  DNS-Einträge von {domains}
 
 they point at this cell's address
-  ?
+  sie zeigen auf die Adresse dieser Plattform
 
 Point them at the new cell: its Mail page and each app's page show every record
-  ?
+  Lass sie auf die neue Plattform zeigen. Alle Einträge stehen dort unter „Mail“ und auf der Seite jeder App
 
 The keys of your model providers ({providers})
-  ?
+  Die Schlüssel deiner KI-Anbieter ({providers})
 
 they belong to your accounts there, and the cell never reads them back
-  ?
+  sie gehören zu deinen Konten dort, und die Plattform gibt sie nie wieder heraus
 
 Enter them again under Models on the new cell
-  ?
+  Trag sie auf der neuen Plattform unter „KI“ neu ein
 
 The login of the mail server that sends the cell's mail ({host})
-  ?
+  Die Zugangsdaten des Mailservers, der die Mails der Plattform verschickt ({host})
 
 it is a password
-  ?
+  auch das ist ein Passwort
 
 Enter it again under Mail on the new cell
-  ?
+  Trag sie auf der neuen Plattform unter „Mail“ neu ein

@@ -1,35 +1,35 @@
 The manifest's firstSignIn.login cannot be read: {error}
-  ?
+  firstSignIn.login im Manifest lässt sich nicht lesen: {error}
 
 The setup command failed {#tries} times, so the platform stopped trying. Ask the agent why: it reads the app's logs.
-  ?
+  Der Befehl zum Einrichten hat {tries}-mal nicht geklappt, deshalb versucht die Plattform es nicht weiter. Frage den Agenten, woran es liegt. Er kann das Log der App lesen.
 
 The setup command failed (try {#tries} of {#signInTries}); the platform tries again in a few minutes.
-  ?
+  Der Befehl zum Einrichten hat nicht geklappt (Versuch {tries} von {signInTries}). In ein paar Minuten versucht die Plattform es noch einmal.
 
 This operator cannot run commands in apps.
-  ?
+  Die Plattform kann hier keine Befehle in Apps ausführen.
 
 // {container}: app
 Waiting for container {~container} to run, to make the first admin in it.
-  ?
+  Wartet, bis der Container {container} läuft, um darin den ersten Admin anzulegen.
 
 The setup command did not end within {@signInRun} (try {#tries} of {#signInTries}).
-  ?
+  Der Befehl zum Einrichten war nach {signInRun} noch nicht fertig (Versuch {tries} von {signInTries}).
 
 The setup command failed: {err} (try {#tries} of {#signInTries}).
-  ?
+  Der Befehl zum Einrichten hat nicht geklappt: {err} (Versuch {tries} von {signInTries}).
 
 This operator cannot read files in apps.
-  ?
+  Die Plattform kann hier keine Dateien in Apps lesen.
 
 // {container}: app
 Waiting for container {~container} to run, to read {path} in it.
-  ?
+  Wartet, bis der Container {container} läuft, um darin {path} zu lesen.
 
 // {container}: app
 Could not read {path} in container {~container} ({err}). The app may not have written it yet, or keeps it elsewhere: the platform reads again, and the agent can look into it.
-  ?
+  {path} ließ sich im Container {container} nicht lesen ({err}). Vielleicht hat die App die Datei noch nicht geschrieben, oder sie liegt woanders. Die Plattform versucht es wieder, und der Agent kann nachsehen.
 
 {path} is empty: the app has not written its first password yet.
-  ?
+  {path} ist leer. Die App hat ihr erstes Passwort noch nicht hineingeschrieben.

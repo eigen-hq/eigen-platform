@@ -1,23 +1,23 @@
 The sign-in service did not answer
-  ?
+  Der Anmeldedienst hat nicht geantwortet
 
 it did not answer: {error}
-  ?
+  die Adresse mit seiner Beschreibung antwortet nicht: {error}
 
 it redirects elsewhere, which a client's document must not
-  ?
+  die Adresse mit seiner Beschreibung leitet woandershin weiter, und das darf sie nicht
 
 its server answered HTTP {#statusCode}
-  ?
+  der Server mit seiner Beschreibung hat mit HTTP {statusCode} geantwortet
 
 reading it failed: {error}
-  ?
+  seine Beschreibung ließ sich nicht lesen: {error}
 
 it is larger than 5 KB
-  ?
+  seine Beschreibung ist größer als 5 KB
 
 its address {addr} is not on the public internet
-  ?
+  die Adresse seiner Beschreibung ({addr}) liegt nicht im öffentlichen Internet
 
 Connect the assistant again; if it keeps failing, tell the people who run your cell which assistant you use. In the console, Your assistant shows the steps for each assistant.
   Verbinde den Assistenten noch einmal. Klappt es weiter nicht, sag deinem Admin, welchen du benutzt. In der Console stehen unter „Dein Assistent“ die Schritte für jeden Assistenten.

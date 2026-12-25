@@ -1,14 +1,14 @@
 the tool {tool}
-  ?
+  das Werkzeug {tool}
 
 it deletes (DELETE), and a backup brings that back only with the whole app
-  ?
+  der Aufruf löscht etwas (DELETE), und ein Backup holt das nur mit der ganzen App zurück
 
 it does not read as JSON with each key once ({error})
-  ?
+  der Aufruf ist kein JSON, in dem jeder Schlüssel nur einmal vorkommt ({error})
 
 it names a place outside the cell ({s})
-  ?
+  der Aufruf nennt ein Ziel außerhalb der Plattform ({s})
 
 it names a mail address ({s}), which the app may write to
-  ?
+  der Aufruf nennt eine Mail-Adresse ({s}), an die die App schreiben könnte

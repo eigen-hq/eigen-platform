@@ -1,91 +1,91 @@
 the app no longer lets commands like it run by themselves: propose it again
-  ?
+  solche Befehle lässt die App nicht mehr von selbst zu. Schlag den Befehl noch einmal vor
 
 This does not say what should run. Ask for the change again.
-  ?
+  Hier steht nicht, was laufen soll. Frag die Änderung noch einmal an.
 
 // {says}: …
 The command {~says} in {name}
-  ?
+  Der Befehl {says} in {name}
 
 // {says}: …
 Reading {~says} in {name}
-  ?
+  Das Nachlesen in {name} ({says})
 
 // {container}: app
 no pod of the app runs its container {~container}
-  ?
+  der Teil {container} der App läuft gerade nicht
 
 It changes nothing
-  ?
+  Dabei ändert sich nichts
 
 The app keeps running as the command left it
-  ?
+  Die App läuft weiter, so wie der Befehl sie hinterlassen hat
 
 // {backup}: none
 Backup {~backup} holds the data from right before it: restore it if the command left something half done
-  ?
+  Backup {backup} enthält die Daten von direkt davor. Hol es zurück, wenn der Befehl etwas Halbfertiges hinterlassen hat
 
 What it made before it failed stays
-  ?
+  Was er bis dahin angelegt hat, bleibt
 
 it did not end within {@limit}
-  ?
+  nach {limit} war es noch nicht fertig
 
 it ended with exit code {#code}
-  ?
+  es endete mit Exit-Code {code}
 
 it could not be run: {error}
-  ?
+  es ließ sich nicht ausführen: {error}
 
 // {callSays}: …
 The call {~callSays} in {name}
-  ?
+  Der Aufruf {callSays} in {name}
 
 // {what}: …
 {~what} did not go
-  ?
+  {what} ging nicht raus
 
 the change names no call
-  ?
+  in der Änderung steht kein Aufruf
 
 {name} keeps no backups, and a call goes by a rule only with one from right before it
-  ?
+  von {name} gibt es keine Backups, und von selbst geht ein Aufruf nur raus, wenn es ein Backup von direkt davor gibt
 
 the app no longer lets calls like it run by themselves: propose it again
-  ?
+  solche Aufrufe lässt die App nicht mehr von selbst zu. Schlag ihn noch einmal vor
 
 sending the call
-  ?
+  der Aufruf geht gerade raus
 
 // {backup}: none
 Backup {~backup} holds the app's data from right before it
-  ?
+  Backup {backup} enthält die Daten der App von direkt davor
 
 the platform API did not take it within {@callWait}
-  ?
+  die API der Plattform hat ihn nicht innerhalb von {callWait} angenommen
 
 the platform API did not say within {@callWait} how it went
-  ?
+  die API der Plattform hat innerhalb von {callWait} nicht gesagt, wie es ausging
 
 It does not go again
-  ?
+  Er geht nicht noch einmal raus
 
 Look in {name} before it goes again.
-  ?
+  Sieh in {name} nach, bevor er noch einmal rausgeht.
 
 the platform API wrote how it went in a form the operator does not read
-  ?
+  wie es ausging, hat die API der Plattform in einer Form notiert, die sich nicht lesen lässt
 
 The app keeps what the call left
-  ?
+  In der App bleibt, was der Aufruf hinterlassen hat
 
 // {backup}: …
 {~backup}: restore it if the call left something half done
-  ?
+  {backup}. Hol es zurück, wenn der Aufruf etwas Halbfertiges hinterlassen hat
 
 {name} took it; checking that everything works
-  ?
+  {name} hat den Aufruf angenommen, die Plattform prüft noch, ob alles läuft
 
 of the tool {tool}
-  ?
+  des Werkzeugs {tool}

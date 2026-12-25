@@ -1,8 +1,8 @@
 This copy of the mail is not there any more
-  ?
+  Diese Kopie der Mails gibt es nicht mehr
 
 It was older than you keep them.
-  ?
+  Sie war älter, als du Kopien aufbewahrst.
 
 bring the mailboxes back to {@taken} UTC
-  ?
+  die Postfächer so zurückholen, wie sie am {taken} UTC waren

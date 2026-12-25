@@ -1,46 +1,46 @@
 the app has no database of its own now
-  ?
+  die App hat jetzt keine eigene Datenbank mehr
 
 {path} is on none of the app's volumes now
-  ?
+  {path} liegt auf keinem Volume der App mehr
 
 // {directWhat}: …
 Direct access to {name} ({~directWhat})
-  ?
+  Der direkte Zugriff auf {name} ({directWhat})
 
 the operator cannot run commands in pods
-  ?
+  die Plattform kann hier keine Befehle in Apps ausführen
 
 its pod did not start within {@directStart}{waiting}
-  ?
+  der Pod dafür ist nicht innerhalb von {directStart} gestartet{waiting}
 
 [cut at 32 KiB]
-  ?
+  [nach 32 KiB abgeschnitten]
 
 // {backup}: none
 Backup {~backup} holds it from right before: restore it
-  ?
+  Backup {backup} enthält den Stand von direkt davor. Hol es zurück
 
 it would change the database, and a read only reads
-  ?
+  das würde die Datenbank ändern, und ein lesender Zugriff darf nur lesen
 
 Send it as a write (runAppSql with write: true), which backs the app up first
-  ?
+  Schick es als schreibenden Zugriff (runAppSql mit write: true), dann wird die App vorher gesichert
 
 the database refused it
-  ?
+  die Datenbank hat es abgelehnt
 
 Its row changes were taken back; a table's structure it changed before stays, as MariaDB and MySQL keep that at once
-  ?
+  Geänderte Zeilen sind zurückgenommen. Was vorher am Aufbau einer Tabelle geändert wurde, bleibt, denn das übernehmen MariaDB und MySQL sofort
 
 The file may be half written
-  ?
+  Die Datei ist vielleicht nur halb geschrieben
 
 it could not be read: {lastLine}
-  ?
+  die Datei ließ sich nicht lesen: {lastLine}
 
 the file is larger than {#x} KiB, more than an edit rewrites
-  ?
+  die Datei ist größer als {x} KiB, und so große Dateien lassen sich hier nicht bearbeiten
 
 the text of edit {#x} occurs {#n} times in the file, not once
-  ?
+  der Text aus Bearbeitung {x} steht {n|0=gar nicht|{n}-mal} in der Datei statt genau einmal

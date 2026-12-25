@@ -1,11 +1,11 @@
 making the accesses of {making}
-  ?
+  die Zugänge für {making} werden angelegt
 
 almost there: the door that lets in only these accesses is starting
-  ?
+  gleich so weit: Die Tür, die nur diese Zugänge hereinlässt, startet gerade
 
 the cell has no outside address and no mesh: reached inside it at cell-outside.{namespace}:{#port}
-  ?
+  die Plattform hat keine Adresse nach außen und kein Firmennetz. Erreichbar ist die Datenbank nur intern, unter cell-outside.{namespace}:{port}
 
 ports {#first} to {#x} are all taken
-  ?
+  die Ports {first} bis {x} sind alle belegt

@@ -1,237 +1,237 @@
 listing the pods: {error}
-  ?
+  die Pods ließen sich nicht auflisten: {error}
 
 no machines
-  ?
+  kein Server da
 
 reading planned work: {error}
-  ?
+  die geplanten Arbeiten ließen sich nicht lesen: {error}
 
 {namespace}/{name} does not stop
-  ?
+  {namespace}/{name} lässt sich nicht beenden
 
 {reason} on {namespace}/{name}
-  ?
+  {reason} bei {namespace}/{name}
 
 pods stop, runtime answers
-  ?
+  Pods lassen sich beenden, und die Laufzeit der Container antwortet
 
 {use}, past the line where unused images go, and none is left to remove
-  ?
+  {use}: Ab hier löscht der Server unbenutzte Images, aber es ist keins mehr da
 
 // {summary}: …
 no machine takes {~summary}
-  ?
+  kein Server nimmt {summary} an
 
 ready, {kubeletVersion}
-  ?
+  bereit, {kubeletVersion}
 
 not ready for {@time}: {message}
-  ?
+  seit {time} nicht bereit: {message}
 
 no ready report yet
-  ?
+  hat sich noch nicht bereit gemeldet
 
 takes no new pods (cordoned)
-  ?
+  nimmt keine neuen Pods an (cordoned)
 
 none found
-  ?
+  keine gefunden
 
 {name} waits for a machine with room; it starts by itself once one has it
-  ?
+  {name} wartet auf Platz auf einem Server und startet dann von selbst
 
 missing
-  ?
+  fehlt
 
 {#items} deployments, {#items2} daemonsets ready
-  ?
+  {items} Deployments und {items2} DaemonSets bereit
 
 rollout not observed yet
-  ?
+  hat die neue Fassung noch nicht übernommen
 
 {#availableReplicas}/{#desiredNumberScheduled} available, {#updatedNumberScheduled} updated
-  ?
+  {availableReplicas}/{desiredNumberScheduled} verfügbar, {updatedNumberScheduled} aktualisiert
 
 {#x} old pods still run
-  ?
+  {x|1=1 alter Pod läuft|{x} alte Pods laufen} noch
 
 // {kind}: Backup | Certificate | Challenge | Cluster | Middleware | Pooler
 {~kind} {name}: no Ready condition yet
-  ?
+  {kind} {name}: noch kein Status „Ready“
 
 the platform database is not there: {error}
-  ?
+  die Datenbank der Plattform ist nicht da: {error}
 
 no instance of the platform database serves: {why}
-  ?
+  von der Datenbank der Plattform läuft keine Instanz: {why}
 
 {#ready} of {#want} instances of the platform database run: without its standby, a lost primary stops changes until it is back ({why})
-  ?
+  {ready} von {want} Instanzen der Datenbank der Plattform {ready|1=läuft|laufen}: Die Reserve fehlt. Fällt jetzt die Hauptinstanz aus, lässt sich nichts ändern, bis sie wieder da ist ({why})
 
 platform database, {#ready} instances
-  ?
+  Datenbank der Plattform, {ready|1=1 Instanz|{ready} Instanzen}
 
 the platform's records
-  ?
+  die eigenen Daten der Plattform
 
 the accounts and passwords
-  ?
+  die Konten und Passwörter
 
 // {what}: the accounts and passwords | the platform's records
 {~what} are archived
-  ?
+  {what} werden laufend gesichert
 
 // {what}: the accounts and passwords | the platform's records
 {~what} do not reach the backup target: {why}
-  ?
+  {what} kommen nicht am Ziel der Backups an: {why}
 
 // {what}: the accounts and passwords | the platform's records
 the backup of {~what} cannot be read: {error}
-  ?
+  das Backup für {what} ließ sich nicht lesen: {error}
 
 // {what}: the accounts and passwords | the platform's records
 the backup target holds no full copy of {~what} yet, so they could not be brought back
-  ?
+  {what} liegen noch nicht vollständig am Ziel der Backups und ließen sich deshalb nicht zurückholen
 
 // {what}: the accounts and passwords | the platform's records
 the last base backup of {~what} failed: {failed}
-  ?
+  das letzte vollständige Backup für {what} hat nicht geklappt: {failed}
 
 storage
-  ?
+  Speicher
 
 no default StorageClass
-  ?
+  keine StorageClass als Standard
 
 list VolumeSnapshotClasses: {error}
-  ?
+  die VolumeSnapshotClasses ließen sich nicht auflisten: {error}
 
 {def}, snapshots via {getName}
-  ?
+  {def}, Snapshots über {getName}
 
 {def}, no snapshots (local cell)
-  ?
+  {def}, keine Snapshots (lokale Installation)
 
 {def}, no VolumeSnapshotClass
-  ?
+  {def}, keine VolumeSnapshotClass
 
 // {summary}: …
 degraded: {~summary}
-  ?
+  zu wenige Kopien: {summary}
 
 // {count}: …
 {~count} healthy
-  ?
+  {count} in Ordnung
 
 not configured (console: Backups, or CELL_BACKUP_S3_*)
-  ?
+  nicht eingerichtet (in der Console unter Backups oder mit CELL_BACKUP_S3_*)
 
 backup target status: {error}
-  ?
+  der Stand beim Ziel der Backups ließ sich nicht lesen: {error}
 
 // {message}:  | raw:  | This check could not start. Try again. | …
 the hourly check failed: {~message}
   die stündliche Prüfung hat nicht geklappt: {message}
 
 the backup target changes
-  ?
+  das Ziel der Backups wechselt gerade
 
 reading the backups: {error}
-  ?
+  die Backups ließen sich nicht lesen: {error}
 
 // {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
 the last backup failed: {~message}
-  ?
+  das letzte Backup hat nicht geklappt: {message}
 
 no reason given
-  ?
+  kein Grund angegeben
 
 // {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
 the last backup failed, also when tried again: {~message}
-  ?
+  das letzte Backup hat auch beim zweiten Versuch nicht geklappt: {message}
 
 no backup yet, installed {@utc}
-  ?
+  noch kein Backup, installiert am {utc}
 
 // {schedule}: daily
 the last backup is from {@utc}; the schedule is {~schedule}
-  ?
+  das letzte Backup ist vom {utc}, geplant ist es {schedule|hourly=stündlich|daily=täglich|weekly=wöchentlich|{schedule}}
 
 daily
-  ?
+  täglich
 
 // {message}: the copy came up healthy | …
 the restore test of backup {backup} failed: {~message}
-  ?
+  der Probelauf mit dem Backup {backup} hat nicht geklappt: {message}
 
 the copy to {title} lacks the backups since {@utc}
-  ?
+  in der Kopie bei {title} fehlen die Backups seit dem {utc}
 
 // {message}: no reason given | …
 its last copy failed: {~message}
-  ?
+  das letzte Kopieren hat nicht geklappt: {message}
 
 the copy to {title} holds no backup yet, added {@utc}
-  ?
+  bei {title}, hinzugefügt am {utc}, liegt noch kein Backup
 
 reading the naming service's backups: {error}
-  ?
+  die Backups des Namensdienstes ließen sich nicht lesen: {error}
 
 names
-  ?
+  Namensdienst
 
 the naming service's zone went into no backup since {@utc}
-  ?
+  kein Backup der Adressen des Namensdienstes seit dem {utc}
 
 Job {failed} in cell-system says why
-  ?
+  warum, steht im Job {failed} in cell-system
 
 reading what the naming service took: {error}
-  ?
+  was der Namensdienst übernommen hat, ließ sich nicht lesen: {error}
 
 the cell moved: another server holds its name since {@utc}. End this one: sudo cell-remove on each of its machines. To stay here instead, run on its first machine sudo k3s kubectl -n cell-system delete configmap cell-names-address and it takes its name back within ten minutes
-  ?
+  die Plattform ist umgezogen: Seit dem {utc} hat ein anderer Server ihren Namen. Beende diese hier mit sudo cell-remove auf jedem ihrer Server. Soll sie stattdessen hier bleiben, führe auf ihrem ersten Server sudo k3s kubectl -n cell-system delete configmap cell-names-address aus. Dann holt sie sich ihren Namen in spätestens zehn Minuten zurück
 
 the naming service did not take the cell's address since {@utc}; it takes the cell's name away after 30 days
-  ?
+  der Namensdienst hat die Adresse der Plattform seit dem {utc} nicht übernommen. Nach 30 Tagen nimmt er ihr den Namen weg
 
 reading how the platform's update went: {error}
-  ?
+  wie das Update der Plattform lief, ließ sich nicht lesen: {error}
 
 // {error}: …
 the platform's update to {version} failed, and so did going back to {from}: {~error}. The first machine tries again every hour; sudo journalctl -u cell-update on it says more
-  ?
+  das Update der Plattform auf {version} hat nicht geklappt, und der Weg zurück auf {from} auch nicht: {error}. Der erste Server versucht es jede Stunde noch einmal. Mehr zeigt dort sudo journalctl -u cell-update
 
 reading whether mail is paused: {error}
-  ?
+  ob Mails angehalten sind, ließ sich nicht lesen: {error}
 
 mail from outside waits at its senders since the final export of {@utc}, and senders give up after a few days, some after one: finish the move, or take mail again on the mail page
-  ?
+  Mails von außen warten seit dem letzten Export am {utc} beim Absender. Absender geben nach ein paar Tagen auf, manche schon nach einem. Schließe den Umzug ab, oder wähle auf der Seite Mail „Mails wieder annehmen“
 
 reading the DNS records' status: {error}
-  ?
+  der Stand der DNS-Einträge ließ sich nicht lesen: {error}
 
 dns
-  ?
+  DNS
 
 the cell could not set {#n} of its records at its DNS, first {type} {name} in {zone}: {error}
-  ?
+  die Plattform konnte {n|1=einen ihrer DNS-Einträge|{n} ihrer DNS-Einträge} nicht setzen, {n|1=nämlich|darunter} {type} {name} in {zone}: {error}
 
 {#waiting} DNS records wait for an admin: they replace what someone else set, or add a new app's domain (getDNS, setDNSRecords)
-  ?
+  {waiting|1=1 DNS-Eintrag wartet|{waiting} DNS-Einträge warten} auf einen Admin: {waiting|1=Er ersetzt|Sie ersetzen}, was jemand anderes eingetragen hat, oder {waiting|1=bringt|bringen} die Domain einer neuen App dazu (getDNS, setDNSRecords)
 
 reading the mail backup: {error}
-  ?
+  das Backup der Mails ließ sich nicht lesen: {error}
 
 the mailboxes went into no backup since {@utc}
-  ?
+  kein Backup der Postfächer seit dem {utc}
 
 the operator has not checked the cell yet
-  ?
+  der Operator hat die Plattform noch nicht geprüft
 
 the operator last checked the cell {@minute} ago
-  ?
+  der Operator hat die Plattform zuletzt vor {minute} geprüft
 
 operator
-  ?
+  Operator

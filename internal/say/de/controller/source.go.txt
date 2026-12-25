@@ -1,15 +1,15 @@
 policy:source only updates an installed app from its deploy
-  ?
+  von selbst kommt aus dem Repository nur das Update einer App, die schon installiert ist
 
 app {app} is personal or a copy: policy:source updates company apps
-  ?
+  die App {app} ist persönlich oder eine Kopie. Von selbst aktualisiert werden aus dem Repository nur Firmen-Apps
 
 app {app} was installed again after policy:source decided
-  ?
+  die App {app} wurde nach dieser Entscheidung neu installiert
 
 // {buildOnly}: it changes more than the app's build | it is no update of an installed app | the app's spec cannot be read | the spec it writes cannot be read
 decided by policy:source, but {~buildOnly}: an admin decides
-  ?
+  darüber entscheidet ein Admin, denn {buildOnly}
 
 policy:source decided too long ago: run it again
-  ?
+  die automatische Freigabe ist zu lange her. Starte das Update noch einmal

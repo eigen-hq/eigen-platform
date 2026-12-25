@@ -1,21 +1,21 @@
 TCP {#port} and UDP {#port2}
-  ?
+  TCP {port} und UDP {port2}
 
 The cell has no address outside itself, so no caller reaches its call server. Calls of a few people still connect browser to browser.
-  ?
+  Die Plattform hat keine Adresse nach außen, deshalb erreicht niemand ihren Server für Anrufe. Anrufe mit wenigen Leuten gehen trotzdem, direkt von Browser zu Browser.
 
 // {ports}: …
 The cell's address {publicAddress} is inside a private network: people there and on the cell's network for devices join calls, nobody from the internet. To let everyone in, forward {~ports} from a public address to {address}.
-  ?
+  Die Adresse {publicAddress} der Plattform liegt in einem privaten Netz. An Anrufen kann teilnehmen, wer dort oder im Firmennetz ist. Aus dem Internet kommt niemand dazu. Damit alle dazukommen können, leite {ports} von einer öffentlichen Adresse an {address} weiter.
 
 // {ports}: …
 A router forwards {publicAddress} to the cell at {address}. Forward {~ports} to {address2} too, or callers from the internet do not get through.
-  ?
+  Ein Router leitet {publicAddress} an die Plattform unter {address} weiter. Leite auch {ports} an {address2} weiter, sonst kommt aus dem Internet niemand in die Anrufe.
 
 // {ports}: …
 Callers reach the call server at {publicAddress}. {host} lets {~ports} through its firewall by itself.
-  ?
+  Der Server für Anrufe ist unter {publicAddress} erreichbar. {host} lässt {ports} von selbst durch die Firewall.
 
 // {ports}: …
 Callers reach the call server at {publicAddress}. If your provider runs a firewall in front of the machine, open {~ports} there too.
-  ?
+  Der Server für Anrufe ist unter {publicAddress} erreichbar. Hat dein Hosting eine Firewall vor dem Server, öffne {ports} auch dort.

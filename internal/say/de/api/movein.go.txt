@@ -1,81 +1,81 @@
 The platform restarted in the middle of this: it goes on by itself within two minutes.
-  ?
+  Die Plattform ist mittendrin neu gestartet. In spätestens zwei Minuten geht es von selbst weiter.
 
 The platform restarted {#x} times in the middle of this move, so it stopped here. Start it again: it takes only what is not here yet.
-  ?
+  Die Plattform ist während dieses Umzugs {x}-mal neu gestartet, deshalb ist er hier stehen geblieben. Starte ihn noch einmal, dann kommt nur, was noch fehlt.
 
 The platform restarted in the middle of this move, and it cannot go on.
-  ?
+  Die Plattform ist während dieses Umzugs neu gestartet, und jetzt geht es nicht weiter.
 
 // {error}: …
 The platform restarted in the middle of this, and it goes on once this works again: {~error}
-  ?
+  Die Plattform ist mittendrin neu gestartet. Es geht weiter, sobald das hier wieder klappt: {error}
 
 One app in this export cannot be read
-  ?
+  Eine App in diesem Export lässt sich nicht lesen
 
 The description of {name} is damaged.
-  ?
+  Die Beschreibung von {name} ist beschädigt.
 
 Make a new export on the server it came from.
-  ?
+  Exportiere alles noch einmal auf dem Server, von dem dieser Export stammt.
 
 this cell runs no mail server of its own: install it with its own mail server to bring the mail in
-  ?
+  diese Plattform hat keinen eigenen Mailserver. Installiere sie mit einem, dann kommen die Mails mit
 
 the mail was for {mailDomain} and this cell's mail server is for {domain}: install it for {mailDomain2} to bring the mail in
-  ?
+  die Mails gehören zu {mailDomain}, der Mailserver hier ist für {domain}. Installiere die Plattform für {mailDomain2}, dann kommen die Mails mit
 
 an app of this name runs here already: it stays as it is
-  ?
+  eine App mit diesem Namen läuft hier schon und bleibt, wie sie ist
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 its part of the export failed: {~message}
-  ?
+  der Export dieser App hat nicht geklappt: {message}
 
 its program was built in the old cell: deploy it here again from its source; its data stays in the export
-  ?
+  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier noch einmal aus ihrem Quelltext. Ihre Daten bleiben im Export
 
 its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page
-  ?
+  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier unter demselben Namen noch einmal aus ihrem Quelltext und hole dann auf ihrer Seite das Backup zurück
 
 An export
-  ?
+  Ein Export
 
 Something is coming in right now
-  ?
+  Gerade wird schon etwas hierher geholt
 
 // {what}: An export | a lost cell's backups | …
 {~what} is being brought in, and only one thing comes in at a time.
-  ?
+  Es geht nur eins nach dem anderen, und gerade ist das dran: {what|An export=ein Export|a lost cell's backups=die Backups einer verlorenen Plattform|A lost cell's backups=die Backups einer verlorenen Plattform|{what}}.
 
 Wait until it is done; its progress shows here.
-  ?
+  Warte, bis das fertig ist. Wie weit es ist, siehst du hier.
 
 groups
-  ?
+  Gruppen
 
 settings
-  ?
+  Einstellungen
 
 knowledge
-  ?
+  Wissen
 
 apps
-  ?
+  Apps
 
 bring {name} in from export {folder} of {cell}
-  ?
+  {name} aus dem Export {folder} von {cell} hierher holen
 
 bring {name} back from its backup {b} of a lost cell
-  ?
+  {name} aus dem Backup {b} einer verlorenen Plattform zurückholen
 
 // {cell}: a lost cell's backups
 brought in with the move from {~cell}
-  ?
+  {cell|a lost cell's backups=aus den Backups einer verlorenen Plattform geholt|beim Umzug von {cell} mitgekommen}
 
 Nobody waits for an invite
-  ?
+  Niemand wartet auf eine Einladung
 
 Everyone who came along has signed in, or nobody came along.
-  ?
+  Alle, die mitgekommen sind, haben sich schon angemeldet, oder es ist niemand mitgekommen.

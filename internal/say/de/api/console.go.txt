@@ -1,8 +1,8 @@
 This cell has no sign-in yet
-  ?
+  Hier gibt es noch keine Anmeldung
 
 It was set up without one.
-  ?
+  Die Plattform wurde ohne Anmeldung eingerichtet.
 
 Whoever runs it finds the steps in the installation guide.
-  ?
+  Wer sie betreut, findet die Schritte in der Installationsanleitung.

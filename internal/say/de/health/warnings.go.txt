@@ -1,122 +1,122 @@
 oom
-  ?
+  =
 
 restarts
-  ?
+  =
 
 {who} killed at {@utc}{limits}
-  ?
+  {who} wurde am {utc} beendet, weil der Arbeitsspeicher nicht reichte{limits}
 
 {who}, {#restartCount} restarts
-  ?
+  {who}, {restartCount} Neustarts
 
 {rest} not running for 5 minutes yet
-  ?
+  {rest} läuft noch keine 5 Minuten
 
 count_over_time(count_over_time(container_memory_working_set_bytes\{container!=""}[30s])[5m:30s]) >= 10
-  ?
+  =
 
 metrics
-  ?
+  =
 
 // {error}: …
 the metrics store does not answer, memory near its limit is not checked: {~error}
-  ?
+  die Messwerte sind nicht erreichbar, deshalb fällt knapper Arbeitsspeicher gerade nicht auf: {error}
 
 {m}/{m2} at {bytes} of {bytes2}
-  ?
+  {m}/{m2} nutzt {bytes} von {bytes2}
 
 {rest} not measured right now
-  ?
+  {rest} wird gerade nicht gemessen
 
 // {days}: 1 day | less than a day | …
 expires {@utc}, in {~days}; cert-manager has not renewed it
-  ?
+  läuft am {utc} ab, also in {days|less than a day=weniger als einem Tag|{days}}, und cert-manager hat es noch nicht erneuert
 
 expired {@utc}
-  ?
+  ist am {utc} abgelaufen
 
 but got:
-  ?
+  =
 
 less than a day
-  ?
+  weniger als ein Tag
 
 volume
-  ?
+  =
 
 volume {claim}: {#x}% of {bytes} used, {bytes2} left
-  ?
+  Volume {claim}: zu {x} % voll, von {bytes} sind noch {bytes2} frei
 
 reading Longhorn's disks: {error}
-  ?
+  die Platten in Longhorn ließen sich nicht lesen: {error}
 
 {#x}% of {bytes} used; past 75% no new data fits there
-  ?
+  {x} % von {bytes} sind belegt, ab 75 % passt dort nichts Neues mehr hin
 
 about {bytes} of it are old images, which the machine removes by itself
-  ?
+  etwa {bytes} davon sind alte Images, die der Server von selbst löscht
 
 grows {bytes} a day
-  ?
+  jeden Tag kommen {bytes} dazu
 
 past 75% in about {@hour}
-  ?
+  in etwa {hour} sind 75 % erreicht
 
 reading the room for files: {error}
-  ?
+  der Platz für Dateien ließ sich nicht lesen: {error}
 
 the apps' files take {bytes} and {bytes2} more fit
-  ?
+  die Dateien der Apps belegen {bytes}, {bytes2} passen noch dazu
 
 the apps' files take {bytes} and nothing more fits: apps cannot save new files
-  ?
+  die Dateien der Apps belegen {bytes}, mehr passt nicht: Apps können keine neuen Dateien speichern
 
 their limit is {bytes}, but the disk of {machine} is too full for it. Free some of it or give the machine a larger disk
-  ?
+  erlaubt sind {bytes}, aber dafür ist die Platte von {machine} zu voll. Schaff dort Platz oder gib dem Server eine größere Platte
 
 give them more room on Storage, up to {bytes}
-  ?
+  gib ihnen unter „Speicher“ mehr Platz, bis zu {bytes}
 
 that is all the plan includes. Delete files or book more
-  ?
+  mehr ist im Tarif nicht enthalten. Lösche Dateien oder buche mehr dazu
 
 the disk of {machine} holds no more for them. Delete files or give the machine a larger disk
-  ?
+  auf der Platte von {machine} ist für sie kein Platz mehr. Lösche Dateien oder gib dem Server eine größere Platte
 
 volumes {bytes}
-  ?
+  Volumes {bytes}
 
 images {bytes} packed
-  ?
+  Images {bytes} gepackt
 
 the rest {bytes} (unpacked images, logs, the system, files outside the cell)
-  ?
+  der Rest {bytes} (entpackte Images, Logs, das System, Dateien außerhalb der Plattform)
 
 reading the mail check: {error}
-  ?
+  die Mail-Prüfung ließ sich nicht lesen: {error}
 
 ask {list} to remove it at its site.
-  ?
+  bitte {list} auf deren Seite, den Eintrag zu entfernen.
 
 ask {list} to remove it: {lookup}
-  ?
+  bitte {list}, den Eintrag zu entfernen: {lookup}
 
 // {ask}: …
 {list} lists {of} ({code}), so many receivers refuse or bin the cell's mail. Find what sent spam from it, then {~ask}
-  ?
+  {of} steht auf der Sperrliste {list} ({code}). Viele Empfänger lehnen Mails von hier deshalb ab oder werfen sie weg. Finde heraus, was Spam verschickt hat, und dann {ask}
 
 // {value}: v=DMARC1; p=quarantine | …
 // {why}: …
 DNS no longer answers with the {type} record {name}, which it did before: {~why} Set it again: {~value}
-  ?
+  im DNS fehlt der {type}-Eintrag {name}, der vorher da war: {why} Trage ihn wieder ein: {value}
 
 // {for}: certificates and web links (HTTP) | mail apps reading mail | mail apps sending mail | mail from other mail servers | the console and the apps (HTTPS)
 So {~for} cannot reach the cell.
-  ?
+  {for|mail from other mail servers=Deshalb kommen Mails von anderen Mailservern hier nicht an.|mail apps sending mail=Deshalb können Mailprogramme hier nichts verschicken.|mail apps reading mail=Deshalb können Mailprogramme hier nichts abrufen.|certificates and web links (HTTP)=Deshalb lassen sich Zertifikate nicht erneuern, und Links mit http:// gehen nicht auf.|the console and the apps (HTTPS)=Deshalb sind Console und Apps von außen nicht zu erreichen.|Deshalb kommt hier nicht an: {for}.}
 
 (Checked from outside at {@utc}.)
-  ?
+  (Von außen geprüft am {utc}.)
 
 the MTA-STS policy of {domain} names {mx}, not this server, while MX sends mail here: senders that follow it refuse mail to {domain2}. Change its mx lines or remove the policy.
-  ?
+  die MTA-STS-Richtlinie von {domain} nennt {mx}, nicht diesen Server, obwohl der MX-Eintrag hierher zeigt: Absender, die sich daran halten, stellen {domain2} nichts mehr zu. Ändere die mx-Zeilen darin oder entferne die Richtlinie.

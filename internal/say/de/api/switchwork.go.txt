@@ -1,62 +1,62 @@
 This is for the cell itself
-  ?
+  Das ist nur für die Plattform selbst
 
 Only the part of the cell that copies a move asks here.
-  ?
+  Hier fragt nur der Teil der Plattform, der bei einem Umzug kopiert.
 
 See where the move stands instead.
-  ?
+  Sieh stattdessen nach, wo der Umzug steht.
 
 The report cannot be read
-  ?
+  Der Bericht lässt sich nicht lesen
 
 Nothing of it counts, and the copy goes on.
-  ?
+  Nichts davon zählt, und das Kopieren geht weiter.
 
 See where the move stands.
-  ?
+  Sieh nach, wo der Umzug steht.
 
 Nothing is copied into an app now
-  ?
+  Gerade wird nichts in eine App kopiert
 
 The move is past that, or no app takes files.
-  ?
+  Der Umzug ist schon weiter, oder keine App nimmt Dateien an.
 
 This is no part of copying
-  ?
+  Das gehört nicht zum Kopieren
 
 A move puts files and appointments into an app and does nothing else there.
-  ?
+  Ein Umzug legt Dateien und Termine in einer App ab und macht dort sonst nichts.
 
 The app for the files is gone
-  ?
+  Die App für die Dateien ist weg
 
 Somebody removed it; the files are still at the old place.
-  ?
+  Jemand hat sie entfernt. Die Dateien liegen noch beim alten Anbieter.
 
 This is no place in the app
-  ?
+  Diese Stelle gibt es in der App nicht
 
 The copy named a path that does not read.
-  ?
+  Beim Kopieren kam ein Pfad vor, der sich nicht lesen lässt.
 
 Only their own sign-in opens their account in {titleOf}
-  ?
+  Das Konto in {titleOf} kann nur die Person selbst öffnen
 
 Nobody like this moves now
-  ?
+  Diese Person zieht gerade nicht um
 
 They were left out, or the move is over.
-  ?
+  Sie soll nicht mitkommen, oder der Umzug ist vorbei.
 
 See who comes along.
-  ?
+  Sieh nach, wer mitkommt.
 
 the platform cannot sign in as {username}
-  ?
+  die Plattform kann sich nicht als {username} anmelden
 
 The app did not share the folder
-  ?
+  Die App hat den Ordner nicht geteilt
 
 The files are there, and one person has them.
-  ?
+  Die Dateien sind da, aber bisher kann nur eine Person sie öffnen.

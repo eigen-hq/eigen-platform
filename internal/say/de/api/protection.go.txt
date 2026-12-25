@@ -1,149 +1,149 @@
 Bans are off: addresses that scan the cell or guess passwords keep trying, for as long as they like.
-  ?
+  Angreifer werden nicht ausgesperrt: Wer nach Lücken sucht oder Passwörter durchprobiert, kann es endlos versuchen.
 
 The web firewall is off: requests that attack known weaknesses of web apps reach the apps.
-  ?
+  Bekannte Angriffe werden nicht gestoppt: Aufrufe, die bekannte Lücken in Web-Apps ausnutzen, kommen bis zu den Apps.
 
 Mail limits are off: a mailbox someone took over sends spam without bound, and the cell's address lands on blocklists.
-  ?
+  Mails pro Absender sind nicht begrenzt: Ein gekapertes Postfach kann endlos Spam verschicken, und die Adresse der Plattform landet auf Sperrlisten.
 
 Holding a sender is off: a sender who spams goes on until a person notices.
-  ?
+  Spam-Absender werden nicht angehalten: Spam geht weiter raus, bis es jemandem auffällt.
 
 The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may cut the cell off.
-  ?
+  Der Datenverkehr der Apps ist nicht begrenzt: Eine gekaperte App kann andere mit voller Kraft überfluten, und dein Hosting nimmt die Plattform dann vielleicht vom Netz.
 
 The fan-out rule is off: an app someone took over can scan the internet without being cut off.
-  ?
+  Apps, die das Internet absuchen, werden nicht abgeschnitten: Eine gekaperte App kann sich dort ungestört Opfer suchen.
 
 The daily cap on apps' model use is off: an app's AI feature abused by a script spends without bound until the month's budget.
-  ?
+  Für die KI der Apps gibt es keine Grenze pro Tag: Ein Skript, das sie ausnutzt, kann das Budget für den ganzen Monat verbrauchen.
 
 This cell runs without the detection at its edge.
-  ?
+  Hier läuft keine Angriffserkennung.
 
 The detection does not answer: what it caught today is not known.
-  ?
+  Die Angriffserkennung antwortet nicht: Was sie heute abgewehrt hat, ist nicht bekannt.
 
 The metrics do not answer: how many requests the limits turned away is not known.
-  ?
+  Die Messwerte fehlen gerade: Wie viele Aufrufe die Grenzen heute abgewiesen haben, ist nicht bekannt.
 
 Every protection is on.
-  ?
+  Alle Schutzfunktionen sind an.
 
 {#off} of the cell's protections are off.
-  ?
+  {off|1=Eine Schutzfunktion ist|{off} Schutzfunktionen sind} aus.
 
 The ingress refuses {#banned} addresses now; the detection caught {#caught} in the last day.
-  ?
+  Gerade {banned|0=ist keine Adresse|1=ist eine Adresse|sind {banned} Adressen} ausgesperrt. In den letzten 24 Stunden {caught|0=wurde kein Angriff|1=wurde ein Angriff|wurden {caught} Angriffe} abgewehrt.
 
 Most {reason}.
-  ?
+  {reason|guessed passwords=Meist wurden Passwörter durchprobiert|scanned the cell for weaknesses=Meist wurde hier nach Sicherheitslücken gesucht|sent a request that attacks a known weakness of web apps; the web firewall stopped it=Meist sollte eine bekannte Sicherheitslücke in Web-Apps ausgenutzt werden|tried a known weakness of a web app=Meist sollte eine bekannte Sicherheitslücke in einer Web-App ausgenutzt werden|asked for secret files such as .env or backups=Meist wurde nach geheimen Dateien wie .env oder nach Backups gesucht|looked for backdoors that earlier attacks leave=Meist wurde nach Hintertüren früherer Angriffe gesucht|looked for admin pages=Meist wurde nach Seiten für Admins gesucht|looked for weaknesses of WordPress=Meist wurde nach Sicherheitslücken in WordPress gesucht|tried to read files outside the website=Meist sollten Dateien außerhalb der Website gelesen werden|tried to break into a database through a web form=Meist wurde versucht, über ein Webformular in eine Datenbank einzubrechen|tried to plant scripts in pages=Meist wurde versucht, Skripte in Seiten einzuschleusen|came as a known attack tool=Meist kam ein bekanntes Angriffswerkzeug zum Einsatz|crawled pages much faster than any person reads=Meist wurden Seiten viel schneller abgerufen, als ein Mensch liest|asked for many pages that do not exist, as a scan does=Meist wurden viele Seiten abgerufen, die es nicht gibt, wie bei einem Scan|Der häufigste Grund: {reason}}.
 
 {title} checks its visitors until {@until}.
-  ?
+  {title} prüft Besucher bis {until}.
 
 Mail of {#held} senders is held for you to decide.
-  ?
+  Die Mails von {held|1=einem Absender|{held} Absendern} sind angehalten, und du entscheidest darüber.
 
 {what} is a number from 0 (off) up
-  ?
+  {what|mailHour=Die Grenze für Mails pro Stunde|mailDay=Die Grenze für Mails pro Tag|fanOut=Die Grenze für Server pro Minute|{what}} ist eine Zahl ab 0 (aus)
 
 {what} {#v} is out of range.
-  ?
+  {v} geht für {what|mailHour=Mails pro Stunde|mailDay=Mails pro Tag|fanOut=Server pro Minute|{what}} nicht.
 
 bandwidth is from 0 (off) to 10000 Mbit/s
-  ?
+  Die Grenze für den Datenverkehr pro App geht von 0 (aus) bis 10.000 Mbit/s
 
 bandwidth {#bandwidth} is out of range.
-  ?
+  {bandwidth} Mbit/s gehen nicht.
 
 aiDay is a number of tokens from 0 (off) up
-  ?
+  Die Grenze für die KI pro App und Tag ist eine Zahl von Tokens ab 0 (aus)
 
 aiDay {#aiDay} is out of range.
-  ?
+  {aiDay} Tokens pro Tag gehen nicht.
 
 At most 32 office addresses
-  ?
+  Höchstens 32 Adressen für dein Büro
 
 Name the office's ranges instead of each address.
-  ?
+  Gib statt jeder einzelnen Adresse die Bereiche deines Büros an.
 
 Correct it and set it again.
-  ?
+  Korrigiere es und speichere noch einmal.
 
 One cell that floods or spams gets the addresses every cell of its host shares blocked.
-  ?
+  Verschickt eine einzige Plattform Spam oder überflutet sie andere, werden die Adressen gesperrt, die sich alle Plattformen bei diesem Hosting teilen.
 
 Stay within the host's limits.
-  ?
+  Bleibe innerhalb der Grenzen deines Hostings.
 
 Give a sender a higher limit of its own, up to the host's.
-  ?
+  Gib einem einzelnen Absender eine höhere eigene Grenze, höchstens bis zu der deines Hostings.
 
 Enter the list's key
-  ?
+  Gib den Schlüssel der Liste ein
 
 {&names} take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.
-  ?
+  Für {names} braucht es bei jeder Abfrage den Schlüssel deines Kontos dort. Gib ihn bei jeder Änderung neu ein, die eine solche Liste hinzufügt: Die Plattform schickt ihn nur an die Listen, für die du ihn eingegeben hast.
 
 Set the lists again with reputationKey, the key your account with the list shows.
-  ?
+  Speichere die Listen noch einmal, zusammen mit dem Schlüssel aus deinem Konto bei der Liste.
 
 Or choose a list that takes no key.
-  ?
+  Oder wähle eine Liste, die keinen Schlüssel braucht.
 
 Only visitors of a web address can be checked.
-  ?
+  Prüfen lassen sich nur Besucher einer Webadresse.
 
 The check lasts from a minute to a week
-  ?
+  Die Prüfung kann eine Minute bis eine Woche dauern
 
 {#minutes} minutes is out of range; it ends by itself and can be switched on again.
-  ?
+  {minutes} Minuten gehen nicht. Die Prüfung endet von selbst und lässt sich danach wieder einschalten.
 
 That is no path of the app
-  ?
+  Das ist kein Pfad der App
 
 "{p}": a path starts with / and holds letters, digits and . _ ~ % / - only.
-  ?
+  „{p}“ geht nicht: Ein Pfad beginnt mit /, danach sind nur Buchstaben, Ziffern und die Zeichen . _ ~ % / - erlaubt.
 
 At most 8 paths
-  ?
+  Höchstens 8 Pfade
 
 Check the whole app instead: leave paths out.
-  ?
+  Prüfe stattdessen die ganze App und lass die Pfade weg.
 
 Limits hold for visitors of a web address; the apps that use it reach it inside the cell.
-  ?
+  Grenzen gelten nur für Besucher einer Webadresse. Diese App erreichen nur andere Apps hier auf der Plattform.
 
 A path has one limit
-  ?
+  Jeder Pfad hat nur eine Grenze
 
 {path} is named twice.
-  ?
+  {path} kommt zweimal vor.
 
 {path}: give a size such as 2Mi, or leave maxBody out for none.
-  ?
+  {path}: Gib eine Größe wie 2Mi an, oder lass das Feld leer, dann gibt es keine Grenze.
 
 A limit names perMinute, perDay or maxBody
-  ?
+  Bei einer Grenze fehlt die Zahl
 
 {path} has none.
-  ?
+  Gib für {path} an, wie viele Aufrufe pro Minute oder pro Tag erlaubt sind oder wie groß ein Upload sein darf.
 
 limit what one visitor does on {title}
-  ?
+  Aufrufe pro Besucher bei {title} begrenzen
 
 An app sends at most {#most} Mbit/s
-  ?
+  Eine App sendet höchstens {most} Mbit/s
 
 {#mbit} Mbit/s is out of range; 0 takes the cell's own, {#bandwidth} Mbit/s.
-  ?
+  {mbit} Mbit/s gehen nicht. Mit 0 gilt die Grenze der Plattform, {bandwidth} Mbit/s.
 
 let {titleOf} send at most {#bandwidthOf} Mbit/s
-  ?
+  {titleOf} höchstens {bandwidthOf} Mbit/s senden lassen
 
 Too many requests
   Zu viele Aufrufe
@@ -158,29 +158,29 @@ What you sent is larger than this page takes. Send a smaller file or a shorter r
   Was du geschickt hast, ist größer, als diese Seite annimmt. Schick eine kleinere Datei oder eine kürzere Aufnahme.
 
 This page does not exist
-  ?
+  Diese Seite gibt es nicht
 
 "{x}" was moved, or the link is old.
-  ?
+  „{x}“ wurde verschoben, oder der Link ist alt.
 
 Look for it in the guide.
-  ?
+  Suche sie in der Anleitung.
 
 {#rate} requests a second over five minutes, {#x} times its usual rate
-  ?
+  {rate} Aufrufe pro Sekunde über fünf Minuten, {x}-mal so viele wie sonst
 
 // {why}: …
 visitor check on: {~why}
-  ?
+  Prüfung der Besucher eingeschaltet: {why}
 
 the cell's flood rule
-  ?
+  Flut-Wächter der Plattform
 
 the app spent {#spent} of its {#aiDay} tokens a day on models (E-541); at the cap the model gateway answers 429 and its AI features stop until the day is over.
-  ?
+  =
 
 the app spent {#spent} tokens on models in the last 24 hours, {#x} times its usual day of {#usual} (E-589).
-  ?
+  =
 
 Find what draws it: the app's routes and their requests in appUsage and the ingress's callers, its log. If one route serves visitors who call it far more than people would (a script, a crawler), propose a tighter limit for that route with setRouteLimits (per visitor a minute and a day, and the largest upload). If the use is real and the cap too low, say so: an admin raises aiDay with setProtection.
-  ?
+  =

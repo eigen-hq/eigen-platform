@@ -1,97 +1,97 @@
 This mail password is not there any more
-  ?
+  Dieses Mail-Passwort gibt es nicht mehr
 
 It was removed already.
-  ?
+  Es wurde schon entfernt.
 
 There is already such a mailbox
-  ?
+  So ein Postfach gibt es schon
 
 Each address has one.
-  ?
+  Jede Adresse hat genau eins.
 
 Open the one that is there.
-  ?
+  Öffne das Postfach, das schon da ist.
 
 It should run, but takes no connection. Mail and mailboxes are kept.
-  ?
+  Er sollte laufen, nimmt aber keine Verbindung an. Mails und Postfächer bleiben erhalten.
 
 Have Ops look into it.
-  ?
+  Lass Ops nachsehen.
 
 This account gets no mailbox
-  ?
+  Dieses Konto bekommt kein Postfach
 
 A locked account cannot do this.
-  ?
+  Mit einem gesperrten Konto geht das nicht.
 
 A mailbox takes small letters, digits, dots, dashes and underscores.
-  ?
+  Für ein Postfach gehen Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.
 
 Change the username first.
-  ?
+  Ändere zuerst den Anmeldenamen.
 
 This address belongs to someone else
-  ?
+  Diese Adresse gehört jemand anderem
 
 {email} is the address of {username}, and their mail would land in this mailbox.
-  ?
+  {email} ist die Adresse von {username}, und Mails dorthin würden in diesem Postfach landen.
 
 Nothing is changed: the platform could not note that the mailbox of {name} goes
-  ?
+  Nichts geändert: Das Löschen des Postfachs von {name} ließ sich nicht vormerken
 
 Say where this password is for
-  ?
+  Sag, wofür dieses Passwort ist
 
 So you know later which one to remove.
-  ?
+  Dann weißt du später, welches du entfernen kannst.
 
 Enter something like Phone.
-  ?
+  Gib zum Beispiel „Handy“ ein.
 
 Old mail passwords are still being switched off
-  ?
+  Alte Mail-Passwörter werden noch abgeschaltet
 
 Until then {name} could be read with them.
-  ?
+  Bis dahin könnte jemand das Postfach {name} damit lesen.
 
 This mailbox still holds someone else's mail
-  ?
+  In diesem Postfach liegen noch Mails von jemand anderem
 
 {name}@ belonged to an earlier person of that name.
-  ?
+  {name}@ gehörte früher jemandem mit demselben Namen.
 
 Remove that mailbox first, or pick another name.
-  ?
+  Entferne zuerst dieses Postfach oder wähle einen anderen Namen.
 
 Nothing is changed: the platform could not note that the password ends
-  ?
+  Nichts geändert: Das Abschalten des Passworts ließ sich nicht vormerken
 
 The mail passwords may still work for a moment
-  ?
+  Die Mail-Passwörter gelten vielleicht noch einen Moment
 
 // {done}: nothing is removed | the second factor is reset | …
 {~done}, but the mail server does not answer right now. The cell takes them back once it does.
-  ?
+  Der Mailserver antwortet gerade nicht. Sobald er es wieder tut, schaltet die Plattform sie ab. Stand jetzt: {done}.
 
 Look again in a few minutes.
-  ?
+  Sieh in ein paar Minuten noch einmal nach.
 
 // {done}: nothing is removed | the second factor is reset | …
 {~done}; the mail server runs but does not answer, so the mail passwords still work until it does; the platform keeps trying
-  ?
+  Die Mail-Passwörter gelten noch, bis der Mailserver wieder antwortet, und die Plattform versucht es weiter. Stand jetzt: {done}
 
 Nothing is changed: the platform could not note that the mail passwords of {name} are to be revoked
-  ?
+  Nichts geändert: Das Abschalten der Mail-Passwörter von {name} ließ sich nicht vormerken
 
 Nothing is changed: the mail server did not answer
-  ?
+  Nichts geändert: Der Mailserver hat nicht geantwortet
 
 {name} stays as before, but look at their mail passwords
-  ?
+  Bei {name} bleibt alles, wie es war, aber sieh dir die Mail-Passwörter an
 
 The cell was already switching them off when it was interrupted.
-  ?
+  Die Plattform war schon dabei, sie abzuschalten, und wurde dabei unterbrochen.
 
 Check them under Mail, then try again.
-  ?
+  Prüfe sie unter „Mail“, dann versuch es noch einmal.

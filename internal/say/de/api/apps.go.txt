@@ -1,17 +1,17 @@
 The admins see why, and the cell keeps trying by itself.
-  ?
+  Die Admins sehen, warum, und die Plattform versucht es von selbst weiter.
 
 This database is in use
-  ?
+  Diese Datenbank wird noch gebraucht
 
 Remove them or give them another database first.
-  ?
+  Entferne zuerst diese Apps oder gib ihnen eine andere Datenbank.
 
 remove {name}
-  ?
+  {name} entfernen
 
 restart {name}
-  ?
+  {name} neu starten
 
 set who may use the app
-  ?
+  festlegen, wer die App nutzen darf

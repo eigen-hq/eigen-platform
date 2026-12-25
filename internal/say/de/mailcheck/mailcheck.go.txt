@@ -1,29 +1,29 @@
 v=spf1 {spfMech} -all
-  ?
+  =
 
 v=DKIM1; k=rsa; p={dkim}
-  ?
+  =
 
 v=DMARC1; p=quarantine
-  ?
+  =
 
 no STSv1 policy at https://mta-sts.{domain}/.well-known/mta-sts.txt
-  ?
+  unter https://mta-sts.{domain}/.well-known/mta-sts.txt steht keine STSv1-Richtlinie
 
 mail to {domain} no longer reaches the cell.
-  ?
+  Mails an {domain} kommen hier nicht mehr an.
 
 many receivers refuse mail from an address whose name does not lead back to the server.
-  ?
+  Viele Empfänger lehnen Mails von einer Adresse ab, deren Name nicht zum Server zurückführt.
 
 mail apps and receivers find the server by this name.
-  ?
+  Mailprogramme und andere Mailserver finden den Server unter diesem Namen.
 
 receivers read in it how to treat mail that fails SPF and DKIM.
-  ?
+  Empfänger lesen darin, was sie mit Mails machen sollen, die bei SPF und DKIM durchfallen.
 
 receivers check the cell's DKIM signature with it; without it they file mail from {domain} as spam.
-  ?
+  Empfänger prüfen damit die DKIM-Signatur der Mails von hier. Ohne ihn landen Mails von {domain} im Spam.
 
 receivers check with it that the cell may send for {domain}.
-  ?
+  Empfänger prüfen damit, ob die Plattform für {domain} senden darf.

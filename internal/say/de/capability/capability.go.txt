@@ -1,296 +1,296 @@
 Communication
-  ?
+  Kommunikation
 
 Files and documents
-  ?
+  Dateien und Dokumente
 
 Work
-  ?
+  Arbeit
 
 Customers
-  ?
+  Kunden
 
 Finance
-  ?
+  Finanzen
 
 People
-  ?
+  Personal
 
 Data and AI
-  ?
+  Daten und KI
 
 Media
-  ?
+  Medien
 
 Development
-  ?
+  Entwicklung
 
 IT and security
-  ?
+  IT und Sicherheit
 
 Send, receive and sort mail: a mail server or a mail program.
-  ?
+  Mails senden, empfangen und sortieren, mit einem Mailserver oder einem Mailprogramm.
 
 The cell can give people mailboxes itself.
-  ?
+  Postfächer kann die Plattform auch selbst anlegen.
 
 Team chat
-  ?
+  Teamchat
 
 Write to colleagues in channels and direct messages.
-  ?
+  Mit allen im Team schreiben, in Kanälen und direkt.
 
 Video calls
-  ?
+  Videoanrufe
 
 Talk by video or voice and share a screen.
-  ?
+  Mit Bild oder nur mit Ton sprechen und den Bildschirm teilen.
 
 Calendar
-  ?
+  Kalender
 
 Keep appointments and share calendars with colleagues.
-  ?
+  Termine eintragen und Kalender im Team teilen.
 
 Contacts
-  ?
+  Kontakte
 
 A shared address book of people and companies.
-  ?
+  Ein gemeinsames Adressbuch mit Menschen und Firmen.
 
 Files and sharing
-  ?
+  Dateiablage
 
 Store files, keep them the same on every device and share them.
-  ?
+  Dateien ablegen, auf allen Geräten gleich halten und teilen.
 
 Office documents
-  ?
+  Office-Dokumente
 
 Write texts, spreadsheets and slides in the browser, also several people at once.
-  ?
+  Texte, Tabellen und Präsentationen im Browser schreiben, auch zu mehreren gleichzeitig.
 
 Document archive
-  ?
+  Dokumentenarchiv
 
 Keep scans, letters and receipts and find them again by their text.
-  ?
+  Scans, Briefe und Belege aufheben und über ihren Text wiederfinden.
 
 Wiki and handbook
-  ?
+  Wiki und Handbuch
 
 Pages that hold what the company knows: handbooks, how-tos, processes.
-  ?
+  Seiten mit dem Wissen der Firma: Handbücher, Anleitungen, Abläufe.
 
 Notes and shared drafts
-  ?
+  Notizen und gemeinsame Entwürfe
 
 Write things down quickly, alone or together in one text.
-  ?
+  Schnell etwas aufschreiben, allein oder zusammen in einem Text.
 
 Forms and surveys
-  ?
+  Formulare und Umfragen
 
 Ask people something and collect the answers.
-  ?
+  Menschen etwas fragen und die Antworten sammeln.
 
 E-signatures
-  ?
+  Digitale Unterschriften
 
 Have contracts and papers signed online.
-  ?
+  Verträge und Unterlagen online unterschreiben lassen.
 
 Projects and tasks
-  ?
+  Projekte und Aufgaben
 
 Plan work, hand out tasks and see how far they are, as a list or a board.
-  ?
+  Arbeit planen, Aufgaben verteilen und sehen, wie weit sie sind, als Liste oder Board.
 
 Time tracking
-  ?
+  Zeiterfassung
 
 Record hours worked, by person, project or customer.
-  ?
+  Arbeitsstunden festhalten, nach Person, Projekt oder Kunde.
 
 Whiteboard and diagrams
-  ?
+  Whiteboard und Diagramme
 
 Draw and think together on one canvas, or make diagrams.
-  ?
+  Zusammen auf einer Fläche zeichnen und nachdenken oder Diagramme erstellen.
 
 Customer relations
-  ?
+  Kundenverwaltung
 
 Keep customers, deals and what was agreed with them.
-  ?
+  Kunden, Geschäfte und Absprachen an einem Ort.
 
 Helpdesk
-  ?
+  Helpdesk
 
 Answer customers' or colleagues' questions as tickets.
-  ?
+  Fragen von Kunden oder aus dem Team als Tickets beantworten.
 
 Newsletter
-  ?
+  Newsletter
 
 Send mailings to many people and see what was read.
-  ?
+  Mails an viele auf einmal schicken und sehen, was gelesen wurde.
 
 Website
-  ?
+  Website
 
 The company's pages on the internet, or a blog.
-  ?
+  Die Seiten der Firma im Internet oder ein Blog.
 
 Visitor analytics
-  ?
+  Besucherstatistik
 
 See who visits a website or uses a product, and what they do there.
-  ?
+  Sehen, wer eine Website besucht oder ein Produkt nutzt und was dort passiert.
 
 Online shop
-  ?
+  Onlineshop
 
 Sell goods or services on the internet.
-  ?
+  Waren oder Leistungen im Internet verkaufen.
 
 Booking
-  ?
+  Buchungen
 
 Let others book an appointment, a room or a seat.
-  ?
+  Andere einen Termin, einen Raum oder einen Platz buchen lassen.
 
 Invoices
-  ?
+  Rechnungen
 
 Write offers and invoices and see which are paid.
-  ?
+  Angebote und Rechnungen schreiben und sehen, was bezahlt ist.
 
 Accounting
-  ?
+  Buchhaltung
 
 Keep the books: accounts, taxes, the year's figures.
-  ?
+  Die Bücher führen: Konten, Steuern, Jahresabschluss.
 
 Expenses
-  ?
+  Auslagen
 
 Hand in receipts and travel costs and get them back.
-  ?
+  Belege und Reisekosten einreichen und erstattet bekommen.
 
 Stock and orders
-  ?
+  Lager und Bestellungen
 
 Goods, stock, purchases and orders in one place (ERP).
-  ?
+  Waren, Lager, Einkauf und Bestellungen an einem Ort (ERP).
 
 Staff records
-  ?
+  Personalakten
 
 Who works here, in which role, with their papers.
-  ?
+  Wer hier arbeitet, in welcher Rolle und mit welchen Unterlagen.
 
 Absences
-  ?
+  Abwesenheiten
 
 Ask for leave, report sick and see who is away.
-  ?
+  Urlaub beantragen, sich krankmelden und sehen, wer fehlt.
 
 Recruiting
-  ?
+  Bewerbungen
 
 Open positions, applications and interviews.
-  ?
+  Offene Stellen, Bewerbungen und Gespräche.
 
 Courses and training
-  ?
+  Kurse und Schulungen
 
 Teach: courses, lessons and tests.
-  ?
+  Wissen weitergeben: Kurse, Lektionen und Tests.
 
 Dashboards and reports
-  ?
+  Dashboards und Berichte
 
 Turn numbers from other systems into charts and reports.
-  ?
+  Zahlen aus anderen Systemen als Diagramme und Berichte zeigen.
 
 Tables and small databases
-  ?
+  Tabellen und kleine Datenbanken
 
 Build lists and simple tools on a database without code.
-  ?
+  Listen und einfache Werkzeuge auf einer Datenbank bauen, ohne zu programmieren.
 
 Automation
-  ?
+  Automatisierung
 
 Let one system start work in another by itself.
-  ?
+  Wenn in einem System etwas passiert, in einem anderen von selbst den nächsten Schritt starten.
 
 AI assistant
-  ?
+  KI-Assistent
 
 Ask a language model questions and work with it on texts.
-  ?
+  Einem Sprachmodell Fragen stellen und mit ihm an Texten arbeiten.
 
 AI quality
-  ?
+  KI-Qualität
 
 See what an AI did for each answer, score the answers and compare versions.
-  ?
+  Sehen, wie eine KI zu jeder Antwort kam, die Antworten bewerten und Versionen vergleichen.
 
 Photos and videos
-  ?
+  Fotos und Videos
 
 Keep pictures and videos, sort them and show them.
-  ?
+  Bilder und Videos aufheben, sortieren und zeigen.
 
 Design
-  ?
+  Design
 
 Draw screens, graphics and print.
-  ?
+  Oberflächen, Grafiken und Drucksachen gestalten.
 
 Code
-  ?
+  Code
 
 Keep source code, with its history and reviews.
-  ?
+  Quellcode aufheben, mit Verlauf und Reviews.
 
 Builds and tests
-  ?
+  Builds und Tests
 
 Build, test and ship software by itself (CI).
-  ?
+  Software automatisch bauen, testen und ausliefern (CI).
 
 Issues
-  ?
+  Fehler und Wünsche
 
 Collect bugs and wishes for software and work them off.
-  ?
+  Fehler und Wünsche zu Software sammeln und abarbeiten.
 
 Package registry
-  ?
+  Paketablage
 
 Keep finished builds, packages and container images.
-  ?
+  Fertige Builds, Pakete und Container-Images aufheben.
 
 Passwords
-  ?
+  Passwörter
 
 Keep passwords safe and share them with the right people.
-  ?
+  Passwörter sicher aufheben und mit den richtigen Leuten teilen.
 
 Monitoring
-  ?
+  Überwachung
 
 Watch websites and systems and warn when one is down.
-  ?
+  Websites und Systeme im Blick behalten und warnen, wenn etwas ausfällt.
 
 The cell watches its own machines and apps and warns you.
-  ?
+  Ihre eigenen Server und Apps behält die Plattform selbst im Blick und warnt dich.
 
 Copy data of computers and systems to a safe place.
-  ?
+  Daten von Computern und Systemen an einen sicheren Ort kopieren.
 
 The cell backs up its own apps every day.
-  ?
+  Ihre eigenen Apps sichert die Plattform jeden Tag selbst.

@@ -1,24 +1,24 @@
 a database on its own runs no workload
-  ?
+  eine eigenständige Datenbank läuft ohne App
 
 database {name} is not there
-  ?
+  die Datenbank {name} gibt es nicht
 
 app {name} is not a database of the cell on its own
-  ?
+  die App {name} ist keine eigenständige Datenbank der Plattform
 
 // {placed}: on trusted machines | …
 database {name} keeps its data {~placed}: the app must run there too (placement)
-  ?
+  die Datenbank {name} hat ihre Daten {placed}. Dort muss auch die App laufen (placement im Manifest)
 
 database {name} is starting
-  ?
+  die Datenbank {name} startet
 
 at site {site} on trusted machines
-  ?
+  am Standort {site} auf freigegebenen Servern
 
 at site {site}
-  ?
+  am Standort {site}
 
 on trusted machines
-  ?
+  auf freigegebenen Servern

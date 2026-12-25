@@ -1,66 +1,66 @@
 Who is an admin, manager, auditor or viewer of the cell is set in People; the role groups stay.
-  ?
+  Wer hier welche Rolle hat (Admin, Leitung, Prüfung oder Einblick), legst du unter „Team“ fest. Die Gruppen dafür bleiben.
 
 Take a person out of the role in People instead.
-  ?
+  Nimm die Person stattdessen unter „Team“ aus der Rolle.
 
 It may be gone already.
-  ?
+  Vielleicht ist sie schon weg.
 
 Look at the cell's departments, teams and groups.
-  ?
+  Sieh dir die Abteilungen, Teams und Gruppen an.
 
 {name} still has teams: {teams}
-  ?
+  Zu {name} gehören noch Teams: {teams}
 
 A department's teams get their apps through it, so they go first; their people stay in the cell.
-  ?
+  Die Teams bekommen ihre Apps über die Abteilung, deshalb gehen sie zuerst. Die Personen darin bleiben.
 
 Remove the teams, then the department.
-  ?
+  Entferne zuerst die Teams, dann die Abteilung.
 
 remove the group {name}
-  ?
+  die Gruppe {name} entfernen
 
 // {phase}: Failed | Pending | Rejected | Running | Succeeded | still waiting
 its change did not go through ({~phase})
-  ?
+  die Änderung der App ist nicht durch ({phase|Failed=hat nicht geklappt|Pending=wartet noch|Rejected=abgelehnt|RolledBack=zurückgenommen|Running=läuft noch|Succeeded=erledigt|still waiting=wartet noch|{phase}})
 
 still waiting
-  ?
+  wartet noch
 
 Look at the change.
-  ?
+  Sieh dir die Änderung an.
 
 // {msg}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
 Removing {group} stopped at {app}: {~msg}
-  ?
+  Das Entfernen von {group} blieb bei {app} stehen: {msg}
 
 The group is still there; the apps before this one are cleaned up. Fix this and remove it again.
-  ?
+  Die Gruppe gibt es noch, aus den Apps davor ist sie schon heraus. Bring das in Ordnung und entferne sie dann noch einmal.
 
 // {kind}: group
 Remove the {~kind} {name}
-  ?
+  {kind|department=Die Abteilung|team=Das Team|group=Die Gruppe|{kind}} {name} entfernen
 
 {#n} people stay
-  ?
+  {n} Personen bleiben
 
 1 person stays
-  ?
+  1 Person bleibt
 
 // {stay}: 1 person stays | …
 {~stay} in the cell with their accounts
-  ?
+  {stay} mit ihrem Konto hier
 
 {title} opens only to admins afterwards
-  ?
+  {title} ist danach nur noch für Admins offen
 
 {lose} lose {title}
-  ?
+  {title} schließt sich für {lose}
 
 {title} stops using the tools of {usesTitle} for it
-  ?
+  {title} nutzt dafür die Werkzeuge von {usesTitle} nicht mehr
 
 the rule {rule} of {title} goes
-  ?
+  die Regel {rule} von {title} fällt weg

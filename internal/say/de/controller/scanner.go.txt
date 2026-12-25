@@ -1,27 +1,27 @@
 its engine is being set up
-  ?
+  er wird gerade eingerichtet
 
 no machine has the memory it needs
-  ?
+  kein Server hat den Arbeitsspeicher, den er braucht
 
 no machine can run it: {message}
-  ?
+  auf keinem Server kann er laufen: {message}
 
 // {e}: ERROR:  | signatures
 it cannot download its signatures: {~e}
-  ?
+  er kann seine Signaturen nicht herunterladen: {e}
 
 it downloads its signatures, which takes a few minutes the first time
-  ?
+  er lädt seine Signaturen herunter, das dauert beim ersten Mal ein paar Minuten
 
 it starts
-  ?
+  er startet
 
 its image cannot be downloaded
-  ?
+  das Image dafür lässt sich nicht herunterladen
 
 it ran out of memory and starts again
-  ?
+  der Arbeitsspeicher hat nicht gereicht, der Neustart läuft
 
 signatures
-  ?
+  =

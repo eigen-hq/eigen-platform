@@ -1,32 +1,32 @@
 Calls run straight between the browsers instead, which holds up for a few people at a time.
-  ?
+  Anrufe laufen dann direkt von Browser zu Browser. Das klappt nur mit ein paar Personen gleichzeitig.
 
 The cell's call server is LiveKit; this app's calls need another one.
-  ?
+  Für Anrufe läuft hier LiveKit, diese App braucht dafür aber einen anderen Server.
 
 Incoming mail is not checked for spam.
-  ?
+  Eingehende Mails werden nicht auf Spam geprüft.
 
 Pictures cannot have their background removed.
-  ?
+  Bei Bildern lässt sich der Hintergrund nicht entfernen.
 
 Office documents do not open for editing in the browser.
-  ?
+  Office-Dokumente lassen sich nicht im Browser bearbeiten.
 
 Searching the app's content is slower or not there.
-  ?
+  Die Suche in der App ist langsamer oder fehlt ganz.
 
 Documents do not turn into PDFs.
-  ?
+  Dokumente lassen sich nicht in PDFs umwandeln.
 
 The text inside documents is not read for search and previews.
-  ?
+  Der Text in Dokumenten fehlt in der Suche und in der Vorschau.
 
 Pictures show without previews or smaller copies.
-  ?
+  Bilder haben keine Vorschau und keine kleineren Fassungen.
 
 Recordings are not turned into text.
-  ?
+  Aufnahmen werden nicht in Text umgewandelt.
 
 The cell can run one for the app, but its manifest does not ask for it.
-  ?
+  Die Plattform kann der App so einen Dienst geben, aber ihr Manifest verlangt ihn nicht.

@@ -1,56 +1,56 @@
 The notes cannot be read right now
-  ?
+  Die Notizen lassen sich gerade nicht laden
 
 This note does not fit
-  ?
+  Diese Notiz hat nicht die richtige Länge
 
 It has {#n} characters, and 1 to {#maxNoteText} go in.
-  ?
+  Sie hat {n} Zeichen, hinein passen 1 bis {maxNoteText}.
 
 Keep it to one fact.
-  ?
+  Halte nur eine einzige Tatsache fest.
 
 This note is not there any more
-  ?
+  Diese Notiz gibt es nicht mehr
 
 Someone deleted it.
-  ?
+  Jemand hat sie gelöscht.
 
 It was forgotten or changed meanwhile.
-  ?
+  Sie wurde inzwischen vergessen oder geändert.
 
 There is no room for another note
-  ?
+  Für eine weitere Notiz ist kein Platz
 
 The agents keep only so many, so that they stay useful.
-  ?
+  Die Agenten behalten nur eine begrenzte Zahl, damit die Notizen nützlich bleiben.
 
 Change or forget one that no longer helps.
-  ?
+  Ändere oder vergiss eine, die nichts mehr nützt.
 
 This note was changed meanwhile
-  ?
+  Diese Notiz wurde inzwischen geändert
 
 What you wanted no longer fits it.
-  ?
+  Was du vorhattest, passt nicht mehr dazu.
 
 Load the page again and look at it.
-  ?
+  Lade die Seite neu und sieh dir die Notiz an.
 
 It was deleted.
-  ?
+  Sie wurde gelöscht.
 
 A note does not rename their assistant
-  ?
+  =
 
 It is an app of its own, {name}, and still called {titleOf}.
-  ?
+  =
 
 Give it the name they want. No note is needed then.
-  ?
+  =
 
 There is no such note about you
-  ?
+  Diese Notiz über dich gibt es nicht
 
 It may be forgotten already.
-  ?
+  Vielleicht ist sie schon vergessen.

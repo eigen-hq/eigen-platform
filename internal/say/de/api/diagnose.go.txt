@@ -1,41 +1,41 @@
 {name} is {owner}'s own assistant, and nobody else reads along.
-  ?
+  {name} ist der eigene Assistent von {owner}, und sonst liest niemand mit.
 
 This is someone else's assistant
-  ?
+  =
 
 {name} belongs to {owner}, and nobody else reads along. The assistant of the person you answer is {name2}.
-  ?
+  =
 
 Read that one.
-  ?
+  =
 
 {name} belongs to {owner}, and nobody else reads along. The person you answer has none of their own.
-  ?
+  =
 
 Tell them so, and how they get one.
-  ?
+  =
 
 This part of the app does not run any more
-  ?
+  Dieser Teil der App läuft nicht mehr
 
 {x} started anew since.
-  ?
+  {x} ist inzwischen neu gestartet.
 
 Open it again to see what runs now.
-  ?
+  Öffne das Log noch einmal, dann siehst du, was jetzt läuft.
 
 {x} does not run right now
-  ?
+  {x} läuft gerade nicht
 
 So there is nothing to look into.
-  ?
+  Deshalb gibt es hier nichts zu sehen.
 
 See on its page what holds it up.
-  ?
+  Sieh auf der Seite der App nach, woran es liegt.
 
 Only an admin reads this log
-  ?
+  Dieses Log dürfen nur Admins lesen
 
 {x} works with passwords and keys, and they may show up in it.
-  ?
+  {x} arbeitet mit Passwörtern und Schlüsseln, und die können darin auftauchen.

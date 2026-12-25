@@ -1,28 +1,28 @@
 Update {name} from {version} to {v}, the newest version of its image the catalog lets it take, in the cell's update window (E-380).
-  ?
+  Bringt {name} im Zeitfenster für Updates von {version} auf {v}, die neueste Version, die der Katalog dafür zulässt.
 
 Run {name} the way the catalog runs it by now, in the cell's update window (E-944, E-1170). Its data and what people set stay.
-  ?
+  Stellt {name} im Zeitfenster für Updates so ein, wie es der Katalog inzwischen vorsieht. Daten und eigene Einstellungen bleiben.
 
 // {reason}: …
 {~reason}It backs the app up first and rolls back with that backup if the app is not healthy.
-  ?
+  {reason}Vorher wird gesichert. Läuft die App danach nicht, kommt sie aus diesem Backup zurück.
 
 policy:updates only updates an installed app, for the operator
-  ?
+  von selbst kommt im Zeitfenster für Updates nur das Update einer App, die schon installiert ist
 
 app {app} was installed again after policy:updates decided
-  ?
+  die App {app} wurde nach dieser Entscheidung neu installiert
 
 app {app} no longer updates itself: a person decides
-  ?
+  die App {app} aktualisiert sich nicht mehr von selbst. Jetzt entscheidet ein Mensch
 
 policy:updates cannot read what the update writes
-  ?
+  was das Update ändert, lässt sich nicht lesen
 
 // {beyondCatalog}: it changes where the app keeps its data | it lets the app do more than before | the app's spec cannot be read | …
 policy:updates only brings what gives the app nothing new: {~beyondCatalog}
-  ?
+  dieses Update kommt nicht von selbst, denn {beyondCatalog}
 
 policy:updates decided too long ago; the update runs another night
-  ?
+  die automatische Freigabe ist zu lange her. Das Update kommt in einer anderen Nacht

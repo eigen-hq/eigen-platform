@@ -1,17 +1,17 @@
 So nothing can come back from it.
-  ?
+  Daraus lässt sich also nichts zurückholen.
 
 The cell no longer reads anything there.
-  ?
+  Dort liest die Plattform nichts mehr.
 
 There are no single files in this backup
-  ?
+  In diesem Backup gibt es keine einzelnen Dateien
 
 {app} keeps its data in a database.
-  ?
+  Die Daten von {app} liegen in einer Datenbank.
 
 Bring back the whole app, or a copy of it next to the running one.
-  ?
+  Hole die ganze App zurück oder öffne eine Kopie davon neben der laufenden.
 
 The backups could not be compared: {lines}
-  ?
+  Die Backups ließen sich nicht vergleichen: {lines}

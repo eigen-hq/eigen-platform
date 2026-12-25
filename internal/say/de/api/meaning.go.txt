@@ -1,53 +1,53 @@
 About the same
-  ?
+  Es geht um dasselbe
 
 {name} has no model that works for this
-  ?
+  {name} hat kein Modell, das dafür taugt
 
 The cell tried those it knows, and none answered as it should.
-  ?
+  Die Plattform hat alle probiert, die sie kennt. Keins hat so geantwortet, wie die Suche es braucht.
 
 Choose another provider, or name the model yourself.
-  ?
+  Wähle einen anderen Anbieter oder gib das Modell selbst an.
 
 {name} has no model the cell knows for this
-  ?
+  Bei {name} kennt die Plattform kein Modell dafür
 
 The search needs one that understands German and English alike.
-  ?
+  Die Suche braucht eins, das Deutsch und Englisch gleich gut versteht.
 
 Name the model yourself, or choose another provider.
-  ?
+  Gib das Modell selbst an oder wähle einen anderen Anbieter.
 
 {provider} has no model for the search
-  ?
+  {provider} hat kein Modell für die Suche
 
 It needs a special kind of model.
-  ?
+  Sie braucht eine besondere Art von Modell.
 
 Choose another provider.
-  ?
+  Wähle einen anderen Anbieter.
 
 This model does not work for the search
-  ?
+  Dieses Modell eignet sich nicht für die Suche
 
 {by} is of another kind.
-  ?
+  {by} ist für etwas anderes gemacht.
 
 The cell does not know which model of {provider} to take
-  ?
+  Die Plattform weiß nicht, welches Modell von {provider} sie nehmen soll
 
 The search needs a special kind.
-  ?
+  Die Suche braucht eine besondere Art von Modell.
 
 Name it yourself.
-  ?
+  Gib es selbst an.
 
 The search needs this model
-  ?
+  Die Suche braucht dieses Modell
 
 Your knowledge is searched with it.
-  ?
+  Mit ihm wird dein Wissen durchsucht.
 
 Choose another way to search under Knowledge, and it goes by itself.
-  ?
+  Wähle unter „Wissen“ eine andere Art zu suchen, dann verschwindet es von selbst.

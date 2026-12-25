@@ -1,5 +1,5 @@
 this part of the app does not run
-  ?
+  dieser Teil der App läuft nicht
 
 did not end within {@timeout}
-  ?
+  war nach {timeout} noch nicht fertig

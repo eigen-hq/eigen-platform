@@ -1,99 +1,99 @@
 The cell may not read the repository: it is private, or the link is wrong. Give the cell read access on this page, then try again.
-  ?
+  Die Plattform darf das Repository nicht lesen: Es ist privat, oder der Link stimmt nicht. Gib ihr auf dieser Seite Lesezugriff und versuch es dann noch einmal.
 
 // {lastLines}: …
 The repository does not fetch: {~lastLines}
-  ?
+  Das Repository ließ sich nicht abrufen: {lastLines}
 
 The copy shares no history with its project, so nobody can tell what was changed in it. Say on the app's page which version the copy started from.
-  ?
+  Deine Kopie hat mit dem Projekt keinen gemeinsamen Ursprung. Deshalb lässt sich nicht erkennen, was darin geändert wurde. Gib auf der Seite der App an, von welcher Version die Kopie stammt.
 
 {#collisionCount} files collide
-  ?
+  {collisionCount} Dateien überschneiden sich
 
 // {what}: 1 file collides | …
 Your changes do not fit {version}: {~what} ({names}). The app stays on the version it runs.
-  ?
+  Deine Änderungen passen nicht zu {version}: {what|1 file collides=eine Datei überschneidet sich|{what}} ({names}). Die App bleibt auf ihrer jetzigen Version.
 
 // {withChanges}: Your changed copy | …
 {~withChanges} does not build.
-  ?
+  {withChanges} lässt sich nicht bauen.
 
 {version} with your changes
-  ?
+  {version} mit deinen Änderungen
 
 Your changed copy
-  ?
+  Deine geänderte Kopie
 
 The app stays on the version it runs.
-  ?
+  Die App bleibt auf ihrer jetzigen Version.
 
 // {withChanges}: Your changed copy | …
 {~withChanges} runs on a copy of the app with the data of its last backup.
-  ?
+  {withChanges} wird gerade an einer Kopie der App ausprobiert, mit den Daten aus dem letzten Backup.
 
 the copy was removed before it was done
-  ?
+  die Kopie wurde entfernt, bevor sie fertig war
 
 // {stays}: Nothing was installed. | The app stays on the version it runs.
 // {why}: the copy came up healthy | …
 // {withChanges}: Your changed copy | …
 {~withChanges} does not run with the app's data: {~why}. {~stays}
-  ?
+  {withChanges} läuft mit den Daten der App nicht: {why}. {stays}
 
 Try
-  ?
+  Ausprobieren
 
 the app keeps no data
-  ?
+  die App speichert keine Daten
 
 the cell keeps no backups of this app
-  ?
+  von dieser App gibt es hier keine Backups
 
 its database is shared with other apps, and a copy would change it
-  ?
+  sie teilt ihre Datenbank mit anderen Apps, und eine Kopie würde darin etwas ändern
 
 the app's name is too long for a copy
-  ?
+  der Name der App ist zu lang für eine Kopie
 
 the app has no backup yet
-  ?
+  die App hat noch kein Backup
 
 Waits for a restore test of {labels} to end: the cell runs one copy at a time.
-  ?
+  Wartet, bis der Probelauf von {labels} fertig ist. Es läuft immer nur eine Kopie auf einmal.
 
 the cell was not well for an hour
-  ?
+  die Plattform lief eine Stunde lang nicht rund
 
 Waits until the cell is well again before it tries the new version on a copy.
-  ?
+  Wartet, bis die Plattform wieder rund läuft, und probiert die neue Version dann an einer Kopie aus.
 
 a copy needs {bytes} of disk on one machine, and the most any has free is {bytes2}
-  ?
+  eine Kopie braucht {bytes} Speicherplatz auf einem Server, und mehr als {bytes2} hat keiner frei
 
 no machine has the memory free for a copy
-  ?
+  kein Server hat genug Arbeitsspeicher für eine Kopie frei
 
 the deploy ended first
-  ?
+  die Installation war vorher zu Ende
 
 Runs the changed copy {url} in place of the original; its data and settings stay.
-  ?
+  Statt des Originals läuft dann die geänderte Kopie {url}. Daten und Einstellungen bleiben.
 
 // {count}: …
 // {count2}: …
 Takes {version} of its project and keeps your changes ({~count}, {~count2}).
-  ?
+  Übernimmt {version} vom Projekt und behält deine Änderungen ({count}, {count2}).
 
 Takes what is new in your changed copy (commit {copy}).
-  ?
+  Übernimmt das Neue aus deiner geänderten Kopie (Commit {copy}).
 
 The project names security holes it closes: {security}.
-  ?
+  Laut Projekt schließt die Version diese Sicherheitslücken: {security}.
 
 It ran healthy on a copy of the app with the data of backup {backup}.
-  ?
+  An einer Kopie der App ausprobiert, mit den Daten aus Backup {backup}: Das lief gut.
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 Not tried on a copy: {~message}.
-  ?
+  Nicht an einer Kopie ausprobiert: {message}.

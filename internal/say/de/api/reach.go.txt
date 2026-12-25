@@ -1,70 +1,70 @@
 only people signed in to the cell
-  ?
+  nur wer hier angemeldet ist
 
 only devices in the company network and the mesh
-  ?
+  nur Geräte im Firmennetz und im Netz der Plattform
 
 // {reachWords}: anyone who reaches the cell | only people signed in to the cell | …
 open {title} to {~reachWords}
-  ?
+  {reachWords|only people signed in to the cell={title} nur mit Anmeldung öffnen|only devices in the company network and the mesh={title} nur im Firmennetz öffnen|anyone who reaches the cell={title} für alle öffnen|{title} öffnen: {reachWords}}
 
 // {groups}: people
 its groups {~groups} no longer apply
-  ?
+  ihre Gruppen {groups} gelten nicht mehr
 
 Choose another reach.
-  ?
+  Wähle, wer sie stattdessen öffnen darf.
 
 Choose who opens the app
-  ?
+  Wähle, wer die App öffnen darf
 
 reach is anyone, signedIn or network.
-  ?
+  =
 
 {title} keeps the cell's sign-in
-  ?
+  {title} behält die Anmeldung der Plattform
 
 {title} is {owner}'s personal app: only they open it, through the cell's sign-in.
-  ?
+  {title} ist die persönliche App von {owner}. Nur {owner} öffnet sie, mit der Anmeldung der Plattform.
 
 Make it a company app first, then choose its reach.
-  ?
+  Mache sie zuerst zur Firmen-App und wähle dann, wer sie öffnen darf.
 
 // {reachWords}: anyone who reaches the cell | only people signed in to the cell | …
 {title} already opens to {~reachWords}
-  ?
+  {reachWords|only people signed in to the cell={title} lässt sich schon jetzt nur mit Anmeldung öffnen|only devices in the company network and the mesh={title} lässt sich schon jetzt nur im Firmennetz öffnen|anyone who reaches the cell={title} ist schon für alle offen|{title} ist schon so offen: {reachWords}}
 
 the name {subdomain}
-  ?
+  den Namen {subdomain}
 
 its call server's media ports
-  ?
+  die Medien-Ports für Anrufe
 
 {title} answers the internet past its web address
-  ?
+  {title} ist aus dem Internet auch an der Webadresse vorbei erreichbar
 
 // {past}: its call server's media ports | …
 {title} takes {~past} on the cell's address for its devices and calls; the limit to the company network covers only the web, so it would stay open there.
-  ?
+  {title} nutzt für Geräte und Anrufe auch {past} an der Adresse der Plattform. Das Firmennetz begrenzt nur die Webadresse, auf diesen Wegen bliebe die App also offen.
 
 Take those away first, in its setup.
-  ?
+  Entferne das zuerst in der Einrichtung der App.
 
 Or let only people signed in to the cell open its web address.
-  ?
+  Oder lass ihre Webadresse nur mit Anmeldung öffnen.
 
 its apps on phones and computers
-  ?
+  ihre Apps auf Handys und Computern
 
 the devices on its extra names
-  ?
+  die Geräte unter ihren weiteren Namen
 
 {title} cannot stand behind the cell's sign-in
-  ?
+  Die Anmeldung der Plattform geht bei {title} nicht
 
 // {what}: its apps on phones and computers | the devices on its extra names
 The cell's sign-in in front of {title} would turn away {~what}, which sign in by themselves.
-  ?
+  Die Anmeldung der Plattform würde bei {title} {what} abweisen, denn die melden sich selbst an.
 
 Open it only in the company network and the mesh instead: its own sign-in stays.
-  ?
+  Öffne die App stattdessen nur im Firmennetz und im Netz der Plattform. Ihre eigene Anmeldung bleibt dann.

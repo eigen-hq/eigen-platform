@@ -1,38 +1,38 @@
 Documents, tables and slides
-  ?
+  Dokumente, Tabellen und Präsentationen
 
 Mail and calendar
-  ?
+  Mails und Kalender
 
 Browser
-  ?
+  Browser
 
 Keeps passwords
-  ?
+  Bewahrt Passwörter auf
 
 Plays every video
-  ?
+  Spielt jedes Video ab
 
 Edits pictures
-  ?
+  Bearbeitet Bilder
 
 Draws graphics
-  ?
+  Zeichnet Grafiken
 
 Keeps files the same everywhere
-  ?
+  Hält Dateien überall auf demselben Stand
 
 Chat
-  ?
+  Chat
 
 Private messages
-  ?
+  Private Nachrichten
 
 The app store does not answer right now
-  ?
+  Der App-Store antwortet gerade nicht
 
 Computers get their apps from Flathub, and it did not answer the search. The apps you chose before are not affected.
-  ?
+  Computer bekommen ihre Apps von Flathub, und von dort kam auf die Suche keine Antwort. Für die Apps, die du schon ausgesucht hast, ändert sich nichts.
 
 Search again in a minute.
-  ?
+  Such in einer Minute noch einmal.

@@ -1,81 +1,81 @@
 Image {repository}, version {version}.
-  ?
+  Image {repository}, Version {version}.
 
 It names no port: the packer looks it up.
-  ?
+  Einen Port nennt es nicht. Agent Packer sucht ihn heraus.
 
 It names no port: say which one it listens on.
-  ?
+  Einen Port nennt es nicht. Gib an, auf welchem es antwortet.
 
 An App manifest for {title}, version {version}.
-  ?
+  Ein App-Manifest für {title}, Version {version}.
 
 {title} {version} from the catalog.
-  ?
+  {title} {version} aus dem Katalog.
 
 The Compose file does not read: {error}
-  ?
+  Die Compose-Datei lässt sich nicht lesen: {error}
 
 // {servicesText}: …
 A Compose file with {~servicesText}: the packer turns it into an app once you start it.
-  ?
+  Eine Compose-Datei, darin {servicesText}. Sobald du die Installation startest, macht Agent Packer eine App daraus.
 
 App {app} is a company app already.
-  ?
+  {app} ist schon eine Firmen-App.
 
 App {app} is another app than the one shared: share it anew.
-  ?
+  {app} ist inzwischen eine andere App als die, die geteilt wurde. Teile sie noch einmal.
 
 App {app} runs image {img} by tag, so what was tested is not known: update it from its image, then share it.
-  ?
+  Das Image {img} von {app} ist nur über einen Tag benannt, deshalb lässt sich nicht sagen, was genau getestet wurde. Aktualisiere die App aus ihrem Image und teile sie dann.
 
 Personal app {name} of {owner}, as tested: a company app once an admin approves it.
-  ?
+  Die persönliche App {name} von {owner}, so wie sie getestet wurde. Sobald ein Admin Ja sagt, wird sie zur Firmen-App.
 
 // {kind}: git | upload
 The platform does not deploy from {~kind}.
-  ?
+  Aus {kind|upload=einem Upload|git=Git|{kind}} kann die Plattform nichts installieren.
 
 The image does not resolve: {error}
-  ?
+  Das Image lässt sich nicht finden: {error}
 
 Asking the registry again: {error}
-  ?
+  Die Registry wird noch einmal gefragt: {error}
 
 Waits for the image {awaitsImage} to be built: its registry does not have it yet.
-  ?
+  Wartet, bis das Image {awaitsImage} gebaut ist. In der Registry liegt es noch nicht.
 
 The image {awaitsImage} is not in its registry
-  ?
+  Das Image {awaitsImage} liegt nicht in seiner Registry
 
 The app stays on the version it runs
-  ?
+  Die App bleibt auf ihrer jetzigen Version
 
 Check in the repository that its build ran. The platform looks for the image again for a day; after that, update the app from its source once the image is there
-  ?
+  Sieh im Repository nach, ob der Build gelaufen ist. Die Plattform sucht noch einen Tag lang nach dem Image. Kommt es erst danach, aktualisiere die App aus ihrer Quelle
 
 Add a machine, or pause an app nobody needs right now, then deploy it again
-  ?
+  Füge einen Server hinzu oder pausiere eine App, die gerade niemand braucht. Starte die Installation dann noch einmal
 
 Pause an app nobody needs right now, then deploy it again
-  ?
+  Pausiere eine App, die gerade niemand braucht, und starte die Installation dann noch einmal
 
 Add a machine or a bigger disk, or make room on the disks, then deploy it again
-  ?
+  Füge einen Server oder eine größere Platte hinzu, oder schaffe Platz auf den Platten. Starte die Installation dann noch einmal
 
 App {name} does not fit on the cell's machines
-  ?
+  Für {name} ist auf den Servern kein Platz
 
 Nothing was installed
-  ?
+  Es wurde nichts installiert
 
 // {error}: …
 The manifest does not read as an app manifest: {~error}.
-  ?
+  Das lässt sich nicht als App-Manifest lesen: {error}.
 
 // {error}: …
 An image name does not render: {~error}
-  ?
+  Ein Image-Name im Manifest lässt sich nicht auflösen: {error}
 
 App {app} names its images by its own name, so as {name} it would run other images than were tested.
-  ?
+  Die App {app} benennt ihre Images nach sich selbst. Unter dem Namen {name} würde sie also andere nutzen als die getesteten.

@@ -1,32 +1,32 @@
 It takes small letters, digits and dashes, 30 at most.
-  ?
+  Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 30 Zeichen.
 
 Try one like office-nas.
-  ?
+  Nimm zum Beispiel office-nas.
 
 This title does not work
-  ?
+  Dieser Titel geht nicht
 
 Make it shorter, or type it again.
-  ?
+  Kürze ihn oder gib ihn noch einmal ein.
 
 It is no web address.
-  ?
+  Das ist keine Webadresse.
 
 It has to start with https://.
-  ?
+  Sie muss mit https:// beginnen.
 
 This address is not safe
-  ?
+  Diese Adresse ist nicht sicher
 
 It starts with http://, so others could read your backups on the way.
-  ?
+  Sie beginnt mit http://. So könnten andere deine Backups unterwegs mitlesen.
 
 Use the address with https://. Is the storage in your own network? Then say so below.
-  ?
+  Nimm die Adresse mit https://. Steht der Speicher in deinem eigenen Netz? Dann gib das unten an.
 
 Without https the storage has to be in your own network, and named by its number.
-  ?
+  Ohne https muss der Speicher in deinem eigenen Netz stehen und eine Adresse aus Zahlen haben.
 
 Enter an address like http://192.168.1.20:9000.
-  ?
+  Gib eine Adresse wie http://192.168.1.20:9000 ein.

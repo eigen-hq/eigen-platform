@@ -1,259 +1,259 @@
 the whole app
-  ?
+  die ganze App
 
 paths starting with {t}
-  ?
+  Pfade, die mit {t} beginnen
 
 Change the rule and set the rules again.
-  ?
+  Ändere die Regel und speichere die Regeln noch einmal.
 
 A personal app takes no rules
-  ?
+  Für eine persönliche App gibt es keine Regeln
 
 Only its owner opens it, through the cell's sign-in, and where it connects is their switch (E-491).
-  ?
+  Nur wem sie gehört, kann sie öffnen, und zwar über die Anmeldung der Plattform. Wohin sie sich verbindet, stellt diese Person selbst ein.
 
 Two rules have one name
-  ?
+  Zwei Regeln heißen gleich
 
 "{name}" is named twice: answers name the rule that decided.
-  ?
+  „{name}“ gibt es zweimal. Dann lässt sich nicht sagen, welche Regel entschieden hat.
 
 A deny on some ports cuts into a destination reached on every port
-  ?
+  Eine Sperre für einzelne Ports trifft ein Ziel, das auf allen Ports offen ist
 
 The network names the ports an app reaches, never "every port but these": where the app may reach every port, a deny takes whole addresses.
-  ?
+  Das Netz kennt nur die Ports, die eine App erreicht, nie „alle Ports außer diesen“. Wo die App alle Ports erreichen darf, sperrt eine Regel immer ganze Adressen.
 
 Deny the addresses on every port.
-  ?
+  Sperre die Adressen auf allen Ports.
 
 Or name the ports the app reaches there instead of every port.
-  ?
+  Oder nenne einzeln, welche Ports die App dort erreicht, statt alle freizugeben.
 
 Where an app connects is allowed or denied
-  ?
+  Wohin eine App sich verbindet, kann man nur erlauben oder sperren
 
 Rule "{name}" says {effect}: limits, checks and sign-ins are for who reaches the app.
-  ?
+  Die Regel „{name}“ enthält {effect|limit=eine Grenze|check=eine Prüfung|signIn=eine Anmeldung|{effect}}. Grenzen, Prüfungen und Anmeldungen gibt es nur in Regeln dafür, wer die App erreicht.
 
 A rule on where the app connects names no path or port of its own
-  ?
+  Eine Regel für Verbindungen nach außen hat keinen eigenen Pfad oder Port
 
 Rule "{name}": name the ports it connects to in its conditions (ports).
-  ?
+  Regel „{name}“: Nenne die Ports, zu denen die App sich verbindet, in den Bedingungen (ports).
 
 A rule holds for a path or a port, not both
-  ?
+  Eine Regel gilt für einen Pfad oder einen Port, nicht für beides
 
 Rule "{name}" names both.
-  ?
+  Die Regel „{name}“ nennt beides.
 
 A limit rule says its limit
-  ?
+  Dieser Regel fehlt die Grenze
 
 Rule "{name}": give perMinute, perDay or maxBody.
-  ?
+  Regel „{name}“: Gib perMinute, perDay oder maxBody an.
 
 Only a limit rule has a limit
-  ?
+  Eine Grenze gehört nur in eine Regel, die begrenzt
 
 Rule "{name}" is {effect}.
-  ?
+  Die Regel „{name}“ {effect|allow=erlaubt etwas|deny=sperrt etwas|signIn=verlangt die Anmeldung|check=prüft den Browser|ist {effect}}.
 
 Rule "{name}": give a size such as 2Mi, or leave maxBody out.
-  ?
+  Regel „{name}“: Gib eine Größe wie 2Mi an, oder lass maxBody weg.
 
 That is no path a rule can hold
-  ?
+  Für diesen Pfad kann keine Regel gelten
 
 "{path}": a path starts with / and holds letters, digits and . _ ~ % / - only; /oauth2 is the cell's sign-in.
-  ?
+  „{path}“: Ein Pfad beginnt mit / und enthält nur Buchstaben, Ziffern und die Zeichen . _ ~ % / - (/oauth2 gehört der Anmeldung der Plattform).
 
 The app has no web address
-  ?
+  Die App hat keine Webadresse
 
 The app has no port of that name
-  ?
+  Einen Port mit diesem Namen hat die App nicht
 
 Rule "{name}" names port "{port}"; its ports are: {append}.
-  ?
+  Die Regel „{name}“ nennt den Port „{port}“. Die App hat diese: {append|none=keine|{append}}.
 
 A port is allowed or denied by address
-  ?
+  Einen Port kann man nur nach Adresse erlauben oder sperren
 
 Port {#port} sees only addresses and ports, no request: no sign-in, limit or check stands in front of it.
-  ?
+  An Port {port} sind nur Adressen und Ports zu sehen, keine Aufrufe: Eine Anmeldung, Grenze oder Prüfung lässt sich nicht davorsetzen.
 
 Allow or deny the addresses that reach it; the app checks who talks to it.
-  ?
+  Erlaube oder sperre die Adressen, die ihn erreichen. Die App prüft selbst, wer mit ihr spricht.
 
 The app cannot stand behind the cell's sign-in
-  ?
+  Die App kann nicht hinter der Anmeldung der Plattform stehen
 
 The cell's sign-in in front of it would turn away its apps on phones and computers, or the devices on its extra names, which sign in by themselves.
-  ?
+  Die Anmeldung der Plattform würde die Programme der App auf Handys und Computern abweisen, oder die Geräte unter ihren weiteren Adressen. Die melden sich selbst an.
 
 Let people in by where they are instead: its own sign-in stays.
-  ?
+  Lass Leute stattdessen danach herein, wo sie sind. Die eigene Anmeldung der App bleibt.
 
 That condition is for where the app connects
-  ?
+  Diese Bedingung gilt nur für Verbindungen nach außen
 
 Rule "{name}" is about who reaches the app: internet, apps, names and ports say where it connects (direction out).
-  ?
+  Bei der Regel „{name}“ geht es darum, wer die App erreicht. Internet, Apps, Namen und Ports sagen, wohin sie sich verbindet (direction out).
 
 That condition is for who reaches the app
-  ?
+  Diese Bedingung gilt nur dafür, wer die App erreicht
 
 Rule "{name}" is about where the app connects: sign-ins, groups, people, the mesh and countries say who reaches it.
-  ?
+  Bei der Regel „{name}“ geht es darum, wohin die App sich verbindet. Anmeldung, Gruppen, Personen, das Netz der Plattform und Länder sagen, wer sie erreicht.
 
 Name the devices in the company network
-  ?
+  Nenne die Geräte im Firmennetz
 
 An app reaches the company's devices one by one (E-419): the whole network would hold the office's computers too.
-  ?
+  Eine App erreicht die Geräte der Firma nur einzeln. Zum ganzen Netz gehören auch die Computer im Büro.
 
 Name the devices' addresses, or a place that holds them.
-  ?
+  Nenne die Adressen der Geräte, oder einen Ort, der sie enthält.
 
 The cell's sign-in lets people in; it keeps nobody out
-  ?
+  Die Anmeldung der Plattform lässt Leute herein, sie sperrt niemanden aus
 
 Rule "{name}" keeps out by who is signed in. The sign-in can let in groups and people, never all but some.
-  ?
+  Die Regel „{name}“ sperrt danach aus, wer angemeldet ist. Die Anmeldung kann Gruppen und Personen hereinlassen, aber nie alle außer einigen.
 
 Allow the groups and people who may open it instead.
-  ?
+  Erlaube stattdessen die Gruppen und Personen, die die App öffnen dürfen.
 
 Limits and the check go by address
-  ?
+  Grenzen und Prüfung richten sich nach der Adresse
 
 Rule "{name}": a visitor is counted and checked by their address, before any sign-in.
-  ?
+  Regel „{name}“: Besucher werden nach ihrer Adresse gezählt und geprüft, noch vor jeder Anmeldung.
 
 Name the addresses or places the limit holds for.
-  ?
+  Nenne die Adressen oder Orte, für die die Grenze gilt.
 
 A port sees addresses, not people
-  ?
+  Ein Port sieht Adressen, keine Personen
 
 Rule "{name}": the port takes connections, not requests, so no sign-in stands in front of it.
-  ?
+  Regel „{name}“: Der Port nimmt Verbindungen an, keine Aufrufe. Deshalb lässt sich keine Anmeldung davorsetzen.
 
 Allow the addresses or places that reach the port; the app checks who talks to it.
-  ?
+  Erlaube die Adressen oder Orte, die den Port erreichen. Die App prüft selbst, wer mit ihr spricht.
 
 The mesh's devices always reach the web address
-  ?
+  Geräte im Netz der Plattform erreichen die Webadresse immer
 
 They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks (E-528).
-  ?
+  Sie kommen über den Router der Plattform, und den lässt jede Regel im Web herein, zusammen mit den Prüfungen der Plattform.
 
 Take the device out of the mesh, or ask for the sign-in.
-  ?
+  Nimm das Gerät aus dem Netz der Plattform heraus, oder verlange die Anmeldung.
 
 A port is held by address, and a country is too many of them
-  ?
+  Für einen Port zählen einzelne Adressen, und ein Land hat zu viele davon
 
 Rule "{name}" names a country at a port: the network rule in front of a port lists addresses, and a country holds hundreds of thousands.
-  ?
+  Die Regel „{name}“ nennt ein Land für einen Port. Vor einem Port steht eine Liste von Adressen, und ein Land hat Hunderttausende.
 
 Name the addresses, or a place that holds them, such as a partner's.
-  ?
+  Nenne die Adressen, oder einen Ort, der sie enthält, zum Beispiel den eines Partners.
 
 Rule "{name}": name countries by their two capital letters (ISO 3166), such as DE, AT or US.
-  ?
+  Regel „{name}“: Nenne Länder mit ihren zwei Großbuchstaben (ISO 3166), zum Beispiel DE, AT oder US.
 
 A name can let the app out, never keep it in
-  ?
+  Ein Name kann die App hinauslassen, aber nie aufhalten
 
 Rule "{name}" keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too (E-491).
-  ?
+  Die Regel „{name}“ sperrt der App einen Namen. Solange die App ins Internet darf, käme sie trotzdem an die Adressen dahinter, und die gehören auch zu vielen anderen Namen.
 
 Let the app out only to the names and addresses it needs; the rest stays closed.
-  ?
+  Lass die App nur zu den Namen und Adressen hinaus, die sie braucht. Der Rest bleibt zu.
 
 A name is a destination of its own
-  ?
+  Ein Name ist ein Ziel für sich
 
 Rule "{name}" names servers and addresses, places, the internet or the cell's apps in one condition: a connection goes to a name or to an address, never to both.
-  ?
+  Die Regel „{name}“ nennt in einer Bedingung Namen von Servern und dazu Adressen, Orte, das Internet oder Apps der Plattform. Eine Verbindung geht zu einem Namen oder zu einer Adresse, nie zu beidem.
 
 Put the names in a condition of their own, beside the others.
-  ?
+  Setze die Namen in eine eigene Bedingung neben den anderen.
 
 A name is reached over TCP
-  ?
+  Ein Name ist nur über TCP erreichbar
 
 Rule "{name}" names a UDP port: the relay tells the name from the start of a TLS connection, which UDP does not carry.
-  ?
+  Die Regel „{name}“ nennt einen UDP-Port. Den Namen erkennt die Plattform am Anfang einer TLS-Verbindung, und die gibt es über UDP nicht.
 
 "{n}": give a full name in small letters, such as api.example.com, or *.example.com for every name below it.
-  ?
+  „{n}“: Gib einen vollen Namen in Kleinbuchstaben an, zum Beispiel api.example.com, oder *.example.com für alle Namen darunter.
 
 That name is inside the cell
-  ?
+  Dieser Name gehört zur Plattform selbst
 
 "{n}" is one of the cell's own names: an app reaches the cell's apps and services through what it needs, never by a rule.
-  ?
+  „{n}“ ist einer der eigenen Namen der Plattform. Eine App erreicht deren Apps und Dienste über das, was sie braucht, nie über eine Regel.
 
 To reach the cell's other apps, allow apps instead.
-  ?
+  Soll die App andere Apps hier erreichen, erlaube stattdessen Apps.
 
 Rule "{name}" names it.
-  ?
+  Die Regel „{name}“ nennt ihn.
 
 Make the place with its addresses.
-  ?
+  Lege den Ort mit seinen Adressen an.
 
 "{a}": {err}. Give an address such as 203.0.113.7 or a range such as 203.0.113.0/24, IPv6 alike.
-  ?
+  „{a}“: {err}. Gib eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/24 an, bei IPv6 genauso.
 
 {a} lies in the cell's own networks, which the rules never touch: its pods, its health checks and its mesh.
-  ?
+  {a} liegt in den eigenen Netzen der Plattform, für die die Regeln nie gelten: ihre Pods, ihre Prüfungen und das Netz ihrer Geräte.
 
 The app cannot reach that address
-  ?
+  Diese Adresse kann die App nicht erreichen
 
 The rule holds for nobody
-  ?
+  Die Regel gilt für niemanden
 
 Rule "{name}": no address meets its conditions together (a place outside the company network, an exception that covers all it names, or a place without addresses).
-  ?
+  Regel „{name}“: Keine Adresse erfüllt alle Bedingungen zusammen. Vielleicht liegt ein Ort außerhalb des Firmennetzes, eine Ausnahme deckt alles ab, oder ein Ort hat keine Adressen.
 
 A deny keeps out everyone the rule lets in
-  ?
+  Eine Sperre hält alle auf, die diese Regel hereinlässt
 
 // {pathWords}: the whole app | …
 Rule "{name}" lets in only visitors that a deny of {~pathWords} keeps out: a deny always wins.
-  ?
+  Wen die Regel „{name}“ hereinlässt, den hält schon eine Sperre auf, und eine Sperre gewinnt immer. Diese gilt für {pathWords}.
 
 Add the visitors as an exception to the deny.
-  ?
+  Trage diese Besucher bei der Sperre als Ausnahme ein.
 
 Nobody would reach port {port}
-  ?
+  Niemand käme mehr an Port {port}
 
 The rules keep out every address and the mesh: the app's clients could not connect, the admins' neither.
-  ?
+  Die Regeln sperren jede Adresse und das Netz der Plattform aus. Kein Gerät könnte sich mehr mit der App verbinden, auch die der Admins nicht.
 
 Allow at least the places that use it.
-  ?
+  Erlaube mindestens die Orte, die ihn nutzen.
 
 Or take the port away in its setup.
-  ?
+  Oder entferne den Port in der Einrichtung der App.
 
 // {pathWords}: the whole app | …
 Nobody would open {~pathWords}
-  ?
+  {pathWords|the whole app=Niemand käme mehr in die App|Niemand käme mehr an {pathWords}}
 
 The rules keep out every visitor, the admins too; only the cell's own health checks would pass.
-  ?
+  Die Regeln sperren alle aus, auch die Admins. Nur die Prüfungen der Plattform kämen noch durch.
 
 Allow at least the places or groups that work with it.
-  ?
+  Erlaube mindestens die Orte oder Gruppen, die damit arbeiten.
 
 To take the app away, remove it instead.
-  ?
+  Soll die App weg, entferne sie stattdessen.

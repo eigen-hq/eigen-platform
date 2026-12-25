@@ -1,64 +1,64 @@
 That is one header too many
-  ?
+  Das ist ein Header zu viel
 
 Eight are the most.
-  ?
+  Mehr als acht gehen nicht.
 
 Leave out what the server does not need.
-  ?
+  Lass weg, was der Server nicht braucht.
 
 The value of {k} does not work
-  ?
+  Der Wert für {k} geht nicht
 
 It is too long, or has characters nobody can see.
-  ?
+  Er ist zu lang oder enthält unsichtbare Zeichen.
 
 Copy it again without line breaks.
-  ?
+  Kopiere ihn noch einmal, ohne Zeilenumbrüche.
 
 {titleOf}'s answer broke off
-  ?
+  Die Antwort von {titleOf} ist abgebrochen
 
 // {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | …
 {username}, with {~how}
-  ?
+  {username} ({how})
 
 A {method} call may change {titleOf}, so a person approves it
-  ?
+  =
 
 Only GET and HEAD read without changing anything; the platform cannot tell what this call does.
-  ?
+  =
 
 at any of the usual places ({docPaths})
-  ?
+  an den üblichen Stellen ({docPaths})
 
 // {where}: …
 {titleOf} describes no API {~where}
-  ?
+  {titleOf} beschreibt {where} keine API
 
 The platform reads OpenAPI and Swagger descriptions the app serves itself.
-  ?
+  Lesen kann die Plattform nur, was die App selbst als OpenAPI oder Swagger bereitstellt.
 
 Find in the app's docs where it describes its API, and search there with doc.
-  ?
+  Suche in der Dokumentation der App, wo sie ihre API beschreibt, und gib diese Stelle als doc an.
 
 Or call the operations its docs name directly.
-  ?
+  Oder rufe direkt die Operationen auf, die in der Dokumentation stehen.
 
 Or do the job with its CLI.
-  ?
+  Oder erledige es über die Befehlszeile der App.
 
 {titleOf} failed to serve its API description
-  ?
+  {titleOf} konnte die Beschreibung der eigenen API nicht liefern
 
 {titleOf} did not finish saying what it can do
-  ?
+  Was {titleOf} alles kann, kam nicht vollständig an
 
 a mail address
-  ?
+  eine Mailadresse
 
 a link
-  ?
+  ein Link
 
 a host name
-  ?
+  ein Hostname

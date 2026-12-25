@@ -1,92 +1,92 @@
 manager
-  ?
+  Leitung
 
 auditor
-  ?
+  Prüfung
 
 viewer
-  ?
+  Einblick
 
 You are not signed in
-  ?
+  Du bist nicht angemeldet
 
 The cell does not know who asks.
-  ?
+  Die Plattform weiß nicht, wer fragt.
 
 Sign in.
-  ?
+  Melde dich an.
 
 Your sign-in ran out
-  ?
+  Deine Anmeldung ist abgelaufen
 
 That happens after a while without use.
-  ?
+  Das passiert, wenn du eine Weile nichts gemacht hast.
 
 Sign in again.
-  ?
+  Melde dich neu an.
 
 // {username}: the installation
 {~username} may not do this as support
-  ?
+  {username|the installation=Die Installation|{username}} darf das als Support nicht
 
 The access an admin gave does not cover it.
-  ?
+  Der Zugang, den ein Admin gegeben hat, reicht dafür nicht.
 
 Ask an admin for more, or ask them to do it.
-  ?
+  Bitte einen Admin, dir mehr zu erlauben oder es selbst zu tun.
 
 You cannot open this yet
-  ?
+  Du kannst das noch nicht öffnen
 
 // {username}: the installation
 {~username} is in none of the groups that can: {x}.
-  ?
+  {username|the installation=Die Installation|{username}} gehört zu keiner der Gruppen, die das dürfen: {x}.
 
 Ask an admin for access.
-  ?
+  Frag einen Admin nach Zugriff.
 
 You cannot do this
-  ?
+  Dafür reichen deine Rechte nicht
 
 // {role}: admin | agent | none | viewer
 // {role2}: admin | agent | auditor | manager | none | viewer
 It takes the role {~role}, and yours is {~role2}.
-  ?
+  Dafür braucht es die Rolle „{role|admin=Admin|manager=Leitung|auditor=Prüfung|viewer=Einblick|agent=Agent|{role}}“. {role2|none=Du hast noch keine.|admin=Deine ist „Admin“.|manager=Deine ist „Leitung“.|auditor=Deine ist „Prüfung“.|viewer=Deine ist „Einblick“.|agent=Deine ist „Agent“.|Deine ist „{role2}“.}
 
 Ask an admin to do it, or for the role.
-  ?
+  Bitte einen Admin, das zu tun oder dir die Rolle zu geben.
 
 That did not work
-  ?
+  Das hat nicht geklappt
 
 A part of the platform failed, not you. What was there before is still there.
-  ?
+  Es lag an einem Teil der Plattform, nicht an dir. Was vorher da war, ist noch da.
 
 This cannot be saved as it is
-  ?
+  So lässt sich das nicht speichern
 
 One of the entries does not fit. Nothing was changed.
-  ?
+  Eine der Angaben passt nicht. Geändert wurde nichts.
 
 Check what you entered and try again.
-  ?
+  Prüfe, was du eingetragen hast, und versuch es noch einmal.
 
 The request body does not fit this call
-  ?
+  =
 
 unknown field
-  ?
+  =
 
 This call needs a JSON body
-  ?
+  =
 
 // {field}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
 It has the field {~field}, which this call does not take.
-  ?
+  =
 
 // {value}: list or an object
 The field "{field}" holds a {~value}, which does not fit it.
-  ?
+  =
 
 It is not valid JSON.
-  ?
+  =

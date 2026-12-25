@@ -1,26 +1,26 @@
 There is already a place of this name
-  ?
+  Einen Ort mit diesem Namen gibt es schon
 
 This place is not there any more
-  ?
+  Diesen Ort gibt es nicht mehr
 
 Another place is being checked right now
-  ?
+  Gerade wird ein anderer Ort geprüft
 
 One at a time, so each gets a clear result.
-  ?
+  Das geht nur nacheinander, so bekommt jeder Ort ein klares Ergebnis.
 
 Wait for it: two minutes at most.
-  ?
+  Warte, bis das fertig ist. Es dauert höchstens zwei Minuten.
 
 This number of days does not work
-  ?
+  Diese Zahl an Tagen geht nicht
 
 It lies between {#keepCopiesMin} and {#keepCopiesMax}.
-  ?
+  Möglich sind {keepCopiesMin} bis {keepCopiesMax}.
 
 Pick one in between.
-  ?
+  Wähle eine dazwischen.
 
 This number of copies does not work
-  ?
+  Diese Zahl an Kopien geht nicht

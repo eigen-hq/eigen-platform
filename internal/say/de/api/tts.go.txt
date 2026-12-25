@@ -1,17 +1,17 @@
 Tell me what this is about.
-  ?
+  Schreib mir, worum es geht.
 
 This is too long to read aloud
-  ?
+  Das ist zu lang zum Vorlesen
 
 Read it on the screen instead.
-  ?
+  Lies es stattdessen am Bildschirm.
 
 Until then, read the answer here.
-  ?
+  Lies die Antwort bis dahin hier.
 
 The voice did not answer
-  ?
+  Die Stimme hat nicht geantwortet
 
 I need a few words to start.
-  ?
+  Zum Anfangen brauche ich ein paar Worte.

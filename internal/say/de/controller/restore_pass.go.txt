@@ -1,177 +1,177 @@
 // {step}: check | database | keys | lookup | start | stop | volumes
 unknown step {~step}
-  ?
+  unbekannter Schritt {step}
 
 app {app} does not exist; install it first
-  ?
+  die App {app} gibt es nicht. Installiere sie zuerst
 
 waiting for the app to be set up
-  ?
+  wartet, bis die App eingerichtet ist
 
 app {name} has no data to restore
-  ?
+  die App {name} hat keine Daten zum Zurückholen
 
 getting the key to the app's backups
-  ?
+  der Schlüssel zu den Backups der App wird geholt
 
 not a rollback of change {change}: that change is not running on {name} or names another restore
-  ?
+  dieses Zurückholen gehört nicht zur Änderung {change}. Sie läuft nicht an {name} oder nennt ein anderes
 
 finding the backup
-  ?
+  das Backup wird gesucht
 
 lookup
-  ?
+  =
 
 nothing was moved: the declaration of {machine} as gone that made this move no longer stands
-  ?
+  {machine} ist nicht mehr als verloren gemeldet, deshalb ist nichts umgezogen
 
 waiting for a ready machine the app may run on (its architecture, site and trust) to move to
-  ?
+  wartet auf einen Server, der bereit ist und auf dem die App laufen darf (Architektur, Standort, Freigabe)
 
 app {name} was removed and reinstalled while the restore ran
-  ?
+  die App {name} wurde währenddessen entfernt und neu installiert
 
 nothing of the app was lost with {machine}
-  ?
+  mit {machine} ging nichts von der App verloren
 
 the database was lost with {machine} and no backup has it
-  ?
+  die Datenbank ging mit {machine} verloren, und es gibt kein Backup davon
 
 // {backup}: …
 backup {~backup} has no database backup
-  ?
+  im Backup {backup} fehlt die Datenbank
 
 app {name} has no PostgreSQL database to bring back to a moment
-  ?
+  die App {name} hat keine PostgreSQL-Datenbank, und nur eine solche lässt sich auf die Minute genau zurückholen
 
 finding the base backup in its archive
-  ?
+  das Basis-Backup im Archiv wird gesucht
 
 check
-  ?
+  =
 
 // {backup}: …
 // {engine}: postgres
 backup {~backup} has no dump of a {~engine} database
-  ?
+  im Backup {backup} steckt keine {engine|mariadb=MariaDB|mysql=MySQL|postgres=PostgreSQL|{engine}}-Datenbank
 
 volume {c} of the backup does not exist in the app
-  ?
+  das Volume {c} aus dem Backup gibt es in der App nicht
 
 // {backup}: …
 backup {~backup} holds no keys of the app, so this installation may not open its data: only the one that made the backup can restore it
-  ?
+  im Backup {backup} fehlen die Schlüssel der App. Diese Plattform käme deshalb vielleicht nicht an die Daten. Zurückholen kann es nur die, von der es stammt
 
 stopping the app
-  ?
+  die App wird gestoppt
 
 stop
-  ?
+  =
 
 // {backupID}: …
 // {serverName}: …
 base backup {~backupID} of archive {~serverName}: {error}
-  ?
+  Basis-Backup {backupID} aus dem Archiv {serverName}: {error}
 
 {gone} were lost with {machine}, which is declared gone; the app moves off it from its backup
-  ?
+  {machine} ist als verloren gemeldet, und damit auch {gone}. Die App zieht um und bekommt ihre Daten aus dem Backup
 
 putting the app's keys back
-  ?
+  die Schlüssel der App kommen zurück
 
 keys
-  ?
+  =
 
 restoring volumes
-  ?
+  die Dateien der App werden zurückgeholt
 
 // {error}: …
 the app's keys, trying again: {~error}
-  ?
+  die Schlüssel der App, noch ein Versuch: {error}
 
 // {why}: …
 the app's keys: {~why}
-  ?
+  die Schlüssel der App: {why}
 
 making room for the lost data
-  ?
+  für die verlorenen Daten wird Platz geschaffen
 
 restoring the database
-  ?
+  die Datenbank wird zurückgeholt
 
 The app stays stopped until a restore succeeds
-  ?
+  Die App bleibt gestoppt, bis das Zurückholen klappt
 
 {claims} stay empty and the app stopped until the move is retried: declare {machine} gone again
-  ?
+  Die App bleibt gestoppt, und ihre Daten fehlen ({claims}), bis der Umzug noch einmal läuft. Melde dafür {machine} noch einmal als verloren
 
 The restore of {title}
-  ?
+  Das Zurückholen von {title}
 
 {gone} were lost with {machine}, which is declared gone; the app moves off it and stays stopped until a restore succeeds
-  ?
+  {machine} ist als verloren gemeldet, und damit auch {gone}. Die App zieht um und bleibt gestoppt, bis das Zurückholen klappt
 
 // {claims}: the app's data
 // {why}: no room on the machines?
 the restore of {~claims} did not start within {@restoreStartWait} ({~why})
-  ?
+  das Zurückholen {claims|the app's data=der Daten der App|von {claims}} ist nach {restoreStartWait} noch nicht gestartet ({why})
 
 the app's data
-  ?
+  die Daten der App
 
 no room on the machines?
-  ?
+  kein Platz auf den Servern?
 
 // {msg}: …
 {~msg}; they stay empty and the app stopped until the move is retried: declare {machine} gone again
-  ?
+  {msg}. Die Daten fehlen, und die App bleibt gestoppt, bis der Umzug noch einmal läuft. Melde dafür {machine} noch einmal als verloren
 
 // {msg}: …
 {~msg}; the app stays stopped until a restore succeeds
-  ?
+  {msg}. Die App bleibt gestoppt, bis das Zurückholen klappt
 
 the app stays stopped until the move is retried: declare {machine} gone again
-  ?
+  die App bleibt gestoppt, bis der Umzug noch einmal läuft. Melde dafür {machine} noch einmal als verloren
 
 waiting for the app to be configured for its spec
-  ?
+  wartet, bis die App wieder eingerichtet ist
 
 brought back from its backup
-  ?
+  aus dem Backup zurückgeholt
 
 // {backup}: …
 data as it was on {@utc} from base backup {~backup}
-  ?
+  Daten wie am {utc}, aus dem Basis-Backup {backup}
 
 brought back from the export
-  ?
+  aus dem Export zurückgeholt
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 {~message}; the app was removed before it started again
-  ?
+  {message}. Die App wurde entfernt, bevor sie wieder gestartet ist
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 {~message}; the app stays stopped: restore {held} failed while replacing data
-  ?
+  {message}. Die App bleibt gestoppt, weil das Zurückholen {held} mittendrin abgebrochen ist
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 {~message}; the app also lost {gone} with {machine}, which is declared gone: the move off it goes on from here
-  ?
+  {message}. Auch {machine} ist als verloren gemeldet, und damit {gone}. Der Umzug von dort macht hier weiter
 
 Flux could not deploy the app's spec ({msg}); the app was not started
-  ?
+  Flux konnte die App nicht einrichten ({msg}), deshalb wurde sie nicht gestartet
 
 the operator did not take the app back
-  ?
+  die Plattform hat die App nicht wieder übernommen
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | it did not get ready | its cache did not start | its certificate is not there yet | …
 the platform could not prepare the app for its spec ({~why}), so it was not started
-  ?
+  die Plattform konnte die App nicht vorbereiten ({why}), deshalb wurde sie nicht gestartet
 
 // {backup}: …
 Its data is back from {~backup}; the app starts once the platform can prepare it
-  ?
+  Ihre Daten sind aus {backup} zurück. Die App startet, sobald die Plattform sie vorbereiten kann
 
 Fix the cause on the app's page, or ask an agent
-  ?
+  Behebe die Ursache auf der Seite der App oder frage einen Agenten

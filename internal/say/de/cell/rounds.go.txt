@@ -1,26 +1,26 @@
 week
-  ?
+  =
 
 The rounds are off.
-  ?
+  Die Rundgänge sind ausgeschaltet.
 
 The first round comes the morning after the first app.
-  ?
+  Der erste Rundgang kommt am Morgen nach der ersten App.
 
 No AI is connected yet, so nobody can make a round.
-  ?
+  Noch ist keine KI verbunden, deshalb kann niemand einen Rundgang machen.
 
 No agent makes rounds: Ops is paused, or rounds were taken from it.
-  ?
+  Gerade macht kein Agent Rundgänge: Ops pausiert oder darf keine mehr machen.
 
 This is the first round in this cell.
-  ?
+  Das ist der erste Rundgang auf dieser Plattform.
 
 The last round with a letter was on {@at}. Somebody answered it, and what followed stays between them and the agent. listChanges and listTasks say what was done since.
-  ?
+  Der letzte Rundgang mit einem Brief war am {at}. Jemand hat darauf geantwortet, und was danach kam, bleibt zwischen dieser Person und dem Agenten. Was seitdem passiert ist, steht in listChanges und listTasks.
 
 The last round with a letter was on {@at}. It said, as things were then:
-  ?
+  Der letzte Rundgang mit einem Brief war am {at}. Darin stand, wie es damals war:
 
 What people wrote back:
-  ?
+  Antworten darauf:

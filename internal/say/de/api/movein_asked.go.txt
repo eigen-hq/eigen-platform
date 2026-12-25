@@ -1,79 +1,79 @@
 the installation
-  ?
+  die Installation
 
 There is no export to bring in
-  ?
+  Es gibt keinen Export, der hierher kommen kann
 
 The place for backups holds none of {domain} that was finished.
-  ?
+  Am Ziel der Backups liegt kein fertiger Export von {domain}.
 
 Make the final export on the old cell first.
-  ?
+  Mach auf der alten Plattform zuerst den letzten Export.
 
 The newest export is old
-  ?
+  Der neueste Export ist zu alt
 
 The last one of {domain} is from {@utc}, and what people did since would be missing.
-  ?
+  Der jüngste von {domain} ist vom {utc}. Alles, was seitdem passiert ist, würde fehlen.
 
 Make the final export on the old cell first. To bring in the old one anyway, name its folder: {folder}.
-  ?
+  Mach auf der alten Plattform zuerst den letzten Export. Soll trotzdem der alte hierher, gib seinen Ordner an: {folder}.
 
 Your cell is back, but something is missing
-  ?
+  Deine Plattform ist zurück, aber etwas fehlt
 
 Your cell is back, with everything from its backups
-  ?
+  Deine Plattform ist zurück, mit allem aus ihren Backups
 
 Your cell has moved, but something is missing
-  ?
+  Deine Plattform ist umgezogen, aber etwas fehlt
 
 Your cell has moved, and everything is here
-  ?
+  Deine Plattform ist umgezogen, und alles ist da
 
 // {plural}: …
 {~plural} came with their data
-  ?
+  {plural} sind mit ihren Daten angekommen
 
 no app came yet
-  ?
+  noch keine App ist angekommen
 
 1 app came with its data
-  ?
+  eine App ist mit ihren Daten angekommen
 
 // {came}: 1 app came with its data | no app came yet | …
 Everything from your old cell {from} is here: {~came}.
-  ?
+  Von deiner alten Plattform {from} ist alles hier: {came}.
 
 See how the move went
-  ?
+  Umzug ansehen
 
 // {came}: 1 app came with its data | no app came yet | …
 Your old cell {from} has moved here, but not all of it: {~came}. This is missing:
-  ?
+  Deine alte Plattform {from} ist hierher umgezogen, aber noch nicht ganz: {came}. Das fehlt:
 
 It is not lost: your export still holds it. Open Backups, then Move or bring a cell here. It shows what to do for each.
-  ?
+  Verloren ist nichts davon, es steckt noch in deinem Export. Öffne „Backups“ und dort „Umziehen oder hierher holen“. Dort steht zu jedem Punkt, was zu tun ist.
 
 // {came}: 1 app came with its data | no app came yet | …
 Your cell {domain} runs again on its new server: {~came}, as of their last backup. Everyone signs in as before.
-  ?
+  Deine Plattform {domain} läuft wieder, jetzt auf ihrem neuen Server: {came}, auf dem Stand vom letzten Backup. Anmelden können sich alle wie bisher.
 
 This did not come back by itself:
-  ?
+  Das hier kam nicht von selbst zurück:
 
 Its backups are still there. Open Backups: it shows what to do for each.
-  ?
+  Die Backups davon sind noch da. Öffne „Backups“, dort steht zu jedem Punkt, was zu tun ist.
 
 The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.
-  ?
+  Auf dem Notfallblatt, das du benutzt hast, steht der alte Server. Lade unter „Backups“ ein neues herunter und lege es dorthin, wo das alte lag.
 
 // {plural}: …
 {~plural} got an invite by mail to set a new password.
-  ?
+  {plural|1 person=Eine Person hat|{plural} haben} eine Einladung per Mail bekommen, um ein neues Passwort festzulegen.
 
 These people get no mail before they first sign in: {byHand}. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.
-  ?
+  Diese Personen bekommen vor ihrer ersten Anmeldung keine Mail: {byHand}. Öffne „Backups“ und dort „Umziehen oder hierher holen“, klicke auf „Einladungen senden“ und gib jeder Person ihr Einmalpasswort.
 
 Please keep the old cell until you have looked around here.
-  ?
+  Behalte die alte Plattform bitte noch, bis du dich hier umgesehen hast.

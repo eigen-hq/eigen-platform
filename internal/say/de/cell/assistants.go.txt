@@ -1,11 +1,11 @@
 It is an amount from 0 to 1000000 a month.
-  ?
+  Möglich ist ein Betrag von 0 bis 1.000.000 im Monat.
 
 Change it.
-  ?
+  Ändere den Betrag.
 
 They are times like 20:00 and 07:00.
-  ?
+  Möglich sind Uhrzeiten wie 20:00 und 07:00.
 
 Type them again.
-  ?
+  Gib sie noch einmal ein.

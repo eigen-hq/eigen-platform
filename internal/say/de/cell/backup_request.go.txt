@@ -1,143 +1,143 @@
 This kind of storage is not known
-  ?
+  Diese Art von Speicher ist nicht bekannt
 
 The cell cannot write there.
-  ?
+  Die Plattform kann dort nichts ablegen.
 
 This folder does not work
-  ?
+  Dieser Ordner geht nicht
 
 It takes letters, digits, dots, dashes and slashes.
-  ?
+  Möglich sind Buchstaben, Ziffern, Punkte, Bindestriche und Schrägstriche.
 
 Try one like backups/cell.
-  ?
+  Nimm zum Beispiel backups/cell.
 
 This region does not work
-  ?
+  Diese Region geht nicht
 
 It takes small letters, digits and dashes.
-  ?
+  Möglich sind Kleinbuchstaben, Ziffern und Bindestriche.
 
 Copy it from your provider's page. It looks like fsn1.
-  ?
+  Kopiere sie von der Seite deines Anbieters. Sie sieht aus wie fsn1.
 
 This bucket's name does not work
-  ?
+  Dieser Name für den Bucket geht nicht
 
 It has 3 to 63 small letters, digits, dots and dashes.
-  ?
+  Er hat 3 bis 63 Zeichen: Kleinbuchstaben, Ziffern, Punkte und Bindestriche.
 
 It is empty, or something came along when it was copied.
-  ?
+  Er ist leer, oder beim Kopieren kam etwas mit.
 
 Copy both parts of the key again.
-  ?
+  Kopiere beide Teile des Schlüssels noch einmal.
 
 The password or key is missing
-  ?
+  Das Passwort oder der Schlüssel fehlt
 
 The storage lets nobody in without one.
-  ?
+  Der Speicher lässt sonst niemanden hinein.
 
 Enter one of the two.
-  ?
+  Gib eins von beiden ein.
 
 This is no private key
-  ?
+  Das ist kein privater Schlüssel
 
 It is far too long for one.
-  ?
+  Dafür ist der Text viel zu lang.
 
 Choose the key's file again.
-  ?
+  Wähle die Datei mit dem Schlüssel noch einmal aus.
 
 This key asks for a password of its own
-  ?
+  Dieser Schlüssel verlangt ein eigenes Passwort
 
 At night nobody is there to type it.
-  ?
+  Nachts ist niemand da, der es eingibt.
 
 Make a key without one, only for the backups.
-  ?
+  Lege einen Schlüssel ohne Passwort an, nur für die Backups.
 
 The cell cannot read it.
-  ?
+  Die Plattform kann ihn nicht lesen.
 
 Paste the whole file, from the first line to the last.
-  ?
+  Füge die ganze Datei ein, von der ersten bis zur letzten Zeile.
 
 This kind of cloud is not known
-  ?
+  Diese Art von Cloud ist nicht bekannt
 
 It can be Nextcloud, ownCloud or another.
-  ?
+  Möglich sind Nextcloud, ownCloud oder eine andere.
 
 Enter it.
-  ?
+  Gib es ein.
 
 This address does not work for a network drive
-  ?
+  Diese Adresse geht nicht für ein Netzlaufwerk
 
 The cell goes only to one in your own network, as the way there is not safe on the internet.
-  ?
+  Die Plattform nutzt nur ein Netzlaufwerk in deinem eigenen Netz, denn über das Internet ist der Weg dorthin nicht sicher.
 
 Enter its number, such as 192.168.1.20.
-  ?
+  Gib seine Adresse in Zahlen ein, zum Beispiel 192.168.1.20.
 
 This Windows domain does not work
-  ?
+  Diese Windows-Domäne geht nicht
 
 It takes letters, digits, dots and dashes.
-  ?
+  Möglich sind Buchstaben, Ziffern, Punkte und Bindestriche.
 
 Leave it empty if you are not sure.
-  ?
+  Lass das Feld leer, wenn du dir nicht sicher bist.
 
 This name of the shared folder does not work
-  ?
+  Dieser Name für den freigegebenen Ordner geht nicht
 
 Enter only its name, not the whole path.
-  ?
+  Gib nur den Namen ein, nicht den ganzen Pfad.
 
 This port does not work
-  ?
+  Dieser Port geht nicht
 
 It is a number from 1 to 65535.
-  ?
+  Ein Port ist eine Zahl von 1 bis 65535.
 
 Leave it empty for the usual one.
-  ?
+  Lass das Feld leer, dann gilt der übliche.
 
 This user name does not work
-  ?
+  Dieser Benutzername geht nicht
 
 It takes letters, digits and the signs . _ @ + - .
-  ?
+  Möglich sind Buchstaben, Ziffern und diese Zeichen: . _ @ + -
 
 Copy it from your storage's page.
-  ?
+  Kopiere ihn von der Seite deines Speichers.
 
 This password does not work
-  ?
+  Dieses Passwort geht nicht
 
 It is too long, or something came along when it was copied.
-  ?
+  Es ist zu lang, oder beim Kopieren kam etwas mit.
 
 It is no address of a cloud folder.
-  ?
+  Das ist keine Adresse eines Cloud-Ordners.
 
 Copy it from your cloud's settings. It looks like https://cloud.example.com/remote.php/dav/files/backup/.
-  ?
+  Kopiere sie aus den Einstellungen deiner Cloud. Sie sieht aus wie https://cloud.example.com/remote.php/dav/files/backup/.
 
 It is no address of a storage, or has too much behind it.
-  ?
+  Das ist keine Adresse eines Speichers, oder dahinter steht zu viel.
 
 Copy it from your provider's page. It looks like https://fsn1.your-objectstorage.com.
-  ?
+  Kopiere sie von der Seite deines Anbieters. Sie sieht aus wie https://fsn1.your-objectstorage.com.
 
 It is no name of a server.
-  ?
+  Das ist kein Name eines Servers.
 
 Copy it from your provider's page. It looks like u123456.your-storagebox.de.
-  ?
+  Kopiere sie von der Seite deines Anbieters. Sie sieht aus wie u123456.your-storagebox.de.

@@ -1,74 +1,74 @@
 A copy has no backups of its own
-  ?
+  Eine Kopie hat keine eigenen Backups
 
 To see another day, remove it and copy that backup.
-  ?
+  Entferne sie und mach eine Kopie aus einem anderen Backup, wenn du einen anderen Tag sehen willst.
 
 There is no finished backup of {name} here
-  ?
+  Von {name} gibt es hier noch kein fertiges Backup
 
 So there is nothing to go back to.
-  ?
+  Es gibt also keinen Stand, auf den die App zurückgehen kann.
 
 Back it up first.
-  ?
+  Sichere sie zuerst.
 
 restore backup {backup}
-  ?
+  Backup {backup} zurückholen
 
 This backup belongs to another app
-  ?
+  Dieses Backup gehört zu einer anderen App
 
 It holds {app}, not {name}.
-  ?
+  Darin steckt {app}, nicht {name}.
 
 Pick one from the list of {name}.
-  ?
+  Wähle eins aus der Liste von {name}.
 
 bring back one file of backup {name} next to the original
-  ?
+  eine Datei aus Backup {name} zurückholen, neben das Original
 
 {name} is {owner}'s own assistant, and nobody gets a copy of it.
-  ?
+  {name} ist der persönliche Assistent von {owner}, und davon bekommt niemand eine Kopie.
 
 This is a copy already
-  ?
+  Das ist schon eine Kopie
 
 Copy the original, {app}, instead.
-  ?
+  Kopiere stattdessen das Original, {app}.
 
 This app cannot be copied safely
-  ?
+  Diese App lässt sich nicht gefahrlos kopieren
 
 {name} works on the shared database {sharedDatabase}, and a copy would change the real data.
-  ?
+  {name} arbeitet mit der gemeinsamen Datenbank {sharedDatabase}, und eine Kopie würde die echten Daten ändern.
 
 Try it at a quiet time in the app itself.
-  ?
+  Probiere es in einer ruhigen Stunde direkt in der App aus.
 
 {name} keeps no data.
-  ?
+  {name} speichert keine Daten.
 
 Install it again instead.
-  ?
+  Installiere sie stattdessen neu.
 
 The name of {name} is too long for a copy
-  ?
+  Der Name von {name} ist zu lang für eine Kopie
 
 The copy would be called {name}, and 40 characters are the most.
-  ?
+  Die Kopie hieße {name}, und mehr als 40 Zeichen gehen nicht.
 
 Give the copy a shorter name.
-  ?
+  Gib der Kopie einen kürzeren Namen.
 
 There is already a copy
-  ?
+  Es gibt schon eine Kopie
 
 It is called {name}.
-  ?
+  Sie heißt {name}.
 
 Remove it before you make another copy of {name}.
-  ?
+  Entferne sie, bevor du {name} noch einmal kopierst.
 
 restore backup {backup} of {name} as a copy
-  ?
+  Backup {backup} von {name} als Kopie öffnen

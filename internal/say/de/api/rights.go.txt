@@ -1,8 +1,8 @@
 Nobody can tell who may open this
-  ?
+  Wer das öffnen darf, lässt sich nicht sagen
 
 {name} has no sign-in, so there are no groups to check.
-  ?
+  {name} hat keine Anmeldung, also gibt es auch keine Gruppen zu prüfen.
 
 An admin puts the cell's sign-in in front, on its page.
-  ?
+  Ein Admin schaltet auf der Seite der App die Anmeldung der Plattform davor.

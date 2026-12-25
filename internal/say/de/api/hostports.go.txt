@@ -1,5 +1,5 @@
 {plan} opens it at its firewall, which takes a few minutes
-  ?
+  {plan} öffnet ihn gerade an der Firewall, das dauert ein paar Minuten
 
 {plan} has not opened it at its firewall since {@utc}; the cell keeps asking, and its support can help
-  ?
+  {plan} hat ihn seit dem {utc} nicht an der Firewall geöffnet. Die Plattform fragt weiter nach, und der Support dort kann helfen

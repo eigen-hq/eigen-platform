@@ -1,68 +1,68 @@
 // {msg}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
 {~msg}; after hook {failed}
-  ?
+  {msg}; der Schritt nach dem Backup hat nicht geklappt: {failed}
 
 Nothing in the app changed
-  ?
+  In der App hat sich nichts geändert
 
 The backup of {title}
-  ?
+  Das Backup von {title}
 
 The backup of {title} did not finish
-  ?
+  Das Backup von {title} ist nicht fertig geworden
 
 Back it up again from the app's page; if it fails again, ask an agent
-  ?
+  Sichere die App auf ihrer Seite noch einmal. Klappt das wieder nicht, frag einen Agenten
 
 The backup of {app} did not run
-  ?
+  Das Backup von {app} ist nicht gelaufen
 
 Nothing was copied
-  ?
+  Gesichert wurde nichts
 
 the cell has no backup target yet
-  ?
+  es gibt noch keinen Ort für die Backups
 
 Set one under Backups
-  ?
+  Lege unter „Backups“ einen Ort fest
 
 app {app} does not exist
-  ?
+  die App {app} gibt es nicht
 
 app {name} is personal: the platform keeps no backups of it (E-189)
-  ?
+  {name} ist eine persönliche App, davon macht die Plattform keine Backups
 
 app {name} is a copy of {app}: the platform keeps no backups of it (E-318)
-  ?
+  {name} ist eine Kopie von {app}, davon macht die Plattform keine Backups
 
 the database's archive was not switched on
-  ?
+  das Archiv der Datenbank wurde nicht eingeschaltet
 
 database backup {id} is not of the database it was asked of (replaced during the backup?)
-  ?
+  das Backup {id} stammt nicht von der richtigen Datenbank. Vielleicht wurde sie währenddessen ersetzt
 
 the copy of its database failed
-  ?
+  die Kopie der Datenbank hat nicht geklappt
 
 the database did not start its backup within {@startWithin}
-  ?
+  die Datenbank hat ihr Backup nicht innerhalb von {startWithin} begonnen
 
 the backup of the database ran longer than its limit of {@copyLimit}
-  ?
+  das Backup der Datenbank hat länger gedauert als erlaubt ({copyLimit})
 
 the copy of its files failed
-  ?
+  die Kopie der Dateien hat nicht geklappt
 
 the bucket
-  ?
+  der Bucket
 
 // {pruneErr}: \nprune failed:  | …
 prune failed: {~pruneErr}
-  ?
+  das Aufräumen hat nicht geklappt: {pruneErr}
 
 // {why}: …
 the cleanup stopped: {~why}
-  ?
+  das Aufräumen wurde abgebrochen: {why}
 
 the prune did not finish (job {name} failed)
-  ?
+  das Aufräumen ist nicht fertig geworden (Job {name})

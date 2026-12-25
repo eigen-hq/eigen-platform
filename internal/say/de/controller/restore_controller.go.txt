@@ -1,35 +1,35 @@
 pausing the app
-  ?
+  die App wird angehalten
 
 pausing the app's updates
-  ?
+  die Updates der App werden angehalten
 
 waiting for a running step of the app to finish
-  ?
+  wartet, bis ein laufender Schritt der App fertig ist
 
 waiting for the app to stop
-  ?
+  wartet, bis die App gestoppt ist
 
 removing the current database
-  ?
+  die jetzige Datenbank wird entfernt
 
 waiting for the old database volumes to go
-  ?
+  wartet, bis die alten Volumes der Datenbank weg sind
 
 recovering the database
-  ?
+  die Datenbank wird zurückgeholt
 
 CloudNativePG cannot recover the database: {reason}
-  ?
+  CloudNativePG kann die Datenbank nicht zurückholen: {reason}
 
 the database was not recovered within {@recoveryDeadline}
-  ?
+  die Datenbank war nach {recoveryDeadline} noch nicht zurück
 
 The recovery to {@utc} failed {#failed} times
-  ?
+  Das Zurückholen auf den Stand vom {utc} hat {failed}-mal nicht geklappt
 
 the database's archive has nothing from after that minute, or a part of it is damaged
-  ?
+  das Archiv der Datenbank reicht nicht über diese Minute hinaus, oder ein Teil davon ist beschädigt
 
 Choose an earlier minute, or bring back a whole backup
-  ?
+  Wähle eine frühere Minute oder hole ein ganzes Backup zurück

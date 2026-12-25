@@ -1,87 +1,87 @@
 // {span}: less than a second
 memory below {checkValue} for {@~span}
-  ?
+  {span} lang Arbeitsspeicher unter {checkValue}
 
 // {span}: less than a second
 processor below {checkValue} for {@~span}
-  ?
+  {span} lang Prozessor unter {checkValue}
 
 // {span}: less than a second
 response time below {checkValue} for {@~span}
-  ?
+  {span} lang Antwortzeit unter {checkValue}
 
 // {span}: less than a second
 no log line with {text} for {@~span}
-  ?
+  {span} lang keine Zeile mit {text} im Log
 
 // {span}: less than a second
 no restarts for {@~span}
-  ?
+  {span} lang keine Neustarts
 
 container {metric} of pod {metric2}
-  ?
+  Container {metric} im Pod {metric2}
 
 // {who}: …
 {#v} container restarts, the most in {~who}
-  ?
+  {v|1=1 Container-Neustart in {who}|{v} Container-Neustarts, die meisten in {who}}
 
 a probe of the public address failed
-  ?
+  unter der öffentlichen Adresse kam einmal keine Antwort
 
 reached {checkValue}, limit {checkValue2}
-  ?
+  {checkValue} erreicht, die Grenze ist {checkValue2}
 
 no container restarted
-  ?
+  kein Container ist neu gestartet
 
 Passed
-  ?
+  =
 
 at most {checkValue}, limit {checkValue2}
-  ?
+  höchstens {checkValue}, die Grenze ist {checkValue2}
 
 the metrics store does not answer: {error}
-  ?
+  der Speicher für Messwerte antwortet nicht: {error}
 
 Inconclusive
-  ?
+  =
 
 the metrics store measured {#n} of {#expected} minutes
-  ?
+  gemessen wurden nur {n} von {expected} Minuten
 
 // {describe}: …
 // {state}: Ended | Failed | Inconclusive | Passed
 change {name}: check {~describe} {~state}
-  ?
+  =
 
 // {subject}: …
 {~subject} failed while it was checked
-  ?
+  {subject} hat die Prüfung danach nicht bestanden
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | it did not get ready | its cache did not start | its certificate is not there yet | …
 the app turned unhealthy again, because {~why}
-  ?
+  die App lief nach kurzer Zeit nicht mehr richtig, denn {why}
 
 // {describe}: …
 // {subject}: …
 {~subject} failed its check {~describe}
-  ?
+  {subject} hat eine Prüfung nicht bestanden ({describe})
 
 // {open}: …
 checking {~open}
-  ?
+  geprüft wird noch: {open}
 
 checking until {@utc}
-  ?
+  die Plattform prüft noch bis {utc}
 
 checks done, waiting for the app to be healthy again
-  ?
+  die Prüfungen sind durch, jetzt muss nur die App wieder richtig laufen
 
 Ended
-  ?
+  =
 
 the app was removed
-  ?
+  die App wurde entfernt
 
 change {name} came after
-  ?
+  danach kam die Änderung {name}

@@ -1,6 +1,6 @@
 An assistant
-  ?
+  Ein Assistent
 
 // {name}: An assistant
 {~name} on this computer
-  ?
+  {name|An assistant=Ein Assistent|{name}} auf diesem Computer

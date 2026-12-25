@@ -1,6 +1,6 @@
 Not everyone can start own apps yet
-  ?
+  Noch können nicht alle eigene Apps starten
 
 // {missing}: …
 They need protection around them that is still missing: {~missing}.
-  ?
+  Eigene Apps brauchen mehr Schutz, als hier eingerichtet ist: {missing}.

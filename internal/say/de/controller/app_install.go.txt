@@ -1,5 +1,5 @@
 namespace {ns} holds what another app left behind; a personal app or a copy starts in a fresh one
-  ?
+  im Namespace {ns} liegen noch Reste einer anderen App. Eine persönliche App oder eine Kopie startet nur in einem leeren
 
 Error
-  ?
+  =

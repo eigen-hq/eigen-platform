@@ -1,11 +1,11 @@
 {#left} of its pods still stopping
-  ?
+  {left|1=ein Teil von ihr stoppt noch|{left} Teile von ihr stoppen noch}
 
 Pausing
-  ?
+  Wird pausiert
 
 nothing of it runs, its data stays
-  ?
+  nichts von ihr läuft, ihre Daten bleiben
 
 Paused
-  ?
+  Pausiert

@@ -1,24 +1,24 @@
 {bytes} of {bytes2} in use for 10 minutes ({#x} %)
-  ?
+  {bytes} von {bytes2} seit 10 Minuten belegt ({x} %)
 
 it runs short now: the cell stops apps that use more than they asked for, the platform last
-  ?
+  jetzt wird es eng: Die Plattform hält Apps an, die mehr verbrauchen, als sie angefordert haben, sich selbst zuletzt
 
 the most: {top}
-  ?
+  am meisten: {top}
 
 evicted
-  ?
+  =
 
 memory or disk
-  ?
+  Arbeitsspeicher oder Platte
 
 disk
-  ?
+  Platte
 
 {m} used {bytes} and asked for {bytes2}
-  ?
+  {m} hat {bytes} verbraucht und {bytes2} angefordert
 
 // {short}: disk | memory | memory or disk
 {name} stopped on {nodeName} at {@utc}: the machine ran short of {~short}{~what}
-  ?
+  {name} wurde am {utc} auf {nodeName} angehalten: Auf dem Server wurde {short|memory=der Arbeitsspeicher knapp|disk=der Platz auf der Platte knapp|memory or disk=der Arbeitsspeicher oder der Platz auf der Platte knapp|{short}}{what|memory=der Arbeitsspeicher knapp|disk=der Platz auf der Platte knapp|memory or disk=der Arbeitsspeicher oder der Platz auf der Platte knapp|{what}}

@@ -1,119 +1,119 @@
 // {who}: cell | mail | switchover
 {~who} left, but may still have access
-  ?
+  {who} hat die Firma verlassen, hat aber vielleicht noch Zugriff
 
 // {who}: cell | mail | switchover
 {~who} left as planned and has no access any more
-  ?
+  {who} hat die Firma wie geplant verlassen und hat keinen Zugriff mehr
 
 a person
-  ?
+  eine Person
 
 an agent
-  ?
+  ein Agent
 
 // {who}: a person | an agent
 The second step to sign in was reset for {users} by {~who}
-  ?
+  {who|a person=Jemand hat den zweiten Faktor von {users} zurückgesetzt|an agent=Ein Agent hat den zweiten Faktor von {users} zurückgesetzt|Der zweite Faktor von {users} wurde zurückgesetzt, gemacht hat das {who}}
 
 // {who}: a person | an agent
 {users} is a new admin, added by {~who}
-  ?
+  {who|a person=Jemand hat {users} als Admin hinzugefügt|an agent=Ein Agent hat {users} als Admin hinzugefügt|{users} ist jetzt Admin, gemacht hat das {who}}
 
 // {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
 // {who}: a person | an agent
 The list of admins was changed by {~who} ({~detail})
-  ?
+  {who|a person=Jemand hat|an agent=Ein Agent hat|{who} hat} die Liste der Admins geändert ({detail})
 
 // {who}: a person | an agent
 {users} may now manage how everyone signs in, allowed by {~who}
-  ?
+  {who|a person=Jemand hat {users} erlaubt, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {users} erlaubt, die Anmeldung von allen zu verwalten|{users} darf jetzt die Anmeldung von allen verwalten, erlaubt hat das {who}}
 
 // {who}: a person | an agent
 {users} may no longer manage how everyone signs in, taken back by {~who}
-  ?
+  {who|a person=Jemand hat {users} das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {users} das Recht genommen, die Anmeldung von allen zu verwalten|{users} darf die Anmeldung von allen nicht mehr verwalten, zurückgenommen hat das {who}}
 
 // {who}: a person | an agent
 A way to sign in was removed for {users} by {~who}
-  ?
+  {who|a person=Jemand hat bei {users} einen Weg zur Anmeldung entfernt|an agent=Ein Agent hat bei {users} einen Weg zur Anmeldung entfernt|Bei {users} wurde ein Weg zur Anmeldung entfernt, gemacht hat das {who}}
 
 // {who}: a person | an agent
 The password of {users} was set by {~who}
-  ?
+  {who|a person=Jemand hat für {users} ein Passwort gesetzt|an agent=Ein Agent hat für {users} ein Passwort gesetzt|Für {users} wurde ein Passwort gesetzt, gemacht hat das {who}}
 
 // {who}: a person | an agent
 The account of {users} was used by {~who}
-  ?
+  {who|a person=Jemand hat das Konto von {users} benutzt|an agent=Ein Agent hat das Konto von {users} benutzt|Das Konto von {users} wurde benutzt, gemacht hat das {who}}
 
 // {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
 // {guardWho}: a person | an admin of the identity | an agent | the cell's flood rule | the cell's mail guard
 // {targets}: cell | mail | switchover
 Mail from {~targets} is held back by {~guardWho}: {~detail}
-  ?
+  {guardWho|a person=Jemand hält|an agent=Ein Agent hält|an admin of the identity=Ein Admin der Anmeldung hält|the cell's flood rule=Der Flut-Wächter der Plattform hält|the cell's mail guard=Der Mail-Wächter der Plattform hält|{guardWho} hält} Mails von {targets} zurück: {detail}
 
 // {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
 // {guardWho}: a person | an admin of the identity | an agent | the cell's flood rule | the cell's mail guard
 // {targets}: cell | mail | switchover
 {~targets} now checks its visitors, switched on by {~guardWho} ({~detail})
-  ?
+  {targets} prüft jetzt alle Besucher, eingeschaltet hat das {guardWho|a person=jemand|an agent=ein Agent|an admin of the identity=ein Admin der Anmeldung|the cell's flood rule=der Flut-Wächter der Plattform|the cell's mail guard=der Mail-Wächter der Plattform|{guardWho}} ({detail})
 
 now open:
-  ?
+  jetzt offen:
 
 // {open}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
 // {who}: a person | an agent
 The cell is less protected now, changed by {~who}: {~open}
-  ?
+  {who|a person=Jemand hat|an agent=Ein Agent hat|{who} hat} etwas umgestellt, und die Plattform ist jetzt weniger geschützt: {open}
 
 The record of who changes sign-ins was off, and the cell turned it on again
-  ?
+  Das Protokoll, wer Anmeldungen ändert, war aus, und die Plattform hat es wieder eingeschaltet
 
 an admin of the identity
-  ?
+  ein Admin der Anmeldung
 
 in the identity's own admin console
-  ?
+  direkt in der Verwaltung der Anmeldung
 
 // {x}: added  | removed 
 {~x}{user}, in the identity's own admin console
-  ?
+  {x|added ={user} hinzugefügt|removed ={user} entfernt|{user}{x}}, direkt in der Verwaltung der Anmeldung
 
 added
-  ?
+  hinzugefügt
 
 {roles}, in the identity's own admin console
-  ?
+  {roles}, direkt in der Verwaltung der Anmeldung
 
 the identity recorded no admin changes; switched back on
-  ?
+  das Protokoll der Änderungen durch Admins war bei der Anmeldung aus und ist jetzt wieder an
 
 someone
-  ?
+  jemand
 
 the cell itself
-  ?
+  die Plattform selbst
 
 // {who}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
 It was done by {~who} on {@utc}.
-  ?
+  Das war {who|someone=jemand|the cell itself=die Plattform selbst|an admin of the identity=ein Admin der Anmeldung|{who}} am {utc}.
 
 If you know about it, all is well. If not, ask whoever did it. If nobody knows, tell the Ops agent right away: it checks what else happened and helps you undo it.
-  ?
+  Weißt du davon, ist alles gut. Wenn nicht, frag die Person, die es war. Weiß niemand etwas, sag sofort dem Agenten Ops Bescheid: Er prüft, was sonst noch passiert ist, und hilft dir, es rückgängig zu machen.
 
 See what happened before and after
-  ?
+  Ansehen, was davor und danach passiert ist
 
 Did you know?
-  ?
+  Wusstest du das?
 
 Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open.
-  ?
+  Etwas ließ sich nicht schließen, vielleicht gibt es also noch irgendwo Zugriff. Öffne „Team“, und sieh dir die Person an: Dort steht, was noch offen ist.
 
 mailed {#to} admins
-  ?
+  {to|1=ein Admin per Mail benachrichtigt|{to} Admins per Mail benachrichtigt}
 
 sent to {#sent} channels
-  ?
+  {sent|1=an einen Kanal geschickt|an {sent} Kanäle geschickt}
 
 no admin has a mail address
-  ?
+  kein Admin hat eine Mailadresse

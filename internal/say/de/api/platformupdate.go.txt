@@ -1,96 +1,96 @@
 This cell runs a build of its own, so the platform's releases do not come to it.
-  ?
+  Hier läuft eine selbst gebaute Version der Plattform, deshalb kommen die offiziellen Versionen hier nicht an.
 
 The update to {version} failed, and so did going back. The machine tries again every hour.
-  ?
+  Das Update auf {version} hat nicht geklappt, und der Weg zurück auch nicht. Der Server versucht es jede Stunde noch einmal.
 
 The platform updates itself right now. Your apps keep running.
-  ?
+  Die Plattform aktualisiert sich gerade. Deine Apps laufen weiter.
 
 The platform is up to date.
-  ?
+  Die Plattform ist aktuell.
 
 The platform stays on {release} until an admin lets it update again.
-  ?
+  Die Plattform bleibt auf {release}, bis ein Admin Updates wieder zulässt.
 
 {latest} comes within a few minutes.
-  ?
+  {latest} kommt in ein paar Minuten.
 
 // {waits}: an app is being set up | an export is running | the cell is not well right now | …
 {latest} comes as soon as it can: {~waits}.
-  ?
+  {latest} kommt, sobald es geht: {waits}.
 
 {latest} is out. The platform stays on {release} until an admin lets it update again.
-  ?
+  {latest} ist erschienen. Die Plattform bleibt auf {release}, bis ein Admin Updates wieder zulässt.
 
 {latest} did not start here, so the platform went back to {release}. Nothing is lost. It stays there until an admin lets it update again.
-  ?
+  {latest} ist hier nicht gestartet, deshalb ist die Plattform auf {release} zurückgegangen. Verloren ist nichts. Dabei bleibt es, bis ein Admin Updates wieder zulässt.
 
 {latest} did not start here, so the platform went back to {release}. Nothing is lost. It takes the next release.
-  ?
+  {latest} ist hier nicht gestartet, deshalb ist die Plattform auf {release} zurückgegangen. Verloren ist nichts. Die nächste Version kommt wieder von selbst.
 
 {latest} waits, as an admin asked for.
-  ?
+  {latest} wartet, so wie ein Admin es wollte.
 
 {latest} comes by itself.
-  ?
+  {latest} kommt von selbst.
 
 That is no choice for the platform's update
-  ?
+  Das geht beim Update der Plattform nicht
 
 It can run now, come later, stay on this version or come by itself again.
-  ?
+  Es kann jetzt laufen, später kommen oder wieder von selbst kommen. Oder die Plattform bleibt auf dieser Version.
 
 Pick one of the four.
-  ?
+  Wähle eins davon.
 
 An update can wait for 1 to 30 windows
-  ?
+  Ein Update kann 1 bis 30 Zeitfenster warten
 
 After that a cell would miss too many fixes. To stay longer, hold this version.
-  ?
+  Danach würden der Plattform zu viele Korrekturen fehlen. Soll sie länger so bleiben, wähle „Auf dieser Version bleiben“.
 
 Pick how long it waits.
-  ?
+  Wähle, wie lange es wartet.
 
 The reason is too long
-  ?
+  Der Grund ist zu lang
 
 It holds up to 200 characters, so everyone can read it at a glance.
-  ?
+  Er darf höchstens 200 Zeichen haben, damit ihn alle auf einen Blick lesen können.
 
 This cell does not update by itself
-  ?
+  Diese Plattform aktualisiert sich nicht von selbst
 
 It runs a build of its own, so the platform's releases do not come to it.
-  ?
+  Hier läuft eine selbst gebaute Version, deshalb kommen die offiziellen Versionen hier nicht an.
 
 Whoever installed it updates it the same way
-  ?
+  Wer sie installiert hat, aktualisiert sie auf demselben Weg
 
 The platform updates itself right now
-  ?
+  Die Plattform aktualisiert sich gerade
 
 It has begun, so it can no longer be moved. Your apps keep running, and if it does not work the version before comes back.
-  ?
+  Das Update hat begonnen und lässt sich nicht mehr verschieben. Deine Apps laufen weiter, und klappt es nicht, kommt die vorige Version zurück.
 
 Look again in half an hour.
-  ?
+  Sieh in einer halben Stunde noch einmal nach.
 
 The platform is up to date
-  ?
+  Die Plattform ist aktuell
 
 It runs {version}, the newest version for this cell. The next one comes by itself.
-  ?
+  Hier läuft {version}, die neueste Version für diese Plattform. Die nächste kommt von selbst.
 
 See what it brought.
-  ?
+  Sieh dir an, was sie gebracht hat.
 
 There is no such version
-  ?
+  Diese Version gibt es nicht
 
 A version looks like v0.5.0.
-  ?
+  Eine Version sieht aus wie v0.5.0.
 
 See which one runs here.
-  ?
+  Sieh nach, welche hier läuft.

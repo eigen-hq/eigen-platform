@@ -1,5 +1,5 @@
 There is already a key of this name
-  ?
+  Einen Schlüssel mit diesem Namen gibt es schon
 
 This key is not there any more
-  ?
+  Diesen Schlüssel gibt es nicht mehr

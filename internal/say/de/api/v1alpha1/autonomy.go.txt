@@ -1,134 +1,134 @@
 it replaces the app's whole manifest
-  ?
+  die Änderung ersetzt das ganze Manifest der App
 
 it runs a command in the app that nobody asked for
-  ?
+  die Änderung führt in der App einen Befehl aus, um den niemand gebeten hat
 
 the command deletes something in the app
-  ?
+  der Befehl löscht etwas in der App
 
 the app has no backup to go back to after the command
-  ?
+  von der App gibt es kein Backup, falls der Befehl etwas kaputt macht
 
 it deletes the app's data for good
-  ?
+  die Änderung löscht die Daten der App endgültig
 
 nobody asked to remove the app
-  ?
+  niemand hat darum gebeten, die App zu entfernen
 
 it puts older data in place of today's
-  ?
+  die Änderung ersetzt die Daten von heute durch ältere
 
 only a person starts it
-  ?
+  so etwas startet nur ein Mensch
 
 the app reads and sends people's mail
-  ?
+  die App liest und verschickt die Mails der Leute
 
 the app reads what people and agents write to each other
-  ?
+  die App liest mit, was Menschen und Agenten einander schreiben
 
 it shows others what people write to the app's AI
-  ?
+  andere sehen dann, was Menschen der KI der App schreiben
 
 everything in the app becomes findable for all who may open it
-  ?
+  alles in der App wird auffindbar für alle, die sie öffnen dürfen
 
 the app uses other apps' tools in people's names
-  ?
+  die App nutzt im Namen der Leute die Werkzeuge anderer Apps
 
 a new version may change the app's data, which has no backup
-  ?
+  eine neue Version kann die Daten der App verändern, und davon gibt es kein Backup
 
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
 a person set {~inWords}
-  ?
+  ein Mensch hat festgelegt, {inWords}
 
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
 nobody asked to change {~inWords}
-  ?
+  niemand hat darum gebeten, dass sich ändert, {inWords}
 
 it changes whose app it is
-  ?
+  die Änderung legt neu fest, wem die App gehört
 
 it changes what runs in the app without anyone deciding
-  ?
+  die Änderung legt neu fest, was in der App ohne Rückfrage läuft
 
 it changes how long the app's backups are kept
-  ?
+  die Änderung legt neu fest, wie lange die Backups der App bleiben
 
 spec
-  ?
+  =
 
 who may open the app
-  ?
+  wer die App öffnen darf
 
 from where people reach the app
-  ?
+  von wo die App erreichbar ist
 
 how much the app takes on
-  ?
+  wie viel die App auf einmal annimmt
 
 what the app may do in the platform
-  ?
+  was die App auf der Plattform darf
 
 which other apps it uses
-  ?
+  welche anderen Apps sie nutzt
 
 how people reach the app
-  ?
+  wie man die App erreicht
 
 how much room the app has
-  ?
+  wie viel Platz die App hat
 
 what the app reaches outside
-  ?
+  was die App außerhalb der Plattform erreicht
 
 whether the app reads people's mail
-  ?
+  ob die App die Mails der Leute liest
 
 how much the app sends
-  ?
+  wie viel die App sendet
 
 what the app gets from the cell
-  ?
+  was die App von der Plattform bekommt
 
 where the app runs
-  ?
+  wo die App läuft
 
 whether the app runs
-  ?
+  ob die App läuft
 
 who sees what people write to the app's AI
-  ?
+  wer sieht, was Menschen der KI der App schreiben
 
 what of the app goes to Knowledge
-  ?
+  was aus der App ins Wissen kommt
 
 the version it stays at
-  ?
+  auf welcher Version sie bleibt
 
 whether it updates by itself
-  ?
+  ob sie sich von selbst aktualisiert
 
 the app's name
-  ?
+  wie die App heißt
 
 whether it keeps a second copy
-  ?
+  ob es eine zweite Kopie ihrer Daten gibt
 
 how the platform checks the app
-  ?
+  wie die Plattform die App prüft
 
 the app's settings
-  ?
+  wie die App eingestellt ist
 
 what the app runs
-  ?
+  was in der App läuft
 
 // {k}: spec
 the setting {~k}
-  ?
+  wie {k} eingestellt ist
 
 how much memory and processor it gets
-  ?
+  wie viel Arbeitsspeicher und Rechenleistung sie bekommt

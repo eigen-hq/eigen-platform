@@ -1,86 +1,86 @@
 The place for backups takes long to answer
-  ?
+  Der Ort für die Backups antwortet noch nicht
 
 Its check did not end within {@backupWait}.
-  ?
+  Die Prüfung war nach {backupWait} noch nicht fertig.
 
 See under Backups how it went; if it failed, approve it again.
-  ?
+  Sieh unter „Backups“ nach, wie es ausging. Hat es nicht geklappt, gib es noch einmal frei.
 
 The cell tried it and did not get through. Check address, folder and keys.
-  ?
+  Die Plattform hat es versucht und kam nicht durch. Prüfe Adresse, Ordner und Schlüssel.
 
 Backups cannot go there yet
-  ?
+  Dorthin können die Backups noch nicht
 
 It leads to the repository or the image of the app.
-  ?
+  Er führt zum Repository oder zum Image der App.
 
 An admin, with the button under your answer.
-  ?
+  =
 
 Not the person you answer: an admin has to. Offer to pass it on, and do that with handOver.
-  ?
+  =
 
 The person this is for, with the button in their inbox. Pass that on.
-  ?
+  =
 
 // {credentials}: key | secret
 The person you answer, right here: under your answer they enter what only they know ({~credentials}) and press the button. Say that, and never ask for it in the conversation.
-  ?
+  =
 
 There is nothing to approve here any more
-  ?
+  Hier gibt es nichts mehr freizugeben
 
 It was decided or taken back meanwhile.
-  ?
+  Inzwischen wurde darüber entschieden, oder es wurde zurückgenommen.
 
 The agent took this proposal back
-  ?
+  Der Agent hat diesen Vorschlag zurückgenommen
 
 The agent proposes something else by now
-  ?
+  Der Agent schlägt inzwischen etwas anderes vor
 
 Your answer was for the earlier plan.
-  ?
+  Deine Antwort galt dem früheren Plan.
 
 It is not sent twice.
-  ?
+  Zweimal geht es nicht raus.
 
 Tell the agent if something is missing.
-  ?
+  Sag dem Agenten, wenn etwas fehlt.
 
 There is nothing to say yes to yet.
-  ?
+  Es gibt noch nichts, wozu du Ja sagen könntest.
 
 // {err}: …
 it went out of the cell and failed, so it may have run: {~err}
-  ?
+  es ging raus und hat nicht geklappt, vielleicht ist es trotzdem passiert: {err}
 
 {operation} is applied
-  ?
+  {operation} ist erledigt
 
 {operation} went out of the cell, which cannot undo it
-  ?
+  {operation} ging nach außen und lässt sich von hier aus nicht zurückholen
 
 // {done}: …
 Approved your proposal of step {#step}: {~done}.
-  ?
+  =
 
 Approved your proposal of step {#step}: it went out once, and call {id} holds what came back.
-  ?
+  =
 
 It is done, but the agent was stopped meanwhile
-  ?
+  Es ist erledigt, aber der Agent wurde inzwischen gestoppt
 
 The agent does not know it yet.
-  ?
+  Der Agent weiß davon noch nichts.
 
 Write to it if it should go on.
-  ?
+  Schreibe ihm, wenn er weitermachen soll.
 
 It is done, but the agent has moved on meanwhile
-  ?
+  Es ist erledigt, aber der Agent ist inzwischen schon weiter
 
 Write to it if it matters.
-  ?
+  Schreibe ihm, wenn es wichtig ist.

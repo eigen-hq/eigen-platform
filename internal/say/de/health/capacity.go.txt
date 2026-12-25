@@ -1,49 +1,49 @@
 // {size}: …
 // {size2}: …
 Disks: {~size} of {~size2} full
-  ?
+  Platten: {size} von {size2} belegt
 
 // {size}: …
 // {when}: already | today | …
 growing {~size} a day: past {#x}% {~when}
-  ?
+  jeden Tag kommen {size} dazu: {when|already=schon jetzt|today=heute|{when}} über {x} %
 
 // {size}: …
 If {machine} failed, {&apps} would not fit on the other machines: {~size} of memory short.
-  ?
+  Fällt {machine} aus, ist auf den anderen Servern kein Platz für {apps}: Es fehlen {size} Arbeitsspeicher.
 
 Room enough: memory at {#pct}% at its peak, processor at {#pct2}%
-  ?
+  Genug Platz: Arbeitsspeicher in der Spitze zu {pct} % belegt, Prozessor zu {pct2} % ausgelastet
 
 disks {#pct}% full
-  ?
+  Platten zu {pct} % belegt
 
 {#cpu} cores
-  ?
+  {cpu|1=1 Kern|{cpu} Kerne}
 
 // {what}: …
 Add a machine with at least {~what}.
-  ?
+  Füge einen Server hinzu. Er braucht mindestens {what}.
 
 // {size}: …
 // {size2}: …
 Memory: the cell needs {~size} at its peak, {#pct}% of {~size2}.
-  ?
+  Arbeitsspeicher: Die Plattform braucht in der Spitze {size}, das sind {pct} % von {size2}.
 
 Processor: the cell needs {#need} cores at its peak, {#pct}% of {#size}.
-  ?
+  Prozessor: Die Plattform braucht in der Spitze {need} Kerne, das sind {pct} % von {size}.
 
 {#x} GB
-  ?
+  {x} GB
 
 machines
-  ?
+  Server
 
 reading the machines' room: {error}
-  ?
+  der Platz auf den Servern ließ sich nicht lesen: {error}
 
 already
-  ?
+  schon jetzt
 
 today
-  ?
+  heute

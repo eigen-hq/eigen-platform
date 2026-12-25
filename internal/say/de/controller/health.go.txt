@@ -1,91 +1,91 @@
 The AI assistant of {name} looked after the cell's work. It was last here on {@utc}, and it should have come again since.
-  ?
+  Der KI-Assistent von {name} hat hier nach dem Rechten gesehen. Zuletzt war er am {utc} da und hätte seitdem wiederkommen sollen.
 
 What to do: {name} opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.
-  ?
+  Was zu tun ist: {name} öffnet den Assistenten und sieht nach, ob sein Zeitplan noch läuft und ob er noch mit der Plattform verbunden ist. Will sich darum niemand mehr kümmern, gib der Plattform eine eigene KI.
 
 See what waits, and the other way
-  ?
+  Ansehen, was wartet und was sonst noch geht
 
 The machine {machine} needs a look
-  ?
+  Der Server {machine} braucht einen Blick
 
 See the machine
-  ?
+  Server ansehen
 
 The machine {machine} restarted itself
-  ?
+  Der Server {machine} hat sich selbst neu gestartet
 
 The machine {machine} did not work properly any more, so it restarted itself on {@at}. Apps on it were away for a few minutes.
-  ?
+  Der Server {machine} lief nicht mehr richtig und hat sich deshalb am {at} selbst neu gestartet. Die Apps darauf waren ein paar Minuten nicht erreichbar.
 
 You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you.
-  ?
+  Du musst nichts tun. Hilft es nicht, versucht der Server es noch einmal, höchstens dreimal am Tag, und meldet sich dann bei dir.
 
 The machine {machine} needs you
-  ?
+  Der Server {machine} braucht dich
 
 The machine {machine} has not been working properly since {@at}. It restarted itself, and that did not help.
-  ?
+  Der Server {machine} läuft seit dem {at} nicht mehr richtig. Er hat sich selbst neu gestartet, aber das hat nicht geholfen.
 
 To do no harm, it does not try again for now.
-  ?
+  Damit dabei nichts kaputtgeht, versucht er es vorerst nicht noch einmal.
 
 What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine.
-  ?
+  Was zu tun ist: Starte den Server selbst neu, zum Beispiel auf der Seite deines Hosting-Anbieters. Ist das Problem danach noch da, bitte den Anbieter, den Server zu prüfen.
 
 So this does not happen again, ask your internet or server provider for a fixed address.
-  ?
+  Damit das nicht wieder passiert, bitte deinen Internet- oder Hosting-Anbieter um eine feste Adresse.
 
 See the cell
-  ?
+  Plattform ansehen
 
 Your cell has a new address
-  ?
+  Deine Plattform hat eine neue Adresse
 
 Your internet or server provider gave the cell another address on {@at}.
-  ?
+  Dein Internet- oder Hosting-Anbieter hat der Plattform am {at} eine andere Adresse gegeben.
 
 You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.
-  ?
+  Du musst nichts tun. Die Plattform trägt die neue Adresse innerhalb von 10 Minuten selbst bei deiner Domain ein. Bis dahin ist sie vielleicht nicht erreichbar. Kommt etwas dazwischen, meldet sie sich bei dir.
 
 Your cell has a new address: please change it at your domain
-  ?
+  Deine Plattform hat eine neue Adresse: Bitte trage sie bei deiner Domain ein
 
 If there is an AAAA record for *.{domain}, remove it.
-  ?
+  Gibt es einen AAAA-Eintrag für *.{domain}, lösche ihn.
 
 *.{domain} AAAA {ip6}
-  ?
+  =
 
 Your internet or server provider gave the cell another address on {@at}. Your domain still points to the old one, so people may not reach the cell.
-  ?
+  Dein Internet- oder Hosting-Anbieter hat der Plattform am {at} eine andere Adresse gegeben. Deine Domain zeigt noch auf die alte. Deshalb erreicht vielleicht gerade niemand die Plattform.
 
 What to do: sign in where you manage the domain, and under DNS set
-  ?
+  Was zu tun ist: Melde dich dort an, wo du die Domain verwaltest, und trage unter DNS das hier ein:
 
 The machine {machine} reported something the cell does not know. Please have a look at it.
-  ?
+  Der Server {machine} hat etwas gemeldet, das die Plattform nicht kennt. Bitte sieh es dir an.
 
 // {component}: agents | backups | cell | dns | files | longhorn | machines | mail | metrics | names | operator | storage | …
 // {detail}: apps refuse uploads | cut off from the network | mail waits at its sender | no default StorageClass | no machines | no ready report yet | none found | pods stop, runtime answers | takes no new pods (cordoned) | the backup target changes | …
 // {layer}: app | kubernetes | machine | platform
 // {severity}: fail | ok | warn
 {~severity} {id} ({~layer}, {~component} since {@utc}): {~detail}
-  ?
+  =
 
 the cell is degraded since {@utc}: {causes}
-  ?
+  die Plattform läuft seit dem {utc} nicht richtig: {causes}
 
 the planned work on {name} that {by} set ran out at {@utc}
-  ?
+  die geplanten Arbeiten an {name}, die {by} eingetragen hat, sind am {utc} abgelaufen
 
 The findings of the cell's health checks then (cellHealth has them as they are now):
-  ?
+  =
 
 cellHealth has the finding as it is now.
-  ?
+  =
 
 // {headline}: Another server holds the cell's name | Mail from outside waits at its senders | Something waits for room on a machine | The backup target failed its check | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | The mailboxes have no working backup | The room for the apps' files fills up | The storage of some apps has a problem | …
 {~headline}, found {@utc}
-  ?
+  {headline} (aufgefallen am {utc})

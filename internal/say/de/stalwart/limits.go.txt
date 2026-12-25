@@ -1,2 +1,2 @@
 Mail from {sender} waits in the queue; at most {#heldSubmissions} more a day are taken in, then the mail program is asked to try later. Mail to {sender2} arrives as before.
-  ?
+  Mails von {sender} warten in der Warteschlange. Am Tag kommen höchstens {heldSubmissions} weitere dazu, danach bittet der Server das Mailprogramm, es später zu versuchen. Mails an {sender2} kommen wie bisher an.

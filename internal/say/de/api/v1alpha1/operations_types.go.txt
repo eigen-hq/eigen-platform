@@ -1,54 +1,54 @@
 the help of {help}
-  ?
+  die Hilfe zu {help}
 
 list the folder {path}
-  ?
+  den Ordner {path} auflisten
 
 read the file {path}
-  ?
+  die Datei {path} lesen
 
 1 edit
-  ?
+  1 Änderung
 
 {#edits} edits
-  ?
+  {edits} Änderungen
 
 // {n}: 1 edit | …
 edit the file {path} ({~n})
-  ?
+  die Datei {path} ändern ({n})
 
 read the database: {sql}
-  ?
+  die Datenbank abfragen: {sql}
 
 change the database: {sql}
-  ?
+  die Datenbank ändern: {sql}
 
 it is no update of an installed app
-  ?
+  die Änderung ist kein Update einer installierten App
 
 it changes more than the app's build
-  ?
+  die Änderung betrifft mehr als die Version der App
 
 it puts an app with a malicious package back on the network
-  ?
+  die Änderung bringt eine App mit einem schädlichen Paket wieder ans Netz
 
 it reaches the app's data past the app's own sign-in and rights
-  ?
+  der Zugriff auf die Daten geht an der Anmeldung und den Rechten der App vorbei
 
 it may send mail straight to the internet on port 25
-  ?
+  die App dürfte dann Mails direkt über Port 25 ins Internet schicken
 
 it gets a copy of the data of {app}
-  ?
+  die App bekommt eine Kopie der Daten von {app}
 
 it uses the tools of {b} for people, in their names
-  ?
+  die App nutzt im Namen der Leute die Werkzeuge von {b}
 
 it reaches {address} in the company's own network
-  ?
+  die App erreicht {address} im Firmennetz
 
 volume {name} from {string} to {string2}
-  ?
+  das Volume {name} von {string} auf {string2}
 
 the database from {string} to {string2}
-  ?
+  die Datenbank von {string} auf {string2}

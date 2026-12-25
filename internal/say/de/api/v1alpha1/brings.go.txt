@@ -1,6 +1,6 @@
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
 it changes {~inWords}
-  ?
+  damit ändert sich, {inWords}
 
 it lets the app do more than before
-  ?
+  damit darf die App mehr als vorher

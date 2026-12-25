@@ -1,14 +1,14 @@
 agent {name} was removed, made again or given fewer rights while it worked
-  ?
+  Agent {name} wurde währenddessen entfernt, neu angelegt oder bekam weniger Rechte
 
 Ask again in a new task
-  ?
+  Frag in einer neuen Aufgabe noch einmal
 
 // {message}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | none | …
 // {reason}: Error | Healthy | Installing | Paused | Pausing | Ready | Removing | Restoring | Unhealthy | Uninstalling | Updating | Waiting
 // {type}: Provisioned | Ready
 {~type}=False ({~reason}): {~message}
-  ?
+  =
 
 health checks fail since {@utc}
-  ?
+  =

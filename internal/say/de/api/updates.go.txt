@@ -1,35 +1,35 @@
 No update waits here
-  ?
+  Hier wartet kein Update
 
 "{name}" is up to date, or its update runs already.
-  ?
+  „{name}“ ist aktuell, oder das Update läuft schon.
 
 This update is not there any more
-  ?
+  Dieses Update gibt es nicht mehr
 
 "{name}" got it already, or a newer one took its place.
-  ?
+  „{name}“ hat es schon bekommen, oder ein neueres ist an seine Stelle getreten.
 
 See what waits now.
-  ?
+  Sieh nach, was jetzt wartet.
 
 This is no version
-  ?
+  Das ist keine Version
 
 It has 40 characters at most, like 1.4.0.
-  ?
+  Eine Version hat höchstens 40 Zeichen und sieht zum Beispiel so aus: 1.4.0.
 
 The catalog does not say where this project publishes its releases.
-  ?
+  Im Katalog steht nicht, wo dieses Projekt seine Versionen veröffentlicht.
 
 I could not reach the project's release page
-  ?
+  Ich konnte die Seite mit den Versionen des Projekts nicht erreichen
 
 The project publishes no release feed I can read.
-  ?
+  Das Projekt hat keine Liste seiner Versionen, die ich lesen kann.
 
 The project's release feed is not readable.
-  ?
+  Die Liste der Versionen dieses Projekts lässt sich nicht lesen.
 
 The project has no release notes for version {version}.
-  ?
+  Zu Version {version} hat das Projekt keine Versionshinweise.

@@ -1,5 +1,5 @@
 the app {app} is not in the cell any more
-  ?
+  die App {app} gibt es hier nicht mehr
 
 the app {app} was removed
-  ?
+  die App {app} wurde entfernt

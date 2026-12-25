@@ -1,31 +1,31 @@
 // {what}: mail a sender sends in a day | mail a sender sends in an hour | the bandwidth of an app (Mbit/s) | the servers an app reaches in a minute | …
 {~what} stays on: whoever hosts the cell allows at most {#ceiling}
-  ?
+  {what} bleibt an: Das Hosting erlaubt höchstens {ceiling}
 
 // {what}: mail a sender sends in a day | mail a sender sends in an hour | the bandwidth of an app (Mbit/s) | the servers an app reaches in a minute | …
 {~what} is at most {#ceiling}, as whoever hosts the cell allows
-  ?
+  {what} liegt höchstens bei {ceiling}, mehr erlaubt das Hosting nicht
 
 mail a sender sends in an hour
-  ?
+  die Grenze für Mails pro Absender und Stunde
 
 mail a sender sends in a day
-  ?
+  die Grenze für Mails pro Absender und Tag
 
 the bandwidth of an app (Mbit/s)
-  ?
+  die Grenze für den Datenverkehr pro App in Mbit/s
 
 the servers an app reaches in a minute
-  ?
+  die Grenze für Server pro App und Minute
 
 holding a sender who spams stays on, as whoever hosts the cell sets limits for mail
-  ?
+  Spam-Absender werden weiter angehalten, weil das Hosting Grenzen für Mails vorgibt
 
 mail {addr} sends in an hour
-  ?
+  die Grenze für Mails von {addr} pro Stunde
 
 mail {addr} sends in a day
-  ?
+  die Grenze für Mails von {addr} pro Tag
 
 {s} is no address
   ?

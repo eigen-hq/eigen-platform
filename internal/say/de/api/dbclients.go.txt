@@ -1,44 +1,44 @@
 It takes small letters, digits and dashes, 30 at most, a letter first.
-  ?
+  Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 30 Zeichen. Am Anfang steht ein Buchstabe.
 
 The database of a copy stays inside
-  ?
+  Die Datenbank einer Kopie ist von außen nicht erreichbar
 
 Open the one of the original instead.
-  ?
+  Öffne stattdessen die Datenbank des Originals.
 
 So there is nothing to open.
-  ?
+  Es gibt also nichts zu öffnen.
 
 Its page shows where it keeps its data.
-  ?
+  Sieh auf der Seite der App nach, wo ihre Daten liegen.
 
 {name} belongs to {owner}, and nobody else looks into its data.
-  ?
+  {name} gehört {owner}, und niemand sonst sieht in die Daten darin.
 
 A personal app stays off the internet
-  ?
+  Die Datenbank einer persönlichen App kommt nicht ins Internet
 
 Its database opens only to its owner's own computers.
-  ?
+  Sie öffnet sich nur für die Computer der Person, der die App gehört.
 
 Make it a company app if it must be reached from outside.
-  ?
+  Mach die App zur Firmen-App, wenn sie von außen erreichbar sein muss.
 
 The database takes 24 characters at most.
-  ?
+  Für die Datenbank darf er höchstens 24 Zeichen haben.
 
 Pick a shorter one.
-  ?
+  Wähle einen kürzeren.
 
 There is already an access of this name
-  ?
+  Einen Zugang mit diesem Namen gibt es schon
 
 {name} has one called "{name2}".
-  ?
+  {name} hat schon einen namens „{name2}“.
 
 This access is not there any more
-  ?
+  Diesen Zugang gibt es nicht mehr
 
 "{x}" of {x2} was removed already.
-  ?
+  „{x}“ von {x2} wurde schon entfernt.

@@ -1,29 +1,29 @@
 Try one like small-1.
-  ?
+  Nimm zum Beispiel small-1.
 
 The memory is missing
-  ?
+  Der Arbeitsspeicher fehlt
 
 The model needs it to think.
-  ?
+  Das Modell braucht ihn zum Denken.
 
 Enter one like 8 GB.
-  ?
+  Gib zum Beispiel 8 GB ein.
 
 The size is missing
-  ?
+  Die Größe fehlt
 
 The model needs room on the disk.
-  ?
+  Das Modell braucht Speicherplatz.
 
 This model is not there
-  ?
+  Dieses Modell gibt es nicht
 
 // {gib}: …
 a copy needs {~gib}; no machine takes new copies now
-  ?
+  eine Kopie braucht {gib} Arbeitsspeicher, aber gerade nimmt kein Server neue Kopien
 
 // {gib}: …
 // {left}: …
 a copy needs {~gib}; the most a machine has free is {~left} ({at})
-  ?
+  eine Kopie braucht {gib} Arbeitsspeicher, am meisten frei hat {at} mit {left}

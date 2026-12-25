@@ -1,41 +1,41 @@
 A limit is not possible here
-  ?
+  Eine Grenze ist hier nicht möglich
 
 This cell does not measure how much room files take.
-  ?
+  Diese Plattform misst nicht, wie viel Platz Dateien brauchen.
 
 This size does not fit here
-  ?
+  Diese Größe passt hier nicht
 
 Between {bytes} and {bytes2} is possible. The rest stays free so the cell keeps running.
-  ?
+  Möglich ist alles zwischen {bytes} und {bytes2}. Der Rest bleibt frei, damit die Plattform weiterläuft.
 
 Pick a size in between, or let the cell decide.
-  ?
+  Wähle eine Größe dazwischen, oder lass die Plattform entscheiden.
 
 This data is still in use
-  ?
+  Diese Daten werden noch gebraucht
 
 {name} runs with it.
-  ?
+  {name} läuft damit.
 
 Remove the app together with its data if you need neither.
-  ?
+  Entferne die App samt ihren Daten, wenn du beides nicht mehr brauchst.
 
 There is no such data any more
-  ?
+  Diese Daten gibt es nicht mehr
 
 Nothing of {name} is left here.
-  ?
+  Von {name} ist hier nichts mehr übrig.
 
 Its backups may still hold it.
-  ?
+  In den Backups liegen sie vielleicht noch.
 
 no backup holds it, so it is gone for good
-  ?
+  es gibt kein Backup davon, danach sind sie endgültig weg
 
 its newest backup, of {@at}, stays
-  ?
+  das neueste Backup ({at}) bleibt
 
 delete the data {name} left when it was removed
-  ?
+  die Daten löschen, die {name} beim Entfernen hinterlassen hat

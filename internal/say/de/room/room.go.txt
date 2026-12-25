@@ -1,53 +1,53 @@
 It sends no mail until the cell's mail server has room.
-  ?
+  Mails verschickt sie erst, wenn der Mailserver Platz hat.
 
 None of the cell's machines is one it may run on: it needs another processor type, place or level of trust.
-  ?
+  Auf keinem der Server kann sie laufen: Der Prozessortyp, der Standort oder die Freigabe für sensible Daten passt nicht.
 
 The machine it may run on does not answer right now, or is leaving.
-  ?
+  Der Server, auf dem sie laufen darf, antwortet gerade nicht oder wird gerade geleert.
 
 It needs the cell's mail server.
-  ?
+  Sie braucht den Mailserver der Plattform.
 
 // {left}: …
 // {size}: …
 It needs {~size} of memory, and {~left} is free.
-  ?
+  Sie braucht {size} Arbeitsspeicher, frei sind nur {left}.
 
 // {left}: …
 // {size}: …
 One part of it needs {~size} of memory on a single machine, and none has more than {~left} left for it.
-  ?
+  Ein Teil von ihr braucht {size} Arbeitsspeicher auf einem einzigen Server, und keiner hat dafür mehr als {left} übrig.
 
 // {left}: …
 // {size}: …
 It needs {~size} of disk in one piece, and the disks have at most {~left} free for it.
-  ?
+  Sie braucht {size} Speicherplatz am Stück, auf den Platten sind dafür höchstens {left} frei.
 
 It comes as a package whose parts show only once they run, so how much memory it needs is known only then.
-  ?
+  Sie kommt als Paket, dessen Teile sich erst zeigen, wenn sie laufen. Wie viel Arbeitsspeicher sie braucht, steht deshalb erst dann fest.
 
 The first machine takes nothing new right now.
-  ?
+  Der erste Server nimmt gerade nichts Neues an.
 
 // {left}: …
 // {size}: …
 Its next step needs {~size} of memory for a while on the first machine, which has {~left} free.
-  ?
+  Der nächste Schritt braucht für eine Weile {size} Arbeitsspeicher auf dem ersten Server, und dort sind nur {left} frei.
 
 // {left}: …
 // {size}: …
 The mail server starts when somebody needs it and takes {~size} of memory on the first machine, which has {~left} free.
-  ?
+  Der Mailserver startet, sobald ihn jemand braucht. Er belegt dann {size} Arbeitsspeicher auf dem ersten Server, und dort sind nur {left} frei.
 
 No machine takes anything new right now.
-  ?
+  Gerade nimmt kein Server etwas Neues an.
 
 // {left}: …
 // {size}: …
 It needs {~size} of memory, and no machine has more than {~left} free.
-  ?
+  Nötig sind {size} Arbeitsspeicher, aber kein Server hat mehr als {left} frei.
 
 It would leave less than a fifth of the memory free, which the apps need when they get busy.
-  ?
+  Damit bliebe weniger als ein Fünftel des Arbeitsspeichers frei. So viel Reserve brauchen die Apps, wenn viel los ist.

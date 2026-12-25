@@ -1,62 +1,62 @@
 It starts with https://, or looks like git@host:team/app.git.
-  ?
+  Er beginnt mit https:// oder sieht aus wie git@host:team/app.git.
 
 There is a password in this link
-  ?
+  In diesem Link steht ein Passwort
 
 It would be readable for everyone who sees the link.
-  ?
+  Wer den Link sieht, könnte es lesen.
 
 Take it out, and give the cell its own access to the repository instead.
-  ?
+  Nimm es heraus und gib der Plattform stattdessen einen eigenen Zugang zum Repository.
 
 The cell does not get to this repository
-  ?
+  Die Plattform kommt nicht an dieses Repository
 
 Its link leads through a door the cell does not use.
-  ?
+  Der Link führt über einen Weg, den sie nicht nutzt.
 
 Take the link that starts with https://, and add a token.
-  ?
+  Nimm den Link, der mit https:// beginnt, und füge ein Token hinzu.
 
 Something in this link is wrong
-  ?
+  Mit diesem Link stimmt etwas nicht
 
 It has characters no repository has.
-  ?
+  Er enthält Zeichen, die im Link zu einem Repository nicht vorkommen.
 
 Copy it again from the page of the repository.
-  ?
+  Kopiere ihn noch einmal von der Seite des Repositorys.
 
 The host shows another key than when the cell first met it. If its operator changed it, make a new key for this repository.
-  ?
+  Der Git-Anbieter zeigt einen anderen Schlüssel als beim ersten Mal. Hat er ihn selbst geändert, mach für dieses Repository einen neuen.
 
 a repository at {host}
-  ?
+  =
 
 This link needs no token
-  ?
+  Dieser Link braucht kein Token
 
 The cell makes a key for it.
-  ?
+  Die Plattform macht dafür einen Schlüssel.
 
 Leave the token empty.
-  ?
+  Lass das Feld für das Token leer.
 
 {hostname} does not answer over ssh
-  ?
+  {hostname} antwortet nicht über SSH
 
 The token is missing
-  ?
+  Das Token fehlt
 
 The cell needs one to read this repository.
-  ?
+  Ohne Token kann die Plattform dieses Repository nicht lesen.
 
 Make one where the repository lives, with the right to read.
-  ?
+  Erstelle dort eins, wo das Repository liegt. Es braucht nur das Recht zu lesen.
 
 There is nothing to take away
-  ?
+  Es gibt nichts wegzunehmen
 
 The cell has no key of its own for {u}.
-  ?
+  Die Plattform hat keinen eigenen Schlüssel für {u}.

@@ -1,23 +1,23 @@
 Say it in a few sentences.
-  ?
+  Sag es in ein paar Sätzen.
 
 Checks each file before anyone opens it.
-  ?
+  Prüft jede Datei, bevor jemand sie öffnet.
 
 Files come in from outside, and one bad one is enough.
-  ?
+  Dateien kommen von außen, und eine schädliche genügt.
 
 Say what you need instead of typing it.
-  ?
+  Sag, was du brauchst, statt es zu tippen.
 
 What you say is written down here and never leaves your cell.
-  ?
+  Was du sagst, wird hier aufgeschrieben und verlässt die Plattform nie.
 
 Read aloud
-  ?
+  Vorlesen
 
 Reads my answers to you.
-  ?
+  Liest dir meine Antworten vor.
 
 For anyone who would rather listen than read.
-  ?
+  Für alle, die lieber zuhören als lesen.

@@ -1,15 +1,15 @@
 // {why}: this cell has no mail server of its own | …
 Sends no mail: {~why}
-  ?
+  Verschickt keine Mails: {why}
 
 this cell has no mail server of its own
-  ?
+  die Plattform hat keinen eigenen Mailserver
 
 {addr} is {username}'s address: the app needs another name to send mail
-  ?
+  {addr} gehört {username}, die App braucht zum Verschicken einen anderen Namen
 
 {name}@{domain} is a person's mailbox or kept for the mail server: the app needs another name to send mail
-  ?
+  {name}@{domain} ist das Postfach einer Person oder für den Mailserver reserviert, die App braucht zum Verschicken einen anderen Namen
 
 Reaches no mailbox of the cell: this cell has no mail server of its own. A mail account from elsewhere works, if the app takes one.
-  ?
+  Erreicht hier keine Postfächer, denn die Plattform hat keinen eigenen Mailserver. Ein Mailkonto von anderswo geht, wenn die App eins annimmt.

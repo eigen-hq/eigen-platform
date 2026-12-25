@@ -1,74 +1,74 @@
 This name is taken by the cell
-  ?
+  Diesen Namen nutzt die Plattform selbst
 
 default stands for the cell's own choice.
-  ?
+  „default“ steht für das übliche Modell der Plattform.
 
 Leave the field empty to use it.
-  ?
+  Lass das Feld leer, dann nimmt sie es.
 
 There is no model of this name
-  ?
+  Ein Modell mit diesem Namen gibt es nicht
 
 A model the cell runs itself starts with cell-, then small letters, digits and dashes.
-  ?
+  Bei den eigenen Modellen der Plattform beginnt der Name mit cell-, danach kommen Kleinbuchstaben, Ziffern und Bindestriche.
 
 Pick one from the list.
-  ?
+  Wähle eins aus der Liste.
 
 None of your providers has it, and the cell does not run it itself.
-  ?
+  Keiner deiner Anbieter hat es, und auf der Plattform selbst läuft es auch nicht.
 
 Pick one from the list, or leave the field empty for the usual one.
-  ?
+  Wähle eins aus der Liste oder lass das Feld leer, dann gilt das übliche.
 
 Without it the provider does not answer.
-  ?
+  Ohne ihn antwortet der Anbieter nicht.
 
 Copy it from your account there.
-  ?
+  Kopiere ihn aus deinem Konto beim Anbieter.
 
 {name} is still in use
-  ?
+  {name} wird noch gebraucht
 
 These agents think with it: {own}.
-  ?
+  Diese Agenten denken damit: {own}.
 
 Give them another model first, under AI.
-  ?
+  Gib ihnen zuerst unter „KI“ ein anderes Modell.
 
 Someone changed the models at the same time
-  ?
+  Jemand hat die Modelle inzwischen geändert
 
 Open them again, then enter the key once more.
-  ?
+  Öffne sie noch einmal und gib den Schlüssel dann neu ein.
 
 This provider is not connected
-  ?
+  Dieser Anbieter ist nicht verbunden
 
 See what is connected.
-  ?
+  Sieh nach, was verbunden ist.
 
 This provider is still needed
-  ?
+  Dieser Anbieter wird noch gebraucht
 
 Long conversations go to one of its models.
-  ?
+  Lange Gespräche gehen an eins seiner Modelle.
 
 Choose another model for them first, then remove it.
-  ?
+  Wähle dafür zuerst ein anderes Modell, dann entferne den Anbieter.
 
 One provider is missing or there twice
-  ?
+  Ein Anbieter fehlt oder steht doppelt da
 
 The order needs each of them once: {order}.
-  ?
+  In der Reihenfolge muss jeder genau einmal vorkommen: {order}.
 
 Put them in order again.
-  ?
+  Lege die Reihenfolge noch einmal fest.
 
 The AI does not answer right now
-  ?
+  Die KI antwortet gerade nicht
 
 The part of the cell that talks to the models sent an error.
-  ?
+  Der Teil der Plattform, der mit den Modellen spricht, hat einen Fehler gemeldet.

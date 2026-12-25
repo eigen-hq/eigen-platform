@@ -1,120 +1,120 @@
 signed in
-  ?
+  angemeldet
 
 signed in as {/people}
-  ?
+  angemeldet als {people}
 
 from the company network
-  ?
+  aus dem Firmennetz
 
 a device in the mesh
-  ?
+  mit einem Gerät im Netz der Plattform
 
 from {/addresses}
-  ?
+  von {addresses}
 
 from addresses registered in {/countryNames}
-  ?
+  von Adressen aus {countryNames}
 
 on port {/ps}
-  ?
+  auf Port {ps}
 
 on port 443
-  ?
+  auf Port 443
 
 over TLS
-  ?
+  über TLS
 
 anyone
-  ?
+  alle
 
 except {/ex}
-  ?
+  außer {ex}
 
 Its extra hosts ({names}) keep the reach they had: the rules do not cover them yet.
-  ?
+  Die weiteren Adressen ({names}) bleiben so erreichbar wie bisher. Für sie gelten die Regeln noch nicht.
 
 Port {port} ({#port2}/{protocol})
-  ?
+  Port {port} ({port2}/{protocol})
 
 // {words}: anyone | the internet | …
 nobody {/~words} gets in (rule "{name}")
-  ?
+  {words|anyone=alle|{words}}: kein Zugang (Regel „{name}“)
 
 after the cell's sign-in
-  ?
+  nach der Anmeldung der Plattform
 
 only
-  ?
+  nur
 
 of the rest, only
-  ?
+  sonst nur
 
 // {lead}: of the rest, only | only
 // {who}: , after the cell's sign-in | anyone | the internet | …
 {~lead} {~who} (rule {quoted})
-  ?
+  {lead|only=nur|of the rest, only=sonst nur|{lead}} {who|anyone=alle|anyone, after the cell's sign-in=alle, nach der Anmeldung der Plattform|{who}} (Regel {quoted})
 
 of the rest,
-  ?
+  sonst
 
 // {lead}: of the rest, 
 {~lead}anyone who reaches the cell's address (no allow rule)
-  ?
+  {lead|of the rest, =sonst |{lead}}alle, die die Adresse der Plattform erreichen (keine Regel sagt, wer hereindarf)
 
 // {lead}: of the rest, 
 {~lead}{~reachText} (its reach)
-  ?
+  {lead|of the rest, =sonst |{lead}}{reachText} (so ist die App eingestellt)
 
 // {limitWords}: no limit | …
 // {words}: anyone | the internet | …
 {/~words}: {~limitWords} (rule "{name}")
-  ?
+  {words|anyone=alle|{words}}: {limitWords} (Regel „{name}“)
 
 // {words}: anyone | the internet | …
 {/~words}: first the visitor check in the browser (rule "{name}")
-  ?
+  {words|anyone=alle|{words}}: erst die Prüfung im Browser (Regel „{name}“)
 
 where the cell's sign-in stands, only {/groups} (its groups)
-  ?
+  wo die Anmeldung der Plattform davorsteht, nur {groups} (die Gruppen der App)
 
 no limit
-  ?
+  keine Grenze
 
 at most {#perMinute} a minute
-  ?
+  höchstens {perMinute|1=1 Aufruf|{perMinute} Aufrufe} pro Minute
 
 uploads up to {string}
-  ?
+  Uploads bis {string}
 
 // {parts}: …
 {~parts} per visitor
-  ?
+  pro Besucher {parts}
 
 // {words}: anyone | the internet | …
 never {/~words} (rule "{name}")
-  ?
+  nie {words} (Regel „{name}“)
 
 only {/where} (rule {quoted}), besides the cell's services it needs
-  ?
+  nur {where} (Regel {quoted}), dazu die Dienste der Plattform, die sie braucht
 
 websites and services on the internet (ports 80 and 443)
-  ?
+  Websites und Dienste im Internet (Ports 80 und 443)
 
 the cell's other apps
-  ?
+  die anderen Apps
 
 nothing outside the cell
-  ?
+  nichts außerhalb der Plattform
 
 otherwise
-  ?
+  sonst
 
 // {lead}: otherwise 
 // {need}: any server on the internet on every port | nothing outside the cell | the cell's other apps | …
 {~lead}what it needs: {~need}
-  ?
+  {lead|otherwise =sonst |{lead}}was sie braucht: {need}
 
 // {parts}: …
 Where it connects: {~parts}.
-  ?
+  Was sie erreicht: {parts}.

@@ -1,11 +1,11 @@
 Ended with the cell it ran in; the conversation came back from that cell's backup.
-  ?
+  Diese Aufgabe endete mit der früheren Plattform, auf der sie lief. Das Gespräch kam aus deren Backup zurück.
 
 Task {name} is read-only
-  ?
+  Die Aufgabe {name} lässt sich nur noch lesen
 
 It came back from the backup of a cell that was lost, and it no longer runs.
-  ?
+  Sie kam aus dem Backup einer verlorenen Plattform zurück und läuft nicht mehr.
 
 Start a new task to go on
-  ?
+  Starte eine neue Aufgabe, um weiterzumachen

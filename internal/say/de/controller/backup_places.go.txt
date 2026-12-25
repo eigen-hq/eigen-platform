@@ -1,20 +1,20 @@
 the copy ran longer than {@placeLimit} and was stopped; the next one goes on where it ended
-  ?
+  die Kopie hat länger als {placeLimit} gedauert und wurde abgebrochen, die nächste macht dort weiter
 
 This kind of storage cannot hold a second copy
-  ?
+  Auf dieser Art von Speicher geht keine zweite Kopie
 
 Only an S3 bucket can.
-  ?
+  Das geht nur in einem S3-Bucket.
 
 Choose a bucket.
-  ?
+  Wähle einen Bucket.
 
 Your backups are already there
-  ?
+  Dort liegen deine Backups schon
 
 A copy in the same place would go with them.
-  ?
+  Eine Kopie am selben Ort ginge mit ihnen verloren.
 
 Choose another bucket or another folder.
-  ?
+  Wähle einen anderen Bucket oder einen anderen Ordner.

@@ -1,106 +1,106 @@
 Commit {commit} runs already.
-  ?
+  Commit {commit} läuft schon.
 
 The cell finds nothing to build in your copy, so your changes would not reach the app: it needs a Dockerfile, or the files of a language the cell builds.
-  ?
+  Die Plattform findet in deiner Kopie nichts zum Bauen. Deine Änderungen kämen also nicht in der App an. Es braucht ein Dockerfile oder die Dateien einer Programmiersprache, die sie bauen kann.
 
 The cell finds nothing in this repository it can run {name} from: it needs a cell.yaml or a Dockerfile, or the files of a language the cell builds.
-  ?
+  Die Plattform findet in diesem Repository nichts, woraus sie {name} starten kann. Es braucht eine cell.yaml, ein Dockerfile oder die Dateien einer Programmiersprache, die sie bauen kann.
 
 Nothing to install.
-  ?
+  Es gibt nichts zu installieren.
 
 The agent packages this source, and this cell has no model provider: an admin sets one in Models, then deploy again.
-  ?
+  Aus dieser Quelle macht ein Agent eine App, aber hier ist noch keine KI eingerichtet. Ein Admin wählt unter „KI“ einen Anbieter. Starte die Installation danach noch einmal.
 
 the source of the scan below: rules found no cell.yaml, Compose file, Dockerfile or app the builder knows. Find how the app runs from its files, a published image its README or registry names for example, or answer why it cannot run
-  ?
+  =
 
 Reading the Compose file again: {error}
-  ?
+  Die Compose-Datei wird noch einmal gelesen: {error}
 
 the Compose file below
-  ?
+  =
 
 the Compose file {path} below; images it builds need the platform's builder, so prefer published images
-  ?
+  =
 
 The packer turns the source into an app.
-  ?
+  Agent Packer macht aus der Quelle eine App.
 
 // {error}: …
 An image does not resolve under the name {name}: {~error}
-  ?
+  Unter dem Namen {name} lässt sich ein Image nicht finden: {error}
 
 // {error}: …
 Asking the registry again for an image under the name {name}: {~error}
-  ?
+  Die Registry wird noch einmal nach einem Image unter dem Namen {name} gefragt: {error}
 
 image {image}. The rules made the manifest below from its config (version, port, platforms) and put it behind the cell's login. You cannot read the image's files: from what you know of this image and its documentation, add only what you are sure it needs to run, such as its database, cache or bucket wired into the variables it reads, its storage, the settings it must have, its secrets, and sign-in with cell accounts when it supports OpenID Connect. Keep source.image as it is. When you know nothing to add, answer so, and the platform installs the rules' manifest
-  ?
+  =
 
 The image names no port: set access.port to the one its web interface listens on, from its documentation; without it the app does not install
-  ?
+  =
 
 The rules' manifest:
-  ?
+  =
 
 The packer reads what the image needs.
-  ?
+  Agent Packer sieht nach, was das Image braucht.
 
 // {found}: the Compose file below | …
 // {mode}: a company app | …
 Deploy {name}: package app {name2} ({~mode}) from {~found}. Write the manifest with setDeployManifest; the platform installs it and tells you how it went. Read the deploy with getDeploy.
-  ?
+  =
 
 The app runs already, from an earlier version of these files: read it with getApp, keep what it sets and change what the files change.
-  ?
+  =
 
 Read the files of source {artifact} with listDeployFiles: its README, example settings and Compose files first.
-  ?
+  =
 
 The platform's scan of the source: files that say how the app runs, Compose services, the variables the source names with a class each, and what it needs. The classes are guesses by name: confirm them in the files.
-  ?
+  =
 
 The person chose this setup when they started it (E-255). The platform applies it to the manifest you write: a block switched on gets its need and its variable unless your manifest sets that variable, a block switched off loses both, and the ports, names, storage, settings and secrets are added or removed. Wire everything else the app reads as usual: {withholdText}
-  ?
+  =
 
 a personal app of {owner}
-  ?
+  =
 
 a company app
-  ?
+  =
 
 The person tells you what they want; it comes first:
-  ?
+  =
 
 The person ran deploy {follows} again and tells you what to do differently this time; it comes first:
-  ?
+  =
 
 The packer asks you something.
-  ?
+  Agent Packer hat eine Frage an dich.
 
 Nobody found the port image {image} listens on. Deploy it again and give the port: its documentation names it, often 80, 3000 or 8080.
-  ?
+  Auf welchem Port das Image {image} antwortet, ließ sich nicht herausfinden. Installiere es noch einmal und gib den Port an. Er steht in der Anleitung des Images, oft ist es 80, 3000 oder 8080.
 
 // {firstLine}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 The packer found no manifest that fixes it: {~firstLine}
-  ?
+  Agent Packer hat keine Lösung gefunden: {firstLine}
 
 // {firstLine}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 The packer ended without a manifest that runs: {~firstLine}
-  ?
+  Agent Packer hat keinen Weg gefunden, die App zum Laufen zu bringen: {firstLine}
 
 The packer works on it.
-  ?
+  Agent Packer ist dran.
 
 // {phase}: Failed | Pending | Rejected | Running | Succeeded
 Change {name} ended {~phase}: the packer works on the next manifest.
-  ?
+  Die Änderung {name} {phase|Failed=hat nicht geklappt|Rejected=wurde abgelehnt|Succeeded=ist durch|RolledBack=wurde zurückgenommen|ist zu Ende ({phase})}. Agent Packer arbeitet am nächsten Manifest.
 
 the operator
-  ?
+  die Plattform
 
 // {by}: the operator
 Stopped by {~by}: deploy {name} was cancelled.
-  ?
+  {by|the operator=Von der Plattform|Von {by}} gestoppt: Die Installation {name} wurde abgebrochen.

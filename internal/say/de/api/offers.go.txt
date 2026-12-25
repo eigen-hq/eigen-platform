@@ -1,17 +1,17 @@
 The AI provider does not take this key
-  ?
+  Der KI-Anbieter nimmt diesen Schlüssel nicht an
 
 Often a part is missing at the start or the end, or the key was deleted there.
-  ?
+  Oft fehlt am Anfang oder am Ende ein Stück, oder der Schlüssel wurde dort gelöscht.
 
 Copy it once more, or make a new one.
-  ?
+  Kopiere ihn noch einmal, oder lege einen neuen an.
 
 The AI provider does not answer
-  ?
+  Der KI-Anbieter antwortet nicht
 
 The cell asked at {host} which models there are and got no list.
-  ?
+  Die Plattform hat bei {host} nach den Modellen gefragt und keine Liste bekommen.
 
 Check the address, or try again in a minute.
-  ?
+  Prüfe die Adresse, oder versuch es in einer Minute noch einmal.

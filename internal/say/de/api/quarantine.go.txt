@@ -1,32 +1,32 @@
 This file is not locked away any more
-  ?
+  Diese Datei ist nicht mehr in Quarantäne
 
 It was released, or deleted for good after 30 days.
-  ?
+  Sie wurde freigegeben oder nach 30 Tagen endgültig gelöscht.
 
 This file is free already
-  ?
+  Diese Datei ist schon freigegeben
 
 Someone released it.
-  ?
+  Jemand hat das inzwischen erledigt.
 
 The mail server did not take the mail, it stays in quarantine
-  ?
+  Der Mailserver hat die Mail nicht angenommen, sie bleibt in Quarantäne
 
 This file is still locked away
-  ?
+  Diese Datei ist noch in Quarantäne
 
 It looked dangerous.
-  ?
+  Sie sah gefährlich aus.
 
 Release it first if you are sure about it.
-  ?
+  Gib sie zuerst frei, wenn du dir sicher bist.
 
 This file is gone for good
-  ?
+  Diese Datei ist endgültig weg
 
 Locked away files stay for 30 days, less when the room is full.
-  ?
+  Dateien bleiben 30 Tage in Quarantäne. Wird der Platz knapp, werden sie früher gelöscht.
 
 Look for it in a backup.
-  ?
+  Suche sie in einem Backup.

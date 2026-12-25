@@ -1,21 +1,21 @@
 an open end
-  ?
+  =
 
 These words are no clear yes
-  ?
+  =
 
 A sentence that says no, sets a condition or asks a question is no request, and neither is one that {name} took back or limited later. What counts is the whole sentence around the words.
-  ?
+  =
 
 Quote only the sentences that ask for it. If these are the ones, ask them once what they want, or leave askedFor out: then the platform decides whether it waits for a person.
-  ?
+  =
 
 // {d}: an open end
 They want this without {~d}
-  ?
+  =
 
 {username} wrote so in this task, and this would do it all the same. Nothing happened yet.
-  ?
+  =
 
 Make the call again without it, with the same askedFor. Tell them at the end what you left out.
-  ?
+  =

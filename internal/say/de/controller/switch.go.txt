@@ -1,26 +1,26 @@
 // {engine}: postgres
 // {engine2}: postgres
 its data is in {~engine}, and the new source works with {~engine2}
-  ?
+  ihre Daten liegen in {engine|postgres=PostgreSQL|mysql=MySQL|{engine}}, die neue Quelle arbeitet aber mit {engine2|postgres=PostgreSQL|mysql=MySQL|{engine2}}
 
 volume {name} at {string} (the source asks for {string2})
-  ?
+  das Volume {name} mit {string} (die Quelle verlangt {string2})
 
 the database at {string} (the source asks for {string2})
-  ?
+  die Datenbank mit {string} (die Quelle verlangt {string2})
 
 // {what}: …
 Takes {name} from its repository {~what} from now on. Its data, settings, addresses and who may open it stay.
-  ?
+  Holt {name} ab jetzt aus dem Repository {what}. Daten, Einstellungen, Adressen und wer die App öffnen darf, bleiben gleich.
 
 The repository holds no app manifest, so only the image changes.
-  ?
+  Im Repository liegt kein App-Manifest, deshalb ändert sich nur das Image.
 
 It then holds its version.
-  ?
+  Danach bleibt sie auf dieser Version.
 
 It then follows each new release.
-  ?
+  Danach bekommt sie jede neue Version.
 
 It then follows every new commit.
-  ?
+  Danach bekommt sie jeden neuen Commit.

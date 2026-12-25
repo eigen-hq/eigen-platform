@@ -1,21 +1,21 @@
 This check was stopped halfway. Try again.
-  ?
+  Diese Prüfung wurde mittendrin abgebrochen. Versuch es noch einmal.
 
 This check could not start. Try again.
-  ?
+  Diese Prüfung konnte nicht starten. Versuch es noch einmal.
 
 // {msg}: …
 the check passed; {~msg}
-  ?
+  die Prüfung ist bestanden; {msg}
 
 switching once {#live} running backups, restores or changes are done
-  ?
+  gewechselt wird, sobald {live|1=ein laufendes Backup oder eine laufende Änderung fertig ist|{live} laufende Backups und Änderungen fertig sind}
 
 the backup gateway restarts with the new target
-  ?
+  das Gateway für die Backups startet mit dem neuen Ziel neu
 
 first backup to the new backup target
-  ?
+  erstes Backup am neuen Ort
 
 It failed without saying why. Try again in a few minutes.
-  ?
+  Das hat nicht geklappt, und einen Grund hat der Speicher nicht genannt. Versuch es in ein paar Minuten noch einmal.

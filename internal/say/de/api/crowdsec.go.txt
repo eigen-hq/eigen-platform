@@ -1,74 +1,74 @@
 sent a request that attacks a known weakness of web apps; the web firewall stopped it
-  ?
+  eine bekannte Sicherheitslücke von Web-Apps angegriffen, von der Web-Firewall gestoppt
 
 tried a known weakness of a web app
-  ?
+  eine bekannte Sicherheitslücke einer Web-App ausprobiert
 
 guessed passwords
-  ?
+  Passwörter durchprobiert
 
 asked for secret files such as .env or backups
-  ?
+  nach geheimen Dateien wie .env oder Backups gesucht
 
 looked for backdoors that earlier attacks leave
-  ?
+  nach Hintertüren früherer Angriffe gesucht
 
 looked for admin pages
-  ?
+  nach Admin-Seiten gesucht
 
 looked for weaknesses of WordPress
-  ?
+  nach Sicherheitslücken in WordPress gesucht
 
 tried to read files outside the website
-  ?
+  versucht, Dateien außerhalb der Website zu lesen
 
 tried to break into a database through a web form
-  ?
+  versucht, über ein Webformular in eine Datenbank einzubrechen
 
 tried to plant scripts in pages
-  ?
+  versucht, Skripte in Seiten einzuschleusen
 
 came as a known attack tool
-  ?
+  als bekanntes Angriffswerkzeug aufgetreten
 
 crawled pages much faster than any person reads
-  ?
+  Seiten viel schneller abgerufen, als ein Mensch liest
 
 asked for many pages that do not exist, as a scan does
-  ?
+  viele Seiten aufgerufen, die es nicht gibt, wie es ein Scan tut
 
 scanned the cell for weaknesses
-  ?
+  die Plattform nach Sicherheitslücken abgesucht
 
 acted as attackers do ({scenario})
-  ?
+  sich wie bei einem Angriff verhalten ({scenario})
 
 "{x}" is no IPv4 or IPv6 address.
-  ?
+  „{x}“ ist keine IPv4- oder IPv6-Adresse.
 
 Pick the address from the list of bans.
-  ?
+  Wähle eine Adresse aus der Liste der ausgesperrten.
 
 {string} is not banned
-  ?
+  {string} ist nicht ausgesperrt
 
 The ingress lets it in already; a ban ends by itself after 4 hours.
-  ?
+  Die Adresse kommt schon wieder herein. Eine Sperre endet nach 4 Stunden von selbst.
 
 See who is banned now.
-  ?
+  Sieh dir an, wer gerade ausgesperrt ist.
 
 This cell has no detection at its edge
-  ?
+  Hier läuft keine Angriffserkennung
 
 A cell on one computer for trying it out runs without it: it is not reachable from the internet.
-  ?
+  Auf einem einzelnen Computer zum Ausprobieren fehlt sie, weil die Plattform dort nicht aus dem Internet erreichbar ist.
 
 The detection does not answer
-  ?
+  Die Angriffserkennung antwortet nicht
 
 The cell's detection at its edge (CrowdSec) did not answer. Bans that hold go on holding in the ingress.
-  ?
+  Die Angriffserkennung (CrowdSec) hat nicht geantwortet. Wer schon ausgesperrt ist, bleibt es.
 
 Try again in a minute; it may be starting.
-  ?
+  Versuch es in einer Minute noch einmal, vielleicht startet sie gerade.

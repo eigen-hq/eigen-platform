@@ -1,103 +1,103 @@
 one service ({s})
-  ?
+  einem Dienst ({s})
 
 {#s} services ({s2})
-  ?
+  {s} Diensten ({s2})
 
 // {size}: …
 It waits for memory: this step needs {~size} for a while on the first machine, which has less than that free. It goes on by itself as soon as there is room; pausing an app nobody needs right now makes some.
-  ?
+  Wartet auf Arbeitsspeicher: Dieser Schritt braucht für eine Weile {size} auf dem ersten Server, und so viel ist dort gerade nicht frei. Sobald Platz ist, geht es von selbst weiter. Platz wird zum Beispiel frei, wenn du eine App pausierst, die gerade niemand braucht.
 
 This cell has no builder: deploy an image instead.
-  ?
+  Diese Plattform hat keine App-Werkstatt. Installiere stattdessen ein fertiges Image.
 
 The upload {source} is not this deploy's.
-  ?
+  Die hochgeladenen Dateien {source} gehören nicht zu dieser Installation.
 
 // {lastLines}: …
 The upload does not unpack: {~lastLines}
-  ?
+  Die hochgeladene Datei lässt sich nicht entpacken: {lastLines}
 
 Fetching {url}.
-  ?
+  {url} wird geholt.
 
 // {firstLine}: …
 The fetch reported {~firstLine}
-  ?
+  Beim Abrufen kam eine Antwort, mit der die Plattform nichts anfangen kann: {firstLine}
 
 Reading again how the changes fit: {error}
-  ?
+  Die Plattform prüft noch einmal, ob die Änderungen passen: {error}
 
 The source does not read: {error}
-  ?
+  Der Quelltext lässt sich nicht lesen: {error}
 
 Reading the source again: {error}
-  ?
+  Die Plattform liest den Quelltext noch einmal: {error}
 
 the top folder
-  ?
+  der oberste Ordner
 
 // {error}: …
 cell.yaml does not read as an app manifest: {~error}. Fix it in the repository, then deploy again.
-  ?
+  cell.yaml lässt sich nicht als App-Manifest lesen: {error}. Korrigiere die Datei im Repository und installiere dann noch einmal.
 
 An App manifest ({path}) for {title}, version {version}.
-  ?
+  Ein App-Manifest ({path}) für {title}, Version {version}.
 
 {path} does not read: {error}
-  ?
+  {path} lässt sich nicht lesen: {error}
 
 {path} is larger than {#x} KiB, more than the packer reads: deploy its app with a cell.yaml instead.
-  ?
+  {path} ist größer als {x} KiB, mehr liest Agent Packer nicht. Installiere die App stattdessen mit einer cell.yaml.
 
 // {servicesText}: …
 A Compose file ({path}) with {~servicesText}: the packer turns it into an app once you start it.
-  ?
+  Eine Compose-Datei ({path}) mit {servicesText}. Agent Packer macht daraus eine App, sobald du startest.
 
 A Dockerfile: the platform builds the image once you start it.
-  ?
+  Ein Dockerfile. Die Plattform baut das Image, sobald du startest.
 
 It exposes no port: say which one the app listens on.
-  ?
+  Darin steht kein Port. Gib an, auf welchem Port die App antwortet.
 
 An app with {file} and no Dockerfile: the platform builds it with Railpack once you start it, listening on PORT {#builtPort}.
-  ?
+  Eine App mit {file} und ohne Dockerfile. Die Plattform baut sie mit Railpack, sobald du startest. Sie antwortet dann auf Port {builtPort} (Variable PORT).
 
 // {where}: the top folder
 Found no cell.yaml, Compose file, Dockerfile or app the builder knows in {~where} or below it: the agent reads the source once you start it.
-  ?
+  {where|the top folder=Im obersten Ordner|In {where}} und darunter gibt es keine cell.yaml, keine Compose-Datei, kein Dockerfile und keine App, die sich von selbst bauen lässt. Der Agent liest den Quelltext, sobald du startest.
 
 Commit {c}.
-  ?
+  Commit {c}.
 
 This cell has no builder.
-  ?
+  Diese Plattform hat keine App-Werkstatt.
 
 The platform builds the image of {name}.
-  ?
+  Die Plattform baut das Image von {name}.
 
 // {lastLines}: …
 The build failed: {~lastLines}
-  ?
+  Das Bauen hat nicht geklappt: {lastLines}
 
 its source, which the platform could not build from {path}:
-  ?
+  =
 
 Find a published image of the app (its README, its registry) and write the manifest with it, or answer why it cannot run
-  ?
+  =
 
 The build failed: the packer looks for a published image of the app.
-  ?
+  Das Bauen hat nicht geklappt. Agent Packer sucht jetzt ein fertiges Image der App.
 
 // {firstLine}: …
 The build reported {~firstLine}
-  ?
+  Beim Bauen kam eine Antwort, mit der die Plattform nichts anfangen kann: {firstLine}
 
 image {image}, which the platform built from {path}. The app's own container runs it: start from the manifest below, keep its source.image repository and tag, and add what the app needs to run
-  ?
+  =
 
 The image is built: the packer writes the manifest from it and the scan.
-  ?
+  Das Image ist gebaut. Agent Packer schreibt daraus und aus dem Quelltext das Manifest der App.
 
 Manifest {revision} runs the app's built image, and the build made none.
-  ?
+  Manifest {revision} verlangt das gebaute Image der App, aber beim Bauen ist keins entstanden.

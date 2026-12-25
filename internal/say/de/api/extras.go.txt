@@ -1,39 +1,39 @@
 The malware scan has its own setting
-  ?
+  Die Prüfung auf Schadsoftware hat eine eigene Einstellung
 
 Set it under Malware protection.
-  ?
+  Stell sie unter „Schutz vor Schadsoftware“ ein.
 
 // {what}: Reading aloud | Voice input
 {~what} is off in this cell
-  ?
+  {what|Reading aloud=Das Vorlesen|Voice input=Die Spracheingabe|{what}} ist hier ausgeschaltet
 
 It runs once an admin switches it on.
-  ?
+  Das schaltet ein Admin ein.
 
 Switch it on under Machines
-  ?
+  Schalte das unter „Server“ ein
 
 // {what}: Reading aloud | Voice input
 {~what} waits for a machine with room
-  ?
+  {what|Reading aloud=Das Vorlesen|Voice input=Die Spracheingabe|{what}} wartet auf einen Server mit Platz
 
 // {gib}: …
 // {left}: …
 // {why}: it loads its model | it ran out of memory and starts again | it starts | its engine is being set up | its image cannot be downloaded | no machine has that much left | no machine has the memory it needs | …
 It needs {~gib} of memory, and {~why}; the most a machine has free is {~left} ({machine}). It starts by itself once there is room: add a machine, or remove an app nobody needs.
-  ?
+  Nötig sind {gib} Arbeitsspeicher, und {why}. Am meisten frei hat {machine} mit {left}. Sobald Platz da ist, geht es von selbst los. Füge dafür einen Server hinzu, oder entferne eine App, die niemand braucht.
 
 See what helps under Machines
-  ?
+  Sieh unter „Server“ nach, was hilft
 
 It is ready in a few minutes.
-  ?
+  In ein paar Minuten ist es so weit.
 
 // {why}: it loads its model | it ran out of memory and starts again | it starts | its engine is being set up | its image cannot be downloaded | no machine has that much left | no machine has the memory it needs | …
 Not ready yet: {~why}.
-  ?
+  Noch nicht bereit: {why}.
 
 // {what}: Reading aloud | Voice input
 {~what} is starting
-  ?
+  {what|Reading aloud=Das Vorlesen|Voice input=Die Spracheingabe|{what}} startet gerade

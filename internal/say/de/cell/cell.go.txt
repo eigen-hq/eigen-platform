@@ -1,33 +1,33 @@
 the {name}{name2} agent
-  ?
+  Agent {name}{name2}
 
 // {name}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
 the {~name}{~name2} agent
-  ?
+  Agent {name}{name2}
 
 task {name} was not worked on by an agent
-  ?
+  an der Aufgabe {name} hat kein Agent gearbeitet
 
 agent {name} that worked on task {name2} is gone or no longer takes it
-  ?
+  den Agenten {name}, der an der Aufgabe {name2} gearbeitet hat, gibt es nicht mehr, oder er übernimmt sie nicht mehr
 
 the cell has no second domain for own apps (appsDomain)
-  ?
+  der Plattform fehlt eine zweite Domain für eigene Apps (appsDomain)
 
 the second domain {appsDomain} is no domain: {error}
-  ?
+  die zweite Domain {appsDomain} ist keine Domain: {error}
 
 the second domain {appsDomain} is part of {d} like the cell's domain: browsers share cookies between them
-  ?
+  die zweite Domain {appsDomain} gehört zu {d}, genau wie die Domain der Plattform. Browser teilen dann Cookies zwischen beiden
 
 {name} is a name of the cell's domain: give the app that subdomain instead
-  ?
+  {name} gehört zur Domain der Plattform. Gib der App stattdessen diese Subdomain
 
 own domains need a cell reachable from the internet; this one is a local cell with self-signed certificates
-  ?
+  eigene Domains brauchen eine Plattform, die aus dem Internet erreichbar ist. Diese hier läuft nur lokal, mit selbst signierten Zertifikaten
 
 own domains need a cell with a public address
-  ?
+  eigene Domains brauchen eine Plattform mit öffentlicher Adresse
 
 own domains need a cell reachable from the internet; its address {publicAddress} is inside a private network
-  ?
+  eigene Domains brauchen eine Plattform, die aus dem Internet erreichbar ist. Die Adresse {publicAddress} liegt aber in einem privaten Netz

@@ -1,78 +1,78 @@
 Manifest {revision} is empty.
-  ?
+  Manifest {revision} ist leer.
 
 Manifest {revision} does not read: {error}
-  ?
+  Manifest {revision} lässt sich nicht lesen: {error}
 
 // {why}: …
 Manifest {#revision}: {~why}
-  ?
+  Manifest {revision}: {why}
 
 An image of manifest {#revision} does not resolve: {err}
-  ?
+  Ein Image aus Manifest {revision} ist nicht zu finden: {err}
 
 Asking the registry again for the image of manifest {revision}: {error}
-  ?
+  Die Plattform fragt die Registry noch einmal nach dem Image aus Manifest {revision}: {error}
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 Change {name} waits to run: {~message}.
-  ?
+  Die Änderung {name} läuft noch nicht: {message}.
 
 it starts soon
-  ?
+  gleich geht es los
 
 App {app} is ready to install: look at what it gets, then install it.
-  ?
+  {app} ist bereit zum Installieren. Sieh dir an, was die App bekommt, und installiere sie dann.
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | …
 The app runs; its address waits for its certificate: {~why}.
-  ?
+  Die App läuft, nur ihre Adresse wartet noch auf das Zertifikat: {why|being issued=es wird gerade ausgestellt|{why}}.
 
 Check
-  ?
+  Prüfen
 
 The app starts; the platform checks that it answers.
-  ?
+  Die App startet. Die Plattform prüft, ob sie antwortet.
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 An admin rejected change {name}: {~message}.
-  ?
+  Ein Admin hat die Änderung {name} abgelehnt: {message}.
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 Change {name}: {~message}
-  ?
+  Änderung {name}: {message}
 
 Run the deploy again.
-  ?
+  Starte die Installation noch einmal.
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | …
 The app runs; its address waits for its certificate: {~why}. The deploy is done by itself once it is there.
-  ?
+  Die App läuft, nur ihre Adresse wartet noch auf das Zertifikat: {why|being issued=es wird gerade ausgestellt|{why}}. Sobald es da ist, ist die Installation von selbst fertig.
 
 That was the last of five manifests.
-  ?
+  Das war der letzte von fünf Versuchen.
 
 // {mode}: a company app | …
 Deploy {name}: the platform installed app {name2} ({~mode}) from what it found, and it does not run.
-  ?
+  =
 
 Find out why from the app's state and logs (and the source's files with listDeployFiles, if it has any), then write a manifest that runs with setDeployManifest, or answer why it cannot run.
-  ?
+  =
 
 The manifest it installed:
-  ?
+  =
 
 The packer looks into it.
-  ?
+  Agent Packer sieht es sich an.
 
 App {name} was removed and installed anew while the platform checked it.
-  ?
+  {name} wurde entfernt und neu installiert, während die Plattform noch geprüft hat.
 
 App {name} runs, but {path} does not answer 2xx: {error}. The app stays installed for diagnosis; remove it or set its health path.
-  ?
+  {name} läuft, aber unter {path} kommt keine gültige Antwort: {error}. Die App bleibt installiert, damit sich die Ursache finden lässt. Entferne sie oder gib einen anderen Pfad für die Prüfung an.
 
 The app runs; the platform waits for {path} to answer 2xx ({error}).
-  ?
+  Die App läuft. Die Plattform wartet noch, bis unter {path} eine gültige Antwort kommt ({error}).
 
 App {name} runs.
-  ?
+  {name} läuft.

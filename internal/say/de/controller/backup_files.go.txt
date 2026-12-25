@@ -1,32 +1,32 @@
 // {backup}: none
 A file of backup {~backup}
-  ?
+  Eine Datei aus Backup {backup}
 
 // {what}: …
 {~what} is back, but the app is not healthy after {@timeout}
-  ?
+  {what} ist zurück, aber die App läuft nach {timeout} noch nicht richtig
 
 Nothing else changed
-  ?
+  Sonst hat sich nichts geändert
 
 the file lies next to the others and overwrote nothing, which stops no app
-  ?
+  an der Datei liegt das nicht, sie liegt neben den anderen und hat nichts überschrieben
 
 // {what}: …
 {~what} did not come back
-  ?
+  {what} kam nicht zurück
 
 Try again, or ask an agent
-  ?
+  Versuch es noch einmal oder frag einen Agenten
 
 the backup is gone
-  ?
+  das Backup gibt es nicht mehr
 
 the backup holds no files of the app
-  ?
+  in dem Backup sind keine Dateien der App
 
 Nothing was overwritten
-  ?
+  Überschrieben wurde nichts
 
 the file is back, checking that everything works
-  ?
+  die Datei ist zurück, die Plattform prüft noch, ob alles läuft

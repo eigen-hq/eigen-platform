@@ -1,47 +1,47 @@
 the DNS server that takes updates for the zone, such as ns1.example.com or ns1.example.com:53
-  ?
+  der DNS-Server, der Änderungen an der Domain annimmt, zum Beispiel ns1.example.com oder ns1.example.com:53
 
 keyName: the name of the key (TSIG), as your DNS shows it
-  ?
+  keyName: der Name des Schlüssels (TSIG), so wie dein DNS-Anbieter ihn anzeigt
 
 one of {dnsAlgorithms}
-  ?
+  eins von diesen: {dnsAlgorithms}
 
 the key's secret in base64, as your DNS shows it
-  ?
+  der Schlüssel selbst (Secret) in Base64, so wie dein DNS-Anbieter ihn anzeigt
 
 secret
-  ?
+  =
 
 This key is not complete
-  ?
+  Dieser Schlüssel ist nicht vollständig
 
 It is a long word that often ends in =.
-  ?
+  Er ist eine lange Reihe von Buchstaben und Ziffern, oft mit einem = am Ende.
 
 Copy it again from your DNS.
-  ?
+  Kopiere ihn noch einmal bei deinem DNS-Anbieter.
 
 The cell cannot update {zone}
-  ?
+  Die Plattform kann {zone} nicht ändern
 
 Then connect the zone again.
-  ?
+  Verbinde die Domain danach noch einmal.
 
 The cell has no key for {zone}
-  ?
+  Die Plattform hat keinen Schlüssel für {zone}
 
 See the zones it can update.
-  ?
+  Sieh nach, welche Domains sie ändern kann.
 
 Nothing to set for {keys}
-  ?
+  Bei {keys} ist nichts zu tun
 
 Each record named must be one the cell needs, in a zone it can update, that waits to be added or changed.
-  ?
+  Gesetzt werden nur Einträge, die die Plattform braucht und die noch fehlen oder anders sind, und nur in Domains, die sie ändern kann.
 
 See what waits.
-  ?
+  Sieh nach, was noch offen ist.
 
 The cell could not set {#failed} of the records
-  ?
+  {failed|1=Ein Eintrag ließ|{failed} Einträge ließen} sich nicht setzen

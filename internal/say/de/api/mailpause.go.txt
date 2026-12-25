@@ -1,20 +1,20 @@
 The mail server does not put mail off, so the final export did not start
-  ?
+  Der Mailserver lässt neue Mails nicht warten, deshalb hat der letzte Export nicht angefangen
 
 Mail that arrived after the export would stay behind on this cell.
-  ?
+  Mails, die nach dem Export ankommen, würden hier zurückbleiben.
 
 Mail may be put off all the same: the mail page says so, and takes mail again with one tap.
-  ?
+  Vielleicht warten Mails jetzt trotzdem. Dann steht es auf der Seite „Mail“, und mit einem Klick werden sie wieder angenommen.
 
 Its mail provider takes the mail, and never paused.
-  ?
+  Die Mails nimmt der Mailanbieter an, und er hat nie pausiert.
 
 The mail server did not answer; it takes mail again on its next pass within 10 minutes
-  ?
+  Der Mailserver hat nicht geantwortet, nimmt Mails aber innerhalb von 10 Minuten wieder an
 
 Since the final export this cell answers other mail servers "try again later", so no mail stays behind here. They deliver to the new server once {domain} points there. If you stay, take mail again: what waits then comes here. Senders give up after a few days.
-  ?
+  Seit dem letzten Export bittet die Plattform andere Mailserver, es später noch einmal zu versuchen. So bleibt hier keine Mail zurück. Sobald {domain} auf den neuen Server zeigt, kommen die Mails dort an. Bleibst du doch hier, klicke auf „Mails wieder annehmen“, dann kommt hierher, was wartet. Nach ein paar Tagen geben die Absender auf.
 
 Take mail again
-  ?
+  Mails wieder annehmen

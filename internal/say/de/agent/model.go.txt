@@ -1,24 +1,24 @@
 HTTP {#code}: {body}
-  ?
+  =
 
 The agent stopped
-  ?
+  Der Agent hat aufgehört
 
 Reply to let it try again; if this keeps happening, check the model provider on the AI page, under Models and budgets
-  ?
+  Antworte, dann versucht er es noch einmal. Passiert es weiter, sieh dir unter „KI“ den Anbieter an
 
 the model did not answer
-  ?
+  das Modell hat nicht geantwortet
 
 later
-  ?
+  später
 
 in a minute
-  ?
+  in einer Minute
 
 in {#x} minutes
-  ?
+  in {x} Minuten
 
 // {wait}: in a minute | later | …
 the cell's limit of {limit} tokens per hour is used up; ask again {~wait}, or raise the limit on the AI page, under Models and budgets
-  ?
+  die {limit} Tokens, die pro Stunde erlaubt sind, sind aufgebraucht. Frag {wait|later=später|{wait}} noch einmal oder erhöhe die Grenze unter „KI“

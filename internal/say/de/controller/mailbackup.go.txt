@@ -1,2 +1,2 @@
 the mail server wrote no copy of its store since {@copied}
-  ?
+  der Mailserver hat seit dem {copied} keine Kopie der Postfächer mehr geschrieben

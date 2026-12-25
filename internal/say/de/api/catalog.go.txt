@@ -1,8 +1,8 @@
 The catalog does not have this app
-  ?
+  Diese App steht nicht im Katalog
 
 "{name}" was renamed or taken out.
-  ?
+  „{name}“ wurde umbenannt oder herausgenommen.
 
 Search the catalog again.
-  ?
+  Suche noch einmal im Katalog.

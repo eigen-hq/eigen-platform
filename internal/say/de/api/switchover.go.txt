@@ -1,265 +1,265 @@
 Google Workspace
-  ?
+  =
 
 Microsoft 365
-  ?
+  =
 
 No move is under way
-  ?
+  Gerade läuft kein Umzug
 
 It ended, or none was started yet.
-  ?
+  Er ist vorbei, oder es wurde noch keiner gestartet.
 
 Start one.
-  ?
+  Starte einen Umzug.
 
 The move is past this step
-  ?
+  Der Umzug ist schon weiter
 
 Somebody went on with it meanwhile.
-  ?
+  Inzwischen hat jemand damit weitergemacht.
 
 See where it stands.
-  ?
+  Sieh nach, wo er steht.
 
 The cell is not let in there any more
-  ?
+  Die Plattform hat dort keinen Zugriff mehr
 
 Its access was removed.
-  ?
+  Der Zugriff wurde ihr entzogen.
 
 Start the move again.
-  ?
+  Starte den Umzug noch einmal.
 
 Where the company is today is missing
-  ?
+  Es fehlt noch, wo deine Firma heute ist
 
 The cell brings it over from Microsoft 365 or Google Workspace.
-  ?
+  Die Plattform holt sie von Microsoft 365 oder Google Workspace hierher.
 
 Name one of the two.
-  ?
+  Nenne eins von beiden.
 
 A move is under way already
-  ?
+  Es läuft schon ein Umzug
 
 // {title}: Google Workspace | Microsoft 365
 From {~title}, started by {by}.
-  ?
+  {by} hat ihn gestartet, um alles von {title} hierher zu holen.
 
 Go on with it.
-  ?
+  Mach damit weiter.
 
 Or stop it first.
-  ?
+  Oder stoppe ihn zuerst.
 
 Somebody started it a moment ago.
-  ?
+  Jemand hat ihn gerade eben gestartet.
 
 The code ran out
-  ?
+  Der Code ist abgelaufen
 
 It works for a few minutes only.
-  ?
+  Er gilt nur ein paar Minuten.
 
 Get a new one.
-  ?
+  Hol dir einen neuen.
 
 // {there}: Google Workspace | Microsoft 365
 {~there} was told no
-  ?
+  Die Anmeldung bei {there} wurde abgelehnt
 
 The sign-in there was cancelled, or your company allows it to nobody.
-  ?
+  Jemand hat sie abgebrochen, oder deine Firma erlaubt sie niemandem.
 
 Try again, or sign in with the link instead.
-  ?
+  Versuch es noch einmal, oder melde dich lieber per Link an.
 
 This account may not let the cell in
-  ?
+  Dieses Konto darf der Plattform keinen Zugriff geben
 
 Only a global administrator of your company at Microsoft can.
-  ?
+  Das kann bei Microsoft nur ein globaler Administrator deiner Firma.
 
 Sign in once more with that account.
-  ?
+  Melde dich noch einmal mit so einem Konto an.
 
 Google does not let the cell in yet
-  ?
+  Google gibt der Plattform noch keinen Zugriff
 
 The key is there, the permission for it is missing. It takes a few minutes to count once you gave it.
-  ?
+  Der Schlüssel ist da, nur die Erlaubnis dafür fehlt noch. Hast du sie gerade gegeben, dauert es ein paar Minuten, bis sie gilt.
 
 Press Authorize on the page the button opens.
-  ?
+  Klicke auf der Seite, die der Knopf öffnet, auf „Autorisieren“.
 
 This address is no super administrator at Google
-  ?
+  Diese Adresse gehört bei Google keinem Super Admin
 
 The cell reads the list of people as that person.
-  ?
+  Nur im Namen eines Super Admins kann die Plattform lesen, wer in deiner Firma arbeitet.
 
 Enter the address you manage Google Workspace with.
-  ?
+  Gib die Adresse ein, mit der du Google Workspace verwaltest.
 
 The key does not work any more
-  ?
+  Der Schlüssel gilt nicht mehr
 
 // {there}: Google Workspace | Microsoft 365
 Somebody removed it at {~there}, or it ran out.
-  ?
+  Jemand hat ihn bei {there} entfernt, oder er ist abgelaufen.
 
 Let the cell in again.
-  ?
+  Gib der Plattform noch einmal Zugriff.
 
 One part of Google is still switched off for the key
-  ?
+  Ein Teil von Google ist für den Schlüssel noch ausgeschaltet
 
 The script switches it on; that takes a minute or two to count.
-  ?
+  Der Befehl schaltet ihn ein. Bis das gilt, dauert es ein, zwei Minuten.
 
 Wait a little: the platform tries by itself.
-  ?
+  Warte ein wenig. Die Plattform versucht es von selbst noch einmal.
 
 // {there}: Google Workspace | Microsoft 365
 {~there} does not answer
-  ?
+  {there} antwortet nicht
 
 Nothing is lost.
-  ?
+  Nichts ist verloren.
 
 // {there}: Google Workspace | Microsoft 365
 {~there} did not accept this
-  ?
+  {there} hat das nicht angenommen
 
 It gave a reason of its own.
-  ?
+  Der Grund kommt von dort und steht in den Details.
 
 Try again in a few minutes; if it stays so, let the assistant look at the details.
-  ?
+  Versuch es in ein paar Minuten noch einmal. Bleibt es so, lass den Assistenten die Details ansehen.
 
 Nothing waits for this now
-  ?
+  Darauf wartet gerade nichts
 
 The move is past this step, or none was started.
-  ?
+  Der Umzug ist schon weiter, oder es wurde keiner gestartet.
 
 This address does not hold what is needed
-  ?
+  In dieser Adresse fehlt etwas
 
 It is the one your browser shows after the sign-in, on the page that does not load. It starts with http://localhost.
-  ?
+  Gemeint ist die Adresse der Seite, die nach der Anmeldung nicht lädt. Sie steht oben im Browser und beginnt mit http://localhost.
 
 Copy all of it, or start again for a new link.
-  ?
+  Kopiere die ganze Adresse, oder fang mit einem neuen Link noch einmal an.
 
 Something is missing
-  ?
+  Etwas fehlt noch
 
 All three are needed: the tenant, the client id and the secret.
-  ?
+  Nötig sind alle drei: die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und der geheime Clientschlüssel.
 
 Fill them in.
-  ?
+  Trage sie ein.
 
 This is not the key file
-  ?
+  Das ist nicht die Schlüsseldatei
 
 It is the file Google downloads when you make a key for the service account; its name ends in .json.
-  ?
+  Gemeint ist die Datei, die Google herunterlädt, wenn du einen Schlüssel für das Dienstkonto anlegst. Ihr Name endet auf .json.
 
 Choose that file, and enter the address you manage Google with.
-  ?
+  Wähle diese Datei aus und gib die Adresse ein, mit der du Google verwaltest.
 
 This command ran out
-  ?
+  Dieser Befehl ist abgelaufen
 
 It works once, for two hours.
-  ?
+  Er funktioniert nur einmal und nur zwei Stunden lang.
 
 Start again in the console: it shows a new one.
-  ?
+  Fang in der Console neu an. Dort steht dann ein neuer.
 
 The key did not arrive whole
-  ?
+  Der Schlüssel ist nicht vollständig angekommen
 
 It comes with the address of the administrator it belongs to.
-  ?
+  Zum Schlüssel gehört auch die Adresse des Admins, der ihn angelegt hat.
 
 Paste the command once more.
-  ?
+  Füge den Befehl noch einmal ein.
 
 {name} is here already
-  ?
+  {name} ist schon hier
 
 The account and the mailbox are made.
-  ?
+  Konto und Postfach sind angelegt.
 
 Remove the person under Team, if they should not be here.
-  ?
+  Entferne die Person unter „Team“, wenn sie nicht hier sein soll.
 
 Nobody at the old place has this address
-  ?
+  Beim alten Anbieter hat niemand diese Adresse
 
 "{n}" is not in the list.
-  ?
+  „{n}“ steht nicht in der Liste.
 
 Nobody comes along yet
-  ?
+  Noch kommt niemand mit
 
 Everyone in the list is left out.
-  ?
+  In der Liste ist niemand ausgewählt.
 
 Pick who moves.
-  ?
+  Wähle aus, wer mitkommt.
 
 All of it does not fit on this server
-  ?
+  Alles zusammen passt nicht auf diesen Server
 
 It needs about {bytes}, and {bytes2} are free.
-  ?
+  Nötig sind etwa {bytes}, frei sind {bytes2}.
 
 Connect or book another server first.
-  ?
+  Verbinde oder buche zuerst einen weiteren Server.
 
 Or leave out who has the most, or a team's files.
-  ?
+  Oder lass etwas weg: die Person mit den meisten Daten oder die Dateien eines Teams.
 
 There is nothing to switch now
-  ?
+  Gerade gibt es nichts zu wechseln
 
 No move is copying.
-  ?
+  Es läuft kein Umzug, der gerade kopiert.
 
 Not everything is here yet
-  ?
+  Noch ist nicht alles hier
 
 People would miss mail and files on their first day.
-  ?
+  Am ersten Tag würden Mails und Dateien fehlen.
 
 Wait until the copy is complete: the page says when.
-  ?
+  Warte, bis alles kopiert ist. Auf der Seite siehst du, wann es so weit ist.
 
 One entry at your domain is missing
-  ?
+  Bei deiner Domain fehlt ein Eintrag
 
 Without it nobody can tell that {domain} belongs to this cell, and your mail would land in spam.
-  ?
+  Ohne ihn kann niemand erkennen, dass {domain} zu deiner Plattform gehört, und deine Mails würden im Spam landen.
 
 Add the entry the page shows where you manage your domain. The platform sees it within a minute or two.
-  ?
+  Füge den Eintrag, den die Seite zeigt, dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
 
 There is nothing to finish yet
-  ?
+  Noch gibt es nichts abzuschließen
 
 The company has not switched, or the move is over.
-  ?
+  Deine Firma hat noch nicht gewechselt, oder der Umzug ist vorbei.
 
 The switch is under way
-  ?
+  Der Wechsel läuft gerade
 
 People get their way in at this moment.
-  ?
+  In diesem Moment bekommen alle ihren Zugang.
 
 Wait until it is done, then finish the move.
-  ?
+  Warte, bis er fertig ist, und schließe dann den Umzug ab.

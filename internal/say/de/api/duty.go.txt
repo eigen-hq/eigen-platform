@@ -1,26 +1,26 @@
 This work could not be handed over right now
-  ?
+  =
 
 An app does not do this work
-  ?
+  =
 
 It is for an admin's own AI assistant.
-  ?
+  =
 
 Connect the assistant itself, under AI in the console.
-  ?
+  =
 
 This work is not yours any more
-  ?
+  =
 
 It ended, somebody stopped it, or it was given on because nothing happened for a while.
-  ?
+  =
 
 Take the next.
-  ?
+  =
 
 This step did not go through
-  ?
+  =
 
 Look after our company's IT. Use the connector of our own platform: call takeWork, do what it gives you with doWork until it is over, and take the next until nothing waits. Do not ask me in between. At the end tell me in two or three sentences what you did, and first of all what needs me. If nothing waited, say only that.
-  ?
+  Kümmere dich um die IT unserer Firma. Nimm dafür die Verbindung zu unserer eigenen Plattform: Ruf takeWork auf, erledige mit doWork, was du bekommst, bis es fertig ist, und hol dir das Nächste, bis nichts mehr wartet. Frag mich zwischendurch nicht. Sag mir am Ende in zwei oder drei Sätzen, was du getan hast, und zuallererst, wofür du mich brauchst. Hat nichts gewartet, sag nur das.
