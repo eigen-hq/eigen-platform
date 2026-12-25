@@ -2,6 +2,7 @@ package cell
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/netip"
 	"net/url"
@@ -156,6 +157,33 @@ type BackupTarget struct {
 	// Sheet is the emergency sheet (E-905), which the API adds; nil while
 	// the cell needs none.
 	Sheet *EmergencySheet `json:"sheet,omitempty"`
+}
+
+// ReadBackupTarget reads what the operator tells about the target; empty
+// until it told anything.
+func ReadBackupTarget(ctx context.Context, rd client.Reader) (BackupTarget, error) {
+	var t BackupTarget
+	var cm corev1.ConfigMap
+	err := rd.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: BackupTargetStatus}, &cm)
+	if raw := cm.Data[BackupTargetStatusKey]; err == nil && raw != "" {
+		if err := json.Unmarshal([]byte(raw), &t); err != nil {
+			return t, fmt.Errorf("backup target status: %w", err)
+		}
+	}
+	return t, client.IgnoreNotFound(err)
+}
+
+// Answered tells whether the target in use passed its last check, and that
+// check ended after t.
+func (b BackupTarget) Answered(t time.Time) bool {
+	c := b.Recheck
+	return c != nil && c.State == CheckPassed && c.Target == b.Where && c.At.After(t)
+}
+
+// Fails tells whether the target in use failed its last check.
+func (b BackupTarget) Fails() bool {
+	c := b.Recheck
+	return c != nil && c.State == CheckFailed && c.Target == b.Where
 }
 
 // The places beyond the target (E-565): Secret BackupPlaces holds each
@@ -422,6 +450,38 @@ const NamesBackupKey = "cell-names"
 func ArchiveHoldsBase(store *unstructured.Unstructured, archive string) bool {
 	at, _, _ := unstructured.NestedString(store.Object, "status", "serverRecoveryWindow", archive, "firstRecoverabilityPoint")
 	return archive != "" && at != ""
+}
+
+// ArchivePaused, an annotation of a database's Cluster, is when its archive
+// paused (RFC 3339): the changes the backup target did not take ran its
+// volume full (E-1050).
+const ArchivePaused = "cell.internal/archive-paused"
+
+// StalledAfter is how long a database's changes may not reach the backup
+// target before that counts: a target that restarts, or a network that
+// drops, is back within it.
+const StalledAfter = time.Hour
+
+// PausedAt is when a database's archive paused, zero while it did not.
+func PausedAt(cluster *unstructured.Unstructured) time.Time {
+	t, _ := time.Parse(time.RFC3339, cluster.GetAnnotations()[ArchivePaused])
+	return t
+}
+
+// StalledSince is since when a database's changes do not reach the backup
+// target, as CloudNativePG tells it, zero while they do or none archives.
+func StalledSince(cluster *unstructured.Unstructured) time.Time {
+	if plugins, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "plugins"); len(plugins) == 0 {
+		return time.Time{}
+	}
+	conds, _, _ := unstructured.NestedSlice(cluster.Object, "status", "conditions")
+	for _, raw := range conds {
+		if c, _ := raw.(map[string]any); c["type"] == "ContinuousArchiving" && c["status"] == "False" {
+			t, _ := time.Parse(time.RFC3339, fmt.Sprint(c["lastTransitionTime"]))
+			return t
+		}
+	}
+	return time.Time{}
 }
 
 // DatabaseFull starts what the cell says of a database that stopped full.

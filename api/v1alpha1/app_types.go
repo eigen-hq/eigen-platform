@@ -495,6 +495,10 @@ type RestoreTestHeld struct {
 type Archive struct {
 	Name  string      `json:"name"`
 	Since metav1.Time `json:"since"`
+	// Paused is when the database stopped writing to it to keep running: the
+	// changes the backup target did not take filled its volume (E-1050). It
+	// goes on in a new archive.
+	Paused *metav1.Time `json:"paused,omitempty"`
 }
 
 // BackupPolicy says how often the platform backs the app up outside the

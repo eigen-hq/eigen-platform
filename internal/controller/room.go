@@ -67,7 +67,7 @@ func (k *RoomKeeper) Pass(ctx context.Context, now time.Time) error {
 		errs = append(errs, err)
 	}
 	// Also without the metrics: a database that stopped says so itself.
-	if vols, err = k.databases(ctx, vols); err != nil {
+	if vols, err = k.databases(ctx, vols, now); err != nil {
 		errs = append(errs, err)
 	}
 	apps := map[string][]cell.Volume{}

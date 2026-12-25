@@ -53,13 +53,22 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if err != nil {
 		return false, "", err
 	}
-	patch := map[string]any{}
-	if _, hibernated := cluster.GetAnnotations()[hibernateKey]; hibernated {
-		patch["metadata"] = map[string]any{"annotations": map[string]any{hibernateKey: nil}}
+	patch, gone := map[string]any{}, map[string]any{}
+	drop := func(annotation string) {
+		if _, ok := cluster.GetAnnotations()[annotation]; ok {
+			gone[annotation] = nil
+			patch["metadata"] = map[string]any{"annotations": gone}
+		}
 	}
+	drop(hibernateKey)
 	spec := map[string]any{}
 	if target != nil && app.Backed() && serverName(cluster) == "" {
-		spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
+		if ok, err := mayArchive(ctx, r, cluster); err != nil {
+			return false, "", err
+		} else if ok {
+			spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
+			drop(cell.ArchivePaused)
+		}
 	}
 	if roles, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "managed", "roles"); !sameOwner(roles, app) {
 		spec["managed"] = map[string]any{"roles": []any{ownerRole(app)}}

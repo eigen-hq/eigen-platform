@@ -26,6 +26,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	corev1ac "k8s.io/client-go/applyconfigurations/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -45,7 +46,8 @@ const (
 	// checkSeconds bounds the check: a target that does not answer fails it.
 	checkSeconds = 120
 	// The target in use is checked again every recheckEvery, and
-	// recheckAgain after a failed check: one failure alone warns nobody.
+	// recheckAgain after a failed check, as one failure alone warns nobody,
+	// or while a database waits for it (waitsForTarget).
 	recheckEvery = time.Hour
 	recheckAgain = 10 * time.Minute
 )
@@ -409,7 +411,8 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 
 // recheck checks the target in use as a new one is checked (E-262), so a
 // target that stopped taking copies shows before a backup fails. last is
-// the check before; it stays while the next runs. after: when to look again.
+// the check before; it stays while the next runs. after: when to look again,
+// at the latest after recheckAgain, as a database may pause meanwhile.
 func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Secret, last *cell.BackupCheck) (*cell.BackupCheck, time.Duration, error) {
 	t := cell.DescribeBackupTarget(target.Data)
 	if !t.Configured {
@@ -418,11 +421,15 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	now := r.now().UTC().Truncate(time.Millisecond)
 	every, run := recheckEvery, "first"
 	if last != nil && last.Target == t.Where {
-		if last.State == cell.CheckFailed {
+		waits, err := r.waitsForTarget(ctx, last.At)
+		if err != nil {
+			return last, 0, err
+		}
+		if last.State == cell.CheckFailed || waits {
 			every = recheckAgain
 		}
 		if wait := every - now.Sub(last.At); wait > 0 {
-			return last, wait, nil
+			return last, min(wait, recheckAgain), nil
 		}
 		// One run per check before: a retry finds its Job.
 		run = strconv.FormatInt(last.At.UnixMilli(), 10)
@@ -435,11 +442,21 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	if !finished {
 		return last, 5 * time.Second, err
 	}
-	c, every := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}, recheckEvery
+	c := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}
 	if err != nil {
-		c.State, c.Message, every = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...), recheckAgain
+		c.State, c.Message = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...)
 	}
-	return c, every, r.deleteJob(ctx, recheckJobName)
+	return c, recheckAgain, r.deleteJob(ctx, recheckJobName)
+}
+
+// waitsForTarget tells whether a database paused its archive after the last
+// check: the next one that passes takes it up again (E-1050), so that one
+// comes sooner.
+func (r *BackupTargetReconciler) waitsForTarget(ctx context.Context, last time.Time) (bool, error) {
+	list := &unstructured.UnstructuredList{}
+	list.SetGroupVersionKind(gvkCluster.GroupVersion().WithKind("ClusterList"))
+	err := r.Reader.List(ctx, list)
+	return slices.ContainsFunc(list.Items, func(db unstructured.Unstructured) bool { return cell.PausedAt(&db).After(last) }), err
 }
 
 // confSecrets are the keys in an rclone.conf the target holds, a password

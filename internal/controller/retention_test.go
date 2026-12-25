@@ -854,18 +854,25 @@ func TestBackupRetry(t *testing.T) {
 	for _, tc := range []struct {
 		b        *cellv1.Backup
 		schedule string
-		reason   string // of the backup it starts; "" for none
+		reason   string        // of the backup it starts; "" for none
+		resumed  time.Duration // since its database began a new archive after a pause
 	}{
-		{failed("notes-1", "scheduled", 11*time.Minute), "", cellv1.BackupRetry},
-		{failed("notes-1", "scheduled", 5*time.Minute), "", ""},
-		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", ""},
-		{failed("notes-1", cellv1.BackupRetry, 239*time.Minute), "", ""},
-		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "", cellv1.BackupRetry},
-		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "weekly", cellv1.BackupRetry},
-		{failed("notes-1", cellv1.BackupRetry, 61*time.Minute), "hourly", "scheduled"},
-		{failed("notes-1", "manual, by ann", time.Hour), "", cellv1.BackupRetry},
+		{failed("notes-1", "scheduled", 11*time.Minute), "", cellv1.BackupRetry, 0},
+		{failed("notes-1", "scheduled", 5*time.Minute), "", "", 0},
+		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "", 0},
+		{failed("notes-1", cellv1.BackupRetry, 239*time.Minute), "", "", 0},
+		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "", cellv1.BackupRetry, 0},
+		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "weekly", cellv1.BackupRetry, 0},
+		{failed("notes-1", cellv1.BackupRetry, 61*time.Minute), "hourly", "scheduled", 0},
+		{failed("notes-1", "manual, by ann", time.Hour), "", cellv1.BackupRetry, 0},
+		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "first backup after its history was paused", time.Minute},
+		{failed("notes-1", "first backup after its history was paused", 5*time.Minute), "", "", 7 * time.Minute},
 	} {
 		app.Spec.Backup.Schedule = tc.schedule
+		app.Status.Archives = nil
+		if tc.resumed > 0 {
+			app.Status.Archives = []cellv1.Archive{{Name: "crypt-a", Paused: ptr(metav1.NewTime(now.Add(-time.Hour)))}, {Name: "crypt-b", Since: metav1.NewTime(now.Add(-tc.resumed))}}
+		}
 		c := fakeClient(k8s.Scheme(), settings("30"), tc.b)
 		r := &AppReconciler{Client: c, Now: func() time.Time { return now }}
 		if err := r.scheduleBackup(ctx, app.DeepCopy(), &backupTarget{KeepDays: 30}, true); err != nil {

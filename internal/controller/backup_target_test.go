@@ -322,8 +322,26 @@ func TestBackupTargetRecheck(t *testing.T) {
 	if s := confSecrets("[target]\ntype = smb\npass = " + cell.Obscure("hunter2")); !slices.Contains(s, "hunter2") {
 		t.Errorf("secrets of the conf: %q", s)
 	}
-	if rc, after = step(); rc.State != cell.CheckPassed || !rc.At.Equal(now) || after != recheckEvery || jobs() != 0 {
+	if rc, after = step(); rc.State != cell.CheckPassed || !rc.At.Equal(now) || after != recheckAgain || jobs() != 0 {
 		t.Fatalf("passed: %+v %v", rc, after)
+	}
+	// It has an hour now, unless a database waits for it (E-1050).
+	now = now.Add(20 * time.Minute)
+	if rc, after = step(); after != recheckAgain || jobs() != 0 {
+		t.Fatalf("20 minutes after it passed: %+v %v %d jobs", rc, after, jobs())
+	}
+	if err := c.Create(ctx, pausedDatabase("app-wiki", now)); err != nil {
+		t.Fatal(err)
+	}
+	if step(); jobs() != 1 {
+		t.Fatal("a database paused, and the target is not checked")
+	}
+	finishJob(t, c, recheckJobName, true, "")
+	now = now.Add(time.Minute)
+	step()
+	now = now.Add(20 * time.Minute)
+	if rc, _ = step(); rc.State != cell.CheckPassed || jobs() != 0 {
+		t.Errorf("checked again though it passed since the pause: %+v, %d jobs", rc, jobs())
 	}
 }
 

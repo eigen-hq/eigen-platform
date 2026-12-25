@@ -3086,6 +3086,13 @@ spec:
                   properties:
                     name:
                       type: string
+                    paused:
+                      description: |-
+                        Paused is when the database stopped writing to it to keep running: the
+                        changes the backup target did not take filled its volume (E-1050). It
+                        goes on in a new archive.
+                      format: date-time
+                      type: string
                     since:
                       format: date-time
                       type: string

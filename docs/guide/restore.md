@@ -35,7 +35,7 @@ Result: the database is as it was when that minute began. What was written to it
 
 Tip: or ask Ops in the ask box, for example "someone deleted the orders in the shop at 14:05, bring its database back to 14:04". Ops checks that the database reaches that minute and brings it back, since you asked for it. The change names the minute and the base backup it starts from.
 
-Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. MariaDB and MySQL come back only as a whole backup.
+Note: a database reaches back to the oldest base backup in its archive, which the cell keeps as long as its backups. Each restore starts a new archive, whose first base backup comes with the app's next backup: until then the minutes after the restore cannot be reached, while those before it still can. The same holds after a time when the backup target did not answer and the database stopped collecting changes for it (Guide: How backups keep your data safe). MariaDB and MySQL come back only as a whole backup.
 
 ## Bring back one file
 

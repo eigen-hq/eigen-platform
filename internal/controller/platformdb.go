@@ -209,13 +209,18 @@ func accountsFrom(ctx context.Context, rd client.Reader) (from string, there boo
 }
 
 // keep patches in what the cluster lacks: archiving once the cell has a
-// target, the instances its machines allow, placement, memory and image.
-// The rest stays as created.
+// target, after a pause once that answers again, the instances its machines
+// allow, placement, settings, memory and image. The rest stays as created.
 func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *unstructured.Unstructured, t *backupTarget, machines int) error {
 	want := db.spec(machines)
-	spec := map[string]any{}
+	spec, meta := map[string]any{}, map[string]any{}
 	if t != nil && serverName(cluster) == "" {
-		spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
+		if ok, err := mayArchive(ctx, apiReader(p.Reader, p), cluster); err != nil {
+			return err
+		} else if ok {
+			spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
+			meta["annotations"] = map[string]any{cell.ArchivePaused: nil}
+		}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
 	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease"} {
@@ -245,7 +250,7 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 	if len(spec) == 0 {
 		return nil
 	}
-	raw, err := json.Marshal(map[string]any{"spec": spec})
+	raw, err := json.Marshal(map[string]any{"metadata": meta, "spec": spec})
 	if err != nil {
 		return err
 	}

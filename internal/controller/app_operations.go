@@ -400,6 +400,11 @@ func (r *AppReconciler) scheduleBackup(ctx context.Context, app *cellv1.App, tar
 				due = again
 			}
 		}
+		// An archive that starts after a pause restores nothing until it
+		// holds a base backup: that one does not wait for the night (E-1050).
+		if a := app.Status.Archives; len(a) > 1 && a[len(a)-2].Paused != nil && newest.CreationTimestamp.Before(&a[len(a)-1].Since) {
+			reason, due = "first backup after its history was paused", now
+		}
 		if due.After(now) {
 			r.calm.by(app.Name, due)
 			return nil

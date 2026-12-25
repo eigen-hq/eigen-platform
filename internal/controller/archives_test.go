@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A retired archive goes once no record or unfinished restore names it and
@@ -98,5 +99,19 @@ func TestPruneArchives(t *testing.T) {
 	prune()
 	if n := len(app.Status.Archives); app.Status.Archives[n-1].Name != "crypt-20261205t000000" || !app.Status.Archives[n-1].Since.Time.Equal(now) {
 		t.Errorf("new archive: %v", names())
+	}
+
+	// Paused (E-1050): the last one stays and says so, once.
+	was := names()
+	cluster.Object["spec"] = map[string]any{}
+	for _, at := range []string{"2026-12-05T11:00:00Z", "2026-12-05T11:30:00Z"} {
+		cluster.SetAnnotations(map[string]string{cell.ArchivePaused: at})
+		if err := c.Update(ctx, cluster); err != nil {
+			t.Fatal(err)
+		}
+		prune()
+	}
+	if p := app.Status.Archives[len(was)-1].Paused; !slices.Equal(names(), was) || p == nil || !p.Time.Equal(now.Add(-time.Hour)) {
+		t.Errorf("a paused archive: %v, %v", names(), p)
 	}
 }
