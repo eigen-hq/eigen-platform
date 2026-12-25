@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -107,11 +108,15 @@ func run(log *slog.Logger) error {
 	return serve(ctx, log, cfg, kube, clientset.CoreV1(), ln)
 }
 
-// door answers for the API: while it starts, only its liveness.
-type door struct{ api atomic.Pointer[http.Handler] }
+// door answers for the API: while it starts, its liveness, and until it is
+// ready, that it is not.
+type door struct {
+	api   atomic.Pointer[http.Handler]
+	ready atomic.Bool
+}
 
 func (d *door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if h := d.api.Load(); h != nil {
+	if h := d.api.Load(); h != nil && (d.ready.Load() || r.URL.Path != "/readyz") {
 		(*h).ServeHTTP(w, r)
 	} else if r.URL.Path == "/healthz" {
 		w.Header().Set("Content-Type", "text/plain")
@@ -124,9 +129,9 @@ func (d *door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // serve starts the API on the cluster. The mail passwords that wait to be
 // revoked (E-215) need only the cluster and the mail server, so their passes
 // start before the database and the identity, which may still be starting.
-// Meanwhile the API answers only its liveness (/healthz), so the kubelet does
-// not restart it while it waits; its readiness (/readyz) and every other
-// route come with the setup.
+// Its readiness (/readyz) comes with the setup of the sign-in, or once the
+// identity turns out to be away: then people see the console, which says so
+// and goes on by itself, instead of nothing (E-1056).
 func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.WithWatch, pods corev1client.PodsGetter, ln net.Listener) error {
 	front := &door{}
 	srv := &http.Server{Handler: front, ReadHeaderTimeout: 10 * time.Second}
@@ -152,15 +157,25 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	}
 	defer s.db.Close()
 	s.mail(ctx)
-	// The identity side of the API: its login client and the role groups.
-	if err := cellapi.Retry(ctx, log, "identity setup", func() error { return s.signIn(ctx) }); err != nil {
-		return err
-	}
 	if err := s.wire(cfg); err != nil {
 		return err
 	}
 	s.detection(ctx)
-	s.gates(ctx)
+	handler := platform.Handler()
+	front.api.Store(&handler)
+	// The identity side of the API: its login client and the role groups.
+	asked, once := make(chan struct{}), sync.Once{}
+	go func() {
+		if cellapi.Retry(ctx, log, "identity setup", func() error {
+			err := s.signIn(ctx)
+			if err == nil || errors.Is(err, keycloak.ErrAway) {
+				once.Do(func() { close(asked) })
+			}
+			return err
+		}) == nil {
+			s.gates(ctx)
+		}
+	}()
 	go platform.FollowSearch(ctx)
 	lead(ctx, log, cfg, func(ctx context.Context) { platform.RunPasses(ctx, s.db) })
 	// The first page that opens finds the memory filled; the API before this
@@ -170,9 +185,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 		log.Warn("ready before the platform's objects are in memory")
 	}
 	filled()
-	handler := platform.Handler()
-	front.api.Store(&handler)
-	log.Info("api ready")
+	select {
+	case <-asked:
+		front.ready.Store(true)
+		log.Info("api ready")
+	case <-ctx.Done():
+	}
 	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
