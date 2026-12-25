@@ -13,15 +13,15 @@ import (
 // asksOf tells whether the request asks for what p makes of the people in it.
 func (q request) asksOf(p *planOperation, known inCell) bool {
 	var b struct {
-		Add, Groups    []string
-		Username, Name string
+		Add, Remove, Groups []string
+		Username, Name      string
 	}
 	if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &b) != nil {
 		return false
 	}
 	switch p.Operation {
 	case "changeGroupMembers":
-		return q.changesMembers(p.Path["name"], b.Add, known)
+		return q.changesMembers(p.Path["name"], b.Add, b.Remove, known)
 	case "createUser":
 		return !slices.ContainsFunc(b.Groups, adminGroup) || q.makesAdmin(known, b.Username, b.Name)
 	}
@@ -30,10 +30,12 @@ func (q request) asksOf(p *planOperation, known inCell) bool {
 
 func adminGroup(name string) bool { return strings.EqualFold(strings.TrimSpace(name), GroupAdmins) }
 
-// changesMembers tells whether the request asks that add join group: who is
-// in the admins' opens everything here.
-func (q request) changesMembers(group string, add []string, known inCell) bool {
-	return !adminGroup(group) || !slices.ContainsFunc(add, func(who string) bool { return !q.makesAdmin(known, who) })
+// changesMembers tells whether the request asks that add join group and remove
+// leave it. Who is in the admins' opens everything here, and who goes loses
+// what the group opened.
+func (q request) changesMembers(group string, add, remove []string, known inCell) bool {
+	return (len(remove) == 0 || outOf.MatchString(spoken(q.Words)) || outOf.MatchString(spoken(q.Seen))) &&
+		(!adminGroup(group) || !slices.ContainsFunc(add, func(who string) bool { return !q.makesAdmin(known, who) }))
 }
 
 // makesAdmin tells whether the request says that who, also called ways,

@@ -181,6 +181,10 @@ var (
 		`quits?|quitting|resign\p{L}*|retir(?:e|es|ed|ing)|fired|dismissed|offboard\p{L}*|depart(?:s|ed|ing|ure)|last (?:working )?day|(?:stops|finishes) working|` +
 		`verlässt|verlaesst|(?:uns|firma|unternehmen) verlassen|(?:ge)?k(?:ü|ue)ndig\p{L}*|(?:h(?:ö|oe)rt|scheidet) (?:\S+ ){0,6}au[fs]|ausscheide\p{L}*|ausgeschieden|` +
 		`letzte[rn]? (?:arbeits)?tag|rente|ruhestand|entlass\p{L}*|geht (?:(?:am|zum|ab) (?:\p{N}|\p{L}+tag )|ende |heute |morgen |weg ))`)
+	// outOf says that somebody is in a group no more, or in another one.
+	outOf = regexp.MustCompile(takesOff.String() + "|" + leaves.String() + "|" +
+		` (?:mov(?:e|es|ed|ing)|transfer\p{L}*|switch\p{L}*|swap\p{L}*|left|out of|wechs\p{L}*|gewechselt|verlass\p{L}*|versetz\p{L}*|verschieb\p{L}*|tausch\p{L}*|` +
+		`(?:nimm|nehmt|nehmen|hol\p{L}*|streich\p{L}*) (?:\S+ ){1,6}aus) `)
 	// account is what is closed with them.
 	account = anyOf(`account accounts login konto benutzerkonto`)
 	// soon says that something comes within the day.
