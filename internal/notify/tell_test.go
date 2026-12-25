@@ -70,7 +70,7 @@ func TestTellAndLater(t *testing.T) {
 			t.Fatal(err)
 		}
 		for k := range state {
-			if strings.HasPrefix(k, laterKey) {
+			if strings.HasPrefix(k, cell.UndeliveredKey) {
 				n++
 			}
 		}
@@ -177,17 +177,63 @@ func TestAdminsAreKept(t *testing.T) {
 	}
 	// Ann hears of emergencies in the channels alone, and none works: she
 	// gets mail (To leaves her out).
-	for name, data := range map[string]map[string][]byte{Secret: {"ops": []byte("generic+https://127.0.0.1:1/in?template=json")},
-		cell.MailSettings: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()} {
-		if err := c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}); err != nil {
-			t.Fatal(err)
-		}
+	secret := func(name string) *corev1.Secret {
+		return &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: map[string]map[string][]byte{
+			Secret:            {"ops": []byte("generic+https://127.0.0.1:1/in?template=json")},
+			cell.MailSettings: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}[name]}
+	}
+	if err := errors.Join(c.Create(ctx, secret(Secret)), c.Create(ctx, secret(cell.MailSettings))); err != nil {
+		t.Fatal(err)
 	}
 	var mailed []string
-	send := func(_ context.Context, _ cell.Mail, to []string, _, _ string) error { mailed = to; return nil }
-	if told, err := Tell(ctx, c, send, Message{Subject: "s", Body: "b"}, time.Now()); err != nil || told.Admins != 1 || told.Missed == nil || len(mailed) != 1 || mailed[0] != "ann@example.org" {
-		t.Fatalf("%+v %v %v", told, err, mailed)
+	var mailAway error
+	send := func(_ context.Context, _ cell.Mail, to []string, subject, _ string) error {
+		if mailAway == nil {
+			mailed = append(mailed, strings.Join(to, ",")+" "+subject)
+		}
+		return mailAway
 	}
+	now := time.Now()
+	tell := func(subject string, admins int) {
+		t.Helper()
+		mailed = nil
+		if told, err := Tell(ctx, c, send, Message{Subject: subject, Body: "b"}, now); err != nil || told.Admins != admins || told.Channels != 0 || told.Missed == nil {
+			t.Fatalf("%s: %+v %v %v", subject, told, err, mailed)
+		}
+	}
+	tell("first", 1)
+	if !slices.Equal(mailed, []string{"ann@example.org first"}) {
+		t.Fatalf("mailed %v", mailed)
+	}
+	// The mail server is away as well: she gets it once that is back, though
+	// there still is a channel.
+	mailAway = errors.New("connection refused")
+	tell("second", 0)
+	mailAway = nil
+	later := func(want ...string) {
+		t.Helper()
+		mailed, now = nil, now.Add(time.Minute)
+		noChannel := func(context.Context) ([]string, error) { return nil, nil }
+		if err := Later(ctx, c, send, noChannel, noChannel, now); err != nil && !strings.Contains(err.Error(), "channel ops") || !slices.Equal(mailed, want) {
+			t.Fatalf("mailed %v, want %v: %v", mailed, want, err)
+		}
+	}
+	later("ann@example.org second")
+	// Nobody has the third, and its only way is removed: it waits for the next
+	// one. What she has already misses nothing.
+	if err := c.Delete(ctx, secret(cell.MailSettings)); err != nil {
+		t.Fatal(err)
+	}
+	tell("third", 0)
+	if err := c.Delete(ctx, secret(Secret)); err != nil {
+		t.Fatal(err)
+	}
+	later()
+	if err := c.Create(ctx, secret(cell.MailSettings)); err != nil {
+		t.Fatal(err)
+	}
+	later("ann@example.org third")
+	later()
 	// One who is no admin any more is forgotten.
 	users[0].Groups = nil
 	if _, err := Admins(ctx, c, list); err != nil {

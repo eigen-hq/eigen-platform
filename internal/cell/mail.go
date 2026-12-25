@@ -346,6 +346,27 @@ func ReadRefused(key string, value []byte) (r RefusedAddress, ok bool) {
 	return r, ok
 }
 
+// Undelivered is a warning some way has not taken yet (notify.Later), one key
+// each in Secret Warnings.
+type Undelivered struct {
+	Subject string    `json:"subject"`
+	Body    string    `json:"body"`
+	At      time.Time `json:"at"`
+	Tried   time.Time `json:"tried"`
+	Waits   bool      `json:"waits,omitempty"`
+	// Nobody: no way has taken it yet.
+	Nobody bool `json:"nobody,omitempty"`
+	// Left are the ways that have not: ByMail, ByMail and one address the
+	// server put off ("mail ann@example.org"), ToChannel and a channel's name.
+	Left []string `json:"left"`
+}
+
+const (
+	UndeliveredKey = "later-"
+	ByMail         = "mail"
+	ToChannel      = "channel "
+)
+
 // Reached is the error of a Send as far as nobody has the mail: one that
 // reached somebody must not go out again for the address it did not reach.
 func Reached(err error) error {

@@ -28,7 +28,6 @@ import (
 const (
 	adminsKey  = "admins"
 	stoppedKey = "stopped"
-	laterKey   = "later-"
 	// keepFor is how long a way that is away gets what it missed: after a
 	// week the console tells it better.
 	keepFor = 7 * 24 * time.Hour
@@ -126,10 +125,10 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	subject, body := local(ctx, c, m.Subject), local(ctx, c, m.Body)
 	var told Told
 	var missed []error
-	wait := later{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits}
+	wait := cell.Undelivered{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits}
 	for _, name := range slices.Sorted(maps.Keys(channels)) {
 		if err := Send(ctx, channels[name], subject, body); err != nil {
-			missed, wait.Left = append(missed, fmt.Errorf("channel %s: %w", name, err)), append(wait.Left, toChannel+name)
+			missed, wait.Left = append(missed, fmt.Errorf("channel %s: %w", name, err)), append(wait.Left, cell.ToChannel+name)
 			continue
 		}
 		told.Channels++
@@ -148,20 +147,20 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 			told.Admins, again, err = send.mail(ctx, c, *server, m.To, subject, body)
 		}
 		if err != nil {
-			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, byMail)
+			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, cell.ByMail)
 		} else {
 			for _, a := range again {
-				missed, wait.Left = append(missed, fmt.Errorf("mail: the server put %s off", a)), append(wait.Left, byMail+" "+a)
+				missed, wait.Left = append(missed, fmt.Errorf("mail: the server put %s off", a)), append(wait.Left, cell.ByMail+" "+a)
 			}
 		}
 	}
 	if len(missed) == 0 {
 		return told, nil
 	}
-	told.Missed = errors.Join(missed...)
-	if err := remember(ctx, c, map[string]any{fmt.Sprintf("%s%d", laterKey, time.Now().UnixNano()): wait}); err != nil {
+	told.Missed, wait.Nobody = errors.Join(missed...), told.Admins+told.Channels == 0
+	if err := remember(ctx, c, map[string]any{fmt.Sprintf("%s%d", cell.UndeliveredKey, time.Now().UnixNano()): wait}); err != nil {
 		told.Missed = errors.Join(told.Missed, err)
-		if told.Admins+told.Channels == 0 {
+		if wait.Nobody {
 			return told, told.Missed
 		}
 	}
@@ -178,22 +177,10 @@ func local(ctx context.Context, rd client.Reader, text string) string {
 	return cell.LocalTimes(text, loc)
 }
 
-// The ways a message goes, as later.Left names them: mail to everyone, mail to
-// one address the server put off ("mail ann@example.org"), a channel.
-const (
-	byMail    = "mail"
-	toChannel = "channel "
-)
-
-// later is a message some way has not taken yet.
+// later is a message some way has not taken yet, and its key.
 type later struct {
-	Subject string    `json:"subject"`
-	Body    string    `json:"body"`
-	At      time.Time `json:"at"`
-	Tried   time.Time `json:"tried"`
-	Waits   bool      `json:"waits,omitempty"`
-	Left    []string  `json:"left"`
-	key     string
+	cell.Undelivered
+	key string
 }
 
 // due: a way that is away is tried again after a minute, then after twice as
@@ -203,41 +190,73 @@ func (l later) due(now time.Time) bool {
 }
 
 // Later brings each way what it missed, once it takes messages again: several
-// at once as one, so nobody finds a flood. awake are the admins outside their
-// quiet hours, urgent all an emergency reaches.
+// at once as one, so nobody finds a flood. What nobody has yet goes every way
+// there is by now. awake are the admins outside their quiet hours, urgent all
+// an emergency reaches.
 func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func(context.Context) ([]string, error), now time.Time) error {
 	state, err := recall(ctx, c)
 	if err != nil {
 		return err
 	}
-	var errs []error
-	// What waits for a way, those that can wait for the morning apart.
-	waiting := map[string][]*later{}
-	due := map[string]bool{}
-	for _, key := range slices.Sorted(maps.Keys(state)) {
-		if !strings.HasPrefix(key, laterKey) {
-			continue
-		}
-		l := &later{key: key}
-		if json.Unmarshal(state[key], l) != nil || now.Sub(l.At) > keepFor {
-			errs = append(errs, remember(ctx, c, map[string]any{key: nil}))
-			continue
-		}
-		for _, way := range l.Left {
-			if l.Waits {
-				way = "waits " + way
-			}
-			waiting[way], due[way] = append(waiting[way], l), due[way] || l.due(now)
-		}
-	}
-	if len(waiting) == 0 {
-		return errors.Join(errs...)
+	maps.DeleteFunc(state, func(key string, _ []byte) bool { return !strings.HasPrefix(key, cell.UndeliveredKey) })
+	if len(state) == 0 {
+		return nil
 	}
 	channels, err := Read(ctx, c)
 	if err != nil {
 		return err
 	}
 	server, broken := cell.LoadMail(ctx, c)
+	var ways []string
+	for _, name := range slices.Sorted(maps.Keys(channels)) {
+		ways = append(ways, cell.ToChannel+name)
+	}
+	if server != nil || broken != nil {
+		ways = append(ways, cell.ByMail)
+	}
+	// What waits for a way, those that can wait for the morning apart.
+	waiting := map[string][]*later{}
+	due := map[string]bool{}
+	note := map[string]any{}
+	for _, key := range slices.Sorted(maps.Keys(state)) {
+		l := &later{key: key}
+		if json.Unmarshal(state[key], l) != nil || now.Sub(l.At) > keepFor {
+			note[key] = nil
+			continue
+		}
+		had := l.Left
+		switch {
+		case !l.Nobody:
+			// Who has it misses nothing in a channel that was removed.
+			l.Left = slices.DeleteFunc(slices.Clone(had), func(way string) bool {
+				one := strings.HasPrefix(way, cell.ByMail+" ") && slices.Contains(ways, cell.ByMail)
+				return !one && !slices.Contains(ways, way)
+			})
+		case len(ways) > 0:
+			l.Left = slices.Clone(ways)
+		}
+		if len(l.Left) == 0 {
+			note[key] = nil
+			continue
+		}
+		if !slices.Equal(had, l.Left) {
+			note[key] = l
+		}
+		for _, way := range l.Left {
+			ready := l.due(now) || !slices.Contains(had, way)
+			if l.Waits {
+				way = "waits " + way
+			}
+			waiting[way], due[way] = append(waiting[way], l), due[way] || ready
+		}
+	}
+	var errs []error
+	if len(note) > 0 {
+		errs = append(errs, remember(ctx, c, note))
+	}
+	if len(ways) == 0 {
+		return errors.Join(errs...)
+	}
 	for _, key := range slices.Sorted(maps.Keys(waiting)) {
 		if !due[key] {
 			continue
@@ -249,9 +268,17 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 		}
 		var to []string
 		var unknown error
-		name, inChannel := strings.CutPrefix(way, toChannel)
+		name, inChannel := strings.CutPrefix(way, cell.ToChannel)
 		if waits || !inChannel {
-			if to, unknown = who(ctx); waits && unknown == nil && len(to) == 0 {
+			to, unknown = who(ctx)
+			nobody := slices.ContainsFunc(waiting[key], func(l *later) bool { return l.Nobody })
+			if nobody && !waits {
+				// As in Tell: also who wants emergencies by the channels alone.
+				if all := known(ctx, c); len(all) > len(to) {
+					to, unknown = all, nil
+				}
+			}
+			if unknown == nil && len(to) == 0 && (waits || nobody) {
 				continue
 			}
 		}
@@ -259,12 +286,9 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 		var err error
 		var again []string
 		if inChannel {
-			// One that was removed meanwhile misses nothing.
-			if channels[name] != "" {
-				err = Send(ctx, channels[name], subject, body)
-			}
-		} else if server != nil || broken != nil {
-			if one, ok := strings.CutPrefix(way, byMail+" "); ok {
+			err = Send(ctx, channels[name], subject, body)
+		} else {
+			if one, ok := strings.CutPrefix(way, cell.ByMail+" "); ok {
 				to = slices.DeleteFunc(to, func(a string) bool { return a != one })
 			}
 			if err = cmp.Or(broken, unknown); err == nil && len(to) > 0 {
@@ -278,9 +302,10 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 		note := map[string]any{}
 		for _, l := range waiting[key] {
 			if l.Tried = now.UTC(); err == nil {
+				l.Nobody = false
 				l.Left = slices.DeleteFunc(l.Left, func(w string) bool { return w == way })
 				for _, a := range again {
-					l.Left = append(l.Left, byMail+" "+a)
+					l.Left = append(l.Left, cell.ByMail+" "+a)
 				}
 			}
 			if note[l.key] = l; len(l.Left) == 0 {
