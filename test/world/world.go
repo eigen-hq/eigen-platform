@@ -217,7 +217,7 @@ func (w *World) build(ctx context.Context) error {
 	wg.Go(func() { errs[1] = w.console(ctx) })
 	wg.Go(func() { errs[2] = w.startPage(ctx, string(start[1]), string(start[2])) })
 	wg.Wait()
-	w.own = []string{"-v", filepath.Join(w.root, "console", "dist") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro"}
+	w.own = []string{"-v", filepath.Join(image, "console") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro"}
 	for _, main := range mains {
 		name := filepath.Base(main)
 		w.own = append(w.own, "-v", filepath.Join(image, name)+":/"+name+":ro")
@@ -316,9 +316,32 @@ func (w *World) sums() map[string]string {
 	return out
 }
 
-// console builds the console's pages, unless they are newer than everything
-// they are made from.
+// console builds the console's pages and copies them to where the platform
+// reads them: who builds them again beside a running world, as make check
+// does, takes nothing away from it.
 func (w *World) console(ctx context.Context) error {
+	if err := w.buildConsole(ctx); err != nil {
+		return err
+	}
+	from, to := filepath.Join(w.root, "console", "dist"), filepath.Join(w.dir, "image", "console")
+	// Its first page names every other by what is in it.
+	made, err := os.ReadFile(filepath.Join(from, "index.html"))
+	if have, old := os.ReadFile(filepath.Join(to, "index.html")); err != nil || old == nil && bytes.Equal(have, made) {
+		return err
+	}
+	// The directory itself stays: it is mounted.
+	old, _ := filepath.Glob(filepath.Join(to, "*"))
+	for _, f := range old {
+		if err := os.RemoveAll(f); err != nil {
+			return err
+		}
+	}
+	return os.CopyFS(to, os.DirFS(from))
+}
+
+// buildConsole builds the console's pages, unless they are newer than
+// everything they are made from.
+func (w *World) buildConsole(ctx context.Context) error {
 	dir := filepath.Join(w.root, "console")
 	if made, err := os.Stat(filepath.Join(dir, "dist", "index.html")); err == nil {
 		newer := errors.New("newer")
