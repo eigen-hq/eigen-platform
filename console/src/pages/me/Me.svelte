@@ -196,13 +196,13 @@
   </Head>
   <div class="dwrap of"><Offers {offers} about="Settings" /></div>
 
-  <div class="dh"><span class="ct"><Icon name="chat" /><span>How I talk to you</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="chat" /><h2>How I talk to you</h2></span></div>
   <div class="dwrap"><HowTalk {draft} lost={d.lost.prefs} result={of("talk")} {save} onretry={() => load()} /></div>
 
-  <div class="dh"><span class="ct"><Icon name="know" /><span>What I remember</span></span>{#if admin}<button class="lk" onclick={openNotes}>Every note of the cell ›</button>{/if}</div>
+  <div class="dh"><span class="ct"><Icon name="know" /><h2>What I remember</h2></span>{#if admin}<button class="lk" onclick={openNotes}>Every note of the cell ›</button>{/if}</div>
   <div class="dwrap"><Memory notes={d.notes} cell={d.cell} lost={d.lost.notes} {admin} username={me.username} put={putNote} onretry={() => load()} /></div>
 
-  <div class="dh"><span class="ct"><Icon name="bell" /><span>When and where I reach you</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="bell" /><h2>When and where I reach you</h2></span></div>
   <div class="dgrid mid">
     <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={() => load()} />
     {#if mine && draft && d.mail}<Reach {draft} {mine} {admin} mail={d.mail} channels={d.channels} result={of("reach")} {save} onopen={() => (sheet = "channels")} onmail={() => (sheet = "mail")} />
@@ -217,7 +217,7 @@
     <Promises wide={!!learning.offers?.length} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={() => load()} />
   </div>
 
-  <div class="dh"><span class="ct"><Icon name="user" /><span>What is yours</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="user" /><h2>What is yours</h2></span></div>
   <div class="dgrid">
     <MySignIn />
     <Yours {role} />
@@ -225,7 +225,7 @@
     <Looks />
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
     <section class="dsec wide you">
-      <span class="face">{initials(name)}</span>
+      <span class="face" data-i={initials(name)}></span>
       <div><b>{name}</b><span>{ROLE[role] ?? "Uses the company's apps"}</span></div>
       <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
     </section>

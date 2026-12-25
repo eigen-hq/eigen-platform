@@ -247,9 +247,9 @@
       </Row>
       {#if restored}<Notice>The mailboxes go back to the copy. <a class="lk" href={`/changes/${encodeURIComponent(restored)}`}>Follow it ›</a></Notice>{/if}
       {#if restoring}
-        <div class="chips" role="radiogroup" aria-label="Which copy">
+        <div class="chips plain" role="group" aria-label="Which copy">
           {#each mail.copies as k, i (i)}
-            <button type="button" role="radio" class:on={copyPick === k.name} aria-checked={copyPick === k.name} onclick={() => (copyPick = k.name)}>{taken(k.taken)}</button>
+            <button type="button" class:on={copyPick === k.name} aria-pressed={copyPick === k.name} onclick={() => (copyPick = k.name)}>{taken(k.taken)}</button>
           {/each}
         </div>
         <label class="ask">Why, optional<input bind:value={why} maxlength="200" autocomplete="off" /></label>
@@ -364,7 +364,7 @@
     height: 36px;
     padding: 0 12px;
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--surface);
     color: var(--ink);
     font: inherit;
@@ -397,7 +397,7 @@
     color: var(--t2);
     cursor: pointer;
   }
-  .chips[role="radiogroup"] button {
+  .chips.plain button {
     padding: 0 12px;
   }
   .chips button.on {
