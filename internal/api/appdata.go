@@ -108,7 +108,7 @@ func (s *Server) lookable(ctx context.Context, name string, c *Caller) (*cellv1.
 	}
 	if !app.Reads() {
 		if app.Spec.Knowledge != nil && app.Spec.Knowledge.Read && app.Readable() {
-			return nil, errorf(http.StatusConflict, "%s stands still right now | Nobody can look into it until it runs again. What was read before is still in Knowledge. | Search there (searchContext)", titleOf(app))
+			return nil, errorf(http.StatusConflict, "%s stands still right now | Nobody can look into it until it runs again. What was read before is still in Knowledge. | Search there (searchEverything)", titleOf(app))
 		}
 		if err := canRead(app, &app.Spec); err != nil {
 			return nil, err
@@ -175,7 +175,7 @@ func (s *Server) queryAppData(w http.ResponseWriter, r *http.Request, c *Caller)
 		if client.IgnoreNotFound(err) == nil {
 			err = errors.New("no context key yet")
 		}
-		return errorf(http.StatusBadGateway, "%s cannot be looked into right now | The part that reads it does not answer. It starts by itself within a minute or two. | Search what was read before (searchContext) | raw: %v", titleOf(app), err)
+		return errorf(http.StatusBadGateway, "%s cannot be looked into right now | The part that reads it does not answer. It starts by itself within a minute or two. | Search what was read before (searchEverything) | raw: %v", titleOf(app), err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
@@ -187,7 +187,7 @@ func (s *Server) queryAppData(w http.ResponseWriter, r *http.Request, c *Caller)
 	case http.StatusUnprocessableEntity:
 		return errorf(http.StatusBadRequest, "That is not in %s | %s. | See what there is to look at (describeAppData)", titleOf(app), sentence(string(raw)))
 	default:
-		return errorf(http.StatusBadGateway, "%s did not give an answer | Its database or its files are busy or away. | Search what was read before (searchContext) | raw: %s", titleOf(app), strings.TrimSpace(string(raw)))
+		return errorf(http.StatusBadGateway, "%s did not give an answer | Its database or its files are busy or away. | Search what was read before (searchEverything) | raw: %s", titleOf(app), strings.TrimSpace(string(raw)))
 	}
 	var out connector.Looked
 	if err := json.Unmarshal(raw, &out); err != nil {
