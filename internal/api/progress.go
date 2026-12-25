@@ -228,10 +228,11 @@ func (s *Server) taskStream(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	lang := saidIn(w, languageOf(w))
 	w.WriteHeader(http.StatusOK)
 	bw := bufio.NewWriter(w)
 	write := func(e agEvent) {
-		data, _ := json.Marshal(say.Answer(languageOf(w), e))
+		data, _ := json.Marshal(say.Answer(lang, e))
 		_, _ = fmt.Fprintf(bw, "data: %s\n\n", data)
 	}
 	// shown is the turn as the reader has it; reread: it starts quiet again

@@ -21,6 +21,8 @@ const auth: Middleware = {
     const t = await fresh();
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
+    // Here the platform learns what the browser asks for (E-1130), which is not the page's language yet.
+    if (request.url.endsWith("/v0/whoami")) request.headers.delete("Accept-Language");
     return request;
   },
   async onResponse({ request, response }) {

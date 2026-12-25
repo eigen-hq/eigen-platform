@@ -57,7 +57,7 @@ func (p stopped) answer(w http.ResponseWriter, r *http.Request, status int) erro
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-store")
-	h.Add("Vary", "Accept-Language")
+	saidIn(w, p.Language)
 	w.WriteHeader(status)
 	return stoppedPage.Execute(w, p)
 }

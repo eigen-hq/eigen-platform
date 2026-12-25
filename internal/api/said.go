@@ -58,3 +58,32 @@ func languageOf(w http.ResponseWriter) string {
 		w = in.Unwrap()
 	}
 }
+
+// saidIn tells whoever asked, and what keeps answers on the way, which
+// language this one is in, and gives it.
+func saidIn(w http.ResponseWriter, language string) string {
+	w.Header().Add("Vary", "Accept-Language")
+	if language != "" {
+		w.Header().Set("Content-Language", language)
+	}
+	return language
+}
+
+// wholly is language if all that an error says to a person can be said in it,
+// else "". A page that has words of its own for a failure shows these only if
+// the answer names its language.
+func (b errorBody) wholly(language string) string {
+	says := []string{b.Error}
+	if b.Detail != "" {
+		says = append(says, b.Detail)
+	}
+	for _, n := range b.Next {
+		says = append(says, n.Text)
+	}
+	for _, s := range says {
+		if !say.Knows(language, s) {
+			return ""
+		}
+	}
+	return language
+}

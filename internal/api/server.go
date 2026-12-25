@@ -963,7 +963,7 @@ func (s *Server) Handler() http.Handler {
 			s.serveMCPHost(w, r)
 			return
 		}
-		writeError(w, errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
+		writeError(speaking(w, r), errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
 	})
 	return compress(mux)
 }
@@ -1418,14 +1418,23 @@ func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
 	}
-	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways})
+	b := errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways}
+	lang := languageOf(w)
+	in := saidIn(w, b.wholly(lang))
+	if in == "" && !say.Knows(lang, b.Error) {
+		lang = "" // as with a letter: what happened decides for all of it
+	}
+	encode(w, e.Status, say.Answer(lang, b))
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	encode(w, status, say.Answer(saidIn(w, languageOf(w)), v))
+}
+
+func encode(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Add("Vary", "Accept-Language")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(say.Answer(languageOf(w), v))
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 // readJSON decodes a request body strictly: unknown fields are an error, so
