@@ -355,6 +355,9 @@ func (s *Server) orAsked(rt route, propose func(http.ResponseWriter, *http.Reque
 				return propose(w, r, c)
 			}
 		}
+		if rt.path == "/v0/users/{name}/leave" && !s.leaveAsked(q, raw) {
+			return propose(w, r, c)
+		}
 		to, err := s.newAddresses(r, rt.method+" "+rt.path, raw)
 		if err != nil {
 			return err

@@ -62,6 +62,16 @@ var (
 	// more" is why, and no "no" (unused).
 	deletes = anyOf(`delete remove uninstall erase wipe
 		lösch\p{L}* loesch\p{L}* entfern\p{L}* deinstallier\p{L}*`)
+	// leaves says that somebody goes for good. "Leave" alone may be a
+	// holiday, or "leave Ben in Sales", and "geht" is in "es geht um Ben".
+	leaves = regexp.MustCompile(` (?:leaves|leaving|(?:will|would|wants to|has to|going to) leave|leave (?:us|the (?:company|firm|team))|` +
+		`quits?|quitting|resign\p{L}*|retir(?:e|es|ed|ing)|fired|dismissed|offboard\p{L}*|depart(?:s|ed|ing|ure)|last (?:working )?day|(?:stops|finishes) working|` +
+		`verlässt|verlaesst|(?:uns|firma|unternehmen) verlassen|(?:ge)?k(?:ü|ue)ndig\p{L}*|(?:h(?:ö|oe)rt|scheidet) (?:\S+ ){0,6}au[fs]|ausscheide\p{L}*|ausgeschieden|` +
+		`letzte[rn]? (?:arbeits)?tag|rente|ruhestand|entlass\p{L}*|geht (?:(?:am|zum|ab) (?:\p{N}|\p{L}+tag )|ende |heute |morgen |weg ))`)
+	// account is what is closed with them.
+	account = anyOf(`account accounts login konto benutzerkonto`)
+	// soon says that something comes within the day.
+	soon = anyOf(`today tonight now immediately tomorrow heute jetzt sofort gleich morgen umgehend`)
 )
 
 // unused is a whole clause that says nobody uses or needs a thing any more:

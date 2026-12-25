@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -105,6 +106,23 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 	actionDetail(ctx, detail)
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
+}
+
+// leaveAsked tells whether request q says that somebody goes, the way body
+// sets it. The name alone is none: it stands in any request about them, and
+// what they made for themselves goes with them for good.
+func (s *Server) leaveAsked(q request, body []byte) bool {
+	var l leaveRequest
+	if json.Unmarshal(body, &l) != nil {
+		return false
+	}
+	said := spoken(q.Words + " " + q.Seen)
+	ends := leaves.MatchString(said) || account.MatchString(said) && (closes.MatchString(said) || deletes.MatchString(said))
+	if !ends || l.Mailbox == keycloak.MailboxGoes && !deletes.MatchString(said) {
+		return false
+	}
+	// One within the day leaves nobody time to look at it.
+	return l.At.After(s.now().Add(24*time.Hour)) || soon.MatchString(said) || mentions(said, strconv.Itoa(l.At.Day()))
 }
 
 // leaveTime checks when someone's access is to end.
