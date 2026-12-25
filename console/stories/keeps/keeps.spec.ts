@@ -47,7 +47,7 @@ function fetchImages({ spec }: App) {
 function lay(name: string, { image, volume, into, from, as }: NonNullable<Work["fetches"]>) {
   const to = new URL(`../../../bin/world/claims/app-${name}/${volume}`, import.meta.url).pathname;
   const put = `until [ -d /to/${into} ]; do sleep 1; done; ${as ? `cat >/to/${into}/${as}` : `tar xz -C /to/${into}`}`;
-  const fetched = 'curl -fsSL "$1" | docker run --rm -i --entrypoint sh -v "$2:/to" "$3" -c "$4"';
+  const fetched = 'curl -fsSL "$1" | docker run --rm -i -u 0 --entrypoint sh -v "$2:/to" "$3" -c "$4"';
   for (const url of from) execFileSync("bash", ["-o", "pipefail", "-c", fetched, "lay", url, to, image, put], { stdio: ["ignore", "ignore", "inherit"] });
 }
 
