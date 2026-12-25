@@ -126,7 +126,7 @@ func TestBackupStopsAtTimeLimit(t *testing.T) {
 				break
 			}
 		}
-		if job.Spec.ActiveDeadlineSeconds == nil || *job.Spec.ActiveDeadlineSeconds != int64(copyLimit/time.Second) || job.Spec.PodFailurePolicy == nil {
+		if job.Spec.ActiveDeadlineSeconds == nil || *job.Spec.ActiveDeadlineSeconds != int64(copyLimit/time.Second) || job.Spec.PodFailurePolicy == nil || len(job.Spec.PodFailurePolicy.Rules) != 2 {
 			t.Fatalf("the backup's Job has no limits: %+v", job.Spec)
 		}
 		if cmd := job.Spec.Template.Spec.Containers[0].Command; len(cmd) < 5 || cmd[2] != watchdogScript || cmd[4] != "reaching the backup target" {

@@ -970,6 +970,12 @@ spec:
                   - name
                   type: object
                 type: array
+              cutOff:
+                description: |-
+                  CutOff is how often a step of it was stopped from outside, for room or
+                  by a power cut, and began anew (E-1245).
+                format: int32
+                type: integer
               detected:
                 properties:
                   kind:
