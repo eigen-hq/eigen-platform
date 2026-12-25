@@ -90,9 +90,10 @@ const (
 )
 
 // SystemAnnotation is what a machine's watchdog says of the machine's own
-// system (E-1053): "<updates> <since>", whether it installs security updates by
-// itself (on, off or unknown) and since when one waits for a restart (unix
-// seconds, 0 for none).
+// system (E-1053): "<updates> <since> <clock>", whether it installs security
+// updates by itself (on, off or unknown), since when one waits for a restart
+// (unix seconds, 0 for none), and whether anything sets its clock (E-1063: set,
+// alone or unknown).
 const SystemAnnotation = "cell.internal/system"
 
 // Planned work holds the healing only this long: a mark not renewed (a

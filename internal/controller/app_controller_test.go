@@ -194,6 +194,9 @@ func TestMain(m *testing.M) {
 	if err := (&MeshReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
+	if err := (&DoorReconciler{Client: mgr.GetClient(), Now: now}).SetupWithManager(mgr); err != nil {
+		panic(err)
+	}
 	answer := func(context.Context, string, string) error { return nil }
 	if err := (&DeployReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Resolve: fakeResolve, Answer: answer, Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)

@@ -33,6 +33,7 @@ The cell updates itself and the apps. The system of a machine, such as Ubuntu, u
 
 - "does not update its system by itself": run `sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades` on the machine and answer Yes. If the warning is still there an hour later, run `sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer`; `apt-config dump APT::Periodic` shows what else holds the updates back.
 - "waits for a restart": an update came in more than 14 days ago, and it works only after a restart. Until then the old version runs, with holes that are known by now. At a quiet hour, run `sudo reboot` on the machine. The apps on it are away for a few minutes, and the cell sees that it is planned.
+- "Nothing sets the clock": the machine's time drifts, and once it is half a minute off, the codes from people's phones no longer fit at the sign-in. Run `sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true` on the machine. If the warning is still there an hour later, its time service gets no answer: let UDP port 123 out in the firewall of your hosting provider or office.
 
 ## Good to know
 
