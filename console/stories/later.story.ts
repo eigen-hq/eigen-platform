@@ -72,7 +72,7 @@ story("C1", async ({ must, as, browser, undo }) => {
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
-    await expect(assistant.call("whoami")).rejects.toThrow("signed-out");
+    await expect(assistant.call("whoami")).rejects.toThrow("account-closed");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
     const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");

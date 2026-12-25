@@ -152,8 +152,9 @@ story("B6", async ({ must, as, undo }) => {
       await expect(hers.locator(`a[href="${app("office")}"]`)).toBeVisible();
       await expect(hers.locator(`a[href="${app("passwords")}"]`)).toHaveCount(0, { timeout: 500 });
     }).toPass();
-    await hers.getByRole("combobox").fill("Passwords");
-    await expect(hers.getByRole("option", { name: /^Passwords Gibt es hier, ist aber noch nicht für dich offen/ })).toBeVisible();
+    // In her language, by the word she would type.
+    await hers.getByRole("combobox").fill("passw");
+    await expect(hers.getByRole("option", { name: /^Passwörter Gibt es hier, ist aber noch nicht für dich offen/ })).toBeVisible();
   });
   await must("Its address does not open for her.", async () => {
     // The sign-in hears of it a second or two after the start page.
