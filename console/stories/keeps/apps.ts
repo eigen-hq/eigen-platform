@@ -81,7 +81,7 @@ async function books(page: Page) {
   return {
     get: async (path: string) => ok(await page.request.get(to(path))),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    post: async (path: string, data: object): Promise<any> => (await ok(await page.request.post(to(path), { data, headers, timeout: 300_000 }))).json(),
+    post: async (path: string, data: object, how: "data" | "multipart" = "data"): Promise<any> => (await ok(await page.request.post(to(path), { [how]: data, headers, timeout: 300_000 }))).json(),
   };
 }
 
@@ -223,7 +223,7 @@ export const apps: Record<string, Work> = {
       await post("/api/resource/Item", { item_code: work, item_group: "Services", stock_uom: "Hour", is_stock_item: 0 });
       has.invoice = (await post("/api/resource/Sales Invoice", { customer: has.customer, company: "Mueller Bau", docstatus: 1, items: [{ item_code: work, qty: 12, rate: 68.5 }] })).data.name;
       const paper = pdf(`Aufmass ${has.customer}`);
-      has.url = (await post("/api/method/upload_file", { is_private: 1, doctype: "Sales Invoice", docname: has.invoice, file_name: `${has.invoice}.pdf`, filedata: paper.toString("base64"), decode: 1 })).message.file_url;
+      has.url = (await post("/api/method/upload_file", { is_private: "1", doctype: "Sales Invoice", docname: has.invoice, file: { name: "Aufmass.pdf", mimeType: "application/pdf", buffer: paper } }, "multipart")).message.file_url;
       has.file = sum(paper);
       return has;
     },

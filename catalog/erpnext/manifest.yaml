@@ -169,7 +169,7 @@ spec:
               realtime) exec node apps/frappe/socketio.js ;;
               worker) exec bench worker --queue long,default,short ;;
               scheduler) exec bench schedule ;;
-              assistant) rm -f flow-server/flow.sock; exec bench flow-server serve ;;
+              assistant) rm -f flow-server/flow.sock flow-server/daemon.pid; exec bench flow-server serve ;;
             esac
             ln -sfn "$PWD/assets" sites/assets
             ls -1 apps > sites/apps.txt
@@ -261,10 +261,12 @@ spec:
             frappe.db.commit()
         - path: /cell/signin.py
           content: |
-            """ERPNext as it ships, with one thing added to its sign-in: the cell's
-            admins are its admins, everybody else starts without rights to the books."""
+            """ERPNext as it ships, with two things added to its sign-in: the cell's
+            admins are its admins, everybody else starts without rights to the books,
+            and nobody has to press the only button of its sign-in page."""
             import frappe
             from frappe.utils import oauth
+            from frappe.www import login
 
             theirs = oauth.update_oauth_user
 
@@ -284,6 +286,17 @@ spec:
                 return done
 
             oauth.update_oauth_user = update_oauth_user
+            page = login.get_context
+
+            def get_context(context):
+                context = page(context)
+                ways = context["provider_logins"]
+                if len(ways) == 1 and context["disable_user_pass_login"]:
+                    frappe.local.flags.redirect_location = ways[0]["auth_url"]
+                    raise frappe.Redirect(302)
+                return context
+
+            login.get_context = get_context
 
             from frappe.app import application
       resources:
