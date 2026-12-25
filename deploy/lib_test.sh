@@ -114,7 +114,7 @@ printf "K3S_TOKEN='K10abc::id.secret'\n" >"$tmp/k3s-agent.env"
 check "a join without server stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
 # A cell runs IPv6 from its install on, with a fixed IPv6 node address per
 # machine; a rerun keeps what the config says (E-432, E-435).
-eval "$(functions "$here/node.sh" node_ip6 had_ipv6 stable_ip6s relay_guard)"
+eval "$(functions "$here/node.sh" node_ip6 had_ipv6 stable_ip6s relay_guard service_guard)"
 check "the IPv6 node address carries the IPv4 one" fd44::a00:5 "$(node_ip6 10.0.0.5)"
 check "the IPv6 node address of a public machine" fd44::c000:20a "$(node_ip6 192.0.2.10)"
 v6=$'2: eth0    inet6 2001:db8:1::99/64 scope global temporary dynamic \\       valid_lft 86000sec preferred_lft 14000sec\n2: eth0    inet6 2001:db8:1::7/64 scope global tentative \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 fd00:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n1: lo    inet6 fd44::a00:5/128 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever'
@@ -127,6 +127,11 @@ printf "K3S_TOKEN='K10abc::id.secret'\nK3S_URL='https://10.0.0.2:6443'\n" >"$tmp
 check "a dual machine keeps both addresses" "10.0.0.2 K10abc::id.secret 192.0.2.10,fd44::c000:20a" "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-dual.yaml")"
 check "the relay guard covers both addresses" "2" "$(relay_guard 192.0.2.10 2001:db8::5 | grep -c 'saddr .* udp sport 49152-49407')"
 check "the relay guard says ip6 for IPv6" "ip6 saddr 2001:db8::5" "$(relay_guard 192.0.2.10 2001:db8::5 | grep -o 'ip6 saddr [^ ]*')"
+# What no service took is refused at once, by TCP's own way and for the rest,
+# at the addresses the cluster gives its services (E-1235).
+check "the service guard refuses on IPv4 and IPv6" "ip daddr 10.43.0.0/16 meta l4proto tcp reject with tcp reset|ip daddr 10.43.0.0/16 reject|ip6 daddr fd43::/112 meta l4proto tcp reject with tcp reset|ip6 daddr fd43::/112 reject" \
+  "$(service_guard | sed -n 's/^ *iifname "cni0" //p' | paste -sd'|')"
+check "at the addresses node.sh gives them" 2 "$(grep -c 'service-cidr: 10.43.0.0/16,fd43::/112\|10.43.0.0/16"{,} "ip6 daddr fd43::/112' "$here/node.sh")"
 # The cell's IPv6 address: the stable one from the internet's space on the
 # interface of the IPv6 default route (E-435).
 check "the cell's IPv6 address" 2001:db8:1::10 "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth0 proto ra metric 100")"
@@ -819,7 +824,7 @@ check "on 26.04 it names k3s' runc" "0:-r $aa/cell-runc" "$rc:$(cat "$tmp/aa-loa
 check "the boot step is valid bash" 0 "$(bash -n <(apparmor_script) && echo 0)"
 check "the boot step carries its own die" 1 "$(apparmor_script | grep -c '^die()')"
 check "the boot step runs before k3s" "Before=k3s.service k3s-agent.service" "$(apparmor_unit | grep '^Before=')"
-check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl enable -q cell-apparmor.service$' "$here/node.sh")"
+check "node.sh turns the boot step on for both roles, and the service guard" 1 "$(grep -c '^systemctl enable -q cell-apparmor.service cell-service-guard.service$' "$here/node.sh")"
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
@@ -2140,5 +2145,9 @@ stopped() { # <what kubectl finds>: what apply_stopped applies, and how
 check "a new cell's mail server and call server come without pods" "apply -f -|apply set-last-applied -f -" "$(stopped none)"
 check "an update applies the file as it is" "apply -f -" "$(stopped value)"
 source "$here/lib.sh"
+# Only the service itself is noted: a configuration noted that way looks
+# changed to the next apply, which starts its service again (E-1234).
+check "and only the services that came stopped are noted as applied" "---|kind: Deployment|metadata:|  name: turn" "$(
+  printf 'kind: ConfigMap\nmetadata:\n  name: turn\n---\nkind: Deployment\nmetadata:\n  name: mail\n---\nkind: Deployment\nmetadata:\n  name: turn\n' | only_deployments turn speech | paste -sd'|')"
 
 [ "$fails" -eq 0 ]
