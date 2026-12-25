@@ -264,6 +264,7 @@ func TestExtraContainers(t *testing.T) {
 			{Name: "worker", Args: []string{"work"}, Env: []corev1.EnvVar{{Name: "B", Value: "2"}, {Name: "A", Value: "3"}, {Name: "SSL_CERT_FILE", Value: "/own"}},
 				Mounts: []cellv1.Mount{{Volume: "data", Path: "/srv"}}},
 			{Name: "web", Repository: "nginx", Tag: "1.29"},
+			{Name: "cache", Repository: "valkey", Tag: "latest@" + d},
 		}}
 	var dep *appsv1.Deployment
 	var svc *corev1.Service
@@ -276,8 +277,15 @@ func TestExtraContainers(t *testing.T) {
 		}
 	}
 	pod := dep.Spec.Template.Spec
-	if len(pod.Containers) != 3 {
+	if len(pod.Containers) != 4 {
 		t.Fatalf("containers: %d", len(pod.Containers))
+	}
+	// What a digest names starts without its registry, "latest" too; the rest
+	// follows its tag (E-1053).
+	for i, want := range []corev1.PullPolicy{corev1.PullIfNotPresent, corev1.PullIfNotPresent, "", corev1.PullIfNotPresent} {
+		if c := pod.Containers[i]; c.ImagePullPolicy != want {
+			t.Errorf("%s (%s) pulls %q, want %q", c.Name, c.Image, c.ImagePullPolicy, want)
+		}
 	}
 	worker, web := pod.Containers[1], pod.Containers[2]
 	if worker.Image != "r/x:1@"+d || worker.Env[0] != (corev1.EnvVar{Name: "A", Value: "3"}) || worker.Env[1].Name != "B" ||
@@ -293,7 +301,7 @@ func TestExtraContainers(t *testing.T) {
 	if slices.ContainsFunc(web.VolumeMounts, func(m corev1.VolumeMount) bool { return m.Name == "vol-data" }) {
 		t.Error("foreign container mounts a volume it did not ask for")
 	}
-	if len(pod.HostAliases) != 1 || pod.HostAliases[0].IP != "127.0.0.1" || !slices.Equal(pod.HostAliases[0].Hostnames, []string{"app", "worker", "web"}) {
+	if len(pod.HostAliases) != 1 || pod.HostAliases[0].IP != "127.0.0.1" || !slices.Equal(pod.HostAliases[0].Hostnames, []string{"app", "worker", "web", "cache"}) {
 		t.Errorf("host aliases: %v", pod.HostAliases)
 	}
 	if req := required(pod); len(req) != 1 || req[0].Key != corev1.LabelArchStable || req[0].Values[0] != "arm64" {
