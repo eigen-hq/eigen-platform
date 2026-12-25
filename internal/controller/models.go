@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -112,7 +113,7 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 		if !metav1.IsControlledBy(&s, &a) {
 			continue
 		}
-		keys = append(keys, modelsKey{account: cell.AgentPrefix + a.Name, key: s.Data[cell.AgentModelKey]})
+		keys = append(keys, modelsKey{account: cell.AgentPrefix + a.Name, key: s.Data[cell.AgentModelKey], asks: a.Spec.Model})
 	}
 	var apps cellv1.AppList
 	if err := r.List(ctx, &apps); err != nil {
@@ -281,7 +282,8 @@ func (r *ModelsReconciler) rollGateway(ctx context.Context, route string) (bool,
 const nowhere = "http://127.0.0.1:1/v1"
 
 // modelsKey is a key to the gateway, the account it counts for and, for
-// an app, its name, the models it declared and whether it speaks.
+// an app, its name, the models it declared and whether it speaks; for an agent
+// the model of its own it asks for (E-201).
 type modelsKey struct {
 	account string
 	key     []byte
@@ -290,6 +292,7 @@ type modelsKey struct {
 	app    string
 	models []cellv1.AppModel
 	speech bool
+	asks   string
 	// traced: its calls go to the apps that take traces (E-777).
 	traced bool
 }
@@ -387,6 +390,41 @@ var appDayBucket = fmt.Sprintf(`apiKey.account.startsWith(%q) ? apiKey.account :
 // platform's own gets one per second, which it never empties: the hour's
 // limit is for agents and apps, and the knowledge is read once (E-482).
 var tokenBucket = fmt.Sprintf(`apiKey.account == %q ? apiKey.account + " " + string(request.startTime).substring(0, 19) : apiKey.account`, cell.PlatformAccount)
+
+// budgetThinkers are the Claude models that think within a budget of tokens;
+// every one after them takes an effort instead and refuses a budget.
+var budgetThinkers = regexp.MustCompile(`claude-(instant|[0-3]|(opus|sonnet|haiku)-4(-[015])?([-@]\d{8}.*)?$)`)
+
+// modelCatalog tells the gateway which models take an effort (E-1059). It
+// turns the effort a call asks for into a budget for each Claude model its
+// own list does not name yet, so on the day a new one came out it refused
+// every call. The gateway knows whole names only: those the cell has set. It
+// takes a change without a restart.
+func modelCatalog(m cell.Models, accounts []modelsKey) []any {
+	asked := []string{m.LongContext.Model}
+	for _, p := range m.Providers {
+		asked = append(asked, p.Model, p.Fast)
+	}
+	for _, a := range accounts {
+		asked = append(asked, a.asks)
+		for _, am := range a.models {
+			asked = append(asked, am.Target())
+		}
+	}
+	models := map[string]any{}
+	for _, name := range asked {
+		for _, p := range m.Providers {
+			name = strings.TrimPrefix(name, p.Name+"/")
+		}
+		if strings.Contains(name, "claude-") && !budgetThinkers.MatchString(name) {
+			models[name] = map[string]any{"tags": []string{"adaptive_thinking"}}
+		}
+	}
+	if len(models) == 0 {
+		return nil
+	}
+	return []any{map[string]any{"inline": map[string]any{"providers": map[string]any{"anthropic": map[string]any{"models": models}}}}}
+}
 
 // modelsConfig renders the gateway's configuration: the name of a model
 // the cell runs goes to its copies (E-230), the aliases to the first
@@ -627,9 +665,13 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 			},
 		}
 	}
+	// Token usage per account, read by the API (GET /v0/models/usage).
+	conf := map[string]any{"metrics": map[string]any{"fields": map[string]any{"add": map[string]any{"account": "apiKey.account"}}}}
+	if c := modelCatalog(m, accounts); c != nil {
+		conf["modelCatalog"] = c
+	}
 	return yaml.Marshal(map[string]any{
-		// Token usage per account, read by the API (GET /v0/models/usage).
-		"config":           map[string]any{"metrics": map[string]any{"fields": map[string]any{"add": map[string]any{"account": "apiKey.account"}}}},
+		"config":           conf,
 		"frontendPolicies": front,
 		"llm":              llm,
 	})
