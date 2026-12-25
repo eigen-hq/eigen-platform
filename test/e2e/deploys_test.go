@@ -135,7 +135,9 @@ func (r *deployRun) refused(t *testing.T, url, username string) {
 // cancelled if it still runs, and the app removed.
 func (r *deployRun) start(t *testing.T, a *apiClient, name, app, mode string) {
 	t.Helper()
-	a.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", map[string]any{"name": app, "mode": mode}, http.StatusAccepted)
+	run := map[string]any{"name": app, "mode": mode}
+	forReal(t, run)
+	a.do(t, http.MethodPost, "/v0/deploys/"+name+"/start", run, http.StatusAccepted)
 	r.started(t, a, name, app, mode)
 }
 
@@ -606,7 +608,9 @@ func TestDeployAssistant(t *testing.T) {
 	if got := call("readOperation", "getDeploy", map[string]any{"path": map[string]any{"name": name}}); got["stage"] != "Understood" {
 		t.Fatalf("getDeploy: %v", got)
 	}
-	call("callOperation", "startDeploy", map[string]any{"path": map[string]any{"name": name}, "body": map[string]any{"name": app, "mode": "personal"}})
+	run := map[string]any{"name": app, "mode": "personal"}
+	forReal(t, run)
+	call("callOperation", "startDeploy", map[string]any{"path": map[string]any{"name": name}, "body": run})
 	r.started(t, r.owner, name, app, "personal")
 	d := r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
 	if owner := kubectl(t, "get", "apps.cell.internal", app, "-o", "jsonpath={.spec.owner}"); owner != r.owner.username {
