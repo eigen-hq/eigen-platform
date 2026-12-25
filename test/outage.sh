@@ -40,7 +40,9 @@ for o in json.load(sys.stdin)["items"]:
     if s.get("numberReady", s.get("readyReplicas", 0)) < want:
         print(o["metadata"]["namespace"], o["metadata"]["name"])')" ]
 }
-signs_in() { person sign-in; }
+# Only the right password with a code nobody used yet: the tries with wrong
+# ones that `sign-in` makes, once every few seconds, lock the person out.
+signs_in() { person ask GET /v0/whoami; }
 # back <minutes> <after what> waits until everything is as it was, and says
 # how long the person could not sign in and how long the app was away.
 back() {
@@ -127,24 +129,28 @@ target_goes() {
   log "the backup target is away until the app's database runs full"
   app_sql "create table filler (x text)" >/dev/null
   target_down
-  local i was
-  was=$(db_used)
-  # Each round closes a file of the log of 16 MB, as five minutes of a
-  # database that is written to do.
-  for i in $(seq 60); do
-    app_sql "insert into filler values ('$i'); select pg_switch_wal()" >/dev/null 2>&1 || true
-    [ "$(db_used 2>/dev/null || echo 0)" -lt 86 ] || break
-  done
-  echo "its volume went from $was % to $(db_used) %"
+  # Each file of the log has 16 MB, closed every five minutes in a database
+  # that is written to.
+  local i=0 was
+  next_file() { app_sql "insert into filler values ('$i'); select pg_switch_wal()" >/dev/null 2>&1 || true; }
+  next_file
   archiving() { [ "$(umami get cluster db -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}')" = "$1" ]; }
-  within 5 "the database does not say that its log stays here" archiving False
-  # It waits an hour before it gives up the minutes; the hour is over now.
+  within 10 "the database does not say that its log stays here" archiving False
+  # The platform waits an hour before it gives up the minutes; the hour is
+  # over now.
   umami get cluster db -o json | python3 -c 'import json, sys
 s = json.load(sys.stdin)["status"]
 for c in s["conditions"]:
     if c["type"] == "ContinuousArchiving": c["lastTransitionTime"] = "2020-01-01T00:00:00Z"
 print(json.dumps({"status": {"conditions": s["conditions"]}}))' >"$work/patch"
   umami patch cluster db --subresource=status --type merge --patch-file "$work/patch" >/dev/null
+  was=$(db_used)
+  for i in $(seq 400); do
+    [ "$(db_used 2>/dev/null || echo 0)" -lt 86 ] || break
+    next_file
+  done
+  [ "$i" -lt 400 ] || fail "the database's volume does not fill: $was % to $(db_used) %"
+  echo "its volume went from $was % to $(db_used) % in $i files"
   makes_room() { local u; u=$(db_used) && [ "$u" -lt 60 ]; }
   within 20 "the log fills the database's volume and nothing stops it" makes_room
   back 10 "while the backup target is away"
@@ -162,12 +168,17 @@ print(json.dumps({"status": {"conditions": s["conditions"]}}))' >"$work/patch"
 
 database_full() {
   log "something fills the database's volume to the last byte"
+  local had
+  size() { umami get pvc -l cnpg.io/cluster=db -o jsonpath='{.items[0].status.capacity.storage}'; }
+  had=$(size)
+  app_sql "create table if not exists filler (x text)" >/dev/null
   db_exec sh -c 'f=$(df --output=avail -B1 /var/lib/postgresql/data | tail -1); fallocate -l "$f" /var/lib/postgresql/data/filler || dd if=/dev/zero of=/var/lib/postgresql/data/filler bs=1M; true' >/dev/null 2>&1 || true
   app_sql "insert into filler select repeat('x', 1000) from generate_series(1, 100000)" >/dev/null 2>&1 || true
   app_sql "select pg_switch_wal()" >/dev/null 2>&1 || true
   echo "its volume is at $(db_used 2>/dev/null || echo '?') %"
-  larger() { [ "$(umami get pvc -l cnpg.io/cluster=db -o jsonpath='{.items[0].status.capacity.storage}')" != 1Gi ]; }
+  larger() { local now; now=$(size) && [ -n "$now" ] && [ "$now" != "$had" ]; }
   within 25 "a full database gets no more room" larger
+  echo "its volume grew from $had to $(size)"
   back 15 "after its database ran full"
   db_exec rm -f /var/lib/postgresql/data/filler
 }
