@@ -116,6 +116,18 @@ function pageOf(page: Page) {
   };
 }
 
+/** One of our own products as its page talks to it: every operation is a tool of its AI, too. */
+async function ours(page: Page) {
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  const { get, post } = pageOf(page);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ask = <T = any>(operation: string, input: unknown = {}): Promise<T> => post(`/api/${operation}`, { data: input });
+  return Object.assign(ask, {
+    upload: async (name: string, buffer: Buffer) => (await post("/api/files", { multipart: { file: { name, mimeType: name.endsWith(".pdf") ? "application/pdf" : "image/png", buffer } } })).id as number,
+    file: async (id: number) => (await get(`/api/files/${id}`)).body(),
+  });
+}
+
 /** Umami as its own page talks to it, with the key the page keeps. A visit counts only from a browser somebody uses. */
 async function counts(page: Page) {
   const auth = await page.waitForFunction(() => localStorage.getItem("umami.auth"));
@@ -458,6 +470,122 @@ export const apps: Record<string, Work> = {
       const [thread] = await post("/api/rpc/command/get-comment-threads", { headers: { Accept: "application/json" }, data: { fileId: has.file } });
       expect(thread?.content, "the note at the drawing").toBe(has.note);
       expect(sum(await (await get(`/assets/by-file-media-id/${has.picture}`)).body()), "the picture in it").toBe(has.sum);
+    },
+  },
+  crm: {
+    before: "0.2.0",
+    async fill(comes) {
+      const ask = await ours(await comes(lea));
+      const has = { name: word("Bäckerei Sommer "), company: 0, call: 0, said: word("Will im Mai die Fassade gestrichen haben "), file: 0, sum: sum(dot) };
+      has.company = (await ask<{ id: number }>("createCompany", { name: has.name, city: "Köln" })).id;
+      has.file = await ask.upload("Fassade.png", dot);
+      has.call = (await ask<{ id: number }>("addMoment", { companyId: has.company, kind: "note", title: "Anruf", text: has.said, fileIds: [has.file] })).id;
+      return has;
+    },
+    async see(comes, has: { name: string; company: number; call: number; said: string; file: number; sum: string }) {
+      for (const who of [lea, anna]) {
+        const ask = await ours(await comes(who));
+        expect((await ask("getCompany", { id: has.company })).company.name, "the customer").toBe(has.name);
+        expect((await ask("getMoment", { id: has.call })).text, "what they said").toBe(has.said);
+        expect(sum(await ask.file(has.file)), "the picture they sent").toBe(has.sum);
+      }
+    },
+  },
+  erp: {
+    before: "0.3.0",
+    async fill(comes) {
+      const ask = await ours(await comes(anna));
+      const bill = pdf(word("Rechnung Baustoffe "));
+      const has = { customer: word("Familie Yilmaz "), invoice: 0, file: 0, sum: sum(bill) };
+      has.invoice = (await ask<{ id: number }>("createDocument", { kind: "invoice", customer: { name: has.customer, street: "Parkweg 12", zip: "50968", city: "Köln" }, lines: [{ title: "Dach decken", qty: 12, unit: "hour", price: 68.5 }] })).id;
+      has.file = await ask.upload("Baustoffe.pdf", bill);
+      await ask("takeIn", { files: [has.file] });
+      return has;
+    },
+    async see(comes, has: { customer: string; invoice: number; file: number; sum: string }) {
+      const ask = await ours(await comes(anna));
+      const all = JSON.stringify(await ask("getDocument", { id: has.invoice }));
+      expect(all, "the invoice").toContain(has.customer);
+      expect(all, "its lines").toContain("Dach decken");
+      expect(sum(await ask.file(has.file)), "the bill that came in").toBe(has.sum);
+    },
+  },
+  hr: {
+    before: "0.1.5",
+    async fill(comes) {
+      const ask = await ours(await comes(anna));
+      const staff = async () => (JSON.stringify(await ask("listStaff")).match(new RegExp(`\\{[^{}]*${lea.name}[^{}]*\\}`)) ?? [])[0];
+      if (!(await staff())) await ask("enterStaff", { people: [{ name: lea.name, mail: lea.mail, start: "2022-03-01", hours: 40, days: 5, leave: 30, left: 12 }] });
+      const contract = pdf(word("Arbeitsvertrag "));
+      const has = { person: (JSON.parse((await staff())!) as { id: string }).id, title: word("Arbeitsvertrag "), file: await ask.upload("Vertrag.pdf", contract), sum: sum(contract) };
+      await ask("keepPaper", { person: has.person, kind: "contract", title: has.title, file: has.file });
+      return has;
+    },
+    async see(comes, has: { person: string; title: string; file: number; sum: string }) {
+      const ask = await ours(await comes(anna));
+      expect(JSON.stringify(await ask("getPerson", { person: has.person })), "the contract in Lea's file").toContain(has.title);
+      expect(sum(await ask.file(has.file)), "the contract").toBe(has.sum);
+    },
+  },
+  service: {
+    before: "0.6.0",
+    async fill(comes) {
+      const ask = await ours(await comes(lea));
+      const has = { words: word("Wo bleibt mein Gerüst "), topic: word("Gerüste "), file: await ask.upload("Aufbau.png", dot), sum: sum(dot) };
+      await ask("createRequest", { text: has.words, name: "Familie Yilmaz", email: "yilmaz@example.test", channel: "phone" });
+      await ask("changeTopic", { title: has.topic, tell: "Ein Gerüst steht drei Wochen.", files: [has.file] });
+      return has;
+    },
+    async see(comes, has: { words: string; topic: string; file: number; sum: string }) {
+      for (const who of [lea, anna]) {
+        const ask = await ours(await comes(who));
+        expect(JSON.stringify(await ask("findRequests", { text: has.words })), "what the customer asked").toContain(has.words);
+        expect(JSON.stringify(await ask("listTopics")), "what the company answers").toContain(has.topic);
+        expect(sum(await ask.file(has.file)), "the picture that goes along").toBe(has.sum);
+      }
+    },
+  },
+  office: {
+    before: "0.1.16",
+    async fill(comes) {
+      const page = await comes(lea);
+      const { post } = pageOf(page);
+      await page.waitForURL(/\/w\//);
+      const home = page.url().split("/w/")[1]!.split("/")[0]!;
+      const has = { note: "", words: word("Beim Richtfest an die Leiter denken "), file: "", sum: sum(dot) };
+      const own = { headers: { Origin: new URL(page.url()).origin } };
+      has.note = (await post(`/api/workspaces/${home}/cloud/notes`, { ...own, data: { text: has.words, attachments: [] } })).id;
+      has.file = (await post(`/api/workspaces/${home}/cloud/files?name=${word("Kran-")}.png`, { headers: { ...own.headers, "Content-Type": "image/png" }, data: dot })).node.id;
+      return has;
+    },
+    async see(comes, has: { note: string; words: string; file: string; sum: string }) {
+      const page = await comes(lea);
+      await page.waitForURL(/\/w\//);
+      const { get } = pageOf(page);
+      expect(await (await get(`/api/cloud/nodes/${has.note}/content`)).text(), "Lea's note").toContain(has.words);
+      expect(sum(await (await get(`/api/cloud/nodes/${has.file}/content`)).body()), "Lea's picture").toBe(has.sum);
+    },
+  },
+  langfuse: {
+    before: "4.102.0",
+    async fill(comes) {
+      const page = await comes(anna);
+      await page.waitForURL(/\/(project|organization|setup)/);
+      const { post } = pageOf(page);
+      const key = (await post("/api/trpc/projectApiKeys.create", { data: { json: { projectId: "cell-agents", name: word("Shop ") } } })).result.data.json;
+      const headers = { Authorization: `Basic ${Buffer.from(`${key.publicKey}:${key.secretKey}`).toString("base64")}` };
+      const has = { headers, prompt: word("angebot-"), says: word("Antworte kurz und freundlich "), trace: word("spur-"), asked: word("Was kostet ein Dach ") };
+      await post("/api/public/v2/prompts", { headers, data: { type: "text", name: has.prompt, prompt: has.says, labels: ["production"] } });
+      const at = new Date().toISOString();
+      await post("/api/public/ingestion", { headers, data: { batch: [{ id: crypto.randomUUID(), type: "trace-create", timestamp: at, body: { id: has.trace, timestamp: at, name: "Angebot", input: has.asked } }] } });
+      return has;
+    },
+    async see(comes, has: { headers: Record<string, string>; prompt: string; says: string; trace: string; asked: string }) {
+      const page = await comes(anna);
+      await page.waitForURL(/\/(project|organization|setup)/);
+      const read = async (path: string) => (await page.request.get(new URL(path, page.url()).href, { headers: has.headers })).text();
+      expect(await read(`/api/public/v2/prompts/${has.prompt}`), "what the AI is told").toContain(has.says);
+      await expect.poll(() => read(`/api/public/traces/${has.trace}`), { message: "what somebody asked it", timeout: 60_000 }).toContain(has.asked);
     },
   },
 };

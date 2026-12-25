@@ -9,7 +9,6 @@ import (
 	"maps"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -41,6 +40,8 @@ type machine struct {
 	w    *World
 	kube client.Client
 	seen client.Reader
+	// states is how its containers are.
+	states states
 
 	mu   sync.Mutex
 	pods map[types.UID]*pod
@@ -447,11 +448,12 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, holder string, all [
 	for ; ; sleep(ctx, 250*time.Millisecond) {
 		ip := ""
 		if holder != all[0].name {
-			var err error
-			if ip, err = docker(ctx, "inspect", "-f", address, holder); err != nil && ctx.Err() == nil {
+			held, err := m.states.of(ctx, holder)
+			if err != nil && ctx.Err() == nil {
 				warn(ctx, "inspect", "pod", p.Name, "error", err)
 				continue
 			}
+			ip = held.ip
 		}
 		seen := true
 		for _, r := range all {
@@ -515,24 +517,18 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, holder string, all [
 	}
 }
 
-// address is what docker inspect prints of a container's address.
-const address = "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"
-
 // check brings what is known of a container up to date and starts one that
 // ended again, unless it was to end. ip is its pod's address where another
 // container holds it; it returns the address it has.
 func (m *machine) check(ctx context.Context, p *corev1.Pod, r *running, ip string) (string, error) {
-	out, err := docker(ctx, "inspect", "-f", "{{.State.Running}} {{.State.ExitCode}} "+address, r.name)
+	is, err := m.states.of(ctx, r.name)
 	if err != nil {
 		return "", err
 	}
-	f := append(strings.Fields(out), "", "")
-	up := f[0] == "true"
-	if _, err := netip.ParseAddr(f[2]); err == nil { // an ended container has none
-		ip = f[2]
-	}
+	up, code := is.up, is.code
+	ip = cmp.Or(is.ip, ip)
 	r.state, r.ended = corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.Now()}}, false
-	switch code, _ := strconv.Atoi(f[1]); {
+	switch {
 	case m.w.is("broken", p.Namespace, workload(p)):
 		if up {
 			_, _ = docker(ctx, "kill", r.name)
