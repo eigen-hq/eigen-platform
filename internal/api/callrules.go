@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // Learned trust for calls inside an app (E-608). An agent's call of an
@@ -293,52 +295,17 @@ func toolCall(tool string, args map[string]json.RawMessage) cellv1.AppCall {
 	return c
 }
 
-// toolsOf are the app's MCP tools with their marks, as p sees them, page
-// by page until it has tool want.
-func (s *Server) toolsOf(ctx context.Context, app *cellv1.App, p whom, want string) (map[string]toolMark, error) {
-	out := map[string]toolMark{}
-	params := map[string]any{}
-	for range 50 {
-		res, err := s.mcpCall(ctx, app, p, "tools/list", params)
-		if err != nil {
-			return nil, err
-		}
-		var page struct {
-			Tools []struct {
-				Name        string   `json:"name"`
-				Annotations toolMark `json:"annotations"`
-			} `json:"tools"`
-			NextCursor string `json:"nextCursor"`
-		}
-		if err := json.Unmarshal(res, &page); err != nil {
-			return nil, upstream(http.StatusBadGateway, err, "App %s listed no tools", app.Name)
-		}
-		for _, t := range page.Tools {
-			out[t.Name] = t.Annotations
-		}
-		if _, ok := out[want]; ok || page.NextCursor == "" {
-			break
-		}
-		params = map[string]any{"cursor": page.NextCursor}
-	}
-	return out, nil
-}
-
 // markOf is what app says of tool, as p sees it; none for a call of its
 // API.
 func (s *Server) markOf(ctx context.Context, app *cellv1.App, p whom, c cellv1.AppCall) (toolMark, error) {
 	if c.Tool == "" {
 		return toolMark{}, nil
 	}
-	tools, err := s.toolsOf(ctx, app, p, c.Tool)
+	t, err := s.toolOf(ctx, app, p, c.Tool)
 	if err != nil {
 		return toolMark{}, err
 	}
-	m, ok := tools[c.Tool]
-	if !ok {
-		return toolMark{}, errorf(http.StatusNotFound, "%s cannot do this | It offers no tool called %s. | See on its page what agents can do with it.", app.Name, c.Tool)
-	}
-	return m, nil
+	return t.mark, nil
 }
 
 // errCallHeld is newChange's answer to a call a rule covers that a person
@@ -505,23 +472,72 @@ func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1
 // arguments cut, as the step shows them whole (E-614: a plan stays within
 // 16 KiB).
 func callSays(app *cellv1.App, c cellv1.AppCall) string {
-	with := func(text string) string {
+	with := func(raw string) string {
+		text := raw
+		in := json.NewDecoder(strings.NewReader(raw))
+		in.UseNumber()
+		if v := any(nil); in.Decode(&v) == nil {
+			text = spelled(v)
+		}
 		if text == "" {
 			return ""
 		}
 		if r := []rune(text); len(r) > maxSaysBody {
 			text = string(r[:maxSaysBody]) + "..."
 		}
-		return " with " + text
+		return ": " + text
 	}
 	if c.Tool != "" {
-		return fmt.Sprintf("In %s, use the tool %s", titleOf(app), c.Tool) + with(c.Arguments)
+		return fmt.Sprintf("In %s, %s", titleOf(app), readableName(c.Tool)) + with(c.Arguments)
 	}
 	return fmt.Sprintf("In %s, call %s %s", titleOf(app), c.Method, c.Path) + with(c.Body)
 }
 
+// toolSays is a call of an app's tool in words for the person who says yes to
+// it, with what the app says the tool does.
+func toolSays(app *cellv1.App, t *appTool, c cellv1.AppCall) string {
+	return callSays(app, c) + ". What that does, in the app's words: " + modeltext.Start(firstSentence(t.what()), 300)
+}
+
 // maxSaysBody is how much of a call's body or arguments its words show.
 const maxSaysBody = 300
+
+// readableName is the name of a tool or a field as a person reads it: sendDocument
+// is send document.
+func readableName(id string) string {
+	return strings.ToLower(strings.Join(strings.FieldsFunc(apart(id), func(r rune) bool { return r == '_' || r == '-' || r == ' ' }), " "))
+}
+
+// spelled is a JSON value as a person reads it: customer (name "Bakery
+// Sommer"), id 12.
+func spelled(v any) string {
+	list := func(parts []string) string {
+		return strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), ", ")
+	}
+	var parts []string
+	switch v := v.(type) {
+	case nil:
+		return "empty"
+	case string:
+		return strconv.Quote(v)
+	case map[string]any:
+		for _, k := range slices.Sorted(maps.Keys(v)) {
+			says := spelled(v[k])
+			switch v[k].(type) {
+			case map[string]any, []any:
+				says = "(" + says + ")"
+			}
+			parts = append(parts, readableName(k)+" "+says)
+		}
+		return list(parts)
+	case []any:
+		for _, x := range v {
+			parts = append(parts, spelled(x))
+		}
+		return list(parts)
+	}
+	return fmt.Sprint(v)
+}
 
 // callOutcome writes how a call went on its change, for the operator to
 // end it with.

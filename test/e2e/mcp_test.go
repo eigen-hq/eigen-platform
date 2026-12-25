@@ -30,8 +30,8 @@ import (
 )
 
 // An MCP client sees the tools of two installed apps through the one
-// endpoint of the cell's gateway. An account without access to an app sees
-// none of its tools and cannot call them. The apps are two Memos from the
+// endpoint of the cell's gateway (E-1204). An account without access to an app
+// sees none of its tools and cannot call them. The apps are two Memos from the
 // catalog, one for everyone, one for a group.
 func TestMCPGateway(t *testing.T) {
 	tc := newTestCell(t)
@@ -68,11 +68,11 @@ func TestMCPGateway(t *testing.T) {
 		t.Fatalf("outsider: HTTP %d %v", code, msg)
 	}
 	for _, n := range names {
-		if !strings.HasPrefix(n, "notes_") && !strings.HasPrefix(n, "cell-api_") {
+		if strings.HasPrefix(n, "journal_") {
 			t.Errorf("outsider sees %s", n)
 		}
 	}
-	t.Logf("an account outside the group sees %d tools, all of notes and the API", len(names))
+	t.Logf("an account outside the group sees %d tools, none of journal", len(names))
 
 	// A call to an app the account may not use does not reach the app.
 	code, msg = tc.mcp(t, outsiderToken, "tools/call", map[string]any{"name": call, "arguments": map[string]any{}})
@@ -99,16 +99,16 @@ func TestMCPGateway(t *testing.T) {
 
 	// A person's own assistant (E-141, E-142): the API's tools act as the person,
 	// with the person's token.
-	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "cell-api_whoami", "arguments": map[string]any{}})
+	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "whoami", "arguments": map[string]any{}})
 	if text, _ := json.Marshal(field(msg, "result", "content")); code != http.StatusOK || field(msg, "result", "isError") == true ||
 		!strings.Contains(string(text), "e2e-mcp-member") || !strings.Contains(string(text), "assistant") {
-		t.Errorf("member calls cell-api_whoami: HTTP %d %v", code, msg)
+		t.Errorf("member calls whoami: HTTP %d %v", code, msg)
 	}
 	// Its arguments reach the API: a viewer reads one app.
-	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "cell-api_getApp", "arguments": map[string]any{"name": "notes"}})
+	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "getApp", "arguments": map[string]any{"name": "notes"}})
 	if text, _ := json.Marshal(field(msg, "result", "content")); code != http.StatusOK || field(msg, "result", "isError") == true ||
 		!strings.Contains(string(text), "phase") || !strings.Contains(string(text), "notes.") {
-		t.Errorf("member calls cell-api_getApp for notes: HTTP %d %v", code, msg)
+		t.Errorf("member calls getApp for notes: HTTP %d %v", code, msg)
 	}
 	for path, want := range map[string]int{"/v0/whoami": http.StatusOK, "/v0/me/assistants": http.StatusForbidden} {
 		method := http.MethodGet
@@ -135,7 +135,7 @@ func TestMCPGateway(t *testing.T) {
 	if as, ok := member.do(t, http.MethodGet, "/v0/me/assistants", nil, http.StatusOK).([]any); !ok || len(as) != 0 {
 		t.Errorf("signed-in assistants after signing them out: %v", as)
 	}
-	t.Logf("the member's assistant calls cell-api_whoami as the member; its token opens only the assistant's operations at the API")
+	t.Logf("the member's assistant calls whoami as the member; its token opens only the assistant's operations at the API")
 
 	// An agent reaches app tools only through the API, in a task and for
 	// the person who opened it (E-143); its own token gets none of them at

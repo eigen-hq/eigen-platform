@@ -35,7 +35,7 @@ docker run -d --name "$name" -p 127.0.0.1::7422 -e BOUNCER_KEY_traefik=test \
 # requests ADDRESS STATUS ROUTER COUNT PATH: COUNT requests, # in PATH counts up.
 requests() {
   for i in $(seq 1 "$4"); do
-    printf '%s stdout F {"ClientHost":"%s","DownstreamContentSize":100,"DownstreamStatus":%s,"Duration":1000000,"RequestHost":"console.example.com","RequestMethod":"GET","RequestPath":"%s","RequestProtocol":"HTTP/2.0","RouterName":"websecure-%s@kubernetes","level":"info","msg":"","request_User-Agent":"Mozilla/5.0 (Macintosh) Safari/605.1","time":"%s"}\n' \
+    printf '%s stdout F {"ClientHost":"%s","DownstreamContentSize":100,"DownstreamStatus":%s,"Duration":1000000,"RequestHost":"console.example.com","RequestMethod":"GET","RequestPath":"%s","RequestProtocol":"HTTP/2.0","RouterName":"%s@kubernetes","level":"info","msg":"","request_User-Agent":"Mozilla/5.0 (Macintosh) Safari/605.1","time":"%s"}\n' \
       "$(date -u +%Y-%m-%dT%H:%M:%S.000000000Z)" "$1" "$2" "${5//#/$i}" "$3" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   done >>"$log"
 }

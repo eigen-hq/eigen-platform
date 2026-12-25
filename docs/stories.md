@@ -140,14 +140,14 @@ Carla may use one app until the end of February.
 
 Mira asks on her start page how many days she has left.
 
-- The answer comes from the HR app and is about her, never about anyone else. (real cell)
+- The answer comes from the HR app and is about her, never about anyone else.
 
 ### B9 Jonas has an invoice written
 
 Jonas says who gets an invoice, and for what.
 
-- A draft stands in the books, and nothing leaves before his yes. (real cell)
-- The yes sends exactly what he was shown. (real cell)
+- A draft stands in the books, and nothing leaves before his yes.
+- The yes sends exactly what he was shown. (not yet)
 
 ### B10 A file carries malware
 
@@ -155,6 +155,13 @@ A bad file comes into an app or by mail.
 
 - It is held, and Anna reads what it was and that nothing happened. (real cell)
 - She can let it out if it is harmless. (real cell)
+
+### B11 Lea asks her own assistant
+
+Lea uses Claude at work, and it knows the company's apps.
+
+- It looks things up in every app she may open, as her, and in no other.
+- What it gets wrong it can put right by itself, and nothing happens until then.
 
 ## C. Months later
 

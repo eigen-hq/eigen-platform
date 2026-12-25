@@ -122,14 +122,14 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 - The sign-in page names an address you do not recognize: do not agree. A web assistant is named by the address it signs in at, never by the name it claims.
 - The assistant says the cell refused its address ("invalid_redirect_uri"): it wants its sign-in back at a plain `http` address on another computer, which the cell never accepts. Tell your admin which assistant and version it is.
 - It finds no sign-in or says the server is unreachable: check that the address is exactly `https://mcp.{{domain}}/mcp`.
-- It has fewer tools than a colleague's: it gets the ones you can use. When your role changes, start a new conversation, or connect it again, so it reads the list anew.
+- It has fewer tools than a colleague's: it gets the ones you can use. When your role changes, or a new app is there, start a new conversation, or connect it again, so it reads the list anew.
 - The assistant has no place to add an MCP server: see its plan above; in a company workspace an admin often adds it or allows it first.
 
 ## What it may do, and what stays with you
 
 It acts with your rights, never more. It reads the cell as you may; searches what people shared with you and this guide; uses the tools of every app you may open (Guide: See what an app does in people's names); calls the own API of an app without such tools as you (Guide: Let agents work inside your apps), with your own key where the app keeps a sign-in of its own (Guide: Tell the agents how you like it); and hands a question or a problem to the cell's agents.
 
-Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. Every tool says whether it only reads or changes something, so an assistant that asks you first asks before a change, not before each look. It can hand over files too: a small app it wrote with you goes in as it is (`uploadDeploy`), and a file for an agent with `uploadAttachment`.
+Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. Every tool says whether it only reads or changes something, so it need not ask you before each look. It can hand over files too: a small app it wrote with you goes in as it is (`uploadDeploy`), and a file for an agent with `uploadAttachment`.
 
 Three things stay with you:
 
@@ -149,7 +149,9 @@ Your role still applies: only admins bring in apps for the company. Without a ro
 
 ## Details
 
-The tools of the platform are named `cell-api_` followed by the operation. Your assistant gets those your role reaches: about 25 for everyone who works here, about 50 for an admin, and for someone let in from outside only who they are and the apps they may open. What is used most has a tool of its own:
+Your apps' tools are its own while they are few (`notes_find_note`). When there are many it knows them by name, looks things up with one tool and does things with another (`callAppTool`). Called the wrong way, they say what is right, and nothing happens.
+
+Of the platform it gets what your role reaches: about 25 tools for everyone who works here, about 50 for an admin, two for someone let in from outside. What is used most has a tool of its own:
 
 - Read the cell: `whoami`, `listMyApps` (the apps you may open, with `for` those for a job such as "invoices" or with a word of their title), `cellHealth`, `listApps`, `getApp`, `listChanges`, `getChange`, `listBackups`, `listCatalog`.
 - Decide: `listInbox` lists everything that waits for you, with the calls that answer it (Guide: Decide what waits for you).
@@ -159,9 +161,9 @@ The tools of the platform are named `cell-api_` followed by the operation. Your 
 - Work in an app without tools of its own: `findAppApi`, `readAppApi`, `callAppApi`.
 - Bring in an app: `createDeploy`, `getDeploy`, `startDeploy`.
 
-Everything else: `findOperation` with a few words of the job names the operation and what it takes, `readOperation` looks something up with it and `callOperation` changes something. What it answers for you alone, and what waits for you to finish, comes as a link (`getMyHandoff` says whether you did).
+Everything else: `findOperation` with a few words of the job names the operation, `readOperation` looks something up with it and `callOperation` changes something. `getMyHandoff` says whether you finished what came as a link.
 
-Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address; the cell reads it only from the public internet. A client nobody signed in with goes a day after it was made.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address; the cell reads it only from the public internet.
 
 ## The other direction
 

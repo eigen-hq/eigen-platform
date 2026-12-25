@@ -57,7 +57,7 @@ story("D1", async ({ must, as, browser, undo }) => {
     undo(() => api(hers, "DELETE", "/v0/me/assistants"));
     const assistant = await connectAssistant(hers);
     // Her assistant gets the tools she can use, not the company's.
-    const tools = new Map(assistant.tools.map((t) => [t.name.replace("cell-api_", ""), t]));
+    const tools = new Map(assistant.tools.map((t) => [t.name, t]));
     expect([...tools.keys()]).toEqual(expect.arrayContaining(["whoami", "listMyApps", "findOperation", "readOperation", "createTask"]));
     expect([...tools.keys()]).not.toEqual(expect.arrayContaining(["listNodes"]));
     let answered = 0;
@@ -68,7 +68,7 @@ story("D1", async ({ must, as, browser, undo }) => {
         const takes = Object.keys(own?.inputSchema.properties ?? {});
         const { said, refused } = own
           ? await assistant.call(own.name, { ...parts, ...(takes.includes("q") ? { q: word } : {}) })
-          : await assistant.call("cell-api_readOperation", { operation: name, path: parts });
+          : await assistant.call("readOperation", { operation: name, path: parts });
         expect(said, name).not.toMatch(notHers);
         answered += refused ? 0 : 1;
       }

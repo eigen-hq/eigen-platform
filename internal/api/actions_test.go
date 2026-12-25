@@ -105,7 +105,7 @@ func TestActionRecordKeepsRefusals(t *testing.T) {
 		!slices.Equal(viewer.Targets, []string{"app/notes"}) {
 		t.Errorf("viewer: %+v", viewer)
 	}
-	if none.Actor != "none-user" || !strings.Contains(none.Detail, "Ask an admin") {
+	if none.Actor != "none-user" || !strings.Contains(none.Detail, "Hand it to them") {
 		t.Errorf("none: %+v", none)
 	}
 	if agent.ActorKind != store.ByAgent || agent.Task != agentWork || !strings.Contains(agent.Detail, "not wiki") ||
