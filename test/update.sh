@@ -256,5 +256,14 @@ took=$(seconds "the gateway does not take another model" chosen) || exit 1
 [ "$(gateway)" = "$runs" ] || fail "the gateway started again for another model"
 echo "taken after $took s, by the same gateway"
 
+log "a service with nothing behind it refuses an app's call at once"
+# A real machine decides this too: the rules that do it are its own (E-1235).
+kc -n app-keeper create service clusterip nobody --tcp=80 >/dev/null
+said=$(in_app 'python3 -c "
+import socket
+try: socket.create_connection((\"nobody\", 80), 10)
+except OSError as e: print(type(e).__name__)"')
+[ "$said" = ConnectionRefusedError ] || fail "the app's call ended with ${said:-an answer}"
+
 if [ "$mode" = power ]; then log "passed: $base updated itself to $good, though the power went twice"
 else log "passed: $base went back from $bad and updated itself to $good"; fi

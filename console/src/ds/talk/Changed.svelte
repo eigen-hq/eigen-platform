@@ -1,8 +1,8 @@
 <script lang="ts">
   // What was really done in one go (E-1033): read from the platform's record
   // and not from the agent's words, each thing once, with one Undo for all of
-  // it. Once taken back it stays, crossed out, as far as anybody still knows
-  // the names in it.
+  // it, however many calls it took (E-1040). Once taken back it stays, crossed
+  // out, as far as anybody still knows the names in it.
   import { tick } from "svelte";
   import { say } from "@cell/ui/keyboard";
   import { api, must } from "../../lib/api/client";
@@ -16,8 +16,9 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
 
-  let { a, title, says = "What I changed", may = true, onback }: {
-    a: components["schemas"]["Action"];
+  let { go, title, says = "What I changed", may = true, onback }: {
+    /** The actions of it, the first first. */
+    go: components["schemas"]["Action"][];
     says?: string;
     /** Who only reads the record takes nothing back. */
     may?: boolean;
@@ -30,9 +31,11 @@
   const CALLED: Record<string, (name: string) => string> = { app: (x) => title(x), user: personName, group: groupName };
   const word = (t: string) => targetWord(t, (kind, name) => CALLED[kind]?.(name));
   const known = (t: string) => !/^(user|group)\//.test(t) || word(t) !== t.slice(t.indexOf("/") + 1);
+  // Any of its actions takes all of it back.
+  const a = $derived(go[0]!);
   const back = $derived(a.undo === "done");
   // One thing alone is told by itself.
-  const parts = $derived(a.parts ?? [{ action: a.action, targets: a.targets, stays: false }]);
+  const parts = $derived(go.flatMap((x) => x.parts ?? [{ action: x.action, targets: x.targets, stays: false }]));
   const did = $derived(things(back ? parts.filter((p) => !p.stays && p.targets.every(known)) : parts));
   const stays = $derived(a.undo ? things(parts.filter((p) => p.stays)) : []);
 

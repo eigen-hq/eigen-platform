@@ -27,8 +27,8 @@ type Actions interface {
 	AddTargets(ctx context.Context, id int64, targets []string) error
 	RecordAction(ctx context.Context, a store.Action) (bool, error)
 	Actions(ctx context.Context, f store.ActionFilter) ([]store.Action, error)
-	KeepParts(ctx context.Context, id int64, parts []store.Part) error
-	TakeBack(ctx context.Context, id, by int64) (bool, error)
+	KeepParts(ctx context.Context, id int64, run int32, parts []store.Part) error
+	TakeBack(ctx context.Context, ids []int64, by int64) (bool, error)
 }
 
 // unrecorded are the calls that are not GET and leave no action record: an
@@ -68,6 +68,7 @@ type actionNote struct {
 	detail  string `said:"mixed"` // it comes back as store.Action.Detail
 	failed  bool
 	parts   []store.Part
+	run     int32 // the run of a task it is done in
 }
 
 // affects names what a call acts on beyond its path, as kind/name: the
@@ -204,7 +205,7 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 		s.fail(w, r, upstream(http.StatusServiceUnavailable, err, "Nothing changed: the record of what happens cannot be written right now"))
 		return
 	}
-	note := &actionNote{id: id}
+	note := &actionNote{id: id, run: taskOf(r.Context()).Run}
 	r = r.WithContext(context.WithValue(r.Context(), actionKey{}, note))
 	// end closes the record. The call is over even if its caller left:
 	// close it anyway.
@@ -215,7 +216,7 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 		defer cancel()
 		if _, ok := withParts[a.Action]; ok && len(note.parts) > 0 {
-			if err := s.Actions.KeepParts(ctx, id, note.parts); err != nil {
+			if err := s.Actions.KeepParts(ctx, id, note.run, note.parts); err != nil {
 				s.log().Error("an action keeps no way back", "id", id, "action", a.Action, "error", err)
 			}
 		}
@@ -376,9 +377,7 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	called := sync.OnceValue(func() team { return s.team(r.Context()) })
-	for i := range list {
-		forReaders(&list[i], func(u string) string { return called().called(u) })
-	}
+	forReaders(list, func(u string) string { return called().called(u) })
 	page := actionPage{Actions: list}
 	if len(list) == f.Limit {
 		page.Actions = list[:len(list)-1]

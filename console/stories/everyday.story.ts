@@ -82,8 +82,11 @@ story("B2", async ({ must, as, undo, browser }) => {
     },
     { text: said },
   );
-  await page.getByRole("textbox", { name: "Message to the agent" }).fill(wish);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const tell = async (what: string) => {
+    await page.getByRole("textbox", { name: "Message to the agent" }).fill(what);
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+  };
+  await tell(wish);
   const did = page.getByRole("region", { name: "What I changed" });
   await must("Account, group and invite are done without another yes: she named all of it.", async () => {
     await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
@@ -98,6 +101,29 @@ story("B2", async ({ must, as, undo, browser }) => {
     const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
     await his.goto((await linksTo(ben)).at(-1)!);
     await expect(his.getByLabel("Neues Passwort")).toHaveCount(0);
+  });
+  await must("From the audit log it goes back as a whole too, however many steps the agent took.", async () => {
+    const again = `Now it is settled: Ben Krause starts in the Office department, ${ben.mail}`, there = "Ben Krause is in Office now.";
+    const call = (operation: string, body: object, path = {}) => ({ calls: [{ tool: "callOperation", input: { operation, askedFor: again, path, body } }] });
+    await modelSays(
+      "Now it is settled",
+      call("createGroup", { name: "office-dep", title: "Office", kind: "department" }),
+      call("createUser", { username: "ben", name: ben.name, email: ben.mail }),
+      call("changeGroupMembers", { add: ["ben"] }, { name: "office-dep" }),
+      { text: there },
+    );
+    await tell(again);
+    await expect(page.getByText(there).first()).toBeVisible({ timeout: 30_000 });
+    await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
+    await page.goto("/audit");
+    await page.getByRole("link", { name: "added Ben Krause, and 2 more things" }).first().click();
+    const entry = page.getByRole("dialog"), whole = entry.getByRole("region", { name: "All that was done in one go" });
+    await expect(whole.getByRole("listitem")).toHaveText(["Made Office", "Added Ben Krause", "Added Ben Krause to Office"]);
+    await whole.getByRole("button", { name: "Undo" }).click();
+    await expect(entry.getByRole("region", { name: "Taken back" }).getByRole("listitem")).toHaveCount(3);
+    await page.goto("/team");
+    await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
+    await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
   });
 });
 

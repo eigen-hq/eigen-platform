@@ -465,7 +465,7 @@
   </ul>
 {/if}
 
-{#each changed as a (a.id)}<Changed {a} title={f.title} onback={() => f.load()} />{/each}
+{#each changed as go (go[0]!.id)}<Changed {go} title={f.title} onback={() => f.load()} />{/each}
 
 {#if loose.length && !running(t)}
   <div class="tk-list">
