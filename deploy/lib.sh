@@ -172,6 +172,49 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
   done
 }
 
+# longhorn_kept keeps the Longhorn that runs when this release names an older
+# one, as the release before does when an update went back: Longhorn refuses
+# that way, and its volumes may be in the newer one's form already (E-1052).
+longhorn_kept() {
+  local runs
+  runs=$(kubectl -n longhorn-system get daemonset longhorn-manager --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}')
+  runs=${runs##*:v}
+  [ -n "$runs" ] && [ "$(printf '%s\n' "$runs" "$LONGHORN_VERSION" | sort -V | tail -n 1)" != "$LONGHORN_VERSION" ] || return 0
+  note "Longhorn stays on $runs: it cannot go back to $LONGHORN_VERSION, and works with this release too"
+  export LONGHORN_VERSION=$runs
+}
+
+# longhorn_runs <minutes> waits until the machines run this release's
+# Longhorn. Its Deployments say nothing during an update: those of the version
+# before are ready too, while the job that brings this one may have failed. A
+# machine that is away stops no update.
+longhorn_runs() {
+  local end left="its installation has not begun" why
+  end=$(($(date +%s) + $1 * 60))
+  while :; do
+    # The DaemonSet names this version, and on every machine that is ready it
+    # runs. None at all is the moment between the old ones and the new.
+    left=$({
+      kubectl -n longhorn-system get daemonset longhorn-manager --no-headers -o custom-columns='K:.kind,I:.spec.template.spec.containers[0].image'
+      kubectl get nodes --no-headers -o custom-columns='K:.kind,N:.metadata.name,R:.status.conditions[?(@.type=="Ready")].status'
+      kubectl -n longhorn-system get pods -l app=longhorn-manager --no-headers -o custom-columns='K:.kind,N:.spec.nodeName,I:.spec.containers[0].image,R:.status.conditions[?(@.type=="Ready")].status'
+    } 2>/dev/null | awk -v want=":v$LONGHORN_VERSION" '
+      function is(image) { return substr(image, length(image) - length(want) + 1) == want }
+      $1 == "DaemonSet" {named = is($2)}
+      $1 == "Node" && $3 == "True" {up[$2]}
+      $1 == "Pod" && $2 in up {if (is($3) && $4 == "True") on++; else left++}
+      END {if (!named) print "its installation has not begun"; else if (left || !on) printf "%d of %d machines run it\n", on, on + left}') || left="the cluster does not answer"
+    [ -n "$left" ] || return 0
+    progress "Longhorn $LONGHORN_VERSION: $left"
+    [ "$(date +%s)" -lt "$end" ] || {
+      why=$(kubectl -n kube-system logs job/helm-install-longhorn --tail=3 2>/dev/null | tr '\n' ' ' | cut -c1-300) || why=""
+      die "Longhorn, the storage of the apps, did not get to version $LONGHORN_VERSION in $1 minutes: $left.${why:+ Its installation said last: $why}
+The volumes are as they were. Look at: kubectl -n kube-system logs job/helm-install-longhorn"
+    }
+    sleep 3
+  done
+}
+
 # apps_ready prints the apps that run well now, one a line.
 apps_ready() {
   kubectl get apps.cell.internal --ignore-not-found -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}' |

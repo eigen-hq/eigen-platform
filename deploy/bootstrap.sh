@@ -161,7 +161,9 @@ case $CELL_STORAGE in
     # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
     kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/deploy/kubernetes/snapshot-controller?ref=$EXTERNAL_SNAPSHOTTER_COMMIT" |
       pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
+    longhorn_kept
     apply storage-longhorn.yaml
+    longhorn_runs 20
     wait_ready Longhorn longhorn-system 20
     retry apply storage-longhorn-classes.yaml
     # Longhorn is the default StorageClass; local-path stays for k3s internals.

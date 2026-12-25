@@ -437,6 +437,36 @@ check "wait_ready waits until no old pod is left" "1" "$rc"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
 check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
 check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
+# Longhorn (E-1052): the release before names an older one, which Longhorn
+# refuses, and during an update the version before is ready too.
+longhorn() { # <version asked for> <function> [argument]: with the DaemonSet's version in $DS, "<node> <ready>" in $NODES, "<node> <version> <ready>" in $PODS
+  (
+    kubectl() {
+      case "$*" in
+        *"get daemonset"*jsonpath*) printf '%s' "${DS:+longhornio/longhorn-manager:v$DS}" ;;
+        *"get daemonset"*) echo "DaemonSet longhornio/longhorn-manager:v$DS" ;;
+        *"get nodes"*) printf "$NODES" | sed 's/^/Node /' ;;
+        *"get pods"*) printf "$PODS" | sed -E 's,^([^ ]+) ,Pod \1 docker.io/longhornio/longhorn-manager:v,' ;;
+        *logs*) echo "pre-upgrade hooks failed" ;;
+      esac
+    }
+    : >"$CELL_STEP_FILE"
+    export LONGHORN_VERSION=$1
+    shift
+    "$@" 2>&1 && echo "goes on with $LONGHORN_VERSION" || echo "exit $?"
+  ) | paste -sd'|' - | tr -s ' '
+}
+check "a new cell gets the release's Longhorn" "goes on with 1.13.0" "$(DS="" longhorn 1.13.0 longhorn_kept)"
+check "a newer one is taken" "goes on with 1.13.0" "$(DS=1.9.2 longhorn 1.13.0 longhorn_kept)"
+check "an older one is never put in its place, and the run says so" "1:goes on with 1.14.0" \
+  "$(DS=1.14.0 longhorn 1.13.0 longhorn_kept | awk -F'|' '{print ($1 ~ /stays on 1.14.0: it cannot go back to 1.13.0/) ":" $NF}')"
+check "Longhorn runs once every machine that is ready has it" "goes on with 1.13.0" \
+  "$(DS=1.13.0 NODES='a True\nb True\naway Unknown\n' PODS='a 1.13.0 True\nb 1.13.0 True\naway 1.12.0 False\n' longhorn 1.13.0 longhorn_runs 0)"
+check "not while its job has not got through, though the old one is ready" "1:1" \
+  "$(DS=1.12.0 NODES='a True\n' PODS='a 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | tr '|' '\n' | awk '/did not get to version 1.13.0.*its installation has not begun/ {a++} /pre-upgrade hooks failed/ {b++} END {print a + 0 ":" b + 0}')"
+check "nor while a machine still runs the old one" 1 \
+  "$(DS=1.13.0 NODES='a True\nb True\n' PODS='a 1.13.0 True\nb 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | grep -c '1 of 2 machines run it')"
+unset -f longhorn
 # database_serves waits for a database the operator makes (E-871) and says
 # why it does not, in the operator's words about that one.
 served() {
