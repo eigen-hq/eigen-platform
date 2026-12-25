@@ -25,6 +25,8 @@ import (
 
 const (
 	SystemNamespace = "cell-system"
+	// Ingress is the cell's entrance as the platform's own parts reach it.
+	Ingress = "traefik.kube-system.svc.cluster.local"
 	// ConfigName is the ConfigMap with the cell's own config (LoadConfig).
 	ConfigName = "cell-config"
 	// HostPortsConfigMap holds, in "ports", what the cell's machine listens

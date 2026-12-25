@@ -114,11 +114,11 @@ func TestTokenExchange(t *testing.T) {
 	}
 
 	// The person signs in to the app, and it calls the platform for them.
+	// The ingress shows the certificate of a new address a moment after the
+	// app is ready: it reads what is new every two seconds.
 	b := tc.browser(t)
-	resp, err := b.Get("https://" + tc.cfg.Host(app) + "/")
-	if err != nil {
-		t.Fatal(err)
-	}
+	var resp *http.Response
+	waitFor(t, 30*time.Second, func() (err error) { resp, err = b.Get("https://" + tc.cfg.Host(app) + "/"); return err })
 	resp = who.signIn(t, b, resp)
 	var out any
 	if body := readBody(t, resp); resp.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &out) != nil {
@@ -129,26 +129,15 @@ func TestTokenExchange(t *testing.T) {
 	// The person's assistant calls the app's tool. The kubelet takes about
 	// a minute to hand the gateway its configuration.
 	const tool = app + "_act"
-	token, at := who.gatewayTokenIn(t, b), time.Now()
-	waitFor(t, 4*time.Minute, func() error {
-		code, msg := tc.mcp(t, token, "tools/list", nil)
-		if names := toolNames(msg); code != http.StatusOK || !slices.Contains(names, tool) {
-			return fmt.Errorf("the assistant sees HTTP %d %v", code, names)
+	act := func() (out any, err error) {
+		ok, says := tc.tool(t, who.gatewayTokenIn(t, b), tool, map[string]any{})
+		if !ok {
+			return nil, fmt.Errorf("%s: %.300s", tool, says)
 		}
-		return nil
-	})
-	if time.Since(at) > 2*time.Minute {
-		token = who.gatewayTokenIn(t, b)
+		err = json.Unmarshal([]byte(says), &out)
+		return out, err
 	}
-	code, msg := tc.mcp(t, token, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}})
-	content, _ := field(msg, "result", "content").([]any)
-	if code != http.StatusOK || len(content) != 1 {
-		t.Fatalf("%s: HTTP %d %v", tool, code, msg)
-	}
-	text, _ := field(content[0], "text").(string)
-	if err := json.Unmarshal([]byte(text), &out); err != nil {
-		t.Fatalf("%s: %v: %.300s", tool, err, text)
-	}
+	waitFor(t, 4*time.Minute, func() (err error) { out, err = act(); return err })
 	claims("a tool call through the gateway", field(out, "claims"), app, "cell-mcp")
 	if iat, _ := field(out, "claims", "iat").(float64); field(out, "claims", "exp").(float64)-iat > 300 {
 		t.Errorf("the app's token lasts longer than five minutes: %v", field(out, "claims"))
@@ -170,15 +159,8 @@ func TestTokenExchange(t *testing.T) {
 	admin.waitChange(t, admin.propose(t, admin, http.MethodPut, "/v0/apps/"+app+"/app-tools",
 		map[string]any{"appTools": []any{map[string]any{"app": other, "groups": []string{"cell-admins"}}}}), 5*time.Minute, "Succeeded")
 	waitFor(t, 4*time.Minute, func() error {
-		token := who.gatewayTokenIn(t, b)
-		code, msg := tc.mcp(t, token, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}})
-		content, _ := field(msg, "result", "content").([]any)
-		if code != http.StatusOK || len(content) != 1 {
-			return fmt.Errorf("%s: HTTP %d %v", tool, code, msg)
-		}
-		var now any
-		text, _ := field(content[0], "text").(string)
-		if err := json.Unmarshal([]byte(text), &now); err != nil {
+		now, err := act()
+		if err != nil {
 			return err
 		}
 		if tools, _ := field(now, "appTools", "tools").([]any); len(tools) != 0 {
@@ -187,12 +169,13 @@ func TestTokenExchange(t *testing.T) {
 		return nil
 	})
 
-	// The API calls tools for agents without a token of the person: the app
-	// refuses, and the answer says what the person can do instead.
-	code, body := admin.call(t, http.MethodGet, "/v0/apps/"+app+"/tools", nil)
-	if says, _ := field(body, "error").(string); code != http.StatusBadGateway || !strings.Contains(says, "checks a token of the person") {
-		t.Errorf("the app's tools without a token of the person: HTTP %d %v", code, body)
+	// The API's own way to an app, which the cell's agents go too, brings the
+	// same token (E-1203): the app cannot tell the two apart.
+	ok, says := tc.tool(t, who.gatewayTokenIn(t, b), "callAppTool", map[string]any{"name": app, "tool": "act", "arguments": map[string]any{}})
+	if !ok || json.Unmarshal([]byte(says), &out) != nil {
+		t.Fatalf("the app's tool through the API: %.300s", says)
 	}
+	claims("a tool call through the API", field(out, "claims"), app, "cell-mcp")
 	// Nor can a caller name a person at the app's own address.
 	req, _ := http.NewRequest(http.MethodPost, "https://"+tc.cfg.Host(app)+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
 	req.Header.Set("X-Auth-Request-Preferred-Username", person)

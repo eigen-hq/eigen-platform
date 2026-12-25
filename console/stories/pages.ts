@@ -5,6 +5,26 @@ import { AREAS, MOVE, SETTINGS, START_TABS } from "../src/shell/nav.ts";
 /** The pages the menu leads to. */
 export const pages = [...new Set([...START_TABS, ...AREAS.flatMap((a) => (typeof a === "string" ? [] : [a, ...a.tabs])), SETTINGS, MOVE].map((p) => p.href))];
 
+/** What kind of page an address leads to: of an app, a person or a change there are many, and all look alike. */
+const kind = (path: string) => (pages.includes(path) ? path : path.split("/").map((part, i) => (i === 2 || /\d/.test(part) ? "*" : part)).join("/"));
+
+/** Every page of the menu, and of what they lead to one of each kind. Several people can take from it. */
+export function everyKind() {
+  const todo = [...pages], seen = new Set(pages);
+  return {
+    next: () => todo.shift(),
+    /** What a page leads to. */
+    async more(page: Page) {
+      for (const href of await page.locator("main a[href^='/']").evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) {
+        const path = href.split(/[?#]/)[0]!;
+        if (seen.has(kind(path))) continue;
+        seen.add(kind(path));
+        todo.push(path);
+      }
+    },
+  };
+}
+
 /**
  * Opens a page and waits until it says what it has to say; not when it still
  * waits after 15 seconds. A cell takes 20 calls a second from one person, 200

@@ -56,7 +56,7 @@ func (s *states) of(ctx context.Context, name string) (state, error) {
 		if err != nil {
 			return state{}, err
 		}
-		out, err := exec.CommandContext(ctx, "docker", append([]string{"inspect", "-f", "{{.Name}} {{.State.Running}} {{.State.ExitCode}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"}, strings.Fields(ids)...)...).Output()
+		out, err := exec.CommandContext(ctx, "docker", append([]string{"inspect", "-f", "{{.Name}} {{.State.Running}} {{.State.ExitCode}} {{range $name, $at := .NetworkSettings.Networks}}{{if eq $name \"" + label + "\"}}{{$at.IPAddress}}{{end}}{{end}}"}, strings.Fields(ids)...)...).Output()
 		if err != nil && len(out) == 0 { // one that went in between is no failure of the others
 			return state{}, err
 		}
