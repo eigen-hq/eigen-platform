@@ -482,14 +482,25 @@ sweep_sandboxes() {
     [ "$old" = "$2" ] || grep -qF " $old/" <<<"$running" || rm -rf "$old"
   done
 }
-sandbox=$sandboxes/$GVISOR_VERSION
-if [ ! -d "$sandbox" ]; then
+sandbox=$sandboxes/$GVISOR_VERSION unpacking=
+if [ -d "$sandbox" ]; then
+  :
+elif command -v k3s >/dev/null; then
   progress "downloading the sandbox for own apps"
   install_sandbox "$sandbox"
+else
+  # On a new machine it unpacks while k3s starts, which has nothing to run in
+  # it before the installation is over (E-1222).
+  (trap - ERR && install_sandbox "$sandbox") </dev/null >/dev/null 2>&1 &
+  unpacking=$!
 fi
 mkdir -p /etc/cell-sensor
 [ "$(cat /etc/cell-sensor/pod-init.json 2>/dev/null)" = "$sandbox_watch" ] || printf '%s' "$sandbox_watch" >/etc/cell-sensor/pod-init.json
-[ "$(cat "$sandbox/runsc.toml" 2>/dev/null)" = "$(runsc_conf "$sandbox")" ] || runsc_conf "$sandbox" >"$sandbox/runsc.toml"
+settle_sandbox() {
+  [ "$(cat "$sandbox/runsc.toml" 2>/dev/null)" = "$(runsc_conf "$sandbox")" ] || runsc_conf "$sandbox" >"$sandbox/runsc.toml"
+  sweep_sandboxes "$sandboxes" "$sandbox"
+}
+[ -n "$unpacking" ] || settle_sandbox
 runtimes=/var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d/cell-sandbox.toml
 if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
   mkdir -p "${runtimes%/*}"
@@ -506,7 +517,6 @@ if [ "$(cat "$frugal" 2>/dev/null)" != "$(frugal_containerd)" ]; then
   frugal_containerd >"$frugal"
   changed=1 unpack=1
 fi
-sweep_sandboxes "$sandboxes" "$sandbox"
 # keep_datastore <k3s data dir> <version> keeps the cluster's state as the
 # k3s of that version leaves it, one copy beside it, before a newer one takes
 # it over: what that one wrote an older one may not read (E-1057). Going back
@@ -570,6 +580,11 @@ elif [ "$changed" = 1 ]; then
   # The packed layers a machine of before still has go too, unless another
   # machine may want them.
   if [ -n "$unpack" ] && [ -z "${OPERATOR_IMAGE_TAR:-}" ]; then k3s ctr -n k8s.io content prune references --async >/dev/null || true; fi
+fi
+if [ -n "$unpacking" ]; then
+  # Once more says what went wrong.
+  wait "$unpacking" || install_sandbox "$sandbox"
+  settle_sandbox
 fi
 
 # The machine's watchdog (E-212): cell-watchdog.timer runs watchdog_run

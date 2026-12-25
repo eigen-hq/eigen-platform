@@ -15,10 +15,12 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -197,27 +199,32 @@ func (c *Client) callWith(ctx context.Context, using []string, method string, ar
 // do sends a request, unless the server sleeps: the cell drops what is sent to
 // a stopped one, so it would only wait. One that takes no connection is
 // starting or broken; HTTP needs a dial limit of its own to tell
-// (cell.InsideHTTP).
+// (cell.InsideHTTP). One that cuts a connection while it may still be starting
+// is in the restart that ends its first setup.
 func (c *Client) do(req *http.Request) (*http.Response, error) {
 	ctx := req.Context()
 	if c.Asleep != nil && c.Asleep(ctx) {
 		return nil, ErrAsleep
 	}
 	resp, err := c.HTTP.Do(req)
-	var op *net.OpError
-	switch {
-	case err == nil:
+	if err == nil {
 		return resp, nil
-	case !errors.As(err, &op) || op.Op != "dial":
-		return nil, fmt.Errorf("mail server: %w", err)
-	case c.Starting != nil && !c.Starting(ctx):
+	}
+	var op *net.OpError
+	refused := errors.As(err, &op) && op.Op == "dial"
+	cut := errors.Is(err, io.EOF) || errors.Is(err, syscall.ECONNRESET)
+	switch starting := c.Starting == nil || c.Starting(ctx); {
+	case (refused || cut) && starting:
+		return nil, fmt.Errorf("%w: %w", ErrDown, err)
+	case refused:
 		return nil, fmt.Errorf("%w: %w", ErrSilent, err)
 	}
-	return nil, fmt.Errorf("%w: %w", ErrDown, err)
+	return nil, fmt.Errorf("mail server: %w", err)
 }
 
 // AppsPortOpen tells whether the server takes connections on AppsPort. A
-// new server binds it only with the restart that ends its first setup.
+// new server binds it only with the restart that ends its first setup. One cut
+// at once was taken by something in between, not by the server.
 func (c *Client) AppsPortOpen(ctx context.Context) bool {
 	u, err := url.Parse(c.URL)
 	if err != nil {
@@ -227,8 +234,13 @@ func (c *Client) AppsPortOpen(ctx context.Context) bool {
 	if err != nil {
 		return false
 	}
-	_ = conn.Close()
-	return true
+	defer func() { _ = conn.Close() }()
+	if err := conn.SetReadDeadline(time.Now().Add(time.Second)); err != nil {
+		return false
+	}
+	// It greets first; one that takes longer is there all the same.
+	_, err = conn.Read(make([]byte, 1))
+	return err == nil || errors.Is(err, os.ErrDeadlineExceeded)
 }
 
 type setError struct {

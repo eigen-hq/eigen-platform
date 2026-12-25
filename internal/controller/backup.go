@@ -246,7 +246,9 @@ func objectStore(name, ns, secret string, keepDays int, l map[string]string) *un
 					"secretAccessKey": map[string]any{"name": secret, "key": "CRYPT_ACCESS_SECRET_KEY"},
 					"region":          map[string]any{"name": secret, "key": "REGION"},
 				},
-				"wal":  map[string]any{"compression": "gzip"},
+				// Four files at once, so a database that writes a lot gets rid
+				// of its log as fast as with larger ones (E-1127).
+				"wal":  map[string]any{"compression": "gzip", "maxParallel": int64(4)},
 				"data": map[string]any{"compression": "gzip"},
 			},
 		},

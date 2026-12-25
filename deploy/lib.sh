@@ -149,6 +149,22 @@ without_pods() {
   kubectl kustomize "$d" && rm -rf "$d"
 }
 
+# keep_pods <namespace> <deployment>... gives these Deployments of the manifests
+# on stdin the pods they have, and none when they are new: the operator says
+# how many they need (E-1129).
+keep_pods() {
+  local ns=$1 d name pods
+  shift
+  d=$(mktemp -d)
+  cat >"$d/all.yaml"
+  printf 'resources: [all.yaml]\nreplicas:\n' >"$d/kustomization.yaml"
+  for name in "$@"; do
+    pods=$(kubectl -n "$ns" get deployment "$name" --ignore-not-found -o 'jsonpath={.spec.replicas}') || return
+    printf '  - {name: %s, count: %d}\n' "$name" "${pods:-0}" >>"$d/kustomization.yaml"
+  done
+  kubectl kustomize "$d" && rm -rf "$d"
+}
+
 # bring_format runs base/format.yaml to its end, takes away what the release
 # no longer runs, and the job with its rights again. The change policies let
 # the job through, so this release's come first; a new cell has none to pass.
@@ -174,12 +190,12 @@ bring_format() {
 }
 
 # retry covers webhooks and CRDs that need a moment after install: it tries
-# again after a second at first, then every five.
+# again every second in the first minute, then every five.
 retry() {
   local n=1
-  while [ "$n" -lt "${RETRY_ATTEMPTS:-64}" ]; do
+  while [ "$n" -lt "${RETRY_ATTEMPTS:-111}" ]; do
     "$@" 2>/dev/null && return 0
-    sleep "${RETRY_DELAY:-$((n > 5 ? 5 : 1))}"
+    sleep "${RETRY_DELAY:-$((n > 60 ? 5 : 1))}"
     n=$((n + 1))
   done
   "$@" && return 0 # the last attempt shows its errors
@@ -203,7 +219,7 @@ database_serves() {
       -o 'jsonpath={range .items[*]}{.spec.containers[?(@.name=="postgres")].image} {.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' |
       grep -xF "$image true" >/dev/null
   }
-  ! RETRY_ATTEMPTS=180 retry one_serves "$1" || return 0
+  ! RETRY_ATTEMPTS=228 retry one_serves "$1" || return 0
   why=$(operator_error "$1: ")
   die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"
 }
@@ -247,6 +263,25 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
 snapshotter() {
   cat "${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$EXTERNAL_SNAPSHOTTER_COMMIT-${1##*/}" 2>/dev/null ||
     kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/$1?ref=$EXTERNAL_SNAPSHOTTER_COMMIT"
+}
+
+# without_group <API group> takes the kinds of a group out of the manifests on
+# stdin.
+without_group() { group=$1 perl -0777 -ne 'print join "---\n", grep { !/^  group: \Q$ENV{group}\E$/m } split /^---\n/m'; }
+
+# drop_kinds <kind.group>... takes kinds away that a cell got with a part of
+# the platform and that nothing uses: Kubernetes holds the form and the rules
+# of every kind in memory for as long as it is there, about 3 MB each (E-1223).
+# One with anything of its kind in the cell stays, and so do the others: they
+# belong together.
+drop_kinds() {
+  local kinds used
+  kinds=$(kubectl get crd "$@" --ignore-not-found -o name) || return
+  [ -n "$kinds" ] || return 0
+  kinds=$(sed 's|.*/||' <<<"$kinds")
+  used=$(kubectl get "$(paste -sd , - <<<"$kinds")" -A -o name) || return
+  # shellcheck disable=SC2086  # one word per kind
+  [ -n "$used" ] || kubectl delete crd $kinds --wait=false >/dev/null
 }
 
 # longhorn_kept keeps the Longhorn that runs when this release names an older
