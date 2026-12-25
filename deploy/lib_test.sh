@@ -1546,16 +1546,18 @@ uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/
 done)
 check "cell-remove takes off every file node.sh puts" "" "$uncovered"
 
-# What runs only once something uses it comes stopped the first time; an
-# update leaves it as it is (E-797).
+# What runs only once something uses it comes stopped the first time, without
+# a pod that would have its image downloaded (E-1112); an update leaves it as
+# it is (E-797).
 render() { echo "kind: Deployment"; }
-stopped() { # <what kubectl finds>: the scale call apply_stopped makes
+without_pods() { cat >/dev/null; echo "none of $*"; }
+stopped() { # <what kubectl finds>: what apply_stopped applies, and how
   : >"$FAKE_LOG"
   FAKE=$1 apply_stopped mail.yaml mail turn 2>/dev/null || true
-  grep -o 'scale deployment.*' "$FAKE_LOG" || true
+  grep '^apply' "$FAKE_LOG" | paste -sd'|' || true
 }
-check "a new cell's mail server and call server come stopped" "scale deployment mail turn --replicas=0" "$(stopped none)"
-check "an update leaves them as they are" "" "$(stopped value)"
+check "a new cell's mail server and call server come without pods" "apply -f -|apply set-last-applied -f -" "$(stopped none)"
+check "an update applies the file as it is" "apply -f -" "$(stopped value)"
 source "$here/lib.sh"
 
 [ "$fails" -eq 0 ]
