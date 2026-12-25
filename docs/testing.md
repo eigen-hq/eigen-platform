@@ -14,7 +14,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
-| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
+| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
 | Everyone can use it | `console/a11y`, `console/a11y/signin` | `make a11y`, `make a11y-signin` | 4 min, 1 min |
 | An attacker is caught or gets nowhere | `test/detection.sh`, `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection` | 30 s |

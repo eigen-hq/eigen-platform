@@ -12,6 +12,8 @@
 #   full      the disk runs full, and someone makes room again
 #   damaged   the backup target loses files of the app's backups
 #   failing   one of two mirrored disks fails, and another one meets damage
+#   memory    the app takes more memory than it may, then others take all the
+#             machine has, for ten minutes
 #   second    a second machine, which the app runs on, loses its power and comes
 #             back, then never comes back; only by itself
 # After each, and with nobody touching the cell, the person signs in, the app
@@ -27,7 +29,7 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 source "$(dirname "$0")/second.sh"
 shift
-parts=${*:-older parts power target database disk full damaged failing}
+parts=${*:-older parts power target database disk full damaged failing memory}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
@@ -316,6 +318,82 @@ older_updates() {
   back 5 "after its volumes followed"
 }
 
+# critical lists the containers a person needs to sign in and to be helped,
+# with how often each started. A pod stopped for room has another name.
+critical() {
+  kc get pods -A -o json | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["items"]:
+    if p["spec"].get("priorityClassName", "").startswith("system-") and p["metadata"]["namespace"] != "longhorn-system" and p["status"]["phase"] == "Running":
+        for c in p["status"].get("containerStatuses", []):
+            print(p["metadata"]["namespace"], p["metadata"]["name"], c["name"], c["restartCount"])' | sort
+}
+# eats <ms> has a program in a pod of its own, as an app gets it but without
+# a limit, take 64 MB every so many milliseconds until it is stopped, and
+# begin again.
+eats() {
+  kc create namespace outage --dry-run=client -o yaml | kc apply -f - >/dev/null
+  kc apply -f - >/dev/null <<EATER
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: eater, namespace: outage}
+spec:
+  selector: {matchLabels: {app: eater}}
+  template:
+    metadata: {labels: {app: eater}}
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: eater
+          image: $(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')
+          command: [node, -e, "let a=[];setInterval(()=>a.push(Buffer.alloc(64<<20,1)),$1)"]
+          resources: {requests: {cpu: 10m, memory: 128Mi}}
+EATER
+}
+# works_on <minutes>: the person can work all the time; says the longest they
+# had to wait.
+works_on() {
+  local end=$((SECONDS + $1 * 60)) last=$SECONDS worst=0
+  while [ "$SECONDS" -lt "$end" ]; do
+    if signs_in >/dev/null 2>&1; then last=$SECONDS; fi
+    [ $((SECONDS - last)) -le "$worst" ] || worst=$((SECONDS - last))
+    sleep 2
+  done
+  free -m | sed -n 2p
+  echo "the longest nobody could work: $worst s"
+  [ "$worst" -le 60 ] || fail "nobody could work for $worst s"
+}
+
+memory_short() {
+  log "the app takes more memory than it may"
+  local before
+  umami exec deploy/umami -c app -- node -e 'let a=[];setInterval(()=>a.push(Buffer.alloc(64<<20,1)),50)' || true
+  back 5 "after the app took more memory than it may"
+  log "others take all the memory of the machine, at once"
+  before=$(critical)
+  [ -n "$before" ] || fail "nothing is critical: the test looks for something that is not there"
+  eats 20
+  works_on 5
+  log "others take all the memory of the machine, slowly"
+  eats 1000
+  works_on 5
+  kc -n outage get pods | sed -n 1,12p
+  kc -n outage get deploy eater -o jsonpath='{.status}{"\n"}'
+  diff <(echo "$before") <(critical) || fail "something everybody needs was stopped for memory"
+  short() { kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'pressure/\|evicted/'; }
+  within 10 "nobody is told that the machine is short of memory" short
+  kc delete namespace outage >/dev/null
+  back 15 "after the machine ran out of memory"
+  log "a program beside the cell takes all the memory of the machine"
+  systemd-run -q --wait --collect -u outage-eater python3 -c '
+import time
+a = []
+while True:
+    a.append(bytearray(b"x" * (64 << 20)))
+    time.sleep(0.2)' || true
+  back 15 "after a program beside the cell took all memory"
+}
+
 second_dies() {
   log "the second machine loses its power, with the app on it"
   local since on
@@ -393,6 +471,7 @@ for part in $parts; do
   full) disk_full ;;
   damaged) target_damaged ;;
   failing) disks_fail ;;
+  memory) memory_short ;;
   second)
     second_dies
     second_gone
