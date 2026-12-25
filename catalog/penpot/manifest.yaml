@@ -33,6 +33,7 @@ spec:
   source:
     image:
       repository: docker.io/penpotapp/frontend
+      command: [bash, /cell/web.sh]
       env:
         - name: PENPOT_FLAGS
           value: >-
@@ -171,6 +172,14 @@ spec:
             requests: {memory: 128Mi}
             limits: {memory: 512Mi}
       files:
+        - path: /cell/web.sh
+          content: |
+            # Its web server looks up GitHub, for templates that are off here, and
+            # does not start without an answer: no design opened after a restart
+            # while the internet was away. The fonts beside it are looked up
+            # when somebody asks for one.
+            sed -i '/penpot-files/,/^}/d' /etc/nginx/overrides/location.d/external-locations.conf
+            exec bash /entrypoint.sh nginx -g "daemon off;"
         - path: /cell/backend.sh
           content: |
             # Java brings a list of authorities of its own; this hands it the
