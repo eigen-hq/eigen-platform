@@ -174,6 +174,7 @@ Tom's last day is the 31st.
 - On that day his account, his apps and his assistant close by themselves.
 - His mailbox goes to the colleague Anna chose.
 - What only he could open in an app goes to someone who stays. (not yet)
+- Before that, Anna reads what stays closed once he is gone, and what he has to share first.
 - It can be undone for 20 days.
 
 ### C2 A folder was deleted three weeks ago

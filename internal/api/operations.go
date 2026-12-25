@@ -886,22 +886,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		return s.startAsked(ctx, q, p)
 	}
 	if op.ID == "setAccess" {
-		// As the same change through updateApp or a plan: the groups that
-		// had the app already need no word (E-795).
-		var a planAccess
-		if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &a) != nil {
-			return false, nil
-		}
-		app, err := s.app(ctx, p.Path["name"])
-		if err != nil {
-			return false, err
-		}
-		for _, u := range a.People.all() {
-			if ways, err := s.waysToSay(ctx, u); err != nil || !q.names(ways...) {
-				return false, err
-			}
-		}
-		return q.about(app.Name, app.Spec.Title) && q.opens(a.widens(app)), nil
+		return s.accessAsked(ctx, q, p)
 	}
 	if tellsOthers[op.ID] && op.ID != "createMyRequest" {
 		// What a private task read goes to others only after its person saw
@@ -983,6 +968,26 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 	}
 	return all && q.means(op.ID) && (named > 0 || !op.Opens), nil
+}
+
+// accessAsked tells whether request q names the app and everyone who gets it
+// with p, as for the same change through updateApp or a plan: the groups that
+// had the app already need no word (E-795).
+func (s *Server) accessAsked(ctx context.Context, q request, p *planOperation) (bool, error) {
+	var a planAccess
+	if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &a) != nil {
+		return false, nil
+	}
+	app, err := s.app(ctx, p.Path["name"])
+	if err != nil {
+		return false, err
+	}
+	for _, u := range a.People.all() {
+		if ways, err := s.waysToSay(ctx, u); err != nil || !q.names(ways...) {
+			return false, err
+		}
+	}
+	return q.about(app.Name, app.Spec.Title) && q.opens(a.widens(app)), nil
 }
 
 // inCell are the cell's people, groups, apps and computers, each with every
