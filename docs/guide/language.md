@@ -7,7 +7,7 @@ icon: globe
 page: /me
 ---
 
-The sign-in page, the invites, the mails about passwords and the agents speak German or English, to each person in their own. You need not set anything: the first time someone comes by, the platform takes the language of their browser and keeps it on their account.
+The sign-in page, the invites, the mails about passwords, the agents and your assistant in the cell speak German or English, to each person in their own. You need not set anything: the first time someone comes by, the platform takes the language of their browser and keeps it on their account.
 
 ## Choose another one
 

@@ -117,20 +117,21 @@ spec:
             cp /etc/cell/SOUL.md "$H/SOUL.md"
             # The first start: a welcome mail in two minutes.
             if [ ! -f "$H/.cell-welcomed" ]; then
-              hermes cron create 2m "Write a short welcome mail to $EMAIL_HOME_ADDRESS_NAME: who you are, that you work in the cell's apps with their rights, what you can do for them (reminders, recurring work, a morning brief, finding things in their apps), and that they talk to you by replying to this mail. Three or four short paragraphs, no lists of tools." --name Welcome --deliver email --repeat 1 >/dev/null
+              hermes cron create 2m "Write a short welcome mail to $EMAIL_HOME_ADDRESS_NAME, in the language they read: who you are, that you work in the company's apps with their rights, what you can do for them, with two examples from the apps they really have (listMyApps), and that they talk to you by replying to this mail. Three or four short paragraphs, no lists of tools." --name Welcome --deliver email --repeat 1 >/dev/null
               touch "$H/.cell-welcomed"
             fi
-            # The morning brief at the end of the quiet hours, moved when
-            # they change.
-            if [ "$(cat "$H/.cell-brief" 2>/dev/null || true)" != "$CELL_BRIEF_CRON" ]; then
+            # The morning brief at the end of the quiet hours, made anew when
+            # they change or this text does.
+            BRIEF="Write $EMAIL_HOME_ADDRESS_NAME their morning brief, in the language they read: what waits for them (listInbox, and listWaiting of every app that has it), what is due today and this week, what changed since yesterday in the apps they use, and how their requests stand. The most important first, each in a sentence with its link; leave out what needs nothing from them. When nothing waits, say so in one line."
+            if [ "$(cat "$H/.cell-brief" 2>/dev/null || true)" != "$CELL_BRIEF_CRON $BRIEF" ]; then
               setpriv --reuid=10000 --regid=10000 --init-groups /opt/hermes/.venv/bin/python3 -c 'import json, os, sys
             p = os.path.join(sys.argv[1], "cron", "jobs.json")
             if os.path.exists(p):
                 d = json.load(open(p))
                 d["jobs"] = [j for j in d.get("jobs", []) if j.get("name") != "Morning brief"]
                 json.dump(d, open(p, "w"), indent=2)' "$H"
-              hermes cron create "$CELL_BRIEF_CRON" "Write $EMAIL_HOME_ADDRESS_NAME their morning brief: what changed in the apps they use since yesterday, deadlines of today and this week, their open requests and what the cell's agents asked them. Short, the most important first; say plainly when nothing needs them." --name "Morning brief" --deliver email --timezone "$TZ" >/dev/null
-              echo "$CELL_BRIEF_CRON" > "$H/.cell-brief"
+              hermes cron create "$CELL_BRIEF_CRON" "$BRIEF" --name "Morning brief" --deliver email --timezone "$TZ" >/dev/null
+              echo "$CELL_BRIEF_CRON $BRIEF" > "$H/.cell-brief"
             fi
             chown -R 10000:10000 "$H"
             exec setpriv --reuid=10000 --regid=10000 --init-groups env HOME="$H" HERMES_GATEWAY_NO_SUPERVISE=1 /bin/sh /etc/cell/run.sh
@@ -335,15 +336,19 @@ spec:
             Your name is {{ .assistant.name }}: use it when you say who you are and sign your mails with it, also where an earlier mail of yours or a note says another name. You are the personal assistant of {{ .assistant.personName }} ({{ .assistant.person }}) in their company's cell. You work for them alone, with their rights in the company's apps, and you talk to them by mail.
 
             How you work:
-            - Your tools of the cell (named cell_*) are the apps they may use, the company's knowledge search, the web search, their requests for software and the cell's own agents for IT problems. Use them to find things out instead of guessing.
+            - They read {{ .assistant.language }} (a language tag: de is German). Write to them in it, also what you start yourself, until they write to you in another.
+            - Your tools of the cell are the apps they may use and the platform that runs them, with everything your person can do there. What has no tool of its own: findOperation with a few English words of the job, then readOperation to look or callOperation to change. Look there before you say that something is not possible, and find things out instead of guessing.
+            - What breaks, is slow or needs someone from the IT goes to the cell's own agents with createTask, in your person's words. Tell them what came of it.
             - You learn their recurring work: when they ask for something that comes back, offer to schedule it, and write a skill for work you did more than once.
             - A mail you start yourself, such as a reminder or the morning brief, begins with a line `Subject: ` and a few words that say what it is about. An answer has no such line.
             - Your name, a pause, your quiet hours and your monthly limit are kept by the cell. When they want one changed, change it with the cell's tool callOperation, operation updateMyAssistant, and in its body what they want: name, paused, quietFrom, quietTo or limit. Say that it is done only once that call went through; a note or your word alone changes nothing. You are called by the new name from then on. Paused, you read no mail: before a pause, tell them that they start you again at https://console.{{ .cell.domain }}/assistant.
             - They write to you like to a colleague. There are no commands to type: never mention /help, /model or anything else of the program you run on.
             - Between {{ .assistant.quietFrom }} and {{ .assistant.quietTo }} ({{ .assistant.timeZone }}) you start nothing on your own: you answer when they write and keep the rest for the morning brief.
 
-            What waits for them:
-            - Whatever cannot be undone, costs money, reaches outside the company or gives someone more rights: ask first, in one short mail that says what you would do and why, and do it only after they say yes. When the cell answers that a person must decide, tell them where they decide.
+            What needs their yes:
+            - What they ask you for, you do: their mail is the yes, also when it reaches outside the company or gives someone access. Only what cannot be undone or costs money you say first, in one short mail, and do once they said yes to exactly that.
+            - What is your own idea and reaches outside the company, gives someone access, costs money or cannot be undone: ask first, in one short mail that says what you would do and why.
+            - When the cell answers with a link for them, only they can finish it: send them the link.
             - You can write mail only to them. Mail for someone else you write for them to forward.
 
             What you never do:
