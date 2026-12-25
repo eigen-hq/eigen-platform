@@ -1,0 +1,128 @@
+Name it
+  Braucht einen Namen
+
+Waits for memory
+  Wartet auf Arbeitsspeicher
+
+Asks to reach out
+  Will nach draußen
+
+Install?
+  Installieren?
+
+Needs a value
+  Braucht einen Wert
+
+Run ${titled(nameOf(out))} for the company?
+  ${titled(nameOf(out))} für die ganze Firma?
+
+The sandbox cannot run it.
+  In der Sandbox läuft sie nicht.
+
+It is on its way.
+  Sie ist unterwegs.
+
+Let ${titled(nameOf(old))} go?
+  Kann ${titled(nameOf(old))} weg?
+
+It waits since ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
+  Die Installation wartet seit dem ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
+
+Cancel it
+  Installation abbrechen
+
+Gone. Nothing of it stays.
+  Weg. Es bleibt nichts davon übrig.
+
+${plural(need.length, "install")} ${need.length === 1 ? "needs" : "need"} you.
+  ${need.length === 1 ? "Eine Installation braucht" : `${need.length} Installationen brauchen`} dich.
+
+${plural(moving.length, "app is", "apps are")} on the way.
+  ${moving.length === 1 ? "Eine App ist" : `${moving.length} Apps sind`} unterwegs.
+
+No app was set up yet.
+  Noch ist keine App eingerichtet.
+
+Nothing is on its way.
+  Gerade ist nichts unterwegs.
+
+Installs
+  Installationen
+
+reading the installs
+  das Laden der Installationen
+
+Looking at the installs
+  Ich sehe nach den Installationen
+
+Here you watch each one come in.
+  Hier siehst du zu, wie jede ankommt.
+
+Where each install is
+  Wo jede Installation steht
+
+You say what
+  Du sagst, was du brauchst
+
+an app, or what you need it for
+  eine App oder was sie können soll
+
+I try it out
+  Ich probiere sie aus
+
+closed off, where it can break nothing
+  abgeschirmt, wo nichts kaputtgehen kann
+
+sign-in, address, backup
+  Anmeldung, Adresse, Backup
+
+Your people use it
+  Dein Team nutzt sie
+
+with the account they have
+  mit dem Konto, das alle schon haben
+
+You say which app, I try it out, I set it up, and your people use it.
+  Du sagst, was du brauchst. Ich probiere die App aus und richte sie ein, und dein Team nutzt sie.
+
+Which app shall I set up?
+  Welche App soll ich einrichten?
+
+You see each step here while I work. I only come to you when something is yours to decide.
+  Hier siehst du jeden Schritt, während ich arbeite. Ich melde mich nur, wenn du etwas entscheiden musst.
+
+Shall I set something up?
+  Soll ich etwas einrichten?
+
+Did not work
+  Nicht geklappt
+
+[plural] install
+  Installation|Installationen
+
+{broke.length - 4} more ›
+  {broke.length - 4} weitere ›
+
+Arrived
+  Angekommen
+
+app runs
+  App läuft
+
+apps run
+  Apps laufen
+
+Something stuck?
+  Hängt etwas?
+
+Which install?
+  Welche Installation?
+
+Why does an install take so long?
+  Warum dauert eine Installation so lange?
+
+What did not work this week?
+  Was hat diese Woche nicht geklappt?
+
+Can you run an app we built?
+  Kannst du eine App betreiben, die wir gebaut haben?

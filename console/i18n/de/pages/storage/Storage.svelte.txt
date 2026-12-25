@@ -1,0 +1,302 @@
+${l.app} left ${big(l.size)} behind when it was removed.
+  Von der entfernten App ${l.app} sind noch ${big(l.size)} übrig.
+
+${left.length} removed apps left ${big(leftRoom)} behind.
+  Von ${left.length} entfernten Apps sind noch ${big(leftRoom)} übrig.
+
+A backup still holds it.
+  Ein Backup davon gibt es noch.
+
+Not all of it is in a backup.
+  Nicht alles davon ist in einem Backup.
+
+Clean it up
+  Aufräumen
+
+${c.title || c.name} from a backup is still here.
+  ${c.title || c.name}, eine Kopie aus einem Backup, ist noch da.
+
+It takes ${takes(c) ? big(takes(c)) : "room"}. Found what you needed?
+  Sie belegt ${takes(c) ? big(takes(c)) : "Platz"}. Hast du gefunden, was du gesucht hast?
+
+a copy from a backup, removed to free storage on the Storage page
+  eine Kopie aus einem Backup, entfernt auf der Seite Speicher, um Platz zu schaffen
+
+Going. Its room comes back in a minute.
+  Wird gelöscht. In einer Minute ist der Platz wieder frei.
+
+delete the data ${name} left when it was removed, to free storage on the Storage page
+  übrige Daten der entfernten App ${name} löschen, angefragt auf der Seite Speicher, um Platz zu schaffen
+
+what ${left[0]!.app} left
+  Reste von ${left[0]!.app}
+
+what ${left.length} removed apps left
+  Reste von ${left.length} entfernten Apps
+
+copy from a backup
+  Kopie aus einem Backup
+
+copies from backups
+  Kopien aus Backups
+
+Another machine
+  Noch ein Server
+
+${money(offer.price, offer.currency)} a month
+  ${money(offer.price, offer.currency)} im Monat
+
+${plan.name} names its price
+  Den Preis nennt ${plan.name}
+
+no price known
+  Preis unbekannt
+
+Brings ${big(offer.disk)} of disk
+  Bringt ${big(offer.disk)} Speicherplatz mit
+
+Needs at least ${big(add)} of disk
+  Braucht mindestens ${big(add)} Speicherplatz
+
+Its disk adds to the cell's
+  Mit ihm wächst der Speicher
+
+it joins by itself.
+  er kommt von selbst dazu.
+
+${plan.name} provides it.
+  ${plan.name} stellt ihn bereit.
+
+it joins in a few minutes.
+  er ist in ein paar Minuten dabei.
+
+Open your plan
+  Tarif öffnen
+
+Clean up
+  Aufräumen
+
+Costs nothing
+  Kostet nichts
+
+Frees ${big(canGo)}: ${what}.
+  Macht ${big(canGo)} frei: ${what}.
+
+I look for what nobody needs, and ask before anything goes.
+  Ich suche, was niemand braucht, und frage, bevor etwas gelöscht wird.
+
+Look for me
+  Nachsehen lassen
+
+Storage is getting tight. What could we clean up?
+  Der Speicher wird knapp. Was könnten wir aufräumen?
+
+[open] Storage
+  Speicher
+
++${big(n.diskGrowth)} a day
+  +${big(n.diskGrowth)} am Tag
+
+${big(n.diskGrowth)} a day
+  −${big(Math.abs(n.diskGrowth))} am Tag
+
+The room then lasts
+  Der Platz reicht dann
+
+With it the room lasts {lasts(w.days) || 'years'}
+  Damit reicht der Platz {lasts(w.days) || 'Jahre'}
+
+Years
+  Jahre
+
+your storage
+  deinen Speicher
+
+Looking at your storage
+  Ich sehe nach deinem Speicher
+
+[about] Storage
+  Speicher
+
+I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => (k === "cap" ? "die Größe des Speichers" : k === "use" ? "die Belegung" : k === "changes" ? "die Änderungen" : k === "usage" ? "die letzte Woche" : k)).join(", ")}). <button>Noch einmal versuchen</button>
+
+Two ways to more room
+  Zwei Wege zu mehr Platz
+
+{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail.
+  {Number.isFinite(fill.days) ? `In ${lasts(fill.days, "in")} ist der Speicher voll. Dann` : `Der Speicher ist zu ${fill.pct} % belegt. Ist er voll,`} lässt sich nichts mehr speichern, und es gibt keine neuen Backups.
+
+${big(fill.size)} of storage
+  ${big(fill.size)} Speicher
+
+{fill.pct} % used
+  {fill.pct} % belegt
+
+Where the room goes
+  Was den Platz belegt
+
+Growth, all disks
+  Wachstum, alle Platten
+
+${big(fill.growth)} a day
+  ${big(fill.growth)} am Tag
+
+Measured by
+  Gemessen
+
+the cell's shared storage
+  am gemeinsamen Speicher der Plattform
+
+each machine
+  an jedem Server einzeln
+
+Second copies
+  Zweite Kopien
+
+${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}
+  ${big(n.diskUsed!)} von ${big(n.disk)}, ${growth(n)}
+
+Getting tight?
+  Wird es eng?
+
+What takes the most room?
+  Was braucht am meisten Platz?
+
+Can something be cleaned up?
+  Kann etwas weg?
+
+When do we need more room?
+  Wann brauchen wir mehr Platz?
+
+${big(canGo)} can go right away
+  ${big(canGo)} können sofort weg
+
+Nothing to clean up
+  Es gibt nichts aufzuräumen
+
+A copy
+  Eine Kopie
+
+{a.title || a.name}, a copy from a backup
+  {a.title || a.name}, eine Kopie aus einem Backup
+
+The copy and what was changed in it go. The backup stays.
+  Die Kopie wird gelöscht, auch alles, was darin geändert wurde. Das Backup bleibt.
+
+Remove the copy
+  Kopie entfernen
+
+Left by an app that was removed
+  Übrig von einer entfernten App
+
+{l.app}, removed
+  {l.app}, entfernt
+
+in a backup
+  in einem Backup
+
+in no backup
+  in keinem Backup
+
+Its files and database go. The backup from ${ago(l.backup)} stays.
+  Dateien und Datenbank werden gelöscht. Das letzte Backup (${ago(l.backup)}) bleibt.
+
+No backup holds it: once it goes, it is gone for good.
+  Davon gibt es kein Backup. Einmal gelöscht, ist es endgültig weg.
+
+Delete the data
+  Daten löschen
+
+How it grows
+  Wachstum
+
+Not measured yet
+  Noch nicht gemessen
+
+${big(fill.growth)} more each day
+  Jeden Tag ${big(fill.growth)} mehr
+
+It does not grow
+  Es kommt nichts dazu
+
+in years
+  erst in Jahren
+
+in ${lasts(fill.days)}
+  in ${lasts(fill.days, "in")}
+
+{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : ', and not growing'}
+  {fill.pct} % sind heute belegt{Number.isFinite(fill.days) && fill.growth > 0 ? `, voll ${fill.days >= 730 ? 'erst in Jahren' : `in ${lasts(fill.days, 'in')}`}, wenn es so weitergeht` : ', und es kommt nichts dazu'}
+
+The last week
+  Die letzte Woche
+
+More room
+  Mehr Platz
+
+${big(files.used)} of ${big(files.limit)} used
+  ${big(files.used)} von ${big(files.limit)} belegt
+
+${big(files.limit)}, still empty
+  ${big(files.limit)}, noch leer
+
+Documents, uploads and recordings your apps keep in the shared storage. {files.used ? f.text.replace(/(\d) /, '$1\u00a0') : 'It takes room only as files come in.'}
+  Dokumente, Uploads und Aufnahmen, die deine Apps im gemeinsamen Speicher ablegen. {files.used ? f.text.replace(/(\d) /, '$1\u00a0') : 'Platz braucht das erst, wenn Dateien dazukommen.'}
+
+Open
+  Öffnen
+
+{f.pct} % of the room for files is used
+  {f.pct} % des Platzes für Dateien sind belegt
+
+${machineName(newest.name)} joined ${ago(newest.joined)}.
+  Zuletzt kam ${machineName(newest.name)} dazu (${ago(newest.joined)}).
+
+storage
+  den Speicher
+
+files ${big(u.files)}
+  Dateien ${big(u.files)}
+
+database ${big(u.database)}
+  Datenbank ${big(u.database)}
+
+${Math.max(1, Math.round((100 * (one.files + one.database)) / fill.used))} % of what is used.
+  ${Math.max(1, Math.round((100 * (one.files + one.database)) / fill.used))} % von allem, was belegt ist.
+
+It lies on two machines, so it counts twice.
+  Die Daten liegen auf zwei Servern, deshalb zählen sie doppelt.
+
+Set aside for files
+  Für Dateien reserviert
+
+${a.data.size.replace("Gi", " GB").replace("Mi", " MB")} set aside for them
+  ${a.data.size.replace("Gi", " GB").replace("Mi", " MB")} dafür reserviert
+
+its size and growth
+  Größe und Wachstum
+
+The small ones
+  Die kleinen Apps
+
+Used over the last week
+  Belegt in der letzten Woche
+
+No hurry
+  Keine Eile
+
+When it gets tight, I ask you in time.
+  Wird es eng, melde ich mich rechtzeitig.
+
+${big(fill.images)} of it are old program versions. The machines clear them by themselves.
+  ${big(fill.images)} davon sind alte Programmversionen. Die räumen die Server von selbst weg.
+
+The system, the programs and their logs.
+  Das System, die Programme und ihre Protokolle.
+
+${big(n.diskUsed!)} of ${big(n.disk)} used, ${growth(n)}
+  ${big(n.diskUsed!)} von ${big(n.disk)} belegt, ${growth(n)}
+
+[growth] steady
+  gleichbleibend

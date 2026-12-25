@@ -1,0 +1,98 @@
+Their mail address is still missing: the invite goes there.
+  Die Mailadresse fehlt noch. Dorthin geht die Einladung.
+
+Tap what ${name.split(/\s+/)[0]} needs.
+  Tipp an, was ${name.split(/\s+/)[0]} braucht.
+
+App password for ${u.name}
+  App-Passwort für ${u.name}
+
+One-time password for ${first}
+  Einmalpasswort für ${first}
+
+Give it only to ${first}, with ${inv.link ?? "the cell's address"}. It works once.
+  Gib es nur ${first}, zusammen mit ${inv.link ?? "der Adresse der Plattform"}. Es gilt einmal.
+
+Your account is ready.
+  Dein Konto ist bereit.
+
+${first} is in
+  ${first} ist dabei
+
+A script
+  Ein Skript
+
+Someone new
+  Jemand Neues
+
+From outside${ends ? `, ${ends}` : ""}
+  Von außen${ends ? `, ${ends}` : ""}
+
+The link works until {done.until}.
+  Der Link gilt bis zum {done.until}.
+
+Another one
+  Noch ein Konto
+
+Invite someone else
+  Noch jemanden einladen
+
+Look at {first}
+  Zu {first}
+
+Who it is
+  Wer es ist
+
+Works here
+  Arbeitet hier
+
+What it is called
+  Wie das Skript heißt
+
+Name or mail address
+  Name oder Mailadresse
+
+Nightly report
+  Nächtlicher Bericht
+
+Your name or mail address
+  Dein Name oder deine Mailadresse
+
+Runs the cell with me
+  Betreut die Plattform mit mir
+
+Opens only
+  Zugriff nur auf
+
+someone from outside
+  jemand von außen
+
+Inside an app they see what a new colleague would see there. The rest of your company stays closed.
+  In diesen Apps sieht die Person, was auch jemand Neues im Team dort sehen würde. Der Rest deiner Firma bleibt zu.
+
+There is no app yet to let someone in to. <a>Find the first one</a>
+  Noch gibt es keine App, auf die du Zugriff geben kannst. <a>Erste App aussuchen</a>
+
+Their mail address
+  Mailadresse der Person
+
+No mail address: you hand over a password
+  Keine Mailadresse: Du gibst ein Passwort weiter
+
+Mail address
+  Mailadresse
+
+Sign-in name
+  Anmeldename
+
+Someone has this one. {free} is free.
+  Den gibt es schon. {free} ist frei.
+
+Let ${first || "them"} in
+  ${first ? `${first} hereinlassen` : "Hereinlassen"}
+
+Make the account
+  Konto anlegen
+
+Invite ${first}
+  ${first} einladen

@@ -1,0 +1,20 @@
+Locked away in the cell.
+  Sicher weggeschlossen.
+
+${open.length === 1 ? "One value" : `${open.length} values`} only you know
+  ${open.length === 1 ? "Ein Wert, den" : `${open.length} Werte, die`} nur du kennst
+
+Its keys are in the cell
+  Die Schlüssel sind hinterlegt
+
+Once inside, nobody reads ${open.length === 1 ? "it" : "them"} back.
+  ${open.length === 1 ? "Ist er einmal eingetragen, kann ihn" : "Sind sie einmal eingetragen, kann sie"} niemand mehr auslesen.
+
+optional
+  optional
+
+Save it
+  Speichern
+
+Save them
+  Speichern

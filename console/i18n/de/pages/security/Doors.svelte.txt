@@ -1,0 +1,47 @@
+shut
+  zu
+
+[way] Sign-in
+  Anmeldung
+
+[way] key
+  =
+
+[way] service
+  Dienst|Dienste
+
+spark
+  =
+
+[way] mail
+  =
+
+mailbox
+  Postfach
+
+[way] mailboxes
+  Postfächer
+
+[way] Databases
+  Datenbanken
+
+db
+  =
+
+[way] login
+  Zugang|Zugänge
+
+[title] Databases
+  Datenbanken
+
+[unit] service
+  Dienst|Dienste
+
+[unit] key
+  Schlüssel
+
+[many] mailboxes
+  Postfächer
+
+[unit] login
+  Zugang|Zugänge

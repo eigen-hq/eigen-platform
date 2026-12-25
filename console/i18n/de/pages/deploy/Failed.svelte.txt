@@ -1,0 +1,71 @@
+Nothing recorded the cause.
+  Woran es lag, wurde nicht festgehalten.
+
+The app runs as before
+  Die App läuft weiter wie vorher
+
+What shall I try?
+  Was soll ich versuchen?
+
+The cell can read it now as {other}. Deploy that link: this one keeps asking for a token.
+  Unter {other} kann ich das Repository jetzt lesen. Nimm diesen Link. Der alte fragt weiter nach einem Token.
+
+Run it for the company
+  Für die ganze Firma
+
+Outside the sandbox, once an admin looked at it. It starts empty.
+  Außerhalb der Sandbox, sobald ein Admin sie angesehen hat. Sie startet ohne Daten.
+
+Where did your copy start?
+  Von welcher Version stammt deine Kopie?
+
+Solve it in your copy
+  In deiner Kopie lösen
+
+With that version I know what you changed.
+  Kenne ich diese Version, weiß ich, was du geändert hast.
+
+Push it, and I go on by myself.
+  Sobald du es gepusht hast, mache ich von selbst weiter.
+
+Name the version
+  Version angeben
+
+See the task
+  Aufgabe ansehen
+
+Try this way
+  So versuchen
+
+Once more, as it is
+  Noch einmal, genau so
+
+When a registry or the network was away.
+  Falls nur das Netz oder eine Registry kurz weg war.
+
+What to change
+  Was sich ändern soll
+
+Or tell me: build it with Node 22 …
+  Oder sag es mir: Bau es mit Node 22 …
+
+Try again with this
+  Damit noch einmal versuchen
+
+Ask Ops about it
+  Ops dazu fragen
+
+Show the evidence
+  Belege ansehen
+
+The evidence
+  Die Belege
+
+What the platform recorded, {new Date(record.at).toLocaleString()}
+  Was die Plattform festgehalten hat, {new Date(record.at).toLocaleString("de-DE")}
+
+The change it last ran
+  Die letzte Änderung dazu
+
+Nothing more was recorded.
+  Mehr ist nicht festgehalten.

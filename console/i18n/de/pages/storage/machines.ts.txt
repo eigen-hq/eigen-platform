@@ -1,0 +1,131 @@
+it is past that now
+  diese Grenze ist schon überschritten
+
+it gets there today at its pace
+  in diesem Tempo ist das heute so weit
+
+it gets there in about ${plural(days, "day")} at its pace
+  in diesem Tempo ist das in etwa ${plural(days, "Tag|Tagen")} so weit
+
+${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % no new data fits there${when ? `, and ${when}` : ""}.
+  Seine Platte ist zu ${pct(n.diskUsed, n.disk)} % belegt. Ab ${STORAGE_LINE * 100} % passen keine neuen Daten mehr darauf${when ? `, und ${when}` : ""}.
+
+Mostly under a quarter busy
+  Meist zu weniger als einem Viertel ausgelastet
+
+Mostly under half busy
+  Meist zu weniger als der Hälfte ausgelastet
+
+Busy most of the day
+  Den größten Teil des Tages gut ausgelastet
+
+Close to its limit most of the day
+  Den größten Teil des Tages nah an der Grenze
+
+No machine reports yet.
+  Noch meldet sich kein Server.
+
+Once the first one runs, it shows here.
+  Sobald der erste läuft, siehst du ihn hier.
+
+${machineName(leaving.name)} is being emptied.
+  ${machineName(leaving.name)} wird geleert.
+
+I move its apps and their data to the other machines${leaving.leaving!.data ? ` (${big(leaving.leaving!.data)} left)` : ""}, then let it go.
+  Ich bringe seine Apps und ihre Daten auf die anderen Server${leaving.leaving!.data ? ` (noch ${big(leaving.leaving!.data)})` : ""}. Dann nehme ich ihn heraus.
+
+${machineName(away[0]!.name)} does not answer.
+  ${machineName(away[0]!.name)} antwortet nicht.
+
+${plural(away.length, "machine")} do not answer.
+  ${plural(away.length, "Server|Server")} antworten nicht.
+
+It runs the cell itself, so nothing new starts until it is back.
+  Auf ihm läuft die Plattform selbst. Bis er zurück ist, startet nichts Neues.
+
+Its apps move to the other machines, unless their data is only there.
+  Die Apps darauf ziehen auf die anderen Server um, außer es gibt ihre Daten sonst nirgends.
+
+${machineName(sick.name)} needs a look.
+  ${machineName(sick.name)} braucht einen Blick.
+
+A check under the apps failed.
+  Eine Prüfung dieses Servers hat ein Problem gefunden.
+
+${machineName(full.name)} is running out of disk.
+  Auf ${machineName(full.name)} wird der Speicherplatz knapp.
+
+${diskSay(full)} Storage shows what can go.
+  ${diskSay(full)} Unter „Speicher“ siehst du, was weg kann.
+
+Planned work on ${machineName(planned.name)}.
+  Geplante Arbeiten an ${machineName(planned.name)}.
+
+The cell leaves it alone meanwhile and raises no alarm.
+  So lange lasse ich den Server in Ruhe und schlage keinen Alarm.
+
+The machine is getting tight.
+  Auf dem Server wird es eng.
+
+The machines are getting tight.
+  Auf den Servern wird es eng.
+
+The machine runs calmly.
+  Der Server läuft ruhig.
+
+All ${nodes.length} machines run calmly.
+  ${nodes.length === 2 ? "Beide" : `Alle ${nodes.length}`} Server laufen ruhig.
+
+[sub] Ready
+  Bereit
+
+It is the whole cell: if it is lost, a new one brings every app back from the backups.
+  Auf ihm läuft alles. Geht er verloren, holt ein neuer jede App aus den Backups zurück.
+
+It runs the cell itself: while it is away, apps keep running but nothing new starts.
+  Auf ihm läuft die Plattform selbst. Ist er weg, laufen die Apps weiter, aber es startet nichts Neues.
+
+Declared gone: its apps run on the other machines.
+  Endgültig aufgegeben. Seine Apps laufen auf den anderen Servern.
+
+While it is away, its apps start on the other machines, unless their data is only there.
+  Solange er weg ist, starten seine Apps auf den anderen Servern, außer es gibt ihre Daten sonst nirgends.
+
+If it fails, ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ") : "its apps"} would not fit on the others: ${big(cap.spare.short)} of memory short.
+  Fällt er aus, ${cap.spare.apps.length === 1 ? "hat" : "haben"} ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ").replace(/, ([^,]*)$/, " und $1") : "seine Apps"} auf den anderen keinen Platz. Es fehlen ${big(cap.spare.short)} Arbeitsspeicher.
+
+its ${plural(n.apps.length, "app")} start on the other machines
+  ${n.apps.length === 1 ? "startet seine App" : `starten seine ${n.apps.length} Apps`} auf den anderen Servern
+
+nothing runs on it alone
+  fehlt nichts
+
+If it fails, ${move}${alone.length ? `; ${alone.map((a) => title(a.name)).join(", ")} ${alone.length === 1 ? "comes" : "come"} back from the newest backup` : ""}.
+  Fällt er aus, ${move}${alone.length ? `. ${alone.map((a) => title(a.name)).join(", ").replace(/, ([^,]*)$/, " und $1")} ${alone.length === 1 ? "kommt" : "kommen"} aus dem neuesten Backup zurück` : ""}.
+
+Come back from the backups, on a new machine
+  Kommt aus den Backups zurück, auf einem neuen Server
+
+Wait until it is back
+  Wartet, bis er zurück ist
+
+Keep running
+  Läuft weiter
+
+Find no place: ${big(cap?.spare?.short ?? 0)} of memory short
+  Findet keinen Platz: Es fehlen ${big(cap?.spare?.short ?? 0)} Arbeitsspeicher
+
+Come back from the newest backup
+  Kommt aus dem neuesten Backup zurück
+
+Start again on the others
+  Startet auf den anderen Servern neu
+
+Every app comes back from the backups, on a new one.
+  Dann kommt jede App aus den Backups zurück, auf einem neuen Server.
+
+Any one may: every app finds a place on the others.
+  Kein Problem, egal welcher es ist. Jede App findet auf den anderen Platz.
+
+If ${machineName(cap.spare.machine)} failed, ${t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]} would find no place.
+  Fällt ${machineName(cap.spare.machine)} aus, ${t.length === 1 ? "findet" : "finden"} ${t.length > 1 ? `${t.slice(0, -1).join(", ")} und ${t.at(-1)}` : (t[0] ?? "seine Apps")} keinen Platz.

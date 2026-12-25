@@ -4,6 +4,9 @@ Off within a minute. Their memory stays.
 Starting
   Startet
 
+[running] Running
+  Läuft
+
 Sleeps: no mail address of theirs
   Schläft: keine Mailadresse bekannt
 
@@ -23,13 +26,13 @@ Nobody has one yet
   Noch hat niemand einen
 
 Everyone's assistants
-  Die Assistenten aller
+  Assistenten im Team
 
 Everyone's assistants did not load
-  Die Assistenten aller ließen sich nicht laden
+  Die Assistenten im Team ließen sich nicht laden
 
 reading everyone's assistants
-  das Laden der Assistenten aller
+  das Laden der Assistenten im Team
 
 Assistants in this cell
   Assistenten hier
@@ -39,6 +42,9 @@ On for everyone
 
 Each, at most a month
   Jeder höchstens im Monat
+
+Each may spend at most a month
+  Was jeder höchstens im Monat ausgeben darf
 
 {form.quietFrom === form.quietTo ? "No quiet hours" : `Quiet from ${form.quietFrom} until ${form.quietTo}`}, unless they choose
   {form.quietFrom === form.quietTo ? "Keine Ruhezeiten" : `Ruhig von ${form.quietFrom} bis ${form.quietTo} Uhr`}, solange jemand nichts anderes wählt
@@ -68,16 +74,13 @@ Up to {fmt(all.settings.limit)} a month
   {all.settings.quietFrom} bis {all.settings.quietTo} Uhr
 
 Their mail stays theirs
-  Ihre Mails bleiben ihre
+  Ihre Mails bleiben privat
 
 , since ${ago(p.since)}
   , eingeschaltet ${ago(p.since)}
 
-{" "}of {fmt(p.limit)}
-  {" "}von {fmt(p.limit)}
-
-Each may spend at most a month
-  Was jeder höchstens im Monat ausgeben darf
-
 {fmt(p.spent)} of {fmt(p.limit)} this month
   {fmt(p.spent)} von {fmt(p.limit)} diesen Monat
+
+{" "}of {fmt(p.limit)}
+  {" "}von {fmt(p.limit)}

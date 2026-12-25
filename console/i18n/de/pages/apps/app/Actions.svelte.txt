@@ -1,0 +1,17 @@
+, did not go through
+  , hat nicht geklappt
+
+, rolled back
+  , zurückgenommen
+
+What was done in this span
+  Was in dieser Zeit passiert ist
+
+the app
+  die App
+
+What it did ›
+  Was es bewirkt hat ›
+
+All ${newest.length}
+  Alle ${newest.length}

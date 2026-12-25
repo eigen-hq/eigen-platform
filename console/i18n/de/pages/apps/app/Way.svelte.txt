@@ -1,0 +1,65 @@
+the app ${s.name}
+  die App ${s.name}
+
+in your house
+  in deinem Haus
+
+refused: it may not go there
+  abgelehnt: Dorthin darf sie nicht
+
+outside your house
+  außerhalb deines Hauses
+
+It tried, and I did not let it
+  Sie wollte hin, und ich habe sie nicht gelassen
+
+This one is new
+  Diese Adresse ist neu
+
+You said this is expected
+  Du hast gesagt, das ist erwartet
+
+A way it uses regularly
+  Ein Weg, den sie regelmäßig nimmt
+
+{(h.lookups || h.refused).toLocaleString("en")} {(h.lookups || h.refused) === 1 ? "time" : "times"}, last {ago(h.last)}, first {ago(h.first)}
+  {(h.lookups || h.refused).toLocaleString("de-DE")} Mal, zuletzt {ago(h.last)}, zum ersten Mal {ago(h.first)}
+
+How often {s.title} asked for {h.host} on each of the last seven days
+  Wie oft {s.title} an jedem der letzten sieben Tage {h.host} aufgerufen hat
+
+marking a place {s.title} goes to as expected
+  das Bestätigen der Adresse für {s.title}
+
+No longer expected
+  Nicht mehr erwartet
+
+That is expected
+  Das ist erwartet
+
+The app ${s.name} connects to the outside place named below.
+  Die App ${s.name} ruft die Adresse auf, die unten steht.
+
+Why does it go there, and is that fine?
+  Warum tut sie das, und ist das in Ordnung?
+
+Why does it go there?
+  Warum geht sie dorthin?
+
+Stop it from reaching this place, and keep its other ways open. Check first what stops working.
+  Sperr nur diese Adresse für die App und lass ihre anderen Wege offen. Prüf vorher, was dann nicht mehr geht.
+
+Close only this way
+  Nur diesen Weg sperren
+
+All it may reach ›
+  Alles, was sie erreichen darf ›
+
+I see where it goes, not what it sends
+  Ich sehe, wohin sie geht, aber nicht, was sie sendet
+
+Encrypted: I see where it goes, not what
+  Verschlüsselt: Ich sehe, wohin es geht, aber nicht, was
+
+{s.title} has not asked for {s.way} in the last seven days.
+  {s.title} hat {s.way} in den letzten sieben Tagen nicht aufgerufen.

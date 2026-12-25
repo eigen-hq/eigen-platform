@@ -1,0 +1,80 @@
+{s.title} has a call server of its own, which the cell runs, updates and repairs.
+  {s.title} hat einen eigenen Server für Anrufe. Die Plattform betreibt, aktualisiert und repariert ihn.
+
+The call server answers
+  Der Server für Anrufe antwortet
+
+The call server starts
+  Der Server für Anrufe startet
+
+call server
+  =
+
+How a call reaches {s.title}
+  Wie ein Anruf zu {s.title} kommt
+
+once the router forwards
+  sobald der Router weiterleitet
+
+in your network only
+  nur in deinem Netz
+
+none yet
+  noch niemand
+
+browsers and phones
+  Browser und Handys
+
+TCP ${sfu.tcpPort} · UDP ${sfu.udpPort}
+  TCP ${sfu.tcpPort}, UDP ${sfu.udpPort}
+
+media
+  Ton und Bild
+
+Call server
+  Server für Anrufe
+
+LiveKit · ${sfu?.ready ? "answers" : "starting"}
+  LiveKit, ${sfu?.ready ? "antwortet" : "startet"}
+
+tokens · events
+  Tokens, Ereignisse
+
+Where browsers join
+  Adresse für Browser
+
+With a token {s.title} signs
+  Mit einem Token, das {s.title} signiert
+
+Audio and video, the fast way
+  Ton und Bild, der schnelle Weg
+
+For networks that let no UDP through
+  Für Netze, die kein UDP durchlassen
+
+${x.name === "sfu-udp" ? "UDP" : "TCP"} ${(x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort) ?? ""}, open
+  ${x.name === "sfu-udp" ? "UDP" : "TCP"} ${(x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort) ?? ""}, offen
+
+Secret cell-sfu in app-${app.name}, keys apiKey and apiSecret
+  Secret cell-sfu in app-${app.name}, Schlüssel apiKey und apiSecret
+
+[cells] Events
+  Ereignisse
+
+none: the manifest names no needs.sfu.webhookPath
+  keine, im Manifest fehlt needs.sfu.webhookPath
+
+Calls between browsers
+  Anrufe von Browser zu Browser
+
+Relayed through the cell when people are on different networks
+  Laufen über die Plattform, wenn die Beteiligten in verschiedenen Netzen sind
+
+[to] tokens
+  Tokens
+
+[open] Open
+  Offen
+
+, inside the cell
+  , nur innerhalb der Plattform

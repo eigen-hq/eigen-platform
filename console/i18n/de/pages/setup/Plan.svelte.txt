@@ -1,0 +1,113 @@
+Add ${it} from the catalog once you have one.
+  Hol ${it} dir aus dem Katalog, sobald du einen passenden Server hast.
+
+I set up the rest now; ${one ? "this starts by itself" : "these start by themselves"} once there is room.
+  Den Rest richte ich jetzt ein. Was wartet, startet von selbst, sobald Platz da ist.
+
+${one ? "It starts by itself" : "They start by themselves"} once there is room.
+  ${one ? "Das" : "Alles"} startet von selbst, sobald Platz da ist.
+
+One sign-in for all of it
+  Eine Anmeldung für alles
+
+Protected from day one
+  Geschützt vom ersten Tag an
+
+Updates by itself
+  Updates von selbst
+
+Repairs by itself
+  Repariert sich selbst
+
+Something to begin with.
+  Mein Vorschlag für den Anfang.
+
+Here is what I would set up.
+  So würde ich es einrichten.
+
+This is where most companies start.
+  Damit starten die meisten Firmen.
+
+This fits ${on.called || "you"}.
+  Das passt zu ${on.called || "dir"}.
+
+I could not tell from this what you need, so I begin with what nearly every company uses. Say a little more, or add what you miss.
+  Ich habe daraus noch nicht erkannt, was du brauchst. Deshalb beginne ich mit dem, was fast jede Firma nutzt. Erzähl mir gern etwas mehr oder nimm dazu, was dir fehlt.
+
+Left out.
+  Weggelassen.
+
+None of your machines can run it yet.
+  Dafür hast du noch keinen passenden Server.
+
+It waits for room.
+  Wartet auf Platz.
+
+How much room it takes shows once it runs.
+  Wie viel Platz sie braucht, zeigt sich, wenn sie läuft.
+
+Leave out {callOf(a)}
+  {callOf(a)} weglassen
+
+Leave it out
+  Weglassen
+
+Put back<span> {callOf(a)}</span>
+  Doch nehmen<span>: {callOf(a)}</span>
+
+You said ${quoted(o.words)}.
+  Du hast ${quoted(o.words)} genannt.
+
+Yours can stay where it is as long as you like.
+  Deine Mails können bleiben, wo sie sind, solange du willst.
+
+Nothing on my shelf does this yet. Bring the app you like later, and I run it like the others.
+  Dafür habe ich noch nichts im Katalog. Bring später die App mit, die dir gefällt. Ich kümmere mich um sie wie um die anderen.
+
+Nothing on my shelf does these yet. Bring the apps you like later, and I run them like the others.
+  Dafür habe ich noch nichts im Katalog. Bring später die Apps mit, die dir gefallen. Ich kümmere mich um sie wie um die anderen.
+
+Something else
+  Noch etwas dazunehmen
+
+More apps
+  Weitere Apps
+
+${callOf(e)} is in.
+  Dazugenommen: ${callOf(e)}.
+
+What your cell can do beside them
+  Was deine Plattform außerdem kann
+
+What comes with every cell
+  Was immer dabei ist
+
+Starting …
+  Ich lege los …
+
+Set up what fits
+  Einrichten, was Platz hat
+
+Set it all up
+  Alles einrichten
+
+Change what I said
+  Meinen Text ändern
+
+Say what we do
+  Sagen, was wir machen
+
+Takes a few minutes${now && room ? ` and ${sizeOf(now)} of ${sizeOf(room.free.memory)} free memory` : ""}. You can change all of it at any time.
+  Das dauert ein paar Minuten${now && room ? ` und braucht ${sizeOf(now)} von ${sizeOf(room.free.memory)} freiem Arbeitsspeicher` : ""}. Du kannst jederzeit alles ändern.
+
+Nothing starts before there is room.
+  Sobald Platz da ist, geht es los.
+
+Put one back, or add something else.
+  Nimm eine doch wieder dazu oder such dir etwas anderes aus.
+
+[it] it
+  sie
+
+[it] them
+  sie

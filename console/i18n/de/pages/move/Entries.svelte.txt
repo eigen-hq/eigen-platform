@@ -1,0 +1,20 @@
+is there
+  ist da
+
+Type
+  Typ
+
+Value, with priority 10
+  Wert, mit Priorität 10
+
+I look every minute and see it by myself. It can take the internet up to an hour.
+  Ich sehe jede Minute nach und merke es von selbst. Bis es überall im Internet ankommt, kann eine Stunde vergehen.
+
+I have never changed the entries of a domain. Where do I do that for ${m.domain}, and what exactly do I enter?
+  Ich habe noch nie die Einträge einer Domain geändert. Wo mache ich das für ${m.domain}, und was genau trage ich ein?
+
+the entries of ${m.domain} for the move from ${m.title}
+  die Einträge von ${m.domain} für den Umzug von ${m.title}
+
+I have never done this
+  Das ist neu für mich

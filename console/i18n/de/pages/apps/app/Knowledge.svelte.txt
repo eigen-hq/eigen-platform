@@ -1,0 +1,197 @@
+Waits for ${title}
+  Wartet auf ${title}
+
+It goes on by itself once ${title} runs.
+  Sobald ${title} läuft, geht es von selbst weiter.
+
+The data of ${title} does not answer
+  Die Daten von ${title} sind nicht erreichbar
+
+What was read stays and is still found. New things arrive by themselves once it answers again.
+  Was schon gelesen ist, bleibt da und lässt sich weiter finden. Neues kommt von selbst dazu, sobald sie wieder erreichbar sind.
+
+${title} does not answer
+  ${title} antwortet nicht
+
+Changes wait, and nobody finds its entries meanwhile: only ${title} says who may read them. It goes on by itself once ${title} answers.
+  Änderungen warten, und solange findet niemand die Einträge: Nur ${title} weiß, wer sie lesen darf. Sobald ${title} wieder antwortet, geht es von selbst weiter.
+
+${title} does not let Knowledge in
+  ${title} lässt mich nicht mehr hinein
+
+The account Knowledge reads with was changed or deleted in ${title}. A restart of ${title} sets it up again.
+  Das Konto, mit dem ich dort für das Wissen lese, wurde in ${title} geändert oder gelöscht. Ein Neustart von ${title} legt es wieder an.
+
+Some of it did not arrive
+  Ein Teil ist nicht angekommen
+
+It tries again every minute. If this stays, let Ops look at it.
+  Ich versuche es jede Minute noch einmal. Bleibt es so, lass Ops nachsehen.
+
+It stopped looking for changes
+  Neues wird nicht mehr gelesen
+
+What is there stays, what changes in ${title} does not arrive. Let Ops find out why.
+  Was da ist, bleibt. Was sich in ${title} ändert, kommt gerade nicht an. Lass Ops herausfinden, warum.
+
+[word] none
+  =
+
+Not in it
+  Nicht im Wissen
+
+[word] Off
+  Aus
+
+[word] Waiting
+  Wartet
+
+[word] wait
+  =
+
+Incomplete
+  Unvollständig
+
+Stopped
+  Unterbrochen
+
+[word] warn
+  =
+
+Starting
+  Startet
+
+[word] Reading
+  Wird gelesen
+
+[word] ok
+  =
+
+[word] On
+  An
+
+looked at
+  zuletzt gelesen
+
+last heard
+  zuletzt gemeldet
+
+See its entries
+  Einträge ansehen
+
+How it gets to Knowledge: {k.off ? 'nothing goes' : trouble ? 'stopped' : 'flowing'}
+  Der Weg ins Wissen: {k.off ? 'nichts geht durch' : trouble ? 'unterbrochen' : 'offen'}
+
+${n(k.total)} to find
+  ${n(k.total)} ${k.total === 1 ? "Inhalt" : "Inhalte"}
+
+where people write
+  hier wird geschrieben
+
+nothing goes
+  nichts geht durch
+
+every 5 minutes
+  alle 5 Minuten
+
+sent by ${title}
+  von ${title} geschickt
+
+nothing found
+  nichts zu finden
+
+admins, until it is set up
+  nur Admins, bis sie eingerichtet ist
+
+each by their rights
+  alle nach ihren Rechten
+
+People
+  Menschen
+
+and their assistants
+  und ihre Assistenten
+
+Kept out of Knowledge
+  Kommt nicht ins Wissen
+
+Its entries leave within a minute
+  Die Einträge verschwinden in der nächsten Minute
+
+Let Ops find out
+  Ops nachsehen lassen
+
+Restart {title}
+  {title} neu starten
+
+Yes, restart
+  Ja, neu starten
+
+{title} is away for a minute or two.
+  {title} ist ein, zwei Minuten weg.
+
+The first entries arrive in a few minutes
+  Die ersten Einträge kommen in ein paar Minuten
+
+Starts once ${title} runs
+  Beginnt, sobald ${title} läuft
+
+{n(k.entries)} of {n(k.total ?? 0)} are there
+  {n(k.entries)} von {n(k.total ?? 0)} sind da
+
+The newest first, slowly, so {title} stays quick
+  Das Neueste zuerst und langsam, damit {title} schnell bleibt
+
+{n(k.entries)} of {n(k.total ?? 0)} read so far
+  Bisher {n(k.entries)} von {n(k.total ?? 0)} gelesen
+
+${plural(k.entries, "entry", "entries")} in Knowledge
+  ${plural(k.entries, "Eintrag", "Einträge")} im Wissen
+
+Nothing written in ${title} yet
+  In ${title} steht noch nichts
+
+Since ${ago(k.since)}
+  Aufgenommen ${ago(k.since)}
+
+Its content in Knowledge
+  Inhalte im Wissen
+
+Its ${plural(k.entries, "entry leaves", "entries leave")} Knowledge, for everyone. In ${title} nothing changes.
+  ${k.entries ? `${k.entries === 1 ? "Der Eintrag verschwindet" : `Die ${n(k.entries)} Einträge verschwinden`} für alle aus dem Wissen.` : "Dann kommt nichts davon ins Wissen."} In ${title} ändert sich nichts.
+
+Yes, keep it out
+  Ja, herausnehmen
+
+Keep it out of Knowledge
+  Aus dem Wissen nehmen
+
+How it arrives
+  Weg ins Wissen
+
+The platform reads it every 5 minutes
+  Die Plattform liest alle 5 Minuten
+
+${title} sends it by itself
+  ${title} schickt es von selbst
+
+Entries
+  Einträge
+
+of ${n(k.total)}
+  von ${n(k.total)}
+
+Here since
+  Hier seit
+
+Last looked at
+  Zuletzt gelesen
+
+Problem
+  =
+
+, since ${new Date(k.problemSince).toLocaleString()}
+  , seit ${new Date(k.problemSince).toLocaleString()}
+
+The error
+  Fehler

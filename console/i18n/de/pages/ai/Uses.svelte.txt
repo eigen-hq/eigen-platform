@@ -1,0 +1,38 @@
+Who uses the models
+  Wer die Modelle nutzt
+
+, limit ${money(u.cap)}
+  , Grenze ${money(u.cap)}
+
+stopped at it
+  erreicht
+
+nearly there
+  fast erreicht
+
+${day(p, u.days.length)}: ${tokens(u.days[p]!)} tokens
+  ${day(p, u.days.length)}: ${tokens(u.days[p]!)} Tokens
+
+${Math.round(growth(u))} times its usual day: ${tokens(u.last24h)} tokens
+  ${Math.round(growth(u))}-mal so viel wie üblich: ${tokens(u.last24h)} Tokens
+
+${tokens(u.last24h)} tokens in a day, usually ${tokens(u.usualDay)}
+  ${tokens(u.last24h)} Tokens an einem Tag, sonst ${tokens(u.usualDay)}
+
+Nothing since the last restart.
+  Nichts seit dem letzten Neustart.
+
+Open the app
+  App öffnen
+
+Meet the agents
+  Agenten ansehen
+
+Open Knowledge
+  Wissen öffnen
+
+Everyone's assistants
+  Assistenten im Team
+
+Nobody has asked a model yet.
+  Noch hat niemand ein Modell gefragt.

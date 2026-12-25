@@ -1,0 +1,68 @@
+its files
+  Dateien
+
+its database
+  Datenbank
+
+its storage
+  Speicher
+
+its keys
+  Schlüssel
+
+Holds ${b.holds.map((h) => PART[h]).join(", ")}
+  Enthält ${b.holds.map((h) => PART[h]).join(", ")}
+
+Complete
+  Vollständig
+
+Backed up ${ago(doneAt(s.lastOk))}
+  Letztes Backup: ${ago(doneAt(s.lastOk))}
+
+Tried for real
+  Probelauf bestanden
+
+The last try to restore it failed
+  Der letzte Probelauf hat nicht geklappt
+
+Without its keys
+  Ohne die Schlüssel
+
+It failed that night
+  In dieser Nacht hat es nicht geklappt
+
+No backup ran that night
+  In dieser Nacht lief kein Backup
+
+{s.title} as it was that night. What came after is backed up first.
+  {s.title} wie in dieser Nacht. Was danach kam, wird vorher gesichert.
+
+Open as a copy
+  Als Kopie öffnen
+
+A copy opens next to it. {s.title} itself stays as it is.
+  Daneben entsteht eine Kopie. {s.title} selbst bleibt, wie es ist.
+
+Every backup<small>{list.length}</small>
+  Alle Backups<small>{list.length}</small>
+
+Copy
+  Als Kopie öffnen
+
+It came from a backup of ${app.copyOf.app}.
+  Sie stammt aus einem Backup von ${app.copyOf.app}.
+
+It belongs to one person.
+  Sie gehört einer einzelnen Person.
+
+The first comes tonight.
+  Das erste kommt heute Nacht.
+
+[Pending] Pending
+  Wartet
+
+[Running] Running
+  Läuft
+
+[Completed] Completed
+  Fertig

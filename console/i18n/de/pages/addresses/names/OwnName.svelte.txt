@@ -1,0 +1,77 @@
+Type a name such as shop.example.com.
+  Schreib einen Namen wie shop.example.com.
+
+That is a name of the cell's own domain. Take one of yours.
+  Dieser Name gehört zur Domain der Plattform. Nimm einen von deiner eigenen.
+
+${taken.what} has this name already.
+  ${taken.what} hat diesen Namen schon.
+
+lead ${name} to ${a!.what}, from the console
+  ${name} auf ${a!.what} leiten, aus der Console
+
+Set. The internet knows it in a few minutes.
+  Gesetzt. In ein paar Minuten kennt ihn das Internet.
+
+${asked} is live.
+  ${asked} ist erreichbar.
+
+A name of your own
+  Ein eigener Name
+
+<i>1</i>Which app?
+  <i>1</i>Welche App?
+
+Which app
+  Welche App
+
+<i>2</i>Which name?
+  <i>2</i>Welcher Name?
+
+People type it into the browser
+  So tippt man ihn in den Browser
+
+It forwards to ${a.host}.
+  Er leitet auf ${a.host} weiter.
+
+${a.what} restarts once for it. ${a.host} keeps working.
+  ${a.what} startet dafür einmal neu. ${a.host} funktioniert weiter.
+
+Lead it to {a.what}
+  Auf {a.what} leiten
+
+It is live
+  Er ist erreichbar
+
+Nearly there
+  Fast geschafft
+
+Its record
+  Der Eintrag dazu
+
+Someone has to say yes first. <a>See the change ›</a>
+  Erst muss jemand Ja sagen. <a>Änderung ansehen ›</a>
+
+Setting it up …
+  Wird eingerichtet …
+
+I have the key for {zone}.
+  Den Schlüssel für {zone} habe ich.
+
+Set the record
+  Eintrag setzen
+
+I have the key for {zone}. One moment …
+  Den Schlüssel für {zone} habe ich. Einen Moment …
+
+Add this in the DNS settings where you bought the domain.
+  Trag das dort in die DNS-Einstellungen ein, wo du die Domain gekauft hast.
+
+Type
+  Typ
+
+Or send it to whoever looks after your domain. I go on once it is there.
+  Oder schick es der Person, die sich um deine Domain kümmert. Ich mache weiter, sobald der Eintrag da ist.
+
+Open it ›
+  Öffnen ›

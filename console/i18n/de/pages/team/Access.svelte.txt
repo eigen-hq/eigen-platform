@@ -1,0 +1,107 @@
+Who can use what
+  Wer was nutzen darf
+
+through its department
+  über die Abteilung
+
+${nameOf(u)} (from outside)
+  ${nameOf(u)} (von außen)
+
+Agent ${ag.name}
+  =
+
+${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.
+  Bei ${bare.length > 1 ? `${bare.length} Personen` : bare[0]!.username === me.username ? "dir" : firstName(bare[0]!)} reicht ein Passwort, um hineinzukommen.
+
+Then one stolen password opens every app. A second lock is set up at the next sign-in.
+  Ein gestohlenes Passwort öffnet dann jede App. Das zweite Schloss kommt bei der nächsten Anmeldung dazu.
+
+Two locks from now on, for everyone.
+  Ab jetzt zwei Schlösser, für alle.
+
+Nobody can open ${gone.title || gone.name}.
+  Niemand kann ${gone.title || gone.name} öffnen.
+
+The group it was for is gone.
+  Die Gruppe, die Zugriff hatte, gibt es nicht mehr.
+
+Let someone in
+  Zugriff geben
+
+Only ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} can decide here.
+  Nur ${firstName(people.find((u) => u.username === admins[0]) ?? { username: admins[0]!, name: "", groups: [], active: true })} kann hier entscheiden.
+
+Nobody else can, when they are ill or away.
+  Bei Krankheit oder Urlaub kann es sonst niemand.
+
+Add a second admin
+  Zweiten Admin wählen
+
+${firstName(loose)} is in no group yet.
+  ${firstName(loose)} ist noch in keiner Gruppe.
+
+So ${firstName(loose)} opens only what everyone opens.
+  ${firstName(loose)} darf deshalb nur öffnen, was alle öffnen dürfen.
+
+Pick a group
+  Gruppe wählen
+
+who may do what
+  wer was darf
+
+Looking at who may do what
+  Ich sehe nach, wer was darf
+
+${plural(all, "app")} for everyone, ${some} for some.
+  ${all ? plural(all, "App|Apps") : "Keine App"} für alle, ${some} für einige.
+
+Everyone may open every app.
+  Alle dürfen jede App öffnen.
+
+No app to open yet.
+  Noch ist keine App da.
+
+I could not read {lostWords(lost)} just now. <button>Try again</button>
+  Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Noch einmal versuchen</button>
+
+Export as a list
+  Als Liste exportieren
+
+[about] Access
+  Zugriff
+
+Should someone be allowed more?
+  Soll jemand mehr dürfen?
+
+Sales may use the CRM too
+  Der Vertrieb soll auch ins CRM
+
+Who can open ${apps[0].title || apps[0].name}?
+  Wer darf ${apps[0].title || apps[0].name} öffnen?
+
+Someone needs another app
+  Jemand braucht noch eine App
+
+What may the agents do alone?
+  Was dürfen die Agenten allein?
+
+Last here: {lastSaid(mine[0], d)}
+  Zuletzt hier: {lastSaid(mine[0], d)}
+
+[label] access
+  den Zugriff
+
+New account for a script
+  Neues Konto für ein Skript
+
+[everyone] everyone
+  alle
+
+[direct] yes
+  ja
+
+[rows] everyone
+  alle
+
+[rows] yes
+  ja

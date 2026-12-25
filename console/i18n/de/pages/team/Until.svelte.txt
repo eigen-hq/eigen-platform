@@ -1,0 +1,14 @@
+End of ${new Date(t).toLocaleDateString("en", { month: "long" })}
+  Ende ${new Date(t).toLocaleDateString("de-DE", { month: "long" })}
+
+Until when
+  Bis wann
+
+No end
+  Unbefristet
+
+Last day
+  Letzter Tag
+
+Another day
+  Anderer Tag

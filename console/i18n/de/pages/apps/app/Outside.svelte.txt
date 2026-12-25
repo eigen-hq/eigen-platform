@@ -1,0 +1,113 @@
+File server
+  Dateiserver
+
+Office file server
+  Dateiserver im Büro
+
+Directory
+  Verzeichnisdienst
+
+Office directory
+  Verzeichnisdienst im Büro
+
+Printer
+  Drucker
+
+Office printer
+  Drucker im Büro
+
+NFS share
+  NFS-Freigabe
+
+Office NFS share
+  NFS-Freigabe im Büro
+
+${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, from the console
+  ${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, in der Console geändert
+
+Every port, ping included
+  Alle Ports, auch Ping
+
+Websites, and
+  Websites und
+
+Only
+  Nur
+
+Websites and services
+  Websites und Dienste
+
+A copy reaches nothing outside the cell
+  Eine Kopie erreicht nichts außerhalb der Plattform
+
+Nothing outside
+  Nichts außerhalb
+
+so it never touches what {app.copyOf.app} uses
+  so kommt sie nie an das, was {app.copyOf.app} nutzt
+
+What {title} may reach outside the cell
+  Was {title} außerhalb der Plattform erreichen darf
+
+Changing ›
+  Wird geändert ›
+
+[options] Open
+  Offen
+
+Websites and services on the internet
+  Websites und Dienste im Internet
+
+Open
+  Offen
+
+A change of what it reaches is on its way.
+  Eine Änderung der Verbindungen ist unterwegs.
+
+Let it reach a device
+  Gerät hinzufügen
+
+The new list
+  Die neue Liste
+
+· new
+  (neu)
+
+· refused
+  (abgelehnt)
+
+Stop reaching {r.name}
+  Entfernen: {r.name}
+
+Websites only.
+  Nur Websites.
+
+A device in your network
+  Ein Gerät in deinem Netz
+
+Its address or name
+  Adresse oder Name
+
+192.168.1.20, fd00::20 or nas.office.lan
+  192.168.1.20, fd00::20 oder nas.buero.lan
+
+192.168.1.20 or nas.office.lan
+  192.168.1.20 oder nas.buero.lan
+
+192.168.1.0/24 for several devices.{ipv6 ? "" : " IPv6 once the cell's machines have one."}
+  192.168.1.0/24 für mehrere Geräte.{ipv6 ? "" : " IPv6 geht, sobald die Server der Plattform es haben."}
+
+Ports <span> <button>One port</button> <button>Every port</button> </span>
+  Ports <span> <button>Ein Port</button> <button>Alle Ports</button> </span>
+
+Every port and protocol, ping included.
+  Alle Ports und Protokolle, auch Ping.
+
+The list has {entry?.address}{entry?.port ? ` on port ${entry.port}` : ""} already.
+  {entry?.address}{entry?.port ? ` mit Port ${entry.port}` : ""} steht schon in der Liste.
+
+This {drafted}. It applies once you save it.
+  Das {drafted}. Es gilt, sobald du speicherst.
+
+${note.text.slice(16)}. Take it off the list and save again.
+  ${note.text.slice(16)}. Nimm das Gerät aus der Liste und speichere noch einmal.

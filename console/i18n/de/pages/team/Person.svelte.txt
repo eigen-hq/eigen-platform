@@ -1,0 +1,356 @@
+Console
+  =
+
+Start page
+  Startseite
+
+${before}The link is on its way to ${u.email}.
+  ${before}Der Link ist unterwegs an ${u.email}.
+
+The invite came back without a one-time password.
+  Die Einladung kam ohne Einmalpasswort zurück.
+
+One-time password for ${first}
+  Einmalpasswort für ${first}
+
+Give it only to ${first}, with ${inv.link}. It works once.
+  Gib es nur ${first}, zusammen mit ${inv.link}. Es gilt einmal.
+
+${before}No mail went out: hand this over.
+  ${before}Es ging keine Mail raus. Gib das hier weiter.
+
+Their mail passwords end once the mail server answers again.
+  Die Mail-Passwörter gelten noch, bis der Mailserver wieder antwortet.
+
+The old password is dead.
+  Das alte Passwort gilt nicht mehr.
+
+${first} had no second factor.${later(r.mailRevoking)}
+  ${first} hatte keinen zweiten Faktor.${later(r.mailRevoking)}
+
+${plural(r.removed, "device")} removed.${later(r.mailRevoking)}
+  ${r.removed === 1 ? "Ein Gerät" : `${r.removed} Geräte`} entfernt.${later(r.mailRevoking)}
+
+${first} is signed out (${plural(r.ended, "session")}). Apps keep theirs until they run out.
+  ${first} ist abgemeldet (${plural(r.ended, "Anmeldung|Anmeldungen")}). In den Apps gilt die Anmeldung noch, bis sie abläuft.
+
+${first} is locked.${later(r.mailRevoking)}
+  ${first} ist gesperrt.${later(r.mailRevoking)}
+
+${first} is back.
+  ${first} ist wieder da.
+
+${first} can sign in again.
+  ${first} kann sich wieder anmelden.
+
+${first}'s mailbox stays as it is.
+  Das Postfach von ${first} bleibt, wie es ist.
+
+${first} stays. Nothing closes.
+  ${first} bleibt. Nichts wird geschlossen.
+
+${nameOf(u)} is deleted, for good.${later(gone?.mailRevoking)}
+  ${nameOf(u)} ist endgültig gelöscht.${later(gone?.mailRevoking)}
+
+${nameOf(u)} is removed.
+  ${nameOf(u)} ist entfernt.
+
+${first}'s invitation is withdrawn.
+  Die Einladung für ${first} ist zurückgezogen.
+
+${first} ${on ? "is in" : "left"} ${groupName(group)}${swayWords(swayed(u, group, d.apps, d.groups), on)}, from the next sign-in.
+  ${first} gehört ${on ? "jetzt" : "nicht mehr"} zu ${groupName(group)}${swayWords(swayed(u, group, d.apps, d.groups), on)}. Das gilt ab der nächsten Anmeldung.
+
+${first} opens ${appOf(app)?.title || app} now.
+  ${first} kann ${appOf(app)?.title || app} jetzt öffnen.
+
+${appOf(app)?.title || app} is closed for ${first}.
+  ${first} kann ${appOf(app)?.title || app} nicht mehr öffnen.
+
+${first} gets in until you say otherwise.
+  ${first} hat Zugriff, bis du etwas anderes sagst.
+
+${first} gets in ${untilWords({ leave: { ...leave, by: me } })}. Then it closes by itself.
+  ${first} hat ${untilWords({ leave: { ...leave, by: me } })} Zugriff. Danach schließt sich alles von selbst.
+
+${first} gets in nowhere any more.
+  ${first} hat keinen Zugriff mehr.
+
+${first} works here now and opens what everyone here opens.
+  ${first} arbeitet jetzt hier und darf öffnen, was hier alle öffnen dürfen.
+
+${first} counts as from outside now. Tap what ${first} may open.
+  ${first} gilt jetzt als jemand von außen. Tipp an, was ${first} öffnen darf.
+
+${first} ${r.says}, from the next sign-in.
+  ${first} ${r.says}. Das gilt ab der nächsten Anmeldung.
+
+${first} opens only their apps, from the next sign-in.
+  ${first} öffnet ab der nächsten Anmeldung nur noch die eigenen Apps.
+
+App password for ${nameOf(u)}
+  App-Passwort für ${nameOf(u)}
+
+Shown only now. The one before stopped working.
+  Nur jetzt zu sehen. Das vorige gilt nicht mehr.
+
+The script needs this one now.
+  Das Skript braucht jetzt dieses hier.
+
+Someone knows it
+  Jemand kennt es
+
+Keep
+  So lassen
+
+{first} opens {plural(apps.length, 'app')}
+  {first} darf {!apps.length ? 'keine App' : apps.length === 1 ? 'eine App' : `${apps.length} Apps`} öffnen
+
+own
+  eigene App
+
+{first} leaves {whenAt(u.leave.at)}
+  {first} geht {whenAt(u.leave.at)} Uhr
+
+${called(u.leave.reader)} reads the mail on
+  ${called(u.leave.reader)} liest die Mails weiter
+
+The mailbox goes too
+  Das Postfach wird auch gelöscht
+
+set by ${u.leave.by === me ? "you" : called(u.leave.by)}
+  festgelegt von ${u.leave.by === me ? "dir" : called(u.leave.by)}
+
+Move
+  Verschieben
+
+{first} stays
+  {first} bleibt
+
+Leave the mailbox as it is
+  Postfach so lassen
+
+Removed. Deleted on {day(u.deleteAt)}, in {plural(left, 'day')}
+  Entfernt. Gelöscht wird am {day(u.deleteAt)}, in {plural(left, 'Tag|Tagen')}
+
+Removed
+  Entfernt
+
+{plural(left, "day")} to change your mind
+  Noch {left === 1 ? "ein Tag" : `${left} Tage`} zum Zurückholen
+
+Restore
+  Zurückholen
+
+Delete now
+  Jetzt löschen
+
+Delete ${nameOf(u)} for good? This cannot be undone.
+  ${nameOf(u)} endgültig löschen? Das lässt sich nicht rückgängig machen.
+
+How {first} gets in
+  Wie {first} hineinkommt
+
+New app password
+  Neues App-Passwort
+
+App password
+  App-Passwort
+
+a script signs in with it
+  damit meldet sich ein Skript an
+
+no way in
+  kommt nirgends hinein
+
+Send the link again
+  Link erneut senden
+
+Withdraw
+  Zurückziehen
+
+Invitation ran out
+  Einladung abgelaufen
+
+Invitation waits
+  Einladung offen
+
+since ${day(u.invite!.sentAt)}
+  seit dem ${day(u.invite!.sentAt)}
+
+Send a link
+  Link senden
+
+[door] Password
+  Passwort
+
+Lost it
+  Ging verloren
+
+at the next sign-in
+  bei der nächsten Anmeldung
+
+Sign out everywhere
+  Überall abmelden
+
+Signed in
+  Zuletzt angemeldet
+
+never yet
+  noch nie
+
+Mail goes to
+  Mailadresse
+
+your mailbox
+  dein Postfach
+
+their mailbox
+  das eigene Postfach
+
+Open
+  Öffnen
+
+Mailbox
+  Postfach
+
+still open
+  noch offen
+
+Mail address
+  Mailadresse
+
+Use {self ? "my" : "their"} mailbox, {to}
+  Eigenes Postfach nehmen, {to}
+
+Empty takes it away.
+  Leer lassen, dann ist sie weg.
+
+{first} is still signed in at {plural(sessions.length, 'place')}
+  {first} ist noch an {sessions.length === 1 ? 'einem Ort' : `${sessions.length} Orten`} angemeldet
+
+Still signed in
+  Noch angemeldet
+
+reading where {first} is signed in
+  das Laden der Anmeldungen von {first}
+
+${first}'s password and sessions end too. A link then sets new ones.
+  Mit dem zweiten Faktor endet auch das Passwort, und ${first} ist überall abgemeldet. Über einen Link richtet ${first} dann beides neu ein.
+
+${first}'s password stops working at once, and everyone signed in with it is out. App and mail passwords end too. ${first} then chooses a new one.
+  Das Passwort von ${first} gilt sofort nicht mehr, und wer damit angemeldet ist, fliegt raus. App- und Mail-Passwörter enden auch. ${first} wählt dann ein neues Passwort.
+
+End it now
+  Jetzt beenden
+
+The account goes with it. You can invite ${first} again any time.
+  Damit verschwindet auch das Konto. Du kannst ${first} jederzeit wieder einladen.
+
+{first} is from outside and opens only
+  {first} kommt von außen und hat nur Zugriff auf
+
+There is no app yet to let someone in to.
+  Noch gibt es keine App, auf die du Zugriff geben kannst.
+
+No app yet.
+  Noch keine App.
+
+Opens more through
+  Mehr Zugriff über
+
+Works in
+  Arbeitet in
+
+{first}'s groups
+  Gruppen von {first}
+
+Opens
+  Hat Zugriff auf
+
+Opens no app yet
+  Noch kein Zugriff auf Apps
+
+{first}'s role in the console
+  Rolle von {first} in der Console
+
+{first} in this console
+  {first} in dieser Console
+
+opens their apps, and nothing here
+  öffnet die eigenen Apps und hier nichts
+
+Remove this account
+  Konto entfernen
+
+${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can make a new account any time.
+  Mit ${nameOf(u)} kommt ab jetzt niemand mehr hinein, und was sich damit anmeldet, funktioniert nicht mehr. Das lässt sich nicht rückgängig machen, aber ein neues Konto kannst du jederzeit anlegen.
+
+{first} is leaving
+  {first} geht
+
+${first} gets in nowhere until you unlock. Files and mail stay.
+  ${first} kommt nirgends hinein, bis du entsperrst. Dateien und Mails bleiben.
+
+${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.
+  ${first} kommt ab jetzt nirgends mehr hinein. Was ${first} in den Apps angelegt hat, bleibt dort. Du hast 20 Tage, um es dir anders zu überlegen.
+
+${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}
+  ${first} darf dann öffnen, was hier alle öffnen dürfen, und du kannst Gruppen hinzufügen.${u.leave ? " Das festgelegte Ende entfällt." : ""}
+
+${first} works here
+  ${first} arbeitet hier
+
+${first} then opens only the apps you pick, and those of ${first}'s groups. What everyone here opens closes for ${first}.
+  ${first} darf dann nur noch die Apps öffnen, die du auswählst, und die der eigenen Gruppen. Was sonst alle öffnen dürfen, schließt sich für ${first}.
+
+${first} is from outside
+  ${first} ist von außen
+
+Change name or mail address
+  Name oder Mailadresse ändern
+
+{first} works here now
+  {first} arbeitet jetzt hier
+
+{first} is from outside
+  {first} ist von außen
+
+Username
+  Anmeldename
+
+Known to apps as
+  In Apps bekannt als
+
+Invited
+  Eingeladen
+
+by ${u.invite.by}
+  von ${u.invite.by}
+
+Signed in ${i + 1}
+  Anmeldung ${i + 1}
+
+from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}: ${opened(s).join(", ") || "nothing yet"}
+  von ${s.address}, seit ${new Date(s.started).toLocaleString("de-DE")}, zuletzt ${ago(s.lastSeen)}: ${opened(s).join(", ") || "noch nichts"}
+
+[door] on
+  am
+
+[door] until
+  bis zum
+
+[door] set
+  eingerichtet
+
+[door] missing
+  fehlt
+
+[door] nowhere
+  keine
+
+[door] empty
+  leer
+
+[cells] none
+  keine

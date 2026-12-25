@@ -1,0 +1,71 @@
+${decimal(n.cpuUsed)} of ${n.cpu} cores
+  ${decimal(n.cpuUsed)} von ${n.cpu} ${n.cpu === 1 ? "Kern" : "Kernen"}
+
+${big(n.memoryUsed)} of ${big(n.memory)}
+  ${big(n.memoryUsed)} von ${big(n.memory)}
+
+${big(n.diskUsed)} of ${big(n.disk)}
+  ${big(n.diskUsed)} von ${big(n.disk)}
+
+No place named
+  Kein Standort genannt
+
+keeps
+  behält
+
+{title(a)} runs only here
+  {title(a)} läuft nur hier
+
+here
+  bei sich
+
+the cell itself
+  die Plattform selbst
+
+and calls
+  auch für Anrufe
+
+failed
+  ausgefallen
+
+gone
+  aufgegeben
+
+does not answer
+  antwortet nicht
+
+leaving
+  wird geleert
+
+disk filling up
+  Platte wird voll
+
+trusted with sensitive data
+  für sensible Daten freigegeben
+
+Its apps run on the others
+  Seine Apps laufen auf den anderen
+
+Nothing runs here while it is away
+  Solange er weg ist, läuft hier nichts
+
+Only the cell itself
+  Nur die Plattform selbst
+
+Free for new apps
+  Frei für neue Apps
+
+${big(n.leaving.data)} still to move to the others
+  ${big(n.leaving.data)} müssen noch umziehen
+
+Almost empty
+  Fast leer
+
+What if one fails?
+  Was, wenn einer ausfällt?
+
+Let a machine fail, to see what happens
+  Einen Server ausfallen lassen, um zu sehen, was passiert
+
+Nothing new starts while it is away.
+  Solange er weg ist, startet nichts Neues.

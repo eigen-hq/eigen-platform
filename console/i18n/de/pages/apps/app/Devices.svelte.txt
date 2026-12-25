@@ -1,0 +1,38 @@
+No account needed
+  Kein Konto nötig
+
+The same account as here
+  Dasselbe Konto wie hier
+
+With ${s.title}'s own account
+  Mit einem eigenen Konto in ${s.title}
+
+Get the app
+  App laden
+
+From {new URL(d.url).host.replace(/^www\./, '')}
+  Von {new URL(d.url).host.replace(/^www\./, '')}
+
+{d.name} for {FOR[d.platform]}
+  {d.name} für {FOR[d.platform]}
+
+Give it the address
+  Adresse eintragen
+
+Point its camera at the code
+  Kamera auf den Code richten
+
+Or copy the address
+  Oder Adresse kopieren
+
+Keep it on the home screen
+  Auf den Startbildschirm legen
+
+Browser menu › Add to home screen
+  Browsermenü › Zum Startbildschirm hinzufügen
+
+Opens only from your company's network. <a>On the road ›</a>
+  Lässt sich nur in deinem Firmennetz öffnen. <a>Von unterwegs ›</a>
+
+Lost a phone? Sign it out ›
+  Handy verloren? Abmelden ›

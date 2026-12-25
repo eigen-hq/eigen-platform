@@ -1,0 +1,134 @@
+AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW
+  =
+
+${l.slice(0, -1).join(", ")} or ${l.at(-1)}
+  ${l.slice(0, -1).join(", ")} oder ${l.at(-1)}
+
+from ${either(m.countries.map(countryName))}
+  aus ${either(m.countries.map((c) => ({ AE: "den Vereinigten Arabischen Emiraten", AX: "den Ålandinseln", BQ: "den Karibischen Niederlanden", BS: "den Bahamas", CC: "den Kokosinseln", CF: "der Zentralafrikanischen Republik", CH: "der Schweiz", CK: "den Cookinseln", CX: "der Weihnachtsinsel", DO: "der Dominikanischen Republik", EH: "der Westsahara", FK: "den Falklandinseln", FO: "den Färöern", GB: "dem Vereinigten Königreich", HK: "Hongkong", IM: "der Isle of Man", IO: "dem Britischen Territorium im Indischen Ozean", IQ: "dem Irak", IR: "dem Iran", KM: "den Komoren", KY: "den Kaimaninseln", LB: "dem Libanon", MD: "der Republik Moldau", MH: "den Marshallinseln", MN: "der Mongolei", MO: "Macau", MP: "den Nördlichen Marianen", MV: "den Malediven", NE: "dem Niger", NF: "der Norfolkinsel", NL: "den Niederlanden", PH: "den Philippinen", PS: "den Palästinensischen Autonomiegebieten", SB: "den Salomonen", SC: "den Seychellen", SD: "dem Sudan", SK: "der Slowakei", SS: "dem Südsudan", TC: "den Turks- und Caicosinseln", TD: "dem Tschad", TR: "der Türkei", UA: "der Ukraine", US: "den Vereinigten Staaten", VA: "der Vatikanstadt", VC: "St. Vincent und den Grenadinen", VG: "den Britischen Jungferninseln", VI: "den Amerikanischen Jungferninseln", YE: "dem Jemen" })[c] ?? countryName(c)))}
+
+from ${either(m.places)}
+  von ${either(m.places)}
+
+from ${m.addresses.length > 2 ? `${m.addresses.length} addresses` : either(m.addresses)}
+  von ${m.addresses.length > 2 ? `${m.addresses.length} Adressen` : either(m.addresses)}
+
+from the company's network
+  aus dem Firmennetz
+
+on a device in the cell's network
+  aus dem Netz der Plattform
+
+people in ${either(groupNames(m.groups))}
+  ${groupNames(m.groups).length > 1 ? "die Gruppen" : "die Gruppe"} ${either(groupNames(m.groups))}
+
+anyone signed in
+  alle Angemeldeten
+
+the internet
+  dem Internet
+
+the cell's other apps
+  den anderen Apps
+
+on port ${either(m.ports.map((p) => String(p.port)))}
+  auf Port ${either(m.ports.map((p) => String(p.port)))}
+
+${l.perMinute.toLocaleString("en")} ${l.perMinute === 1 ? "request" : "requests"} a minute
+  ${l.perMinute.toLocaleString("de-DE")} ${l.perMinute === 1 ? "Aufruf" : "Aufrufe"} pro Minute
+
+${l.perDay.toLocaleString("en")} a day
+  ${l.perDay.toLocaleString("de-DE")}${l.perMinute ? "" : l.perDay === 1 ? " Aufruf" : " Aufrufe"} am Tag
+
+uploads up to ${bodySize(l.maxBody)}
+  Uploads bis ${bodySize(l.maxBody).replace(".", ",")}
+
+port ${r.port}
+  Port ${r.port}
+
+It never connects to
+  Verbindet sich nie mit
+
+It connects only to
+  Verbindet sich nur mit
+
+, but not to ${outWords(r.except)}
+  , ${r.effect === "deny" ? "außer" : "aber nicht"} mit ${outWords(r.except)}
+
+, but not ${either(r.except.map((m) => whereWords(m) || "anyone"))}
+  , außer ${either(r.except.map((m) => whereWords(m) || "allen"))}
+
+Keeps out ${who}
+  Hält ${who} draußen
+
+At most ${limitWords(r.limit)} for ${who === "everyone" ? "each visitor" : `each visitor ${who.replace(/^anyone /, "")}`}
+  ${r.limit?.perMinute || r.limit?.perDay ? "Höchstens" : "Erlaubt nur"} ${limitWords(r.limit)} für jeden Besucher${who === "alle" ? "" : ` ${who.replace(/^alle /, "")}`}
+
+Checks the browser of ${who} first
+  Prüft bei ${who.replace(/^alle(?= |$)/, "allen")} erst den Browser
+
+Lets in ${who}${r.effect === "signIn" ? ", after signing in" : ""}
+  Lässt ${who}${r.effect === "signIn" ? " nach der Anmeldung" : ""} herein
+
+In ${at}: ${say[0]!.toLowerCase()}${say.slice(1)}
+  ${r.port ? "An" : "In"} ${at}: ${say[0]!.toLowerCase()}${say.slice(1)}
+
+[who] anyone
+  =
+
+Say where it may go.
+  Sag, wohin sie darf.
+
+Pick a group.
+  Wähl eine Gruppe.
+
+Pick a person.
+  Wähl eine Person.
+
+Say how much one visitor may do.
+  Sag, wie viel ein Besucher darf.
+
+Say from where nobody gets in.
+  Sag, von wo niemand hereinkommt.
+
+Say who, or from where.
+  Sag, wer oder von wo.
+
+${f.upload}Mi
+  =
+
+[who] people
+  =
+
+[who] groups
+  =
+
+[who] signedIn
+  =
+
+Devices in the cell's network
+  Wer im Netz der Plattform ist
+
+The rest of the world
+  Der Rest der Welt
+
+The whole world
+  Die ganze Welt
+
+The whole app
+  Die ganze App
+
+Port ${p}
+  =
+
+[DisplayNames] en
+  de
+
+[inWords] everyone
+  alle
+
+[inWords] anyone
+  alle
+
+[either] anyone
+  alle

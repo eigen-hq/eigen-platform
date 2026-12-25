@@ -1,0 +1,164 @@
+Nobody, while it is cut off
+  Niemand, solange sie abgeschnitten ist
+
+${agents.length ? "," : " and"} ${guests.length} from outside
+  ${agents.length ? "," : " und"} ${guests.length} von außen
+
+and ${agents.length === 1 ? "an agent" : `${agents.length} agents`}
+  und ${agents.length === 1 ? "ein Agent" : `${agents.length} Agenten`}
+
+not set up yet
+  noch nicht eingerichtet
+
+admin password inside
+  mit Admin-Passwort
+
+with your account
+  mit deinem Konto
+
+its own accounts
+  eigene Konten
+
+, twice
+  , doppelt
+
+sends none
+  verschickt keine
+
+sends for you
+  verschickt für dich
+
+people's own
+  eigene Postfächer
+
+waits for a login
+  wartet auf Zugang
+
+Calls
+  Anrufe
+
+its own call server
+  eigener Server für Anrufe
+
+call server starts
+  Server für Anrufe startet
+
+relayed here
+  über die Plattform
+
+${plural(s.missing.length, "is", "are")} missing
+  ${plural(s.missing.length, "fehlt", "fehlen")}
+
+${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set
+  ${app.credentials.filter((c) => c.set).length} von ${app.credentials.length} eingetragen
+
+[title] Backup
+  =
+
+running now
+  läuft gerade
+
+finds its content
+  kennt die Inhalte
+
+it tried, and may not
+  wollte hin, darf nicht
+
+new,
+  neu,
+
+[note] time
+  Mal
+
+times
+  Mal
+
+carries its mail
+  überbringt die Mails
+
+Port ${o.port || "any"}
+  ${o.port ? `Port ${o.port}` : "Alle Ports"}
+
+in your network
+  in deinem Netz
+
+port ${o.port}
+  Port ${o.port}
+
+every port
+  alle Ports
+
+Nobody goes in, nothing goes out
+  Niemand kommt rein, nichts geht raus
+
+It sleeps, and all of it stays
+  Sie schläft, und alles bleibt da
+
+${Word(ways)} ${ways === 1 ? "way leads" : "ways lead"} outside
+  ${ways === 1 ? "Ein Weg führt" : `${Word(ways)} Wege führen`} nach draußen
+
+Nothing leaves your house
+  Nichts verlässt dein Haus
+
+Everything it needs is in your house
+  Alles, was sie braucht, ist im Haus
+
+Who goes in
+  Wer hineinkommt
+
+Agent {a}
+  =
+
+What belongs to it
+  Was zu ihr gehört
+
+Everything it works with ›
+  Womit sie arbeitet ›
+
+Updating
+  Wird aktualisiert
+
+It starts in a moment
+  Sie startet gleich
+
+Start
+  Starten
+
+Open
+  Öffnen
+
+Admin password ›
+  Admin-Passwort ›
+
+In your house
+  In deinem Haus
+
+Nothing but itself.
+  Nur sie selbst.
+
+Works with
+  Arbeitet mit
+
+{friends.length - 5} more ›
+  {friends.length - 5} weitere ›
+
+Outside, this week
+  Draußen, diese Woche
+
+Outside
+  Draußen
+
+Closed, while it is cut off.
+  Zu, solange sie abgeschnitten ist.
+
+open, not used
+  offen, nicht genutzt
+
+[note] open
+  offen
+
+{away.length - shown.length} more ›
+  {away.length - shown.length} weitere ›
+
+Nothing.{#if !app.copyOf}{" "}<button>What it may reach ›</button>{/if}
+  Nichts.{#if !app.copyOf}{" "}<button>Was sie erreichen darf ›</button>{/if}

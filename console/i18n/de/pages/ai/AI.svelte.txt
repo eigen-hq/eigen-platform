@@ -1,0 +1,377 @@
+which model answered whom
+  welches Modell wem geantwortet hat
+
+how busy everyone is
+  wie viel alle fragen
+
+what your providers have
+  was deine Anbieter haben
+
+the models in your cell
+  die Modelle auf deiner Plattform
+
+everyone's assistants
+  die Assistenten im Team
+
+the outside agents
+  die Agenten von außen
+
+the outside tools
+  die Werkzeuge von außen
+
+the latest change
+  die letzte Änderung
+
+next month
+  nächsten Monat
+
+Until it is back, nobody looks into what goes wrong.
+  Bis er wieder da ist, sieht niemand nach, wenn etwas schiefgeht.
+
+It looks after your cell, on a subscription you already have.
+  Er sieht hier nach dem Rechten, mit einem Abo, das du schon hast.
+
+Nobody thinks for you yet.
+  Noch denkt hier niemand mit.
+
+Your agents start as soon as they have an AI model.
+  Deine Agenten fangen an, sobald sie ein KI-Modell haben.
+
+A new model is starting.
+  Ein neues Modell startet.
+
+${pretty(d.models.model ?? "It")} is ready in about a minute.
+  ${pretty(d.models.model ?? "Es")} ist in etwa einer Minute bereit.
+
+The agents' budget is used up.
+  Das Budget der Agenten ist aufgebraucht.
+
+They pause until ${nextName}. Your apps keep running.
+  Sie pausieren bis ${nextName}. Deine Apps laufen weiter.
+
+About ${money(m.end)} by the end of ${name}.
+  Bis Ende ${name} werden es etwa ${money(m.end)}.
+
+Too early in ${name} to say where it ends.
+  Wie viel es im ${name} wird, lässt sich noch nicht sagen.
+
+The agents used ${money(m.now)} of ${money(monthly)}.
+  Die Agenten haben ${money(m.now)} von ${money(monthly)} verbraucht.
+
+${money(m.now)} for AI in ${name}.
+  ${money(m.now)} für KI im ${name}.
+
+The budget is used up
+  Das Budget ist aufgebraucht
+
+Nothing holds the agents
+  Nichts bremst die Agenten
+
+The budget will not quite last
+  Das Budget reicht nicht ganz
+
+The budget is nearly used
+  Das Budget ist fast aufgebraucht
+
+The budget is enough
+  Das Budget reicht
+
+Within the budget so far
+  Bisher im Budget
+
+Shall we go on working?
+  Sollen wir weiterarbeiten?
+
+The budget ends around ${until || "the last days"}.
+  Das Budget reicht nur ${until ? `bis etwa zum ${until}` : "bis kurz vor Monatsende"}.
+
+${name} needs about ${money(m.end ?? m.now)}.
+  Im ${name} brauchen wir etwa ${money(m.end ?? m.now)}.
+
+Raise it to ${money(enough)}
+  Auf ${money(enough)} erhöhen
+
+Done. We may spend up to ${money(enough)} a month.
+  Erledigt. Wir dürfen jetzt bis zu ${money(enough)} im Monat ausgeben.
+
+${u.title} is ${Math.round(growth(u))} times busier than usual.
+  Der ${u.title} fragt ${Math.round(growth(u))}-mal so viel wie sonst.
+
+the unusual use of models by the ${u.who.kind} ${u.who.name}
+  die ungewöhnliche Nutzung der Modelle ${u.who.kind === "key" ? "über den Schlüssel" : "durch"} ${u.who.name}
+
+It has no limit of its own. I would stop it at ${money(limit)} a month, so a lost key costs no more.
+  Er hat keine eigene Grenze. Ich würde ihn bei ${money(limit)} im Monat stoppen, dann kostet ein verlorener Schlüssel nicht mehr als das.
+
+Stop it at ${money(limit)}
+  Bei ${money(limit)} stoppen
+
+Done. It stops at ${money(limit)} a month.
+  Erledigt. Bei ${money(limit)} im Monat ist Schluss.
+
+Nothing holds us when we spend.
+  Nichts bremst uns beim Ausgeben.
+
+With a budget we pause at ${money(enough)}. Your apps keep running.
+  Mit einem Budget pausieren wir bei ${money(enough)}. Deine Apps laufen weiter.
+
+Set ${money(enough)} a month
+  ${money(enough)} im Monat festlegen
+
+Done. We pause at ${money(enough)} a month.
+  Erledigt. Bei ${money(enough)} im Monat pausieren wir.
+
+Quick work could be ${less}.
+  Schnelle Arbeit ginge ${less}.
+
+${pretty(p.model)} keeps the hard things.
+  Die schwierigen Sachen macht weiter ${pretty(p.model)}.
+
+Use ${pretty(fast.name)}
+  ${pretty(fast.name)} nehmen
+
+Done. ${pretty(fast.name)} takes over in a minute.
+  Erledigt. ${pretty(fast.name)} übernimmt in einer Minute.
+
+If ${host(d.models.providers[0]!)} fails, nobody steps in.
+  ${host(d.models.providers[0]!)} hat noch keine Vertretung.
+
+A second one keeps us working.
+  Fällt der Anbieter aus, springt niemand ein. Mit einem zweiten arbeiten wir weiter.
+
+Add a second one
+  Zweiten hinzufügen
+
+changed the budget
+  hat das Budget geändert
+
+set a model provider
+  hat einen KI-Anbieter eingerichtet
+
+changed the order of the models
+  hat die Reihenfolge der Modelle geändert
+
+took out a model provider
+  hat einen KI-Anbieter entfernt
+
+set a model in the cell
+  hat ein eigenes Modell eingerichtet
+
+removed a model from the cell
+  hat ein eigenes Modell entfernt
+
+made a key from outside
+  hat einen Schlüssel für außen angelegt
+
+removed a key from outside
+  hat einen Schlüssel für außen entfernt
+
+changed everyone's assistants
+  hat die Regeln für Assistenten geändert
+
+set an outside agent
+  hat einen Agenten von außen verbunden
+
+removed an outside agent
+  hat einen Agenten von außen getrennt
+
+set outside tools
+  hat Werkzeuge von außen verbunden
+
+removed outside tools
+  hat Werkzeuge von außen getrennt
+
+what AI costs
+  was KI kostet
+
+Looking at your AI
+  Ich sehe nach deiner KI
+
+You say what you need
+  Du sagst, was du brauchst
+
+in your own words
+  in deinen Worten
+
+A model thinks
+  Ein Modell denkt nach
+
+from a provider, or in your cell
+  bei einem Anbieter oder hier bei dir
+
+Mistral
+  =
+
+OpenAI
+  =
+
+The agents do it
+  Die Agenten erledigen es
+
+set up, look into, repair
+  einrichten, nachsehen, reparieren
+
+You say what you need, a model thinks about it, and the agents do it.
+  Du sagst, was du brauchst, ein Modell denkt darüber nach, und die Agenten erledigen es.
+
+I need a brain to work with
+  Ich brauche ein Modell zum Denken
+
+With a provider's key I answer everyone at once, and you set what it may cost a month. A model in your own cell does that too, and no question leaves it. Or the assistant you already pay for comes by and does the work.
+  Mit dem Schlüssel eines Anbieters antworte ich sofort allen, und du legst fest, was das im Monat kosten darf. Ein eigenes Modell hier kann das auch, und keine Frage geht nach draußen. Oder der Assistent, den du schon bezahlst, kommt vorbei und erledigt die Arbeit.
+
+Connect a provider
+  Anbieter verbinden
+
+Run one at home
+  Eigenes Modell starten
+
+Use my own assistant
+  Meinen Assistenten nutzen
+
+Where {name}'s money goes
+  Wohin das Geld im {name} geht
+
+How much may it cost
+  Wie viel es kosten darf
+
+Each one's limit ›
+  Einzelne Grenzen ›
+
+Budget of all agents per month
+  Budget aller Agenten pro Monat
+
+Saved
+  Gespeichert
+
+Apply
+  Übernehmen
+
+saving the budget
+  das Speichern des Budgets
+
+I do not know what {d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.length === 1 ? "costs" : "cost"}, so I count {d.spend.unpriced.length === 1 ? "it" : "them"} as expensive. <button>Set a price ›</button>
+  Was {d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.length === 1 ? "kostet" : "kosten"}, weiß ich nicht und rechne deshalb mit einem hohen Preis. <button>Preis eintragen ›</button>
+
+{stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} limit. <button>Raise it ›</button>
+  {stopped.slice(0, 2).map((u) => u.title).join(stopped.length > 2 ? ", " : " und ")}{stopped.length > 2 ? ` und ${stopped.length - 2} weitere` : ""} {stopped.length === 1 && stopped[0]!.who.kind !== "own" ? "hat" : "haben"} die eigene Grenze erreicht. <button>Erhöhen ›</button>
+
+The agents pause at ${money(shown)}
+  Bei ${money(shown)} pausieren die Agenten
+
+${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
+  ${bounded ? "Ausgaben der Agenten" : "Ausgaben"} im ${name}: bisher ${money(m.now)}${m.end !== undefined ? `, bei diesem Tempo am Ende etwa ${money(m.end)}` : ""}${shown ? `, Budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
+
+Which brain works for what
+  Welches Modell wofür denkt
+
+${pretty(d.models.providers[0].model)} does the thinking
+  ${pretty(d.models.providers[0].model)} übernimmt das Denken
+
+No brain yet
+  Noch kein Modell
+
+Run one at home ›
+  Eigenes Modell starten ›
+
+Who uses it
+  Wer die KI nutzt
+
+${unusual[0]!.title} is busier than usual
+  ${unusual[0]!.title} ${unusual[0]!.who.kind === "own" ? "fragen" : "fragt"} mehr als sonst
+
+${Word(asking.length)} ${asking.length === 1 ? "asks" : "ask"} the models
+  ${asking.length === 1 ? `Bisher nur ${asking[0]!.title}` : `${Word(asking.length)} nutzen die Modelle`}
+
+Nobody asks yet
+  Noch nutzt sie niemand
+
+Give a program a key ›
+  Schlüssel für ein Programm ›
+
+Questions about AI?
+  Fragen zur KI?
+
+Ask about AI
+  Frag etwas zur KI
+
+What does most of the money go to?
+  Wohin geht das meiste Geld?
+
+Can I change the budget?
+  Kann ich das Budget ändern?
+
+What leaves the cell with AI?
+  Was geht über die KI nach draußen?
+
+What never leaves the house
+  Was nie das Haus verlässt
+
+Only what a question needs goes out
+  Raus geht nur, was eine Frage braucht
+
+Nothing leaves your cell
+  Nichts geht nach draußen
+
+Your models ›
+  Deine Modelle ›
+
+Passwords and keys
+  Passwörter und Schlüssel
+
+Speech
+  Gesprochenes
+
+The question
+  Die Frage
+
+and what was read for it
+  und was dafür gelesen wurde
+
+${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with yours
+  ${r.length === 1 ? "Ein Agent von außen arbeitet" : `${Word(r.length)} Agenten von außen arbeiten`} mit deinen zusammen
+
+Your agents work alone
+  Deine Agenten arbeiten allein
+
+say, a supplier's order desk
+  etwa die Bestellannahme eines Lieferanten
+
+The outside agents yours may ask
+  Die Agenten von außen, die deine fragen dürfen
+
+${failing[0]!.name} did not answer
+  ${failing[0]!.name} hat nicht geantwortet
+
+${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} tools
+  ${t.length === 1 ? "Ein System leiht uns seine" : `${Word(t.length)} Systeme leihen uns ihre`} Werkzeuge
+
+Only the cell's own tools
+  Nur die eigenen Werkzeuge
+
+say, your ticket desk
+  etwa dein Ticketsystem
+
+The systems that lend their tools
+  Die Systeme, die uns ihre Werkzeuge leihen
+
+did not answer
+  keine Antwort
+
+[plural] tool
+  Werkzeug|Werkzeuge
+
+no tool yet
+  noch kein Werkzeug
+
+Latest here: ${last}
+  Zuletzt hier: ${last}
+
+Nothing changed here lately.
+  Hier hat sich zuletzt nichts geändert.
+
+Your own assistant does the work
+  Dein eigener Assistent macht die Arbeit
+
+letting my own AI assistant do the agents' work
+  mein eigener KI-Assistent für die Arbeit der Agenten

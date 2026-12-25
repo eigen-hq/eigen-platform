@@ -1,0 +1,17 @@
+{hosts.length > 1 ? `and ${hosts.length - 1} more, ` : ""}new for {a.title}
+  {hosts.length > 1 ? `und ${hosts.length - 1} weitere, ` : ""}neu für {a.title}
+
+Look
+  Ansehen
+
+The app ${a.name} looked up ${hosts.length === 1 ? "a place" : "places"} on the internet it never reached before:
+  Die App ${a.name} hat ${hosts.length === 1 ? "eine Adresse" : "Adressen"} im Internet aufgerufen, die neu für sie ${hosts.length === 1 ? "ist" : "sind"}:
+
+Why does it reach them, and is that expected for this app?
+  Warum tut sie das, und ist das bei dieser App zu erwarten?
+
+the app ${a.name}, In and out
+  die App ${a.name}, Rein und raus
+
+marking new places expected for {a.title}
+  das Bestätigen der neuen Adressen für {a.title}

@@ -1,0 +1,35 @@
+Your apps show it within a minute.
+  Deine Apps zeigen den Namen in einer Minute.
+
+Apps show their own name again.
+  Jede App zeigt wieder ihren eigenen Namen.
+
+Done. The next invite is in ${LANGUAGE[l]}.
+  Erledigt. Die nächste Einladung kommt auf ${LANGUAGE[l]}.
+
+What is it called?
+  Wie heißt sie?
+
+Mueller Bau GmbH
+  Müller Bau GmbH
+
+The company's name: {name || 'not set'}{admin ? '. Change it' : ''}
+  Der Name der Firma: {name || 'Hier fehlt der Name'}{admin ? '. Ändern' : ''}
+
+Your name here
+  Hier fehlt der Name
+
+{at} {place}, the time zone{admin ? '. Change it' : ''}
+  {at} {place}, die Zeitzone{admin ? '. Ändern' : ''}
+
+I greet new people in ${LANGUAGE[language]}.
+  Neue im Team begrüße ich auf ${LANGUAGE[language]}.
+
+I greet new people in English.
+  Neue im Team begrüße ich auf Englisch.
+
+Then everyone in the language they read.
+  Danach schreibe ich allen in ihrer Sprache.
+
+The language new people are greeted in
+  Die Sprache, in der ich Neue im Team begrüße

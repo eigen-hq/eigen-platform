@@ -1,0 +1,32 @@
+Runs while there is room
+  Läuft, solange Platz ist
+
+Your apps get the memory first. What waits starts by itself once there is room.
+  Deine Apps bekommen den Arbeitsspeicher zuerst. Was wartet, startet von selbst, sobald Platz ist.
+
+Turn on anyway
+  Trotzdem einschalten
+
+Go without it
+  Darauf verzichten
+
+It takes {gib(x.need)} your apps could need. When they get busy, everything may get slow, and an app may stop and start again.
+  Das braucht {gib(x.need)}, die dann deinen Apps fehlen können. Ist viel los, kann alles langsam werden, und eine App kann stehen bleiben und neu starten.
+
+Turn it on anyway
+  Trotzdem einschalten
+
+Keep waiting
+  Weiter warten
+
+{EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "uses" : "use"} it too and ${x.apps.length === 1 ? "goes" : "go"} without.` : ""} It stays off until you switch it on again.
+  {EXTRAS[x.name].without}{x.apps.length ? ` ${andList(x.apps.map((a) => a.title))} ${x.apps.length === 1 ? "nutzt" : "nutzen"} es auch und ${x.apps.length === 1 ? "muss" : "müssen"} dann ohne auskommen.` : ""} Es bleibt aus, bis du es wieder einschaltest.
+
+Only while there is room
+  Nur solange Platz ist
+
+changing {EXTRAS[x.name].title.toLowerCase()}
+  das Umstellen von „{EXTRAS[x.name].title}“
+
+Add a machine ›
+  Server hinzufügen ›

@@ -1,0 +1,50 @@
+I am setting it up
+  Ich richte sie ein
+
+Gets its update
+  Bekommt ihr Update
+
+Comes back
+  Kommt zurück
+
+Goes one step back
+  Geht einen Schritt zurück
+
+[text] Paused
+  Pausiert
+
+${a.owner}'s own
+  Gehört ${a.owner}
+
+More installs
+  Weitere Installationen
+
+From the catalog
+  Aus dem Katalog
+
+A link or its files
+  Link oder Dateien
+
+None of your apps is called that or does that.
+  Keine deiner Apps heißt so oder macht das.
+
+It may be in the catalog, or I look for one.
+  Vielleicht steht sie im Katalog. Sonst suche ich dir eine.
+
+Look in the catalog
+  Im Katalog nachsehen
+
+We need an app for ${find.trim()}. Which one fits us?
+  Wir brauchen eine App für ${find.trim()}. Welche passt zu uns?
+
+Find us one
+  Such uns eine
+
+{u.signedIn} of {plural(u.mayOpen, "person", "people")} in 30 days
+  {u.signedIn} von {plural(u.mayOpen, "Person|Personen")} in 30 Tagen
+
+{title(at)}: requests on each of the last seven days
+  {title(at)}: Aufrufe an jedem der letzten sieben Tage
+
+Open
+  Öffnen

@@ -1,0 +1,320 @@
+the address of ${a.what}
+  die Adresse von ${a.what}
+
+your apps and your mail
+  deine Apps und deine Postfächer
+
+your mail
+  deine Postfächer
+
+Please set ${hands.length === 1 ? "this record" : "these records"} for our domain:
+  Bitte ${hands.length === 1 ? "diesen Eintrag" : "diese Einträge"} für unsere Domain setzen:
+
+(at the hosting provider of the server)
+  (beim Hosting-Anbieter des Servers)
+
+${Word(n)} ${n === 1 ? "address leads" : "addresses lead"} to your cell
+  ${n === 1 ? "Eine Adresse führt" : `${Word(n)} Adressen führen`} hierher
+
+A record waits for you.
+  Ein Eintrag wartet auf dich.
+
+${Word(decide.length)} records wait for you.
+  ${Word(decide.length)} Einträge warten auf dich.
+
+It ended ${shortDay(c.notAfter)}. Browsers warn people now.
+  ${late.length === 1 ? "Es ist" : "Das erste ist"} am ${shortDay(c.notAfter)} abgelaufen. Browser zeigen jetzt eine Warnung.
+
+It ends ${shortDay(c.notAfter)}.
+  ${late.length === 1 ? "Es läuft" : "Das erste läuft"} am ${shortDay(c.notAfter)} ab.
+
+The certificate of ${certFor(c)} did not renew.
+  Das Zertifikat für ${certFor(c)} hat sich nicht erneuert.
+
+${Word(late.length)} certificates did not renew.
+  ${Word(late.length)} Zertifikate haben sich nicht erneuert.
+
+${names[0]!.d.name} is not reachable yet.
+  ${names[0]!.d.name} ist noch nicht erreichbar.
+
+${Word(names.length)} names are not reachable yet.
+  ${Word(names.length)} Namen sind noch nicht erreichbar.
+
+Its record is missing.
+  Der Eintrag dazu fehlt.
+
+Their records are missing.
+  Die Einträge dazu fehlen.
+
+Your domain does not lead here yet.
+  Deine Domain führt noch nicht hierher.
+
+Until it does, people may not find your apps.
+  Bis dahin sind deine Apps vielleicht nicht zu finden.
+
+Your apps can be reached.
+  Deine Apps sind erreichbar.
+
+For mail, your domain still misses ${plural(byHand.length, "entry", "entries")}.
+  Für Mails ${byHand.length === 1 ? "fehlt deiner Domain noch ein Eintrag" : `fehlen deiner Domain noch ${byHand.length} Einträge`}.
+
+The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}.
+  ${closed.length === 1 ? "Ein Zugang ist" : `${closed.length} Zugänge sind`} aus dem Internet nicht erreichbar.
+
+Everything is reachable.
+  Alles ist erreichbar.
+
+${count}, encrypted.
+  ${count}, verschlüsselt.
+
+${count}, all encrypted.
+  ${count}, alle verschlüsselt.
+
+Open to everyone
+  Offen für alle
+
+anyone on the internet, no sign-in
+  alle im Internet, ohne Anmeldung
+
+open to anyone, without a sign-in
+  offen für alle, ohne Anmeldung
+
+With sign-in
+  Mit Anmeldung
+
+from anywhere, only with your accounts
+  von überall, nur mit einem Konto deiner Firma
+
+from anywhere, with a sign-in
+  von überall, mit Anmeldung
+
+Office only
+  Nur im Büro
+
+not visible from outside
+  von außen nicht zu sehen
+
+only from the company's network
+  nur aus dem Firmennetz
+
+almost
+  fast fertig
+
+[note] waits
+  wartet
+
+not renewed
+  nicht erneuert
+
+Done. I noted what stood there before.
+  Was vorher dort stand, habe ich notiert.
+
+I forgot the key for ${zone}.
+  Den Schlüssel für ${zone} habe ich gelöscht.
+
+${r.type} record for ${r.name} set
+  ${r.type}-Eintrag für ${r.name} gesetzt
+
+I add it
+  trage ich ein
+
+not answered
+  keine Antwort
+
+your addresses
+  deine Adressen
+
+Looking at your addresses
+  Ich sehe nach deinen Adressen
+
+replaces someone else's entry
+  ersetzt einen fremden Eintrag
+
+[note] new
+  neu
+
+[title] Done
+  Erledigt
+
+Change them
+  Alle ändern
+
+About the DNS change of ${decide.map((r) => r.name).join(", ")}:
+  Zur DNS-Änderung für ${decide.map((r) => r.name).join(", ")}:
+
+Certificate of {certFor(c)}
+  Zertifikat für {certFor(c)}
+
+ends ${shortDay(c.notAfter)}
+  ${Date.parse(c.notAfter) < Date.now() ? `am ${shortDay(c.notAfter)} abgelaufen` : `läuft am ${shortDay(c.notAfter)} ab`}
+
+not issued yet
+  noch nicht ausgestellt
+
+The certificate ${c.name} (${c.names.join(", ")}) did not renew:
+  Das Zertifikat ${c.name} (${c.names.join(", ")}) hat sich nicht erneuert:
+
+One entry of your domain is missing or wrong
+  Ein Eintrag deiner Domain fehlt oder ist falsch
+
+${Word(hands.length)} entries of your domain are missing or wrong
+  ${Word(hands.length)} Einträge deiner Domain fehlen oder sind falsch
+
+Without {hands.length === 1 ? 'it' : 'them'}, {handsFor} may not be found. Send this message to whoever looks after your domain{admin && !domains.length ? ', or leave it to me' : ''}.
+  Ohne {hands.length === 1 ? 'ihn' : 'sie'} sind {handsFor} vielleicht nicht erreichbar. Schick diese Nachricht an die Person, die sich um deine Domain kümmert{admin && !domains.length ? ', oder überlass es mir' : ''}.
+
+Copy the message
+  Nachricht kopieren
+
+Let me set them
+  Überlass es mir
+
+holds ${r.now?.join(", ") || "something else"}; I would write ${r.value}
+  jetzt steht dort ${r.now?.join(", ") || "etwas anderes"}, ich würde ${r.value} eintragen
+
+Certificate ${c.name}
+  Zertifikat ${c.name}
+
+no reason given
+  kein Grund genannt
+
+From the browser to the app
+  Vom Browser zur App
+
+All addresses ›
+  Alle Adressen ›
+
+Own name
+  Eigener Name
+
+I could not read the DNS
+  Ich konnte das DNS nicht abfragen
+
+${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes
+  ${decide.length === 1 ? "Ein Eintrag wartet" : `${Word(decide.length)} Einträge warten`} auf dein Ja
+
+I keep ${domains.join(" and ")} in order
+  ${domains.join(" und ")} halte ich in Ordnung
+
+Your domain needs a hand
+  Deine Domain braucht Hilfe
+
+Your domain leads to your cell
+  Deine Domain führt hierher
+
+All records ›
+  Alle Einträge ›
+
+I hold its key since {dayIn(z.connected)}
+  Den Schlüssel habe ich seit {dayIn(z.connected)}
+
+Forget the key
+  Schlüssel löschen
+
+What is set stays. New records you then set by hand.
+  Was eingetragen ist, bleibt. Neue Einträge setzt du dann von Hand.
+
+Forget it
+  Ja, löschen
+
+Another domain
+  Weitere Domain
+
+Records
+  Einträge
+
+${recs.set.length}, all in place
+  ${recs.set.length}, alle gesetzt
+
+${recs.set.length} of ${dns.v!.records.length} in place
+  ${recs.set.length} von ${dns.v!.records.length} gesetzt
+
+I add
+  Setze ich noch
+
+record
+  Eintrag|Einträge
+
+Not answered
+  Ohne Antwort
+
+${plural(recs.unknown.length, "record")}, asked again in 10 minutes
+  ${plural(recs.unknown.length, "Eintrag|Einträge")}, in 10 Minuten frage ich wieder
+
+Looked
+  Zuletzt geprüft
+
+${z.zone}: server
+  ${z.zone}: Server
+
+${z.zone}: key
+  ${z.zone}: Schlüssel
+
+Certificates
+  Zertifikate
+
+I could not read the certificates
+  Ich konnte die Zertifikate nicht laden
+
+${cap(plural(behind, "certificate"))} did not renew in time
+  ${behind === 1 ? "Ein Zertifikat hat" : `${behind} Zertifikate haben`} sich nicht rechtzeitig erneuert
+
+Everything is encrypted
+  Alles ist verschlüsselt
+
+One certificate
+  Ein Zertifikat
+
+certificate
+  Zertifikat|Zertifikate
+
+${behind} did not renew in time
+  ${behind} nicht rechtzeitig erneuert
+
+renew themselves
+  erneuern sich von selbst
+
+for every address, renews itself
+  für alle Adressen, erneuert sich von selbst
+
+until ${day(x.notAfter)}
+  bis ${dayIn(x.notAfter)}
+
+I could not read the mail server
+  Ich konnte den Mailserver nicht abfragen
+
+Something does not open?
+  Geht etwas nicht auf?
+
+Which address?
+  Welche Adresse?
+
+Set up a new address
+  Richte eine neue Adresse ein
+
+What can be reached from outside?
+  Was ist von außen erreichbar?
+
+An app opens only in the office
+  Eine App geht nur im Büro auf
+
+Latest here: {latest.text}, {ago(latest.at)}
+  Zuletzt hier: {latest.text}, {ago(latest.at)}
+
+All addresses
+  Alle Adressen
+
+a name of yours for an app
+  für eine deiner Apps
+
+DNS records
+  DNS-Einträge
+
+[text] set
+  gesetzt
+
+[set] set
+  gesetzt
+
+[hand] missing
+  fehlt

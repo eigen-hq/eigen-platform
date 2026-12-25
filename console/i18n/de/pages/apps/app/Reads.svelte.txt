@@ -1,0 +1,68 @@
+everyone in your company
+  alle in deiner Firma
+
+Right now that is only admins. Once its setup is done, it is ${them}
+  Gerade sind das nur Admins. Ist die Einrichtung fertig, sind es ${them}
+
+Right now that is ${them}
+  Gerade sind das ${them}
+
+The folder ${o.split("/").slice(1).join("/") || o}
+  Ordner ${o.split("/").slice(1).join("/") || o}
+
+[what] file
+  Datei
+
+[what] files
+  Dateien
+
+The newest ${n(p.read)} of ${what}. Your assistants look up the rest.
+  ${what}, gelesen sind die neuesten ${n(p.read)}. Den Rest schlagen die Assistenten nach.
+
+${what} stays out
+  jetzt ohne ${what}
+
+${what} comes in
+  jetzt mit ${what}
+
+People ask, instead of searching {title}
+  Fragen, statt in {title} zu suchen
+
+The search, your assistants and the agents then know what is in it: what was agreed, who is on it, what is due.
+  Die Suche, die Assistenten und die Agenten wissen dann, was darin steht: was vereinbart ist, wer dran ist, was ansteht.
+
+Whoever may open {title} finds all of it
+  Wer {title} öffnen darf, findet alles
+
+Also what someone keeps private in there, such as own notes or a board for two. {who}.
+  Auch was jemand dort für sich behält, etwa eigene Notizen oder ein Board für zwei. {who}.
+
+Change who
+  Zugriff ändern
+
+It is only read
+  Es wird nur gelesen
+
+Nothing in {title} changes, and passwords and keys stay where they are. Turned off again, all of it leaves Knowledge within a minute.
+  In {title} ändert sich nichts, und Passwörter und Schlüssel bleiben, wo sie sind. Schaltest du es wieder aus, ist in einer Minute alles aus dem Wissen verschwunden.
+
+What is read
+  Was gelesen wird
+
+Keep {p.title} out
+  Draußen halten: {p.title}
+
+Stays out, nobody finds it
+  Bleibt draußen, niemand findet es
+
+Bring {o.title} in
+  Aufnehmen: {o.title}
+
+Bring in
+  Aufnehmen
+
+more part
+  weiterer Teil|weitere Teile
+
+{plural(names, "more list")} only {names === 1 ? "holds" : "hold"} names and settings: they help to read the rest.
+  {names === 1 ? "Eine weitere Liste enthält" : `${names} weitere Listen enthalten`} nur Namen und Einstellungen. {names === 1 ? "Sie hilft" : "Sie helfen"}, den Rest zu lesen.

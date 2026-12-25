@@ -1,0 +1,74 @@
+Asking
+  Wird angefragt
+
+installed from the catalog
+  aus dem Katalog installiert
+
+Waits for approval
+  Wartet auf ein Ja
+
+${coming[0]!.title} is on the way.
+  ${coming[0]!.title} ist unterwegs.
+
+${coming.length} apps are on the way.
+  ${coming.length} Apps sind unterwegs.
+
+I am setting up. You can go on.
+  Ich richte alles ein. Du kannst weitermachen.
+
+${held.length === 1 ? `${held[0]!.title} waits` : `${held.length} apps wait`} for room.
+  ${held.length === 1 ? `${held[0]!.title} wartet` : `${held.length} Apps warten`} auf Platz.
+
+${held.length === 1 ? "It starts by itself" : "They start by themselves"} once there is some.
+  Sobald Platz ist, ${held.length === 1 ? "startet die App" : "starten sie"} von selbst.
+
+The shelf is empty.
+  Der Katalog ist leer.
+
+Bring your own app instead.
+  Bring stattdessen deine eigene App mit.
+
+${plural(free.length, "app is", "apps are")} ready for you.
+  ${free.length === 1 ? "Eine App steht" : `${free.length} Apps stehen`} für dich bereit.
+
+You have the whole shelf.
+  Du hast schon alle Apps aus dem Katalog.
+
+${a.title || n} is ready.
+  ${a.title || n} ist bereit.
+
+I would add ${r.plan!.title}.
+  Ich würde ${r.plan!.title} hinzufügen.
+
+${r.people.length > 1 ? `${r.people.length} people ask` : "Someone asks"} for it.
+  ${r.people.length > 1 ? `${r.people.length} Personen fragen` : "Jemand fragt"} danach.
+
+Add ${r.plan!.title}
+  ${r.plan!.title} hinzufügen
+
+the catalog
+  den Katalog
+
+Looking at the shelf
+  Ich sehe im Katalog nach
+
+Picked and tested
+  Ausgesucht und getestet
+
+{purpose(e) || e.title}: {e.title}. See what comes with it
+  {purpose(e) || e.title}: {e.title}. Ansehen, was dazugehört
+
+Install {e.title}
+  {asked[e.name]?.error ? "Noch einmal" : "Installieren"}: {e.title}
+
+Try again
+  Noch einmal
+
+Open
+  Öffnen
+
+Or bring your own
+  Oder bring deine eigene mit
+
+Last here: {headline(installs[0], titleOf(installs[0].app))}, {ended(installs[0]).label.toLowerCase()}, {ago(installs[0].createdAt)}
+  Zuletzt hier: {headline(installs[0], titleOf(installs[0].app))}. {ended(installs[0]).label}, {ago(installs[0].createdAt)}

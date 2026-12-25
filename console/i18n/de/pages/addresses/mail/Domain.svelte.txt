@@ -1,0 +1,56 @@
+Mail is on @${now} now. Mail apps sign in with the new addresses.
+  Mails laufen jetzt über @${now}. Im Mailprogramm meldet man sich ab jetzt mit der neuen Adresse an.
+
+Mail domain
+  Domain für Mails
+
+Now @{server.domain}
+  Zurzeit @{server.domain}
+
+Your domain, such as example.com
+  Deine Domain, etwa example.com
+
+Check
+  Prüfen
+
+Back to {server.cellDomain}
+  Zurück zu {server.cellDomain}
+
+Proven yours
+  Gehört nachweislich dir
+
+Not proven yet
+  Noch nicht nachgewiesen
+
+add its DKIM record first
+  trag zuerst den DKIM-Eintrag ein
+
+${missing} of ${p.records.length} records missing
+  ${missing} von ${p.records.length} Einträgen ${missing === 1 ? "fehlt" : "fehlen"}
+
+Every record answers
+  Alle Einträge sind da
+
+Add to an SPF record that exists. Set MX last.
+  Gibt es schon einen SPF-Eintrag, ergänze ihn. Setz MX zuletzt.
+
+Mail would land in the wrong mailbox
+  Mails kämen im falschen Postfach an
+
+{p.taken.join(', ')}: give them another address first
+  {p.taken.join(', ')}: Gib den Leuten zuerst eine andere Adresse
+
+No mailbox here yet
+  Noch kein Postfach hier
+
+{p.missing.join(', ')}: mail to them would bounce
+  {p.missing.join(', ')}: Mails an sie kämen zurück
+
+Its records
+  Die Einträge dazu
+
+Every mailbox moves to @{p.domain}. Mail to @{server.domain} is no longer taken.
+  Alle Postfächer ziehen zu @{p.domain} um. Mails an @{server.domain} kommen dann nicht mehr an.
+
+Switch to {p.domain}
+  Zu {p.domain} wechseln

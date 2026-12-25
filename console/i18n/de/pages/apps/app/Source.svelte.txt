@@ -1,0 +1,53 @@
+The cell forgot its ${a?.way === "key" ? "key" : "token"} for ${at.path}.
+  Die Plattform hat ${a?.way === "key" ? "ihren Schlüssel" : "ihr Token"} für ${at.path} vergessen.
+
+The cell reads it with ${a.way === "key" ? "a key of its own" : "the token you gave it"}
+  Die Plattform liest es mit ${a.way === "key" ? "einem eigenen Schlüssel" : "dem Token, das du ihr gegeben hast"}
+
+Everyone may read it, so the cell needs no key
+  Alle dürfen es lesen, deshalb braucht die Plattform keinen Schlüssel
+
+${hostName(at.host)} does not answer
+  ${hostName(at.host)} antwortet nicht
+
+The cell may not read it
+  Die Plattform darf es nicht lesen
+
+on {hostName(at.host)}{says ? ` · ${says}` : ""}
+  bei {hostName(at.host)}{says ? `. ${says}` : ""}
+
+asking whether the cell may read the source of {s.title}
+  die Nachfrage bei der Quelle von {s.title}
+
+Asking {hostName(at.host)} …
+  Ich frage bei {hostName(at.host)} nach …
+
+A key of the cell's own
+  Ein eigener Schlüssel der Plattform
+
+A token
+  Ein Token
+
+Reads this one repository, nothing else
+  Liest nur dieses eine Repository
+
+Give a new one
+  Neu eintragen
+
+Updates from the source stop. {s.title} keeps running.
+  Dann kommen keine Updates mehr aus der Quelle. {s.title} läuft weiter.
+
+No key needed
+  Kein Schlüssel nötig
+
+Give it one anyway ›
+  Trotzdem einen eintragen ›
+
+I try again with the next update.
+  Beim nächsten Update versuche ich es noch einmal.
+
+The host's fingerprint
+  Fingerabdruck des Anbieters
+
+The cell's public key
+  Öffentlicher Schlüssel der Plattform

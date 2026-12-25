@@ -1,0 +1,101 @@
+removed by its owner on Your own apps
+  von der Person entfernt, der die App gehört
+
+Your network
+  Firmennetz
+
+Other servers
+  Andere Server
+
+[REACH] Internet
+  Internet
+
+One thing waits for you.
+  Eine Sache wartet auf dich.
+
+${waits} things wait for you.
+  ${waits} Sachen warten auf dich.
+
+${titled(view.failed[0]!.app)} did not start.
+  ${titled(view.failed[0]!.app)} ist nicht gestartet.
+
+${view.failed.length} apps did not start.
+  ${view.failed.length} Apps sind nicht gestartet.
+
+${titled(view.starting[0]!.app)} is on its way.
+  ${titled(view.starting[0]!.app)} ist unterwegs.
+
+${view.starting.length} apps are on their way.
+  ${view.starting.length} Apps sind unterwegs.
+
+${view.apps[0]!.title} runs for you.
+  ${view.apps[0]!.title} läuft für dich.
+
+${plural(view.apps.length, "app")} run for you.
+  ${plural(view.apps.length, "App|Apps")} laufen für dich.
+
+Nothing runs for you yet.
+  Noch läuft nichts für dich.
+
+your own apps
+  deine eigenen Apps
+
+Looking at your own apps
+  Ich sehe nach deinen eigenen Apps
+
+reading your own apps again
+  das Laden deiner eigenen Apps
+
+that step
+  dieser Schritt
+
+{titled(st.app)} needs {st.credentials!.length === 1 ? 'a value' : 'values'} only you know
+  {titled(st.app)} braucht {st.credentials!.length === 1 ? 'einen Wert, den' : 'Werte, die'} nur du kennst
+
+{titled(f.app)} did not start.
+  {titled(f.app)} ist nicht gestartet.
+
+The start failed.
+  Der Start hat nicht geklappt.
+
+Start it again the way you started it, with its files.
+  Starte sie noch einmal so wie beim ersten Mal, mit ihren Dateien.
+
+Running for you
+  Läuft für dich
+
+Its data goes too.
+  Ihre Daten werden mit gelöscht.
+
+Own apps have no backup.
+  Eigene Apps haben kein Backup.
+
+Remove with its data
+  Mit Daten entfernen
+
+Reaches nothing past its walls
+  Erreicht nichts außerhalb
+
+Goes within a minute
+  Ist in einer Minute weg
+
+Does not run
+  Läuft nicht
+
+since ${ago(a.since)}
+  gestartet ${ago(a.since)}
+
+Open
+  Öffnen
+
+An admin looks at it
+  Ein Admin sieht es sich an
+
+Ask your assistant for a new app
+  Deinen Assistenten um eine neue App bitten
+
+Want another?
+  Noch eine?
+
+Ask your assistant
+  Frag deinen Assistenten

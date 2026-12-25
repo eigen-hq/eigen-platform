@@ -1,0 +1,134 @@
+the departments
+  die Abteilungen
+
+the keys
+  die Schlüssel
+
+the price list
+  die Preisliste
+
+nearly used
+  fast aufgebraucht
+
+Each agent
+  Jeder Agent
+
+Pauses at its limit
+  Pausiert, wenn die Grenze erreicht ist
+
+[line] agent
+  =
+
+${cap(n)} agent
+  Agent ${cap(n)}
+
+waits until next month
+  wartet bis nächsten Monat
+
+The agents' work for a department
+  Arbeit der Agenten für eine Abteilung
+
+Its tasks wait at the limit
+  Ist die Grenze erreicht, warten ihre Aufgaben
+
+[line] own
+  =
+
+its tasks wait
+  ihre Aufgaben warten
+
+Apps that ask by themselves
+  Apps, die selbst fragen
+
+No answers at the limit; the app keeps running
+  Ist die Grenze erreicht, gibt es keine Antworten mehr, aber die App läuft weiter
+
+[line] app
+  =
+
+stopped until next month
+  gestoppt bis nächsten Monat
+
+No answers at the limit
+  Ist die Grenze erreicht, gibt es keine Antworten mehr
+
+[line] key
+  =
+
+${n} key
+  Schlüssel ${n}
+
+{money(spent)} of {money(cap)}
+  {money(spent)} von {money(cap)}
+
+Who may spend how much
+  Wer wie viel ausgeben darf
+
+reading the budgets
+  das Laden der Budgets
+
+I could not read {missed.join(", ")} just now, so some may be missing. <button>Try again</button>
+  Gerade konnte ich {missed.join(", ")} nicht laden, deshalb kann etwas fehlen. <button>Noch einmal versuchen</button>
+
+All agents, per month
+  Alle Agenten, pro Monat
+
+of ${money(f.monthly)}
+  von ${money(f.monthly)}
+
+so far
+  bisher
+
+Used up. They pause until next month.
+  Aufgebraucht. Sie pausieren bis nächsten Monat.
+
+Nearly used.
+  Fast aufgebraucht.
+
+Then they pause. Your apps keep running.
+  Danach pausieren sie. Deine Apps laufen weiter.
+
+No limit yet.
+  Noch keine Grenze.
+
+All agents together
+  Alle Agenten zusammen
+
+{money(s.all)} of {money(f.monthly)}
+  {money(s.all)} von {money(f.monthly)}
+
+{money(l.spent)} so far{l.flag ? `, ${l.flag}` : ""}
+  bisher {money(l.spent)}{l.flag ? `, ${l.flag}` : ""}
+
+Everyone else
+  Alle anderen
+
+Each person's own apps
+  Eigene Apps, pro Person
+
+, stopped
+  , gestoppt
+
+, nearly
+  , fast an der Grenze
+
+· ${people.length - 3} more
+  und ${people.length - 3} weitere
+
+Closed until you set a limit
+  Gesperrt, bis du eine Grenze setzt
+
+Closed
+  Gesperrt
+
+{s.knowledge > 0 && s.knowledge < 0.01 ? `under ${money(0.01)}` : money(s.knowledge)} so far. {s.knowledgeReached ? "Used up: it finds by words alone." : "Then it finds by words alone."}
+  Bisher {s.knowledge > 0 && s.knowledge < 0.01 ? `unter ${money(0.01)}` : money(s.knowledge)}. {s.knowledgeReached ? "Aufgebraucht. Sie sucht nur noch nach Wörtern." : "Ist die Grenze erreicht, sucht sie nur noch nach Wörtern."}
+
+Counted since
+  Gezählt seit
+
+${m}, per million tokens
+  ${m}, je Million Tokens
+
+${money(p.input)} in, ${money(p.output)} out
+  ${money(p.input)} fürs Lesen, ${money(p.output)} fürs Schreiben

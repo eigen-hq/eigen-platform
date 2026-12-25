@@ -1,0 +1,35 @@
+who lacks a second factor
+  wer keinen zweiten Faktor hat
+
+the sign-in rules
+  die Regeln für die Anmeldung
+
+what colleagues asked for
+  die Anfragen aus dem Team
+
+the record
+  das Protokoll
+
+the company
+  die Angaben zur Firma
+
+the time zone
+  die Zeitzone
+
+the mailboxes
+  die Postfächer
+
+whose mail is still open
+  wessen Mail noch offen ist
+
+the other services
+  die anderen Dienste
+
+where your company is today
+  bei welchem Anbieter deine Firma heute ist
+
+the ${role.all.toLowerCase()}
+  „${role.all}“
+
+${deedLine(a, named)}, by ${d.users.find((u) => u.username === a.actor)?.name || who(a)}, ${ago(a.startedAt)}
+  ${d.users.find((u) => u.username === a.actor)?.name || Who(a)} ${deed(a, named)}, ${ago(a.startedAt)}

@@ -1,0 +1,50 @@
+Blocklists
+  Sperrlisten
+
+Signature
+  Signatur
+
+[label] Address
+  Adresse
+
+Policy
+  Regeln
+
+Encryption
+  Zertifikat
+
+Port ${p.port} is closed from outside
+  Port ${p.port} ist von außen nicht erreichbar
+
+Port ${p.port}
+  =
+
+Delivery
+  Zustellung
+
+Receivers trust your mail
+  Empfänger vertrauen deinen Mails
+
+Records ›
+  Einträge ›
+
+${at.title}. Fix this with me:
+  ${at.title}. Bring das mit mir in Ordnung:
+
+Mail, Delivery
+  Mail, Zustellung
+
+needs a look
+  braucht einen Blick
+
+not listed
+  nicht gelistet
+
+[cells] fine
+  in Ordnung
+
+[cells] listed
+  gelistet
+
+[cells] unknown
+  keine Antwort

@@ -1,11 +1,17 @@
+[HOW] Bearer
+  =
+
 An API key or access token
   Ein API-Schlüssel oder Zugangstoken
 
 The usual way.
   Der übliche Weg.
 
+[HOW] Basic
+  =
+
 An app password, with my login there
-  Ein App-Passwort mit meinem Login dort
+  Ein App-Passwort, dazu mein Anmeldename dort
 
 A token after the word "token"
   Ein Token nach dem Wort „token“
@@ -13,11 +19,17 @@ A token after the word "token"
 Its docs show "Authorization: token …".
   Die Doku der App zeigt „Authorization: token …“.
 
+[HOW] Token
+  =
+
 A token after the word "Token"
   Ein Token nach dem Wort „Token“
 
 Its docs show "Authorization: Token …", with a capital T.
   Die Doku der App zeigt „Authorization: Token …“, mit großem T.
+
+[$state] Bearer
+  =
 
 keeping your key for ${title}
   das Speichern deines Schlüssels für ${title}
@@ -83,7 +95,7 @@ What {title} gave you
   Was {title} dir gegeben hat
 
 Your login there
-  Dein Login dort
+  Dein Anmeldename dort
 
 The app password
   Das App-Passwort

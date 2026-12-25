@@ -1,0 +1,8 @@
+No limit
+  Kein Limit
+
+{label}: less
+  {label}: weniger
+
+{label}: more
+  {label}: mehr

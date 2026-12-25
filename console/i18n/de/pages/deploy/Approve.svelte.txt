@@ -1,0 +1,35 @@
+Take ${takes} with your changes?
+  ${takes} mit deinen Änderungen übernehmen?
+
+Take your changed copy?
+  Deine geänderte Kopie übernehmen?
+
+Take ${s.title} from its repository?
+  ${s.title} ab jetzt aus dem Repository holen?
+
+Update ${s.title}?
+  ${s.title} aktualisieren?
+
+Install ${s.title}?
+  ${s.title} installieren?
+
+${out.length} services
+  ${out.length} Dienste
+
+Switch
+  Wechseln
+
+Adjust
+  Anpassen
+
+I undo it if it does not start
+  Startet sie nicht, nehme ich es zurück
+
+All it gets ›
+  Alles, was sie bekommt ›
+
+About ${s.update ? "updating" : "installing"} ${s.title}:
+  ${s.update ? "Zum Update" : "Zur Installation"} von ${s.title}:
+
+All {s.title} gets
+  Was {s.title} alles bekommt

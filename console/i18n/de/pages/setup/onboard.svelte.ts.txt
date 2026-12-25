@@ -1,0 +1,5 @@
+What ${name || "the company"} does
+  Was ${name || "die Firma"} macht
+
+picked in the first setup
+  in der Einrichtung ausgesucht

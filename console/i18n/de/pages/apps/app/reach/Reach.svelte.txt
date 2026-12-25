@@ -1,0 +1,143 @@
+Asking the door …
+  Ich frage die Tür …
+
+Open from anywhere${outs.length ? ` but ${andList(outs)}` : ""}${world.answer!.signIn ? ", with an account" : ""}
+  Von überall offen${world.answer!.signIn ? ", mit Konto" : ""}${outs.length ? `, außer hier: ${andList(outs)}` : ""}
+
+Only from ${andList(some.map((a) => a.title))}
+  Nur von hier aus: ${andList(some.map((a) => a.title))}
+
+Only from the cell's own network
+  Nur aus dem Netz der Plattform
+
+Nobody gets in
+  Niemand kommt herein
+
+Also
+  Auch
+
+Only
+  Nur
+
+${only} from some countries
+  ${only} aus bestimmten Ländern
+
+${only} for some people
+  ${only} für bestimmte Menschen
+
+[who] groups
+  =
+
+${only} from an office
+  ${only} aus einem Büro
+
+Keep someone out
+  Jemanden draußen halten
+
+Another rule for a part of it
+  Andere Regel für einen Bereich
+
+Slow visitors down
+  Besucher bremsen
+
+who gets in and where it connects, from the console
+  wer hereinkommt und wohin sie sich verbindet, in der Console festgelegt
+
+no rules of its own any more, from the console
+  keine eigenen Regeln mehr, in der Console festgelegt
+
+Set who gets in to the app ${s.name}, with its reach rules: ${words.trim()}
+  Leg mit Zugangsregeln fest, wer in die App ${s.name} hineinkommt: ${words.trim()}
+
+who gets in to the app ${s.name}
+  wer in die App ${s.name} hineinkommt
+
+change "${ruleWords(r, s.names)}" so that
+  Ändere „${ruleWords(r, s.names)}“ so, dass
+
+Change in words ›
+  Mit Worten ändern ›
+
+Take away
+  Entfernen
+
+The door
+  Die Tür
+
+How much
+  Wie viel
+
+Places
+  Orte
+
+Part of the door
+  Teil der Tür
+
+reading who gets in to {s.title}
+  das Laden der Regeln für {s.title}
+
+Cut off: nobody gets in now.
+  Abgeschnitten: Gerade kommt niemand herein.
+
+Only admins get in until its setup is done.
+  Nur Admins kommen herein, bis die Einrichtung fertig ist.
+
+New rules {waits(asked) ? "wait for a yes" : "are on their way"}.
+  Neue Regeln {waits(asked) ? "warten auf ein Ja" : "sind unterwegs"}.
+
+How it would be
+  So wäre es
+
+Part of the app
+  Bereich der App
+
+trying rules for who gets in to {s.title}
+  das Ausprobieren der Regeln für {s.title}
+
+<b>A draft.</b> Nothing changed yet.
+  <b>Ein Entwurf.</b> Noch ist nichts geändert.
+
+Never mind
+  Verwerfen
+
+Ask the door
+  Frag die Tür
+
+What it lets through
+  Was sie durchlässt
+
+Say it: only from Germany and our office, the API only for our partner
+  Sag es einfach: nur aus Deutschland und unserem Büro, die API nur für unseren Partner
+
+Say who may get in
+  Sag, wer hereindarf
+
+Work it out
+  Regeln daraus machen
+
+No rules of its own
+  Keine eigenen Regeln
+
+Where it goes itself
+  Wohin sie sich verbindet
+
+To the internet, as it needs
+  Ins Internet, soweit sie es braucht
+
+Nowhere outside the cell
+  Nur innerhalb der Plattform
+
+What it reaches ›
+  Was sie erreicht ›
+
+Only to some servers
+  Nur zu bestimmten Servern
+
+Never to somewhere
+  Nie zu bestimmten Zielen
+
+If it gets too much
+  Wenn es zu viel wird
+
+As the cell holds it
+  So steht es in der Plattform

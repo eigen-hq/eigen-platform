@@ -1,0 +1,197 @@
+It joined; its first report comes within a minute.
+  Er ist dabei. Die erste Meldung kommt in einer Minute.
+
+It has not reported since ${ago(d.seen)}. It may be switched off, or no longer in use.
+  Letzte Meldung: ${ago(d.seen)}. Vielleicht ist er aus oder wird nicht mehr genutzt.
+
+Nothing to do. It could not tell everything about itself.
+  Nichts zu tun. Er konnte nicht alles über sich sagen.
+
+Company apps are closed on this computer. They open again by themselves within a minute once this is done:
+  Firmen-Apps sind auf diesem Computer geschlossen. Sobald das hier erledigt ist, öffnen sie sich innerhalb einer Minute von selbst wieder:
+
+Company apps stay open on it until ${day(d.closes)}. To keep them open after that:
+  Firmen-Apps bleiben darauf bis zum ${day(d.closes)} offen. Damit das danach so bleibt:
+
+All is well: encrypted, up to date and with room left.
+  Alles gut: verschlüsselt, aktuell und mit freiem Platz.
+
+[$derived] Person
+  =
+
+Serial number
+  Seriennummer
+
+Last update
+  Letztes Update
+
+Last heard
+  Letzte Meldung
+
+Joined
+  Hinzugefügt
+
+reporting it lost
+  die Verlustmeldung
+
+unlocking it
+  das Entsperren
+
+erasing it
+  das Löschen
+
+letting it in
+  das Zulassen
+
+removing the computer
+  das Entfernen des Computers
+
+Everything on it goes for good, its person's own files too. Nothing brings them back.
+  Alles darauf ist dann endgültig weg, auch die eigenen Dateien der Person. Nichts bringt sie zurück.
+
+To be sure it is this one, type its name: {titleOf(d)}
+  Damit es der richtige ist, tipp seinen Namen ein: {titleOf(d)}
+
+Erase it for good
+  Endgültig löschen
+
+Erase it
+  Alles darauf löschen
+
+{first} left
+  {first} hat die Firma verlassen
+
+Signed out everywhere {ago(d.left ?? d.seen)}.
+  Überall abgemeldet, {ago(d.left ?? d.seen)}.
+
+It locked itself
+  Er hat sich gesperrt
+
+It was not on since
+  Er war seitdem nicht an
+
+It locks itself
+  Er sperrt sich
+
+Nobody gets into it, and its screen asks to bring it back.
+  Niemand kommt hinein, und auf dem Bildschirm steht die Bitte, ihn zurückzubringen.
+
+So it never had to lock.
+  Deshalb musste er sich nie sperren.
+
+As soon as it is on and online. It was last heard ${ago(d.seen)}.
+  Sobald er an und online ist. Letzte Meldung: ${ago(d.seen)}.
+
+The company has it back
+  Die Firma hat ihn zurück
+
+Switch it on: within a minute it {d.locked ? "unlocks and leaves" : "leaves"} this list. To get at the files on it you need {first}'s password for it. For its next person, install it anew; they then add it as theirs.
+  Schalte ihn ein: Innerhalb einer Minute {d.locked ? "entsperrt er sich und verschwindet" : "verschwindet er"} aus dieser Liste. Für die Dateien darauf brauchst du das Passwort, das {first} dort hatte. Bevor ihn jemand anderes bekommt, installiere ihn neu. Die Person fügt ihn dann als ihren eigenen hinzu.
+
+It erases itself
+  Er löscht sich
+
+As soon as it is on and online. If it comes back before, say so, and nothing is erased.
+  Sobald er an und online ist. Kommt er vorher zurück, sag Bescheid, dann wird nichts gelöscht.
+
+We have it back
+  Wir haben ihn zurück
+
+It comes back
+  Er kommt zurück
+
+Say so once you have it: it unlocks and leaves this list by itself. If it will not come back, erase it.
+  Sag Bescheid, sobald du ihn hast. Dann entsperrt er sich und verschwindet von selbst aus dieser Liste. Kommt er nicht zurück, lösch ihn.
+
+An admin can say so.
+  Ein Admin kann das bestätigen.
+
+{mine ? "You are" : `${first} is`} signed out everywhere
+  {mine ? "Du bist" : `${first} ist`} überall abgemeldet
+
+Reported lost {ago(d.lost ?? d.seen)}. {mine ? "Sign in again on your other devices, and give mail programs a new password." : `${first} signs in again on the other devices.`}
+  Als verloren gemeldet: {ago(d.lost ?? d.seen)}. {mine ? "Melde dich auf deinen anderen Geräten neu an und gib Mail-Programmen ein neues Passwort." : `${first} meldet sich auf den anderen Geräten neu an.`}
+
+Nobody gets into it, and its screen says whom to tell when it is found.
+  Niemand kommt hinein, und auf dem Bildschirm steht, an wen man sich wendet, wenn man ihn findet.
+
+It is erased
+  Er ist gelöscht
+
+Erase it, if it will not come back
+  Löschen, falls er nicht zurückkommt
+
+It said so ${ago(d.erased)}. Everything on it is gone.
+  Er hat es selbst gemeldet, ${ago(d.erased)}. Alles darauf ist weg.
+
+As soon as it is on and online. Until then you can still call it back.
+  Sobald er an und online ist. Bis dahin kannst du es noch zurücknehmen.
+
+Not urgent: its disk is encrypted, so nobody can read it without the password.
+  Das eilt nicht: Die Festplatte ist verschlüsselt, ohne das Passwort kann sie niemand lesen.
+
+Better now than later: its disk is not encrypted, so someone who takes it out can read it. Change the passwords that were saved on it, too.
+  Besser jetzt als später: Die Festplatte ist nicht verschlüsselt. Wer sie ausbaut, kann alles darauf lesen. Ändere auch die Passwörter, die darauf gespeichert waren.
+
+It never said whether its disk is encrypted, so rather erase it than hope.
+  Er hat nie gemeldet, ob seine Festplatte verschlüsselt ist. Lösch ihn lieber, statt zu hoffen.
+
+An admin can do that.
+  Das kann ein Admin.
+
+It turned up
+  Er ist wieder da
+
+What it told
+  Was er gemeldet hat
+
+Company apps stay open on it although it is not safe: {d.allowedBy} let it in.{#if admin}{" "}<button>Put it under the rule again</button>{/if}
+  Firmen-Apps bleiben darauf offen, obwohl er nicht sicher ist: {d.allowedBy} hat ihn zugelassen.{#if admin}{" "}<button>Regel wieder anwenden</button>{/if}
+
+Write to {first}
+  An {first} schreiben
+
+Let it in anyway
+  Trotzdem zulassen
+
+From the company
+  Von der Firma
+
+Is there
+  Ist da
+
+Did not install, tries again
+  Hat noch nicht geklappt
+
+It could not {f}
+  Hat nicht geklappt: {f}
+
+It tries again by itself. Ask below if it stays like this.
+  Er versucht es von selbst noch einmal. Frag unten, wenn es so bleibt.
+
+Lost or stolen?
+  Verloren oder gestohlen?
+
+It locks itself as soon as it is on and online. {mine ? "You are" : `${first} is`} signed out everywhere at once, on the phone too, since nobody can tell which sign-in is on this computer. If it turns up, one click undoes the lock.
+  Er sperrt sich, sobald er an und online ist. {mine ? "Du wirst" : `${first} wird`} sofort überall abgemeldet, auch auf dem Handy, denn niemand weiß, welche Anmeldung zu diesem Computer gehört. Taucht er wieder auf, hebt ein Klick die Sperre auf.
+
+Lock it now
+  Jetzt sperren
+
+It is here
+  Er ist doch hier
+
+It is lost
+  Als verloren melden
+
+Installed anew already?
+  Schon neu installiert?
+
+No longer in use?
+  Nicht mehr in Gebrauch?
+
+It leaves the list and what it told is deleted. The company's settings go from it, its apps stay.{#if !d.erased} To take the company's program off the computer too, remove “cell-device” in its app store, or run this on it:{/if}
+  Er verschwindet aus der Liste, und was er gemeldet hat, wird gelöscht. Die Einstellungen der Firma verschwinden vom Computer, die Apps bleiben.{#if !d.erased} Soll auch das Programm der Firma weg, entferne „cell-device“ in seinem App-Store oder führ dort diese Zeile aus:{/if}
+
+Remove this computer
+  Computer entfernen

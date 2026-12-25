@@ -1,0 +1,71 @@
+Open port
+  Offener Port
+
+Second address
+  Zweite Adresse
+
+Own address
+  Eigene Adresse
+
+App on devices
+  App auf Geräten
+
+Names and addresses
+  Namen und Mailadressen
+
+Copied data
+  Kopierte Daten
+
+Programs to install
+  Programme fürs Gerät
+
+Settings by agents
+  Von Agenten einstellbar
+
+Calls
+  Anrufe
+
+net
+  =
+
+Reaches outside
+  Kontakt nach außen
+
+Much traffic
+  Viel Datenverkehr
+
+People's mail
+  Persönliche Mails
+
+Asks the platform
+  Fragt die Plattform
+
+Hears of requests
+  Erfährt von Anfragen
+
+Another app's data
+  Daten einer anderen App
+
+Shared database
+  Gemeinsame Datenbank
+
+Public links
+  Öffentliche Links
+
+Tools for assistants
+  Werkzeuge für Assistenten
+
+A key from you
+  Ein Schlüssel von dir
+
+Office network only
+  Nur im Firmennetz
+
+Made here
+  Hier gebaut
+
+globe
+  =
+
+lock
+  =

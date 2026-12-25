@@ -1,0 +1,236 @@
+way
+  Weg|Wege
+
+New
+  Neu
+
+${all.length - seen.length} more
+  ${all.length - seen.length} weitere
+
+places
+  Adressen
+
+Reached from the internet
+  Aus dem Internet erreichbar
+
+Reached from your network only
+  Nur aus deinem Netz erreichbar
+
+Reached from nowhere outside
+  Von außen nicht erreichbar
+
+The model gateway
+  Der Zugang zu den KI-Modellen
+
+The platform's API
+  Die API der Plattform
+
+The agents
+  Die Agenten
+
+The mail server
+  Der Mailserver
+
+The cell's address
+  Die Adresse der Plattform
+
+Web search
+  Die Websuche
+
+Other parts of the cell
+  Andere Teile der Plattform
+
+region ${e.region}
+  Region ${e.region}
+
+of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}
+  von ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}
+
+let in by ${e.who.join(", ")}
+  hereingelassen von ${e.who.join(", ")}
+
+used by ${e.who.join(", ")}
+  genutzt von ${e.who.join(", ")}
+
+until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+  bis ${new Date(e.until).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr
+
+no sign-in
+  ohne Anmeldung
+
+no web page
+  keine Webseite
+
+${a.signedIn.length} of ${a.mayOpen.length}
+  ${a.signedIn.length} von ${a.mayOpen.length}
+
+${nameOf(b, a.owner).split(" ")[0]}'s own
+  nur für ${nameOf(b, a.owner).split(" ")[0]}
+
+${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on In and out
+  ${a.title} unter Rein und raus: ${reach === "signedIn" ? "zuerst die Anmeldung der Plattform" : "wieder wie vorher"}
+
+${a.title} looked up nothing on the internet for a week
+  ${a.title} hat eine Woche lang nichts im Internet aufgerufen
+
+${wide.title} opens without a sign-in.
+  ${wide.title} öffnet sich ohne Anmeldung.
+
+Anyone with the link gets in.
+  Wer den Link hat, kommt herein.
+
+Ask for the sign-in
+  Anmeldung verlangen
+
+[label] Changes
+  Änderungen
+
+${wide.title} asks for the sign-in now.
+  ${wide.title} verlangt jetzt die Anmeldung.
+
+${idle[0]!.title} never uses its way to the internet.
+  ${idle[0]!.title} nutzt den Weg ins Internet nie.
+
+${idle.length} apps never use their way to the internet.
+  ${idle.length} Apps nutzen ihren Weg ins Internet nie.
+
+Closed, nobody can misuse it.
+  Was zu ist, kann niemand missbrauchen.
+
+Close them
+  Alle schließen
+
+Its way out is closed.
+  Der Weg nach draußen ist zu.
+
+Their ways out are closed.
+  Die Wege nach draußen sind zu.
+
+encrypted
+  verschlüsselt
+
+who gets in and what leaves
+  die Wege rein und raus
+
+Looking at who comes and goes
+  Ich sehe nach, wer kommt und geht
+
+Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button>Try again</button>
+  Hier fehlt etwas, weil ein Teil der Plattform nicht geantwortet hat: {b.problems.join("; ")}. <button>Noch einmal versuchen</button>
+
+Your cell's edge
+  Die Grenze deiner Plattform
+
+anyone with the link
+  alle mit dem Link
+
+place
+  Adresse|Adressen
+
+cut off from the internet
+  vom Internet getrennt
+
+Who opens your apps
+  Wer deine Apps öffnet
+
+${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened
+  ${unused === 1 ? "Eine App" : `${Word(unused)} Apps`} hat niemand geöffnet
+
+in 30 days
+  in 30 Tagen
+
+All {sortedApps.length} apps ›
+  Alle {sortedApps.length} Apps ansehen ›
+
+AI providers
+  KI-Anbieter
+
+${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} this month
+  ${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} diesen Monat
+
+Nothing went outside
+  Nichts ging nach draußen
+
+in your cell
+  auf deiner Plattform
+
+${tokens(p.input + p.output)} tokens
+  ${tokens(p.input + p.output)} Tokens
+
+Country?
+  Land?
+
+free
+  kostenlos
+
+No app, agent or person used a model this month.
+  Diesen Monat hat niemand ein Modell genutzt: keine App, kein Agent, kein Mensch.
+
+, ${net.fresh.length} new
+  , ${net.fresh.length} neu
+
+Only the platform itself went out
+  Nur die Plattform selbst war im Internet
+
+Nothing went out
+  Keine App war im Internet
+
+Recorded from now on
+  Wird ab jetzt festgehalten
+
+, new
+  , neu
+
+Every place, by app ›
+  Alle Adressen nach App ›
+
+Doors for devices and tools
+  Türen für Geräte und Programme
+
+${ported.length === 1 ? "One app lets" : `${Word(ported.length)} apps let`} devices in without a sign-in
+  ${ported.length === 1 ? "Eine App lässt" : `${Word(ported.length)} Apps lassen`} Geräte ohne Anmeldung herein
+
+Nobody gets in without a sign-in
+  Ohne Anmeldung kommt niemand herein
+
+Databases and logins ›
+  Datenbanken und Zugänge ›
+
+Worried about what leaves?
+  Machst du dir Sorgen, was rausgeht?
+
+Who can open our apps from outside?
+  Wer kann unsere Apps von außen öffnen?
+
+What do we send to AI providers?
+  Was schicken wir an KI-Anbieter?
+
+Which apps reach the internet?
+  Welche Apps kommen ins Internet?
+
+Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
+  Zuletzt hier: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
+
+· cut off
+  (abgeschnitten)
+
+{PART[part.part] ?? part.part} · the platform itself
+  {PART[part.part] ?? part.part}, die Plattform selbst
+
+An app that connects by address alone is not seen.
+  Verbindet sich eine App direkt über eine IP-Adresse, siehst du das hier nicht.
+
+People's assistants
+  Persönliche Assistenten
+
+Support
+  =
+
+No sign-in: anyone with the link gets in.
+  Keine Anmeldung: Wer den Link hat, kommt herein.
+
+Databases and logins
+  Datenbanken und Zugänge
+
+[waySub] encrypted
+  verschlüsselt

@@ -1,0 +1,71 @@
+asking {plan.name} for a machine
+  die Anfrage bei {plan.name}
+
+It got tight, so I booked one within your budget. {m.why ?? ""}
+  Es wurde eng, deshalb habe ich innerhalb deines Budgets einen Server gebucht. {m.why ?? ""}
+
+${big(what.memory)} of memory
+  ${big(what.memory)} Arbeitsspeicher
+
+Asking what fits …
+  Ich frage nach, was passt …
+
+${what.cpu} cores, ${big(what.disk)} of disk
+  ${what.cpu} ${what.cpu === 1 ? "Kern" : "Kerne"}, ${big(what.disk)} Speicherplatz
+
+Booked
+  Gebucht
+
+Book it at ${plan.name}
+  Buch ihn bei ${plan.name}
+
+By itself, within the budget, ${ago(m.since)}.
+  Von mir, innerhalb deines Budgets (${ago(m.since)}).
+
+${m.by ? `Asked for by ${m.by}, ` : ""}ordered ${ago(m.since)}.
+  ${m.by ? `Angefragt von ${m.by}, bestellt` : "Bestellt"} ${ago(m.since)}.
+
+This leaves the console. You sign in there, and it costs nothing before you confirm.
+  Dafür verlässt du die Console und meldest dich dort an. Es kostet erst etwas, wenn du bestätigst.
+
+Go on at {place}
+  Weiter zu {place}
+
+I look out for your order …
+  Ich warte auf deine Bestellung …
+
+You can close this; it shows up on the page.
+  Du kannst das hier schließen. Auf der Seite siehst du dann, wie weit es ist.
+
+Set up
+  Eingerichtet
+
+${plan.name} sets it up
+  ${plan.name} richtet ihn ein
+
+About 10 minutes. Nobody has to do anything.
+  Das dauert etwa 10 Minuten. Niemand muss etwas tun.
+
+It did not start.
+  Er ist nicht gestartet.
+
+{plan.name} knows and looks after it; you pay nothing until it runs. Your cell goes on as before.
+  {plan.name} weiß Bescheid und kümmert sich darum. Du zahlst erst, wenn er läuft. Hier geht alles weiter wie bisher.
+
+I let it in as soon as it starts …
+  Ich nehme ihn auf, sobald er startet …
+
+It starts …
+  Er startet …
+
+${machineName(m!.name)} is here
+  ${machineName(m!.name)} ist da
+
+Show me
+  Zeig ihn mir
+
+It is joining …
+  Er kommt gerade dazu …
+
+looking how far it is
+  das Laden des aktuellen Stands

@@ -1,0 +1,74 @@
+It brings {badPackages(open.length)}.
+  {open.length === 1 ? "Darin steckt" : "Darin stecken"} {badPackages(open.length)}.
+
+Nothing of it ran in your cell.
+  Nichts davon ist hier gelaufen.
+
+Report ›
+  Bericht ›
+
+I have a question about it
+  Ich habe eine Frage dazu
+
+My changes go into the source
+  Ich baue meine Änderungen ein
+
+I look for a replacement
+  Ich suche einen Ersatz
+
+I could not replace it
+  Ich konnte {open.length === 1 ? "es" : "sie"} nicht ersetzen
+
+I swap it
+  Ich tausche {open.length === 1 ? "es" : "sie"} aus
+
+For one that does the same job. Your repository stays as it is.
+  {open.length === 1 ? "Gegen eins, das dasselbe kann." : "Gegen welche, die dasselbe können."} Dein Repository bleibt, wie es ist.
+
+Replace it
+  Austauschen
+
+Use another image
+  Ein anderes Image nehmen
+
+Take it out yourself
+  Selbst herausnehmen
+
+Build it without, or take an older version.
+  Bau es ohne Schadsoftware oder nimm eine ältere Version.
+
+From these files and the lock file, then deploy it again.
+  Aus diesen Dateien und der Lock-Datei. Dann installiere die App noch einmal.
+
+Cancel this deploy
+  Installation abbrechen
+
+Only if you are sure the report is wrong.
+  Nur wenn du sicher bist, dass der Bericht nicht stimmt.
+
+What was checked
+  Was geprüft wurde
+
+Cleaned
+  Bereinigt
+
+The malicious package is out.
+  Die Schadsoftware ist draußen.
+
+Your repository still has it: make the same change there.
+  In deinem Repository steckt sie noch. Ändere es dort genauso.
+
+See the change
+  Änderung ansehen
+
+See the ${r.edits.length} changes
+  ${r.edits.length} Änderungen ansehen
+
+{check.decision.by} let {badPackages(check.found.length)} through {ago(check.decision.at)}
+  Zugelassen von {check.decision.by}, {ago(check.decision.at)}: {badPackages(check.found.length)}
+
+My changes to the source
+  Meine Änderungen an der Quelle
+
+Removed: the build makes a new one.
+  Entfernt. Beim Bauen entsteht eine neue.

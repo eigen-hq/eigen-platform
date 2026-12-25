@@ -1,0 +1,125 @@
+${first} is out
+  ${first} ist verabschiedet
+
+${first} is leaving
+  ${first} geht
+
+When
+  Wann
+
+When {first} leaves
+  Wann {first} geht
+
+Another time
+  Anderer Zeitpunkt
+
+Day and time
+  Tag und Uhrzeit
+
+All closed at that moment
+  Dann alle geschlossen
+
+Closed at once
+  Sofort geschlossen
+
+Empty mailbox
+  Leeres Postfach
+
+${firstName(reader)} reads it on
+  ${firstName(reader)} liest die Mails weiter
+
+Goes too
+  Wird auch gelöscht
+
+Stays, nobody reads it
+  Bleibt, niemand liest es
+
+What happens to the mail
+  Was mit den Mails passiert
+
+{firstName(r)} reads it on
+  {firstName(r)} liest weiter
+
+Just keep it
+  Einfach behalten
+
+What {first} made in the apps
+  Was {first} in den Apps angelegt hat
+
+Stays there, with everyone it is shared with.{done ? "" : ` What only ${first} can open, ${first} should share before the last day.`}
+  Bleibt dort, für alle, mit denen es geteilt ist.{done ? "" : ` Was nur ${first} öffnen kann, sollte ${first} vor dem letzten Tag teilen.`}
+
+${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?
+  ${nameOf(u)} geht. Wer soll die Dateien und offenen Aufgaben übernehmen, und was müssen wir dafür tun?
+
+Plan the handover with me
+  Übergabe mit mir planen
+
+This mailbox is not on the cell. Close it, or send its mail on to a colleague, where your company has its mail.
+  Dieses Postfach liegt nicht hier. Schließ es beim Mail-Anbieter deiner Firma, oder leite die Mails dort an jemanden im Team weiter.
+
+Reported lost, stays locked
+  Als verloren gemeldet, bleibt gesperrt
+
+What happens to {titleOf(c)}
+  Was mit {titleOf(c)} passiert
+
+Locks itself
+  Sperrt sich
+
+It is {first}'s own
+  Gehört {first}
+
+Locks itself once it is on. When you have it back, say so on <a>Devices</a>
+  Sperrt sich, sobald er an ist. Wenn du ihn zurückhast, sag es unter <a>Geräte</a>
+
+Nobody gets into it until you have it back
+  Niemand kommt hinein, bis du ihn zurückhast
+
+Off the company's list, stays open
+  Nicht mehr auf der Liste der Firma, bleibt offen
+
+Leaves the company's list ${at ? "today" : "now"} and stays open
+  Verschwindet ${at ? "heute" : "jetzt"} von der Liste der Firma und bleibt offen
+
+Computers
+  Computer
+
+We could not look whether {first} has one. If so, it locks itself.
+  Ich konnte nicht nachsehen, ob {first} einen hat. Wenn ja, sperrt er sich von selbst.
+
+Goes too, with its data
+  Wird auch gelöscht, samt Daten
+
+Keep it for the company
+  Für die Firma behalten
+
+Bring {first} back
+  {first} zurückholen
+
+20 days to change your mind.
+  20 Tage, um es dir anders zu überlegen.
+
+Setting the date …
+  Termin wird festgelegt …
+
+Set the date
+  Termin festlegen
+
+Choose a day and a time.
+  Wähl einen Tag und eine Uhrzeit.
+
+That time is over.
+  Der Zeitpunkt ist schon vorbei.
+
+Closes by itself ${whenAt(at)}, gone 20 days later.${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}
+  Das Konto schließt sich von selbst: ${whenAt(at)} Uhr. 20 Tage später ist es weg.${own.length ? ` ${own.length === 1 ? "Die eigene App verschwindet" : "Die eigenen Apps verschwinden"} schon beim Schließen, endgültig.` : ""}
+
+Saying goodbye …
+  Wird verabschiedet …
+
+Remove ${first}
+  ${first} entfernen
+
+Out at once, gone after 20 days.{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}
+  Sofort abgemeldet, nach 20 Tagen gelöscht.{own.length ? ` ${own.length === 1 ? "Die eigene App verschwindet" : "Die eigenen Apps verschwinden"} jetzt schon, endgültig.` : ""}

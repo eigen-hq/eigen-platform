@@ -1,0 +1,80 @@
+What could ${t} have read before it was cut off?
+  Was konnte ${t} alles lesen, bevor die App vom Netz getrennt wurde?
+
+Why does ${t} get no certificate?
+  Warum bekommt ${t} kein Zertifikat?
+
+Why is ${t} starting again?
+  Warum startet ${t} neu?
+
+Why does ${t} fail?
+  Was stimmt mit ${t} nicht?
+
+Do our changes to ${t} still fit the new version?
+  Passen unsere Änderungen an ${t} noch zur neuen Version?
+
+${t} is slow today
+  ${t} ist heute langsam
+
+Nobody used ${t} in 30 days.
+  Seit 30 Tagen hat niemand ${t} benutzt.
+
+Paused, it keeps everything${s.use.memory ? ` and frees about ${mb(s.use.memory)} of memory` : ""}.
+  Bei einer Pause bleibt alles erhalten${s.use.memory ? `, und etwa ${mb(s.use.memory)} Arbeitsspeicher werden frei` : ""}.
+
+There is no app named {s.name}.
+  Eine App namens {s.name} gibt es hier nicht.
+
+It may have just been removed.
+  Vielleicht wurde sie gerade entfernt.
+
+All your apps ›
+  Alle deine Apps ›
+
+I could not read {s.name}.
+  Ich konnte {s.name} nicht laden.
+
+reading the app {s.name}
+  das Laden der App {s.name}
+
+Looking at {s.name}
+  Ich sehe nach {s.name}
+
+{s.cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : s.cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.
+  {s.cut?.approval.by === "policy:sensor" ? "Die App hat etwas getan, was keine App für ihre Arbeit braucht. Deshalb hat die Plattform sie vom Netz getrennt" : s.cut?.approval.by === "policy:malware" ? "Die Plattform hat ein schädliches Paket darin gefunden und die App vom Netz getrennt" : "Ein Admin hat die App vom Netz getrennt"}. Ihre Daten sind unberührt. Wann sie zurückkommt, entscheidet ein Admin.
+
+Something wrong with {t}?
+  Stimmt etwas nicht mit {t}?
+
+What did you notice?
+  Was ist dir aufgefallen?
+
+Who uses ${t}?
+  Wer nutzt ${t}?
+
+What did you do with ${t} last night?
+  Was hast du letzte Nacht mit ${t} gemacht?
+
+${s.short(s.theirs[0]!)} waits for a decision
+  ${s.short(s.theirs[0]!)}: wartet auf eine Entscheidung
+
+${s.theirs.length} changes wait for a decision
+  ${s.theirs.length} Änderungen warten auf eine Entscheidung
+
+For {deciders(s.theirs)}
+  Für {deciders(s.theirs)}
+
+Your admins see this too
+  Deine Admins sehen das auch
+
+${s.wrong.length} things are not right with it
+  ${s.wrong.length} Dinge stimmen hier nicht
+
+You need to do nothing
+  Du musst nichts tun
+
+Looked for {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? ` and ${s.wish.hosts.length - 1} more` : ''} on the internet
+  Wollte {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? (s.wish.hosts.length === 2 ? " und eine weitere Adresse" : ` und ${s.wish.hosts.length - 1} weitere Adressen`) : ''} im Internet erreichen
+
+Closed for it; its owner decides
+  Für die App gesperrt. Das entscheidet die Person, der sie gehört

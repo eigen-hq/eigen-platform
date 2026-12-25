@@ -1,0 +1,227 @@
+On its way. It takes a moment.
+  Ist unterwegs. Es dauert einen Moment.
+
+what cut it off
+  =
+
+the other apps
+  =
+
+planned updates
+  =
+
+where backups go
+  =
+
+the cell's update settings
+  =
+
+how full its disks are
+  =
+
+what it is wired to
+  =
+
+the last seven days
+  =
+
+who gets in
+  =
+
+who was there today
+  =
+
+its certificate
+  =
+
+who it lets in
+  =
+
+what it does while it runs
+  =
+
+my notes
+  =
+
+my promises
+  =
+
+what it looked for on the internet
+  =
+
+Sent for approval. It runs once someone approves it.
+  Angefragt. Es geht los, sobald jemand Ja sagt.
+
+It did not work, so I left it as it was.
+  Das hat nicht geklappt. Ich habe alles gelassen, wie es war.
+
+Backup started.
+  Das Backup läuft.
+
+restored from the console
+  in der Console zurückgeholt
+
+copied from the console
+  in der Console kopiert
+
+removed from the console
+  in der Console entfernt
+
+restarted from the console
+  in der Console neu gestartet
+
+Setup done. Everyone who may use ${this.title} can open it in a moment.
+  Fertig eingerichtet. Wer ${this.title} nutzen darf, kann sie gleich öffnen.
+
+its content comes into Knowledge, from the console
+  Inhalte kommen ins Wissen, in der Console eingeschaltet
+
+its content stays out of Knowledge, from the console
+  Inhalte kommen nicht mehr ins Wissen, in der Console ausgeschaltet
+
+${this.title}'s content comes into Knowledge in a few minutes.
+  Die Inhalte von ${this.title} kommen in ein paar Minuten ins Wissen.
+
+${this.title}'s content leaves Knowledge in a few minutes.
+  Die Inhalte von ${this.title} verschwinden in ein paar Minuten aus dem Wissen.
+
+what goes to Knowledge changed in the console: ${what}
+  in der Console geändert, was ins Wissen kommt: ${what}
+
+changed its setup in the console
+  Einrichtung in der Console geändert
+
+${this.title} is backed up first, then it stops. Its data and settings stay.
+  ${this.title} wird erst gesichert und dann pausiert. Daten und Einstellungen bleiben.
+
+${this.title} starts again. It is back in a minute or two.
+  ${this.title} startet wieder. In ein, zwei Minuten ist sie zurück.
+
+updates from the catalog turned on in the console
+  Updates aus dem Katalog in der Console eingeschaltet
+
+held at its version in the console: no more updates from the catalog
+  in der Console auf ihrer Version gehalten: keine Updates mehr aus dem Katalog
+
+second copy of the data turned on in the console
+  zweite Kopie der Daten in der Console eingeschaltet
+
+second copy of the data turned off in the console
+  zweite Kopie der Daten in der Console ausgeschaltet
+
+what it asks its AI is shown for looking into, turned on in the console
+  Einblick in die KI in der Console eingeschaltet
+
+what it asks its AI is no longer shown, turned off in the console
+  Einblick in die KI in der Console ausgeschaltet
+
+${this.title} stays at its version.
+  ${this.title} bleibt auf ihrer Version.
+
+I ask before each new version from now on.
+  Ab jetzt frage ich vor jeder neuen Version.
+
+New versions come by themselves from now on.
+  Neue Versionen kommen ab jetzt von selbst.
+
+Run a command in ${this.title}
+  In ${this.title} einen Befehl ausführen
+
+Use a tool of ${this.title} by a rule
+  Nach einer Regel ein Werkzeug von ${this.title} nutzen
+
+Call the API of ${this.title} by a rule
+  Nach einer Regel die API von ${this.title} aufrufen
+
+Reach the data of ${this.title} directly
+  Direkt auf die Daten von ${this.title} zugreifen
+
+${t} is cut off from the network.
+  ${t} ist vom Netz abgeschnitten.
+
+${t} does not start.
+  ${t} startet nicht.
+
+${t} waits for its certificate.
+  ${t} wartet auf das Zertifikat.
+
+${t} is on the way.
+  ${t} wird gerade eingerichtet.
+
+${t} comes back from a backup.
+  ${t} kommt aus einem Backup zurück.
+
+${t} goes back to how it was.
+  ${t} geht auf den alten Stand zurück.
+
+${t} is taking over a change.
+  ${t} übernimmt eine Änderung.
+
+${t} is getting an update.
+  ${t} bekommt ein Update.
+
+${t} is starting again.
+  ${t} startet neu.
+
+${t} does not answer.
+  ${t} antwortet nicht.
+
+${t} needs a look.
+  ${t} braucht einen Blick.
+
+${t} is running.
+  ${t} läuft.
+
+${t} is ${appState(a).label.toLowerCase()}.
+  ${t} ${a.phase === "Paused" ? "ist pausiert" : a.phase === "Removing" ? "wird entfernt" : "wird aktualisiert"}.
+
+I am repairing it right now. You need to do nothing.
+  Ich repariere sie gerade. Du musst nichts tun.
+
+It works again. I am still finding out why it did not, so that it stays that way.
+  Sie läuft wieder. Ich suche noch nach der Ursache, damit es so bleibt.
+
+Nobody opens it, and it reaches nothing outside. Its data is untouched.
+  Niemand kann sie öffnen, und sie erreicht nichts außerhalb. Die Daten sind unberührt.
+
+Its address opens once the certificate is there, usually within a minute.
+  Die Adresse geht auf, sobald das Zertifikat da ist, meist innerhalb einer Minute.
+
+Only time helps here
+  Hier hilft nur Zeit
+
+What holds it up
+  Das hält es auf
+
+Usually done within a few minutes. I backed it up first; if anything goes wrong, I put it back.
+  Meist dauert das ein paar Minuten. Vorher habe ich sie gesichert. Geht etwas schief, hole ich den alten Stand zurück.
+
+Its sign-in starts anew, usually done within a minute or two. You need to do nothing.
+  Ihre Anmeldung startet neu, meist dauert das ein, zwei Minuten. Du musst nichts tun.
+
+It may just be starting. If it does not come back within a few minutes, I say here what is wrong.
+  Vielleicht startet sie nur gerade. Ist sie in ein paar Minuten nicht zurück, steht hier, was los ist.
+
+It does not pass its health check.
+  Meine Prüfung sagt, dass sie nicht richtig läuft.
+
+${this.today === 1 ? "one person" : `${this.today} people`} signed in today
+  heute ${this.today === 1 ? "eine Person" : `${this.today} Personen`} angemeldet
+
+backed up ${ago(a.lastBackup.at)}
+  gesichert ${ago(a.lastBackup.at)}
+
+no web address
+  keine Webadresse
+
+Nothing here needs you.
+  Hier ist nichts für dich zu tun.
+
+Only the apps that use it
+  Nur die Apps, die sie nutzen
+
+Only ${this.names[a.owner] ?? a.owner}
+  Nur ${this.names[a.owner] ?? a.owner}
+
+Only the cell's admins, until its setup is done
+  Nur Admins, bis sie eingerichtet ist

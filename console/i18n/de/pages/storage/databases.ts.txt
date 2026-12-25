@@ -1,0 +1,17 @@
+from the internet
+  aus dem Internet
+
+Before: ${headline(c, title)}
+  Vor „${headline(c, title)}“
+
+An hour ago
+  Vor einer Stunde
+
+This morning at eight
+  Heute um 8 Uhr
+
+Yesterday at five
+  Gestern um 17 Uhr
+
+[reach] reads
+  liest

@@ -1,0 +1,14 @@
+{(h.lookups + h.refused).toLocaleString("en")} {h.lookups + h.refused === 1 ? "time" : "times"}, last {ago(h.last)}
+  {h.lookups + h.refused === 1 ? "einmal" : `${(h.lookups + h.refused).toLocaleString("de-DE")}-mal`}, zuletzt {ago(h.last)}
+
+Looked up on {h.days.filter((d) => d > 0).length} of 7 days
+  An {h.days.filter((d) => d > 0).length} von 7 Tagen aufgerufen
+
+New
+  Neu
+
+Refused
+  Abgewiesen
+
+Expected
+  Erwartet

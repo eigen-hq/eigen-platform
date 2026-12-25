@@ -1,0 +1,74 @@
+The agent
+  Der Agent
+
+This link has ended.
+  Dieser Link gilt nicht mehr.
+
+I could not open this.
+  Das konnte ich nicht öffnen.
+
+It works for one day, and only for the person it was made for. Nothing was changed.
+  Er gilt einen Tag lang und nur für die Person, für die er gemacht wurde. Es hat sich nichts geändert.
+
+Ask for a new one
+  Lass dir einen neuen geben
+
+Tell your assistant, or the agent that sent it, that the link ended. It makes you another.
+  Sag deinem Assistenten oder dem Agenten, der ihn geschickt hat, dass der Link nicht mehr gilt. Dann bekommst du einen neuen.
+
+To the start
+  Zum Start
+
+opening a link to finish something
+  das Öffnen des Links
+
+Looking what is left to do
+  Ich sehe nach, was noch zu tun ist
+
+Here it is, only for you.
+  Hier ist es, nur für dich.
+
+${got.file} is in your downloads.
+  ${got.file} liegt in deinen Downloads.
+
+The agent knows and goes on.
+  Der Agent weiß Bescheid und macht weiter.
+
+Tell your assistant that you are done, and it goes on.
+  Sag deinem Assistenten, dass du fertig bist. Dann macht er weiter.
+
+You finished this {ago(h.done)}.{h.reads ? " What came back was shown once and is not kept here." : ""}
+  Das hast du schon erledigt ({ago(h.done)}).{h.reads ? " Das Ergebnis war nur einmal zu sehen und ist hier nicht gespeichert." : ""}
+
+Keep what you need now: it is shown this once.
+  Kopier dir jetzt, was du brauchst. Du siehst es nur dieses eine Mal.
+
+Show {f.label}
+  Anzeigen: {f.label}
+
+Back to the conversation
+  Zurück zum Gespräch
+
+Only you enter this.
+  Das gibst nur du ein.
+
+This part is yours.
+  Jetzt bist du dran.
+
+{who} prepared it {ago(h.at)}. {h.enter.length ? 'What you type goes to the cell; no AI sees it.' : 'What comes back is for you; no AI sees it.'}
+  {who} hat alles vorbereitet ({ago(h.at)}). {h.enter.length ? 'Was du eintippst, geht nur an die Plattform. Keine KI sieht es.' : 'Was zurückkommt, ist nur für dich. Keine KI sieht es.'}
+
+Take a moment: {h.needsYes}.
+  Überleg kurz: {h.needsYes}.
+
+Fill in what you have; leave the rest empty.
+  Trag ein, was du hast. Den Rest kannst du leer lassen.
+
+Check where it goes before you type. If something looks wrong, close the page: nothing has happened yet.
+  Sieh dir vor dem Eintippen an, wohin es geht. Kommt dir etwas seltsam vor, schließ einfach die Seite. Es ist noch nichts passiert.
+
+Operation
+  =
+
+Works until
+  Gilt bis

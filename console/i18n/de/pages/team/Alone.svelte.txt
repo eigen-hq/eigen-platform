@@ -1,0 +1,71 @@
+only ${s.ask.join(", ")}
+  nur ${s.ask.join(", ")}
+
+[movable] Update
+  =
+
+A new version, or a setting the app names safe. Backed up first.
+  Eine neue Version oder eine Einstellung, die laut App unbedenklich ist. Vorher wird gesichert.
+
+Restart
+  Neustart
+
+When an app hangs, or after a repair.
+  Wenn eine App hängt oder nach einer Reparatur.
+
+In apps
+  In Apps
+
+Calls inside an app you let run by themselves. Backed up first.
+  Änderungen in Apps, die du ohne Rückfrage erlaubt hast. Vorher wird gesichert.
+
+Goes in as the catalog has it and widens nothing. Undo removes it.
+  Kommt genau so, wie sie im Katalog steht, und bekommt keine zusätzlichen Rechte. Rückgängig machen entfernt sie wieder.
+
+Data or an app, or an older backup over today's. No undo brings that back.
+  Daten oder eine App, oder ein älteres Backup über den Stand von heute. Das lässt sich nicht zurückholen.
+
+Money
+  Geld
+
+A model provider or the budget.
+  Ein Anbieter für KI-Modelle oder das Budget.
+
+Outside
+  Nach außen
+
+Mail and domains: what leaves the cell.
+  Mails und Domains: alles, was die Plattform verlässt.
+
+Rights
+  Rechte
+
+Who opens an app, and what an agent may use.
+  Wer eine App öffnen und was ein Agent nutzen darf.
+
+The ones an app does not name safe.
+  Alle außer denen, die laut App unbedenklich sind.
+
+ask me first from now on
+  ab jetzt erst mich fragen
+
+let them do it alone
+  allein machen lassen
+
+${s.name}${s.some ? ` ${s.some}` : ""}: why
+  ${s.name}${s.some ? ` ${s.some}` : ""}: warum
+
+What agents do alone
+  Was Agenten allein tun
+
+{through.length} alone, {held.length} only with you
+  {through.length} allein, {held.length} nur mit dir
+
+On their own
+  Allein
+
+Ask you first
+  Erst mit deinem Ja
+
+Agent {agent}, for good
+  Agent {agent}, dauerhaft

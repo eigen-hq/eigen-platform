@@ -1,0 +1,164 @@
+${firstOf(askers[0]!)} and ${askers.length - 1} others
+  ${firstOf(askers[0]!)} und ${askers.length - 1} weitere
+
+Only ${who}
+  Nur ${who}
+
+${who} join ${g}
+  ${who} kommen zu ${g}
+
+${who} joins ${g}
+  ${who} kommt zu ${g}
+
+${plan?.title ?? r.title} is on its way
+  ${plan?.title ?? r.title} ist unterwegs
+
+, through their assistant
+  , über den eigenen Assistenten
+
+, in ${v.slice(4)}
+  =
+
+${inside.length > 1 ? "They open" : `${who} opens`} it from the next sign-in.
+  ${inside.length > 1 ? "Sie können" : `${who} kann`} die App ab der nächsten Anmeldung öffnen.
+
+I set up one for the company. Theirs stays as it is.
+  Ich richte eine für die Firma ein. Die eigene App bleibt, wie sie ist.
+
+I set it up and tell ${who}. Undo removes it.
+  Ich richte sie ein und sage ${who} Bescheid. Rückgängig machen entfernt sie wieder.
+
+Taken back
+  Zurückgezogen
+
+Waits for an answer
+  Wartet auf eine Antwort
+
+[title] Approved
+  Freigegeben
+
+Set up
+  Eingerichtet
+
+[title] Ready
+  Bereit
+
+reading the request
+  das Laden der Anfrage
+
+Reading the request …
+  Ich lese die Anfrage …
+
+The last try did not work out.
+  Der letzte Versuch hat nicht geklappt.
+
+carrying out this request
+  das Umsetzen dieser Anfrage
+
+[say] ask
+  =
+
+{firstOf(p.username)} has not answered yet
+  {firstOf(p.username)} hat noch nicht geantwortet
+
+How
+  Mehr dazu
+
+{x.title} does this already
+  {x.title} kann das schon
+
+You can open ${x.title} already. Does it do what you need?
+  Du kannst ${x.title} schon öffnen. Kann die App, was du brauchst?
+
+Point them to it
+  Darauf hinweisen
+
+Back to their wish
+  Zurück zum Wunsch
+
+Open this instead
+  Stattdessen diese
+
+What to set up
+  Was ich einrichten soll
+
+A Git link or an image
+  Ein Git-Link oder ein Image
+
+A Git link or an image from outside the catalog
+  Ein Git-Link oder ein Image von außerhalb des Katalogs
+
+Take this
+  Das nehmen
+
+This also opens {also.join(", ")} to {who}.
+  Damit {askers.length > 1 ? "bekommen" : "bekommt"} {who} auch Zugriff auf {also.join(", ")}.
+
+Disk
+  Speicherplatz
+
+{x.takes} of {x.free} {x.what} free
+  {x.takes} von {x.free} freiem {x.what === "memory" ? "Arbeitsspeicher" : "Speicherplatz"}
+
+{x.takes} of {x.free}
+  {x.takes} von {x.free}
+
+Who should answer
+  Wer antworten soll
+
+Why not? ${who} will read it
+  Warum nicht? Deine Antwort geht an ${who}
+
+Your question
+  Deine Frage
+
+Why not? ${who} will read it.
+  Warum nicht? Deine Antwort geht an ${who}.
+
+What do you want to know, ${person ? firstOf(person.username) : ""}?
+  Was möchtest du${person ? ` von ${firstOf(person.username)}` : ""} wissen?
+
+Send the question
+  Frage senden
+
+Still reading it
+  Ich bin noch dran
+
+[say] no
+  =
+
+Pick who gets in.
+  Wähl aus, wer Zugriff bekommt.
+
+Looking at it …
+  Ich sehe es mir an …
+
+Pick what does it.
+  Wähl aus, welche App es wird.
+
+Needed by {day(until)}.
+  Gebraucht bis zum {day(until)}.
+
+Open
+  Öffnen
+
+Its page
+  Zur App
+
+How it was set up
+  Zur Einrichtung
+
+The change
+  Zur Änderung
+
+Source
+  Quelle
+
+Decided
+  Entschieden
+
+${r.decision.outcome} by ${r.decision.by}, ${full(r.decision.at)}
+  ${r.decision.outcome === "yes" ? "Ja" : "Nein"} von ${r.decision.by}, ${full(r.decision.at)}
+
+Changed
+  Geändert

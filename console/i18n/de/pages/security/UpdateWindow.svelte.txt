@@ -1,0 +1,68 @@
+Apps update {preview.there}
+  Apps werden aktualisiert: {preview.there}
+
+{preview.there}{preview.yours ? ` (${preview.yours})` : ""}<br/>Each app is away for a minute or two.
+  {preview.there}{preview.yours ? ` (${preview.yours})` : ""}<br/>Jede App ist dabei ein, zwei Minuten weg.
+
+Starts at
+  Beginn
+
+Open for
+  Dauer
+
+For how many hours
+  Für wie viele Stunden
+
+hour
+  Stunde|Stunden
+
+Saved. Apps update ${span(w.start, w.hours, w.timeZone).there}.
+  Gespeichert. Zeit für Updates: ${span(w.start, w.hours, w.timeZone).there}.
+
+Where your company is
+  Wo deine Firma ist
+
+${zoneTime(win.timeZone)}, ${clockIn(win.timeZone)} there now
+  ${zoneTime(win.timeZone)}, dort ist es jetzt ${clockIn(win.timeZone)} Uhr
+
+Not set yet, so UTC counts
+  Noch nicht eingestellt, deshalb gilt UTC
+
+A city, such as New York
+  Eine Stadt, etwa Berlin
+
+Search a city or time zone
+  Stadt oder Zeitzone suchen
+
+Saved. The window now counts in ${zoneTime(w.timeZone)}.
+  Gespeichert. Für das Zeitfenster gilt jetzt ${zoneTime(w.timeZone)}.
+
+· your browser
+  (dein Browser)
+
+No time zone is named so. Type the nearest large city in the same zone, such as Berlin for Munich.
+  So heißt keine Zeitzone. Gib die nächste große Stadt in derselben Zone ein, etwa Berlin für München.
+
+New builds of your own apps
+  Neue Versionen deiner eigenen Apps
+
+any time of day
+  zu jeder Tageszeit
+
+Apply by themselves
+  Kommen von selbst
+
+Wait for an admin
+  Warten auf einen Admin
+
+New builds of your own apps now apply by themselves.
+  Neue Versionen deiner eigenen Apps kommen jetzt von selbst.
+
+New builds of your own apps now wait for an admin.
+  Neue Versionen deiner eigenen Apps warten jetzt auf einen Admin.
+
+Window opens
+  Zeitfenster ab
+
+New builds
+  Eigene Apps

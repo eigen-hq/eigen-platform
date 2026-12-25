@@ -1,0 +1,80 @@
+{product} · started {ago(pod.createdAt)}
+  {product}, gestartet {ago(pod.createdAt)}
+
+Restarted ${plural(c.restarts, "time")}
+  ${c.restarts === 1 ? "Einmal" : `${c.restarts}-mal`} neu gestartet
+
+Never restarted
+  Nie neu gestartet
+
+{mb(c.memoryUsed)} of memory{hot ? ", close to its limit" : ""}
+  {mb(c.memoryUsed)} Arbeitsspeicher{hot ? ", kurz vor der Grenze" : ""}
+
+This container has ended. The page shows the containers that run now.
+  Dieser Container ist beendet. Auf der Seite stehen die, die gerade laufen.
+
+${mb(c.memoryUsed)} of ${mb(c.memoryLimit)}${hot ? ". Past the limit it is stopped." : ""}
+  ${mb(c.memoryUsed)} von ${mb(c.memoryLimit)}${hot ? ". Über der Grenze wird er gestoppt." : ""}
+
+${mb(c.memoryUsed)}, without a limit
+  ${mb(c.memoryUsed)}, ohne Grenze
+
+{mb(c.memoryUsed!)} of {mb(c.memoryLimit!)} memory
+  {mb(c.memoryUsed!)} von {mb(c.memoryLimit!)} Arbeitsspeicher
+
+${processor(c.cpuUsed)} of ${processor(c.cpuLimit)}
+  ${processor(c.cpuUsed).replace(/ .*/, "")} von ${processor(c.cpuLimit).replace(/Kerne$/, "Kernen")}
+
+{processor(c.cpuUsed!)} of {processor(c.cpuLimit!)}
+  {processor(c.cpuUsed!).replace(/ .*/, "")} von {processor(c.cpuLimit!).replace(/Kerne$/, "Kernen")}
+
+Ended last {ago(c.lastExit.at)}
+  Zuletzt beendet {ago(c.lastExit.at)}
+
+Container
+  =
+
+Pod
+  =
+
+Restarts
+  Neustarts
+
+It says
+  Meldung
+
+Last exit
+  Zuletzt beendet
+
+${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${new Date(c.lastExit.at).toLocaleString()}
+  ${c.lastExit.reason}, Code ${c.lastExit.exitCode}, ${new Date(c.lastExit.at).toLocaleString("de-DE")}
+
+Exit message
+  Letzte Meldung
+
+Memory asked for
+  Angeforderter Arbeitsspeicher
+
+Processor asked for
+  Angeforderte Rechenleistung
+
+Log
+  =
+
+This run
+  Jetzt
+
+Before the restart
+  Vor dem Neustart
+
+Which run
+  Welcher Lauf
+
+The log ended with the pod.
+  Das Log endete mit dem Pod.
+
+Events
+  Ereignisse
+
+[cells] unknown
+  unbekannt

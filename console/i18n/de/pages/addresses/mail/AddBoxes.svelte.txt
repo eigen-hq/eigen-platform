@@ -1,0 +1,11 @@
+New mailboxes
+  Neue Postfächer
+
+open it for a mail password
+  öffne es, um ein Mail-Passwort anzulegen
+
+added
+  angelegt
+
+Add one
+  Anlegen

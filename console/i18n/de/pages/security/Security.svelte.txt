@@ -1,0 +1,239 @@
+${Word(asks)} things wait for you.
+  ${Word(asks)} Sachen warten auf dich.
+
+Attacks
+  Angriffe
+
+Running apps
+  Laufende Apps
+
+Known holes
+  Bekannte Lücken
+
+${a.title} goes off the network within a minute. Its data stays as it is.
+  ${a.title} geht innerhalb einer Minute vom Netz. Die Daten bleiben, wie sie sind.
+
+Sorted out as harmless. It stays in the record with your name.
+  Als harmlos eingeordnet. Das steht mit deinem Namen im Protokoll.
+
+${address} gets in again. The detection only counts what it does from now on.
+  ${address} kommt wieder herein. Die Erkennung zählt nur, was ab jetzt passiert.
+
+Done. Whoever has no second factor sets one up at their next sign-in.
+  Erledigt. Wer noch keinen zweiten Faktor hat, richtet ihn bei der nächsten Anmeldung ein.
+
+ended in the console
+  in der Console beendet
+
+${name} lets every visitor in again without a check.
+  ${name} lässt wieder alle ohne Prüfung herein.
+
+it was flooded with requests
+  wurde mit Aufrufen überflutet
+
+The gate is closed.
+  Das Tor ist zu.
+
+${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.
+  ${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "meldet" : "melden"} sich nur mit dem Passwort an.
+
+A stolen password is enough to get in.
+  Ein gestohlenes Passwort reicht dann, um hereinzukommen.
+
+Ask for a second factor
+  Zweiten Faktor verlangen
+
+Done. They set it up at their next sign-in.
+  Erledigt. Eingerichtet wird er bei der nächsten Anmeldung.
+
+${first(users, asleep)}'s account sleeps.
+  ${first(users, asleep)} hat sich lange nicht angemeldet.
+
+Locked, it keeps its mail and files.
+  Wenn ich das Konto sperre, bleiben Mails und Dateien erhalten.
+
+${first(users, asleep)}'s account is locked. Nothing of it is lost.
+  Das Konto von ${first(users, asleep)} ist gesperrt. Verloren ist nichts.
+
+Looking at your protection
+  Ich prüfe deinen Schutz
+
+Ops is looking at ${sorting[0]!.title}.
+  Ops sieht sich ${sorting[0]!.title} an.
+
+Nobody opens {a.title}, and it reaches nothing outside its own data, until you put it back. A backup is taken when it has backups.
+  Bis du {a.title} wieder ans Netz lässt, kann niemand die App öffnen, und sie erreicht nur noch ihre eigenen Daten. Hat sie Backups, kommt vorher noch eins dazu.
+
+It's harmless
+  Das ist harmlos
+
+Decide how it comes back
+  Entscheiden, wie sie zurückkommt
+
+What it did
+  Was passiert ist
+
+the alert ${a.name} of the app ${a.app}
+  der Alarm ${a.name} der App ${a.app}
+
+${alertLine(a)}. What do you want to know about it?
+  ${alertLine(a)}. Was möchtest du dazu wissen?
+
+{a.title} brought malware along
+  {a.title} hat Schadsoftware mitgebracht
+
+Decide ›
+  Entscheiden ›
+
+{Word(ls.length)} layers of protection
+  {ls.length === 1 ? "Eine Schutzschicht" : `${Word(ls.length)} Schutzschichten`}
+
+I could not check any layer
+  Ich konnte keine Schicht prüfen
+
+I could not check ${unknown.length === 1 ? "one layer" : `${Word(unknown.length).toLowerCase()} layers`}
+  Ich konnte ${unknown.length === 1 ? "eine Schicht" : `${Word(unknown.length).toLowerCase()} Schichten`} nicht prüfen
+
+reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}
+  die Prüfung von {unknown.map((k) => `„${LABEL[k]}“`).join(', ')}
+
+Gates
+  Tore
+
+${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed
+  ${open.length === 1 ? "Ein Tor sollte" : `${Word(open.length)} Tore sollten`} geschlossen sein
+
+Every gate holds
+  Alle Tore halten
+
+Kept out
+  Abgewehrt
+
+${plural(edge.caught, "attacker")} today
+  Heute ${plural(edge.caught, "Angreifer")}
+
+Nobody tried today
+  Heute hat es niemand versucht
+
+${n} caught
+  ${n} abgewehrt
+
+Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today
+  In den letzten {edge.days.length} Tagen abgewehrt: {edge.days.reduce((n, v) => n + v, 0)}, heute {edge.days.at(-1)}
+
+${plural(bans.bans.length, "address", "addresses")} kept out now ›
+  ${plural(bans.bans.length, "Adresse|Adressen")} gerade ausgesperrt ›
+
+Apps that check their visitors ›
+  Apps, die Besucher prüfen ›
+
+[title] Sign-ins
+  Anmeldungen
+
+${d.signIns} signed in, ${d.failed} failed
+  ${d.signIns} angemeldet, ${plural(d.failed, "Fehlversuch|Fehlversuche")}
+
+Sign-ins of the last {signIns.days.length} days: {signIns.days.reduce((n, d) => n + d.signIns, 0)} sign-ins, {si.failed} failed tries
+  In den letzten {signIns.days.length} Tagen: {plural(signIns.days.reduce((n, d) => n + d.signIns, 0), 'Anmeldung|Anmeldungen')}, {plural(si.failed, 'Fehlversuch|Fehlversuche')}
+
+Nobody signed in to an app today yet.
+  Heute hat sich noch niemand an einer App angemeldet.
+
+Sign-ins in 30 days
+  Anmeldungen in 30 Tagen
+
+Failed tries in 30 days
+  Fehlversuche in 30 Tagen
+
+Failed tries today
+  Fehlversuche heute
+
+Since
+  Gezählt seit
+
+I could not read the sign-ins
+  Ich konnte die Anmeldungen nicht laden
+
+{admins.length === 1 ? 'One person' : `${Word(admins.length)} people`}{scripts.length ? ` and ${Word(scripts.length).toLowerCase()} ${scripts.length === 1 ? 'script' : 'scripts'}` : ''} can change everything
+  {admins.length === 1 ? 'Eine Person' : `${Word(admins.length)} Personen`}{scripts.length ? ` und ${scripts.length === 1 ? 'ein Skript' : `${Word(scripts.length).toLowerCase()} Skripte`}` : ''} {admins.length + scripts.length === 1 ? 'kann' : 'können'} alles ändern
+
+full rights
+  volle Rechte
+
+Asleep
+  Lange nicht da
+
+since ${ago(lastLogin(u))}
+  zuletzt ${ago(lastLogin(u))}
+
+never here
+  noch nie hier
+
+I could not read the accounts
+  Ich konnte die Konten nicht laden
+
+Unsure about something?
+  Bist du dir bei etwas unsicher?
+
+Someone clicked a bad link
+  Jemand hat auf einen gefährlichen Link geklickt
+
+What was kept out today?
+  Was wurde heute abgewehrt?
+
+Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}
+  Zuletzt hier: {latest.security ?? `${deedLine(latest, inWords)}, von ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}
+
+security
+  die Sicherheit
+
+Who is kept out
+  Wer ausgesperrt ist
+
+An address
+  Eine Adresse
+
+{b.reason ?? 'caught by the detection'} · kept out until {b.until ? clock24(b.until) : 'later'}
+  {b.reason ?? 'von der Erkennung abgewehrt'}, ausgesperrt bis {b.until ? `${clock24(b.until)} Uhr` : 'auf Weiteres'}
+
+Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.
+  Gerade ist niemand ausgesperrt. Eine Adresse, die angreift, wird 4 Stunden lang abgewiesen und dann vergessen.
+
+{u.title} checks its visitors
+  {u.title} prüft Besucher
+
+· until ${clock24(u.until)}
+  (Prüfung bis ${clock24(u.until)} Uhr)
+
+Stop checking
+  Nicht mehr prüfen
+
+reading who is kept out
+  das Laden der ausgesperrten Adressen
+
+Somebody of yours is on the list? <button>Never refuse your office ›</button>
+  Steht jemand von euch auf der Liste? <button>Dein Büro immer hereinlassen ›</button>
+
+Known holes in {h.title}
+  Bekannte Lücken in {h.title}
+
+What stood out in {a.title}
+  Was bei {a.title} aufgefallen ist
+
+What it did.
+  Was passiert ist.
+
+Why it matters.
+  Warum das wichtig ist.
+
+Seen
+  Gesehen
+
+${plural(a.count, "time")}, last ${ago(a.lastAt)}
+  ${a.count === 1 ? "einmal" : `${a.count}-mal`}, zuletzt ${ago(a.lastAt)}
+
+Decide in Malware protection ›
+  Beim Schutz vor Schadsoftware entscheiden ›
+
+[legend] failed
+  Fehlversuche

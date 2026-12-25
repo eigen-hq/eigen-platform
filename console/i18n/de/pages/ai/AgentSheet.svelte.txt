@@ -1,0 +1,83 @@
+${cap(agent.name)} agent
+  Agent ${cap(agent.name)}
+
+${agent.paused ? "resuming" : "pausing"} the ${title}
+  das ${agent.paused ? "Fortsetzen" : "Pausieren"} von ${title}
+
+taking a right back from the ${title}
+  das Entziehen eines Rechts bei ${title}
+
+Taken back: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.
+  Entzogen: ${rightDoes(r, appTitle)}. Der nächste Versuch wird abgelehnt, auch mitten in einer Aufgabe.
+
+No new work
+  Keine neuen Aufgaben
+
+Resume
+  Fortsetzen
+
+Its tasks wait for another agent.
+  Seine Aufgaben warten auf einen anderen Agenten.
+
+${Word(done)} done this week${bad ? `, ${bad} not finished` : ""}
+  ${done === 1 ? "Eine Aufgabe" : `${Word(done)} Aufgaben`} diese Woche erledigt${bad ? `, ${bad} nicht fertig geworden` : ""}
+
+Nothing finished this week
+  Diese Woche noch nichts erledigt
+
+[unit] task
+  =
+
+Nothing that day.
+  An dem Tag war nichts.
+
+Show one
+  Nur einen anzeigen
+
+more mistake
+  weiterer Fehler|weitere Fehler
+
+What I may do
+  Was ich darf
+
+Learned from you
+  Von dir gelernt
+
+Given when it asked
+  Auf Nachfrage erlaubt
+
+By {r.by}, {ago(r.at)}
+  Von {r.by}, {ago(r.at)}
+
+Take back
+  Entziehen
+
+How I work
+  Wie ich arbeite
+
+Saved. It counts from my next step on.
+  Gespeichert. Es gilt ab meinem nächsten Schritt.
+
+Fast brain
+  Schnelles Modell
+
+Its own brain
+  Eigenes Modell
+
+Usual brain
+  Übliches Modell
+
+Not set
+  Noch keins
+
+${toolsOn} of ${agent.allTools.length}
+  ${toolsOn} von ${agent.allTools.length}
+
+{toolsOn} of {agent.allTools.length} tools on
+  {toolsOn} von {agent.allTools.length} Werkzeugen an
+
+Told in every task
+  Gilt bei jeder Aufgabe
+
+Nothing yet
+  Noch nichts

@@ -1,0 +1,74 @@
+Stopped by an admin in the console.
+  Von einem Admin in der Console gestoppt.
+
+${a} is stopped. Its mail waits.
+  ${a} ist gestoppt. Die Mails warten.
+
+${who} sends again. What waited goes out now.
+  ${who} sendet wieder. Was gewartet hat, geht jetzt raus.
+
+Another sender
+  Anderer Absender
+
+Which address sends?
+  Welche Adresse sendet?
+
+{sent === 1 ? "mail" : "mails"} today, usually {usual.toLocaleString("en")}{today?.bounced ? `, ${today.bounced} came back` : ""}
+  {sent === 1 ? "Mail" : "Mails"} heute, sonst {usual.toLocaleString("de-DE")}{today?.bounced ? `, ${today.bounced} ${today.bounced === 1 ? "kam" : "kamen"} zurück` : ""}
+
+{sent} today, {usual} on a usual day, {day ? `at most ${day}` : 'no limit'} a day
+  {sent} heute, {usual} an einem üblichen Tag, {day ? `höchstens ${day} pro Tag` : 'keine Grenze'}
+
+a usual day
+  ein üblicher Tag
+
+at most ${day.toLocaleString("en")} a day${own ? ", its own limit" : ""}
+  höchstens ${day.toLocaleString("de-DE")} pro Tag${own ? ", eigene Grenze" : ""}
+
+<b>It is stopped.</b> Its mail waits.
+  <b>Der Absender ist gestoppt.</b> Die Mails warten.
+
+Its mail waits until you let it go. Nothing is lost.
+  Die Mails warten, bis du sie freigibst. Verloren geht nichts.
+
+It sent the wrong offer, for example
+  Zum Beispiel: Es war das falsche Angebot
+
+Stop it now
+  Jetzt stoppen
+
+Stop this sender
+  Absender stoppen
+
+A limit of its own
+  Eine eigene Grenze
+
+${hour.toLocaleString("en")} an hour
+  ${hour.toLocaleString("de-DE")} pro Stunde
+
+As fast as it likes
+  Beliebig schnell
+
+, ${day.toLocaleString("en")} a day
+  , ${day.toLocaleString("de-DE")} pro Tag
+
+Like everyone: ${(senders.hour ?? 0).toLocaleString("en")} an hour, ${(senders.day ?? 0).toLocaleString("en")} a day
+  Wie alle: ${[senders.hour && `${senders.hour.toLocaleString("de-DE")} pro Stunde`, senders.day && `${senders.day.toLocaleString("de-DE")} pro Tag`].filter((x) => x).join(", ") || "keine Grenze"}
+
+How many people get its mail?
+  Wie viele Menschen bekommen die Mail?
+
+{n.toLocaleString("en")} a day, spread over about four hours
+  {n.toLocaleString("de-DE")} pro Tag, verteilt auf etwa vier Stunden
+
+Set its limit
+  Grenze setzen
+
+Same as everyone
+  Wie alle
+
+What did ${address} send today, and is that usual for it?
+  Was hat ${address} heute verschickt, und ist das normal?
+
+Is this normal?
+  Ist das normal?

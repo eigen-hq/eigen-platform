@@ -1,0 +1,17 @@
+[note] waits
+  wartet
+
+The way of {title}
+  Der Weg von {title}
+
+{p.title}: {note(p) || (p.state === 'done' ? 'done' : 'to come')}. Open what happens in it
+  {p.title}: {note(p) || (p.state === 'done' ? 'fertig' : 'kommt noch')}. Ansehen, was dabei passiert
+
+[live] now
+  jetzt
+
+[failed] failed
+  nicht geklappt
+
+[stopped] cancelled
+  abgebrochen

@@ -1,0 +1,41 @@
+looking for an app that shows it
+  die Suche nach einer passenden App
+
+See what it is asked
+  Was die KI gefragt wird
+
+You see every question and answer in ${names}
+  Du siehst jede Frage und Antwort in ${names}
+
+See every question and answer in ${names}
+  Jede Frage und Antwort in ${names} ansehen
+
+Each one is there a few seconds after it, with its model, its length and how long it took.
+  Jede steht nach ein paar Sekunden dort, mit Modell, Länge und Dauer.
+
+Good for finding out why ${s.title} answers as it does, and what it costs.
+  Damit findest du heraus, warum ${s.title} so antwortet und was das kostet.
+
+Every question and answer, to look into
+  Jede Frage und Antwort nachlesen
+
+It is on, but the app that showed it is gone. Langfuse from the catalog does.
+  Es ist an, aber die App, die es gezeigt hat, gibt es nicht mehr. Langfuse aus dem Katalog kann das.
+
+Needs an app that shows them, such as Langfuse from the catalog. It stays in your cell.
+  Dafür brauchst du eine App, die sie zeigt, etwa Langfuse aus dem Katalog. Alles bleibt auf deiner Plattform.
+
+Open the catalog ›
+  Katalog öffnen ›
+
+A change of this is on its way
+  Eine Änderung daran ist unterwegs
+
+Stop showing them
+  Nicht mehr zeigen
+
+What is there already stays there until someone deletes it.
+  Was schon dort ist, bleibt, bis es jemand löscht.
+
+Whoever may open ${names} can then read what people write to the AI in ${s.title}. Let those people know first.
+  Wer ${names} öffnen darf, kann dann lesen, was Menschen in ${s.title} an die KI schreiben. Sag ihnen vorher Bescheid.

@@ -1,0 +1,86 @@
+Ubuntu, Debian
+  =
+
+And Linux Mint
+  Auch Linux Mint
+
+And Red Hat
+  Auch Red Hat
+
+It does for you
+  Das bekommst du
+
+Installs the company's apps and the updates, knows the office Wi-Fi
+  Firmen-Apps und Updates installieren sich von selbst, das WLAN im Büro kennt der Computer schon
+
+The company may
+  Das darf die Firma
+
+Close company apps on it while it is not safe. Lock or erase it when it is reported lost
+  Firmen-Apps darauf schließen, solange der Computer nicht sicher ist. Ihn sperren oder löschen, wenn er als verloren gemeldet ist
+
+Nobody sees
+  Das sieht niemand
+
+Your files, websites, messages, own programs, or where you are
+  Deine Dateien, Websites, Nachrichten und eigenen Programme, und wo du bist
+
+Add a computer
+  Computer hinzufügen
+
+This is {at.other}, and only computers with Linux can join today. Open this page there, or get the file here and carry it over.
+  Das hier ist {at.other}, und bisher können nur Computer mit Linux dazukommen. Öffne diese Seite auf dem Linux-Computer, oder lade die Datei hier herunter und nimm sie mit.
+
+All of it, word for word ›
+  Alles im Wortlaut ›
+
+The file is yours
+  Du hast die Datei
+
+Download the file
+  Datei herunterladen
+
+What runs on the computer
+  Was auf dem Computer läuft
+
+It has an ARM processor (rare)
+  Er hat einen ARM-Prozessor (selten)
+
+making the file
+  das Erstellen der Datei
+
+Run this line in its terminal
+  Diese Zeile im Terminal ausführen
+
+Open it and press Install
+  Öffnen und auf „Installieren“ klicken
+
+It asks for the computer's own password, then sets itself up.
+  Der Computer fragt nach seinem eigenen Passwort. Danach richtet sich alles von selbst ein.
+
+It is in Downloads, named cell-device. The computer asks for its own password.
+  Sie liegt unter Downloads und heißt cell-device. Der Computer fragt nach seinem eigenen Passwort.
+
+Download it again
+  Noch einmal herunterladen
+
+Rather use a terminal
+  Lieber im Terminal
+
+${titleOf(joined)} is here
+  ${titleOf(joined)} ist da
+
+It shows up here
+  Dein Computer erscheint hier
+
+The company's apps come by themselves now.
+  Die Apps der Firma kommen jetzt von selbst.
+
+Show me
+  Ansehen
+
+I look out for it …
+  Ich halte Ausschau nach ihm …
+
+You can close this. The file is yours alone and works for one computer until {clock24(code!.expiresAt)}.
+  Du kannst das hier schließen. Die Datei ist nur für dich und gilt bis {clock24(code!.expiresAt)} Uhr für einen Computer.

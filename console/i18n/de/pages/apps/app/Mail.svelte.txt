@@ -1,0 +1,53 @@
+through ${mail.relay}
+  über ${mail.relay}
+
+replies are refused: nobody reads them
+  Antworten werden abgelehnt, denn niemand liest sie
+
+Sends no mail
+  Verschickt keine Mails
+
+a personal app never writes as the company
+  eine persönliche App schreibt nie im Namen der Firma
+
+a copy never writes to anybody
+  eine Kopie schreibt niemandem
+
+mail.cell-system.svc.cluster.local:2525, inside the cell
+  mail.cell-system.svc.cluster.local:2525, innerhalb der Plattform
+
+User
+  Benutzername
+
+[cells] Password
+  Passwort
+
+Secret cell-smtp in app-${app.name}
+  =
+
+${s.title} starts once the cell's mail server gives it one
+  ${s.title} startet, sobald der Mailserver der Plattform eine Adresse dafür hat
+
+People's mail
+  Persönliche Postfächer
+
+Each person's own mailbox
+  Für jede Person das eigene Postfach
+
+Opens by itself with their sign-in, for nobody else
+  Öffnet sich mit der eigenen Anmeldung von selbst, für niemanden sonst
+
+${app.mailboxes.host}:993, TLS
+  =
+
+${app.mailboxes.host}:465, TLS
+  =
+
+OAUTHBEARER or XOAUTH2 with the person's token from ${s.title}'s own login
+  OAUTHBEARER oder XOAUTH2 mit dem Token der Person aus der Anmeldung von ${s.title}
+
+Scope
+  =
+
+Connecting to the cell's mail server
+  Ich verbinde sie gerade mit dem Mailserver der Plattform

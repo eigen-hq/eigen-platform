@@ -1,0 +1,74 @@
+Reading …
+  Ich überlege …
+
+Starting …
+  Ich lege los …
+
+Your old cell is moving in.
+  Deine alte Plattform zieht gerade ein.
+
+Your old cell is here.
+  Deine alte Plattform ist da.
+
+${on.up.length} of ${on.coming.length} ready
+  ${on.up.length} von ${on.coming.length} fertig
+
+Your app is ready
+  Deine App ist fertig
+
+All your apps are ready
+  Alle deine Apps sind fertig
+
+Your cell${apps.length ? ` with ${apps.map((a) => a.name).join(", ")}` : ", still empty"}. ${line}
+  Deine Plattform${apps.length ? ` mit ${apps.map((a) => a.name).join(", ")}` : ", noch leer"}. ${line}
+
+Your AI
+  Deine KI
+
+Your backups
+  Deine Backups
+
+Your mail
+  Deine Mails
+
+{scene === "move" ? "Your old cell · " : scene ? `${named(scene)} · ` : ""}Setup · Console
+  {scene === "move" ? "Deine alte Plattform · " : scene ? `${named(scene)} · ` : ""}Einrichtung · Console
+
+the first setup
+  dieser Schritt der Einrichtung
+
+The way through the setup
+  Der Weg durch die Einrichtung
+
+reading the setup
+  das Laden der Einrichtung
+
+You need not wait for it.
+  Du musst nicht darauf warten.
+
+Everything came along.
+  Alles ist mitgekommen.
+
+You have a cell already.
+  Du hast schon eine Plattform.
+
+Which cell should come here?
+  Welche Plattform soll hier einziehen?
+
+Where does your old cell keep its copies?
+  Wo liegen die Kopien deiner alten Plattform?
+
+Go on here; the move does not need you.
+  Mach hier ruhig weiter, der Umzug braucht dich nicht.
+
+I bring its apps, people, mail and knowledge. You see what comes before anything changes.
+  Ich hole alles hierher: die Apps, das Team, die Mails und das Wissen. Bevor sich etwas ändert, siehst du, was mitkommt.
+
+Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too.
+  Nenn mir denselben Ort, dann finde ich sie dort. Von da an sichere ich auch diese Plattform dorthin.
+
+Start fresh instead
+  Lieber neu anfangen
+
+Started {ago(move.run.started)} by {move.run.by}.
+  Gestartet {ago(move.run.started)} von {move.run.by}.

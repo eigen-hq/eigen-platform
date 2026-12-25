@@ -1,0 +1,227 @@
+Agent ${a.name}
+  =
+
+${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} waits for you.
+  ${nameFor(waiting[0]!.people[0]?.username ?? "").split(/\s+/)[0]} wartet auf dich.
+
+${waiting.length} requests wait for you.
+  ${waiting.length} Anfragen warten auf dich.
+
+Nobody is here yet.
+  Noch ist niemand hier.
+
+${n} of ${here.length} have not signed in yet.
+  ${n} von ${here.length} haben sich noch nicht angemeldet.
+
+Everyone is in but ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.
+  Alle sind da außer ${names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names.at(-1)}` : names[0]}.
+
+You are the first one here.
+  Noch bist nur du hier.
+
+All ${here.length} are in.
+  ${here.length === 2 ? "Beide" : `Alle ${here.length}`} sind da.
+
+In no group yet
+  Noch in keiner Gruppe
+
+[note] paused
+  pausiert
+
+From outside${u.leave ? `, ${untilWords(u)}` : ""}
+  Von außen${u.leave ? `, ${untilWords(u)}` : ""}
+
+no group yet
+  noch keine Gruppe
+
+${at} · Admin
+  ${at}, Admin
+
+[removed] Restore
+  Zurückholen
+
+Remind
+  Erinnern
+
+Stays
+  Bleibt doch
+
+One-time password for ${firstName(u)}
+  Einmalpasswort für ${firstName(u)}
+
+Give it only to ${firstName(u)}, with ${inv.link}. It works once.
+  Gib es nur ${firstName(u)}, zusammen mit ${inv.link}. Es gilt einmal.
+
+Link sent
+  Link gesendet
+
+Hand it over
+  Gib es weiter
+
+[ask] ask
+  antwortet
+
+${firstName(stale[0]!)}'s invitation ran out.
+  Die Einladung für ${firstName(stale[0]!)} ist abgelaufen.
+
+${stale.length} invitations ran out.
+  ${stale.length} Einladungen sind abgelaufen.
+
+${stale.length === 1 ? "The link was" : "The links were"} never used.
+  ${stale.length === 1 ? "Der Link wurde" : "Die Links wurden"} nie benutzt.
+
+Send a new link
+  Neuen Link senden
+
+On its way to ${stale.map(firstName).join(", ")}.
+  Unterwegs an ${stale.map(firstName).join(", ")}.
+
+${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.
+  ${firstName(away)} war seit dem ${new Date(away.lastLogin!).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} nicht mehr da.
+
+An account nobody uses is an open door.
+  Ein Konto, das niemand nutzt, ist eine offene Tür.
+
+Locked. ${firstName(away)}'s files and mail stay.
+  Gesperrt. Dateien und Mails von ${firstName(away)} bleiben.
+
+${bare.length > 1 ? plural(bare.length, "person", "people") : bare[0]!.username === me.username ? "You" : firstName(bare[0]!)} can get in with a password alone.
+  Bei ${bare.length > 1 ? `${bare.length} Personen` : bare[0]!.username === me.username ? "dir" : firstName(bare[0]!)} reicht ein Passwort, um hineinzukommen.
+
+One stolen password would open every app.
+  Ein gestohlenes Passwort würde jede App öffnen.
+
+Look at signing in
+  Anmeldung ansehen
+
+your team
+  dein Team
+
+Looking at your team
+  Ich sehe nach deinem Team
+
+I could not read {lostWords(lost)} just now. <button>Try again</button>
+  Das konnte ich gerade nicht laden: {lostWords(lost)}. <button>Noch einmal versuchen</button>
+
+${plural(waiting.length - 3, "more waits", "more wait")} for you
+  ${plural(waiting.length - 3, "weitere Anfrage wartet", "weitere Anfragen warten")} auf dich
+
+, ${guests.length} from outside
+  , ${guests.length} von außen
+
+[plural] agent
+  Agent|Agenten
+
+Org chart
+  Organigramm
+
+Cards
+  Karten
+
+View
+  Ansicht
+
+Invite someone
+  Jemanden einladen
+
+Let someone in from outside
+  Jemanden von außen einladen
+
+{nameOf(u)}: open
+  {nameOf(u)}: öffnen
+
+in ${ago(u.lastLogin)}
+  zuletzt ${ago(u.lastLogin)}
+
+all set
+  alles eingerichtet
+
+{a.name}: open
+  {a.name}: öffnen
+
+an agent's account
+  Konto eines Agenten
+
+paused
+  pausiert
+
+works when there is work
+  arbeitet, wenn etwas anliegt
+
+I set up everything
+  Ich richte alles ein
+
+Only the apps they need
+  Nur die Apps, die nötig sind
+
+Is someone joining or leaving?
+  Kommt oder geht jemand?
+
+Jonas no longer works here
+  Jonas arbeitet nicht mehr hier
+
+Someone starts on Monday
+  Am Montag fängt jemand an
+
+Someone is leaving us
+  Jemand verlässt uns
+
+Our tax adviser needs one app
+  Unsere Steuerberatung braucht eine App
+
+Someone cannot sign in
+  Jemand kann sich nicht anmelden
+
+Stands out
+  Fällt auf
+
+${plural(hands, "person", "people")} may need a hand
+  ${hands === 1 ? "Eine Person braucht" : `${hands} Personen brauchen`} vielleicht Hilfe
+
+${firstName(out[0]!.u)} leaves soon
+  ${firstName(out[0]!.u)} geht bald
+
+${out.length} people leave soon
+  ${out.length} Personen gehen bald
+
+${firstName(u)} stays
+  ${firstName(u)} bleibt
+
+Asked by colleagues
+  Anfragen aus dem Team
+
+earlier wish
+  frühere
+
+earlier wishes
+  frühere
+
+Waits for ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}
+  Wartet auf ${firstOf(r.people.find((p) => p.state === "question")?.username ?? "")}
+
+{what} {now}. {nameFor(r.people[0]?.username ?? '')} asked for it
+  {what}: {now}. Gefragt hat {nameFor(r.people[0]?.username ?? '')}
+
+Last here: {lastSaid(mine[0], d)}
+  Zuletzt hier: {lastSaid(mine[0], d)}
+
+the team
+  das Team
+
+Agent {s.agent}
+  =
+
+[diagnose] diagnose
+  repariert
+
+[request] request
+  findet Apps
+
+[alert] alert
+  prüft Alarme
+
+[round] round
+  macht Rundgänge
+
+[package] package
+  bereitet Apps vor

@@ -1,0 +1,77 @@
+needs a mailbox of their own
+  braucht ein eigenes Postfach
+
+Shared
+  Geteilt
+
+Nobody reads it
+  Niemand liest mit
+
+{bytes(sm.used)} of mail, since {day(sm.created)}
+  {sm.used ? `${bytes(sm.used)} Mails` : "noch keine Mails"}, angelegt {day(sm.created).replace(/^\w+$/, (x) => x.toLowerCase()).replace(/^(?=\w+\.)/, "am ")}
+
+Who reads it
+  Wer mitliest
+
+answers too
+  antwortet auch
+
+{p.name || p.username} answers as {sm.address}
+  {p.name || p.username} antwortet als {sm.address}
+
+Take away
+  Entfernen
+
+its mail waits
+  die Mails warten
+
+Pick a person
+  Person auswählen
+
+Answers too
+  Antwortet auch
+
+Give someone a mailbox first.
+  Gib zuerst jemandem ein Postfach.
+
+Answers by itself
+  Antwortet von selbst
+
+everyone who opens it sees this mail
+  wer die App öffnet, sieht diese Mails
+
+gets no mail from here right now
+  bekommt gerade keine Mails von hier
+
+{a.title} answers as {sm.address}
+  {a.title} antwortet als {sm.address}
+
+everyone who opens it would see this mail
+  wer die App öffnet, sieht dann diese Mails
+
+Let it answer
+  Antworten lassen
+
+How they open it
+  So öffnet man es
+
+In their own mail app, under Shared Folders. To answer as {sm.address}, they add it there as a sender.
+  Im eigenen Mailprogramm, unter „Shared Folders“. Wer als {sm.address} antworten will, trägt die Adresse dort als Absender ein.
+
+Folder (IMAP)
+  Ordner (IMAP)
+
+Shared Folders/${sm.address}/INBOX
+  =
+
+${boxes.host}, port ${boxes.smtpPort}, their own login
+  ${boxes.host}, Port ${boxes.smtpPort}, mit der eigenen Anmeldung
+
+{bytes(sm.used)} of mail goes with it, for good. Mail to {sm.address} bounces after.
+  {sm.used ? `${bytes(sm.used)} Mails sind dann endgültig weg. ` : ""}Was an {sm.address} geht, kommt danach zurück.
+
+Remove the shared mailbox
+  Postfach entfernen
+
+[locked] locked
+  gesperrt

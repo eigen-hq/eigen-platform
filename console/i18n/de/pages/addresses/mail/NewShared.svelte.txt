@@ -1,0 +1,17 @@
+New shared mailbox
+  Neues geteiltes Postfach
+
+To share a mailbox that exists, open it instead.
+  Gibt es das Postfach schon? Dann öffne es und teile es dort.
+
+contact
+  kontakt
+
+Called
+  Name
+
+Contact
+  Kontakt
+
+Make it
+  Anlegen

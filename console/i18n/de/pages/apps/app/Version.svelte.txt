@@ -1,0 +1,80 @@
+since ${day(whenOf(now))}
+  seit ${day(whenOf(now))}
+
+runs now
+  läuft jetzt
+
+coming now
+  kommt gerade
+
+put off
+  verschoben
+
+did not work
+  hat nicht geklappt
+
+waits for a place for copies
+  wartet auf einen Ort für Kopien
+
+is out
+  ist erschienen
+
+By themselves
+  Von selbst
+
+Hold this one
+  Diese halten
+
+An update runs right now
+  Gerade läuft ein Update
+
+${next} waits for a yes
+  ${next} wartet auf ein Ja
+
+${next} is on its way
+  ${next} ist unterwegs
+
+${s.newer} is out
+  ${s.newer} ist erschienen
+
+Runs with your changes
+  Läuft mit deinen Änderungen
+
+comes ${day(app.catalog!.follows!.from!)}
+  kommt am ${day(app.catalog!.follows!.from!)}
+
+The newest version
+  Die neueste Version
+
+Runs ${s.runs}
+  Läuft mit ${s.block ? "" : "Version "}${s.runs}
+
+Versions ›
+  Versionen ›
+
+Its versions, oldest first
+  Ihre Versionen, die älteste zuerst
+
+Backed up before
+  Vorher gesichert
+
+version ${s.newer} from the catalog, from the console
+  Version ${s.newer} aus dem Katalog, in der Console gewählt
+
+Update now
+  Aktualisieren
+
+What changed ›
+  Zur Änderung ›
+
+the next
+  die nächste
+
+<b>{versionOf(last)} did not work</b> It runs as before. {ended(last).label}, {ago(whenOf(last))} ›
+  <b>{versionOf(last)} hat nicht geklappt</b> Sie läuft wie vorher. {ended(last).label}, {ago(whenOf(last))} ›
+
+New versions
+  Neue Versionen
+
+A change of its updates is on its way
+  Eine Änderung der Updates ist unterwegs

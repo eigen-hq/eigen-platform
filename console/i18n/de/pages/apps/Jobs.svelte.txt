@@ -1,0 +1,137 @@
+No app is on the board yet.
+  Hier steht noch keine App.
+
+${n === 1 ? "One job has" : `${n} jobs have`} more than one app.
+  Für ${n === 1 ? "eine Aufgabe" : `${n} Aufgaben`} gibt es mehr als eine App.
+
+Each job has one app.
+  Jede App hat ihre eigene Aufgabe.
+
+What is ${lost.title} for?
+  Wofür ist ${lost.title} da?
+
+It stands on no job yet.
+  Die App hat hier noch keine Aufgabe.
+
+Say what it is for
+  Sag, wofür sie da ist
+
+I would add ${could(gap.id)[0]!.title} for ${gap.title.toLowerCase()}.
+  Für ${gap.title} würde ich ${could(gap.id)[0]!.title} hinzufügen.
+
+No app does it yet.
+  Das macht noch keine App.
+
+Add ${could(gap.id)[0]!.title}
+  ${could(gap.id)[0]!.title} hinzufügen
+
+Done by ${on.map((a) => `${a.title} (${used(a.use).replace(/\.$/, "")})`).join(", ")}.
+  Bisher ${on.length === 1 ? "macht" : "machen"} das ${on.map((a) => `${a.title} (${used(a.use).replace(/\.$/, "")})`).join(", ")}.
+
+No app of ours does it.
+  Keine unserer Apps macht das.
+
+Which app should we use for ${c.title.toLowerCase()}? ${facts}
+  Welche App sollen wir für ${c.title} nehmen? ${facts}
+
+Find us a good app for ${c.title.toLowerCase()}. ${facts}
+  Such uns eine gute App für ${c.title}. ${facts}
+
+of ${a.use.mayOpen}
+  von ${a.use.mayOpen}
+
+open
+  offen
+
+not known
+  nicht bekannt
+
+reading what your apps do
+  das Laden der Aufgaben deiner Apps
+
+Reading what your apps do
+  Ich sehe nach, was deine Apps tun
+
+More than one app for the same job
+  Mehr als eine App für dieselbe Aufgabe
+
+Asking
+  Wird gefragt
+
+Ask Ops which to use
+  Ops um Rat fragen
+
+Ask Ops how to move it
+  Ops zum Umzug fragen
+
+asking about {a.title}
+  die Frage zu {a.title}
+
+Every job
+  Alle Aufgaben
+
+{covered} of {map.capabilities.length} jobs have an app
+  {covered} von {map.capabilities.length} Aufgaben {covered === 1 ? "hat" : "haben"} eine App
+
+of {map.capabilities.length}
+  von {map.capabilities.length}
+
+the cell helps
+  das übernimmt die Plattform
+
+no app yet, ${e.title} could do it
+  noch keine App, ${e.title} könnte das machen
+
+no app yet
+  noch keine App
+
+Not on the board
+  Noch nicht eingeordnet
+
+The list has no job for this
+  Dafür gibt es in der Liste keine Aufgabe
+
+also {g.what}
+  auch {g.what}
+
+Not sure which to keep?
+  Nicht sicher, welche bleiben soll?
+
+Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?
+  Welche App sollen wir für ${jobTitle(o.capabilities[0]!)} nehmen?
+
+Do we have an app for invoices?
+  Haben wir eine App für Rechnungen?
+
+Not right?
+  Stimmt nicht?
+
+On the shelf ›
+  Im Katalog ›
+
+Which app should we use?
+  Welche App nehmen wir?
+
+Find us a good app
+  Such uns eine gute App
+
+${a.title}: memory now
+  ${a.title}: Arbeitsspeicher jetzt
+
+${a.title}: storage reserved
+  ${a.title}: reservierter Speicher
+
+none of its own
+  kein eigener
+
+${a.title}: sign-in
+  ${a.title}: Anmeldung
+
+open without the cell's sign-in
+  offen, ohne Anmeldung der Plattform
+
+through the cell
+  über die Plattform
+
+${a.title}: read in
+  ${a.title}: gelesen in

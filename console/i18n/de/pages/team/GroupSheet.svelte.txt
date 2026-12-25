@@ -1,0 +1,83 @@
+Department
+  Abteilung
+
+holds teams
+  hat Teams
+
+in a department
+  in einer Abteilung
+
+Group
+  Gruppe
+
+on its own
+  steht für sich
+
+${firstName(u)} is ${on ? "in" : "out"}${swayWords(swayed(u, g!.name, d.apps, d.groups), on)}, from the next sign-in.
+  ${firstName(u)} ist ${on ? "dabei" : "nicht mehr dabei"}${swayWords(swayed(u, g!.name, d.apps, d.groups), on)}. Das gilt ab der nächsten Anmeldung.
+
+${x.title} is a team of ${groupName(x.parent ?? "")} now and gets its apps.
+  ${x.title} ist jetzt ein Team in ${groupName(x.parent ?? "")} und bekommt die Apps der Abteilung.
+
+${x.title} is a department now.
+  ${x.title} ist jetzt eine Abteilung.
+
+${x.title} stands on its own now.
+  ${x.title} steht jetzt für sich.
+
+${before} is called ${x.title} now. Its people and apps stay.
+  ${before} heißt jetzt ${x.title}. Personen und Apps bleiben.
+
+${x.title} is there.
+  ${x.title} ist da.
+
+Sales
+  Vertrieb
+
+There is a {taken.title} already.
+  {taken.title} gibt es schon.
+
+Make the group
+  Gruppe anlegen
+
+Who is in {g.title}
+  Wer zu {g.title} gehört
+
+Your own role: another admin changes it
+  Deine eigene Rolle ändert nur ein anderer Admin
+
+Take ${nameOf(u)} out
+  ${nameOf(u)} herausnehmen
+
+Opens {a.title || a.name}
+  Hat Zugriff auf {a.title || a.name}
+
+runs the cell
+  betreuen die Plattform
+
+Who could join {g.title}
+  Wer zu {g.title} dazukommen kann
+
+Let {nameOf(u)} in
+  {nameOf(u)} hinzufügen
+
+Rename
+  Umbenennen
+
+What it is
+  Was sie ist
+
+Make it a {kind}
+  {kind === "department" ? "Zur Abteilung machen" : kind === "team" ? "Zum Team machen" : "Zur Gruppe machen"}
+
+Remove {g.title} …
+  {g.title} entfernen …
+
+Kind of group
+  Art der Gruppe
+
+Its department
+  Zu welcher Abteilung
+
+Make a department first.
+  Leg zuerst eine Abteilung an.

@@ -1,0 +1,116 @@
+Folders${n(draft.storage.length)}
+  Ordner${n(draft.storage.length)}
+
+Settings${n(draft.settings.length)}
+  Einstellungen${n(draft.settings.length)}
+
+Secrets${n(draft.secrets.length)}
+  Geheimnisse${n(draft.secrets.length)}
+
+Variables
+  Variablen
+
+Before they reach it
+  Bevor jemand hineinkommt
+
+The app knows each person
+  Die App kennt alle mit Namen
+
+[title] Open
+  Offen
+
+Remove {what}
+  {what} entfernen
+
+Which details
+  Welche Details
+
+Only you open it, through the cell's sign-in.
+  Nur du öffnest sie, über die Anmeldung der Plattform.
+
+Port it listens on
+  Port, auf dem die App antwortet
+
+I find it
+  Finde ich selbst
+
+More ports, for calls, games or mail
+  Weitere Ports, etwa für Anrufe, Spiele oder Mail
+
+What it is for
+  Wofür er da ist
+
+What the port is for
+  Wofür der Port da ist
+
+port ${p.port}
+  Port ${p.port}
+
+More names
+  Weitere Namen
+
+[placeholder] turn
+  =
+
+[placeholder] port
+  Port
+
+Port of the name
+  Port des Namens
+
+name ${h.subdomain}
+  Name ${h.subdomain}
+
+Everything outside these folders starts fresh after a restart.
+  Was außerhalb dieser Ordner liegt, ist nach einem Neustart weg.
+
+Size in GiB
+  Größe in GiB
+
+GiB
+  =
+
+folder ${x.path}
+  Ordner ${x.path}
+
+Everyone who sees the app's setup can read these. Is one a password, a key or any access? Press its lock to make it a secret. Paste a whole .env file into a name to add all of it.
+  Wer die Einrichtung der App sieht, kann das hier lesen. Ist etwas davon ein Passwort, ein Schlüssel oder ein anderer Zugang? Drück auf das Schloss, dann wird es geheim. Hast du eine .env-Datei? Füg sie ganz in ein Namensfeld ein, dann ist alles auf einmal da.
+
+Setting name
+  Name der Einstellung
+
+Value of {x.name || 'the setting'}
+  Wert von {x.name || 'dieser Einstellung'}
+
+Make {x.name || 'this setting'} a secret
+  {x.name || 'Diese Einstellung'} geheim machen
+
+setting ${x.name}
+  Einstellung ${x.name}
+
+{moved.join(", ")} {moved.length === 1 ? "is a secret" : "are secrets"} now. You enter {moved.length === 1 ? "its value" : "their values"} after the start.
+  {moved.join(", ")} {moved.length === 1 ? "ist" : "sind"} jetzt geheim. {moved.length === 1 ? "Den Wert" : "Die Werte"} trägst du nach dem Start ein.
+
+Name them here. You enter the values after the start, and nobody reads them back.
+  Hier stehen nur die Namen. Die Werte trägst du nach dem Start ein, und niemand kann sie auslesen.
+
+Secret name
+  Name des Geheimnisses
+
+What {x.name || 'the secret'} is
+  Was {x.name || 'das Geheimnis'} ist
+
+secret ${x.name}
+  Geheimnis ${x.name}
+
+Where the app reads each from.
+  Aus diesen Variablen liest die App, was sie nutzt.
+
+Database engine
+  Datenbanksystem
+
+{b.title}: variable
+  {b.title}: Variable
+
+{b.title}: {b.key === 'malwareScan' ? 'port' : 'key'} variable
+  {b.title}: Variable für {b.key === 'malwareScan' ? 'den Port' : 'den Schlüssel'}

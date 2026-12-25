@@ -1,0 +1,14 @@
+[what] link
+  =
+
+Bring your own app
+  Eigene App mitbringen
+
+reading the earlier deploys
+  das Laden der früheren Versuche
+
+Earlier tries
+  Frühere Versuche
+
+Removed since
+  Inzwischen entfernt

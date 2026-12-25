@@ -1,0 +1,59 @@
+every agent asks it
+  alle Agenten fragen ihn
+
+${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "asks" : "ask"} it
+  ${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "fragt" : "fragen"} ihn
+
+no agent asks it
+  kein Agent fragt ihn
+
+reading or changing outside agents
+  das Laden oder Ändern der Agenten von außen
+
+Change ${editing}
+  ${editing} ändern
+
+Add an agent
+  Agenten hinzufügen
+
+[placeholder] supplier-desk
+  lieferant
+
+What it does
+  Was er macht
+
+Stock, delivery dates and order status
+  Lagerbestand, Liefertermine und Stand der Bestellungen
+
+its A2A address (JSON-RPC)
+  seine A2A-Adresse (JSON-RPC)
+
+They may ask it without your yes
+  Sie dürfen ihn ohne dein Ja fragen
+
+, with a token
+  , mit Token
+
+Such as a supplier's order desk
+  Zum Beispiel die Bestellannahme eines Lieferanten
+
+Outside agents ask yours
+  Agenten von außen fragen deine
+
+Each with its card. They sign in as an admin.
+  Jeder hat eine Karte mit seiner Adresse. Wer fragt, meldet sich als Admin an.
+
+{cap(c.name)} agent
+  Agent {cap(c.name)}
+
+Copy the card address of {c.name}
+  Kopieren: Adresse der Karte von {c.name}
+
+None answers yet
+  Noch antwortet keiner
+
+Reading the agents
+  Agenten werden geladen
+
+${cap(c.name)} agent
+  Agent ${cap(c.name)}

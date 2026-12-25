@@ -1,0 +1,14 @@
+What do you want to do?
+  Auf Englisch suchen, etwa restore
+
+Esc
+  =
+
+Pages
+  Seiten
+
+Start here
+  Zum Einstieg
+
+Nothing found for "{q.trim()}".{#if admin}{" "}<button>Ask me ›</button>{/if}
+  Nichts gefunden zu „{q.trim()}“. Die Seiten sind vorerst auf Englisch, versuch es mit einem englischen Wort.{#if admin}{" "}<button>Oder frag mich ›</button>{/if}
