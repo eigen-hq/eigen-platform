@@ -111,7 +111,7 @@ func (s *Scanner) Sync(ctx context.Context) error {
 		if err := s.Reader.List(ctx, &pods, only...); err != nil {
 			return err
 		}
-		st.Need = podMemory(&corev1.Pod{Spec: engine.Spec.Template.Spec})
+		st.Need = cell.PodMemory(&corev1.Pod{Spec: engine.Spec.Template.Spec})
 		fits := true
 		if !runs {
 			if fits, err = s.room(ctx, pods.Items, &st); err != nil {
