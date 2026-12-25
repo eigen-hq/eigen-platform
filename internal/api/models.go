@@ -23,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // The model providers (E-80, E-280): an admin sets them, the API checks
@@ -36,6 +37,15 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	a := agentOf(r.Context())
 	if a == nil {
+		refused, err := cell.RefusedProviders(r.Context(), s.Kube)
+		if err != nil {
+			return err
+		}
+		for _, p := range refused {
+			if i := slices.IndexFunc(v.Providers, func(x cell.ProviderView) bool { return x.Name == p.Name }); i >= 0 {
+				v.Providers[i].Refused = &cell.ProviderRefuses{Refusal: p.Refusal, Detail: health.Refuses(p) + " " + health.RefusedMeans(p), Next: health.RefusedHelp(p)}
+			}
+		}
 		writeJSON(w, http.StatusOK, v)
 		return nil
 	}

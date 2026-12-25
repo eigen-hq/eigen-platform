@@ -108,6 +108,17 @@ func TestSetModels(t *testing.T) {
 		tell(v)
 	}
 	told()
+	// A person reads which provider refuses and what to do; an agent calls the gateway anyway.
+	kept.Data["anthropic"] = `{"reason":"credit","since":"2026-12-25T02:00:00Z"}`
+	if err := h.kube.Update(ctx, &kept); err != nil {
+		t.Fatal(err)
+	}
+	for who, tells := range map[string]bool{"admin": true, "agent": false} {
+		code, body := h.do("GET", "/v0/models", who, nil)
+		if raw, _ := json.Marshal(body); code != 200 || strings.Contains(string(raw), `"reason":"credit"`) != tells || strings.Contains(string(raw), "no credit left") != tells || strings.Contains(string(raw), "add credit in your account at anthropic") != tells {
+			t.Errorf("refused, to the %s: %d %s", who, code, raw)
+		}
+	}
 	// The open model's name answers only while a provider runs it.
 	var agent cellv1.Agent
 	setModel := func(m string) {

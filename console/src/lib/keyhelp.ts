@@ -13,6 +13,9 @@ export const AI_SERVICES: AiService[] = [
   { id: "openrouter", title: "OpenRouter", logo: "openrouter", baseUrl: "https://openrouter.ai/api/v1", keys: "https://openrouter.ai/settings/keys", press: "Create API Key", credit: "https://openrouter.ai/settings/credits" },
 ];
 
+/** The one a provider of the cell is, "Anthropic" or by its address. */
+export const serviceOf = (p: { provider: string; baseUrl?: string }) => (p.provider === "anthropic" && (!p.baseUrl || p.baseUrl === "https://api.anthropic.com") ? ANTHROPIC : AI_SERVICES.find((s) => s.baseUrl === p.baseUrl));
+
 export const HETZNER = "https://console.hetzner.com";
 
 /** A name for a bucket nobody else has: they are shared by everyone at a storage provider. */

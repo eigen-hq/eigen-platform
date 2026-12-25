@@ -15769,6 +15769,16 @@ components:
         baseUrl: {type: string}
         model: {type: string, description: "Its usual model, which serves the cell's model (default)."}
         fast: {type: string, description: "Its model for short, simple work, which serves fast; absent, the usual one does (E-485)."}
+        refused:
+          type: object
+          additionalProperties: false
+          description: "Only to a person, while it refuses the cell for a reason only a person can end (E-1055)."
+          required: [reason, since, detail, next]
+          properties:
+            reason: {type: string, enum: [refused, credit, unknown], description: "The key, the account's credit or the model."}
+            since: {type: string, format: date-time}
+            detail: {type: string, description: What is wrong and what it means.}
+            next: {type: string, description: What to do.}
     LongContext:
       type: object
       additionalProperties: false

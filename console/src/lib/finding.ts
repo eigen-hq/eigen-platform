@@ -75,6 +75,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
   if (kind === "vulns") return `${who} has serious holes, and an update waits`;
   if (kind === "mail") return "The cell's mail is at risk";
+  if (kind === "models" && name) return `The AI provider ${name} refuses the cell`;
   if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
   return names[f.id] ?? f.id;
 }
