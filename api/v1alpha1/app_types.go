@@ -1808,6 +1808,9 @@ type AppStatus struct {
 	// replicas ("Deployment/web": 1), set back when it starts; nil while
 	// it runs.
 	Stopped map[string]int32 `json:"stopped,omitempty"`
+	// Away is since when nothing of the app answers at its address: who
+	// opens it reads why, and is let in once it is back (E-1061).
+	Away *metav1.Time `json:"away,omitempty"`
 	// WorkloadGeneration is the spec generation the operator configured the
 	// workloads for (for Helm apps: and Flux applied) since the app was last
 	// paused; 0 while paused.

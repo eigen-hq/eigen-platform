@@ -323,7 +323,8 @@ func (s *Server) asOperator(ctx context.Context, action, target, detail string, 
 		return fmt.Errorf("%s of %s not done: its record in the audit log: %w", action, target, err)
 	}
 	outcome := store.Succeeded
-	if err = do(); err != nil {
+	// Also a panic is an end: the record would say running until the API restarts.
+	if err = cell.Try(ctx, func(context.Context) error { return do() }); err != nil {
 		outcome, detail = store.Failed, err.Error()
 	}
 	return errors.Join(err, s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil))

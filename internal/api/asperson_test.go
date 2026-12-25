@@ -34,6 +34,9 @@ func (fakeExchange) Keep(_ context.Context, token string) (string, error) {
 }
 
 func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, error) {
+	if refresh == "away" {
+		return "", "", keycloak.ErrAway
+	}
 	if refresh == "dead" {
 		return "", "", errors.New("Session not active")
 	}
@@ -186,6 +189,14 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 	}
 	if len(*reqs) != 1 {
 		t.Fatalf("%d calls reached the app", len(*reqs))
+	}
+	// One the identity cannot renew now stays for the next call (E-1056).
+	h.signIn("uid-admin-user", "away")
+	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/x"}); code != 503 || field(body, "code") != "unavailable" {
+		t.Errorf("sign-in away: %d %v", code, body)
+	}
+	if kept, err := h.server.signIn(context.Background(), "uid-admin-user"); err != nil || kept != "away" {
+		t.Errorf("the sign-in kept for agents went with an outage: %q %v", kept, err)
 	}
 	// An ended sign-in is dropped and said so.
 	h.signIn("uid-admin-user", "dead")

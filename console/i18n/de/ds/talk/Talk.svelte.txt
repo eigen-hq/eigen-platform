@@ -163,12 +163,6 @@ What you may want next
 What people often ask here
   Was hier oft gefragt wird
 
-This conversation came back from a backup. It reads as it was and no longer goes on.
-  Dieses Gespräch kam aus einem Backup zurück. Du kannst es lesen, aber nicht mehr fortsetzen.
-
-Only ${personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
-  Hier antwortet nur ${personName(t?.requester.name ?? "")}: Im Gespräch steht, was sonst niemand lesen darf.
-
 How thoroughly
   Wie gründlich
 

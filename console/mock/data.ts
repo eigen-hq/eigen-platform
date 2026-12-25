@@ -61,6 +61,7 @@ export type Cell = {
   // What the platform took over of each app's first sign-in (E-420).
   signIns: Record<string, { values: S["SignInValue"][]; problem?: string }>;
   channels: S["Channel"][];
+  ping: S["Ping"];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
   modelsUsage: S["ModelsUsage"];
@@ -518,7 +519,7 @@ export function cell(now: number, domain: string): Cell {
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("paperless", "Paperless-ngx", "Files and documents", "Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.", "3.6.3", "archive", { storage: "12Gi" }),
     entry("penpot", "Penpot", "Marketing", "Design screens, flyers and logos together in the browser, click through them as if they were real, and hand them to whoever builds them. Your AI can read and draw along.", "2.20.0", "design", { storage: "10Gi" }),
-    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.1.5", "service", { database: undefined, storage: "5Gi" }),
+    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.6.0", "service", { database: undefined, storage: "5Gi" }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
     entry("vaultwarden", "Vaultwarden", "Security", "Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.", "1.37.5", "passwords", { storage: "2Gi" }),
@@ -872,6 +873,9 @@ export function cell(now: number, domain: string): Cell {
     change("paperless-access-2d19", "paperless", "update", "Succeeded", 12 * DAY, { patch: { access: { groups: ["finance"] } }, reason: "Only finance reads the invoices." }),
     change("nextcloud-restore-c0de", "nextcloud", "restore", "Succeeded", 17 * DAY, { restores: "nextcloud-nightly-3", reason: "A folder was removed by mistake.", approval: { required: true, decision: "Approved", by: "anna", at: at(17 * DAY - 2 * MIN) } }),
     change("memos-install-a1f3", "memos", "install", "Succeeded", 24 * DAY),
+    // Over for so long that the lists no longer carry it (E-1057).
+    change("nextcloud-memory-1x4d", "nextcloud", "update", "Succeeded", 41 * DAY, { requester: { kind: "Agent", name: "ops" }, reason: "It ran out of memory twice on one morning.", patch: { size: { maxMemory: "2Gi" } } }),
+    change("nextcloud-install-3e8b", "nextcloud", "install", "Succeeded", 76 * DAY),
     // A busy day: the agents tuned every app at once, so the chart must scale.
     ...Array.from({ length: 48 }, (_, i) =>
       change(`tune-${i}`, apps[i % apps.length]!.name, "update", i % 9 === 4 ? "RolledBack" : i % 13 === 7 ? "Rejected" : "Succeeded", 6 * DAY + i * 7 * MIN, {
@@ -1743,6 +1747,14 @@ export function cell(now: number, domain: string): Cell {
         { at: at(50 * MIN - 20_000), call: "GET /v0/context/guide-assistant" },
         { at: at(50 * MIN - 30_000), call: "GET /v0/me/assistants" },
       ],
+    }),
+    task("ask-nextcloud-slow-2k7v", "ask", "nextcloud", "Succeeded", 41 * DAY, {
+      input: "Nextcloud is slow this morning. What is going on?",
+      result: "It ran out of memory twice since eight, so it started again each time. I gave it more room, and it has been quick since.",
+      changes: ["nextcloud-memory-1x4d"],
+      readOnly: true,
+      readOnlyWhy: "It ended more than a month ago. You can still read all of it here, but it no longer goes on.",
+      replyClosed: true,
     }),
     task("diagnose-paperless-m0vc", "diagnose", "paperless", "Failed", 2 * DAY, {
       requester: { kind: "Operator", name: "operator" },
@@ -2622,6 +2634,7 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
+    ping: { host: "hc-ping.com", at: new Date(Date.now() - 40e3).toISOString() },
     signIns: {
       nextcloud: { values: [{ label: "Password", value: "Hq4vN8tWz2mKc7Rx", login: "admin", source: "password", context: "" }] },
       paperless: { values: [{ label: "Password", value: "Lm9pT3xVq6sWd2Ny", login: "anna", source: "command", context: "" }] },

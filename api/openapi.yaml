@@ -19,7 +19,10 @@ info:
     `https://auth.<cell domain>/realms/cell/protocol/openid-connect/token`
     with `grant_type=password`, `client_id=cell-api`, `username`,
     `password` and `scope=openid`. The console logs in with its own client
-    (`GET /v0/login`); its tokens are valid here too.
+    (`GET /v0/login`); its tokens are valid here too. While the identity
+    does not answer, a call the API cannot check gets 503 `sign-in-away`
+    with Retry-After instead of 401: the token may be good, nothing of the
+    call was done, and the same call works once the identity is back.
 
     Roles come from identity groups: members of `cell-admins` may do
     everything, members of `cell-agents` work through the tools of their
@@ -87,8 +90,12 @@ info:
     (E-1200). `x-assistant` holds what it reads of a tool: `title`, `says`,
     `adds` (it only adds something), `outside` (it reaches outside the
     cell) and `without` (what it leaves to `callOperation`, so that the
-    tool stays short). `x-reads` marks an operation that only reads though it takes a
-    body. The record names such calls "via assistant". A token of an agent's
+    tool stays short). `x-reads` marks an operation that only reads though
+    it takes a body. `x-asked` is how people ask for an operation where they
+    say it in other words than its description, one way after the other:
+    `findOperation` looks there too. `x-brief` says what an AI gets of each
+    entry of a long list (`keep`) and which operation has all of one
+    (`whole`) (E-1201). The record names such calls "via assistant". A token of an agent's
     account answers 403.
 
     Everything is open to a person's assistant and to agents unless the
@@ -137,7 +144,9 @@ paths:
         How a first-party client (the console) logs its users in: an OpenID
         Connect authorization code login with PKCE at the cell's identity.
         The client exchanges the code at `tokenEndpoint` itself and calls
-        the API with the access token.
+        the API with the access token. 503 `sign-in-away` while the identity
+        does not answer: try again after Retry-After instead of sending the
+        person there.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -180,6 +189,7 @@ paths:
   /v0/whoami:
     get:
       operationId: whoami
+      x-asked: who am I here; what may I do; my role
       x-assistant:
         title: Who you work for
         says: >-
@@ -219,6 +229,9 @@ paths:
   /v0/catalog:
     get:
       operationId: listCatalog
+      x-asked: >-
+        which apps are there to install; software on offer; app store; is there an app for this; which
+        software can we install; which password manager is there
       x-assistant:
         title: Apps the company can add
         says: >-
@@ -237,6 +250,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getCatalogEntry
+      x-asked: what does this app from the catalog need; details of an app before installing
       x-assistant:
         title: One app of the catalog
         says: >-
@@ -254,11 +268,17 @@ paths:
   /v0/apps:
     get:
       operationId: listApps
+      x-asked: >-
+        which apps run; what software do we have; is an app down; state of all apps; what is installed on
+        our server; address of an app; what apps are running
       x-assistant:
         title: All apps that run here
         says: >-
           Every app of the company with its state, for those who run the IT.
           listMyApps has the ones the person can open.
+      x-brief:
+        keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, lastBackup, purpose, catalog, without]
+        whole: getApp
       x-agent: true
       description: "The cell's apps with phase and conditions."
       parameters:
@@ -273,6 +293,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: installApp
+      x-asked: >-
+        install an app; set up new software; add nextcloud; get us a CRM; we need a tool for project
+        management; install a password manager
       x-asked-for: true
       x-agent: true
       description: |
@@ -315,6 +338,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getApp
+      x-asked: >-
+        how is this app doing; is the wiki running; app address; who may open it; version of an app; an app
+        is down; app does not run
       x-assistant:
         title: One app in detail
         says: >-
@@ -330,6 +356,12 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     patch:
       operationId: updateApp
+      x-asked: >-
+        change an app's settings; stop an app; pause an app; switch an app off for a while; start a stopped
+        app again; more memory for an app; another version; environment variable; move an app to another
+        machine; keep an app's data in one country; other address for an app; one app only at night; move a
+        page onto its own domain; change a setting of an app; app on another subdomain; update an app;
+        newest version of an app; upgrade nextcloud
       x-asked-for: true
       x-agent: true
       description: |
@@ -411,6 +443,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeApp
+      x-asked: uninstall an app; delete an app; get rid of software we do not use
       x-asked-for: true
       x-agent: true
       description: |
@@ -457,6 +490,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getAdaptation
+      x-asked: own changes to an app's source; is our changed copy up to date
       x-agent: true
       x-app: true
       description: |
@@ -504,6 +538,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeAdaptation
+      x-asked: go back to the original version of an app
       description: |
         Goes back to the original (E-498): the published image the app ran
         before, or the project's own source, at the version that runs now.
@@ -523,6 +558,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: switchSource
+      x-asked: take the app from another git repository from now on
       x-opens: true
       x-app: true
       description: |
@@ -559,6 +595,7 @@ paths:
   /v0/git-access:
     get:
       operationId: getGitAccess
+      x-asked: can the platform read our repository
       description: |
         Says whether the cell can read a Git repository (E-499) and which
         project it is a copy of, when its host says so. Never a token or a
@@ -574,6 +611,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setGitAccess
+      x-asked: read a private repository; deploy key; github token
       description: |
         Gives the cell read access to one private repository (E-499): a
         token a person made at its host for an https link, or for an ssh link
@@ -608,6 +646,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: listBackups
+      x-asked: when was this app backed up; backups of one app; which backup can I go back to
       x-assistant:
         title: Backups of an app
         says: >-
@@ -625,6 +664,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     post:
       operationId: createBackup
+      x-asked: back up one app now; save an app before I change it; save a copy of an app right now
       x-agent: true
       description: "Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval). 409 (`app-paused`) for a paused app: the backup its pause took holds all of its data (E-569)."
       responses:
@@ -639,6 +679,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: restoreApp
+      x-asked: >-
+        restore an app from a backup; bring back deleted data; files lost in an app; yesterday's state; go
+        back to last week; deleted something by accident; file gone; spreadsheet deleted
       x-asked-for: true
       x-agent: true
       description: >-
@@ -667,6 +710,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: copyApp
+      x-asked: >-
+        copy an app for testing; second copy from a backup; get one deleted file back without losing the
+        rest; staging copy; duplicate an app to try something safely
       x-agent: true
       description: >-
         Proposes a copy of the app restored from one of its backups (the
@@ -724,6 +770,7 @@ paths:
                     fits: {type: boolean, description: "false: no machine's disks have that room left."}
     post:
       operationId: askDataCopy
+      x-asked: test my own app with real data; copy of customer data for my app
       description: "Asks for a copy of a company database in the owner's own app (E-493): an update change that fills its database from the source's newest backup, never the live one and never a login to it. It replaces what the app's database holds now and goes with the app. An admin approves it, reading whose app gets which data. Only the app's owner asks; 409 when no machine has room for it."
       requestBody:
         required: true
@@ -746,6 +793,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setAppSetup
+      x-asked: >-
+        give the app a database; how people sign in to an app; own subdomain for an app; add storage to an
+        app; turn a feature of an app on
       x-agent: true
       description: >-
         Proposes a change of the app with the switches of a deploy's start
@@ -781,6 +831,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: restartApp
+      x-asked: restart an app; app hangs; reboot the app; turn an app off and on again
       x-asked-for: true
       x-agent: true
       description: >-
@@ -801,6 +852,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: reconnectApp
+      x-asked: app was cut off by the malware check; back on the network
       description: |
         An admin puts an app the malware check cut off (E-463) back on the
         network. With finds still open it takes a reason and, in `accepts`,
@@ -822,6 +874,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setSensorAllowed
+      x-asked: let the app do this for good; stop this alert for an app
       x-opens: true
       description: |
         What an admin lets the app do for good (E-518): the rules of the
@@ -911,6 +964,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: describeAppData
+      x-asked: which tables and files does an app have; what data is in this app
       x-agent: true
       x-assistant:
         title: What an app's data holds
@@ -944,6 +998,10 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: queryAppData
+      x-asked: >-
+        look up data in an app; count something in an app; how many open invoices; which tasks are due;
+        report from an app's data; how much does a customer owe us; list customers; look something up in the
+        crm; look into the database
       x-reads: true
       x-agent: true
       x-assistant:
@@ -1020,6 +1078,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setReach
+      x-asked: >-
+        open an app to the internet; make an app public; app only inside the company; only over vpn; make a
+        website visible to customers
       x-asked-for: true
       x-agent: true
       description: >-
@@ -1064,6 +1125,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getReachRules
+      x-asked: who reaches this app; from where can it be opened; where does the app connect to
       x-app: true
       x-agent: true
       description: >-
@@ -1084,6 +1146,9 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setReachRules
+      x-asked: >-
+        only from the office; block a country; allow one address; no connections to the internet for an app;
+        restrict an app to some addresses
       x-asked-for: true
       x-agent: true
       description: >-
@@ -1156,6 +1221,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: checkReach
+      x-asked: >-
+        would this visitor get through; test a rule before setting it; can someone from abroad reach an app;
+        is an address let through
       x-reads: true
       x-app: true
       x-agent: true
@@ -1217,6 +1285,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setRouteLimits
+      x-asked: upload size; limit requests to an app; how big a file may be uploaded; too large
       x-asked-for: true
       x-agent: true
       description: >-
@@ -1260,6 +1329,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setAppBandwidth
+      x-asked: app uses too much bandwidth; limit traffic of an app
       x-asked-for: true
       x-agent: true
       description: >-
@@ -1294,6 +1364,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setUnderAttack
+      x-asked: >-
+        website is under attack; too many requests; ddos; bots flood the page; captcha; bots hammer our
+        website
       x-agent: true
       description: >-
         Switches an app's visitor check on or off (E-541): while it is on,
@@ -1332,6 +1405,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getAccess
+      x-asked: who may open an app; who has access to the wiki; which groups see this app
       x-assistant:
         title: Who can open an app
         says: >-
@@ -1347,6 +1421,10 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setAccess
+      x-asked: >-
+        give a team access to an app; open an app for everyone; only marketing may use the app; take access
+        to an app away; let sales in; let the accounting team use an app; department should open an app;
+        only the lawyers may open an app; restrict an app to a department
       x-opens: true
       description: Gives groups (departments, teams) access to the app and takes it from everyone else; empty lets everyone of the cell open it.
       requestBody:
@@ -1364,6 +1442,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setAppTools
+      x-asked: let one app use another; connect two apps; the CRM should talk to the ERP; app integration
       x-asked-for: true
       x-agent: true
       description: |
@@ -1411,6 +1490,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: runAppCommand
+      x-asked: >-
+        run a command in an app; use the app's command line; occ command; change a setting inside an app;
+        rescan files with occ
       x-asked-for: true
       x-agent: true
       description: |
@@ -1462,6 +1544,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: readAppHelp
+      x-asked: which commands does the app have
       x-agent: true
       description: |
         Reads the help of the app's CLI in its container (E-531): the
@@ -1497,6 +1580,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: listAppFiles
+      x-asked: files inside an app's volume; look at the app's folder
       x-agent: true
       description: |
         Lists a folder on the app's volumes, past the app (E-536): the last
@@ -1529,6 +1613,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: readAppFile
+      x-asked: read a config file of an app
       x-agent: true
       description: |
         Reads a file on the app's volumes, past the app (E-536), as
@@ -1558,6 +1643,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: editAppFile
+      x-asked: broken config file; change a config file of an app
       x-agent: true
       description: |
         Edits a file on the app's volumes, past the app (E-536): the last
@@ -1605,6 +1691,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: runAppSql
+      x-asked: run sql; repair a table; change a row in the database
       x-agent: true
       description: |
         Runs SQL in the app's own database (PostgreSQL, MariaDB or MySQL)
@@ -1647,6 +1734,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setExpectedHosts
+      x-asked: app may look up this address; outside name is expected
       x-opens: true
       description: |
         Marks the outside names the app looks up that are expected for it
@@ -1685,6 +1773,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setAppCredentials
+      x-asked: enter an API key for an app; app needs a key; smtp password of an app
       description: |
         Enters values for keys the app reads (needs.credentials, E-444), from
         its page: an optional key it runs without until now, or a new value
@@ -1708,6 +1797,7 @@ paths:
   /v0/deploys:
     get:
       operationId: listDeploys
+      x-asked: state of a deploy; what is being deployed; did the installation go through
       description: "Deploys, newest first: every way an app arrived or is arriving (E-186)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -1719,6 +1809,10 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createDeploy
+      x-asked: >-
+        deploy from github; run our own app; put my own app online; docker image; compose file; website from
+        a git repository; vibe coded app; package software that is not in the catalog; publish my own tool
+        for colleagues; put a website online
       x-asked-for: true
       x-agent: true
       x-assistant:
@@ -1759,6 +1853,7 @@ paths:
   /v0/deploys/upload:
     post:
       operationId: uploadDeploy
+      x-asked: upload a zip of an app; deploy a folder from my computer
       x-app: true
       description: |
         Records a deploy of an app's files: the body is a .tar.gz or .zip
@@ -1792,6 +1887,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getDeploy
+      x-asked: why did the deploy fail; how far is the installation; how is the upload of our website going
       x-agent: true
       x-assistant:
         title: An app that comes in
@@ -1841,6 +1937,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: startDeploy
+      x-asked: start the deploy; choose the name of a new app; start the app I just uploaded
       x-opens: true
       x-assistant:
         title: Start an app that came in
@@ -1906,6 +2003,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: allowDeploy
+      x-asked: let my own app reach an outside service
       x-opens: true
       description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. No agent and no assistant decides this. 409 when it asks for nothing."
       requestBody:
@@ -1930,6 +2028,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: cancelDeploy
+      x-asked: stop an installation; cancel a deploy
       x-assistant:
         title: Stop bringing in an app
         says: >-
@@ -1948,6 +2047,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: againDeploy
+      x-asked: new version of my own app; deploy the latest commit; try the deploy again; redeploy
       description: |
         Runs an ended deploy again (E-195) as a new deploy that starts by
         itself: the same repository, image or app read anew, or for a
@@ -1981,6 +2081,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setDeployUpdates
+      x-asked: update by itself on every push; follow the main branch; follow releases; hold this version
       x-opens: true
       description: |
         Says what a started Git deploy follows (E-363): hold (the app keeps
@@ -2015,6 +2116,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setDeployCredentials
+      x-asked: enter the keys a new app asks for
       description: |
         Enters credentials the deploy's manifest asks for (E-199): values
         only the person knows, such as another service's API key. Each name
@@ -2091,6 +2193,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: acceptDeployMalware
+      x-asked: malware warning of a deploy is wrong, install anyway
       x-opens: true
       description: |
         An admin lets a deploy go on although its packages were reported as
@@ -2113,6 +2216,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: replaceDeployMalware
+      x-asked: have the malicious packages replaced
       description: |
         Has the agent replace the malicious packages of a deploy from source
         (E-463) in the platform's copy of the files: the repository stays as
@@ -2154,6 +2258,7 @@ paths:
   /v0/capabilities:
     get:
       operationId: getCapabilityMap
+      x-asked: which app does what; two apps for the same job; do we have something for this already; overlap
       x-agent: true
       x-app: true
       description: |
@@ -2175,6 +2280,9 @@ paths:
   /v0/boundary:
     get:
       operationId: getBoundary
+      x-asked: >-
+        where does our data go; who gets in from outside; what leaves the company; does data leave europe;
+        gdpr; subprocessors; where does customer data end up; which countries does our data reach
       x-app: true
       description: |
         Who gets in and what leaves the cell, where the company's data goes
@@ -2203,6 +2311,9 @@ paths:
   /v0/sign-ins:
     get:
       operationId: getSignIns
+      x-asked: >-
+        who logged in; sign-ins per day; failed logins; who used which app; is anybody using this app; did
+        anyone try to break into an account; who actually uses the system
       x-agent: true
       description: |
         People's sign-ins to the cell and its apps per UTC day over the last
@@ -2226,6 +2337,7 @@ paths:
   /v0/wiring:
     get:
       operationId: getWiring
+      x-asked: which apps talk to each other; what uses this database; what depends on an app
       x-agent: true
       x-app: true
       description: |
@@ -2264,6 +2376,7 @@ paths:
   /v0/malware:
     get:
       operationId: getMalware
+      x-asked: malicious packages; is an app infected; supply chain attack
       x-agent: true
       x-app: true
       description: |
@@ -2283,6 +2396,9 @@ paths:
   /v0/devices:
     get:
       operationId: listDevices
+      x-asked: >-
+        which computers do we have; laptops that are not safe; unencrypted computers; whose laptop is this;
+        device inventory
       x-agent: true
       x-app: true
       description: |
@@ -2302,6 +2418,7 @@ paths:
   /v0/devices/switch:
     put:
       operationId: switchDevices
+      x-asked: manage company computers; let laptops join
       x-opens: true
       description: |
         Lets people's computers join and report, or stops both. Off keeps
@@ -2325,6 +2442,7 @@ paths:
   /v0/devices/settings:
     put:
       operationId: setDeviceSettings
+      x-asked: screen lock on all laptops; updates on every computer; firewall on computers
       description: |
         What every company computer does by itself (E-830): install its
         system's updates each day, lock its screen after some idle minutes,
@@ -2353,6 +2471,7 @@ paths:
   /v0/devices/wifi:
     put:
       operationId: setDeviceWiFi
+      x-asked: office wifi on the laptops; wifi password changed
       description: |
         Gives every company computer the office's Wi-Fi, so that nobody
         types its password. It replaces the one given before; a computer
@@ -2379,6 +2498,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeDeviceWiFi
+      x-asked: no more office wifi on the laptops
       description: Takes the office's Wi-Fi off the company computers again.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2390,6 +2510,7 @@ paths:
   /v0/device-apps:
     get:
       operationId: findDeviceApps
+      x-asked: is there a program for our laptops; is there a pdf editor for our computers
       description: |
         Looks for an app company computers can get, by its name or what it
         does, in the store they install from (Flathub). Without `q` what
@@ -2425,6 +2546,8 @@ paths:
       - {name: app, in: path, required: true, schema: {type: string, maxLength: 255}, description: "The app's id in the store, such as org.mozilla.firefox (findDeviceApps)."}
     put:
       operationId: setDeviceApp
+      x-asked: >-
+        install software on all laptops; firefox on every computer; put a program on the team's computers
       description: |
         Puts an app on the company's computers, everyone's or only those of
         the people in some groups. Computers that are on install it within
@@ -2449,6 +2572,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeDeviceApp
+      x-asked: take a program off all computers
       description: |
         Takes an app off the list. Computers remove it where the company
         put it there; one a person installed themselves stays, and so do
@@ -2466,6 +2590,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     delete:
       operationId: removeDevice
+      x-asked: laptop is no longer in use; sold an old computer
       description: |
         Takes a computer off the list with everything it reported, for one
         that is no longer in use. It lets go of the company's settings; its
@@ -2485,6 +2610,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     put:
       operationId: loseDevice
+      x-asked: colleague's laptop was stolen; computer left in the train; lock a computer
       description: |
         Someone's computer is lost or stolen: locks it as soon as it is on
         and online, and at once signs its person out everywhere, their mail
@@ -2501,6 +2627,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: findDevice
+      x-asked: laptop turned up again; unlock a computer; we found the missing laptop
       description: |
         A lost computer turned up, or the company has the computer of someone
         who left back. It unlocks within a minute of being on and online, and
@@ -2519,6 +2646,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     post:
       operationId: eraseDevice
+      x-asked: wipe a computer; delete everything on a stolen laptop
       x-needs-yes: "deletes everything on the computer for good, its system too"
       description: |
         Deletes everything on a computer that is reported lost, or whose
@@ -2548,6 +2676,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     put:
       operationId: allowDevice
+      x-asked: let a computer in although it is not safe; laptop is refused by the apps
       x-opens: true
       description: |
         Lets a computer into the company's apps although it is not safe, for
@@ -2574,6 +2703,7 @@ paths:
   /v0/me/devices:
     get:
       operationId: listMyDevices
+      x-asked: my own computers; is my laptop safe
       x-app: true
       description: The caller's own computers, with what each one reports about itself (E-623).
       responses:
@@ -2585,6 +2715,7 @@ paths:
   /v0/me/devices/codes:
     post:
       operationId: createDeviceCode
+      x-asked: add my laptop; connect this computer; enroll a computer; new laptop set up
       x-for-person: true
       description: |
         The program that adds one computer as the caller's own: as packages
@@ -2622,6 +2753,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     delete:
       operationId: removeMyDevice
+      x-asked: my old laptop, I do not use it any more
       description: Takes one of the caller's own computers off the list with everything it reported.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2636,6 +2768,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     put:
       operationId: loseMyDevice
+      x-asked: my laptop was stolen; I lost my computer
       description: |
         The caller's own computer is lost or stolen: locks it as soon as it
         is on and online, and signs the caller out everywhere at once, here
@@ -2650,6 +2783,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: findMyDevice
+      x-asked: I found my laptop again
       description: The caller's lost computer turned up. It unlocks within a minute of being on and online.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -2733,6 +2867,7 @@ paths:
   /v0/vulnerabilities:
     get:
       operationId: getVulnerabilities
+      x-asked: known security holes; cve; which apps are vulnerable
       x-agent: true
       x-app: true
       description: |
@@ -2762,6 +2897,7 @@ paths:
   /v0/malware/check:
     post:
       operationId: checkPackages
+      x-asked: is this package malicious; npm package safe
       x-reads: true
       x-agent: true
       x-app: true
@@ -2789,6 +2925,7 @@ paths:
   /v0/malware/scanner:
     put:
       operationId: setMalwareScanner
+      x-asked: scan uploads and mail for viruses; virus scanner on or off
       x-opens: true
       description: |
         Whether the cell runs its malware scanner for files and mail (E-470):
@@ -2852,6 +2989,7 @@ paths:
   /v0/protection:
     get:
       operationId: getProtection
+      x-asked: how are we protected against attacks; firewall; rate limits
       x-agent: true
       description: >-
         How the cell protects itself at its edge (E-541), in plain words:
@@ -2870,6 +3008,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setProtection
+      x-asked: protection of the whole cell; block after failed logins; limits for all visitors
       x-opens: true
       x-agent: true
       description: >-
@@ -2941,6 +3080,7 @@ paths:
   /v0/protection/bans:
     get:
       operationId: listBans
+      x-asked: which addresses are blocked; why is someone blocked; customer cannot open our site
       x-agent: true
       description: >-
         The addresses the ingress refuses now (E-541), the newest first: what
@@ -2961,6 +3101,7 @@ paths:
     parameters: [{name: address, in: path, required: true, schema: {type: string}}]
     delete:
       operationId: liftBan
+      x-asked: unblock an address; let a blocked visitor in again; colleague is locked out from the hotel
       x-opens: true
       description: >-
         Unblocks a banned address and lets it in again at once (E-541); the
@@ -2980,6 +3121,7 @@ paths:
   /v0/places:
     get:
       operationId: listPlaces
+      x-asked: named locations with their addresses; address of our office
       x-app: true
       x-agent: true
       description: >-
@@ -2996,6 +3138,7 @@ paths:
     parameters: [{name: place, in: path, required: true, description: "The place's name, such as Office Berlin.", schema: {type: string, maxLength: 63}}]
     put:
       operationId: setPlace
+      x-asked: add our office's address; name a place for the rules; vpn address of a partner
       x-asked-for: true
       x-agent: true
       description: >-
@@ -3026,6 +3169,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removePlace
+      x-asked: delete an office address
       description: >-
         Takes a place away (E-545), once no app's rules name it (409
         place-in-use names them).
@@ -3040,6 +3184,7 @@ paths:
   /v0/mail/senders:
     get:
       operationId: listMailSenders
+      x-asked: who sends how much mail; spam goes out from us; mail waits in the queue
       x-agent: true
       description: >-
         The mail guard (E-541): the limits every sender has an hour and a
@@ -3061,6 +3206,7 @@ paths:
     parameters: [{name: address, in: path, required: true, schema: {type: string}}]
     post:
       operationId: holdMailSender
+      x-asked: stop mail of a sender; account sends spam
       x-agent: true
       description: >-
         Holds a sender's outgoing mail for an admin to decide (E-541): its
@@ -3093,6 +3239,7 @@ paths:
     parameters: [{name: address, in: path, required: true, schema: {type: string}}]
     post:
       operationId: releaseMailSender
+      x-asked: let held mail go out; mail is held back
       x-opens: true
       description: >-
         Releases a held sender (E-541): what waits goes out now, within its
@@ -3113,6 +3260,7 @@ paths:
     parameters: [{name: address, in: path, required: true, schema: {type: string}}]
     post:
       operationId: lockMailSender
+      x-asked: mailbox was hacked and sends spam
       description: >-
         Locks the person whose mailbox sent spam (E-541): they can no longer
         sign in, their mail passwords end, and the mail waiting in the queue
@@ -3131,6 +3279,7 @@ paths:
   /v0/mail/sender-limits:
     put:
       operationId: setSenderLimit
+      x-asked: newsletter to many people; higher mail limit; more mails a day
       x-agent: true
       description: >-
         Gives a mail sender a limit of its own (E-541), such as a newsletter
@@ -3197,6 +3346,7 @@ paths:
   /v0/alerts:
     get:
       operationId: listAlerts
+      x-asked: security alerts; suspicious things an app did; was an app hacked; intrusion
       description: |
         The sensor for apps that run (E-515) and what it saw, the latest
         first: on how many machines it runs, each alert with what the app did,
@@ -3214,6 +3364,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/alert"}]
     get:
       operationId: getAlert
+      x-asked: details of a security alert
       x-agent: true
       description: |
         One alert of the sensor (E-516) and the app's other alerts with their
@@ -3262,6 +3413,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/alert"}]
     post:
       operationId: decideAlert
+      x-asked: this security alert is harmless; alert is a real attack
       x-opens: true
       description: |
         An admin's verdict on an alert (E-517), for one the agent could not
@@ -3296,6 +3448,7 @@ paths:
   /v0/quarantine:
     get:
       operationId: getQuarantine
+      x-asked: virus found; blocked file; infected attachment; missing mail attachment
       x-agent: true
       x-app: true
       description: |
@@ -3352,6 +3505,7 @@ paths:
     parameters: [{name: id, in: path, required: true, schema: {type: string}}]
     delete:
       operationId: deleteFind
+      x-asked: delete an infected file for good
       x-needs-yes: "deletes the find for good"
       description: |
         Deletes the copy of a find for good. Its content stays stopped, also
@@ -3368,6 +3522,7 @@ paths:
     parameters: [{name: id, in: path, required: true, schema: {type: string}}]
     post:
       operationId: releaseFind
+      x-asked: file is no virus; false alarm of the virus scanner; let the blocked file through
       x-opens: true
       description: |
         Says a find is a false alarm: exactly this content passes from now
@@ -3388,6 +3543,7 @@ paths:
     parameters: [{name: id, in: path, required: true, schema: {type: string}}]
     get:
       operationId: getFindContent
+      x-asked: download a released file
       x-for-person: true
       description: A released file, while the quarantine has its copy. An admin at the console only.
       responses:
@@ -3403,6 +3559,9 @@ paths:
   /v0/users:
     get:
       operationId: listUsers
+      x-asked: >-
+        who works here; list of all people; who has an account; when did someone last sign in; unused
+        accounts; someone cannot sign in, is the account locked; who has not accepted their invite
       x-agent: true
       description: "The cell's people and machine accounts: username, name, mail address, groups, whether they are active and when they last signed in. The people of the company are the entries without machine and without deleteAt (removed). To change them, propose a plan (runPlan)."
       responses:
@@ -3415,6 +3574,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createUser
+      x-asked: >-
+        add a person; create an account; new employee; account for a freelancer; account for a script; new
+        apprentice, trainee or intern; account for the scanner or printer to send files
       x-app: true
       x-opens: true
       description: |
@@ -3444,6 +3606,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     delete:
       operationId: removeUser
+      x-asked: delete a person's account; delete someone for good
       x-needs-yes: "the account is gone for good"
       description: |
         Removes a person from the cell. At once they are locked: their
@@ -3486,6 +3649,9 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     patch:
       operationId: updateUser
+      x-asked: >-
+        change someone's name; new surname after marriage; change someone's mail address; someone got
+        married
       description: |
         Changes a person's name or mail address; a field left out stays,
         an empty address takes it away: a person with a mailbox in the
@@ -3509,6 +3675,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: createUserToken
+      x-asked: new password for a script; new token for a machine account
       x-for-person: true
       description: |
         Creates a new app password of a script's machine account for API
@@ -3527,6 +3694,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: inviteUser
+      x-asked: >-
+        invite a colleague; someone forgot their password; password reset link; cannot sign in any more;
+        send the invite again; invite did not arrive
       x-app: true
       x-for-person: true
       description: |
@@ -3556,6 +3726,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setGuestApps
+      x-asked: >-
+        someone from outside may open one app; tax adviser access; freelancer sees only one app; customer
+        portal access; let a freelancer into an app
       x-opens: true
       description: |
         Which apps someone from outside opens (a tax adviser, a freelancer,
@@ -3589,6 +3762,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: setLeave
+      x-asked: >-
+        someone leaves the company; last working day; employee quits; fired; offboarding; hand over a
+        leaver's files and mail
       x-app: true
       x-asked-for: true
       x-agent: true
@@ -3630,6 +3806,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: cancelLeave
+      x-asked: colleague stays after all; someone decided to stay after all
       description: |
         Takes the date of a leave away: the person stays. After their access
         closed it ends what the platform still tries to finish, such as the
@@ -3647,6 +3824,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: lockUser
+      x-asked: >-
+        lock an account at once; block a person; someone must not get in any more; account was hacked; we
+        fired someone, shut them out right now
       description: |
         Locks a person out at once: no sign-in, and their open invite, app
         passwords, mail passwords, tokens and identity sessions end; their
@@ -3667,6 +3847,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: unlockUser
+      x-asked: >-
+        unlock an account; let a locked person in again; account is locked; bring a removed person back;
+        someone cannot sign in any more
       x-opens: true
       description: Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups); their computers unlock too. App passwords and mail passwords stay revoked.
       responses:
@@ -3681,6 +3864,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: listSessions
+      x-asked: >-
+        where is someone signed in; strange login; which devices is a person signed in on; is someone else
+        using an account; is anyone still signed in as someone; where am I signed in
       description: |
         A person's open sign-ins with the cell's identity, the one used
         last first: the address it came from, when it started and was last
@@ -3697,6 +3883,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: endSessions
+      x-asked: sign someone out everywhere; log a person out
       description: |
         Signs a person out everywhere the identity knows of: its sessions
         and the tokens apps got from it. App passwords stay. Apps keep
@@ -3713,6 +3900,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     delete:
       operationId: resetSecondFactor
+      x-asked: colleague lost their phone; new phone, codes do not work; reset 2fa; authenticator is gone
       x-opens: true
       description: |
         Removes all of a person's second-factor devices, for someone who
@@ -3737,6 +3925,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: replacePassword
+      x-asked: password was stolen; phishing; someone knows a password; someone else uses an account
       x-for-person: true
       description: |
         A stolen password, or one someone else may know: its person typed it
@@ -3760,6 +3949,9 @@ paths:
   /v0/mailboxes:
     get:
       operationId: listMailboxes
+      x-asked: >-
+        which mailboxes exist; mail server settings; imap and smtp address; set up outlook; mail on the
+        phone
       x-app: true
       description: |
         The people's mailboxes on the cell's own mail server, by name, and
@@ -3777,6 +3969,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: createMailbox
+      x-asked: give someone a mailbox; company mail address for a colleague; email account
       description: |
         Gives a person the mailbox `<username>@<cell domain>`, without a
         password yet. The username must be a plain address (lowercase
@@ -3800,6 +3993,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeMailbox
+      x-asked: delete a mailbox
       x-needs-yes: "deletes the mailbox with its mail for good"
       description: Removes a mailbox with all its mail. It cannot be undone.
       responses:
@@ -3814,6 +4008,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: createMailPassword
+      x-asked: >-
+        set up outlook; mail on the phone; thunderbird or apple mail asks for a password; password for a
+        mail program
       x-for-person: true
       description: |
         Makes a password for one mail client of the person's mailbox. The
@@ -3838,6 +4035,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, maxLength: 64}}
     delete:
       operationId: removeMailPassword
+      x-asked: old phone should no longer get my mail; disconnect a mail program
       description: Ends one password of the mailbox; the mail client using it is out.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -3851,6 +4049,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: shareMailbox
+      x-asked: >-
+        turn a person's mailbox into a shared one; who gets the mail of someone who left; keep a leaver's
+        mail readable for the team
       x-opens: true
       description: |
         Turns a person's mailbox into a shared mailbox of the same address
@@ -3875,6 +4076,9 @@ paths:
   /v0/shared-mailboxes:
     post:
       operationId: createSharedMailbox
+      x-asked: >-
+        info@ address; support address several people read; team inbox; shared address; mailing list;
+        distribution list
       x-app: true
       description: |
         Makes a shared mailbox `<name>@<mail domain>` (E-573): an address
@@ -3904,6 +4108,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     delete:
       operationId: removeSharedMailbox
+      x-asked: delete the info address; remove a shared mailbox
       x-needs-yes: "deletes the mailbox with its mail for good"
       description: Removes a shared mailbox with all its mail; everyone who read it loses it at once. It cannot be undone.
       responses:
@@ -3920,6 +4125,8 @@ paths:
       - {name: username, in: path, required: true, schema: {type: string, maxLength: 255}}
     put:
       operationId: setSharedMailboxPerson
+      x-asked: >-
+        let someone read the info mailbox; add a person to a shared mailbox; mail alias for several people
       x-opens: true
       description: |
         Lets a person read the shared mailbox and, with `sends`, send as its
@@ -3944,6 +4151,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeSharedMailboxPerson
+      x-asked: take someone out of a shared mailbox
       description: Takes a person's access to the shared mailbox away, reading and sending, at once. Nobody else changes a password.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -3960,6 +4168,7 @@ paths:
       - {name: app, in: path, required: true, schema: {type: string, maxLength: 40}}
     put:
       operationId: setSharedMailboxApp
+      x-asked: let the help desk read the support mailbox; app reads incoming invoices
       x-app: true
       x-opens: true
       description: |
@@ -3985,6 +4194,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeSharedMailboxApp
+      x-asked: help desk should no longer read the mailbox
       x-app: true
       description: Takes the shared mailbox away from an app, reading and answering, at once. The mail stays.
       responses:
@@ -3999,6 +4209,10 @@ paths:
   /v0/security:
     get:
       operationId: getSecurity
+      x-asked: >-
+        how safe are we; who has admin rights; who has no second factor; security check; list of admins; who
+        has not signed in for months; who can change everything; accounts nobody uses; did anyone try to
+        break in; are we hacked; who can change everything here
       description: |
         The security overview: who has admin rights and can change everything
         (members of cell-admins and identity superusers), the people who
@@ -4015,6 +4229,9 @@ paths:
   /v0/actions:
     get:
       operationId: listActions
+      x-asked: >-
+        who did what; who changed this; who deleted it; audit log; history; what changed this week; what did
+        the AI change; what did the admin do last week; who changed the settings
       description: |
         The action record (audit log), who changed what and when, newest
         first: every changing call of a person or an agent to this API (but an agent's bookkeeping of its own task),
@@ -4042,6 +4259,7 @@ paths:
   /v0/evidence:
     get:
       operationId: getEvidence
+      x-asked: what can we prove to an auditor; numbers for an audit
       x-agent: true
       x-app: true
       description: |
@@ -4071,6 +4289,9 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: createEvidence
+      x-asked: >-
+        report for the auditor; gdpr report; iso 27001; proof of access rights and backups; compliance
+        report
       x-for-person: true
       description: |
         The audit evidence of a period as one zip (E-607), made from what the
@@ -4111,6 +4332,7 @@ paths:
     parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}]
     get:
       operationId: actionImpact
+      x-asked: did the change make it slower; effect of a change
       description: |
         The impact of an action on every chart it touched (E-311): for an
         app or a machine among its targets, the key figures over 1 hour, 1
@@ -4132,6 +4354,7 @@ paths:
   /v0/login-policy:
     get:
       operationId: getLoginPolicy
+      x-asked: is a second factor required; how long must passwords be
       description: |
         How people sign in: whether everyone needs a second factor, and how
         many characters a new password needs, read from the identity.
@@ -4143,6 +4366,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setLoginPolicy
+      x-asked: >-
+        everyone needs a second factor; longer passwords; password rules; two factor for all; passwords of
+        at least fourteen characters
       x-opens: true
       description: |
         Changes how everyone signs in: whether a second factor is required and
@@ -4164,6 +4390,7 @@ paths:
   /v0/mail:
     get:
       operationId: getMail
+      x-asked: through which server do we send mail; why does mail not go out
       x-agent: true
       description: |
         The SMTP server the cell sends its mail through (invites). Never the
@@ -4182,6 +4409,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMail
+      x-asked: >-
+        send mail through our own provider; smtp server; mails of the platform do not arrive; set up mail
+        sending
       x-agent: true
       description: |
         Sets the SMTP server. The cell first checks it: it connects with
@@ -4213,6 +4443,7 @@ paths:
   /v0/certificates:
     get:
       operationId: listCertificates
+      x-asked: certificate expired; browser shows a security warning; https does not work; ssl
       x-agent: true
       description: |
         The cell's certificates (E-566): the names each covers (a name
@@ -4232,6 +4463,9 @@ paths:
   /v0/dns:
     get:
       operationId: getDNS
+      x-asked: >-
+        dns records; is our domain set up right; what do I enter at the domain registrar; domain does not
+        work; our mails land in the spam folder
       x-agent: true
       description: |
         The DNS records the cell needs (E-538), each asked of its zone's
@@ -4262,6 +4496,7 @@ paths:
       - {name: zone, in: path, required: true, schema: {type: string}, description: "The zone, such as example.com."}
     put:
       operationId: setDNSZone
+      x-asked: let the platform manage our domain's records; connect the domain provider
       x-agent: true
       description: |
         Lets the cell set its records in a zone of the company's DNS
@@ -4298,6 +4533,7 @@ paths:
   /v0/dns/records:
     post:
       operationId: setDNSRecords
+      x-asked: fix the dns records; add the missing record
       x-agent: true
       description: |
         Sets the records named (E-538), each one getDNS lists as add or
@@ -4340,6 +4576,7 @@ paths:
   /v0/ports/outside:
     get:
       operationId: checkOutsidePorts
+      x-asked: is the server reachable from outside; open ports; port forwarding; site not reachable from home
       x-agent: true
       description: |
         Checks now, from the naming service outside the cell, which of the
@@ -4362,6 +4599,7 @@ paths:
   /v0/channels:
     get:
       operationId: listChannels
+      x-asked: where do warnings go; who gets told when something breaks
       description: |
         The channels the cell's warnings go to besides mail (E-267): chat,
         push and incident services. Never their URLs, which hold the
@@ -4377,6 +4615,9 @@ paths:
       - {$ref: "#/components/parameters/name"}
     put:
       operationId: setChannel
+      x-asked: >-
+        warnings to slack; tell us in teams; warn me on my phone; message when something is down; telegram
+        alerts; mail or message us when something breaks
       description: |
         Adds a channel or replaces its URL. The cell first sends it a test
         message; only if that arrives is it saved. Every warning the admins
@@ -4411,6 +4652,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeChannel
+      x-asked: no more warnings to slack
       description: Takes a warning channel away; warnings go there no more.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4423,6 +4665,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     post:
       operationId: testChannel
+      x-asked: does the warning channel work; send a test warning
       description: Sends a test message to the channel.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4451,6 +4694,9 @@ paths:
   /v0/mail/domain:
     get:
       operationId: getMailDomain
+      x-asked: >-
+        dns records for mail with our domain; mails land in spam; spf dkim dmarc; our mails land in the spam
+        folder
       x-agent: true
       description: |
         The own mail server with the mail domain name, before an admin
@@ -4471,6 +4717,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMailDomain
+      x-asked: mail addresses with our own domain; connect our domain for mail; addresses at company.com
       x-asked-for: true
       description: |
         Moves the own mail server to a mail domain of the company's own, or
@@ -4520,6 +4767,7 @@ paths:
   /v0/mail/backup:
     get:
       operationId: getMailBackup
+      x-asked: is our mail backed up; did the backup of the mailboxes work
       description: |
         How the own mail server's mailboxes are backed up (E-276): the last
         nightly upload into the backup target, and the copies the target
@@ -4535,6 +4783,7 @@ paths:
   /v0/mail/restore:
     post:
       operationId: restoreMail
+      x-asked: bring deleted mails back; restore a mailbox
       x-needs-yes: "mail since the backup is replaced"
       description: |
         Proposes to bring every mailbox of the own mail server back to one
@@ -4558,6 +4807,7 @@ paths:
   /v0/models:
     get:
       operationId: getModels
+      x-asked: which AI do we use; is an AI connected
       x-agent: true
       description: The model provider the cell's agents use through the model gateway. Never the key.
       parameters:
@@ -4571,6 +4821,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setModels
+      x-asked: >-
+        connect an AI provider; connect claude or chatgpt; openai key; use another AI model; cheaper model;
+        AI subscription
       x-agent: true
       description: |
         Connects an AI provider (a model provider) or changes one, by its name
@@ -4597,6 +4850,7 @@ paths:
   /v0/models/routing:
     put:
       operationId: setModelRouting
+      x-asked: which model is asked first; fall back to another AI provider; order of providers
       x-opens: true
       description: |
         Sets how calls go to the providers (E-280): their order (the first
@@ -4619,6 +4873,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     delete:
       operationId: removeModelProvider
+      x-asked: disconnect an AI provider
       description: Takes a model provider out; the next one serves the cell's model. Refused while an agent's own model is one of its.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4672,6 +4927,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     put:
       operationId: setCellModel
+      x-asked: run an AI model on our own server; local llm; no data to an AI vendor
       x-asked-for: true
       x-agent: true
       description: |
@@ -4709,6 +4965,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeCellModel
+      x-asked: no own AI model any more
       description: Removes a model the cell runs, even one apps or agents ask for; their calls fail until they name another.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4720,6 +4977,7 @@ paths:
   /v0/models/keys:
     get:
       operationId: listModelKeys
+      x-asked: who uses our AI from outside; keys for coding tools
       description: The keys clients outside the cell reach its models with (E-231), without the keys.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4731,6 +4989,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: addModelKey
+      x-asked: AI key for cursor, copilot or vs code; use our AI in an editor; connect github copilot
       x-for-person: true
       description: |
         Makes a key for a client outside the cell, such as an editor on a
@@ -4762,6 +5021,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     delete:
       operationId: removeModelKey
+      x-asked: take an AI key back; coding tool no longer uses our AI
       description: Removes a key from outside; the gateway refuses it within seconds.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4773,6 +5033,7 @@ paths:
   /v0/databases:
     get:
       operationId: listDatabases
+      x-asked: how big are the databases; which databases exist
       x-agent: true
       description: >-
         Every app's database (E-534): the app it belongs to, its engine, its
@@ -4794,6 +5055,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: restoreDatabase
+      x-asked: >-
+        database back to a minute; undo a wrong delete in the database; point in time recovery; rewind the
+        database to a time
       x-agent: true
       description: >-
         Proposes to bring the app's PostgreSQL database back to a minute
@@ -4830,6 +5094,7 @@ paths:
   /v0/databases/clients:
     get:
       operationId: listDatabaseClients
+      x-asked: who reads our database from outside
       description: The clients outside the cell with a login to an app's database (E-370, E-418), without their passwords, with the database's engine and where they connect.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4843,6 +5108,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: addDatabaseClient
+      x-asked: >-
+        power bi, excel or metabase reads the database; database login for a tool; connect to postgres from
+        outside
       x-for-person: true
       description: |
         Gives a client outside the cell, such as a BI tool, a laptop or
@@ -4883,6 +5151,7 @@ paths:
       - {name: client, in: path, required: true, schema: {type: string}}
     delete:
       operationId: removeDatabaseClient
+      x-asked: excel no longer needs the database
       description: Removes a client's login; the database closes to the outside with its last client.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4894,6 +5163,7 @@ paths:
   /v0/models/usage:
     get:
       operationId: getModelsUsage
+      x-asked: tokens used
       description: |
         Tokens each agent and app used through the model gateway, since the
         gateway last started, over its models and per model with its answered
@@ -4909,6 +5179,7 @@ paths:
   /v0/ai/report:
     get:
       operationId: getAIReport
+      x-asked: do the agents help; how good are the agents; what did the agents do
       x-agent: true
       description: |
         How the agents' work went over the last days (E-772): what it was
@@ -4934,6 +5205,7 @@ paths:
   /v0/models/spend:
     get:
       operationId: getModelsSpend
+      x-asked: what did AI cost; AI bill this month; AI is expensive; which app spends most on AI
       x-agent: true
       description: |
         What the cell spent on models per day (E-533), this month so far and
@@ -4961,6 +5233,7 @@ paths:
   /v0/models/tokens:
     get:
       operationId: getModelsTokens
+      x-asked: tokens used per day; who uses most AI
       x-agent: true
       description: |
         The tokens each account used of the models per UTC day over the
@@ -4984,6 +5257,7 @@ paths:
   /v0/models/prices:
     get:
       operationId: getModelPrices
+      x-asked: price of an AI model
       description: |
         The list price per million tokens of the models of each provider
         set, as of this release (E-177; data from LiteLLM, MIT); one the list
@@ -4998,6 +5272,7 @@ paths:
   /v0/models/offered:
     get:
       operationId: getOfferedModels
+      x-asked: which AI models can we choose from
       description: |
         What each provider set has (E-485): the models of its own list, as
         of the cell's daily look at it, with what they are for and cost where
@@ -5030,6 +5305,7 @@ paths:
   /v0/models/budget:
     get:
       operationId: getModelsBudget
+      x-asked: how much may AI cost
       description: |
         What the agents may spend on models per calendar month in the cell's time zone (E-426), and
         what they spent this month at the prices set now (E-169).
@@ -5041,6 +5317,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setModelsBudget
+      x-asked: limit what AI costs; monthly AI budget; spend less on AI; raise the AI limit
       x-needs-yes: "decides what AI may cost"
       description: |
         Sets the budget. What you leave out stays as it is, so one amount
@@ -5066,6 +5343,7 @@ paths:
   /v0/groups:
     get:
       operationId: listGroups
+      x-asked: which departments do we have; who is in the sales team; members of a group
       x-agent: true
       description: The groups the cell grants access through; to change them, propose a plan (runPlan). The platform's own groups are not shown and cannot be joined or created. A department holds teams; a team may use its department's apps, and the MCP gateway gives it their tools.
       responses:
@@ -5078,6 +5356,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createGroup
+      x-asked: new department; make a team; group for a project
       description: Makes a group, as a department, a team of a department or a plain one. Give it the title people call it by.
       requestBody:
         required: true
@@ -5094,6 +5373,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     patch:
       operationId: setGroupStructure
+      x-asked: rename a department; make a team part of a department; department has a new name
       description: >-
         Renames a group: a new title, and its people, apps and rules stay with it (E-911). Also makes a group a
         department, a team of a department, or a plain group. Two levels only: a department has no
@@ -5113,6 +5393,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: deleteGroup
+      x-asked: delete a team; department no longer exists
       description: >-
         Removes a department, a team or a group (E-602). The people in it stay in the cell with their accounts. What it
         was given is taken back first, as changes the caller approves with the removal: its place in each app's access
@@ -5133,6 +5414,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: getGroupRemoval
+      x-asked: what happens when we delete a department
       x-agent: true
       description: >-
         What removing the group would change (E-602), before anything does: its people, who stay in the cell; the apps
@@ -5150,6 +5432,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     patch:
       operationId: changeGroupMembers
+      x-asked: >-
+        add someone to a team; make someone an admin; take admin rights away; move a person to another
+        department; remove someone from a group; a colleague changed teams; take a colleague out of a team
       x-opens: true
       description: Puts people into a department, team or role (cell-admins makes them an admin) and takes them out; everyone else stays as they are, so two admins editing one group cannot undo each other.
       requestBody:
@@ -5166,6 +5451,9 @@ paths:
   /v0/plans:
     post:
       operationId: runPlan
+      x-asked: >-
+        set up several people and teams at once; whole new department with access; import a list of
+        employees
       x-asked-for: true
       x-agent: true
       description: |
@@ -5215,6 +5503,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: grantSupport
+      x-asked: >-
+        let support look at it; someone from outside helps with a problem; remote support; hosting company
+        needs access to help us
       description: |
         Lets a support account in for a while (E-392): it opens, and until
         its time is up it reads what a viewer reads and an app's pods,
@@ -5245,6 +5536,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: endSupport
+      x-asked: support is done; take support's access away; the technician from outside should get out now
       description: Ends a support account's access now; it locks and its sessions end.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5257,6 +5549,7 @@ paths:
   /v0/sso-clients:
     get:
       operationId: listSSOClients
+      x-asked: which outside services use our sign-in
       description: The outside services people sign in to with their cell account (single sign-on, OIDC), and who may. A lock or removal of a person ends their sign-in there too; the service's own session runs until it ends.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5268,6 +5561,10 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createSSOClient
+      x-asked: >-
+        sign in to an outside tool with our accounts; single sign-on for github, notion or figma; connect a
+        service to our login; sign in with google; github login with our accounts; company login for an
+        external service
       x-for-person: true
       description: Registers an outside service as a confidential OIDC client of the cell's identity. The answer carries the client secret; no later answer does.
       requestBody:
@@ -5286,6 +5583,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: updateSSOClient
+      x-asked: other redirect address for an outside service
       x-opens: true
       description: Changes a service's title, redirect addresses and who may sign in. The name comes from the path; the secret stays.
       requestBody:
@@ -5301,6 +5599,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeSSOClient
+      x-asked: outside service no longer uses our sign-in
       description: Removes the service's client; nobody signs in there with the cell any more.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5313,6 +5612,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: listPods
+      x-asked: containers of an app; app keeps restarting; crash loop
       x-agent: true
       description: "The app's pods, newest first, with container states, restarts, last exit, and per container the CPU and memory in use next to its requests and limits."
       responses:
@@ -5328,6 +5628,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: appLogs
+      x-asked: look at the logs; error messages of an app; error 502; app shows an error; app is down
       x-agent: true
       description: "The end of a container's log, at most 512 KiB. To find something, do not read the last 200 lines: set `since` to read a time window and `contains` to keep only the lines with a text (such as an error or a request id)."
       parameters:
@@ -5352,6 +5653,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: firstSignIn
+      x-asked: >-
+        how do I get into the app the first time; first password of an app; admin login of a new app; first
+        admin password; first password of a new app
       x-for-person: true
       description: "How a person gets into the app the first time (E-420), with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default; after a new password was made (newAdminPassword), that one alone. Kept in the app's namespace, so a restart or a rotated log loses nothing. For an admin or the owner of a personal app; agents, assistants and support never read it (an agent reads the app's lines withheld)."
       responses:
@@ -5377,6 +5681,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: finishSetup
+      x-asked: app is set up, open it for the others
       description: "Marks the app's setup done (E-420): it stops waiting with the cell's admins, and the people its access names reach it. A change."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5390,6 +5695,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: newAdminPassword
+      x-asked: lost the admin password of an app; app admin cannot sign in
       description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -5403,6 +5709,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: appEvents
+      x-asked: why does an app not start; app is down
       x-agent: true
       description: The newest Kubernetes events (at most 100) in the app's namespace.
       responses:
@@ -5418,6 +5725,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: appUsage
+      x-asked: is an app slow; how much memory does an app use; load of an app; was the app reachable; uptime
       x-agent: true
       description: What all containers of the app used over a span, from the cell's metrics store (E-87), and how well it was reached, from its probes and the ingress (E-310).
       parameters:
@@ -5438,15 +5746,19 @@ paths:
   /v0/tasks:
     get:
       operationId: listTasks
+      x-asked: >-
+        what are the agents doing; what did the agents do last night; my conversations; what is the agent
+        working on
       x-assistant:
         title: What the agents were asked
         says: >-
           The conversations with the IT agents, the newest first, with how each
           ended; app narrows them to one app. Who is no admin gets their own.
-      description: "The agents' tasks, newest first; app narrows them to one app's. Who is no admin gets their own conversations (E-892). An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537)."
+      description: "The agents' tasks, newest first; app narrows them to one app's. Who is no admin gets their own conversations (E-892). An ended task is listed with how its result and its answer's summary begin, its answer's receipt, and its input up to 4,000 bytes; getTask shows them whole. Tasks that came back from a lost cell's backup are among them, readOnly (E-537). It holds the last month and what still counts of before; before goes back further."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {name: phase, in: query, schema: {type: string, enum: [Pending, Running, WaitingForInput, Succeeded, Failed]}}
+        - {$ref: "#/components/parameters/before"}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5456,6 +5768,11 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
     post:
       operationId: createTask
+      x-asked: >-
+        something does not work; an app is slow; app is broken; error in an app; find out why; the site is
+        down; please look into it; hand something to an agent; do this for me; app does not open; app is
+        down; figure out why something fails; mails do not arrive; have a small tool built; report something
+        broken
       x-assistant:
         title: Hand it to the IT agents
         without: [about, attachments, effort, model]
@@ -5492,6 +5809,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     get:
       operationId: getTask
+      x-asked: what came out of a task; is the agent done
       x-assistant:
         title: How far an agent is
         says: >-
@@ -5525,6 +5843,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
       operationId: handOver
+      x-asked: get a person to look at this; talk to a human
       x-agent: true
       x-asked-for: true
       description: >-
@@ -5593,6 +5912,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
       operationId: replyTask
+      x-asked: answer the agent; tell the agent something
       x-assistant:
         title: Reply to an agent
         adds: true
@@ -5625,6 +5945,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
       operationId: approveProposal
+      x-asked: say yes to the agent's plan
       x-assistant:
         title: Agree to what an agent proposes
         without: [trust]
@@ -5659,6 +5980,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
       operationId: stopTask
+      x-asked: stop the agent; cancel a task; cancel what the assistant or agent is doing
       x-assistant:
         title: Stop an agent
         says: >-
@@ -5683,6 +6005,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}, {$ref: "#/components/parameters/todo"}]
     post:
       operationId: answerTodo
+      x-asked: I did what the agent asked; done with my to-do; I renewed the domain as you asked; done, go on
       x-assistant:
         title: Answer a to-do
         says: >-
@@ -5788,6 +6111,9 @@ paths:
   /v0/inbox:
     get:
       operationId: listInbox
+      x-asked: >-
+        what waits for me; anything to decide; open approvals; what do I have to do; what needs my
+        attention; what is on my desk today
       x-agent: true
       x-assistant:
         title: What waits for them
@@ -5829,6 +6155,7 @@ paths:
   /v0/inbox/snooze:
     post:
       operationId: snoozeInbox
+      x-asked: remind me later about this; put it off
       description: |
         Puts an item of your inbox off until a time, at most 30 days ahead
         (E-532): it leaves the count and waits in later until then. Without
@@ -5857,6 +6184,7 @@ paths:
   /v0/todos:
     get:
       operationId: listTodos
+      x-asked: what do I have to do for the agents; open to-dos; things a person has to do for the agent
       x-agent: true
       x-app: true
       description: |
@@ -5962,6 +6290,7 @@ paths:
       - {name: at, in: path, required: true, schema: {type: integer, minimum: 0}, description: "The answer's position in the transcript (seq in listTaskItems)."}
     put:
       operationId: rateAnswer
+      x-asked: the answer was good; the answer did not help; that answer was wrong; thumbs up or down
       description: "Says whether an answer of an agent helped (E-771), with a word on why. Each person has one rating per answer; the last counts, and removeRating takes it back. getTask shows the caller's own."
       requestBody:
         required: true
@@ -6159,6 +6488,7 @@ paths:
   /v0/notes:
     get:
       operationId: listNotes
+      x-asked: what do the agents remember
       description: "Every note of the cell (E-105), live and retired, cell notes first, then by app, oldest first. A retired note stays 30 days, to be restored. Notes about a person only that person reads (listMyNotes), the caller's own included here (E-558)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6171,6 +6501,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: createNote
+      x-asked: agents should remember this about an app
       x-agent: true
       x-asked-for: true
       description: >-
@@ -6207,6 +6538,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/note"}]
     put:
       operationId: updateNote
+      x-asked: correct what the agents remember
       x-agent: true
       x-asked-for: true
       description: >-
@@ -6229,6 +6561,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     delete:
       operationId: deleteNote
+      x-asked: agents should forget this
       x-agent: true
       x-asked-for: true
       description: >-
@@ -6276,6 +6609,7 @@ paths:
   /v0/me/notes:
     get:
       operationId: listMyNotes
+      x-asked: what do you know about me; what did you remember about me
       description: "What agents and the caller kept about the caller (E-558): their notes about this person, live and forgotten, the forgotten ones until they go for good after 30 days. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6290,6 +6624,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/note"}]
     delete:
       operationId: forgetMyNote
+      x-asked: forget what you know about me; delete that about me
       description: "Forgets a note about the caller, whoever kept it (E-558): later tasks no longer read it. restoreMyNote brings it back until it goes for good after 30 days. 404 for a note about someone else, 409 for one forgotten already."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6317,6 +6652,7 @@ paths:
   /v0/me/preferences:
     get:
       operationId: getMyPreferences
+      x-asked: how do you talk to me; when do you write me
       description: "How the caller wants the platform to speak to them and when it may write them (E-554): their language (E-1130), the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6327,6 +6663,10 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMyPreferences
+      x-asked: >-
+        answer me in german; shorter answers; fewer mails from you; stop writing me; do not disturb at
+        night; quiet hours; vacation; too many notifications; stop the emails you send me; no more mails
+        from the platform
       description: "Sets how the caller wants to be spoken to and when (E-554), such as in German instead of English. The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today."
       requestBody:
         required: true
@@ -6342,6 +6682,7 @@ paths:
   /v0/me/sign-in:
     get:
       operationId: getMySignIn
+      x-asked: change my password; my new phone; connect my authenticator; passkey
       description: |
         Change your own password or phone: the caller's links to change
         their own password (changePassword) or to connect a new phone with
@@ -6363,6 +6704,7 @@ paths:
       - {name: id, in: path, required: true, description: "The phone's id, as getMySignIn tells it.", schema: {type: string, maxLength: 64}}
     delete:
       operationId: removeMyPhone
+      x-asked: old phone out of my sign-in
       x-needs-yes: "its codes sign them in no more"
       description: |
         Takes one of the caller's own phones out of their sign-in: its codes
@@ -6381,6 +6723,7 @@ paths:
   /v0/me/mail-address:
     get:
       operationId: getMyMailAddress
+      x-asked: where do you send my mails; which address do you have of me
       description: "Where the platform mails the caller (E-785): warnings, answers to their requests, links to a new password. mailbox is their own mailbox in the cell, if they have one; apps is the address apps know them by. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6391,6 +6734,8 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMyMailAddress
+      x-asked: >-
+        write to my other address; change my own mail address; send my notifications to my private address
       description: >-
         Changes or takes away the caller's own mail address (E-785): "write to
         my company mailbox instead", "take my private mail out". Their mailbox
@@ -6474,6 +6819,7 @@ paths:
   /v0/promises:
     get:
       operationId: listPromises
+      x-asked: what did the agents promise people
       description: "Every promise of the agents for admins (E-555): the open ones and those ended in the last 7 days, the soonest due first. What a promise of a private task says only its person reads (private)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6520,6 +6866,7 @@ paths:
   /v0/me/promises:
     get:
       operationId: listMyPromises
+      x-asked: what did you promise me; reminders you set
       description: "What the agents promised the caller (E-555), and for an admin also what they promised in the platform's own tasks: the open promises and those ended in the last 7 days, the soonest due first."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6534,6 +6881,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/promise"}]
     post:
       operationId: releasePromise
+      x-asked: no need to remind me any more
       description: "Lets the agent off an open promise (E-555): its task is not woken. The person it was made to, or an admin. restorePromise takes it back."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6559,6 +6907,7 @@ paths:
   /v0/learning:
     get:
       operationId: listLearning
+      x-asked: what did the agents learn; what do agents ask about
       description: "What the agents learned from the admins' decisions (E-557): a kind of change an agent asks first before, which an admin approved 5 times in a row (offer alone), or one it made alone that an admin undid twice (offer askFirst), each with its changes as evidence. Only what came after the last decision on that kind counts."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6570,6 +6919,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: decideLearning
+      x-asked: do this without asking next time; stop asking me about this
       x-opens: true
       description: "Decides whether an agent asks first before a kind of change (E-557), as the agent's askFirst (E-205): take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value. Answers the offers left. Admins only: an agent never widens what it may do."
       requestBody:
@@ -6598,15 +6948,17 @@ paths:
   /v0/changes:
     get:
       operationId: listChanges
+      x-asked: what was changed; which updates ran; failed changes; what is waiting for approval
       x-assistant:
         title: What was changed
         says: >-
           What was changed here, the newest first: what, why, for whom and how
           it ended, and what still waits for a yes. getChange has the details.
       x-agent: true
-      description: "The change log, newest first: proposed and finished changes with risk and outcome. An ended change is listed without what only getChange shows: of the manifest an install or update wrote whole (patch, replace) only version and digests, and no output of a command or direct access and no rollback. An agent in an app's task sees only that app's changes, someone without a role in the cell those of their own apps."
+      description: "The change log, newest first: proposed and finished, with risk and outcome. Ended ones lack output, rollback and the whole manifest; getChange shows all. An agent on an app sees that app's, who has no role their own apps'. It holds the last month and what still counts of before; before goes back further."
       parameters:
         - {name: app, in: query, schema: {type: string}}
+        - {$ref: "#/components/parameters/before"}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6618,13 +6970,14 @@ paths:
     parameters: [{$ref: "#/components/parameters/change"}]
     get:
       operationId: getChange
+      x-asked: why did the update fail; what exactly will change
       x-assistant:
         title: One change in detail
         says: >-
           A change with what it changes, its revision, how far it is and how it
           ended.
       x-agent: true
-      description: "A change with its patch, state and outcome. An agent in an app's task reads only that app's changes."
+      description: "A change with its patch, state and outcome. An agent on an app reads only that app's."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6635,6 +6988,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/change"}]
     post:
       operationId: approveChange
+      x-asked: approve the change; say yes to an update
       x-assistant:
         title: Approve a change
         without: [checks, trust]
@@ -6696,6 +7050,8 @@ paths:
     parameters: [{$ref: "#/components/parameters/change"}]
     post:
       operationId: undoChange
+      x-asked: >-
+        undo; take the last change back; the update broke it, go back; previous version; make it like before
       x-assistant:
         title: Undo a change
         says: >-
@@ -6716,6 +7072,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/change"}]
     post:
       operationId: rejectChange
+      x-asked: say no to a change; reject; no, not that change; do not do that
       x-assistant:
         title: Turn down a change
         says: >-
@@ -6764,6 +7121,9 @@ paths:
   /v0/health:
     get:
       operationId: cellHealth
+      x-asked: >-
+        is everything ok; does everything run; any problems; status; is everything running; is something
+        broken; why is there a red warning; is it working; everything working
       x-assistant:
         title: Is everything running
         says: >-
@@ -6807,9 +7167,68 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: "ok, planned or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
         "503": {description: down., content: {text/plain: {schema: {type: string}}}}
+  /v0/health/ping:
+    get:
+      operationId: getPingAddress
+      x-asked: who hears when the server is down; is an outside monitor set up
+      description: |
+        Which service outside the cell hears every minute that the cell is
+        alive (E-1054), and how the last call went. Such a service tells
+        people when the whole cell is gone, which the cell itself cannot.
+        Empty while none is set. Never the address, which whoever knows it
+        could call for a dead cell.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The service and the last call., content: {application/json: {schema: {$ref: "#/components/schemas/Ping"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setPingAddress
+      x-asked: warn us when the whole cell is down; tell me when the server is gone; power cut at the office; connect healthchecks.io; uptime monitor from outside; heartbeat address
+      x-opens: true
+      description: |
+        Warns people when the whole cell is down, which the cell itself
+        cannot: every minute it tells a service outside it that it is alive,
+        and that service warns once this stops, after a power cut, a dead
+        server or no internet. It takes the ping, heartbeat or push address
+        of healthchecks.io, Better Stack, an Uptime Kuma on another machine
+        or any other service that expects a plain GET. The cell calls it once
+        and saves it only if that worked. It sends nothing but the call. To
+        have a service ask the cell instead, see publicHealth.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [url]
+              properties:
+                url: {type: string, maxLength: 4096, description: "The whole address the service gives, such as https://hc-ping.com/<id>. It has to be on the internet, not in the cell or its own network."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The first call worked and the address is saved., content: {application/json: {schema: {$ref: "#/components/schemas/Ping"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removePingAddress
+      x-asked: stop telling the outside monitor; no warning from outside any more
+      description: |
+        The cell no longer calls the ping address. End the check at the
+        service too, or it takes the silence for a dead cell.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/nodes:
     get:
       operationId: listNodes
+      x-asked: which servers do we have; how full are the servers; is a server down
       x-assistant:
         title: The machines
         says: >-
@@ -6829,6 +7248,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     patch:
       operationId: describeMachine
+      x-asked: only trusted machines; name a server; where does a machine stand
       description: |
         Sets what an admin says about a machine (E-350): its `site`, a short
         name the admin picks (a country, city, office or hoster; empty: none),
@@ -6861,6 +7281,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: planMachine
+      x-asked: maintenance on a server; reboot the server; hoster does maintenance; replace a disk
       description: |
         Planned work on a machine until a time at most 24 hours ahead
         (E-421): an OS upgrade, a hoster's maintenance, a disk swap. Until
@@ -6891,6 +7312,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: endPlanned
+      x-asked: maintenance is over
       description: Ends a machine's planned work now; its watchdog and the cell's health checks look after it again.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -6902,6 +7324,9 @@ paths:
   /v0/capacity:
     get:
       operationId: capacity
+      x-asked: >-
+        do we need a bigger server; is there enough room; how much memory is left; server too small; server
+        is full
       x-agent: true
       description: |
         Whether the cell has room, by rule (E-357): `enough`, or `add`, the
@@ -6924,6 +7349,7 @@ paths:
   /v0/room:
     post:
       operationId: judgeRoom
+      x-asked: does this app fit on our server; is there room for another app
       x-reads: true
       x-app: true
       x-agent: true
@@ -6965,6 +7391,7 @@ paths:
   /v0/extras:
     get:
       operationId: listExtras
+      x-asked: what else runs beside the apps
       x-agent: true
       description: |
         What the cell runs only where memory is left for it (E-700), in the
@@ -6985,6 +7412,7 @@ paths:
   /v0/extras/{name}:
     put:
       operationId: setExtra
+      x-asked: voice input on or off; read aloud; turn off a service we do not need
       description: |
         Whether voice input or reading aloud runs (E-700): `auto` while a
         machine has the room, `on` also where it gets
@@ -7014,6 +7442,7 @@ paths:
   /v0/hosting:
     get:
       operationId: hosting
+      x-asked: who hosts us; our plan; bill of the hosting; what does the server cost
       x-agent: true
       description: |
         Who hosts this cell for the company (E-473): `plan` is where its plan
@@ -7035,6 +7464,7 @@ paths:
   /v0/bookings:
     get:
       operationId: listBookings
+      x-asked: is the new server ready; which servers did we rent
       x-agent: true
       description: |
         The machines booked at the cell's host and how far each one is
@@ -7060,6 +7490,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: bookMachine
+      x-asked: rent another server; buy a bigger server; more memory for everything
       x-needs-yes: "costs money"
       description: |
         Asks the cell's host for one more machine of the size the cell needs
@@ -7090,6 +7521,7 @@ paths:
   /v0/bookings/budget:
     post:
       operationId: askMachineBudget
+      x-asked: buy servers by itself up to an amount; monthly limit for servers
       x-needs-yes: "lets the platform spend money"
       description: |
         Answers the host's page where somebody sets how much the booked
@@ -7107,6 +7539,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     delete:
       operationId: endMachineBudget
+      x-asked: stop buying servers by itself
       description: |
         Ends the budget (admins, E-661): from now on the cell books nothing
         by itself. The machines it booked stay, and so does their cost until
@@ -7123,6 +7556,7 @@ paths:
   /v0/storage:
     get:
       operationId: getStorage
+      x-asked: disk is full; what takes the space; how much space is left; free up space; storage of each app
       x-agent: true
       description: |
         What takes the room on the machines' disks, per app (E-564): the
@@ -7151,6 +7585,7 @@ paths:
   /v0/storage/files:
     put:
       operationId: setFileRoom
+      x-asked: more room for files; limit file storage
       description: |
         Sets how much the files of all apps may take together in the cell's
         object storage (admins, E-642). `limit` is in bytes, from 1 GiB to
@@ -7183,6 +7618,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     delete:
       operationId: removeLeftover
+      x-asked: delete data of an app we removed; old data left behind
       x-needs-yes: "deletes an app's data for good"
       x-agent: true
       description: |
@@ -7209,6 +7645,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: removalPlan
+      x-asked: what happens when we take a server away
       x-agent: true
       description: |
         What removing the machine would do (E-352), said up front: the apps
@@ -7227,6 +7664,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     post:
       operationId: removeMachine
+      x-asked: take a server out; replace an old server; cancel a server
       x-needs-yes: "takes a machine out of the cell"
       description: |
         Removes a machine that is still running: for replacing an old
@@ -7246,6 +7684,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: keepMachine
+      x-asked: keep the server after all
       description: Stops removing a machine; it takes work again, and what moved stays where it went. 409 once k3s is stopping on it.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -7259,6 +7698,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: nodeUsage
+      x-asked: load of a server; processor and memory of a machine
       x-agent: true
       description: What the machine used over a span, from the cell's metrics store (E-87).
       parameters:
@@ -7279,6 +7719,7 @@ paths:
   /v0/trends:
     get:
       operationId: trends
+      x-asked: what got slower lately; what is growing; usage over time
       x-agent: true
       description: "What shifted in the cell (E-315): each key figure of every app and machine over the span against the span before it, by rule. A shift is a move of at least 1 point of reach, or of at least a quarter and at least 50 ms of response time, one server error an hour, 64 MiB of memory or 50 millicores of processor. Worse shifts first. Each carries the actions on its target in the span for those who read the action record. A shift next to an action is no proof the action caused it. Apps' figures are for agents and admins, as an app's usage; others see the machines'. An agent in a task about one app sees that app only."
       parameters:
@@ -7297,6 +7738,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: declareGone
+      x-asked: server is dead for good; machine burned down
       x-needs-yes: "what only that machine held is given up"
       description: |
         Declares a machine dead for good, after it has been away for 30
@@ -7320,6 +7762,7 @@ paths:
   /v0/nodes/joins:
     post:
       operationId: createJoin
+      x-asked: add our own server; connect a second machine; old pc as a server
       x-for-person: true
       description: |
         A join key for one more machine, valid for an hour, and the command
@@ -7356,6 +7799,8 @@ paths:
   /v0/backups:
     get:
       operationId: listAllBackups
+      x-asked: >-
+        did the backups run last night; is everything backed up; latest backups; see when the backups ran
       x-agent: true
       description: |
         The backups of every app, newest first, or with batch those of one
@@ -7371,6 +7816,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createBackups
+      x-asked: back up everything now
       x-agent: true
       description: |
         Backs up everything now, or the apps named (E-401;
@@ -7395,6 +7841,7 @@ paths:
       - {name: name, in: path, required: true, schema: {type: string}}
     put:
       operationId: keepBackup
+      x-asked: keep this backup for good; never delete a backup
       x-agent: true
       description: |
         Keeps a completed backup beyond the retention until it is released
@@ -7413,6 +7860,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: releaseBackup
+      x-asked: kept backup may go now
       x-needs-yes: "the backup may be deleted from then on"
       description: |
         Releases a kept backup (E-403; admins): the retention takes it again,
@@ -7429,6 +7877,7 @@ paths:
       - {name: name, in: path, required: true, schema: {type: string}}
     get:
       operationId: getBackupChanges
+      x-asked: what changed since the backup; which files were deleted
       description: |
         What changed in the app's files from this backup to the app's newest
         (admins only: file names are the app's content; E-570): each file
@@ -7465,6 +7914,7 @@ paths:
   /v0/backup-gaps:
     get:
       operationId: listBackupGaps
+      x-asked: which apps have no backup; is the backup working; failed backups; are all apps backed up
       x-agent: true
       description: |
         The apps without a working backup (E-263): no copy an hour after
@@ -7483,6 +7933,7 @@ paths:
   /v0/backup-target:
     get:
       operationId: getBackupTarget
+      x-asked: where are the backups; backup destination
       x-app: true
       x-agent: true
       description: |
@@ -7496,6 +7947,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setBackupTarget
+      x-asked: store the backups somewhere else; backup to a nas, s3 or hetzner; connect backup storage
       x-agent: true
       description: |
         Sets the backup target: an S3 bucket, an SFTP server (such as a
@@ -7530,6 +7982,7 @@ paths:
       - {name: name, in: path, required: true, schema: {type: string}, description: "1 to 30 lowercase letters, digits and -, such as office-nas."}
     put:
       operationId: setBackupPlace
+      x-asked: second place for backups; backup copy at another provider; offsite copy
       description: |
         Adds a place that holds a copy of every backup (E-565; admins): an
         S3 bucket, such as a second provider or an S3
@@ -7557,6 +8010,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeBackupPlace
+      x-asked: no more second copy of the backups
       x-needs-yes: "backups go there no more"
       description: |
         Forgets a place (E-565; admins): no copy goes there any more, and a
@@ -7573,6 +8027,7 @@ paths:
   /v0/backup-settings:
     get:
       operationId: getBackupSettings
+      x-asked: how long are backups kept; when do backups run
       x-app: true
       description: How long the cell keeps backups.
       responses:
@@ -7583,6 +8038,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setBackupSettings
+      x-asked: keep backups longer; backup every hour; how often to back up; time of the backup
       x-needs-yes: "decides how long lost data can come back"
       description: |
         Sets how long the cell keeps backups (admins). Older ones go for
@@ -7603,6 +8059,7 @@ paths:
   /v0/switchover:
     get:
       operationId: getSwitchover
+      x-asked: how far is the move from microsoft or google
       x-agent: true
       x-app: true
       description: |
@@ -7622,6 +8079,9 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: startSwitchover
+      x-asked: >-
+        move from microsoft 365; leave google workspace; bring our mails and files over; import from
+        outlook; migrate from gmail; move everything from microsoft
       description: |
         Starts a move from Microsoft 365 or Google Workspace: mail, calendars,
         contacts, files, accounts, shared mailboxes and mailing lists. First an
@@ -7656,6 +8116,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     delete:
       operationId: stopSwitchover
+      x-asked: stop the move from microsoft or google
       description: |
         Stops a move before its switch and takes the cell's access at the old
         provider away. Accounts, mailboxes and files that came over stay here;
@@ -7671,6 +8132,7 @@ paths:
   /v0/switchover/access:
     put:
       operationId: giveSwitchoverAccess
+      x-asked: address from microsoft after signing in; key from google
       description: |
         Hands the cell what the administrator brings back from the old
         provider: for a Microsoft link the whole `address` their browser ended
@@ -7721,6 +8183,7 @@ paths:
   /v0/switchover/people:
     put:
       operationId: chooseSwitchover
+      x-asked: who comes along from microsoft; leave some people behind
       description: |
         Says who comes along and who stays: addresses of people, shared
         mailboxes and mailing lists, and ids of teams' files, from
@@ -7749,6 +8212,7 @@ paths:
   /v0/switchover/copy:
     post:
       operationId: copySwitchover
+      x-asked: start copying mails and files over
       description: |
         Starts copying: makes everyone their account and mailbox here and brings
         mail, calendars, contacts and files over in the background, as often as
@@ -7768,6 +8232,7 @@ paths:
   /v0/switchover/switch:
     post:
       operationId: switchOver
+      x-asked: switch our mail over today; day of the switch
       x-needs-yes: "from then on everyone works here"
       description: |
         The day of the switch: the last of everything comes over, everyone gets
@@ -7785,6 +8250,7 @@ paths:
   /v0/switchover/finish:
     post:
       operationId: finishSwitchover
+      x-asked: the move is done; no more mail from the old provider
       description: |
         Ends the move now instead of a week after mail arrives here: late mail
         no longer comes over, and the cell's access at the old provider is
@@ -7838,6 +8304,7 @@ paths:
   /v0/exports:
     get:
       operationId: listExports
+      x-asked: which exports are there
       x-app: true
       description: |
         The cell's exports of everything (E-507), newest first, and the
@@ -7855,6 +8322,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createExport
+      x-asked: take all our data out; download everything; export all company data
       description: |
         Takes everything out (E-507): each company app with its files,
         database, object storage and keys, the people and groups, every
@@ -7889,6 +8357,7 @@ paths:
   /v0/exports/schedule:
     put:
       operationId: setExportSchedule
+      x-asked: export everything each month
       description: |
         How often an export of everything starts by itself: `month`,
         `quarter`, or `""` for never. The newest 4 such exports stay; older
@@ -7929,6 +8398,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: deleteExport
+      x-asked: delete an old export
       x-needs-yes: "deletes the export for good"
       description: |
         Deletes an export from the backup target, `export.json` first; also
@@ -7947,6 +8417,7 @@ paths:
       - {name: folder, in: path, required: true, schema: {type: string}}
     get:
       operationId: downloadExport
+      x-asked: download the export as a zip
       x-for-person: true
       description: |
         A complete export as one zip, streamed from the backup target:
@@ -7986,6 +8457,9 @@ paths:
   /v0/move-out:
     get:
       operationId: moveOutPlan
+      x-asked: >-
+        leave this hoster; move the whole cell to another server; change the hosting provider; cancel the
+        platform; move to another hoster
       x-agent: true
       x-app: true
       description: |
@@ -8040,6 +8514,9 @@ paths:
   /v0/emergency-sheet:
     post:
       operationId: createEmergencySheet
+      x-asked: >-
+        what if everything is gone; emergency plan; disaster recovery; print it for the safe; the building
+        burns down; what if the office burns; what happens when we lose the server
       x-for-person: true
       x-opens: true
       description: |
@@ -8065,6 +8542,7 @@ paths:
   /v0/move-in:
     get:
       operationId: getMoveIn
+      x-asked: how far is the move into this cell
       x-app: true
       description: |
         How far the move into this cell got (E-508): each step of the cell's
@@ -8083,6 +8561,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: startMoveIn
+      x-asked: bring an export in; move into this cell; restore the whole company
       x-opens: true
       description: |
         Brings a complete export in from the backup target (E-508): groups,
@@ -8128,6 +8607,7 @@ paths:
   /v0/move-in/backups:
     get:
       operationId: listFoundBackups
+      x-asked: backups of an old server; server is lost, bring the apps back
       x-app: true
       description: |
         The backups in this cell's folder of the backup target of apps that
@@ -8155,6 +8635,7 @@ paths:
   /v0/move-in/invites:
     post:
       operationId: sendMoveInvites
+      x-asked: invite everyone who came along with the move
       x-for-person: true
       description: |
         Invites everyone the move brought in who has not signed in yet:
@@ -8186,6 +8667,7 @@ paths:
   /v0/company:
     get:
       operationId: getCompany
+      x-asked: our company name and language
       x-app: true
       description: "The company's name, which apps show for it (E-544): their shared space, organization or title, read as {{ .cell.company }}; empty while nobody set one. And its language (E-1130), {{ .cell.language }}: of the mails to people who have not come by yet and so have none of their own, of what the agents write to nobody in particular, and of apps that ask for it. It is the first admin's until someone changes it."
       responses:
@@ -8196,6 +8678,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setCompany
+      x-asked: company name; our language; company is called something else now
       description: "Names the company and says its language (admins, E-544, E-1130); an empty name clears it, a language left out stays. Every app that shows them gets the new ones within a minute, restarting if its settings change."
       requestBody:
         required: true
@@ -8210,6 +8693,7 @@ paths:
   /v0/setup:
     get:
       operationId: getSetup
+      x-asked: what is left to set up; first steps; brand new, where do we start
       x-agent: true
       x-app: true
       description: |
@@ -8258,6 +8742,9 @@ paths:
   /v0/setup/plan:
     post:
       operationId: planSetup
+      x-asked: >-
+        which apps do we need; recommend apps for our company; where to start; brand new, where do we start;
+        which software for a small company
       x-reads: true
       description: |
         The apps for a new cell, from what the company says about itself
@@ -8288,6 +8775,7 @@ paths:
   /v0/update-settings:
     get:
       operationId: getUpdateSettings
+      x-asked: when do updates run; are updates automatic
       x-app: true
       description: "When apps update from the catalog (E-380): the hour the window opens and how long it stays open, in the cell's time zone (timeZone, where the company is, E-416). An app takes the catalog's newer version of its image in the window when its manifest says autoUpdate; the update backs it up first, changes nothing if that fails, and rolls back with the backup if the app is not healthy."
       responses:
@@ -8298,6 +8786,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setUpdateSettings
+      x-asked: update at night; maintenance window; no automatic updates; updates only on weekends; time zone
       description: "Says when everything updates and whether it does so by itself: moves the update window, sets the cell's time zone (E-416) and says whether a company app's updates from the commits or releases it follows apply themselves (admins, E-385); what the call leaves out stays. The console sets the time zone to the first admin's browser zone when it is empty. The operator goes by it within 5 minutes. Each app turns its own catalog updates on or off with autoUpdate in its manifest, and its updates from a repository with apply on its deploy."
       requestBody:
         required: true
@@ -8312,6 +8801,7 @@ paths:
   /v0/rounds:
     get:
       operationId: getRounds
+      x-asked: when does the agent look after everything
       x-app: true
       description: |
         The round an agent makes through the whole cell without anyone
@@ -8329,6 +8819,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setRounds
+      x-asked: how often the agents check everything; weekly report; daily check
       description: "Sets how often an agent looks after the whole cell by itself and writes the admins a letter (E-891): every morning (day), every Monday (week, the default), on the first of a month (month) or only when someone asks (off), at six in the cell's time zone. The operator goes by it within 5 minutes. Warnings and requests are handled at once in any case."
       requestBody:
         required: true
@@ -8350,6 +8841,7 @@ paths:
   /v0/rounds/noticed:
     get:
       operationId: listNoticed
+      x-asked: anything unusual; what will become a problem soon
       description: |
         What stands out in the cell although no warning tells it yet, found
         by rule (E-936): apps whose memory climbs every day and the day it
@@ -8367,6 +8859,7 @@ paths:
   /v0/duty:
     get:
       operationId: getDuty
+      x-asked: which assistant works for the IT; is the assistant on duty here
       description: |
         Whose own AI assistant comes by to do the work of the cell's agents,
         on the AI subscription they have (E-893): how often it comes, when it
@@ -8382,6 +8875,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     delete:
       operationId: endDuty
+      x-asked: my assistant no longer does the IT work
       description: "Forgets whose assistant comes by (E-893): the platform no longer waits for it and does not say that it is late. The plan itself is stopped where its person made it. It is on duty again as soon as it comes by."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -8392,6 +8886,7 @@ paths:
   /v0/duty/work:
     post:
       operationId: takeWork
+      x-asked: do the IT work; anything to do for the IT; be on duty
       x-assistant:
         title: Look after the company's IT
         adds: true
@@ -8490,6 +8985,9 @@ paths:
   /v0/updates:
     get:
       operationId: listUpdates
+      x-asked: >-
+        is there a newer version; which updates are waiting; outdated apps; when is the update; update an
+        app
       x-assistant:
         title: Updates that come
         says: >-
@@ -8507,6 +9005,7 @@ paths:
   /v0/platform-update:
     get:
       operationId: getPlatformUpdate
+      x-asked: which version of the platform runs; is the platform up to date
       x-app: true
       x-agent: true
       description: "How the platform keeps itself up to date (E-750): the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own). `says` is the same in one sentence, `history` the last updates. Every role reads it; `by` and `reason` are for admins and auditors."
@@ -8518,6 +9017,9 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setPlatformUpdate
+      x-asked: >-
+        update the platform itself now; platform updates by themselves; freeze the version of the platform;
+        no platform update for now; hold back the system upgrade until later
       x-asked-for: true
       x-agent: true
       description: "Says when the platform takes its own releases (admins, E-750). `do`: `now` takes the one that waits within minutes, also outside the update window; `later` moves it past the next `windows` update windows; `hold` stays on the release that runs until somebody lets it update again, also past security fixes; `auto` takes all of that back. The platform never takes back what an admin set here. An agent's call runs at once when a person asked for it, and is proposed in its task otherwise. 409 when nothing waits (`now`) or an update already runs."
@@ -8538,6 +9040,7 @@ paths:
       - {name: version, in: query, description: "The release to read the notes of; the one that waits, or else the one that runs, when left out.", schema: {type: string, maxLength: 40}}
     get:
       operationId: getPlatformUpdateNotes
+      x-asked: what is new in the platform; what changed in the latest release
       x-app: true
       x-agent: true
       description: "What a release of the platform brings, as its release notes say (E-750), in plain lines. The cell reads them only when this is asked. Every role reads it."
@@ -8555,6 +9058,7 @@ paths:
       - {name: version, in: query, description: "The version to read the notes of; the one that waits for the app when left out.", schema: {type: string, maxLength: 40}}
     get:
       operationId: getUpdateNotes
+      x-asked: what is new in this version; release notes of an app; what is new in the next version of an app
       x-app: true
       description: "What the version that waits for an app brings, as the project wrote it in its release notes (E-562). The cell reads the project's releases feed (Atom, at the catalog's source address plus /releases.atom, which GitHub, Forgejo and Gitea serve) only when this is asked, and shows the notes as plain lines, never a summary of its own. `available` is false when there are none, and `why` says so in plain words. 404 when no version is named and no update waits for the app. Every role reads it."
       responses:
@@ -8569,6 +9073,9 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     put:
       operationId: postponeUpdate
+      x-asked: >-
+        do not update this app now; wait with an update; skip the update this week; no update of an app
+        until a day
       description: "Moves the app's update past the next `windows` update windows (admins, E-562): the operator takes none for the app before then and the window after takes it as usual. An update that is already postponed moves further on. The reason is shown to admins, managers and auditors beside the update. 409 when no update of the app waits for the window (it holds its version, went back or runs already)."
       requestBody:
         required: true
@@ -8583,6 +9090,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: resumeUpdate
+      x-asked: take the update after all; go ahead with the postponed update
       description: "Takes a postponement back (admins, E-562): the next update window takes the update. Nothing happens when none is set."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -8594,6 +9102,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: listAppTools
+      x-asked: what can be done inside an app; tools of an app
       x-agent: true
       description: >-
         The tools of the app's MCP endpoint, as the person the task is for sees them
@@ -8624,6 +9133,10 @@ paths:
       - {name: tool, in: path, required: true, description: "The tool's name, as listAppTools gives it.", schema: {type: string, pattern: "^[A-Za-z0-9_.-]{1,128}$"}}
     post:
       operationId: callAppTool
+      x-asked: >-
+        do something inside an app; create an entry in an app; create a ticket; add a calendar event; write
+        a contact into the crm; make an invoice; add a customer to the crm; book something; look into
+        another app for me
       x-agent: true
       description: >-
         Calls one tool of the app's MCP endpoint for the person the task is for: the
@@ -8664,6 +9177,9 @@ paths:
       - {$ref: "#/components/parameters/name"}
     get:
       operationId: findAppApi
+      x-asked: >-
+        how to do something inside an app; app's own api; add a customer to an app; which calls does an app
+        have
       x-agent: true
       x-assistant:
         title: Find what an app can do
@@ -8714,6 +9230,9 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     post:
       operationId: callAppApi
+      x-asked: >-
+        do something in an app that has no tools; read from an app's api; create a ticket; add a calendar
+        event; write into an app
       x-agent: true
       x-assistant:
         title: Do something in an app
@@ -8798,6 +9317,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     put:
       operationId: setMyAppKey
+      x-asked: my own api key for an app; my token for an app; my api token for gitlab
       x-agent: true
       description: >-
         Gives the platform the caller's own key for an app with its own sign-in that
@@ -8831,6 +9351,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeMyAppKey
+      x-asked: take my key for an app back
       x-app: true
       description: Takes the caller's key for the app away; agents then work there with their sign-in alone (E-535).
       responses:
@@ -8841,6 +9362,7 @@ paths:
   /v0/me/own-apps:
     get:
       operationId: getMyOwnApps
+      x-asked: apps I made; may I build an app
       x-app: true
       description: >-
         The caller's own apps (E-500): whether they may start one and, if not, why and
@@ -8858,6 +9380,9 @@ paths:
   /v0/me/apps:
     get:
       operationId: listMyApps
+      x-asked: >-
+        which apps can I use; my apps; what may I open; link to an app; address of an app; how do I open the
+        wiki
       x-agent: true
       x-assistant:
         title: Apps they can open
@@ -8893,6 +9418,9 @@ paths:
   /v0/me/workplace:
     get:
       operationId: getMyWorkplace
+      x-asked: >-
+        who do I ask for help; who is our admin; who looks after the IT; who do I contact about IT problems;
+        talk to a human; who do I call when something breaks; where do I report a problem
       description: >-
         Who do I ask when something does not work, and where am I: the company's name, the
         people who look after its IT, by name, and whether one may speak to the agent
@@ -8908,6 +9436,9 @@ paths:
   /v0/me/software:
     get:
       operationId: findSoftware
+      x-asked: >-
+        I need a program for something; is there an app for photos; which tool do we use for this;
+        photoshop; is there something for tracking vacation; what do we have for notes
       x-assistant:
         title: Find software for a job
         says: >-
@@ -8954,6 +9485,7 @@ paths:
   /v0/me/models:
     get:
       operationId: getMyModels
+      x-asked: AI budget of my own apps
       description: "What the caller's own apps may spend on the cell's AI models this month, all together, and have spent (E-492). closed says why they may not call them at all."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -8983,9 +9515,9 @@ paths:
         of this API, and callOperation calls it for them. for takes a few
         English words of the job ("stolen laptop", "account for a program")
         and answers the operations that fit, the best first, with what each
-        takes. operation answers one by its name. areas lists the names of
-        all: without either, and when the words fit none well. Never tell a
-        person to do something in the console before you looked here.
+        takes. operation answers one by its name, with all it takes. Without
+        either, areas lists the names of all there are. Never tell a person
+        to do something in the console before you looked here.
       parameters:
         - {name: for, in: query, description: "The job in a few English words.", schema: {type: string, maxLength: 200}}
         - {name: operation, in: query, description: "The name of one operation.", schema: {type: string, maxLength: 64}}
@@ -9046,6 +9578,7 @@ paths:
       - {name: id, in: path, required: true, description: "The handoff's id.", schema: {type: string, maxLength: 64}}
     get:
       operationId: getMyHandoff
+      x-asked: did I finish what you prepared
       x-assistant:
         title: Whether they finished it
         says: >-
@@ -9083,6 +9616,7 @@ paths:
   /v0/me/requests:
     get:
       operationId: listMyRequests
+      x-asked: what became of my request; did they approve my request
       x-assistant:
         title: What they asked for
         says: >-
@@ -9115,6 +9649,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: createMyRequest
+      x-asked: ask for software; ask for access to an app; I would like a program; request an app
       x-assistant:
         title: Ask for software or access
         adds: true
@@ -9146,6 +9681,7 @@ paths:
       - {name: id, in: path, required: true, description: "The request's id.", schema: {type: string, maxLength: 63}}
     get:
       operationId: getMyRequest
+      x-asked: where does my request stand
       x-app: true
       description: One of the caller's own requests, with where it stands and what they can do next (E-494).
       responses:
@@ -9160,6 +9696,7 @@ paths:
       - {name: id, in: path, required: true, description: "The request's id.", schema: {type: string, maxLength: 63}}
     post:
       operationId: answerMyRequest
+      x-asked: reply to a question about my request
       x-assistant:
         title: Answer about a request
         adds: true
@@ -9191,6 +9728,7 @@ paths:
       - {name: id, in: path, required: true, description: "The request's id.", schema: {type: string, maxLength: 63}}
     post:
       operationId: withdrawMyRequest
+      x-asked: I no longer need it; take my request back; never mind; cancel my request
       x-assistant:
         title: Take back a request
         says: >-
@@ -9207,6 +9745,7 @@ paths:
   /v0/requests:
     get:
       operationId: listRequests
+      x-asked: what do people ask for; open requests of staff
       description: >-
         What staff asked for, the newest change first (admins, E-496). People who ask for
         the same are one entry, each with their own words.
@@ -9287,6 +9826,9 @@ paths:
       - {name: id, in: path, required: true, description: "The request's id. A question goes to the person whose request it names; a yes or a no to everyone who asked for the same.", schema: {type: string, maxLength: 63}}
     post:
       operationId: decideRequest
+      x-asked: >-
+        approve what someone asked for; say no to a request; allow the app someone wants; say no to a
+        request for an app
       x-assistant:
         title: Decide a colleague's request
         says: >-
@@ -9330,6 +9872,7 @@ paths:
   /v0/me/assistant:
     get:
       operationId: getMyAssistant
+      x-asked: my assistant's state; what did my assistant cost
       description: >-
         The caller's own assistant in the cell (E-502): its state in a sentence, its
         address to write to, what it spent this month against its limit and its quiet
@@ -9340,6 +9883,7 @@ paths:
         "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
     post:
       operationId: switchOnAssistant
+      x-asked: I want an own assistant; switch my assistant on; my own personal ai helper
       description: >-
         Switches the caller's assistant on, or signs it in again (E-504): answers the
         identity's sign-in address to send the browser to. The identity asks the person
@@ -9361,6 +9905,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     patch:
       operationId: updateMyAssistant
+      x-asked: give my assistant another name; pause my assistant; how much my assistant may spend
       description: >-
         Renames the caller's own assistant (name: what it calls itself in its mails and
         what the console calls it; its address stays), pauses or starts it, sets its
@@ -9385,6 +9930,7 @@ paths:
         "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
     delete:
       operationId: removeMyAssistant
+      x-asked: delete my assistant
       x-needs-yes: "deletes the assistant's memory for good"
       description: >-
         Removes the caller's assistant with its memory, its schedules and its mailbox, and
@@ -9419,6 +9965,7 @@ paths:
   /v0/assistants:
     get:
       operationId: listAssistants
+      x-asked: who has an assistant; assistants of the staff
       description: >-
         Everyone's assistants for admins (E-506): who has one, its state and its cost this
         month, and the cell's settings. Never what an assistant holds.
@@ -9429,6 +9976,7 @@ paths:
   /v0/assistants/settings:
     put:
       operationId: setAssistantSettings
+      x-asked: assistants for everyone; monthly limit of assistants; no assistants for staff
       x-opens: true
       description: >-
         Switches everyone's assistants on or off and sets the monthly limit of each and the
@@ -9443,6 +9991,9 @@ paths:
   /v0/me/assistants:
     get:
       operationId: getAssistants
+      x-asked: >-
+        connect claude or chatgpt to the platform; which AI apps have access to my account; address for my
+        assistant; connect my own AI assistant to the platform; connect claude
       description: >-
         The caller's own assistants (Claude, ChatGPT, Codex, ...): each that registered
         a client of its own at the cell and that the caller agreed to (E-430), the
@@ -9460,6 +10011,7 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
     delete:
       operationId: signOutAssistants
+      x-asked: disconnect all my assistants; take access away from claude
       description: >-
         Signs out every assistant of the caller: each must ask again. A token one
         already holds works until it expires, within minutes. Not for assistants
@@ -9482,6 +10034,7 @@ paths:
   /v0/me/assistants/{id}:
     delete:
       operationId: signOutAssistant
+      x-asked: disconnect one assistant
       description: >-
         Signs out one assistant of the caller: it must ask again. Not for assistants
         themselves.
@@ -9590,6 +10143,7 @@ paths:
   /v0/agents:
     get:
       operationId: listAgents
+      x-asked: which agents are there; what may the agents do
       description: >-
         The cell's agents (E-160): the kinds of tasks each takes, the apps whose tasks it
         takes, the tools it may call, its added instructions, whether it is paused, and
@@ -9607,6 +10161,9 @@ paths:
       - {$ref: "#/components/parameters/name"}
     patch:
       operationId: updateAgent
+      x-asked: >-
+        pause an agent; agent should ask first; agent works by itself; turn an agent off; instructions for
+        an agent; other model for an agent; stop the agent from doing things on its own; agent does too much
       x-opens: true
       description: >-
         Changes what admins may change of an agent: pauses it or lets it work again
@@ -9656,6 +10213,7 @@ paths:
       - {name: app, in: query, schema: {type: string}, description: The app the right is about; left out for tasks about the whole cell.}
     delete:
       operationId: takeAgentRight
+      x-asked: take a right away from an agent
       description: "Takes back a right the agent was given for good (E-462), from its next call, also in a running task."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -9793,6 +10351,7 @@ paths:
   /v0/remote-agents:
     get:
       operationId: listRemoteAgents
+      x-asked: which outside agents are connected
       x-agent: true
       description: >-
         The agents outside the cell that the cell's agents may ask over A2A (E-146).
@@ -9810,6 +10369,7 @@ paths:
       - {$ref: "#/components/parameters/name"}
     put:
       operationId: setRemoteAgent
+      x-asked: connect an outside agent; a2a agent of a partner
       x-opens: true
       description: >-
         Registers a remote agent or changes it (E-146). Registering it approves that
@@ -9840,6 +10400,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeRemoteAgent
+      x-asked: disconnect an outside agent
       description: Removes a remote agent and its token (E-146).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -9907,6 +10468,7 @@ paths:
   /v0/own-apps:
     get:
       operationId: listOwnApps
+      x-asked: which apps did people build; who built which app; apps of the staff
       description: |
         Every person's own apps, newest first, for admins (E-500): whose each
         is, what it reaches past its own walls in plain words, and what each
@@ -9920,6 +10482,9 @@ paths:
   /v0/own-apps/policy:
     put:
       operationId: setOwnAppsPolicy
+      x-asked: >-
+        may everyone build apps; own apps only for admins; nobody may deploy own apps; should employees be
+        allowed to make apps
       x-opens: true
       description: |
         Says who may start own apps (admins, E-191, E-500): admins, or
@@ -9942,6 +10507,7 @@ paths:
   /v0/web-access:
     get:
       operationId: getWebAccess
+      x-asked: may the agents search the web
       description: Whether the cell's agents may search and read the web (E-359). Off until an admin turns it on.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -9949,6 +10515,7 @@ paths:
         "200": {description: The setting., content: {application/json: {schema: {$ref: "#/components/schemas/WebAccess"}}}}
     put:
       operationId: setWebAccess
+      x-asked: let the agents use the internet; web search on or off
       x-opens: true
       description: |
         Web search and web pages for the cell's agents. Turns web access on
@@ -9967,6 +10534,7 @@ paths:
   /v0/web/search:
     get:
       operationId: webSearch
+      x-asked: search the internet; look something up online; google it
       x-agent: true
       x-asked-for: true
       x-assistant:
@@ -10014,6 +10582,7 @@ paths:
   /v0/web/page:
     get:
       operationId: readWebPage
+      x-asked: open a web page; read a link
       x-agent: true
       x-asked-for: true
       description: |
@@ -10050,6 +10619,7 @@ paths:
   /v0/mcp-servers:
     get:
       operationId: listMCPServers
+      x-asked: which outside tools do the agents have
       x-agent: true
       description: >-
         The MCP servers outside the cell whose tools the cell's agents may call (E-163).
@@ -10067,6 +10637,9 @@ paths:
       - {$ref: "#/components/parameters/name"}
     put:
       operationId: setMCPServer
+      x-asked: >-
+        connect an mcp server; give the agents an outside tool; connect github, linear or notion for the
+        agents
       x-opens: true
       description: >-
         Registers an outside MCP server or changes it (E-163). Registering it approves
@@ -10104,6 +10677,7 @@ paths:
         "409": {$ref: "#/components/responses/Error"}
     delete:
       operationId: removeMCPServer
+      x-asked: disconnect an outside tool from the agents
       description: Removes an outside MCP server and its token (E-163).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -10205,6 +10779,7 @@ paths:
   /v0/guide:
     get:
       operationId: getGuide
+      x-asked: how does the platform work; help; instructions; manual
       description: >-
         The platform's guide for the people who run the cell (E-406, E-412),
         by task, with this cell's addresses filled in: its areas in order and
@@ -10220,6 +10795,10 @@ paths:
   /v0/context:
     get:
       operationId: searchContext
+      x-asked: >-
+        what do we know about something; our policy; how do we do this here; company knowledge; look it up;
+        wiki search; how do we apply for vacation; what are the rules for something; where do I find the
+        handbook
       x-agent: true
       x-assistant:
         title: Search what the company knows
@@ -10286,6 +10865,9 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: createContextEntry
+      x-asked: >-
+        write something down for everyone; share a how-to; save our policy; add to the company knowledge;
+        remember this for the company
       description: >-
         Shares knowledge with everyone, a group or a person: writes an entry,
         such as a note, a how-to or a decision, that its readers find under
@@ -10308,6 +10890,7 @@ paths:
   /v0/context/graph:
     get:
       operationId: getContextGraph
+      x-asked: how our knowledge hangs together
       description: >-
         The entries the caller reads, newest first, at most 2,000, without
         their texts, and the links between them (E-466): what the console
@@ -10341,6 +10924,7 @@ paths:
   /v0/knowledge-search:
     get:
       operationId: getKnowledgeSearch
+      x-asked: how does the search in the knowledge work
       description: How the search of the knowledge finds things (admins, E-483); whether it understands meaning, where the texts are read, and what that takes.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -10351,6 +10935,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     put:
       operationId: setKnowledgeSearch
+      x-asked: search finds nothing by meaning; better search in the knowledge
       x-opens: true
       description: |
         Chooses how the search of the knowledge finds things (admins, E-483):
@@ -10387,6 +10972,7 @@ paths:
       - {name: to, in: path, required: true, description: "The other entry's id.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
     put:
       operationId: connectContextEntries
+      x-asked: these two entries belong together
       description: >-
         Says that two entries belong together (E-467), for everyone who
         reads both. The caller must read both; 404 if not. Twice is once.
@@ -10421,6 +11007,7 @@ paths:
       - {name: id, in: path, required: true, description: "The entry's id, as searchContext gave it.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
     get:
       operationId: getContextEntry
+      x-asked: open a knowledge entry
       x-agent: true
       x-assistant:
         title: Read an entry
@@ -10447,6 +11034,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     put:
       operationId: updateContextEntry
+      x-asked: correct a knowledge entry; policy has changed; update the handbook page; rewrite a how-to
       description: >-
         Replaces what an entry says and who reads it. Only its owner; 404
         for anyone else. 409 if it changed since the updatedAt sent.
@@ -10465,6 +11053,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     delete:
       operationId: deleteContextEntry
+      x-asked: delete a knowledge entry
       x-needs-yes: "deletes the entry for good"
       description: Deletes an entry for good. Only its owner; 404 for anyone else.
       responses:
@@ -10479,6 +11068,11 @@ components:
   securitySchemes:
     bearer: {type: http, scheme: bearer, bearerFormat: JWT}
   parameters:
+    before:
+      name: before
+      in: query
+      description: "100 made before this time; go on with the last createdAt."
+      schema: {type: string, format: date-time}
     name:
       name: name
       in: path
@@ -10713,6 +11307,7 @@ components:
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
         down: {type: boolean, description: "It has a problem right now, for everyone: the platform knows and is at it, so nobody has to report it."}
+        state: {type: string, enum: [starting, updating, restoring, restarting, down, paused], description: "Why nobody can use it right now (E-1061); absent while it runs. starting: its first start; updating: it is being changed; restoring: its data comes from a backup; restarting: it stopped and is started again; down: it did not come back by itself; paused: an admin switched it off. Its address shows a page that says so and opens the app once it is back."}
         logo: {type: string, description: "The product's short name, such as nextcloud, by which a start page finds its logo; the app's title may be the company's own word for it."}
     MyWorkplace:
       type: object
@@ -14563,8 +15158,8 @@ components:
       properties:
         total: {type: integer, description: "How many operations there are."}
         found: {type: array, items: {$ref: "#/components/schemas/OperationFound"}}
-        next: {type: array, items: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string}, operation: {type: string}}}, description: "Who does what the person's role does not reach."}
-        areas: {type: object, additionalProperties: {type: array, items: {type: string}}, description: "The names of all operations this person can use, by area: when nothing was searched for, or when the words fit none well."}
+        next: {type: array, items: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string}, operation: {type: string}}}, description: "What else to ask for, and who does what the person's role does not reach."}
+        areas: {type: object, additionalProperties: {type: array, items: {type: string}}, description: "The names of all operations this person can use, by area: when nothing was searched for or found."}
     OperationFound:
       type: object
       additionalProperties: false
@@ -14574,7 +15169,7 @@ components:
         method: {type: string}
         path: {type: string}
         says: {type: string, description: "What it does."}
-        takes: {type: object, additionalProperties: true, description: "The JSON schemas of path, query and body, as callOperation takes them."}
+        takes: {type: object, additionalProperties: {type: string}, description: "What callOperation takes in path, query and body, each as a type: name: string is needed, name?: string can stay out."}
         enter: {type: array, items: {type: string}, description: "Fields only the person enters, such as a password. Name those it needs in callOperation's enter."}
         forPerson: {type: boolean, description: "The answer holds a secret or is a file: callOperation answers a link that shows it to the person alone."}
         needsYes: {type: string, description: "Why the person must say yes to exactly this first: it cannot be undone or costs money."}
@@ -14794,7 +15389,8 @@ components:
             by: {type: string}
         withheld: {type: boolean, description: "What the conversation says stays between its person and the agent (E-892): it is private and works for someone else, who has not passed it on (handOver). The caller gets its name, person, app and state, nothing it says."}
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
-        readOnly: {type: boolean, description: "The task came back from the backup of a lost cell (E-537): its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One that had not ended shows as Failed."}
+        readOnly: {type: boolean, description: "The task is only there to read: it ended more than a month ago (E-1057), or came back from the backup of a lost cell (E-537). Its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One of a lost cell that had not ended shows as Failed."}
+        readOnlyWhy: {type: string, description: "With readOnly: why, in a sentence for the person."}
         createdAt: {type: string, format: date-time}
         startedAt: {type: string, format: date-time, nullable: true}
         finishedAt: {type: string, format: date-time, nullable: true}
@@ -14841,6 +15437,16 @@ components:
             by: {type: string}
             at: {type: string, format: date-time}
             why: {type: string, description: "Why the platform ended it by itself, such as the app it is about was removed."}
+        waits:
+          type: object
+          additionalProperties: false
+          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once. Absent once its time is over and no agent took it up."
+          required: [for, reason, since, until]
+          properties:
+            for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}
+            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut], description: "limit: the cell's own limit of tokens per hour is used up. refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
+            since: {type: string, format: date-time}
+            until: {type: string, format: date-time, description: When it is tried again.}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
         lastStep:
           allOf: [{$ref: "#/components/schemas/TaskStep"}]
@@ -15058,7 +15664,7 @@ components:
         targets: {type: array, items: {type: string}, description: "What it acted on, as kind/name (app/wiki, user/alice, node/n2), or cell for the cell's settings."}
         task: {type: string, description: The task an agent or a change acted in.}
         detail: {type: string, description: "What it did in a few words, or why it failed."}
-        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted is a proposed change that waits for an approval. Absent while it runs, or if the API stopped before it ended."}
+        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted is a proposed change that waits for an approval. Absent while it runs. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was cut off."}
         startedAt: {type: string, format: date-time}
         endedAt: {type: string, format: date-time}
         security: {type: string, description: "What the action means for the cell's security (an admin role granted or revoked, a second factor reset); the admins are mailed of it once, which the record shows as an action warnAdmins (E-261)."}
@@ -15348,6 +15954,12 @@ components:
             inputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
             cachedTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider read from its cache, at its lower price."}
             outputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
+        answered: {type: string, description: The AI provider that answered the last model call.}
+        refused: {$ref: "#/components/schemas/RefusedProviders"}
+    RefusedProviders:
+      type: object
+      additionalProperties: {type: string, enum: [refused, credit, unknown]}
+      description: "The AI providers that refused a model call for a reason only a person can end, by name: the key, the account's credit or the model (E-1055). An admin hears of it."
     TaskResult:
       type: object
       additionalProperties: false
@@ -15355,6 +15967,15 @@ components:
         result: {type: string}
         failed: {type: boolean, default: false}
         waiting: {type: boolean, default: false, description: "The result is a question to the person; the task waits for a reply. Not together with failed."}
+        again:
+          type: object
+          additionalProperties: false
+          description: "With failed: what stopped the run may pass (E-1055). The task waits, longer each time, and goes on where it was; the result is what it ends with if that takes too long."
+          required: [reason]
+          properties:
+            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut]}
+            after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
+        refused: {$ref: "#/components/schemas/RefusedProviders"}
         answer: {$ref: "#/components/schemas/TaskAnswer"}
         check: {type: boolean, default: false, description: "Only check the answer; the task stays as it is."}
     TaskAnswer:
@@ -15498,6 +16119,10 @@ components:
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               task: {type: string, description: "The diagnose task that took the warning up (E-460): warnings of one cause share it."}
               warned: {type: string, description: "What became of the mail of the warning's task (E-460): when it went out, or why none did, for example because the agent solved it without a person; absent until then."}
+              level: {type: integer, description: "Rises as the same finding gets worse, such as a disk past 75 and past 90 percent; absent at first."}
+              told: {type: integer, description: "The level the admins were told of; a higher one is told again (E-1054)."}
+              again: {type: string, format: date-time, description: "When the admins were last told again that it lasts, once a week or because it got worse (E-1054)."}
+              worse: {type: string, format: date-time, description: "Since when its level is higher than the admins were told of; they are told once that lasted as long as a new warning has to (E-1054)."}
               planned: {type: string, description: "The machine whose planned work holds the failure (E-421): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object
@@ -15804,6 +16429,13 @@ components:
         link: {type: string, description: "Only if not mailed: the console's address, where the person signs in."}
         password: {type: string, description: "Only if not mailed: the one-time password to hand over; it is a credential."}
         expires: {type: string, format: date-time, description: "Only if mailed: when the link stops working."}
+    Ping:
+      type: object
+      additionalProperties: false
+      properties:
+        host: {type: string, description: "The service's host, such as hc-ping.com; absent while no address is set."}
+        at: {type: string, format: date-time, description: The last call.}
+        error: {type: string, description: "Why the last call did not go through, absent when it did."}
     Channel:
       type: object
       required: [name, service]
@@ -16048,7 +16680,7 @@ components:
         model: {type: string, description: "The cell's model, which agents get by default: the first provider's, by its name in the gateway (<provider>/<model>, or the open model's)."}
         providers:
           type: array
-          description: "The providers in their order (E-280): the first serves the cell's model; while it fails (5xx, 429 or no connection twice in a row) it pauses a minute and the next one serves it."
+          description: "The providers in their order (E-280): the first serves the cell's model; while it fails (5xx, 429, 401, 402, 403, no connection or nine minutes without a word, twice in a row) it pauses a minute and the next one serves it."
           items: {$ref: "#/components/schemas/ModelProviderView"}
         tokensPerHour: {type: integer, format: int64, description: "Tokens each agent and app may use per hour; absent means no limit."}
         longContext: {$ref: "#/components/schemas/LongContext"}
@@ -16065,6 +16697,16 @@ components:
         baseUrl: {type: string}
         model: {type: string, description: "Its usual model, which serves the cell's model (default)."}
         fast: {type: string, description: "Its model for short, simple work, which serves fast; absent, the usual one does (E-485)."}
+        refused:
+          type: object
+          additionalProperties: false
+          description: "Only to a person, while it refuses the cell for a reason only a person can end (E-1055)."
+          required: [reason, since, detail, next]
+          properties:
+            reason: {type: string, enum: [refused, credit, unknown], description: "The key, the account's credit or the model."}
+            since: {type: string, format: date-time}
+            detail: {type: string, description: What is wrong and what it means.}
+            next: {type: string, description: What to do.}
     LongContext:
       type: object
       additionalProperties: false

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Change } from "../src/lib/change.ts";
-import { agentFor, agentName, asksAgent, failureAsk, MAX_ASK, looseChanges, optionKey, task, taskState, transcriptHolds, withTranscript, type Task } from "../src/lib/task.ts";
+import { agentFor, agentName, asksAgent, failureAsk, MAX_ASK, looseChanges, optionKey, task, taskState, transcriptHolds, waitsFor, withTranscript, type Task } from "../src/lib/task.ts";
 
 test("the transcript is read only after the task", async () => {
   const order: string[] = [];
@@ -114,4 +114,12 @@ test("a failure's technical text stays inside its fence", () => {
   assert.ok(long.startsWith("It failed."));
   assert.ok(long.endsWith("\n>>>\n\nFix it."));
   assert.equal(failureAsk(["It failed.", undefined, false], undefined, "Fix it."), "It failed.\n\nFix it.");
+});
+
+test("a task that waits for the AI provider says so, and when it goes on (E-1055)", () => {
+  const until = new Date(Date.now() + 20 * 60_000).toISOString();
+  const t = { phase: "Pending", stepCount: 3, reply: null, waits: { for: "the AI provider, which does not answer", reason: "away", since: until, until } } as unknown as Task;
+  assert.equal(taskState(t).label, `Waits for the AI provider, tries again at ${new Date(until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`);
+  assert.equal(waitsFor({ ...t, waits: { ...t.waits!, until: new Date(Date.now() - 1000).toISOString() } }), "Waits for the AI provider, tries again in a moment");
+  assert.equal(waitsFor({ ...t, waits: undefined }), "");
 });

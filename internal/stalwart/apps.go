@@ -356,7 +356,8 @@ func (c *Client) noReply(ctx context.Context) error {
 	if err != nil || !changed {
 		return err
 	}
-	return c.action(ctx, "ReloadSettings")
+	_, err = c.reload(ctx)
+	return err
 }
 
 // ensureMailScripts keeps the scripts that follow the apps', the

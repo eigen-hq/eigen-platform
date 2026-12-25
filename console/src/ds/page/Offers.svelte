@@ -112,7 +112,7 @@
             <p>{s?.at === "doing" ? "I am on it …" : o.why}</p>
             {#if !s}
               <div class="of-b">
-                {#if o.href}<a class="b p" href={o.href}>{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
+                {#if o.href}<a class="b p" href={o.href} target={o.href.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">{o.yes}</a>{:else}<button class="b p" onclick={() => yes(o)}>{o.yes}</button>{/if}
                 <button class="b" onclick={() => notNow(o)}>Not now</button>
                 {#if ask.brain}<button class="b q back" onclick={() => ask.open("", `${about}, your proposal "${o.ask ?? o.say}"`, false, `${o.say} What do you want to know about it?`)}><Icon name="chat" size={14} /><span>Ask back</span></button>{/if}
               </div>

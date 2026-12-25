@@ -3,7 +3,7 @@
   // way. A click and the conversation grows out of it; it stays while the
   // person moves through the console, so a question asked on one page goes
   // on on the next. What an agent noticed comes first, once (E-557).
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -15,7 +15,9 @@
   import { called } from "../lib/api/auth";
   import { api, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
+  import { boxOf, keep, recall } from "../lib/draft";
   import { boundTo, type Bound } from "../lib/item";
+  import { olderTasks, together } from "../lib/older.svelte";
   import type { Task } from "../lib/task";
   import { sentence } from "../lib/soul";
   import { firstName } from "../lib/team";
@@ -29,11 +31,14 @@
 
   let { admin = false }: { admin?: boolean } = $props();
 
-  let open = $state(false);
   // The conversation goes on after a reload, as it does from page to page.
   const KEPT = `cell.talk.${signedIn()?.username ?? ""}`;
   let task = $state(sessionStorage.getItem(KEPT) ?? "");
   $effect(() => (task ? sessionStorage.setItem(KEPT, task) : sessionStorage.removeItem(KEPT)));
+  // Open where someone was writing when the page loaded again (E-1056).
+  const OPEN = boxOf(signedIn()?.username, "dock", "open");
+  let open = $state(!!recall(OPEN) && !!untrack(() => recall(boxOf(signedIn()?.username, "dock", task))));
+  $effect(() => keep(OPEN, open ? "yes" : ""));
   let followed = $state.raw<Followed | null>(null);
   let about = $state<string>();
   let hello = $state<string>();
@@ -60,14 +65,18 @@
 
   // The person's own conversations, to go on with one: read as the dock opens.
   let list = $state(false);
-  let talks = $state<Task[]>([]);
+  let recent = $state<Task[]>([]);
+  const past = olderTasks();
+  const talks = $derived.by(() => {
+    const who = signedIn()?.username;
+    return together(recent, past.rows).filter((x) => x.kind === "ask" && !x.parent && x.requester.kind === "Human" && x.requester.name === who).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt));
+  });
   let titles = $state(new Map<string, string>());
   let listFailed = $state<unknown>(null);
   async function readTalks() {
     try {
       const [t, a] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET(onlyOwn() ? "/v0/me/apps" : "/v0/apps").then(must)]);
-      const who = signedIn()?.username;
-      talks = t.filter((x) => x.kind === "ask" && !x.parent && x.requester.kind === "Human" && x.requester.name === who).sort((x, y) => (y.finishedAt ?? y.createdAt).localeCompare(x.finishedAt ?? x.createdAt));
+      recent = t;
       titles = new Map(a.map((x) => [x.name, x.title || x.name]));
       listFailed = null;
     } catch (e) {
@@ -201,7 +210,8 @@
       </header>
       {#if list}
         <div class="past">
-          {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} onpick={resume} />{/if}
+          {#if listFailed}<Failure error={listFailed} doing="reading your conversations" onretry={readTalks} />{:else}<Earlier tasks={talks} {title} older={past} onpick={resume} />{/if}
+          {#if past.failed}<Failure error={past.failed} doing="reading what is older" onretry={past.more} />{/if}
           {#if admin}<p class="all"><a class="lk" href="/agents" onclick={() => (open = false)}>Everything the agents did ›</a></p>{/if}
         </div>
       {:else}
@@ -361,6 +371,7 @@
     pointer-events: auto;
   }
   .me {
+    position: relative;
     width: 56px;
     height: 56px;
     flex: none;
@@ -381,11 +392,27 @@
     background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box;
   }
   :global(:root[data-lv][data-gring="1"]) .me {
-    background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, conic-gradient(from var(--ang) in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1)) border-box;
-    animation: ang 20s linear infinite;
-    animation-play-state: var(--gplay, running);
+    background: none;
+    isolation: isolate;
     box-shadow: var(--shadow-lg), -9px -7px 26px -8px color-mix(in oklch, var(--g1) var(--glw), transparent), 9px -7px 26px -8px color-mix(in oklch, var(--g2) var(--glw), transparent),
       9px 9px 26px -8px color-mix(in oklch, var(--g3) var(--glw), transparent), -9px 9px 26px -8px color-mix(in oklch, var(--g4) var(--glw), transparent);
+  }
+  /* The ring turns as a whole under a disc of the page's color, so nothing
+     is painted anew (E-1126). */
+  :global(:root[data-lv][data-gring="1"]) .me::before,
+  :global(:root[data-lv][data-gring="1"]) .me::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--bg-page);
+  }
+  :global(:root[data-lv][data-gring="1"]) .me::before {
+    inset: -3px;
+    background: conic-gradient(in oklch, var(--g1), var(--g2), var(--g3), var(--g4), var(--g1));
+    animation: spin 20s linear infinite;
+    animation-play-state: var(--gplay, running);
   }
   :global(:root[data-lv][data-gring="1"]) :is(.me:hover, .open .me) {
     box-shadow: var(--shadow-lg), -11px -9px 30px -6px color-mix(in oklch, var(--g1) calc(var(--glw) * 1.5), transparent), 11px -9px 30px -6px color-mix(in oklch, var(--g2) calc(var(--glw) * 1.5), transparent),

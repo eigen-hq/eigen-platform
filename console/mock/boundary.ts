@@ -150,6 +150,7 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
     { kind: "backup", name: "Backups", host: "fsn1.your-objectstorage.com", service: "hetzner", region: "fsn1", data: "a copy of every app's files and databases, and of the mail", encrypted: true },
     { kind: "mail", name: "Mail", host: "smtp.mailbox.org", data: "every mail the cell and its apps send outside, handed to this relay" },
     ...c.channels.map((ch): S["BoundaryExit"] => ({ kind: "channel", name: ch.name, service: ch.service, data: "warnings about the cell: what failed and where" })),
+    ...(c.ping.host ? [{ kind: "channel", name: "ping", host: c.ping.host, data: "a call every minute that says the cell is alive, and nothing else" } as S["BoundaryExit"]] : []),
     ...c.remoteAgents.map((r): S["BoundaryExit"] => ({ kind: "agent", name: r.name, host: new URL(r.url).hostname, who: r.agents, data: "what the cell's agents ask it" })),
     ...c.mcpServers.map((m): S["BoundaryExit"] => ({ kind: "tool", name: m.name, host: m.url ? new URL(m.url).hostname : undefined, who: m.agents, data: "what agents send its tools" })),
     ...(c.webAccess.enabled ? [{ kind: "web", name: "Web search", data: "the words agents search for and the addresses of the pages they read" } as S["BoundaryExit"]] : []),

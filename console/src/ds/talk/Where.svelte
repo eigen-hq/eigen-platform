@@ -7,6 +7,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { needsYou } from "../../lib/rights";
   import { itemPath } from "../../lib/route";
+  import { waitsFor } from "../../lib/task";
   import { ago } from "../../lib/time";
   import { signOf } from "../../shell/nav";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
@@ -20,7 +21,7 @@
   const on = $derived(item ?? (t.app ? { title: f.title(t.app), href: app && itemPath("/apps", app.name) } : { title: "Your IT", href: undefined }));
   const waits = $derived(!t.replyClosed && ((t.phase === "WaitingForInput" && !f.toAgent) || needsYou(t)));
   const stands = $derived(
-    running(t) ? "At work" : waits ? "Waits for you" : t.stopped ? "Stopped" : t.phase === "Failed" ? "Could not finish" : `Answered ${ago(t.finishedAt ?? t.createdAt)}`,
+    t.waits ? waitsFor(t) : running(t) ? "At work" : waits ? "Waits for you" : t.stopped ? "Stopped" : t.phase === "Failed" ? "Could not finish" : `Answered ${ago(t.finishedAt ?? t.createdAt)}`,
   );
 </script>
 
@@ -29,7 +30,7 @@
     {#if app && !item}<AppIcon title={f.title(app.name)} mark={mark(logoKeys(app))} size={32} />{:else}<span class="ic"><Icon name={item?.href ? signOf(item.href) : "home"} size={17} /></span>{/if}
     <b>{#if on.href}<a href={on.href}>{on.title}</a>{:else}{on.title}{/if}</b>
   {/if}
-  <span class="meta"><span class="st" class:bad={waits} class:agentv={running(t)}>{stands}</span>{#if !onlyOwn()}<TaskNumber value={t.name} />{/if}</span>
+  <span class="meta"><span class="st" class:bad={waits} class:agentv={running(t) && !t.waits}>{stands}</span>{#if !onlyOwn()}<TaskNumber value={t.name} />{/if}</span>
 </div>
 
 <style>

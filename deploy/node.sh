@@ -154,10 +154,22 @@ if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-ag
   [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs $min_text. Choose a machine with a bigger disk, or free space"
 fi
 
+k3s_current() { [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" = "$K3S_VERSION" ]; }
+# The largest files the next step needs come while the packages install.
+k3s_current || ahead /k3s-io/k3s/
+[ -d "/usr/local/lib/cell-sandbox/$GVISOR_VERSION" ] || ahead /gvisor/
+
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
 packages=(curl nftables bzip2 openssl)
 [ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
+# The codes of people's phones, certificates and the backup storage need the
+# right time (E-1063). A machine that nothing sets the clock of gets Ubuntu's own
+# service for it, once: how its owner sets it later stays.
+if ! command -v k3s >/dev/null && [ "$(timedatectl show -p NTP --value 2>/dev/null)" = no ]; then
+  clock=1
+  [ "$(timedatectl show -p CanNTP --value)" = yes ] || packages+=(systemd-timesyncd)
+fi
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ "${#missing[@]}" -gt 0 ]; then
@@ -172,6 +184,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
   comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users
 fi
+[ -z "${clock:-}" ] || timedatectl set-ntp true || note "nothing sets this machine's clock: its hoster has to"
 # nfs-common pulls in rpcbind, which answers on port 111 from the internet.
 # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
 # service it does not use.
@@ -269,7 +282,13 @@ if [ "$role" = server ]; then
   # No ServiceLB: it takes 80 and 443 on every address of every machine;
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
-  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  # No Gateway API: nothing here speaks it, and its kinds alone cost the API
+  # server 40 MB (E-1121). Beside Longhorn nothing asks for k3s's simple
+  # volumes in a folder of the machine; they stay where one lies.
+  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n  - gateway-api-crd\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  if [ "$CELL_STORAGE" = longhorn ] && [ -z "$(ls -A /var/lib/rancher/k3s/storage 2>/dev/null)" ]; then
+    want+=$'\n  - local-storage'
+  fi
   [ -z "${OPERATOR_IMAGE_TAR:-}" ] || want+=$'\nembedded-registry: true'
   [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\ncluster-dns: 10.43.0.10\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
@@ -480,6 +499,27 @@ if [ "$(cat "$frugal" 2>/dev/null)" != "$(frugal_containerd)" ]; then
   changed=1 unpack=1
 fi
 sweep_sandboxes "$sandboxes" "$sandbox"
+# keep_datastore <k3s data dir> <version> keeps the cluster's state as the
+# k3s of that version leaves it, one copy beside it, before a newer one takes
+# it over: what that one wrote an older one may not read (E-1057). Going back
+# to an older k3s leaves the copy alone, as it is what the way back needs. No
+# program writes while it is made; the install script starts k3s again, and so
+# does the watchdog, should this end in the middle.
+keep_datastore() {
+  local dir=$1/server copy=$1/server/db-before
+  if [ ! -f "$dir/db/state.db" ] || [ "$2" = "$K3S_VERSION" ] || [ "$(printf '%s\n' "$2" "$K3S_VERSION" | sort -V | tail -n 1)" != "$K3S_VERSION" ]; then
+    return 0
+  fi
+  systemctl stop k3s || return
+  rm -rf "$copy.new"
+  if mkdir -m 700 "$copy.new" && cp -a "$dir"/db/state.db* "$copy.new/" && echo "$2" >"$copy.new/version"; then
+    rm -rf "$copy" && mv "$copy.new" "$copy"
+    return
+  fi
+  rm -rf "$copy.new"
+  systemctl start k3s
+  die "could not copy the cluster's state before Kubernetes changes, most likely for want of room on the disk; it runs on as it was"
+}
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
 # Both are downloaded and checked first: a failed download leaves the k3s
@@ -495,6 +535,7 @@ install_k3s() {
   script=$(fetch "https://raw.githubusercontent.com/k3s-io/k3s/$K3S_VERSION/install.sh" "$K3S_INSTALL_SHA256") || return
   fetch "https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}/$file" "$sum" >"$2/k3s.new" || return
   chmod 755 "$2/k3s.new"
+  [ "$1" = agent ] || keep_datastore /var/lib/rancher/k3s "$("$2/k3s" --version 2>/dev/null | awk 'NR==1{print $3}')" || return
   mv -f "$2/k3s.new" "$2/k3s"
   INSTALL_K3S_BIN_DIR=$2 INSTALL_K3S_SKIP_DOWNLOAD=binary INSTALL_K3S_FORCE_RESTART=true sh -s - "$1" <<<"$script"
 }
@@ -512,7 +553,7 @@ if [ "$role" = server ]; then
   put /etc/systemd/system/k3s.service.d/50-cell-memory.conf "$(printf '[Service]\nEnvironment=GOGC=50')"
   [ "$reload" = 0 ] || { systemctl daemon-reload && changed=1; }
 fi
-if [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" != "$K3S_VERSION" ] || ! systemctl is-enabled -q "$service" 2>/dev/null; then
+if ! k3s_current || ! systemctl is-enabled -q "$service" 2>/dev/null; then
   progress "downloading and starting k3s"
   [ "$role" = server ] || export K3S_URL="https://$CELL_JOIN_SERVER:6443" K3S_TOKEN="$CELL_JOIN_TOKEN"
   install_k3s "$role" /usr/local/bin
@@ -619,9 +660,11 @@ stable_ip6s() {
 # system is kept up to date (E-1053): whether it installs security updates by
 # itself (on, off, or unknown without apt), and since when an update waits
 # for a restart (unix seconds, 0 for none). Every further update writes its
-# file anew, so the first sight of it is kept.
+# file anew, so the first sight of it is kept. Last, whether anything sets its
+# clock (E-1063: set, alone, or unknown), as the kernel says, whichever program
+# does it.
 system_state() {
-  local updates=unknown since=0
+  local updates=unknown since=0 clock=unknown
   if command -v apt-config >/dev/null; then
     updates=off
     if command -v unattended-upgrade >/dev/null && systemctl is-enabled -q apt-daily-upgrade.timer 2>/dev/null &&
@@ -635,7 +678,11 @@ system_state() {
   else
     rm -f "$2/restart-since"
   fi
-  echo "$updates ${since:-0}"
+  case $(timedatectl show -p NTPSynchronized --value 2>/dev/null) in
+    yes) clock=set ;;
+    no) clock=alone ;;
+  esac
+  echo "$updates ${since:-0} $clock"
 }
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to

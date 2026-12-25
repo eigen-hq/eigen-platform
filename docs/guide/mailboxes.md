@@ -14,7 +14,7 @@ Before you start: you need an admin role and the cell's own mail server (Guide: 
 ## Make a mailbox
 
 1. Open Mail, `https://console.{{domain}}/mail`. Under **Mailboxes**, each person without a mailbox shows with **Add one**.
-2. Press **Add one** for the person. Their mailbox opens. The very first one starts the cell's mail server, which takes up to five minutes; a note on the page says so, and the mailbox is made by itself then.
+2. Press **Add one** for the person. Their mailbox opens. The very first one starts the cell's mail server, which takes up to two minutes; a note on the page says so, and the mailbox is made by itself then.
 3. Enter where the password is used, for example `Phone`, and press **Make one**.
 4. Press **Copy** and put the password into the device now: the console shows it only this once.
 5. In the mail app, add an account by hand (IMAP):

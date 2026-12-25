@@ -5,20 +5,25 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
+	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/mailcheck"
 )
@@ -141,7 +146,7 @@ func TestMemoryWarning(t *testing.T) {
 		t.Errorf("between the levels: %+v", held)
 	}
 	down := checkMemory(context.Background(), pods, func(context.Context, string) ([]cell.Series, error) { return nil, errors.New("refused") }, now)
-	if len(down) != 1 || len(down[0].Keep) != 1 || down[0].Keep[0] != "memory/" || down[0].Severity != Warn {
+	if len(down) != 0 {
 		t.Errorf("store away: %+v", down)
 	}
 	gap = true
@@ -203,10 +208,10 @@ func TestCertificateWarning(t *testing.T) {
 	if r := byID(rs, "cert/app-o/late"); r.Hold || r.Component != "o" || !strings.Contains(r.Detail, "late expires 2026-12-15 12:00 UTC, in 10 days") {
 		t.Errorf("a late one: %+v", r)
 	}
-	if r := byID(rs, "cert/cell-system/held"); !r.Hold || r.Layer != Platform {
+	if r := byID(rs, "cert/cell-system/held"); !r.Hold || r.Layer != Platform || r.Level != 0 {
 		t.Errorf("between the levels: %+v", r)
 	}
-	if r := byID(rs, "cert/app-o/gone"); r.Hold || !strings.HasPrefix(r.Detail, "gone expired") {
+	if r := byID(rs, "cert/app-o/gone"); r.Hold || !strings.HasPrefix(r.Detail, "gone expired") || r.Level != 1 {
 		t.Errorf("an expired one: %+v", r)
 	}
 	// A list that fails keeps the open warnings with their mail marks.
@@ -240,7 +245,7 @@ func TestDiskWarning(t *testing.T) {
 			"default": map[string]any{"storageMaximum": 100 * gib, "storageAvailable": (100 - used) * gib}}}})
 	}
 	nodes := []corev1.Node{{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Images: []corev1.ContainerImage{{SizeBytes: 10 * gib}, {SizeBytes: 2 * gib}}}}}
-	c := fake.NewClientBuilder().WithObjects(disk("m1", 70), disk("m2", 62), disk("m3", 50),
+	c := fake.NewClientBuilder().WithObjects(disk("m1", 70), disk("m2", 62), disk("m4", 75), disk("m5", 91), disk("m3", 50),
 		obj("Volume", "pvc-1", map[string]any{"status": map[string]any{"actualSize": 20 * gib}}),
 		obj("Volume", "pvc-2", map[string]any{"status": map[string]any{"actualSize": 5 * gib}}),
 		obj("Replica", "pvc-1-r1", map[string]any{"spec": map[string]any{"nodeID": "m1", "volumeName": "pvc-1"}}),
@@ -250,6 +255,9 @@ func TestDiskWarning(t *testing.T) {
 	m1 := byID(rs, "disk/m1")
 	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB, images 12 GiB packed, the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
+	}
+	if a, b := byID(rs, "disk/m4").Level, byID(rs, "disk/m5").Level; m1.Level != 0 || a != 1 || b != 2 {
+		t.Errorf("levels: %d, %d, %d", m1.Level, a, b)
 	}
 	if m2 := byID(rs, "disk/m2"); !m2.Hold {
 		t.Errorf("m2 between the levels: %+v", m2)
@@ -318,7 +326,7 @@ func TestSystemWarnings(t *testing.T) {
 	waits := func(d time.Duration) string { return strconv.FormatInt(now.Add(-d).Unix(), 10) }
 	out := checkSystems([]corev1.Node{
 		node("well", "on 0"), node("young", "on "+waits(14*24*time.Hour)), node("other", "unknown 0"), node("odd", "off; rm -rf x"), {ObjectMeta: metav1.ObjectMeta{Name: "old"}},
-		node("off", "off 0"), node("both", "off "+waits(15*24*time.Hour)),
+		node("off", "off 0"), node("both", "off "+waits(15*24*time.Hour)), node("sure", "on 0 set"), node("late", "on 0 alone"),
 	}, now)
 	var ids []string
 	for _, r := range out {
@@ -327,7 +335,7 @@ func TestSystemWarnings(t *testing.T) {
 			t.Errorf("%+v", r)
 		}
 	}
-	if want := []string{"system-updates/off", "system-updates/both", "reboot/both"}; !slices.Equal(ids, want) {
+	if want := []string{"system-updates/off", "system-updates/both", "reboot/both", "clock/late"}; !slices.Equal(ids, want) {
 		t.Fatalf("warnings %v, want %v", ids, want)
 	}
 	if r := byID(out, "reboot/both"); r.Grace != 0 || !strings.Contains(r.Detail, "waited 15 days for a restart") || !strings.Contains(r.Detail, "sudo reboot") {
@@ -335,6 +343,9 @@ func TestSystemWarnings(t *testing.T) {
 	}
 	if r := byID(out, "system-updates/off"); r.Grace != systemGrace || !strings.Contains(r.Detail, "sudo apt-get install -y unattended-upgrades") {
 		t.Errorf("updates off: %+v", r)
+	}
+	if r := byID(out, "clock/late"); r.Grace != clockGrace || !strings.Contains(r.Detail, "sudo timedatectl set-ntp true") {
+		t.Errorf("a clock nothing sets: %+v", r)
 	}
 }
 
@@ -408,6 +419,38 @@ func TestMailWarnings(t *testing.T) {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailcheck.ReportConfigMap},
 			Data: map[string]string{mailcheck.ReportKey: string(raw)}}
 	}
+	// What keeps warnings from people: an address the server refuses, and a way
+	// that takes nothing for a day (E-1054).
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	missed := func(ago time.Duration, said string, left ...string) []byte {
+		u := cell.Undelivered{At: now.Add(-ago), Left: left, Said: map[string]string{}}
+		for _, way := range left {
+			u.Said[way] = said
+		}
+		raw, _ := json.Marshal(u)
+		return raw
+	}
+	ways := func(data map[string][]byte) []Result {
+		return checkWays(context.Background(), fake.NewClientBuilder().WithObjects(&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Data: data}).Build(), now)
+	}
+	if rs := ways(map[string][]byte{"admins": []byte("[]"), cell.RefusedKey("ben@example.org"): []byte(`{"address":"ben@example.org","answer":"550 unknown user"}`),
+		// The server only took none of the addresses.
+		"later-1": missed(48*time.Hour, "", cell.ByMail)}); len(rs) != 1 || !rs[0].Notify ||
+		!strings.HasPrefix(rs[0].Detail, "the mail server takes no mail for ben@example.org. Correct the address under Team") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"550 unknown user") {
+		t.Errorf("a refused admin: %+v", rs)
+	}
+	if rs := ways(map[string][]byte{"later-1": missed(25*time.Hour, "it answered 500", cell.ToChannel+"ops-chat"), "later-2": missed(23*time.Hour, "it answered 502", cell.ToChannel+"ops-chat", cell.ByMail)}); len(rs) != 1 ||
+		!rs[0].Notify || Headline(rs[0]) != "The channel ops-chat takes no messages from the cell" || Matters(rs[0].ID) == "" ||
+		!strings.HasPrefix(rs[0].Detail, "Nothing got through since 2026-12-04 11:00 UTC, with 2 warnings waiting. Open Settings") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"it answered 502") {
+		t.Errorf("a dead channel: %+v", rs)
+	}
+	if rs := ways(map[string][]byte{"later-1": missed(25*time.Hour, "connection refused", cell.ByMail, cell.ByMail+" ann@example.org")}); len(rs) != 1 ||
+		Headline(rs[0]) != "The mail server takes no mail from the cell" || Matters(rs[0].ID) == "" || !strings.Contains(rs[0].Detail, "with 1 warning waiting. Open Mail") {
+		t.Errorf("a dead mail server: %+v", rs)
+	}
+	if rs := ways(nil); rs != nil {
+		t.Errorf("nobody refused: %+v", rs)
+	}
 	if rs := checkMail(context.Background(), fake.NewClientBuilder().Build()); rs != nil {
 		t.Errorf("no report: %v", rs)
 	}
@@ -434,7 +477,6 @@ func TestMailWarnings(t *testing.T) {
 		t.Errorf("policy: %+v", x)
 	}
 	// SpamCop did not answer today: yesterday's listing stays open.
-	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	prev := Status{Checked: now.Add(-time.Minute), Findings: []Finding{{Result: Result{ID: "mail/blocklist/bl.spamcop.net", Severity: Warn}, Since: now.Add(-24 * time.Hour), Warned: "mailed"}}}
 	st := Track(prev, rs, now)
 	if !slices.ContainsFunc(st.Findings, func(f Finding) bool { return f.ID == "mail/blocklist/bl.spamcop.net" && f.Warned == "mailed" }) {
@@ -455,12 +497,13 @@ func TestFilesWarning(t *testing.T) {
 		used, volume int64
 		sev          Severity
 		text         string
+		level        int
 		none         bool
 	}{
 		{used: 300 * gb, volume: -1, none: true},
 		{used: 430 * gb, volume: -1, sev: OK},
 		{used: 460 * gb, volume: -1, sev: Warn, text: "give them more room on Storage"},
-		{used: 500 * gb, volume: -1, sev: Warn, text: "nothing more fits"},
+		{used: 500 * gb, volume: -1, sev: Warn, text: "nothing more fits", level: 1},
 	} {
 		status := fmt.Sprintf(`{"diskSize":%d,"diskFree":%d,"machine":"m1","volume":%d,"buckets":{"app-a-abc123":%d}}`, 1000*gb, 450*gb, c.volume, c.used)
 		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.FilesConfig}, Data: map[string]string{cell.FilesStatusKey: status}}
@@ -471,7 +514,7 @@ func TestFilesWarning(t *testing.T) {
 			}
 			continue
 		}
-		if len(got) != 1 || got[0].ID != "files/room" || (c.sev == Warn && (got[0].Severity != Warn || !strings.Contains(got[0].Detail, c.text))) {
+		if len(got) != 1 || got[0].ID != "files/room" || (c.sev == Warn && (got[0].Severity != Warn || !strings.Contains(got[0].Detail, c.text) || got[0].Level != c.level)) {
 			t.Errorf("%d GiB: %+v", c.used/gb, got)
 		}
 	}
@@ -505,9 +548,65 @@ func TestRoomWarning(t *testing.T) {
 	if h := Headline(got["volume/cell-system"]); !strings.Contains(h, "mailboxes") {
 		t.Errorf("headline %q", h)
 	}
-	// While the store does not answer, an open warning stays.
-	rs := checkRoom(context.Background(), func(context.Context, string) ([]cell.Series, error) { return nil, errors.New("away") })
-	if len(rs) != 1 || rs[0].Severity != OK || !slices.Equal(rs[0].Keep, []string{"volume/"}) {
-		t.Errorf("without the store: %+v", rs)
+}
+
+// A store that hangs takes the checks half a minute in all, not once for each
+// question. It is a warning of its own, and what only it can show stays open
+// as it was (E-1054).
+func TestStoreHangs(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_, _ = clientgoscheme.AddToScheme(scheme), cellv1.AddToScheme(scheme)
+	disk := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "longhorn.io/v1beta2", "kind": "Node",
+		"metadata": map[string]any{"namespace": "longhorn-system", "name": "m1"},
+		"status":   map[string]any{"diskStatus": map[string]any{"d": map[string]any{"storageMaximum": int64(100 << 30), "storageAvailable": int64(50 << 30)}}}}}
+	pod := limited("app-n", "n-1", "app", "1Gi", corev1.ContainerStatus{Name: "app"})
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(disk, &pod, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"},
+		Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}).Build()
+	hangs := func(ctx context.Context) error {
+		ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		defer cancel()
+		<-ctx.Done()
+		return &url.Error{Op: "Get", URL: "http://metrics/a-long-question", Err: ctx.Err()}
+	}
+	// It answers, but the time is up before the last question: no all-clear either.
+	slow := func(context.Context) error { time.Sleep(10 * time.Second); return nil }
+	for _, tc := range []struct {
+		name   string
+		does   func(context.Context) error
+		asked  int
+		detail string
+	}{
+		{"hangs", hangs, 2, "does not answer. Details: context deadline exceeded"},
+		{"is slow", slow, 3, "answers too slowly. Details: not all answers came within 30 seconds"},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			now := time.Now()
+			asked := 0
+			rs := Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "longhorn"}, now, func(ctx context.Context, _ string) ([]cell.Series, error) {
+				asked++
+				return nil, tc.does(ctx)
+			})
+			if took := time.Since(now); took > storeTime || asked != tc.asked {
+				t.Errorf("%s: the checks waited %s for %d questions", tc.name, took, asked)
+			}
+			r := byID(rs, "metrics")
+			if !r.Notify || r.Grace != storeGrace || r.Detail != "The store that keeps what the cell measures "+tc.detail {
+				t.Errorf("%s: the store's own warning: %+v", tc.name, r)
+			}
+			open := Status{Checked: now}
+			for _, id := range []string{"memory/app-n", "volume/app-n", "pressure/m1", "disk/m1", "vulns/n"} {
+				open.Findings = append(open.Findings, Finding{Result: Result{ID: id, Severity: Warn}, Since: now.Add(-time.Hour), Warned: "mailed"})
+			}
+			var kept []string
+			for _, f := range Track(open, rs, now.Add(time.Minute)).Findings {
+				if f.Warned == "mailed" {
+					kept = append(kept, f.ID)
+				}
+			}
+			slices.Sort(kept)
+			if got := strings.Join(kept, " "); got != "disk/m1 memory/app-n pressure/m1 volume/app-n" {
+				t.Errorf("%s: kept: %s", tc.name, got)
+			}
+		})
 	}
 }

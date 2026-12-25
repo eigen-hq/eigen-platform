@@ -603,7 +603,13 @@ func TestDatabaseChanges(t *testing.T) {
 	if databaseChanges(cluster, app, spec); len(spec) != 1 || !strings.Contains(fmt.Sprint(spec["postgresql"]), "wal_keep_size:0") {
 		t.Errorf("a cluster that keeps its log for a standby: %v", spec)
 	}
+	// One from before E-1123 is not restarted for the quicker check, and takes
+	// it along once it restarts for something else.
 	cluster, spec = stored(app), map[string]any{}
+	delete(cluster.Object["spec"].(map[string]any), "probes")
+	if databaseChanges(cluster, app, spec); len(spec) != 0 {
+		t.Errorf("a cluster with the slower check: %v", spec)
+	}
 	mem := resource.MustParse("1Gi")
 	app.Spec.Needs.Database.Size = resource.MustParse("5Gi")
 	app.Spec.Needs.Database.Memory = &mem
@@ -611,6 +617,7 @@ func TestDatabaseChanges(t *testing.T) {
 	databaseChanges(cluster, app, spec)
 	if fmt.Sprint(spec["storage"]) != "map[size:5Gi]" ||
 		fmt.Sprint(spec["resources"]) != "map[limits:map[memory:1Gi] requests:map[memory:1Gi]]" ||
+		fmt.Sprint(spec["probes"]) != "map[startup:map[periodSeconds:1]]" ||
 		!strings.Contains(fmt.Sprint(spec["affinity"]), cell.LabelTrusted) {
 		t.Errorf("grown, more memory, sensitive: %v", spec)
 	}

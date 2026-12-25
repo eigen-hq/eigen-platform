@@ -1051,6 +1051,15 @@ func TestCacheRemovalRetries(t *testing.T) {
 	}
 }
 
+// remembered reads as the operator's memory does: without who set a field.
+type remembered struct{ client.Client }
+
+func (c remembered) Get(ctx context.Context, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
+	err := c.Client.Get(ctx, key, o, opts...)
+	o.SetManagedFields(nil)
+	return err
+}
+
 func fakeClient(scheme *runtime.Scheme, objs ...client.Object) client.Client {
 	return fake.NewClientBuilder().WithScheme(scheme).WithObjects(objs...).WithReturnManagedFields().
 		WithStatusSubresource(&cellv1.App{}, &cellv1.Restore{}, &cellv1.ChangeRequest{}, &cellv1.Model{}, &cellv1.Task{}).Build()
@@ -1604,8 +1613,8 @@ func TestRestartFollowsTheChart(t *testing.T) {
 	if err := k8s.Create(ctx, hr); err != nil {
 		t.Fatal(err)
 	}
-	r := &RestoreReconciler{Client: k8s}
-	if err := scaleWorkloads(ctx, r, ns, recorded, true, nil); err != nil {
+	r := &RestoreReconciler{Client: remembered{k8s}, Reader: k8s}
+	if err := scaleWorkloads(ctx, r, k8s, ns, recorded, true, nil); err != nil {
 		t.Fatal(err)
 	}
 	// The version rolled back to, as Flux deployed it.
@@ -1963,7 +1972,7 @@ func TestRestoreStartWaitsForAppConfiguration(t *testing.T) {
 			Replicas: map[string]int32{"Deployment/web": 1}, Resolved: &cellv1.ResolvedBackup{Backup: "loom-update-pre"}}}
 	c := fakeClient(k8s.Scheme(), targetSecret, app, web, rs)
 	r := &RestoreReconciler{Client: c}
-	if err := scaleWorkloads(ctx, r, "app-loom", rs.Status.Replicas, true, nil); err != nil { // the stop step
+	if err := scaleWorkloads(ctx, r, r, "app-loom", rs.Status.Replicas, true, nil); err != nil { // the stop step
 		t.Fatal(err)
 	}
 	step := func() (*cellv1.Restore, int32) {

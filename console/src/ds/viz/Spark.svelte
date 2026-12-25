@@ -117,7 +117,7 @@
       ctx.beginPath();
       ctx.arc(hx, hy, 3.2 * Math.sqrt(grow), 0, 7);
       ctx.fill();
-    });
+    }, 30);
     return () => (drawn?.stop(), at.stop());
   });
   $effect(() => (void sofar, void days, void budget, void ends, void last, drawn?.kick()));

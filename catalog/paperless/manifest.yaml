@@ -3,7 +3,8 @@
 # own workers, a database, a cache and two volumes of the platform. The cell's
 # account is the only way in; whoever signs in joins the group Everyone, which
 # may do the daily work (upstream lets a new account do nothing), and the
-# cell's admins are its superusers. Its AI (suggesting titles and tags, asking
+# cell's admins are its superusers. New documents are there for all of them;
+# the tag Private keeps one to the person who added it (E-1193). Its AI (suggesting titles and tags, asking
 # a document) uses the cell's models. Its update check is off.
 apiVersion: cell.internal/v1alpha1
 kind: App
@@ -75,7 +76,13 @@ spec:
           value: "false"
         # The cell's account is the only way in; its admins are Paperless's.
         - name: PAPERLESS_APPS
-          value: allauth.socialaccount.providers.openid_connect
+          value: allauth.socialaccount.providers.openid_connect,cell_people.People
+        # cell_people is the last file below.
+        - name: PYTHONPATH
+          value: /cell
+        # Names the tag Private in the company's language.
+        - name: COMPANY_LANG
+          value: '{{ .cell.language }}'
         - name: OIDC_SECRET
           valueFrom:
             secretKeyRef:
@@ -114,18 +121,118 @@ spec:
           content: |
             #!/bin/bash
             # Runs after the migrations, at every start. People who sign in
-            # join the group Everyone; it may do the daily work, and what an
-            # admin changes on it later stays.
+            # join the group Everyone, which may do the daily work and sees
+            # new documents. Both are set up once: what an admin changes on
+            # them later stays.
             cd /usr/src/paperless/src
             exec s6-setuidgid paperless python3 manage.py shell --verbosity 0 < /cell/groups.py
         - path: /cell/groups.py
           content: |
-            from django.contrib.auth.models import Group, Permission
+            import os
+            from django.contrib.auth.models import Group, Permission, User
+            from django.db import transaction
+            from documents.models import Tag, Workflow, WorkflowAction, WorkflowTrigger
+            from cell_people import share_labels
+            from guardian.shortcuts import assign_perm
+
             group, new = Group.objects.get_or_create(name="Everyone")
             if new:
                 daily = ["document", "tag", "correspondent", "documenttype", "storagepath", "savedview", "note", "customfield", "customfieldinstance", "uisettings", "sharelink", "sharelinkbundle", "paperlesstask"]
                 group.permissions.set(Permission.objects.filter(content_type__app_label__in=["documents", "paperless"], content_type__model__in=daily))
                 print("cell: the group Everyone may do the daily work")
+
+
+            def share_new_documents():
+                # The account "cell" owns the tag, so that only an admin can
+                # delete it, and tells the next start that this is done.
+                # Nobody can sign in with it.
+                cell, first = User.objects.get_or_create(username="cell", defaults={"is_active": False})
+                if not first:
+                    return
+                cell.set_unusable_password()
+                cell.save()
+                german = os.environ.get("COMPANY_LANG", "").startswith("de")
+                # Whoever shares a document has to see with whom.
+                group.permissions.add(*Permission.objects.filter(content_type__app_label="auth", codename__in=["view_user", "view_group"]))
+                private = Tag.objects.create(name="Privat" if german else "Private", color="#5b6472", matching_algorithm=Tag.MATCH_NONE, owner=cell)
+                assign_perm("view_tag", group, private)
+
+                kind = WorkflowTrigger.WorkflowTriggerType
+                # A name that starts with the word, so not "Privathaftpflicht".
+                named = [WorkflowTrigger.objects.create(type=kind.CONSUMPTION, filter_filename=word + "[ ._-]*") for word in ("private", "privat")]
+                tagged = WorkflowTrigger.objects.create(type=kind.DOCUMENT_UPDATED)
+                tagged.filter_has_tags.add(private)
+                tag = WorkflowAction.objects.create(type=WorkflowAction.WorkflowActionType.ASSIGNMENT)
+                tag.assign_tags.add(private)
+                close = WorkflowAction.objects.create(type=WorkflowAction.WorkflowActionType.REMOVAL, order=1)
+                close.remove_view_groups.add(group)
+                close.remove_change_groups.add(group)
+                flow = Workflow.objects.create(name="Privates bleibt privat" if german else "Private stays private", order=0)
+                flow.triggers.set([*named, tagged])
+                flow.actions.set([tag, close])
+
+                added = WorkflowTrigger.objects.create(type=kind.DOCUMENT_ADDED)
+                added.filter_has_not_tags.add(private)
+                share = WorkflowAction.objects.create(type=WorkflowAction.WorkflowActionType.ASSIGNMENT)
+                share.assign_view_groups.add(group)
+                share.assign_change_groups.add(group)
+                flow = Workflow.objects.create(name="Alle sehen neue Dokumente" if german else "Everyone sees new documents", order=1)
+                flow.triggers.set([added])
+                flow.actions.set([share])
+
+                for user in User.objects.exclude(pk=cell.pk):
+                    share_labels(user, group)
+                print("cell: new documents are there for the group Everyone")
+
+
+            try:
+                with transaction.atomic():
+                    share_new_documents()
+            except Exception as why:
+                print("cell: new documents stay with who adds them:", why)
+        - path: /cell/cell_people.py
+          content: |
+            # A shared document shows its tags and its sender to everybody only
+            # when they are shared too. Upstream keeps what a person creates on
+            # the page to that person, unless their settings say otherwise: new
+            # people start with settings that share it.
+            from django.apps import AppConfig
+
+
+            def share_labels(user, group):
+                from documents.models import UiSettings
+                page, _ = UiSettings.objects.get_or_create(user=user, defaults={"settings": {}})
+                settings = page.settings or {}
+                chosen = settings.get("permissions") or {}
+                if any(chosen.get("default_" + what) for what in ("view_users", "view_groups", "edit_users", "edit_groups")):
+                    return
+                settings["permissions"] = {**chosen, "default_view_groups": [group.pk], "default_edit_groups": [group.pk]}
+                page.settings = settings
+                page.save()
+
+
+            def welcome(sender, instance, created, raw=False, **_):
+                from django.contrib.auth.models import Group
+                from django.db import transaction
+                if not created or raw or not instance.is_active:
+                    return
+                try:
+                    with transaction.atomic():
+                        group = Group.objects.filter(name="Everyone").first()
+                        if group:
+                            share_labels(instance, group)
+                except Exception as why:
+                    print("cell: a new person's tags stay their own:", why)
+
+
+            class People(AppConfig):
+                name = "cell_people"
+                path = "/cell"
+
+                def ready(self):
+                    from django.contrib.auth.models import User
+                    from django.db.models.signals import post_save
+                    post_save.connect(welcome, sender=User, dispatch_uid="cell_people")
       resources:
         requests: {memory: 768Mi}
         limits: {memory: 3Gi}

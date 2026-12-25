@@ -16,6 +16,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -96,5 +97,60 @@ func TestChannels(t *testing.T) {
 	if len(got) != 1 || !strings.HasPrefix(got[0]["title"], "Did you know? The second step to sign in was reset for bob") ||
 		err != nil || len(marks) != 1 || !strings.HasPrefix(marks[0].Detail, "sent to 1 channels: ") {
 		t.Fatalf("%v %v %+v", got, err, marks)
+	}
+}
+
+// The ping address is saved only once a call of it worked, never shown again,
+// and says how the operator's last call went (E-1054).
+func TestPingAddress(t *testing.T) {
+	last := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap}}
+	h := newHarness(t, last, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}})
+	calls, status := 0, 404
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodGet || r.URL.Path != "/secret-id" {
+			t.Errorf("%s %s", r.Method, r.URL)
+		}
+		w.WriteHeader(status)
+	}))
+	defer srv.Close()
+	defer func(c types.HTTPClient) { notify.HTTPClient = c }(notify.HTTPClient)
+	ping := map[string]any{"url": " " + srv.URL + "/secret-id "}
+	// The cell's own client reaches nothing in the cell or its network.
+	if code, body := h.do("PUT", "/v0/health/ping", "admin", ping); code != 400 || calls != 0 || !strings.Contains(fmt.Sprint(body), "is no public address") {
+		t.Errorf("an address in here: %d %v", code, body)
+	}
+	notify.HTTPClient = srv.Client()
+	if code, _ := h.do("PUT", "/v0/health/ping", "viewer", ping); code != 403 {
+		t.Errorf("viewer: %d", code)
+	}
+	if code, body := h.do("PUT", "/v0/health/ping", "admin", map[string]any{"url": "hc-ping.com/1"}); code != 400 || !strings.Contains(fmt.Sprint(body), "This is no address the cell can call") {
+		t.Errorf("no address: %d %v", code, body)
+	}
+	if code, body := h.do("PUT", "/v0/health/ping", "admin", ping); code != 400 || !strings.Contains(fmt.Sprint(body), "404") || strings.Contains(fmt.Sprint(body), "secret-id") {
+		t.Errorf("refused: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/health/ping", "admin", nil); code != 200 || len(body.(map[string]any)) != 0 {
+		t.Errorf("saved though refused: %d %v", code, body)
+	}
+	status = 200
+	if code, body := h.do("PUT", "/v0/health/ping", "admin", ping); code != 200 || field(body, "host") != "127.0.0.1" || field(body, "at") == nil {
+		t.Fatalf("set: %d %v", code, body)
+	}
+	last.Data = map[string]string{notify.PingState: `{"host":"127.0.0.1","at":"2026-12-24T09:00:00Z","error":"it answered 503"}`}
+	if err := h.kube.Update(context.Background(), last); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("GET", "/v0/health/ping", "admin", nil); code != 200 || field(body, "error") != "it answered 503" || strings.Contains(fmt.Sprint(body), "secret-id") {
+		t.Errorf("the last call: %d %v", code, body)
+	}
+	if code, body := h.do("GET", "/v0/boundary", "admin", nil); code != 200 || !strings.Contains(fmt.Sprint(body), "says the cell is alive") {
+		t.Errorf("what leaves the cell: %d", code)
+	}
+	if code, _ := h.do("DELETE", "/v0/health/ping", "admin", nil); code != 204 {
+		t.Errorf("remove: %d", code)
+	}
+	if code, body := h.do("GET", "/v0/health/ping", "admin", nil); code != 200 || len(body.(map[string]any)) != 0 {
+		t.Errorf("after remove: %d %v", code, body)
 	}
 }

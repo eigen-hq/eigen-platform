@@ -14,6 +14,8 @@ type Upkeep interface {
 	RelinkContext(ctx context.Context) error
 	PruneAttachments(ctx context.Context) error
 	PruneQuarantine(ctx context.Context) error
+	// EndCutOff ends the records of what a pod that went was doing.
+	EndCutOff(ctx context.Context) error
 }
 
 // repeated is one look over the cell, made again and again: it finds what is to
@@ -78,7 +80,9 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "keeping the tasks in the platform database", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.keepHeaders(ctx, written, &adopted) }},
 		{what: "security warnings", every: 30 * time.Second, run: s.warnSecurity},
 		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
+		{what: "whether the cell still looks after itself", every: time.Minute, run: s.watchChecks()},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
+		{what: "ending what was cut off", every: time.Minute, waits: true, run: db.EndCutOff},
 		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
 		{what: "metering DNS lookups", every: time.Minute, memory: true, run: func(ctx context.Context) (err error) {
@@ -95,6 +99,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "addresses for people without one", every: time.Minute, waits: true, run: s.giveAddresses},
 		{what: "watching repositories for new commits", every: 5 * time.Minute, memory: true, run: s.watchCommits},
 		{what: "deleting removed people", every: time.Hour, run: s.deleteRemoved},
+		{what: "moving what ended long ago out of the cluster", every: time.Hour, memory: true, run: s.archive},
 		// Files whose time is over go within the hour, sent or read or not (E-209).
 		{what: "pruning files", every: time.Hour, run: db.PruneAttachments},
 		{what: "pruning the quarantine", every: time.Hour, run: db.PruneQuarantine},
@@ -104,16 +109,11 @@ func (s *Server) passes(db Upkeep) []repeated {
 
 // repeat makes a pass until ctx ends.
 func (s *Server) repeat(ctx context.Context, p repeated) {
-	cell.Every(ctx, func(ctx context.Context) time.Duration {
-		if err := p.run(p.in(ctx)); err != nil && ctx.Err() == nil {
-			level := slog.LevelError
-			if p.waits {
-				level = slog.LevelWarn
-			}
-			s.log().Log(ctx, level, p.what, "error", err)
-		}
-		return p.every
-	})
+	level := slog.LevelError
+	if p.waits {
+		level = slog.LevelWarn
+	}
+	cell.Every(p.in(ctx), p.run, func() time.Duration { return p.every }, func(err error) { s.log().Log(ctx, level, p.what, "error", err) })
 }
 
 // once does what a release does once after it starts, and tries again until it
@@ -132,7 +132,7 @@ func (s *Server) once(ctx context.Context, what string, f func(context.Context) 
 // be starting).
 func Retry(ctx context.Context, log *slog.Logger, what string, f func() error) error {
 	for {
-		err := f()
+		err := cell.Try(ctx, func(context.Context) error { return f() })
 		if err == nil {
 			return nil
 		}

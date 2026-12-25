@@ -69,7 +69,9 @@ When someone starts, it makes their account and sends the invite; when they leav
 1. Open `https://archive.{{domain}}` and drop scans or photos anywhere on the page. After a few seconds each one is read, in German and English, and found by any word in it.
 2. With a model in the cell (Guide: Choose the AI models), it suggests titles and tags and answers questions about your papers.
 
-What people add belongs to them; to share a paper, open it and set who may see it under its permissions.
+Everyone who opens Paperless sees new papers and can sort them; only the one who added a paper, or an admin, can delete it. To keep one to yourself, give it the tag "Private": the others no longer see it. For a paper nobody else should see even for a moment, such as an employment contract, let its file name start with the word private before you drop it in. Admins of the cell can still open private papers, and if Paperless was brought into Knowledge, a search there finds them too.
+
+A tag you take off again does not share the paper by itself: open it and choose under "Permissions" who sees it. Papers that were there before the company shared them stay with the person who added them; share those the same way. An admin who wants every paper to stay with its owner switches "Everyone sees new documents" off under "Workflows".
 
 ## Signatures: Documenso
 
@@ -89,15 +91,28 @@ You send from your own mail address, so set up mail first (Guide: Set up the cel
 
 ## Customer service: Eigen Service
 
-1. Open `https://service.{{domain}}` as an admin of the cell. Type where customers write to, such as `contact`, and connect it. If you have a website, let it read that too, so it knows your prices and opening hours.
-2. When a customer writes, the answer is there a moment later. Every price, date and number in it shows where it stands. Read it and send it, or say what should be different.
-3. After eight answers on one topic went out unchanged, it asks whether it may answer that topic alone. Say yes only where you are sure; you can take it back at any time.
+It answers what customers write, and you look over the answers. It learns from your old answers, your website and what you tell it.
 
-Customers can also ask at `https://service.{{domain}}/ask`, without an account. Link to it from your website. Answers no person looked at say that an AI wrote them.
+1. Open `https://service.{{domain}}` as an admin of the cell. Type where customers write to, such as `contact`, and connect it. If you have a website, let it read that too, so it knows your prices and opening hours and wears your logo and color.
+2. When a customer writes, the answer is there a moment later. Every price, date and number in it shows where it stands. Read it and send it, or say what should be different.
+3. After eight answers on one topic went out unchanged, it asks whether it may answer that topic alone. Say yes only where you are sure; you can take it back at any time. Complaints, cancellations and legal matters always come to you.
+4. Tell it what is new in the line at the bottom, such as "Closed until January 6". Or drop a file on its page Topics, such as a price list: it shows what would change before anything does. A form or a drawing you give to a topic goes along with the answers where it helps.
+
+Customers can also ask at `https://service.{{domain}}/ask`, without an account. Link to it from your website, or put its button in the corner of the page. Answers no person looked at say that an AI wrote them.
+
+What else you can ask of it:
+
+- Write to a customer first: say "Tell Paul Hartmann that his bike is ready". You read the mail before it leaves.
+- Give many one answer: when several people write because of the same, it shows the cause and one answer for all of them.
+- Give someone who asked twice one answer: two mails about the same matter become one conversation by themselves. If they were not the same, part them again in the menu of the request.
+- Get fewer questions: when more and more people ask the same, it says what would end that, such as a sentence for your website, and tells you two weeks later whether it helped.
+- See how it went: ask "How was December?" and get the numbers for any days you name.
 
 When an answer does not reach a customer, it says so. Where only their mailbox is full, it tries again by itself for three days. Where the address does not exist, the answer comes back to you with the address they probably meant.
 
-With Eigen CRM or Eigen ERP in the cell, you can ask in the line at the bottom who a customer is and which invoice is open. It looks there as you, and none of it goes into an answer unless you ask for it and read the answer first. To stop it, take the link away (Guide: Let one app use another app's data).
+When a customer wants to know what you keep about them, or wants it deleted, open one of their requests: it collects everything into one file for your answer, and the menu deletes everything about them for good.
+
+With Eigen CRM or Eigen ERP in the cell, you can ask in the line at the bottom who a customer is and which invoice is open, and a request that needs it has a button to look there. It looks as you, and none of it goes into an answer unless you ask for it and read the answer first. To stop it, take the link away (Guide: Let one app use another app's data).
 
 It needs a model in the cell (Guide: Choose the AI models).
 

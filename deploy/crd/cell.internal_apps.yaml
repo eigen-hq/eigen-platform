@@ -3102,6 +3102,12 @@ spec:
                   - since
                   type: object
                 type: array
+              away:
+                description: |-
+                  Away is since when nothing of the app answers at its address: who
+                  opens it reads why, and is let in once it is back (E-1061).
+                format: date-time
+                type: string
               certificate:
                 description: |-
                   Certificate is the app's certificate for its own TLS

@@ -240,17 +240,9 @@ if [ "${#missing[@]}" -gt 0 ]; then
   mkdir -p /var/lib/cell
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
 fi
-if [ "$(flux version --client 2>/dev/null | awk '{print $2}')" != "v$FLUX_VERSION" ]; then
-  progress "downloading the Flux CLI"
-  arch=$(dpkg --print-architecture)
-  case $arch in
-    amd64) flux_sum=$FLUX_SHA256_AMD64 ;;
-    arm64) flux_sum=$FLUX_SHA256_ARM64 ;;
-    *) refuse "the Flux CLI has no pinned build for $arch" ;;
-  esac
-  fetch "https://github.com/fluxcd/flux2/releases/download/v$FLUX_VERSION/flux_${FLUX_VERSION}_linux_$arch.tar.gz" "$flux_sum" |
-    tar xz -C /usr/local/bin flux
-fi
+# What the steps below download comes while the ones before them wait (E-1120).
+ahead '/(cert-manager|cloudnative-pg)/'
+[ -s "/var/lib/cell/flux-$FLUX_VERSION.yaml" ] || ahead /fluxcd/
 if [ -n "${CELL_MAIL_HOST:-}" ]; then
   step "Mail server $CELL_MAIL_HOST"
   mail_ok
@@ -309,6 +301,14 @@ save_settings "$settings" "${saved[@]}"
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 progress "waiting for the machine"
 retry kubectl wait node --all --for=condition=Ready --timeout=10s >/dev/null
+# On a new cell its two largest images come already now, a third of all it
+# downloads (E-1120): the storage and the sign-in ask for theirs only once
+# smaller parts run, and everything else waits for them.
+if [ "$action" = Installing ]; then
+  large=("$(grep -m1 '^quay.io/keycloak/keycloak:' "$here/images.lock")")
+  [ "$CELL_STORAGE" != longhorn ] || large+=("docker.io/longhornio/longhorn-instance-manager:v${LONGHORN_VERSION#v}")
+  for image in "${large[@]}"; do (trap - ERR && exec k3s crictl pull "$image") </dev/null >/dev/null 2>&1 & done
+fi
 
 step "Platform image in the cluster"
 images=/var/lib/rancher/k3s/agent/images
@@ -466,6 +466,9 @@ printf '[Unit]\nDescription=Installs the release of the platform whose time has 
 printf '[Unit]\nDescription=Looks whether a release of the platform is due, every 2 minutes\n\n[Timer]\nOnBootSec=3min\nOnUnitInactiveSec=2min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-update.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-update.timer; } || note "could not turn on the updates of the platform: run the installation again"
 step_end
+# Releases before E-1120 left Flux's program here. Only now: one of them
+# that takes over again after a failed update needs it (E-1052).
+rm -f /usr/local/bin/flux
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
 rm -f "$recovery"

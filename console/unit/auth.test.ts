@@ -96,7 +96,7 @@ test("a sign-out the storage refuses is an error for the page, not a thrown clic
   await assert.rejects(out, /SecurityError/);
 });
 
-test("an open page renews its token in place, once for everyone who asks", { timeout: 2000 }, async () => {
+test("an open page renews its token in place, once for everyone who asks", { timeout: 2000 }, async (t) => {
   const page = { search: "?code=c&state=s", pathname: "/", assign: (u: URL) => went.push(String(u)) };
   const asked: string[] = [];
   let html = '<script type="module" src="/assets/index-a.js"></script>';
@@ -127,9 +127,23 @@ test("an open page renews its token in place, once for everyone who asks", { tim
   assert.deepEqual(asked, ["authorization_code ", "refresh_token r1"]);
   assert.ok(![...store.values()].some((v) => v.includes("r2")), "what renews the token is never stored");
 
-  // The identity away is an error to try again, not a login it cannot answer.
+  // The identity away says nothing about the session: asked again until it is
+  // back, a refused connection like a 5xx (E-1056), and then an error to try again.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const passes = async (p: Promise<unknown>) => {
+    for (let done = false; !done; ) {
+      void p.catch(() => {}).then(() => (done = true));
+      await new Promise((r) => setImmediate(r));
+      t.mock.timers.tick(5000);
+    }
+    return p;
+  };
+  const down = [() => new Response("down", { status: 503 }), (): Response => { throw new TypeError("Failed to fetch"); }];
+  token = () => down.shift()?.() ?? new Response(JSON.stringify({ access_token: "third", refresh_token: "r2", expires_in: 10 }));
+  assert.equal(await passes(fresh()), "third");
   token = () => new Response("down", { status: 503 });
-  await assert.rejects(fresh(), /HTTP 503/);
+  await assert.rejects(passes(fresh()), /You stay signed in.*HTTP 503/);
+  t.mock.timers.reset();
 
   // A newer console on the cell: the login loads it, the renewal stays for later.
   html = '<script type="module" src="/assets/index-b.js"></script>';
@@ -159,4 +173,26 @@ test("a session that ended needs a login", { timeout: 2000 }, async () => {
   assert.equal(await fresh(), undefined);
   assert.equal(await fresh(), undefined);
   assert.equal(n, 2, "a refused renewal is not tried again");
+});
+
+test("a token that ends while a call waits for the sign-in is renewed, and the call goes on (E-1056)", { timeout: 2000 }, async () => {
+  store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/" }));
+  const { finishSignIn, fresh } = await import("../src/lib/api/auth.ts?waits");
+  const { untilStarted } = await import("../src/lib/api/starts.ts");
+  const gone = () => new Response(JSON.stringify({ error: "The sign-in does not answer right now", code: "sign-in-away" }), { status: 503, headers: { "Retry-After": "0.001" } });
+  // Its own login; away and back for the one that asks; away once more for the renewal.
+  const logins = [login, gone, login, gone, login];
+  const tokens = ["first", "second"], calls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    if (url === "/") return new Response('<script type="module" src="/assets/index-a.js"></script>');
+    if (url === "/v0/login") return logins.shift()!();
+    return new Response(JSON.stringify({ access_token: tokens.shift(), refresh_token: "r", expires_in: 10 }));
+  }) as typeof fetch;
+  await finishSignIn();
+  const a = await untilStarted(
+    new Request("https://console.test/v0/apps"),
+    async (r) => (calls.push(r.headers.get("Authorization") ?? ""), calls.length === 1 ? gone() : new Response("{}")),
+    async (r) => r.headers.set("Authorization", `Bearer ${await fresh()}`),
+  );
+  assert.deepEqual([a.status, calls, logins.length], [200, ["", "Bearer second"], 0]);
 });

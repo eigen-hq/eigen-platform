@@ -18,7 +18,6 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
-	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // Users and groups live in the identity; the API passes them through. An
@@ -728,36 +727,23 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 	if i < 0 || !s.due(users[i]) {
 		return nil
 	}
+	detail := "removed on " + users[i].Removed.Format("January 2") + ", deleted after 20 days"
+	if users[i].DropMailbox {
+		detail += " with the mailbox"
+	}
 	// The record starts before the deletion: one that cannot be written
 	// stops it, so no person goes without a trace.
-	var id int64
-	if s.Actions != nil {
-		id, err = s.Actions.StartAction(ctx, store.Action{ActorKind: store.ByOperator, Actor: operator, Action: "deleteUser",
-			Targets: []string{"user/" + name}, StartedAt: s.now().UTC()})
-		if err != nil {
-			return fmt.Errorf("%s not deleted: its record in the audit log: %w", name, err)
+	return s.asOperator(ctx, "deleteUser", "user/"+name, detail, func() error {
+		// The mailbox first: one that cannot go keeps the person for the next
+		// pass (E-272). The removal revoked the mail passwords, or the drain
+		// still revokes them; a locked person gets no new one.
+		if users[i].DropMailbox {
+			if err := s.dropMailbox(ctx, name); err != nil {
+				return err
+			}
 		}
-	}
-	// The mailbox first: one that cannot go keeps the person for the next
-	// pass (E-272). The removal revoked the mail passwords, or the drain
-	// still revokes them; a locked person gets no new one.
-	with := ""
-	if users[i].DropMailbox {
-		err, with = s.dropMailbox(ctx, name), " with the mailbox"
-	}
-	if err == nil {
-		err = identityError(s.Identity.RemoveUser(ctx, name))
-	}
-	if s.Actions != nil {
-		outcome, detail := store.Succeeded, "removed on "+users[i].Removed.Format("January 2")+", deleted after 20 days"+with
-		if err != nil {
-			outcome, detail = store.Failed, err.Error()
-		}
-		if eerr := s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil); eerr != nil {
-			err = errors.Join(err, eerr)
-		}
-	}
-	return err
+		return identityError(s.Identity.RemoveUser(ctx, name))
+	})
 }
 
 // updateUser changes a person's name or mail address; a field left out

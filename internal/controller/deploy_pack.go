@@ -197,6 +197,19 @@ func (r *DeployReconciler) packer(ctx context.Context, d *cellv1.Deploy, cr *cel
 		return ctrl.Result{}, err
 	}
 	news := cr != nil && cr.Status.FollowedBy == followTask && cr.Status.Answered == ""
+	// An image starts without the packer (E-355), so it does not wait with it
+	// for an AI provider (E-1055), unless its person wrote to it or only the
+	// packer may know its port.
+	waits := t.Status.Phase == cellv1.RunPending && t.Status.Waits != nil
+	if waits && cr == nil && d.Spec.Input.Kind == "image" && d.Spec.Revision == 0 && len(t.Status.Queued) == 0 && (d.Spec.Start.Port != 0 || d.Status.Detected.Port != 0) {
+		now := metav1.NewTime(r.now())
+		t.Status.Result = cell.Failure{What: "The app starts without me", Why: "I would have had to wait for " + cell.WaitsFor[t.Status.Waits.Reason], State: "It installs by what its image says of itself"}.String()
+		t.Status.Phase, t.Status.FinishedAt, t.Status.Waits = cellv1.RunFailed, &now, nil
+		if err := r.Status().Update(ctx, &t); err != nil {
+			return ctrl.Result{}, err
+		}
+		return r.recordFound(ctx, d)
+	}
 	switch t.Status.Phase {
 	case cellv1.RunWaitingForInput:
 		r.to(d, cellv1.DeployWaitingForYou, "The packer asks you something.")
@@ -223,6 +236,9 @@ func (r *DeployReconciler) packer(ctx context.Context, d *cellv1.Deploy, cr *cel
 	summary := "The packer works on it."
 	if cr != nil {
 		summary = fmt.Sprintf("Change %s ended %s: the packer works on the next manifest.", cr.Name, cr.Status.Phase)
+	}
+	if waits {
+		summary = "The packer waits for " + cell.WaitsFor[t.Status.Waits.Reason] + ". It goes on by itself where it was."
 	}
 	r.to(d, cellv1.DeployBuild, summary)
 	return ctrl.Result{RequeueAfter: packerWait}, nil

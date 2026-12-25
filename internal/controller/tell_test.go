@@ -18,8 +18,9 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
-// A warning goes out on a channel without a mail server, a failed channel
-// does not repeat a mail, and with nowhere to go nothing is marked (E-267).
+// A warning goes out on a channel without a mail server, neither a failed
+// channel nor a failed mail keeps it from the other (E-1054), and with nowhere
+// to go nothing is marked (E-267).
 func TestTell(t *testing.T) {
 	hits, failing := 0, false
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -50,8 +51,8 @@ func TestTell(t *testing.T) {
 		t.Errorf("channel only: %q %v %d", warned, err, hits)
 	}
 	failing = true
-	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned != "" || err == nil {
-		t.Errorf("channel failed, nothing went out: %q %v", warned, err)
+	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned != notYet || err != nil {
+		t.Errorf("channel failed, nothing went out yet: %q %v", warned, err)
 	}
 	rd = fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).WithObjects(channels, mail).Build()
 	if warned, err := tell(ctx, rd, send, admins, "s", "b", now); warned == "" || err != nil || mails != 1 {
@@ -59,7 +60,17 @@ func TestTell(t *testing.T) {
 	}
 	failMail := func(context.Context, cell.Mail, []string, string, string) error { return errors.New("refused") }
 	before := hits
-	if _, err := tell(ctx, rd, failMail, admins, "s", "b", now); err == nil || hits != before {
-		t.Errorf("a failed mail went on to the channels: %v", err)
+	failing = false
+	if warned, err := tell(ctx, rd, failMail, admins, "s", "b", now); warned == "" || warned == notYet || err != nil || hits != before+1 {
+		t.Errorf("a failed mail kept the channel from it: %q %v", warned, err)
+	}
+	// What failed comes later: the channel's as the first, the mail's as the
+	// second, and then nothing is left.
+	l := &Later{Client: rd, Send: send, Recipients: admins, Everyone: admins}
+	mails = 0
+	for i := range 2 {
+		if err := l.Pass(ctx, now.Add(time.Duration(i+1)*time.Minute)); err != nil || hits != before+2 || mails != 1 {
+			t.Fatalf("later: %v, %d in the channel, %d mails", err, hits-before-1, mails)
+		}
 	}
 }

@@ -85,6 +85,9 @@ type AppReconciler struct {
 	Teams interface {
 		GroupParents(ctx context.Context) (map[string]string, error)
 	}
+	// people and teams are what those two said last.
+	people lastSaid[[]keycloak.User]
+	teams  lastSaid[map[string]string]
 	// Reader reads past the cache; nil means the client.
 	Reader client.Reader
 	// loginSynced remembers when each app's login client was last written
@@ -654,6 +657,7 @@ func serverApply(ctx context.Context, c client.Client, objs ...client.Object) ([
 	for _, o := range objs {
 		u, ok := o.(*unstructured.Unstructured)
 		if !ok {
+			askOften(o)
 			m, err := runtime.DefaultUnstructuredConverter.ToUnstructured(o)
 			if err != nil {
 				return nil, err

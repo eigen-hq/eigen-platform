@@ -326,6 +326,9 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 			t.Errorf("%q lacks %q", r.Detail, want)
 		}
 	}
+	if r.Level != 1 {
+		t.Errorf("a target that also stopped the archives is worse: %d", r.Level)
+	}
 	if r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status("elsewhere")).Build()); r.Severity != OK {
 		t.Errorf("recheck of another target: %+v", r)
 	}

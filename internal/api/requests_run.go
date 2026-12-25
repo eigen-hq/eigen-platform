@@ -67,10 +67,10 @@ func (s *Server) keepRequests(ctx context.Context) {
 		if all = all || time.Since(looked) > time.Minute; all {
 			looked = time.Now()
 		}
-		if err := s.moveRequests(ctx, all); err != nil && ctx.Err() == nil {
+		if err := cell.Try(ctx, func(ctx context.Context) error { return s.moveRequests(ctx, all) }); err != nil && ctx.Err() == nil {
 			s.log().Error("moving requests on", "error", err)
 		}
-		if err := s.tellRequests(ctx); err != nil && ctx.Err() == nil {
+		if err := cell.Try(ctx, s.tellRequests); err != nil && ctx.Err() == nil {
 			s.log().Error("telling of requests", "error", err)
 		}
 		select {
@@ -777,10 +777,11 @@ func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) er
 	return errors.Join(mailErr, err)
 }
 
-// send is the Server's way to send a mail, or the mail server's.
+// send is the Server's way to send a mail, or the mail server's. A mail that
+// reached some of its people went out.
 func (s *Server) send(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
 	if s.Send != nil {
-		return s.Send(ctx, m, to, subject, body)
+		return cell.Reached(s.Send(ctx, m, to, subject, body))
 	}
-	return m.Send(ctx, to, subject, body)
+	return cell.Reached(m.Send(ctx, to, subject, body))
 }

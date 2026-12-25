@@ -1,8 +1,10 @@
 package health
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -10,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -43,6 +46,64 @@ func StoreQuery(base string) Query {
 }
 
 const (
+	// storeTime is how long everything one look over the cell asks the store
+	// may take together: past StaleAfter the whole cell reads as unwatched
+	// (E-1054).
+	storeTime = 30 * time.Second
+	// storeGrace: a store that starts anew after an update answers sooner.
+	storeGrace = 30 * time.Minute
+)
+
+// store shares storeTime among all that one look asks query, one question
+// after the other: some checks ask two at once.
+type store struct {
+	query Query
+	mu    sync.Mutex
+	left  time.Duration
+	// failed is why it did not answer, nil while it does.
+	failed error
+}
+
+// errSlow: the store answers, but not all of one look's questions in storeTime.
+var errSlow = fmt.Errorf("not all answers came within %s", cell.Took(storeTime))
+
+func (s *store) ask(ctx context.Context, q string) ([]cell.Series, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.left <= 0 {
+		// No answer is no all-clear.
+		s.failed = cmp.Or(s.failed, errSlow)
+		return nil, s.failed
+	}
+	began := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, s.left)
+	defer cancel()
+	out, err := s.query(ctx, q)
+	s.left -= time.Since(began)
+	if err != nil {
+		s.failed = err
+	}
+	return out, err
+}
+
+// result says that the store did not answer, for a while only to the
+// console. What it alone shows stays as it is meanwhile.
+func (s *store) result() []Result {
+	if s.failed == nil {
+		return nil
+	}
+	why, does := s.failed, "does not answer"
+	if u := (*url.Error)(nil); errors.As(why, &u) {
+		why = u.Err // without the question, which is long
+	}
+	if errors.Is(why, errSlow) {
+		does = "answers too slowly"
+	}
+	return []Result{{ID: "metrics", Layer: Platform, Component: "metrics", Severity: Warn, Notify: true, Grace: storeGrace,
+		Detail: "The store that keeps what the cell measures " + does + "." + cell.CauseDetails + why.Error(), Keep: []string{"memory/", "volume/", "pressure/"}}}
+}
+
+const (
 	// oomRaise: a kill for lack of memory this recent raises the warning,
 	// oomHold keeps it: it clears an hour after the last kill.
 	oomRaise = 10 * time.Minute
@@ -56,18 +117,24 @@ const (
 	loopHold     = 15 * time.Minute
 	// restartAfter: an update that waits this long for the machine's
 	// restart warns. systemGrace: a new machine's setup may switch its
-	// updates on a little later.
+	// updates on a little later. clockGrace: a clock nothing sets drifts by a
+	// second or so a day, and after some hours without the internet the machine
+	// says so too (E-1063).
 	restartAfter = 14 * 24 * time.Hour
 	systemGrace  = time.Hour
+	clockGrace   = 24 * time.Hour
 	// memoryRaise and memoryHold are the share of its limit a container
 	// used all through the last 5 minutes.
 	memoryRaise = 0.9
 	memoryHold  = 0.8
 	// diskRaise and diskHold are the share of a machine's disk in use:
-	// the cell puts nothing new there past 75 % (Disks), image cleanup
-	// starts at 65 % and frees to 55 %.
+	// the cell puts nothing new there past diskLine (Disks), image cleanup
+	// starts at 65 % and frees to 55 %. Past diskLast it is told again: the
+	// machine stops apps at 95 %.
 	diskRaise = 0.65
 	diskHold  = 0.60
+	diskLine  = 0.75
+	diskLast  = 0.90
 	// diskGrace: an image pull overshoots the cleanup line for a few
 	// minutes, the cleanup runs every 5.
 	diskGrace = 15 * time.Minute
@@ -234,8 +301,7 @@ func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.T
 		whole, err = query(ctx, memoryWhole)
 	}
 	if err != nil {
-		return []Result{{ID: "metrics", Layer: Platform, Component: "metrics", Severity: Warn,
-			Detail: "the metrics store does not answer, memory near its limit is not checked: " + err.Error(), Keep: []string{"memory/"}}}
+		return nil // the store's own warning keeps what is open
 	}
 	complete := map[string]bool{}
 	for _, s := range whole {
@@ -309,8 +375,12 @@ func checkCertificates(ctx context.Context, rd client.Reader, now time.Time) []R
 		if why := NotRenewed(c, challenges.Items); why != "" {
 			detail += ": " + why
 		}
+		level := 0
+		if left <= 0 {
+			level = 1
+		}
 		out = append(out, Result{ID: "cert/" + c.GetNamespace() + "/" + c.GetName(), Layer: layer, Component: component,
-			Severity: Warn, Detail: c.GetName() + " " + detail, Hold: left >= life/6, Notify: true})
+			Severity: Warn, Detail: c.GetName() + " " + detail, Hold: left >= life/6, Notify: true, Level: level})
 	}
 	return out
 }
@@ -364,8 +434,7 @@ func days(d time.Duration) string {
 func checkRoom(ctx context.Context, query Query) []Result {
 	vols, err := cell.Volumes(ctx, query)
 	if err != nil {
-		// That the store does not answer says the check of the memory.
-		return []Result{{ID: "volume", Layer: Platform, Component: "metrics", Severity: OK, Keep: []string{"volume/"}}}
+		return nil // the store's own warning keeps what is open
 	}
 	full := newPerNamespace("volume")
 	for _, v := range vols {
@@ -415,7 +484,7 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		soon := false
 		if g := growth[n.GetName()]; g > 0 {
 			detail += "; grows " + Bytes(int64(g)) + " a day"
-			if left := 0.75*float64(size) - float64(used-images); left > 0 {
+			if left := diskLine*float64(size) - float64(used-images); left > 0 {
 				in := time.Duration(left / g * float64(24*time.Hour))
 				soon = in < diskSoon
 				if in < 30*24*time.Hour {
@@ -431,10 +500,21 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 		if parts := diskParts(ctx, rd, n.GetName(), nodes, used); parts != "" {
 			detail += "; " + parts
 		}
-		out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: Warn,
+		out = append(out, Result{ID: "disk/" + n.GetName(), Layer: Machine, Component: n.GetName(), Severity: Warn, Level: diskLevel(float64(used) / float64(size)),
 			Detail: detail, Hold: float64(used) < diskRaise*float64(size) && !soon, Notify: true, Grace: diskGrace})
 	}
 	return out
+}
+
+// diskLevel is how bad it is that share of a machine's disk is in use.
+func diskLevel(share float64) int {
+	switch {
+	case share >= diskLast:
+		return 2
+	case share >= diskLine:
+		return 1
+	}
+	return 0
 }
 
 // checkSystems warns of machines nobody keeps up to date (E-1053), as their
@@ -443,7 +523,8 @@ func checkDisks(ctx context.Context, rd client.Reader, nodes []corev1.Node, grow
 func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 	var out []Result
 	for _, n := range nodes {
-		updates, waits, _ := strings.Cut(n.Annotations[cell.SystemAnnotation], " ")
+		says := append(strings.Split(n.Annotations[cell.SystemAnnotation], " "), "", "")
+		updates, waits, clock := says[0], says[1], says[2]
 		r := Result{Layer: Machine, Component: n.Name, Severity: Warn, Notify: true}
 		if updates == "off" {
 			r.ID, r.Grace = "system-updates/"+n.Name, systemGrace
@@ -456,6 +537,12 @@ func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 			r.ID, r.Grace = "reboot/"+n.Name, 0
 			r.Detail = fmt.Sprintf("An update of its system has waited %s for a restart. Until then the old version runs, with holes that are known by now. "+
 				"Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes", days(waited))
+			out = append(out, r)
+		}
+		if clock == "alone" {
+			r.ID, r.Grace = "clock/"+n.Name, clockGrace
+			r.Detail = "Nothing sets its clock, so it drifts away from the real time. Half a minute off, the codes from people's phones no longer fit at the sign-in; a quarter of an hour off, the backup storage turns the cell away. " +
+				"To have it set, run on the machine: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true"
 			out = append(out, r)
 		}
 	}
@@ -501,7 +588,11 @@ func checkFiles(ctx context.Context, rd client.Reader) []Result {
 	default:
 		detail += "; the disk of " + f.Machine + " holds no more for them. Delete files or give the machine a larger disk"
 	}
-	return []Result{{ID: "files/room", Layer: Platform, Component: "files", Severity: Warn, Detail: detail,
+	level := 0
+	if r.Free == 0 {
+		level = 1
+	}
+	return []Result{{ID: "files/room", Layer: Platform, Component: "files", Severity: Warn, Detail: detail, Level: level,
 		Hold: float64(r.Used) < 0.9*float64(most), Notify: true}}
 }
 
@@ -665,6 +756,65 @@ func Bytes(n int64) string {
 		return fmt.Sprintf("%.0f %s", v, suffix)
 	}
 	return fmt.Sprintf("%.1f %s", v, suffix)
+}
+
+// checkWays warns of what keeps the cell's warnings from people (E-1054): an
+// admin's address the mail server refuses, and a channel or the whole mail
+// server that has taken nothing for a day. Only a person can correct them.
+func checkWays(ctx context.Context, rd client.Reader, now time.Time) []Result {
+	r := Result{ID: "admin-mail", Layer: Platform, Component: "mail", Severity: Warn}
+	var s corev1.Secret
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Warnings}, &s); err != nil {
+		if apierrors.IsNotFound(err) {
+			return nil
+		}
+		r.Detail, r.Keep = "reading which admins the mail server refuses: "+err.Error(), []string{"mail-server", "channel/"}
+		return []Result{r}
+	}
+	var who, answers []string
+	// What waits for each way, the oldest first.
+	waiting := map[string][]cell.Undelivered{}
+	for _, key := range slices.Sorted(maps.Keys(s.Data)) {
+		if a, ok := cell.ReadRefused(key, s.Data[key]); ok {
+			who, answers = append(who, a.Address), append(answers, a.Answer)
+		}
+		var u cell.Undelivered
+		if strings.HasPrefix(key, cell.UndeliveredKey) && json.Unmarshal(s.Data[key], &u) == nil {
+			for _, way := range u.Left {
+				if u.Said[way] != "" {
+					waiting[way] = append(waiting[way], u)
+				}
+			}
+		}
+	}
+	var out []Result
+	if len(who) > 0 {
+		r.Notify = true
+		r.Detail = "the mail server takes no mail for " + cell.AndList(who) + ". Correct the address under Team, or take whoever left out of the admins. " +
+			"If the address is right, whoever runs the mail server can say why it refuses it." + cell.CauseDetails + strings.Join(answers, "; ")
+		out = append(out, r)
+	}
+	for _, way := range slices.Sorted(maps.Keys(waiting)) {
+		missed := waiting[way]
+		if now.Sub(missed[0].At) < cell.AwayAfter {
+			continue
+		}
+		r := Result{Layer: Platform, Severity: Warn, Notify: true}
+		help := ""
+		if name, ok := strings.CutPrefix(way, cell.ToChannel); ok {
+			r.ID, r.Component = "channel/"+name, name
+			help = "Open Settings, press Channels and send it a test: once one arrives, the rest follows. If none does, remove the channel and add it again with a new address from the service."
+		} else if way == cell.ByMail {
+			r.ID, r.Component = "mail-server", "mail"
+			help = "Open Mail and look at what your mail goes through. If its login or address changed, enter the new one: the cell tries it first, and the rest follows."
+		} else {
+			continue // one address the server puts off
+		}
+		r.Detail = fmt.Sprintf("Nothing got through since %s, with %s waiting. %s", missed[0].At.UTC().Format(cell.Stamp), cell.Count(len(missed), "warning"), help) +
+			cell.CauseDetails + missed[len(missed)-1].Said[way]
+		out = append(out, r)
+	}
+	return out
 }
 
 // checkMail reads the daily mail check (E-342) into warnings, each mailed

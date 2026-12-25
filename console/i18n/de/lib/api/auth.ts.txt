@@ -1,9 +1,6 @@
 The sign-in does not answer. The cell may be starting. Try again in a minute. Details: HTTP ${res.status} from /config
   Die Anmeldung antwortet nicht. Vielleicht startet die Plattform gerade. Versuch es in einer Minute noch einmal. Details: HTTP ${res.status} von /config
 
-You were signed out. It has been a while. Sign in again. Details: HTTP ${res.status} at the renewal
-  Du bist abgemeldet. Deine letzte Anmeldung ist eine Weile her. Melde dich neu an. Details: HTTP ${res.status} beim Erneuern
-
 The sign-in did not work. The sign-in service said no. Try again. Details: ${error}
   Die Anmeldung hat nicht geklappt. Der Anmeldedienst hat abgelehnt. Versuch es noch einmal. Details: ${error}
 

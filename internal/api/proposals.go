@@ -489,9 +489,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	// The agent must be able to go on, or it would not hear of it.
-	switch t.Status.Phase {
-	case cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunWaitingForInput:
-	default:
+	if !t.Status.Rests() {
 		return errorf(http.StatusConflict, "The agent is still at work | There is nothing to say yes to yet. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 	}
 	if why, err := cell.CannotGoOn(ctx, s.Kube, t); err != nil || why != "" {
@@ -684,7 +682,7 @@ func (s *Server) approvedCheck(stopped bool, applied string, p *cellv1.TaskPropo
 		// The platform may have told the agent of a change meanwhile, once
 		// the approval's mark expired; a newer proposal stays.
 		q := t.Status.Proposal
-		if q == nil || q.Step != p.Step || q.Operation != p.Operation || t.Status.Phase == "" || t.Status.Phase == cellv1.RunPending || t.Status.Phase == cellv1.RunRunning {
+		if q == nil || q.Step != p.Step || q.Operation != p.Operation || !t.Status.Rests() {
 			return errorf(http.StatusConflict, "It is done, but the agent has moved on meanwhile | %s. The agent does not know it yet. | Write to it if it matters. | raw: %s", applied, t.Name)
 		}
 		return nil

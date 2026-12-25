@@ -1,8 +1,9 @@
 // How the console opens its pages (E-590): how long until a page says its
 // headline, how long when a person comes back to it, how much code and style
 // the browser loads for it, how many requests it makes and how often the same
-// one, and the size of the built files. It only measures; make perf holds the
-// figures against test/perf/limits.json.
+// one, how often it works out its styles while nobody touches it, and the size
+// of the built files. It only measures; make perf holds the figures against
+// test/perf/limits.json.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { built } from "./playwright.config";
@@ -75,6 +76,23 @@ for (const [name, path] of Object.entries(PAGES)) {
     rows.push({ section: "console", name: `${name} page`, got: { kB, open: Math.min(...open), back: Math.min(...back), requests, same }, note });
   });
 }
+
+// A page left open: what moves by itself moves in few steps a second, so the
+// computer rests (E-1126). After what plays once a page opens, and after the
+// console has read ahead.
+test("at rest", async ({ browser }) => {
+  await Promise.all((["Apps", "Changes"] as const).map(async (name) => {
+    const page = await browser.newPage(), devtools = await page.context().newCDPSession(page);
+    await page.goto(PAGES[name]);
+    await devtools.send("Performance.enable");
+    const styles = async () => (await devtools.send("Performance.getMetrics")).metrics.find((m) => m.name === "RecalcStyleCount")!.value;
+    await page.waitForTimeout(9000);
+    const before = await styles();
+    await page.waitForTimeout(5000);
+    rows.push({ section: "rest", name: `${name} page`, got: { styles: Math.round((await styles() - before) / 5) } });
+    await page.context().close();
+  }));
+});
 
 test("the built files", () => {
   const size = (end: string) => weigh(readdirSync(`${built}/assets`).filter((f) => f.endsWith(end)));

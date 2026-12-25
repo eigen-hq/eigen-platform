@@ -62,11 +62,17 @@ type fakeIdentity struct {
 	access  map[string][]string
 	deleted []string
 	down    bool // Delete fails: the identity service is unreachable
+	away    bool // it does not answer at all
 }
+
+var errAway = fmt.Errorf("identity: %w: connection refused", keycloak.ErrAway)
 
 func (f *fakeIdentity) EnsureAccess(_ context.Context, slug string, groups []string, owner, _ string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	if _, ok := f.oidc[slug]; !ok {
 		return fmt.Errorf("application %q: %w", slug, keycloak.ErrNotFound)
 	}
@@ -87,6 +93,9 @@ func (f *fakeIdentity) ScopeAccess(context.Context, string) error { return nil }
 func (f *fakeIdentity) EnsureOIDC(_ context.Context, o keycloak.OIDC) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	f.oidc[o.Slug] = o
 	return nil
 }
@@ -94,6 +103,9 @@ func (f *fakeIdentity) EnsureOIDC(_ context.Context, o keycloak.OIDC) error {
 func (f *fakeIdentity) Delete(_ context.Context, slug string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	if f.down {
 		return errors.New("identity service down")
 	}
@@ -133,6 +145,7 @@ func TestMain(m *testing.M) {
 	}
 	r := &AppReconciler{
 		Client:      mgr.GetClient(),
+		Reader:      mgr.GetAPIReader(),
 		Identity:    ident,
 		Buckets:     store,
 		SystemCAs:   []byte("SYSTEM ROOTS"),
@@ -165,7 +178,7 @@ func TestMain(m *testing.M) {
 	if err := (&BackupReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", RcloneImage: "rclone:test", Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
-	if err := (&RestoreReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
+	if err := (&RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
 		Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) { return nil, nil }}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
@@ -179,6 +192,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	if err := (&MeshReconciler{Client: mgr.GetClient()}).SetupWithManager(mgr); err != nil {
+		panic(err)
+	}
+	if err := (&DoorReconciler{Client: mgr.GetClient(), Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
 	answer := func(context.Context, string, string) error { return nil }

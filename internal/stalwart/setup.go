@@ -268,10 +268,11 @@ func (c *Client) Setup(ctx context.Context) error {
 		c.settled = false
 	}
 	if !c.settled {
-		if err := c.action(ctx, "ReloadSettings"); err != nil {
+		done, err := c.reload(ctx)
+		if err != nil {
 			return err
 		}
-		c.settled = true
+		c.settled = done
 	}
 	// cert-manager renews the files in place.
 	if cert != "" {
@@ -418,4 +419,26 @@ func (c *Client) ReloadIdentity(ctx context.Context) error {
 		return nil
 	}
 	return c.action(ctx, "ReloadSettings")
+}
+
+// reloadWait is how long whoever changed a setting waits for the reload.
+var reloadWait = 5 * time.Second
+
+// reload has the server read its settings again and says whether it did.
+// While the identity does not answer, that takes the server 30 seconds
+// (ReloadIdentity): nobody who changes a setting waits that long for it. The
+// reload goes on by itself then, and the next pass makes sure of it (E-1060).
+func (c *Client) reload(ctx context.Context) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+	answer := make(chan error, 1)
+	go func() {
+		defer cancel()
+		answer <- c.action(ctx, "ReloadSettings")
+	}()
+	select {
+	case err := <-answer:
+		return err == nil, err
+	case <-time.After(reloadWait):
+		return false, nil
+	}
 }

@@ -179,6 +179,7 @@ spec:
               valueFrom: {secretKeyRef: {name: names-copies, key: NAMES_COPIES_XFR, optional: true}}
           # Port 53 of the machine's addresses; inside, a port no root needs.
           ports: [${NAMES_DNS_PORTS}]
+          startupProbe: {tcpSocket: {port: dns-tcp}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             tcpSocket: {port: dns-tcp}
             periodSeconds: 10
