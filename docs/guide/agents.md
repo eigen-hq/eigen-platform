@@ -22,6 +22,8 @@ Result: you watch what the agent does, one line per step in plain words, such as
 
 Under the answer stand two or three things you may want next. One press sends it.
 
+It need not be a question. Give it a whole job, such as "Anna moves from Sales to Finance": it does every step, shows what it changed, and one **Undo** takes all of it back (Guide: Hand over a whole job).
+
 Tip: the sliders in the box set how hard it works: **Quick**, **Normal** (the default) or **Thorough**. More effort takes longer and costs more (Guide: Set budgets for AI).
 
 ## Answer the agent
@@ -54,24 +56,6 @@ Every conversation has a number, such as `ask-62xcn`. It stands above the conver
 A conversation that ended more than a month ago is there to read, with every step and what it changed, but it no longer goes on: press **Start a new conversation** under it and say what it is about.
 
 To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
-
-## Hand over a whole job
-
-Ops does the work of running the company's people and apps, not only answers about it. Ask the agent in the corner for the whole job, for example:
-
-- "Set up the departments Sales, Support and Finance. Sales gets the CRM and the invoice app, Finance the accounting app."
-- "Anna moves from Sales to Finance."
-- "Make Anna a member of the editors group in Nextcloud."
-
-1. Ask, as above. Ops reads who is in which group, who may open which app, and what each app lets the platform do inside it.
-2. When you named every app, group and person in it, Ops does the whole job at once and says how each step went. When Ops had to add something, or a step deletes, it answers with one card, **Carry out a plan**: every step in order, each in plain words, such as "Create Finance as a department" or "Open crm to Finance (now: Sales)".
-3. On the card, read the steps. To go ahead, press **Yes, apply it**. To change it, reply in your own words ("Finance should not get the CRM"), and Ops proposes a new plan. **No** drops it.
-
-Result: the steps run in order, as you. Groups and people change at once. Who may open an app, and a step inside an app, become changes on Changes that run a moment later, with a backup first where the app keeps data. The agent hears how each step went and answers with what is done.
-
-If a step fails, the plan stops there: the steps before it stay done, the rest did not run. The agent says which step failed and why, and proposes a plan for what is left.
-
-A password never goes through a plan: the agent gives you a link where only you enter or read it. Removing a person waits for your yes, in a card of its own. A plan does remove a group when you ask: "Remove the group Sales, we dissolved it." The step says in plain words who loses which app, and the plan waits for your yes (Guide: Sort people into groups). An invite goes only by mail; without mail, invite the person yourself, which shows their one-time password once.
 
 ## Do what only you can do
 

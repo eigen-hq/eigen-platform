@@ -275,6 +275,7 @@ func (s *Server) changeOwnGroup(ctx context.Context, g *keycloak.Group, there bo
 	if _, err := s.Identity.ChangeGroupMembers(ctx, g.Name, add, remove); err != nil {
 		return identityError(err)
 	}
+	didMove(ctx, g.Name, add, remove)
 	s.accessChanged(ctx, who...)
 	return nil
 }

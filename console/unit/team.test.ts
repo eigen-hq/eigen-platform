@@ -12,7 +12,8 @@ const sec = { noSecondFactor: ["lea", "paul"], dormant: ["tom"], dormantAfterDay
 test("what stands out: removed and locked alone, else never in, no second factor, away", () => {
   assert.deepEqual(marks(user("x", [], { deleteAt: "2026-12-30T00:00:00Z", active: false }), sec, now).map((m) => m.kind), ["removed"]);
   assert.deepEqual(marks(user("lea", [], { active: false }), sec, now).map((m) => m.kind), ["locked"]);
-  assert.deepEqual(marks(user("paul", [], { lastLogin: undefined }), sec, now).map((m) => m.kind), ["new", "factor"]);
+  assert.deepEqual(marks(user("paul", []), sec, now).map((m) => m.kind), ["factor"]);
+  assert.deepEqual(marks(user("paul", [], { lastLogin: undefined }), sec, now).map((m) => m.kind), ["new"], "who was never in cannot have one");
   assert.equal(marks(user("tom", [], { lastLogin: "2026-11-04T12:00:00Z" }), sec, now)[0]?.text, "has not signed in for 40 days");
   assert.deepEqual(marks(user("mira", []), sec, now), []);
   // Shut out while the mail server was away: the open mailbox is what one reads first.

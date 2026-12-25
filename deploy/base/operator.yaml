@@ -395,6 +395,33 @@ subjects:
     name: cell-operator
     namespace: cell-system
 ---
+# Flux runs while an app comes as a Helm chart (E-1129). How many pods, and
+# nothing else of it: what installs charts may do anything in the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cell-operator-charts
+  namespace: flux-system
+rules:
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [source-controller, helm-controller]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cell-operator-charts
+  namespace: flux-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cell-operator-charts
+subjects:
+  - kind: ServiceAccount
+    name: cell-operator
+    namespace: cell-system
+---
 # The operator's cluster-wide writes stay in app namespaces: a namespace
 # app-* with Pod Security baseline, and a RoleBinding there only as one of
 # three grants.

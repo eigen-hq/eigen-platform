@@ -86,6 +86,16 @@ func TestImageKeeper(t *testing.T) {
 	runs.Spec.Input.From = "gone-a"
 	fresh := deploy("fresh", 1, 0)
 	objs = append(objs, never, runs, fresh)
+	// One that failed five days ago is still on the person's list, with its
+	// files. The stack runs images of others, so its deploys have only sources.
+	tried := deploy("tried", 1, 5)
+	tried.Status = cellv1.DeployStatus{Stage: cellv1.DeployFailed}
+	objs = append(objs, tried, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "stack"}})
+	for i := 1; i <= lastBuilds+2; i++ {
+		d := deploy("stack", i, 60-i)
+		d.Status.Image = ""
+		objs = append(objs, d)
+	}
 
 	var deleted []string
 	down := true
@@ -98,6 +108,10 @@ func TestImageKeeper(t *testing.T) {
 		switch repo, list := strings.CutSuffix(path, "/tags/list"); {
 		case list && repo == "sources/shop-a":
 			_, _ = fmt.Fprint(w, `{"tags": ["shop-a", "shop-a-upload-x"]}`)
+		case list && (strings.HasPrefix(repo, "sources/stack-") || repo == "sources/tried-a"):
+			_, _ = fmt.Fprint(w, `{"tags": ["s"]}`)
+		case r.Method == http.MethodDelete && strings.HasPrefix(path, "apps/stack/"):
+			w.WriteHeader(http.StatusNotFound)
 		case r.Method == http.MethodDelete && path != "apps/shop/manifests/shop-d":
 			deleted = append(deleted, path)
 			w.WriteHeader(http.StatusAccepted)
@@ -115,7 +129,7 @@ func TestImageKeeper(t *testing.T) {
 		t.Fatal(err)
 	}
 	slices.Sort(deleted)
-	if want := []string{"apps/left/manifests/left-a", "apps/shop/manifests/shop-a", "apps/shop/manifests/shop-e", "sources/shop-a/manifests/shop-a", "sources/shop-a/manifests/shop-a-upload-x"}; !slices.Equal(deleted, want) {
+	if want := []string{"apps/left/manifests/left-a", "apps/shop/manifests/shop-a", "apps/shop/manifests/shop-e", "sources/shop-a/manifests/shop-a", "sources/shop-a/manifests/shop-a-upload-x", "sources/stack-a/manifests/s", "sources/stack-b/manifests/s"}; !slices.Equal(deleted, want) {
 		t.Errorf("deleted %v, want %v", deleted, want)
 	}
 }

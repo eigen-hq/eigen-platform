@@ -2,8 +2,8 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
-	"os"
 	"slices"
 	"testing"
 	"time"
@@ -14,30 +14,14 @@ type actions interface {
 	EndAction(ctx context.Context, id int64, at time.Time, outcome, detail string, targets []string) error
 	AddTargets(ctx context.Context, id int64, targets []string) error
 	RecordAction(ctx context.Context, a Action) (bool, error)
+	KeepParts(ctx context.Context, id int64, parts []Part) error
+	TakeBack(ctx context.Context, id, by int64) (bool, error)
 	Actions(ctx context.Context, f ActionFilter) ([]Action, error)
 }
 
 func TestMemoryActions(t *testing.T) { testActions(t, &Memory{}) }
 
-func TestDBActions(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if err := db.migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.pool.Exec(ctx, "truncate actions"); err != nil {
-		t.Fatal(err)
-	}
-	testActions(t, db)
-}
+func TestDBActions(t *testing.T) { testActions(t, testDB(t)) }
 
 // What an API process was doing when it went is ended by another one, once
 // nobody spoke for it for a while; what still runs stays open, or opens again,
@@ -153,6 +137,30 @@ func testActions(t *testing.T, s actions) {
 	since, _ := s.Actions(ctx, ActionFilter{Limit: 10, Since: at, Until: at.Add(2 * time.Minute)})
 	if len(since) != 2 || since[0].Action != "createNote" || since[1].Action != "createUser" {
 		t.Errorf("period: %+v", since)
+	}
+
+	// What an action did is kept with the way back; one that comes second
+	// takes nothing back, and a way back that did not get through opens again.
+	parts := []Part{{Action: "createGroup", Targets: []string{"group/sales"}, Back: json.RawMessage(`{"operation": "deleteGroup"}`)}, {Action: "inviteUser", Targets: []string{"user/bob"}}}
+	if err := s.KeepParts(ctx, id, parts); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []struct {
+		by   int64
+		took bool
+		now  int64
+	}{{7, true, 7}, {8, false, 7}, {0, true, 0}, {8, true, 8}} {
+		if took, err := s.TakeBack(ctx, id, x.by); err != nil || took != x.took {
+			t.Errorf("take back by %d: %v, %v", x.by, took, err)
+		}
+		all, _ := s.Actions(ctx, ActionFilter{Target: "user/bob", Limit: 1})
+		if len(all) != 1 || all[0].UndoneBy != x.now || len(all[0].Parts) != 2 || string(all[0].Parts[0].Back) != string(parts[0].Back) ||
+			all[0].Parts[1].Back != nil || !slices.Equal(all[0].Parts[1].Targets, []string{"user/bob"}) {
+			t.Errorf("after take back by %d: %+v", x.by, all)
+		}
+	}
+	if err := s.KeepParts(ctx, 1<<40, parts); !errors.Is(err, ErrNoAction) {
+		t.Errorf("parts of no action: %v", err)
 	}
 
 	// Machines are actors too; a key prefix picks runs of one kind.

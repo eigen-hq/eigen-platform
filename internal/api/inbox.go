@@ -503,6 +503,22 @@ var proposalTitles = map[string]string{
 	"setProtection": "Change how the cell protects itself", "setSenderLimit": "Give a mail sender a limit of its own",
 }
 
+// proposalSays is what an agent's proposal does: a plan of one step is that
+// step, not a plan.
+func proposalSays(p *cellv1.TaskProposal) string {
+	if p.Operation == "runPlan" {
+		var plan struct {
+			Steps []struct {
+				Says string `json:"says"`
+			} `json:"steps"`
+		}
+		if json.Unmarshal([]byte(p.Values), &plan) == nil && len(plan.Steps) == 1 && plan.Steps[0].Says != "" {
+			return begin(strings.ReplaceAll(plan.Steps[0].Says, "`", ""), 200)
+		}
+	}
+	return cmp.Or(proposalTitles[p.Operation], p.Operation)
+}
+
 // waitingInTasks are what agents' tasks wait for: a question, a proposal,
 // a right, a to-do. A child task's question is its parent agent's to
 // answer, and a private task's are its requester's alone (E-236).
@@ -534,7 +550,7 @@ func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
 		if len(p.Credentials) > 0 {
 			input = []string{"credentials"}
 		}
-		add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Title: cmp.Or(proposalTitles[p.Operation], p.Operation),
+		add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Title: proposalSays(p),
 			Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
 			Actions: []inboxAction{
 				act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),

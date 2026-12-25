@@ -2,7 +2,7 @@
 // of its own.
 import type { Page } from "@playwright/test";
 import { connectAssistant } from "./assistant.ts";
-import { anna, api, app, carla, comeIn, expect, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelSaw, modelSays, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
+import { anna, api, app, ben, carla, comeIn, expect, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelSaw, modelSays, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -54,6 +54,50 @@ story("B1", async ({ must, as, skip, undo }) => {
     await expect(tile).toBeVisible({ timeout: 60_000 });
     await tile.click();
     await expect(page.getByText(`Signed in as ${lea.name}`)).toBeVisible();
+  });
+});
+
+story("B2", async ({ must, as, undo, browser }) => {
+  const page = await as(anna);
+  await page.goto("/team");
+  const chart = page.getByRole("group", { name: "Org chart" });
+  await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
+  undo(() => api(page, "DELETE", "/v0/groups/office-dep"));
+  undo(() => api(page, "DELETE", "/v0/users/ben?now=true"));
+  const wish = `Ben Krause starts on Monday in the Office department, ${ben.mail}`, said = "Ben Krause is in Office, and his invitation is on its way.";
+  await modelSays(
+    "Ben Krause starts on Monday",
+    { calls: [{ tool: "openTopic", input: { topics: ["people"] } }] },
+    {
+      calls: [
+        {
+          tool: "runPlan",
+          input: {
+            askedFor: wish,
+            summary: "Ben Krause starts on Monday in the Office department",
+            steps: [{ group: { name: "office-dep", title: "Office", kind: "department" } }, { person: { username: "ben", name: ben.name, email: ben.mail, invite: true } }, { members: { group: "office-dep", add: ["ben"] } }],
+          },
+        },
+      ],
+    },
+    { text: said },
+  );
+  await page.getByRole("textbox", { name: "Message to the agent" }).fill(wish);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const did = page.getByRole("region", { name: "What I changed" });
+  await must("Account, group and invite are done without another yes: she named all of it.", async () => {
+    await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
+    await expect(did.getByRole("listitem")).toHaveText(["Made Office", "Added Ben Krause", "Invited Ben Krause", "Added Ben Krause to Office"]);
+    await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
+    await expect.poll(async () => (await linksTo(ben)).length).toBeGreaterThan(0);
+  });
+  await must("She can undo it.", async () => {
+    await did.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("region", { name: "Taken back" }).getByRole("listitem")).toHaveCount(4);
+    await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
+    const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
+    await his.goto((await linksTo(ben)).at(-1)!);
+    await expect(his.getByLabel("Neues Passwort")).toHaveCount(0);
   });
 });
 

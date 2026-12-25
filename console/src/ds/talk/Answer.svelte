@@ -25,9 +25,11 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
   import Blocks from "./Blocks.svelte";
+  import AppIcon from "../AppIcon.svelte";
+  import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
-  import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -41,6 +43,7 @@
     text = "",
     at,
     steps: did = [],
+    from,
     took = "",
     onabout,
     onreply,
@@ -53,8 +56,9 @@
     text?: string;
     /** Where in the transcript it stands, to say whether it helped. */
     at?: number;
-    /** What it did for this answer, and how long that took. */
+    /** What it did for this answer, since when, and how long that took. */
     steps?: Step[];
+    from?: string;
     took?: string;
     /** Starts the reply box with these words. */
     onabout: (text: string) => void;
@@ -173,7 +177,10 @@
       reason = "";
     });
 
-  const loose = $derived(looseChanges(t));
+  const changed = $derived(running(t) || !from ? [] : f.didIn(from));
+  // A change that is part of what was done in one go goes back with it.
+  const among = $derived(new Set(f.did.flatMap((a) => a.parts!.flatMap((p) => p.targets))));
+  const loose = $derived(looseChanges(t).filter((n) => !among.has(`change/${n}`)));
   const steps = $derived(t.steps ?? []);
   // The raw record: each call with what it got back, what was said and thought.
   type Raw = { at: string; who: string; text: string } | { at: string; who: "call"; name: string; args: string; output: string | null };
@@ -226,6 +233,27 @@
       <span>{c ? headline(c, f.title(c.app)) : n}</span>
       {#if e}<small>{e.label}</small>{:else if c?.phase === "WaitingForApproval"}<small>waits for an admin</small>{/if}
     </svelte:element>
+  {/if}
+{/snippet}
+
+{#snippet offer(p: Proposal, st: PlanStep, i: number)}
+  {#if st.offer && admin && !closed && !p.sent && !p.ended}
+    {@const k = `${p.step}/${i + 1}`}
+    {@const first = st.offer.open ?? []}
+    {#if st.offer.never}
+      <!-- An app that asks by itself says so with its question. -->
+      {#if !st.tool?.asks}<small class="pw">Asks you each time: {st.offer.never}.</small>{/if}
+    {:else if st.offer.by}
+      {#if learn[`${p.step}/${st.offer.by}`]?.on}<small class="pw">The rule under step {st.offer.by} covers this one too.</small>{/if}
+    {:else}
+      <CallRule
+        {st}
+        title={stepApp(st)}
+        bind:on={() => learn[k]?.on ?? false, (on) => (learn[k] = { open: learn[k]?.open ?? first, on })}
+        bind:open={() => learn[k]?.open ?? first, (open) => (learn[k] = { on: learn[k]?.on ?? false, open })}
+        busy={!!busy}
+      />
+    {/if}
   {/if}
 {/snippet}
 
@@ -296,35 +324,29 @@
   {@const p = t.proposal}
   {@const call = p.operation === "callMCPTool"}
   {@const key = `proposal/${p.step}`}
+  {@const one = onlyStep(p)}
   <div class="tk-card">
-    <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalTitle[p.operation]}</b></div>
+    {#if one}
+      <div class="tk-ch one">{#if stepApp(one)}<AppIcon title={stepApp(one)} size={22} />{:else}<Icon name="team" size={15} />{/if}<b>{@render words(one.says ?? "")}</b></div>
+    {:else}
+      <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalTitle[p.operation]}</b></div>
+    {/if}
     {#if p.operation === "runPlan"}
       {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
-      <ol class="tk-plan">
-        {#each planSteps(p) as st, i (i)}
-          <li>
-            <span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
-            {#if st.offer && admin && !closed && !p.sent && !p.ended}
-              {@const k = `${p.step}/${i + 1}`}
-              {@const first = st.offer.open ?? []}
-              {#if st.offer.never}
-                <small class="pw">Asks you each time: {st.offer.never}.</small>
-              {:else if st.offer.by}
-                {#if learn[`${p.step}/${st.offer.by}`]?.on}<small class="pw">The rule under step {st.offer.by} covers this one too.</small>{/if}
-              {:else}
-                <CallRule
-                  {st}
-                  title={stepApp(st)}
-                  bind:on={() => learn[k]?.on ?? false, (on) => (learn[k] = { open: learn[k]?.open ?? first, on })}
-                  bind:open={() => learn[k]?.open ?? first, (open) => (learn[k] = { on: learn[k]?.on ?? false, open })}
-                  busy={!!busy}
-                />
-              {/if}
-            {/if}
-          </li>
-        {/each}
-      </ol>
-      {#if !p.ended}<p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>{/if}
+      {#if one}
+        {#if one.why}<p class="why">{@render words(one.why)}</p>{/if}
+        {@render offer(p, one, 0)}
+      {:else}
+        <ol class="tk-plan">
+          {#each planSteps(p) as st, i (i)}
+            <li>
+              <span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
+              {@render offer(p, st, i)}
+            </li>
+          {/each}
+        </ol>
+        {#if !p.ended}<p class="cap">The steps run in this order, as you, and stop at the first that fails.</p>{/if}
+      {/if}
     {:else}
       <dl class="tk-dl">
         {#each Object.entries(p.values).filter(([k, v]) => shownValue(p, k, v)) as [k, v] (k)}
@@ -437,6 +459,8 @@
     {/each}
   </ul>
 {/if}
+
+{#each changed as a (a.id)}<Changed {a} title={f.title} onback={() => f.load()} />{/each}
 
 {#if loose.length && !running(t)}
   <div class="tk-list">

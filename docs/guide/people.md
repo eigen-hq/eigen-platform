@@ -23,7 +23,7 @@ Result: the sheet says how the invite went, and the person shows in the org char
 
 Without a mail address, apps know them by an address the cell gives them, `firstname.lastname@{{domain}}` (on your own mail domain once the cell has one, with a number when the name is taken; their mailbox's address when they have one). Their sheet shows it under "Known to apps as". Add an email later with **Add** beside **Mail goes to** on their sheet. Someone with a mailbox on the cell and no other address gets the platform's mail there.
 
-Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent creates her account, the invite and her groups. When you named everything, it does so at once; when it had to add something, it shows you one plan to approve.
+Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent creates her account, the invite and her groups. When you named everything, it does so at once; when it had to add something, it shows you one plan to approve. The wrong name or the wrong group? **Undo** under its answer takes all of it back, and the sign-in name is free again (Guide: Hand over a whole job).
 
 An app that looks after your staff, such as one for HR, can do this too when its page lists it under **In people's names**: an admin presses the button there, and the person gets the same invite. It gives them no groups and no role; do that here.
 

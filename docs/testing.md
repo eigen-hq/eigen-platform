@@ -14,7 +14,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
-| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
+| The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, weekly, or by hand with the `parts` you want | 15 to 40 min a machine |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
 | Everyone can use it | `console/a11y`, `console/a11y/signin` | `make a11y`, `make a11y-signin` | 4 min, 1 min |
 | An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
@@ -81,4 +81,4 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 - **Every test runs alone, in any order, on any computer.** No internet beyond pulling images, no account, no real model. What needs one is a target of its own and says so in `make help`.
 - **Red means broken.** No test is skipped, loosened or run again until it is green. One that fails now and then is a bug, in the product or in itself: find it.
 - **A failure says in one sentence what a person would miss.**
-- **What deletes runs only in the world, in a container or in a temporary folder**, never against a path that came from a variable alone.
+- **What deletes takes only what the test made itself** (E-1034): in the world, whose `remove` reaches nothing outside `bin/world`, in a container, or in a folder of `t.TempDir` or `mktemp`. A missing name stops it: quote it, never write "all that is in `$x`" (`make check` refuses both). The tests that turn a machine into a cell (`test/update.sh`, `restore.sh`, `outage.sh`) start only where no folder of anybody else is mounted. Before you delete by hand, print the path and look at what is in it.

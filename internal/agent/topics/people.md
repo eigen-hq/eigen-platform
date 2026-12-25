@@ -18,3 +18,4 @@ Read who and what is there now, then do the whole job as one plan (runPlan), in 
 - One app opened to one more group needs no plan: patch `access.groups` with updateApp, for example `{"access": {"groups": ["marketing"]}}`. No groups means everyone in the cell; the cell's admins are `cell-admins`.
 - A role in the platform is a `members` step on its group: `cell-admins`, `cell-managers`, `cell-auditors`, `cell-viewers`. Those groups themselves stay. Passwords and removing a person are no steps of a plan: call them alone.
 - When a step fails, the ones before it stay done. Find out why and propose the rest.
+- "Undo that", or it was the wrong person or department: undoAction with the `undo` number a plan answers with, or that of the entry in listActions, takes back all of it at once. They have the same Undo under your answer, so read what is there now before you go on.

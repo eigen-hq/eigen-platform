@@ -40,6 +40,31 @@ func TestToldInShort(t *testing.T) {
 	}
 }
 
+// A tool of an app says its data twice, beside its text and in it: a model
+// reads it once, counted like any other list, and hears when it failed.
+func TestToldOfATool(t *testing.T) {
+	list := `{"items":[1,2,3,4,5]}`
+	text := func(s string) string {
+		raw, _ := json.Marshal(s)
+		return `{"type":"text","text":` + string(raw) + `}`
+	}
+	for _, c := range []struct{ why, body, want string }{
+		{"data twice", `{"resultType":"complete","content":[` + text(list) + `],"structuredContent":` + list + `,"_meta":{"a":1}}`, "[5 in items]\n" + list},
+		{"only text", `{"content":[` + text("Two rooms are free.") + `]}`, "Two rooms are free."},
+		{"text beside its data", `{"content":[` + text("Five of them:") + `],"structuredContent":{"n":5}}`, "Five of them:\n" + `{"n":5}`},
+		{"a picture", `{"content":[{"type":"image","mimeType":"image/png","data":"AAAA"}]}`, "[image, image/png: not shown here]"},
+		{"a no", `{"content":[` + text(`{"error":"Nobody is called that."}`) + `],"isError":true}`, "[the tool did not do it, and says why]\n" + `{"error":"Nobody is called that."}`},
+		{"nothing", `{"content":[]}`, "[done; the tool says nothing more]"},
+		{"a refusal of ours", `{"error":"no","next":[]}`, `{"error":"no","next":[]}`},
+	} {
+		for _, path := range []string{"/v0/apps/erp/tools/listPapers", "/v0/mcp-servers/github/tools/search", "/v0/operations/callAppTool"} {
+			if got := Told("POST", path, []byte(c.body), 1<<20); got != c.want {
+				t.Errorf("%s at %s: %s", c.why, path, got)
+			}
+		}
+	}
+}
+
 // What x-brief keeps are fields of the answer or of its entries, and whole is
 // an operation.
 func TestBriefNamesFields(t *testing.T) {

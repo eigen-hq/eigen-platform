@@ -694,7 +694,8 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	if err := s.Kube.List(r.Context(), &changes); err != nil {
 		return err
 	}
-	if readOnly != "" {
+	// Its changes may have left the cluster before it (E-1069).
+	if readOnly != "" || t.Status.Phase.Ended() && s.now().Sub(taskEnd(t)) >= soonest {
 		left, err := s.pastChanges(r.Context(), store.PastFilter{Task: t.Name})
 		if err != nil {
 			return err

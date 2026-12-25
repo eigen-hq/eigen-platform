@@ -68,6 +68,10 @@ fi
 
 SH=$(grep -E '\.sh$' <<<"$CODE" | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)
 for f in $SH; do bash -n "$f"; done
+# Unquoted, or as all that is in it, a folder whose name is missing or has a space in it is another one (E-1116).
+if [ -n "$SH" ] || has '^Makefile$'; then
+  if grep -nHE 'rm -[a-zA-Z]*r[^;|&]*( \$|\$\{?[A-Za-z_0-9]+\}?"?/"?\*)' $SH Makefile; then echo "a recursive rm names its folder in quotes, and never as all that is in one"; exit 1; fi
+fi
 if has '^deploy/lib(_test)?\.sh$'; then step deploy/lib_test.sh; deploy/lib_test.sh; fi
 
 [ -z "${NOTRUN:-}" ] || echo "check: skipped the tests that need a test API server in$NOTRUN (make test-pkg PKG=<package> RUN=<tests> runs them)"

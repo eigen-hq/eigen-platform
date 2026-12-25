@@ -11,6 +11,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/yaml"
@@ -304,6 +305,18 @@ func TestAssistantMail(t *testing.T) {
 		r.People, mail.boxes = fakePeople{{Username: "ada", Email: x.email}}, []stalwart.Mailbox{{Name: x.box}}
 		if stop, err := r.stopped(ctx, app); err != nil || stop != x.stops {
 			t.Errorf("address %q, mailbox %q: stopped %v %v", x.email, x.box, stop, err)
+		}
+		if !x.stops {
+			continue
+		}
+		// Its address says that it rests, not that it is down (E-1061).
+		p := &installPass{AppReconciler: r, app: app.DeepCopy()}
+		if wait, err := p.answers(ctx); err != nil || wait != "" || !p.rests {
+			t.Errorf("address %q: rests %v, waits for %q %v", x.email, p.rests, wait, err)
+		}
+		r.setPhase(p.app, true, resting, activity{})
+		if c := apimeta.FindStatusCondition(p.app.Status.Conditions, condReady); c.Reason != cell.AssistantRests || p.app.Status.Phase != cellv1.PhaseReady {
+			t.Errorf("%s: %+v", p.app.Status.Phase, c)
 		}
 	}
 	r.People, mail.boxes = people, nil

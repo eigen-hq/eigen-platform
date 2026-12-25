@@ -655,6 +655,13 @@ func caBundle(app *cellv1.App, cellCA, systemCAs []byte) *corev1.ConfigMap {
 // An own app's copy of company data keeps its source's (E-493).
 func dbName(app *cellv1.App) string { return app.DatabaseName() }
 
+// walSegment is how large the files of a new database's log are, in MB
+// (E-1127). A database hands its log over every five minutes, however little
+// it holds, and writes the file to its end before: with PostgreSQL's 16 MB,
+// one that sleeps wrote 10 GB a day. It is set for good when the database is
+// made; one recovered from a backup keeps its own.
+const walSegment = int64(4)
+
 // database is the app's single-instance CloudNativePG cluster as created.
 // The owner role is managed, so its password always follows the
 // db-credentials secret (also after restoring another cell's database).
@@ -673,7 +680,8 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 		"affinity":             map[string]any{"nodeAffinity": nodeAffinity(app)},
 		"bootstrap": map[string]any{"initdb": map[string]any{
 			"database": dbName(app), "owner": dbName(app),
-			"secret": map[string]any{"name": dbCredentials},
+			"secret":         map[string]any{"name": dbCredentials},
+			"walSegmentSize": walSegment,
 		}},
 		"managed": map[string]any{"roles": []any{ownerRole(app)}},
 		"postgresql": map[string]any{

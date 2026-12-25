@@ -167,6 +167,7 @@ check "an 8 GiB server holds back GKE's share and the control plane's" "330m 286
 check "pods stop at 4 % free, gently at 8 % after a minute" "327Mi 655Mi 1m" "$(awk '$1 == "memory.available:" {printf "%s%s", s, $2; s = " "}' <<<"$room")"
 check "k3s' disk lines stay" 2 "$(grep -c '^  \(nodefs\|imagefs\).available: 5%$' <<<"$room")"
 check "a disk that can hold no more files stops pods too" 2 "$(grep -c '^  \(nodefs\|imagefs\).inodesFree: 5%$' <<<"$room")"
+check "one app cannot take all processes, nor can all of them" "2000 16384" "$(awk '$1 == "pid:" {gsub("\"", "", $2); r = $2} $1 == "podPidsLimit:" {print r, $2}' <<<"$room")"
 check "a joining machine holds back no control plane" "1843Mi" "$(kubelet_room agent 8388608 4 | awk '$1 == "memory:" {print $2; exit}')"
 check "a small machine keeps 256 MiB free" "256Mi" "$(kubelet_room agent 2097152 1 | awk '$1 == "memory.available:" {print $2; exit}')"
 mkdir -p "$tmp/net/eth0/device" "$tmp/net/enp7s0/device" "$tmp/net/docker0"
@@ -484,6 +485,28 @@ check "not while its job has not got through, though the old one is ready" "1:1"
 check "nor while a machine still runs the old one" 1 \
   "$(DS=1.13.0 NODES='a True\nb True\n' PODS='a 1.13.0 True\nb 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | grep -c '1 of 2 machines run it')"
 unset -f longhorn
+
+# Kinds nothing uses go together, or not at all (E-1223).
+dropped() {
+  (
+    kubectl() {
+      case "$*" in
+        "get crd"*) for k in $HAS; do echo "customresourcedefinition.apiextensions.k8s.io/$k"; done ;;
+        "get "*) [ "$2" = "$(tr ' ' , <<<"$HAS")" ] || echo "asked for $2"; printf '%s' "$USED"; return "${FAILS:-0}" ;;
+        *) echo "$*" >&2 ;;
+      esac
+    }
+    drop_kinds a.x b.x c.x 2>&1
+    echo "ends with $?"
+  ) | paste -sd'|' -
+}
+check "a cell without them is left alone" "ends with 0" "$(HAS="" USED="" dropped)"
+check "those that are there go when nothing uses them" "ends with 0|delete crd a.x c.x --wait=false" "$(HAS="a.x c.x" USED="" dropped | tr '|' '\n' | sort -r | paste -sd'|' -)"
+check "one in use keeps them all" "ends with 0" "$(HAS="a.x c.x" USED="a.x/theirs" dropped)"
+check "and nothing goes when the cell does not say what is there" "ends with 1" "$(HAS="a.x" USED="" FAILS=1 dropped)"
+unset -f dropped
+check "a group's kinds stay out of what is applied" "$(printf 'kind: A\n---\nspec:\n  group: y.x\n')" \
+  "$(printf 'kind: A\n---\nspec:\n  group: x\n---\nspec:\n  group: y.x\n' | without_group x)"
 # database_serves waits for a database the operator makes (E-871) and says
 # why it does not, in the operator's words about that one. One that still runs
 # the release before serves too, but not this one (E-1220).
@@ -627,6 +650,23 @@ mkdir "$tmp/kept"
 check "Flux's program is downloaded once a version" \
   "manifest install --version=v$FLUX_VERSION --components=source-controller,helm-controller --export:1:flux-$FLUX_VERSION.yaml" "$(fluxes)"
 unset -f fluxes
+
+# keep_pods (E-1129): what the operator made of them stays, a new one waits.
+kept_pods() { # <pods of the one that is there>
+  (
+    kubectl() {
+      case "$*" in
+        *kustomize*) cat "$2/all.yaml" "$2/kustomization.yaml" ;;
+        *" there "*) printf %s "$have" ;;
+      esac
+    }
+    have=$1
+    echo manifest | keep_pods ns there new | tr '\n' ' '
+  )
+}
+check "Flux keeps the pods it has, and gets none on a new cell" \
+  "manifest resources: [all.yaml] replicas:   - {name: there, count: 1}   - {name: new, count: 0} " "$(kept_pods 1)"
+unset -f kept_pods
 
 # alone (E-1121): the building blocks' three ways to elect a leader, and what
 # must stay as it is.
@@ -1125,6 +1165,28 @@ check "release.sh signs a tagged release" "0:yes" "$rc:$([ -f "$pub/cell-v9.9.9.
 image=example.invalid/op:$(g rev-parse 'v9.9.9^{commit}')@sha256:feed
 check "release.sh names the platform image of the commit by digest, signed" "$image:2" "$(cat "$pub/cell-v9.9.9.image"):$(grep -c 'cell-v9.9.9' "$pub/SHA256SUMS")"
 
+# Longhorn and Kubernetes skip no version (E-1067): v1 to v7 with what they
+# bring, and from which one the next may be reached.
+n=0
+for w in "1.12.1 v1.36.1" "1.12.3 v1.36.4" "1.13.0 v1.36.9" "1.13.1 v1.37.2" "1.13.2 v1.37.4" "1.14.0 v1.37.8" "1.15.0 v1.38.0"; do
+  n=$((n + 1))
+  printf 'LONGHORN_VERSION=%s\nK3S_VERSION=%s+k3s1\nPLATFORM_IMAGE=example.invalid/op\n' $w >"$rel/repo/deploy/versions.env"
+  g commit -qam "v$n"
+  g tag "v0.0.$n"
+done
+# froms <version> <release>... prints what the release says of the way to it.
+froms() {
+  rm -rf "$rel/from" && mkdir "$rel/from"
+  PATH=$rel/bin:$PATH CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" build "$1" "$rel/from" "${@:2}" >"$rel/out" 2>&1 || { echo "exit $?"; return; }
+  cat "$rel/from/cell-$1.from" 2>/dev/null || echo any
+}
+check "a release says from where it may be reached" "any any v0.0.3 v0.0.5 v0.0.6 v0.0.6" \
+  "$(froms v0.0.3 v0.0.1 v0.0.2 | xargs) $(froms v0.0.5 v0.0.4 v0.0.3 v0.0.2 | xargs) $(froms v0.0.6 v0.0.1 v0.0.2 v0.0.3 v0.0.4 v0.0.5 | xargs) $(froms v0.0.7 v0.0.10 v0.0.1 v0.0.4 v0.0.5 v0.0.6 v0.0.7 | xargs)"
+check "signed" 1 "$(grep -c 'cell-v0.0.7.from' "$rel/from/SHA256SUMS")"
+check "one nobody could be updated to is none" "exit 1:1" "$(froms v0.0.7 v0.0.1 v0.0.2):$(grep -c 'Release the one between first' "$rel/out")"
+g reset -q --hard v9.9.9
+unset -f froms
+
 # publish: the tag on the remote and the live installer's key checked, the
 # four files and the tag's notes handed to gh, nothing left behind.
 git init -q --bare "$rel/origin.git"
@@ -1133,7 +1195,7 @@ g push -q origin v9.9.9
 mkdir -p "$rel/published" "$rel/pubtmp"
 live() { printf '#!/bin/sh\nprintf "%%s\\n" %q\n' "signers='$1'" >"$rel/bin/curl"; }
 live "$(grep -v '^#' "$rel/repo/deploy/release-signers")"
-printf '#!/bin/sh\n[ "$1" != api ] || { printf "%%s\\thttps://x/run\\n" "${TESTED:-success}"; exit; }\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
+printf '#!/bin/sh\ncase "$*" in *"/releases?"*) exit ;; esac\n[ "$1" != api ] || { printf "%%s\\thttps://x/run\\n" "${TESTED:-success}"; exit; }\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
 chmod +x "$rel/bin/curl" "$rel/bin/gh"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes a tagged release and cleans up" "0:release create v9.9.9:5:written notes:" \
@@ -1249,7 +1311,8 @@ check "a release signed with another key is refused" "1:no:1" "$(installs v9.9.9
 
 # Which release a run takes (E-750): v9.9.9 is the latest, v9.10.0 is only in
 # the feed, v9.11.0 is a tag whose release is not signed yet.
-eval "$(functions "$here/../get.sh" setting pick)"
+eval "$(functions "$here/../get.sh" setting older way pick)"
+check "get.sh and the platform go the same way" "$(functions "$here/lib.sh" older way)" "$(functions "$here/../get.sh" older way)"
 eval "had_$(declare -f curl)"
 curl() {
   case "$*" in *releases/latest) [ ! -e "$rel/nonet" ] || return 6; printf https://github.com/test/cell/releases/tag/v9.9.9 ;; *) had_curl "$@" ;; esac
@@ -1272,11 +1335,18 @@ check "a cell that takes releases early gets the newest signed one" "v9.10.0 v9.
 printf 'CELL_UPDATES="early"\r\n' >"$rel/cell.env"
 check "also when only its settings file says so" v9.10.0 "$(picks "" "" CELL_SETTINGS_FILE="$rel/cell.env")"
 check "this run's word wins over the saved one" v9.9.9 "$(picks "" "CELL_UPDATES=early\n" CELL_UPDATES=default)"
+# Too old for one step (E-1067): the release says which one comes first.
+echo "v9.8.0 v9.8.3" >"$rel/srv/test/cell/releases/download/v9.9.9/cell-v9.9.9.from"
+mkdir -p "$rel/srv/test/cell/releases/download/v9.8.3"
+echo "v9.6.0 v9.6.7" >"$rel/srv/test/cell/releases/download/v9.8.3/cell-v9.8.3.from"
+check "a cell that is too old for the latest goes in steps" "v9.6.7:1 v9.8.3 v9.9.9" "$(picks v9.5.0 ""):$(grep -c 'takes v9.6.7 first' "$rel/out") $(picks v9.6.7 "") $(picks v9.8.3 "")"
+check "a new one does not" v9.9.9 "$(picks "" "")"
 rm "$rel/srv/test/cell/releases.atom"
 touch "$rel/nonet"
 check "without an answer nothing is picked" "exit 1 exit 1" "$(picks v9.9.9 "") $(picks v9.9.9 "CELL_UPDATES=early\n")"
 check "a cell of another repository stays with it" "own/cell" "$(echo CELL_REPO=own/cell >"$rel/install.env"; unset CELL_REPO; settings=$rel/install.env; setting CELL_REPO)"
-unset -f curl had_curl fail setting pick picks
+rm "$rel/srv/test/cell/releases/download/"*/*.from
+unset -f curl had_curl fail setting older pick picks
 
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
@@ -1442,7 +1512,15 @@ case "$*" in
   *"get configmap cell-config"*) printf 'https://example.invalid/releases' ;;
 esac
 SH
-printf '#!/bin/sh\n[ ! -e "$up/nonet" ] && printf https://example.invalid/releases/tag/v0.7.0\n' >"$up/bin/curl"
+cat >"$up/bin/curl" <<'CURL'
+#!/bin/sh
+[ ! -e "$up/nonet" ] || exit 6
+case "$*" in
+  */cell-v0.7.0.from) cat "$up/from" 2>/dev/null || exit 22 ;;
+  *.from) exit 22 ;;
+  *) printf https://example.invalid/releases/tag/v0.7.0 ;;
+esac
+CURL
 command -v flock >/dev/null || printf '#!/bin/sh\nexit 0\n' >"$up/bin/flock" # macOS has none
 chmod +x "$up/bin/"* "$up/opt/cell/deploy/install.sh"
 export up
@@ -1569,7 +1647,9 @@ check "a day of silence is none" "|v0.6.0|:" "$(upd8)"
 asks "" 0 3000 '{"hold": true}'
 check "without the operator an admin's word still counts" "|v0.6.0|:" "$(upd8)"
 asks "" 0 3000
-check "without the operator for two days the machine takes the newest release" "v0.7.0|v0.7.0|updated:" "$(upd8)"
+printf 'v0.6.1 v0.6.9\n' >"$up/from"
+check "without the operator for two days the machine takes the newest release, in steps if need be" "v0.6.9|v0.6.9|updated:" "$(upd8)"
+check "and the rest of the way" "v0.7.0|v0.7.0|updated:" "$(upd8)"
 rm -rf "$up"
 unset -f asks upd8 failed halfway begins
 unset up

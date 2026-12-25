@@ -34,6 +34,12 @@ const (
 	corednsCustom  = "coredns-custom"
 )
 
+// platformHosts are the platform's own names under the cell's domain. They
+// answer from the start, also before a new cell's installer comes to the part
+// behind one: CoreDNS takes up to a minute and a half to see a name that comes
+// later, and the mesh's router waited for its own (E-1125).
+var platformHosts = []string{"api", "auth", "console", "mcp", "mesh", "models", "start"}
+
 var hostSNI = regexp.MustCompile("HostSNI\\(`([^`]+)`\\)")
 
 func (s *ServedHosts) Start(ctx context.Context) error {
@@ -94,11 +100,15 @@ func (s *ServedHosts) Run(ctx context.Context) error {
 	return s.Client.Patch(ctx, &cm, client.RawPatch("application/merge-patch+json", patch))
 }
 
-// ServedHostsFile is the hosts file that answers each of hosts under
-// domain with the ingress. The mail server's name stays out: the cell's
-// DNS answers it apart (E-446), and outside apps reach it at its address.
+// ServedHostsFile is the hosts file that answers the platform's own names and
+// each of hosts under domain with the ingress. The mail server's name stays
+// out: the cell's DNS answers it apart (E-446), and outside apps reach it at
+// its address.
 func ServedHostsFile(ingress, domain string, hosts []string) string {
 	var in []string
+	for _, h := range platformHosts {
+		in = append(in, h+"."+domain)
+	}
 	for _, h := range hosts {
 		h = strings.ToLower(strings.TrimSuffix(h, "."))
 		if (h == domain || strings.HasSuffix(h, "."+domain)) && h != "mail."+domain && !strings.Contains(h, "*") {

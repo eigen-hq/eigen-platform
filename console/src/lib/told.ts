@@ -174,7 +174,10 @@ export const TOLD: Record<string, string> = {
   setGroupStructure: "change {on|a group}",
   deleteGroup: "delete {on|a group}",
   changeGroupMembers: "change who is in {group|a group}[ ({others})]",
+  joinGroup: "add {user|people} to {group|a group}",
+  leaveGroup: "take {user|people} out of {group|a group}",
   runPlan: "work through a plan",
+  undoAction: "take back what was done[ with {on}]",
   grantSupport: "let {on|somebody} in for support",
   endSupport: "end the support access[ of {on}]",
   createSSOClient: "set up the sign-in for {on|a service}",
@@ -340,6 +343,8 @@ export const doneAlone = done;
 export const tried = (phrase: string) => `tried to ${phrase}`;
 export const TOOK_BACK = " and took it back";
 export const times = (n: number) => (n === 2 ? " twice" : ` ${n} times`);
+/** After the first of the things done in one go. */
+export const more = (n: number) => (n === 1 ? ", and one more thing" : `, and ${n} more things`);
 /** The whole cell, where {on} stands and nothing is named; before is what the phrase says up to there. */
 export const whole = (_before: string) => "the cell";
 /** A name as it stands after those words. */

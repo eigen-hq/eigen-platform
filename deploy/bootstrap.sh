@@ -143,7 +143,7 @@ later() { if [ -n "$new_cell" ]; then waits+=("$(printf '%q ' "$@")"); else "$@"
 # What Longhorn is made of. It takes longest to come up, so on a new cell it
 # starts first.
 storage_parts() {
-  snapshotter client/config/crd | kubectl apply -f - >/dev/null
+  snapshotter client/config/crd | without_group groupsnapshot.storage.k8s.io | kubectl apply -f - >/dev/null
   # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
   snapshotter deploy/kubernetes/snapshot-controller |
     pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
@@ -367,10 +367,11 @@ step "App delivery (Flux $FLUX_VERSION)"
 # Flux may write anywhere (cluster-admin), and namespace admins may write
 # HelmReleases. A release that names no ServiceAccount therefore runs as its
 # namespace's helm-deployer (only app namespaces have one, E-45), and
-# releases use sources of their own namespace only.
+# releases use sources of their own namespace only. It runs once an app comes
+# as a chart (E-1129).
 flux=$(flux_manifest |
   perl -0777 -pe 's{(- --enable-leader-election\n)((?:(?!\n---\n).)*?image: ghcr\.io/fluxcd/helm-controller:)}{$1        - --default-service-account=helm-deployer\n        - --no-cross-namespace-refs=true\n$2}s')
-flux=$(pin_images strict <<<"$flux" | on_server)
+flux=$(pin_images strict <<<"$flux" | on_server | keep_pods flux-system source-controller helm-controller)
 grep -q -- '^ *- --default-service-account=helm-deployer$' <<<"$flux" || die "could not lock helm-controller to the apps' deployers"
 kubectl apply --server-side -f - <<<"$flux" >/dev/null
 later wait_ready Flux flux-system 10
@@ -644,6 +645,9 @@ IDENTITY_THEME_SUM=$(cat "$theme"/* | shasum | cut -c1-12)
 rm -rf "$theme"
 export IDENTITY_THEME_SUM
 retry apply identity.yaml
+# The operator makes the database, and changes it on an update: one that does
+# not come up is the cause, and named as such.
+wait_ready Operator cell-system 10 cell-operator
 progress "starting its database"
 database_serves identity-db "the database of the sign-in"
 
@@ -658,6 +662,15 @@ if [ "$CELL_TLS" = selfsigned ]; then
   # The mesh and the probes trust it (E-310), loopback cells too.
   kubectl -n cell-system create configmap cell-ca --from-file=ca.crt="$ca" --dry-run=client -o yaml |
     kubectl apply -f - >/dev/null
+fi
+# The mesh (E-56) only on a cell with an address of its own: its devices need
+# the cell's relay. On a new cell it comes up beside the sign-in and waits for
+# it by itself (E-1128).
+export HEADSCALE_VERSION TAILSCALE_VERSION
+export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} CELL_RELAY_IP6=${CELL_INGRESS_IP6:-none}
+if [ -n "$new_cell" ] && [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+  ensure_secret cell-system mesh-oidc Opaque client_secret="$(rand)"
+  apply_stopped mesh.yaml cell-mesh-router
 fi
 if [ "$CELL_TLS" = selfsigned ]; then
   progress "waiting for the login page"
@@ -764,8 +777,7 @@ database_serves cell-db "the platform database"
 
 step "Platform API"
 apply change-approval.yaml
-# The mesh (E-56) only on a cell with an address of its own: its devices
-# need the cell's relay. The API makes its login client at start.
+# The API makes the mesh's login client at start.
 mesh_new=0
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ] && [ -z "$(secret_value cell-system mesh-oidc client_secret)" ]; then
   ensure_secret cell-system mesh-oidc Opaque client_secret="$(rand)"
@@ -843,8 +855,6 @@ fi
 
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   step "Mesh (Headscale $HEADSCALE_VERSION)"
-  export HEADSCALE_VERSION TAILSCALE_VERSION
-  export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} CELL_RELAY_IP6=${CELL_INGRESS_IP6:-none}
   if [ -n "$(kubectl -n cell-system get deployment cell-mesh-router --ignore-not-found -o name)" ]; then
     out=$(render mesh.yaml | new_claims | kubectl apply -f -)
     # Headscale reads its configuration (relay address, policy) only at start.
@@ -889,7 +899,7 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
     kubectl -n cell-system exec deployment/cell-mesh -c headscale -- headscale nodes list-routes -o json |
       python3 -c 'import json, sys; sys.exit(not any(sys.argv[1] in (n.get("subnet_routes") or []) for n in json.load(sys.stdin)))' "$CELL_INGRESS_IP/32"
   }
-  RETRY_ATTEMPTS=28 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
+  RETRY_ATTEMPTS=71 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
 
   # The TURN server for the apps' calls (E-252), like the mesh only on a
   # cell with an address of its own.

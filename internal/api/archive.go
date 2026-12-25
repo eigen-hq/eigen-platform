@@ -37,6 +37,12 @@ type History interface {
 const (
 	// leaveAfter is how long what ended stays in the cluster.
 	leaveAfter = 30 * 24 * time.Hour
+	// changesHere is how many changes the cluster holds before the oldest
+	// go sooner, and soonest how long they stay all the same (E-1069): k3s
+	// and our programs hold every one in memory, and on a busy cell a month
+	// is thousands.
+	changesHere = 500
+	soonest     = 7 * 24 * time.Hour
 	// inBoth is how long it lies in the cluster and in the database before it
 	// goes from the first: a database that is lost comes back from its archive,
 	// which is some minutes behind.
@@ -68,7 +74,7 @@ func (s *Server) archive(ctx context.Context) error {
 	if err := errors.Join(s.Kube.List(ctx, &tasks, client.UnsafeDisableDeepCopy), s.Kube.List(ctx, &changes, client.UnsafeDisableDeepCopy)); err != nil {
 		return err
 	}
-	// The changes of a task that stays stay with it.
+	// The changes of a task that goes on stay with it.
 	oldTasks := n.oldTasks(tasks.Items)
 	if err := leave(ctx, s, store.PastTask, oldTasks, func(t *cellv1.Task) store.Past {
 		p := store.Past{App: t.Spec.App, Ended: taskEnd(t)}
@@ -157,14 +163,16 @@ type needed struct {
 	undo    map[string]time.Time
 	// degraded is when the cell's health began to fail; zero while it is well.
 	degraded time.Time
-	// tasks stay (oldTasks); last counts what stays by what for.
+	// tasks stay (oldTasks), and talks are those whose changes do; last
+	// counts what stays by what for.
 	tasks map[string]bool
+	talks map[string]bool
 	last  map[string]int
 }
 
 func (s *Server) stillNeeded(ctx context.Context) (*needed, error) {
 	n := &needed{now: s.now(), apps: map[string]*cellv1.App{}, busy: map[string]bool{}, named: map[string]bool{}, base: map[string]bool{}, backups: map[string]bool{},
-		undo: map[string]time.Time{}, tasks: map[string]bool{}, last: map[string]int{}}
+		undo: map[string]time.Time{}, tasks: map[string]bool{}, talks: map[string]bool{}, last: map[string]int{}}
 	var apps cellv1.AppList
 	var backups cellv1.BackupList
 	var deploys cellv1.DeployList
@@ -260,15 +268,18 @@ func (n *needed) oldTasks(all []cellv1.Task) []cellv1.Task {
 		// a round goes on from the last one and from its last letter.
 		last := operator && n.newest("task/"+t.Spec.Kind+"/"+t.Spec.App, 1)
 		letter := t.Spec.Kind == cellv1.TaskRound && t.Status.Phase == cellv1.RunSucceeded && t.Status.Answer != nil && n.newest("letter", 1)
-		n.tasks[t.Name] = last || letter || !t.Status.Phase.Ended() || n.now.Sub(taskEnd(t)) < leaveAfter || waitsForPerson(t) ||
+		stays := last || letter || !t.Status.Phase.Ended() || waitsForPerson(t) ||
 			t.Annotations[followsAnnotation] != "" || t.Annotations[newsAnnotation] != "" ||
 			n.named[t.Name] || n.busy[t.Spec.App] ||
 			operator && t.Spec.App == "" && !n.degraded.IsZero() && !t.CreationTimestamp.Time.Before(n.degraded.Add(-time.Hour))
+		ago := n.now.Sub(taskEnd(t))
+		n.tasks[t.Name], n.talks[t.Name] = stays || ago < leaveAfter, stays || ago < soonest
 	}
 	var old []cellv1.Task
 	for _, t := range slices.Backward(all) {
 		// What a task asked other agents for goes with it; it is the older one.
 		n.tasks[t.Name] = n.tasks[t.Name] || n.tasks[t.Spec.Parent]
+		n.talks[t.Name] = n.talks[t.Name] || n.talks[t.Spec.Parent]
 		if !n.tasks[t.Name] && t.DeletionTimestamp.IsZero() {
 			old = append(old, t)
 		}
@@ -323,16 +334,33 @@ func (n *needed) oldChanges(all []cellv1.ChangeRequest) []cellv1.ChangeRequest {
 	var old []cellv1.ChangeRequest
 	for i := range all {
 		cr := &all[i]
-		if n.appNeeds(cr) || !cr.Status.Phase.Ended() || n.now.Sub(changeEnd(cr)) < leaveAfter || !cr.DeletionTimestamp.IsZero() ||
+		stays := soonest
+		if cr.Spec.Action == "update" && versionOf(cr.Spec.Patch) != "" {
+			stays = leaveAfter // Updates shows a month of new versions.
+		}
+		if n.appNeeds(cr) || !cr.Status.Phase.Ended() || n.now.Sub(changeEnd(cr)) < stays || !cr.DeletionTimestamp.IsZero() ||
 			slices.ContainsFunc(cr.Status.Checks, func(c cellv1.CheckResult) bool { return c.State == "" }) ||
 			cr.Status.FollowedBy == cellv1.FollowTask && cr.Status.Told == "" ||
-			n.named[cr.Name] || n.tasks[cr.Spec.Task] || cr.Labels[cellv1.LabelMovedIn] != "" {
+			n.named[cr.Name] || n.talks[cr.Spec.Task] || cr.Labels[cellv1.LabelMovedIn] != "" {
 			continue
 		}
 		old = append(old, *cr)
 	}
 	slices.Reverse(old)
-	return old
+	due := func(cr *cellv1.ChangeRequest) bool { return n.now.Sub(changeEnd(cr)) >= leaveAfter }
+	here := len(all)
+	for i := range old {
+		if due(&old[i]) {
+			here--
+		}
+	}
+	return slices.DeleteFunc(old, func(cr cellv1.ChangeRequest) bool {
+		if due(&cr) {
+			return false
+		}
+		here--
+		return here < changesHere
+	})
 }
 
 // appNeeds tells whether the platform still goes by cr for the app it
@@ -343,7 +371,10 @@ func (n *needed) appNeeds(cr *cellv1.ChangeRequest) bool {
 	if app == nil && name != cell.MailBackupKey || app != nil && cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
 		return false
 	}
-	stays := n.newest("app/"+name, lastChanges) || n.busy[name] || n.backups[cr.Status.Backup] ||
+	stays := n.newest("app/"+name, lastChanges) || n.busy[name] ||
+		// Its page says what was there before (BringBack.svelte), and brings
+		// it back.
+		cr.Spec.Action == "restore" && n.backups[cr.Status.Backup] ||
 		n.base[cr.Name] || n.base[cr.Labels[cellv1.LabelDeploy]] ||
 		// What the app was installed as is what a new source is compared with.
 		cr.Spec.Action == "install"

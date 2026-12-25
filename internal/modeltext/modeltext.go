@@ -110,6 +110,45 @@ func Start(s string, n int) string {
 	return Cut(s, n)
 }
 
+// Tool is what an app's MCP tool answered, once: a tool puts its data beside
+// its text and writes it out there again (MCP: "for backwards compatibility"),
+// and a model pays for both.
+func Tool(res []byte) []byte {
+	var out struct {
+		Data    json.RawMessage `json:"structuredContent"`
+		Content []struct {
+			Type string `json:"type"`
+			Text string `json:"text"`
+			Kind string `json:"mimeType"`
+			URI  string `json:"uri"`
+			Of   struct {
+				Text string `json:"text"`
+				URI  string `json:"uri"`
+			} `json:"resource"`
+		} `json:"content"`
+	}
+	if json.Unmarshal(res, &out) != nil || out.Content == nil && len(out.Data) == 0 {
+		return res // nothing a tool said
+	}
+	var said []string
+	for _, c := range out.Content {
+		text := c.Text + c.Of.Text
+		switch {
+		case text != "" && json.Valid([]byte(text)) && len(out.Data) > 0:
+			continue // the data once more
+		case text != "":
+			said = append(said, text)
+		case c.Type == "text":
+		default:
+			said = append(said, "["+strings.Join(slices.DeleteFunc([]string{c.Type, c.Kind, c.URI + c.Of.URI}, func(s string) bool { return s == "" }), ", ")+": not shown here]")
+		}
+	}
+	if len(out.Data) > 0 && string(out.Data) != "null" {
+		said = append(said, string(out.Data))
+	}
+	return []byte(strings.Join(said, "\n"))
+}
+
 // Answer is an answer of the API as the model reads it, about n bytes at
 // most. How many entries a list has, or each list of an object, stands
 // before it, so the number is the platform's and not the model's count. A
