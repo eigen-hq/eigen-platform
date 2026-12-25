@@ -22,6 +22,12 @@ received() { cat "/sys/class/net/$(ip route show default | awk '{print $5; exit}
 # What runs before is the machine's, not the cell's.
 find /proc -maxdepth 1 -name '[0-9]*' -printf '%f\n' >"$work/programs-before"
 systemctl list-units --type=service --state=running --plain --no-legend | awk '{print $1}' >"$work/services-before"
+# The cluster notes who asks it for what: k3s reads these files beside the
+# installer's own settings. In memory, so that it counts for no disk.
+asked=/run/footprint-asked.log
+mkdir -p /etc/rancher/k3s/config.yaml.d
+printf 'apiVersion: audit.k8s.io/v1\nkind: Policy\nomitStages: [RequestReceived]\nrules: [{level: Metadata}]\n' >/etc/rancher/k3s/footprint-asked.yaml
+printf 'kube-apiserver-arg:\n  - audit-policy-file=/etc/rancher/k3s/footprint-asked.yaml\n  - audit-log-path=%s\n  - audit-log-maxsize=1000\n  - profiling=true\n' "$asked" >/etc/rancher/k3s/config.yaml.d/footprint.yaml
 touch /var/log/cell-install.log
 tail -n 0 -F /var/log/cell-install.log 2>/dev/null |
   while IFS= read -r line; do printf '%s %s\n' "$EPOCHREALTIME" "$line"; done >"$work/log" &
@@ -41,4 +47,12 @@ kubectl get events -A -o json >"$work/events"
 kubectl get pods -A -o json >"$work/pods"
 echo "installed; the cell gets ${SETTLE:-6} minutes to come to rest and is watched for ${WINDOW:-6}"
 sleep $((${SETTLE:-6} * 60))
-python3 -I "$root/test/footprint.py" "$work" $((${WINDOW:-6} * 60)) >"$result"
+python3 -I "$root/test/footprint.py" "$work" $((${WINDOW:-6} * 60)) "$asked" >"$result"
+
+# Throwaway: what fills k3s's memory and time.
+for w in "heap" "allocs?seconds=60" "profile?seconds=60"; do
+  echo "PROFILE k3s-${w%%\?*} $(kubectl get --raw "/debug/pprof/$w" | base64 -w0)" >>"$result.profiles" || true
+done
+for n in k3s-server "containerd" longhorn-manager operator; do
+  for pid in $(pgrep -f "^\S*$n" | head -3); do echo "MAPS $n $pid $(tr '\n' ' ' <"/proc/$pid/smaps_rollup" | tr -s ' ')"; done
+done >>"$result.profiles" || true
