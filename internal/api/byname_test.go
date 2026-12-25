@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // An AI calls people, groups, apps and days as its person does (E-1219).
@@ -126,5 +128,45 @@ func TestAsSaid(t *testing.T) {
 	}
 	if code, body := h.doRaw("PATCH", "/v0/apps/Team%20notes", "agent", []byte(`{"reason":"asked","patch":{"access":{"groups":["Vertrieb"]}}}`)); code != 202 || !strings.Contains(fmt.Sprint(body), "sales") {
 		t.Errorf("an agent opens Team notes to Vertrieb: %d %v", code, body)
+	}
+}
+
+// One person, with every app they open and what lets them in (E-1281).
+func TestGetUser(t *testing.T) {
+	app := func(name, title string, groups ...string) *cellv1.App {
+		a := installed(name, "oidc")
+		a.Spec.Title, a.Spec.Access.Groups = title, groups
+		return a
+	}
+	own := app("notes-lea", "Lea's notes")
+	own.Spec.Owner = "lea"
+	h := newHarness(t, app("wiki", "Wiki"), app("crm", "Eigen CRM", "sales"), app("erp", "Eigen ERP", "erp-users"), app("hr", "Eigen HR", "office"), app("desk", "Desk", "north", "office"), own)
+	id := h.server.Identity.(*fakeIdentity)
+	id.structure = map[string]keycloak.Group{"sales": {Name: "sales", Title: "Vertrieb", Kind: keycloak.KindDepartment}, "north": {Name: "north", Kind: keycloak.KindTeam, Parent: "sales"}, "erp-users": {Name: "erp-users", App: "erp"}}
+	id.groups = map[string][]string{"sales": {}, "north": {"lea"}, "office": {}, "erp-users": {"lea"}}
+	id.users["lea"] = keycloak.User{Username: "lea", Name: "Lea Hoffmann", Active: true, Groups: []string{"north", "erp-users"}}
+	id.access = map[[2]string]bool{}
+	for _, a := range []string{"wiki", "crm", "erp", "desk"} {
+		id.access[[2]string{"lea", a}] = true
+	}
+	code, body := h.do("GET", "/v0/users/lea", "auditor", nil)
+	got := []string{}
+	opens, _ := field(body, "opens").([]any)
+	for _, o := range opens {
+		got = append(got, fmt.Sprint(field(o, "title"), " ", field(o, "by"), " ", field(o, "groups")))
+	}
+	if want := []string{"Desk group [north]", "Eigen CRM group [sales]", "Eigen ERP person <nil>", "Wiki everyone <nil>"}; code != 200 || !slices.Equal(got, want) {
+		t.Errorf("Lea opens %q, want %q (%d %v)", got, want, code, body)
+	}
+	if own, _ := field(body, "ownApps").([]any); len(own) != 1 {
+		t.Errorf("her own app: %v", body)
+	}
+	if code, body := h.do("GET", "/v0/users/nobody", "admin", nil); code != 404 || !strings.Contains(fmt.Sprint(body), "Nobody and no group of this name") {
+		t.Errorf("nobody: %d %v", code, body)
+	}
+	for _, who := range []string{"viewer", "none"} {
+		if code, _ := h.do("GET", "/v0/users/lea", who, nil); code != 403 {
+			t.Errorf("%s reads her: %d", who, code)
+		}
 	}
 }

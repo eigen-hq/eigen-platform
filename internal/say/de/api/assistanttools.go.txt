@@ -13,8 +13,8 @@ Each stands under its name. Nothing was done.
 Call it again with that.
   Ruf es damit noch einmal auf.
 
-Call it again without it.
-  Ruf es ohne das noch einmal auf.
+Put what it says where it belongs, or leave it out, and call it again.
+  =
 
 // {miss}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
 Call it again with {~miss}{about} in its place.
@@ -52,8 +52,14 @@ this speaks no version {v} of MCP
 Mcp-Method says "{h}", the request "{method}"
   =
 
-There is no tool "{name}"
-  Ein Werkzeug „{name}“ gibt es nicht
-
 Look for it with a few English words of the job, then call it with readOperation or callOperation.
   Such mit ein paar englischen Worten danach, worum es geht, und ruf es dann mit readOperation oder callOperation auf.
+
+It is an operation: give its name and the same arguments to callOperation.
+  =
+
+It is an operation: give its name and the same arguments to readOperation.
+  =
+
+There is no tool "{name}"
+  Ein Werkzeug „{name}“ gibt es nicht
