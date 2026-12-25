@@ -128,6 +128,12 @@ func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxI
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return nil, nil, err
 	}
+	list.Items = slices.DeleteFunc(list.Items, func(a cellv1.App) bool {
+		return !offersTools(&a) || a.Spec.MCP.Waiting == "" || a.Spec.CopyOf != nil || only != "" && a.Name != only
+	})
+	if len(list.Items) == 0 {
+		return []inboxItem{}, []quietApp{}, nil
+	}
 	loc, err := cell.Zone(ctx, s.Kube)
 	if err != nil {
 		return nil, nil, err
@@ -137,9 +143,6 @@ func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxI
 	items, quiet := []inboxItem{}, []quietApp{}
 	for i := range list.Items {
 		a := &list.Items[i]
-		if !offersTools(a) || a.Spec.MCP.Waiting == "" || a.Spec.CopyOf != nil || only != "" && a.Name != only {
-			continue
-		}
 		wg.Go(func() {
 			got, err := s.waitsIn(ctx, a, p, loc)
 			mu.Lock()

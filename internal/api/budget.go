@@ -161,8 +161,10 @@ type Spent struct {
 	// membersOf are the people of each department with a budget, its
 	// teams' too.
 	membersOf map[string][]string
-	// month is the company's month, 2006-01, the key of its warnings.
+	// month is the company's month, 2006-01, the key of its warnings, and
+	// zone where its days begin.
 	month string
+	zone  *time.Location
 }
 
 type budgetView struct {
@@ -336,7 +338,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	}
 	// From local midnight on the 1st, kept in UTC like every time (E-426).
 	now := s.now().In(loc)
-	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), TimeZone: loc.String(), month: now.Format("2006-01"), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
+	sp := Spent{Since: time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc).UTC(), TimeZone: loc.String(), zone: loc, month: now.Format("2006-01"), Agents: map[string]float64{}, Unpriced: []string{}, Keys: map[string]float64{}, Apps: map[string]float64{},
 		AgentsReached: []string{}, AgentsNearly: []string{}, KeysReached: []string{}, KeysNearly: []string{}, AppsReached: []string{}, AppsNearly: []string{}, People: map[string]float64{}, PeopleReached: []string{}, PeopleNearly: []string{},
 		Departments: map[string]float64{}, DepartmentsReached: []string{}, DepartmentsNearly: []string{}}
 	guess := modelprices.Guess("").In(b.Currency)
@@ -529,7 +531,7 @@ func (s *Server) writeBudget(w http.ResponseWriter, ctx context.Context, b Budge
 	if err != nil {
 		return err
 	}
-	p, err := s.pace(ctx, b)
+	p, err := s.pace(ctx, b, sp.zone)
 	if err != nil {
 		return err
 	}

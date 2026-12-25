@@ -209,7 +209,7 @@ func TestEnough(t *testing.T) {
 			}
 			spend(t, mem, "ops", "", tc.last, time.Date(2026, 11, 12, 8, 0, 0, 0, time.UTC))
 			b := Budget{Prices: map[string]Price{"m1": {Input: 1, Output: 1}}}
-			p, err := h.server.pace(context.Background(), b)
+			p, err := h.server.pace(context.Background(), b, time.UTC)
 			if err != nil {
 				t.Fatal(err)
 			}
