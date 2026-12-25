@@ -38,7 +38,7 @@ function fetchImages({ spec }: App) {
     try {
       execFileSync("docker", ["image", "inspect", pinned], { stdio: "ignore" });
     } catch {
-      execFileSync("docker", ["pull", "-q", pinned], { stdio: "ignore" });
+      execFileSync("docker", ["pull", "-q", pinned], { stdio: ["ignore", "ignore", "inherit"] });
     }
   }
 }
