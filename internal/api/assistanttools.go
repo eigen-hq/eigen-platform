@@ -228,7 +228,7 @@ func (op *callable) reads() bool { return op.Method == http.MethodGet || op.Read
 func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 	p := planOperation{Operation: t.op.ID, Path: strs{}, Query: strs{}, Body: map[string]json.RawMessage{}}
 	var args map[string]json.RawMessage
-	if err := json.Unmarshal(modeltext.Args(t.view.InputSchema, raw), &args); len(raw) > 0 && err != nil {
+	if err := json.Unmarshal(modeltext.OwnArgs(t.view.InputSchema, raw), &args); len(raw) > 0 && err != nil {
 		return p, errorf(http.StatusBadRequest, "The arguments cannot be read | Each stands under its name. Nothing was done. | Call it again with that. | raw: %v", err)
 	}
 	needs, _ := t.view.InputSchema["required"].([]string)
