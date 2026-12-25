@@ -54,8 +54,10 @@ const (
 type software struct {
 	State string `json:"state"`
 	// Name is the app's, or the catalog entry's for an available one.
-	Name         string `json:"name"`
-	Title        string `json:"title"`
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	// UsedFor is what people call it, in the reader's language.
+	UsedFor      string `json:"usedFor,omitempty"`
 	Description  string `json:"description,omitempty"`
 	URL          string `json:"url,omitempty"`
 	Capabilities []job  `json:"capabilities"`
@@ -124,7 +126,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		if !asks(a, jobs, now.entries) && !byName {
 			continue
 		}
-		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), Capabilities: jobs, URL: a.Status.URL}
+		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), UsedFor: now.usedFor(a), Capabilities: jobs, URL: a.Status.URL}
 		ok, err := s.opens(ctx, c.Username, a)
 		if err != nil {
 			return err
@@ -144,7 +146,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		if runs[e.Name] || !asks(e, jobs, now.entries) {
 			continue
 		}
-		out.Items = append(out.Items, software{State: softwareAvailable, Name: e.Name, Title: titleOf(e), Capabilities: jobs,
+		out.Items = append(out.Items, software{State: softwareAvailable, Name: e.Name, Title: titleOf(e), UsedFor: now.usedFor(e), Capabilities: jobs,
 			Description: entryWords(e, languageOf(ctx)).Description, Ask: &createRequest{Kind: cellv1.RequestApp, Catalog: e.Name},
 			Request: mine[target{Way: wayCatalog, Entry: e}.key(nil)]})
 	}
@@ -418,10 +420,10 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 					return err
 				}
 				if ok {
-					return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
+					return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", now.called(a), a.Status.URL)
 				}
 				if mapped(a) {
-					return errorf(http.StatusConflict, "%s runs here already | You only cannot open it yet. | Ask for access to it instead of a new app. | raw: ask with kind access and app %s", titleOf(a), a.Name)
+					return errorf(http.StatusConflict, "%s runs here already | You only cannot open it yet. | Ask for access to it instead of a new app. | raw: ask with kind access and app %s", now.called(a), a.Name)
 				}
 			}
 		}
@@ -434,7 +436,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return err
 		}
 		if ok {
-			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", titleOf(a), a.Status.URL)
+			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", now.called(a), a.Status.URL)
 		}
 		if !mapped(a) || a.Status.URL == "" {
 			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
@@ -445,10 +447,10 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return errorf(http.StatusNotFound, "You have no such app of your own | %q belongs to someone else, or is gone. | See what is yours under Your own apps. | raw: listMyApps marks yours with personal", req.App)
 		}
 		if spec.For == "me" {
-			return errorf(http.StatusBadRequest, "%s is yours already | You asked to share it, but not with whom. | Choose some groups or everyone.", titleOf(a))
+			return errorf(http.StatusBadRequest, "%s is yours already | You asked to share it, but not with whom. | Choose some groups or everyone.", now.called(a))
 		}
 		if a.Spec.IsAssistant() {
-			return errorf(http.StatusBadRequest, "%s is for you alone | It is your assistant and knows your mail and your notes. | A colleague can get one of their own.", titleOf(a))
+			return errorf(http.StatusBadRequest, "%s is for you alone | It is your assistant and knows your mail and your notes. | A colleague can get one of their own.", now.called(a))
 		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)
 	default:
@@ -756,6 +758,8 @@ type requestsNow struct {
 	entries []cellv1.App
 	// who are the people, asked for once somebody's name is needed.
 	who func() team
+	// lang is the language the answer is read in.
+	lang string
 }
 
 func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
@@ -768,7 +772,7 @@ func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
 
 // requestsFrom is requestsNow for requests already read.
 func (s *Server) requestsFrom(ctx context.Context, reqs cellv1.RequestList) (*requestsNow, error) {
-	n := &requestsNow{apps: map[string]*cellv1.App{}, who: sync.OnceValue(func() team { return s.team(ctx) })}
+	n := &requestsNow{apps: map[string]*cellv1.App{}, who: sync.OnceValue(func() team { return s.team(ctx) }), lang: languageOf(ctx)}
 	var err error
 	if n.entries, err = s.catalog(); err != nil {
 		return nil, err
@@ -908,6 +912,21 @@ func (n *requestsNow) group(q *cellv1.Request) []*cellv1.Request {
 	return out
 }
 
+// usedFor is the short word for what a, an app or an entry of the catalog, is
+// for, in the reader's language.
+func (n *requestsNow) usedFor(a *cellv1.App) string { return appWords(n.entries).usedFor(a, n.lang) }
+
+// called names a in one go, for whoever knows only one of its names: what
+// people call it and, beside that, the product, such as Passwords
+// (Vaultwarden).
+func (n *requestsNow) called(a *cellv1.App) string {
+	word, title := n.usedFor(a), titleOf(a)
+	if word == "" || strings.EqualFold(word, title) {
+		return title
+	}
+	return word + " (" + title + ")"
+}
+
 // title names a request in a few words: the app, the product, or the start
 // of what the person wrote.
 func (n *requestsNow) title(q *cellv1.Request) string {
@@ -919,13 +938,13 @@ func (n *requestsNow) title(q *cellv1.Request) string {
 func (n *requestsNow) titled(q *cellv1.Request, other string) string {
 	what := func() string {
 		if a := n.apps[q.Status.App]; a != nil {
-			return titleOf(a)
+			return n.called(a)
 		}
 		switch t := n.target(q); {
 		case t.App != nil:
-			return titleOf(t.App)
+			return n.called(t.App)
 		case t.Entry != nil && (q.Spec.Catalog != "" || q.Spec.Product != "" || foundCatalog(q) != ""):
-			return titleOf(t.Entry)
+			return n.called(t.Entry)
 		}
 		return other
 	}()

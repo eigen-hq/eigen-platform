@@ -9,7 +9,7 @@
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
-  import { forWhom, open, pick, project, sourceOf, standing, yes, type Request, type Source } from "../../lib/request";
+  import { forWhom, logoOf, open, pick, sourceOf, standing, yes, type Request, type Source } from "../../lib/request";
   import { itemPath } from "../../lib/route";
   import { initials, nameOf, peopleOf, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
@@ -91,7 +91,7 @@
     const [k, g = ""] = a.id.split(/:(.*)/s);
     if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };
     if (k === "people") return { name: `Only ${who}`, short: who, icon: "user", people: askers.map(nameFor) };
-    if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${g}`, icon: "user", people: askers.map(nameFor) };
+    if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${groupName(g)}`, icon: "user", people: askers.map(nameFor) };
     if (k === "group") return { name: groupName(g), icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
     return { name: a.says, icon: "user", people: [] };
   }
@@ -168,7 +168,7 @@
     const a = apps.get(name);
     return mark(a ? logoKeys(a) : [name]);
   };
-  const tile = $derived(plan?.app ? appMark(plan.app) : r ? mark([project(r.product ?? r.title)]) : undefined);
+  const tile = $derived(r ? appMark(logoOf(r, plan)) : undefined);
   const others = $derived(r ? r.choices.filter((c) => c.name !== r!.plan?.app && !r!.same.some((x) => x.app === c.name)) : []);
   const via = (v?: string) => (v === "assistant" ? ", through their assistant" : v?.startsWith("app/") ? `, in ${v.slice(4)}` : "");
   const until = $derived(r?.people.map((p) => p.until).filter(Boolean).sort()[0]);
@@ -245,7 +245,7 @@
 
       {#if r.kind === "app"}
         <div class="or" role="group" aria-label="What to set up">
-          {#if r.plan}<button type="button" class:on={!instead} aria-pressed={!instead} onclick={() => choose(null)}><AppIcon title={r.plan.title} mark={r.plan.app ? appMark(r.plan.app) : mark([project(r.product ?? r.title)])} size={40} /><span>{r.plan.title}</span></button>{/if}
+          {#if r.plan}<button type="button" class:on={!instead} aria-pressed={!instead} onclick={() => choose(null)}><AppIcon title={r.plan.title} mark={appMark(logoOf(r))} size={40} /><span>{r.plan.title}</span></button>{/if}
           {#each others as c (c.name)}<button type="button" class:on={instead?.catalog === c.name} aria-pressed={instead?.catalog === c.name} title={c.description} onclick={() => choose({ catalog: c.name })}><AppIcon title={c.title} mark={mark([c.name])} size={40} /><span>{c.title}</span></button>{/each}
           <details open={!r.plan && !others.length ? true : undefined}>
             <summary>Something else</summary>

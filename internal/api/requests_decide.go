@@ -335,10 +335,12 @@ type requestView struct {
 	State string `json:"state"`
 	// Waits says that it waits for an admin's decision; Preparing that the
 	// agent still looks for what it would be.
-	Waits     bool            `json:"waits"`
-	Preparing bool            `json:"preparing"`
-	Product   string          `json:"product,omitempty"`
-	People    []requestPerson `json:"people"`
+	Waits     bool   `json:"waits"`
+	Preparing bool   `json:"preparing"`
+	Product   string `json:"product,omitempty"`
+	// Catalog is the entry of the catalog it is about, by name: its logo.
+	Catalog string          `json:"catalog,omitempty"`
+	People  []requestPerson `json:"people"`
 	// Plan is what a yes does; nil while only an admin can say.
 	Plan *requestPlan `json:"plan,omitempty"`
 	// Same are the company's apps that do the job, Choices the catalog's.
@@ -368,8 +370,8 @@ type requestDesk struct {
 	room   *room.Machines
 }
 
-// called are the groups as people know them.
-func (d *requestDesk) called(names []string) []string { return calledAll(names, d.groups) }
+// groupsCalled are the groups as people know them.
+func (d *requestDesk) groupsCalled(names []string) []string { return calledAll(names, d.groups) }
 
 func (s *Server) desk(ctx context.Context) (*requestDesk, error) {
 	now, err := s.requestsNow(ctx)
@@ -483,7 +485,7 @@ func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Re
 	v := requestView{ID: first.Name, Kind: first.Spec.Kind, Title: d.title(first), State: stateOf(g), People: []requestPerson{}, Same: []sameJob{}, Choices: []catalogChoice{},
 		CreatedAt: first.CreationTimestamp.UTC()}
 	for _, q := range g {
-		v.Product = cmp.Or(v.Product, q.Spec.Product)
+		v.Product, v.Catalog = cmp.Or(v.Product, q.Spec.Product), cmp.Or(v.Catalog, q.Spec.Catalog, foundCatalog(q))
 		v.Failed, v.Deploy = cmp.Or(v.Failed, q.Status.Failed), cmp.Or(v.Deploy, q.Status.Deploy)
 		if at := q.Status.ChangedAt.UTC(); at.After(v.ChangedAt) {
 			v.ChangedAt = at
@@ -524,7 +526,7 @@ func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Re
 	v.Plan = plan
 	for _, e := range d.choices(first) {
 		if d.running(e) == nil {
-			v.Choices = append(v.Choices, catalogChoice{Name: e.Name, Title: titleOf(e), Description: entryWords(e, languageOf(ctx)).Description})
+			v.Choices = append(v.Choices, catalogChoice{Name: e.Name, Title: d.called(e), Description: entryWords(e, languageOf(ctx)).Description})
 		}
 	}
 	if v.Same, err = s.same(ctx, d, open, plan); err != nil {
@@ -589,7 +591,7 @@ func (s *Server) same(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		if !mapped(a) || a.Status.URL == "" || p != nil && p.App == name || !slices.ContainsFunc(d.jobs(a).ids(), func(id string) bool { return ids[id] }) {
 			continue
 		}
-		x := sameJob{App: name, Title: titleOf(a), Open: true}
+		x := sameJob{App: name, Title: d.called(a), Open: true}
 		for _, q := range g {
 			ok, err := s.opens(ctx, q.Spec.Person.Name, a)
 			if err != nil {
@@ -607,7 +609,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 	p := &requestPlan{Way: t.Way, Gets: []gain{}, Concerns: []string{}, Access: []accessChoice{}}
 	switch t.Way {
 	case wayAccess:
-		p.App, p.Title = t.App.Name, titleOf(t.App)
+		p.App, p.Title = t.App.Name, d.called(t.App)
 		if len(t.App.Spec.Access.Groups) > 0 { // else it is open to everyone who signs in
 			p.Access = d.access(g, t.App, nil)
 		}
@@ -620,8 +622,8 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		return p, nil
 	case wayCatalog:
 		e := t.Entry
-		p.App, p.Title, p.Description = e.Name, titleOf(e), entryWords(e, languageOf(ctx)).Description
-		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec, d.called), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
+		p.App, p.Title, p.Description = e.Name, d.called(e), entryWords(e, languageOf(ctx)).Description
+		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec, d.groupsCalled), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
 		// What it runs and offers is the catalog's, which we tested.
 		p.Gets = slices.DeleteFunc(p.Gets, func(x gain) bool {
 			return strings.HasPrefix(x.ID, "image/") || strings.HasPrefix(x.ID, "chart/") || x.ID == "downloads" || x.ID == "safeconfig"
@@ -640,9 +642,9 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		}
 	case wayShare:
 		a := t.App
-		p.App, p.Title = a.Name, titleOf(a)
+		p.App, p.Title = a.Name, d.called(a)
 		spec := *a.Spec.DeepCopy()
-		p.Gets, p.Room, p.Access = gains(a.Name, &spec, d.called), d.fits(&spec), d.access(g, nil, nil)
+		p.Gets, p.Room, p.Access = gains(a.Name, &spec, d.groupsCalled), d.fits(&spec), d.access(g, nil, nil)
 		p.Concerns = append(p.Concerns, "It was built by "+g[0].Spec.Person.Name+" or their coding tool, and nobody else has reviewed it.", "It starts without the data of the personal app.")
 	case waySource:
 		p.Source, p.Title = t.Source, cmp.Or(g[0].Spec.Product, t.Source.URL)
@@ -697,7 +699,7 @@ func (p *requestPlan) read(dep *cellv1.Deploy, src *cellv1.RequestSource, d *req
 	if err := json.Unmarshal(dep.Status.Manifest.Raw, &spec); err != nil {
 		return fmt.Errorf("deploy %s: %w", dep.Name, err)
 	}
-	p.Gets, p.Room = gains(dep.Status.Name, &spec, d.called), d.fits(&spec)
+	p.Gets, p.Room = gains(dep.Status.Name, &spec, d.groupsCalled), d.fits(&spec)
 	return nil
 }
 
@@ -748,11 +750,11 @@ func (d *requestDesk) fits(spec *cellv1.AppSpec) *requestRoom {
 // one whose manifest keeps it to groups. What they asked for is
 // recommended, and for an app that runs only they get in: the least.
 func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string) []accessChoice {
-	var names, asked, theirs []string
+	var names, called, asked, theirs []string
 	everyone, alone := false, false
 	for _, q := range g {
 		if !slices.Contains(names, q.Spec.Person.Name) {
-			names = append(names, q.Spec.Person.Name)
+			names, called = append(names, q.Spec.Person.Name), append(called, d.who().called(q.Spec.Person.Name))
 		}
 		switch q.Spec.For {
 		case "everyone":
@@ -769,7 +771,7 @@ func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string
 		}
 	}
 	slices.Sort(theirs)
-	out := []accessChoice{{ID: "people", Says: "Only " + people(names), Recommended: alone}}
+	out := []accessChoice{{ID: "people", Says: "Only " + people(called), Recommended: alone}}
 	if app != nil {
 		own := ownGroup(app.Name, app.Spec.Access.Groups, d.groups)
 		if own != nil {
@@ -777,7 +779,7 @@ func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string
 		}
 		for _, x := range app.Spec.Access.Groups {
 			if ofCompany(x) && (own == nil || x != own.Name) && slices.ContainsFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x }) {
-				out = append(out, accessChoice{ID: "join:" + x, Says: people(names) + " joins " + x, Opens: d.opensToo(x, app.Name)})
+				out = append(out, accessChoice{ID: "join:" + x, Says: people(called) + " joins " + d.groupsCalled([]string{x})[0], Opens: d.opensToo(x, app.Name)})
 			}
 		}
 	}
@@ -786,7 +788,7 @@ func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string
 			continue
 		}
 		i := slices.IndexFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x })
-		out = append(out, accessChoice{ID: "group:" + x, Says: fmt.Sprintf("Everyone in %s (%s)", x, count(len(d.groups[i].Members), "person", "people")), Recommended: slices.Contains(asked, x) && !everyone})
+		out = append(out, accessChoice{ID: "group:" + x, Says: fmt.Sprintf("Everyone in %s (%s)", d.groupsCalled([]string{x})[0], count(len(d.groups[i].Members), "person", "people")), Recommended: slices.Contains(asked, x) && !everyone})
 	}
 	if len(keep) == 0 {
 		out = append(out, accessChoice{ID: "everyone", Says: "Everyone in the company", Recommended: everyone})
@@ -808,7 +810,7 @@ func (d *requestDesk) opensToo(group, but string) []string {
 	var out []string
 	for _, name := range d.names {
 		if a := d.apps[name]; name != but && mapped(a) && slices.Contains(a.Spec.Access.Groups, group) {
-			out = append(out, titleOf(a))
+			out = append(out, d.called(a))
 		}
 	}
 	return out

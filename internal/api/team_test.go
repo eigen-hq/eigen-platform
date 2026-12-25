@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -42,6 +43,16 @@ func TestNamesPeopleSay(t *testing.T) {
 	if e := nth(h.as("person:cai", "GET", "/v0/context?q=holidays", nil, 200), 0); field(e, "owner") != "admin-user" || field(e, "ownerName") != "Anna Weber" {
 		t.Errorf("who wrote it: %v", e)
 	}
+	h.id.structure = map[string]keycloak.Group{"sales": {Title: "Field sales"}}
+	id = field(h.as("admin", "POST", "/v0/context", map[string]any{"title": "Prices", "body": "Ask Mia.", "readers": []string{"group:sales", "user:jonas"}}, 201), "id").(string)
+	e := h.as("admin", "GET", "/v0/context/"+id, nil, 200)
+	var read []string
+	for _, r := range field(e, "readers").([]any) {
+		read = append(read, fmt.Sprint(field(e, "readerNames", r.(string))))
+	}
+	if slices.Sort(read); !slices.Equal(read, []string{"Field sales", "Jonas Keller"}) {
+		t.Errorf("who reads it: %v", e)
+	}
 }
 
 // A group goes by the name people gave it, the platform's own by who is in
@@ -78,7 +89,7 @@ func TestGroupsPeopleSay(t *testing.T) {
 	}
 	groups, _ := h.id.ListGroups(t.Context())
 	spec := &cellv1.AppSpec{Access: cellv1.Access{AppTools: []cellv1.AppTools{{App: "notes", Groups: []string{"sales"}}}}}
-	for _, g := range gains("crm", spec, (&requestDesk{groups: groups}).called) {
+	for _, g := range gains("crm", spec, (&requestDesk{groups: groups}).groupsCalled) {
 		if strings.HasPrefix(g.ID, "apptools/") && (g.ID != "apptools/notes/sales" || !strings.HasSuffix(g.Says, "for Field sales")) {
 			t.Errorf("an app's tools: %+v", g)
 		}

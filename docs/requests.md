@@ -104,19 +104,19 @@ GET /v0/me/software?for=something like Trello
   "items": [
     {"state": "closed", "name": "board", "title": "Board", "capabilities": [{"capability": "projects", "title": "Projects and tasks"}],
      "ask": {"kind": "access", "app": "board"}},
-    {"state": "available", "name": "kaneo", "title": "Kaneo", "description": "Plan projects on boards, in lists and on a timeline ...",
+    {"state": "available", "name": "kaneo", "title": "Kaneo", "usedFor": "Projects", "description": "Plan projects on boards, in lists and on a timeline ...",
      "capabilities": [{"capability": "projects", "title": "Projects and tasks"}], "ask": {"kind": "app", "catalog": "kaneo"}}
   ],
   "audiences": [
     {"for": "me", "title": "Just me"},
-    {"for": "groups", "groups": ["sales"], "title": "sales"},
+    {"for": "groups", "groups": ["sales"], "title": "Sales"},
     {"for": "everyone", "title": "Everyone in the company"}
   ],
   "ask": {"kind": "app"}
 }
 ```
 
-Show them in this order. `open` comes with a `url`: they may need nothing else. `request` on an item says that they asked for it already.
+Show them in this order. `usedFor` is what people call it, in the language the call asks for: say it first and `title`, the product, beside it. `open` comes with a `url`: they may need nothing else. `request` on an item says that they asked for it already.
 
 **3. Send it.** Take `ask` of what she picks, or the answer's own `ask` for something else, and add her words and one of `audiences`:
 
@@ -135,7 +135,7 @@ POST /v0/me/requests
 }
 ```
 
-The `id` stays the same for good.
+The `id` stays the same for good. `title` says what it is about as people call it, with the product beside it where they differ, such as `Projects (Kaneo)`.
 
 **4. Hear of a change.** The platform posts to your `path` within seconds:
 

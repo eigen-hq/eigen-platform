@@ -366,8 +366,13 @@ function asRead(e: Cell["context"][number], c: Cell) {
   for (const u of c.users) names[`user:id-${u.username}`] = u.username;
   const readers = e.readers.filter((r) => !r.startsWith("user:") || names[r]);
   const named = Object.fromEntries(readers.filter((r) => names[r]).map((r) => [r, names[r]]));
+  const owner = c.users.find((u) => u.username === e.owner);
+  const called = Object.fromEntries(readers.flatMap((r) => {
+    const name = r.startsWith("group:") ? c.groups.find((g) => g.name === r.slice(6))?.title : c.users.find((u) => u.username === names[r])?.name;
+    return name ? [[r, name]] : [];
+  }));
   const { refs: _, ...said } = e; // the API keeps them to itself (E-466)
-  return { ...said, readers, ...(Object.keys(named).length ? { names: named } : {}), mine: e.owner === me.username && !e.externalId };
+  return { ...said, readers, ...(Object.keys(named).length ? { names: named } : {}), ...(owner ? { ownerName: owner.name } : {}), readerNames: called, mine: e.owner === me.username && !e.externalId };
 }
 // What people connected or took apart (E-467), by the pair's ids.
 const said = new Map<string, string>();

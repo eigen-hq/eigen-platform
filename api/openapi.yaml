@@ -16483,6 +16483,7 @@ components:
         mine: {type: boolean, description: "Whether the caller's account shared it and so may change it; a later account of the same name does not."}
         readers: {type: array, items: {type: string}, description: "Who reads it besides the owner: * for everyone, group:<name> for a group's members and the members of its teams, user:<account id> for one person's account, which a later account of the same name is not; app:<name> for everyone who may open that app (E-920); check when its app answers per person (E-241)."}
         names: {type: object, additionalProperties: {type: string}, description: "The usernames of the persons among the readers, by reader."}
+        readerNames: {type: object, additionalProperties: {type: string}, description: "What people call the persons and groups among the readers, by reader, such as Anna Weber and Finance: show these. Only getContextEntry answers them."}
         createdAt: {type: string, format: date-time}
         updatedAt: {type: string, format: date-time}
         reviewBy: {type: string, format: date, description: "The day its owner looks at it again; past it, it may be stale (E-225)."}
@@ -16671,6 +16672,7 @@ components:
         state: {type: string, enum: [open, closed, available], description: "open: the person may open it (url). closed: it runs, and they may ask for access. available: the catalog has it, and they may ask for it."}
         name: {type: string}
         title: {type: string}
+        usedFor: {type: string, description: "What people call it, in the reader's language, such as Passwords (E-1135). Say this first, and the title beside it."}
         description: {type: string, description: "What it is, for one of the catalog."}
         url: {type: string, description: "Where to open it."}
         capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}, description: "The jobs it does."}
@@ -16745,11 +16747,12 @@ components:
       properties:
         id: {type: string, description: "The first person's request."}
         kind: {type: string, enum: [app, access, share]}
-        title: {type: string}
+        title: {type: string, description: "What they ask for as people call it, in the reader's language, with the product beside it, such as Passwords (Vaultwarden)."}
         state: {type: string, enum: [sent, looking, question, approved, setup, ready, declined, withdrawn]}
         waits: {type: boolean, description: "It waits for an admin's decision."}
         preparing: {type: boolean, description: "An agent still looks for what it would be."}
         product: {type: string, description: "A product one of them likes, by name or link."}
+        catalog: {type: string, description: "The catalog's app it is about, by name."}
         people:
           type: array
           items:

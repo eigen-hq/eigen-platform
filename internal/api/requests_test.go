@@ -146,7 +146,7 @@ func TestRequestToReady(t *testing.T) {
 	ask["what"], ask["for"], ask["groups"], ask["until"] = "Plan our trade fair", "groups", []string{"sales"}, "2027-01-31"
 	sent := h.as("person:ana", "POST", "/v0/me/requests", ask, 201)
 	ana := field(sent, "id").(string)
-	if field(sent, "state") != "sent" || field(sent, "title") != "Kaneo" || !lists(field(sent, "next"), "withdraw") {
+	if field(sent, "state") != "sent" || field(sent, "title") != "Projects (Kaneo)" || !lists(field(sent, "next"), "withdraw") {
 		t.Errorf("sent: %v", sent)
 	}
 	h.as("person:ana", "POST", "/v0/me/requests", ask, 409)
@@ -663,13 +663,13 @@ func TestRequestMails(t *testing.T) {
 		sent = nil
 	}
 	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "vaultwarden"}, 201), "id").(string)
-	tell("admin@example.com: ana asks for: Vaultwarden")
+	tell("admin@example.com: ana asks for: Passwords (Vaultwarden)")
 	h.as("person:ben", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "vaultwarden"}, 201)
 	tell()
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "ask", "text": "Why?"}, 200)
-	tell("ana@example.com: A question about your request: Vaultwarden")
+	tell("ana@example.com: A question about your request: Passwords (Vaultwarden)")
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
-	tell("ana@example.com: Not this time: Vaultwarden", "ben@example.com: Not this time: Vaultwarden")
+	tell("ana@example.com: Not this time: Passwords (Vaultwarden)", "ben@example.com: Not this time: Passwords (Vaultwarden)")
 
 	// Free words: the headline ends between two of them, the mail has them
 	// whole, and a no leads back to the app they asked in.

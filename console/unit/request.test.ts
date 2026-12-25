@@ -1,7 +1,7 @@
 // The admin's words for what staff ask for (E-496).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { facts, names, open, pick, project, question, sourceOf, standing, wants, yes, type Request } from "../src/lib/request.ts";
+import { facts, logoOf, names, open, pick, project, question, sourceOf, standing, wants, yes, type Request } from "../src/lib/request.ts";
 
 const person = (username: string, more = {}) => ({ request: `request-${username}`, username, for: "me", state: "sent", at: "2026-12-11T09:00:00Z", messages: [], ...more });
 const request = (more = {}) =>
@@ -25,6 +25,15 @@ test("where it stands", () => {
   assert.equal(standing(request({ state: "question", people: [person("ana"), person("ben", { state: "question" })] })).label, "Waits for ben");
   assert.equal(standing(request({ state: "setup" })).label, "Being set up");
   assert.ok(open(request({ state: "question" })) && !open(request({ state: "ready" })));
+});
+
+test("the logo of what they ask for", () => {
+  // The title says what people call it, which finds no logo.
+  const asked = { title: "Projects (Kaneo)", catalog: "kaneo" };
+  assert.equal(logoOf(request({ ...asked, plan: plan("access", { app: "kaneo-2" }) })), "kaneo-2");
+  assert.equal(logoOf(request({ ...asked, state: "declined" })), "kaneo");
+  assert.equal(logoOf(request({ product: "https://github.com/n8n-io/n8n" })), "n8n");
+  assert.equal(logoOf(request()), "Trello");
 });
 
 test("everyone goes alone", () => {

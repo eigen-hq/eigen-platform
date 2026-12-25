@@ -154,6 +154,22 @@ func (s *Server) name(ctx context.Context, es []store.ContextEntry) error {
 	return nil
 }
 
+// readersCalled are the persons and the groups among readers as people know
+// them.
+func (s *Server) readersCalled(ctx context.Context, readers []string) map[string]string {
+	out := map[string]string{}
+	for _, r := range readers {
+		if id, ok := strings.CutPrefix(r, person); ok {
+			if name := s.team(ctx).byID[id]; name != "" {
+				out[r] = name
+			}
+		} else if group, ok := strings.CutPrefix(r, store.Group("")); ok {
+			out[r] = s.titled(ctx)([]string{group})[0]
+		}
+	}
+	return out
+}
+
 type contextRequest struct {
 	Title   string   `json:"title"`
 	Body    string   `json:"body"`
@@ -370,9 +386,10 @@ func (s *Server) getContextEntry(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	out := struct {
 		store.ContextEntry
-		Links     []relation `json:"links"`
-		MoreLinks int        `json:"moreLinks,omitempty"`
-	}{ContextEntry: es[0], Links: relations(links, seen, id)}
+		ReaderNames map[string]string `json:"readerNames,omitempty"`
+		Links       []relation        `json:"links"`
+		MoreLinks   int               `json:"moreLinks,omitempty"`
+	}{ContextEntry: es[0], ReaderNames: s.readersCalled(r.Context(), es[0].Readers), Links: relations(links, seen, id)}
 	most := maxLinks
 	if c.Role == RoleAgent || c.Via == ViaAssistant {
 		most = maxAgentLinks

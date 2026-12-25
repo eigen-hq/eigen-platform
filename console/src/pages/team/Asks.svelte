@@ -5,7 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { project, yes, type Request } from "../../lib/request";
+  import { logoOf, yes, type Request } from "../../lib/request";
   import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -32,8 +32,8 @@
   const ways = (r: Request) => r.plan?.access.filter((a) => a.recommended) ?? [];
   const ready = (r: Request) => !!r.plan && !r.plan.reading && (!r.plan.access.length || ways(r).length > 0);
   const tile = (r: Request) => {
-    const a = r.plan?.app ? apps.find((x) => x.name === r.plan!.app) : undefined;
-    return mark(a ? logoKeys(a) : [r.plan?.app ?? project(r.product ?? r.title)]);
+    const a = apps.find((x) => x.name === r.plan?.app);
+    return mark(a ? logoKeys(a) : [logoOf(r)]);
   };
 
   async function decide(r: Request, outcome: "yes" | "no") {

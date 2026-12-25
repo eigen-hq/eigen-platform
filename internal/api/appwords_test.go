@@ -112,6 +112,30 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 		t.Errorf("named by its word in German: %v %v", named, err)
 	}
 
+	// A request goes by the word people know, with the product beside it.
+	var asks []string
+	for _, name := range []string{"vault", "times", "keys"} {
+		if code, body := h.do("POST", "/v0/me/requests", "viewer", map[string]any{"kind": "access", "app": name}); code != 201 {
+			t.Fatalf("%s: %d %v", name, code, body)
+		}
+	}
+	for _, q := range []struct{ who, path string }{{"viewer", "/v0/me/requests"}, {"admin", "/v0/requests"}} {
+		all := get(q.who, q.path, "de")
+		if page, ok := all.(map[string]any); ok {
+			all = page["items"]
+		}
+		for _, r := range all.([]any) {
+			asks = append(asks, field(r, "title").(string))
+			if plan := field(r, "plan"); plan != nil && "Access to "+field(plan, "title").(string) != field(r, "title") {
+				t.Errorf("its plan: %v", plan)
+			}
+		}
+	}
+	slices.Sort(asks)
+	if want := []string{"Access to Our keys (App keys)", "Access to Passwörter (App vault)", "Access to Stundenzettel (App times)"}; !slices.Equal(slices.Compact(slices.Clone(asks)), want) || len(asks) != 6 {
+		t.Errorf("requests: %q, want %q twice", asks, want)
+	}
+
 	// A person's word is one for all languages, and what comes from the
 	// catalog leaves its words there.
 	patchOf := func(code int, body any) (string, string) {

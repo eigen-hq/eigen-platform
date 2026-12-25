@@ -13,7 +13,7 @@ Before you start: only admins decide requests.
 
 ## Say yes
 
-1. Open Team. Under **Waits for you**, a request shows who asks, the app they want and their words. The yes there lets in whom they asked for.
+1. Open Team. Under **Waits for you**, a request shows who asks, the app they want and their words. The app stands there as people call it, with the product beside it, such as Passwords (Vaultwarden). The yes there lets in whom they asked for.
 2. For the whole picture press the faces and the app (on Changes: **Look**): what comes with the app, what they wrote, what does this already, how much of the free room it takes, and who gets in. Tap the ways in you want; the picture follows. Only those who asked get in unless they asked for more.
 3. Press the yes: **Install it**, **Let them in**, **Share it** or **Set it up**.
 
