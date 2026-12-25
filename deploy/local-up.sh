@@ -48,7 +48,7 @@ chmod 600 "$KUBECONFIG"
 # bridge (and with it every app pod).
 root=$(cd "$here/.." && pwd)
 source "$here/lib.sh"
-OPERATOR_IMAGE=$(build_image cell-operator operator "$root" "$CELL_NAME" api catalog cmd/platform cmd/helpers cmd/light cmd/device internal console docs/guide deploy/deploy.go deploy/node.sh deploy/remove.sh deploy/ui.sh deploy/versions.env Dockerfile go.mod go.sum)
+OPERATOR_IMAGE=$(build_image cell-operator operator "$root" "$CELL_NAME" api catalog cmd/platform cmd/helpers cmd/light cmd/device internal console docs/guide docs/problems.md deploy/deploy.go deploy/node.sh deploy/remove.sh deploy/ui.sh deploy/versions.env Dockerfile go.mod go.sum)
 BRIDGE_IMAGE=$(build_image cell-bridge bridge "$root" "$CELL_NAME" cmd/bridge Dockerfile go.mod go.sum)
 export OPERATOR_IMAGE BRIDGE_IMAGE
 
