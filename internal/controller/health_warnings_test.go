@@ -2,11 +2,14 @@ package controller
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/shoutrrr/pkg/types"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -15,6 +18,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 // An app whose backup failed again goes to the ops agent's diagnose task,
@@ -362,5 +366,51 @@ func TestWarningJoinsTheOutagesTask(t *testing.T) {
 	want := diagnoseTask("a", healthCause(t0.Add(-5*time.Minute)), "", "").Name
 	if len(tasks.Items) != 1 || tasks.Items[0].Name != want {
 		t.Fatalf("tasks: %+v, want %s", tasks.Items, want)
+	}
+}
+
+// Each finished check calls the ping address (E-1054), also when something in
+// it failed, and the next one notes how the call went.
+func TestCheckPings(t *testing.T) {
+	ctx := context.Background()
+	calls, status := 0, http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.WriteHeader(status)
+	}))
+	defer srv.Close()
+	defer func(c types.HTTPClient) { notify.HTTPClient = c }(notify.HTTPClient)
+	notify.HTTPClient = srv.Client()
+	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: notify.PingSecret}, Data: map[string][]byte{notify.PingKey: []byte(srv.URL)}}
+	c := fakeClient(healthScheme(), append(healthyCell(), secret)...)
+	h := &HealthChecker{Client: c, Reader: c}
+	now := time.Now().UTC()
+	noted := func() string {
+		t.Helper()
+		now = now.Add(time.Minute)
+		if err := h.Check(ctx, now); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.Get(ctx, system(health.ConfigMap), &cm); err != nil {
+			t.Fatal(err)
+		}
+		return cm.Data[notify.PingState]
+	}
+	if got := noted(); calls != 1 || got != "" {
+		t.Fatalf("the first check: %d calls, %q", calls, got)
+	}
+	status = http.StatusNotFound
+	if got := noted(); calls != 2 || !strings.HasPrefix(got, `{"host":"127.0.0.1","at":"`) || strings.Contains(got, "error") {
+		t.Fatalf("the second: %d calls, %q", calls, got)
+	}
+	if got := noted(); calls != 3 || !strings.Contains(got, `"error":"it answered 404 Not Found"`) {
+		t.Fatalf("a call nobody took: %d calls, %q", calls, got)
+	}
+	if err := c.Delete(ctx, secret); err != nil {
+		t.Fatal(err)
+	}
+	if noted(); calls != 3 {
+		t.Fatalf("without an address: %d calls", calls)
 	}
 }

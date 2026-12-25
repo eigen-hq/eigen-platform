@@ -1,7 +1,8 @@
 <script lang="ts">
   // Where warnings go (E-267), one click deeper from Settings: the admins'
   // warnings also reach chat, push and incident services. The API never
-  // gives a channel's address back.
+  // gives a channel's address back. And who outside notices when the whole
+  // cell is silent, which it cannot tell itself (E-1054).
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { mark } from "../../lib/logos";
@@ -9,16 +10,19 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
+  import { ago } from "../../lib/time";
   import Notice from "../../lib/ui/Notice.svelte";
 
   let { admin, mail, onmail }: { admin: boolean; /** Where their own mail goes. */ mail?: string; onmail: () => void } = $props();
 
   type Channel = components["schemas"]["Channel"];
   let channels = $state<Channel[] | null>(null);
+  let ping = $state<components["schemas"]["Ping"]>({});
   let failed = $state<unknown>(null);
   async function load() {
     try {
       channels = must(await api.GET("/v0/channels"));
+      if (admin) ping = must(await api.GET("/v0/health/ping"));
       failed = null;
     } catch (e) {
       failed = e;
@@ -78,6 +82,33 @@
       return `The test message reached ${c.name}. Warnings go there too now.`;
     });
   }
+  // No channel can have this name.
+  const PING = " ping";
+  const pingHints: [string, string][] = [
+    ["healthchecks.io", "add a check and copy its ping URL"],
+    ["Better Stack", "create a heartbeat and copy its URL"],
+    ["Uptime Kuma", "on a machine outside this cell: add a monitor of the type Push and copy its push URL"],
+    ["Any other", "one that waits for a plain GET"],
+    ["How long it waits", "15 minutes or more: during an update I am silent for a while"],
+  ];
+  let pingUrl = $state<string | null>(null);
+  function savePing(e: SubmitEvent) {
+    e.preventDefault();
+    const url = (pingUrl ?? "").trim();
+    run(PING, async () => {
+      ping = must(await api.PUT("/v0/health/ping", { body: { url } }));
+      pingUrl = null;
+      return `${ping.host} heard me. From now on I call it every minute, and it warns you when I go silent.`;
+    });
+  }
+  const removePing = () =>
+    run(PING, async () => {
+      const host = ping.host;
+      must(await api.DELETE("/v0/health/ping"));
+      ping = {};
+      confirming = "";
+      return `I no longer call ${host}. End the check there too, or it takes my silence for a failure.`;
+    });
   const test = (name: string) =>
     run(name, async () => {
       must(await api.POST("/v0/channels/{name}/test", { params: { path: { name } } }));
@@ -140,6 +171,41 @@
       <span class="plus"><Icon name="plus" size={14} /></span><span class="nm">Add a channel<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty or any webhook</small></span>
     </button>
   {/if}
+
+  <h4>If I go silent</h4>
+  <p class="why">When the power or the internet is gone, I cannot tell you. A service outside can: I call it every minute, and it warns you when my calls stop.</p>
+  {#if pingUrl !== null}
+    <form class="ed" onsubmit={savePing}>
+      {#if actFailed?.id === PING}<Failure error={actFailed.error} doing="calling the address" />{/if}
+      <label>Ping address<input bind:value={pingUrl} required type="url" placeholder="https://hc-ping.com/…" autocomplete="off" spellcheck="false" /><small>Kept as a secret, never shown again.</small></label>
+      <details class="hints">
+        <summary><Icon name="caret" size={12} />Where I get one</summary>
+        <dl>{#each pingHints as [who, how] (who)}<dt>{who}</dt><dd>{how}</dd>{/each}</dl>
+      </details>
+      <div class="pact">
+        <button class="b p" disabled={!!busy}>{busy === PING ? "Calling it …" : "Call it once and save"}</button>
+        <button type="button" class="b" disabled={!!busy} onclick={() => ((pingUrl = null), (actFailed = null))}>Cancel</button>
+      </div>
+    </form>
+  {:else if ping.host}
+    <Row icon="globe" title={ping.host} note={ping.error ? `did not take my last call, ${ago(ping.at)}` : ping.at ? `heard me ${ago(ping.at)}` : "hears me every minute"}>
+      {#snippet trail()}
+        {#if confirming === PING}
+          <button class="b bad" disabled={!!busy} onclick={removePing}>Remove</button>
+          <button class="b" onclick={() => (confirming = "")}>Keep</button>
+        {:else}
+          <button class="b" disabled={!!busy} onclick={() => ((pingUrl = ""), (said = ""), (actFailed = null))}>Change</button>
+          <button class="b" disabled={!!busy} aria-label="Remove {ping.host}" onclick={() => (confirming = PING)}><Icon name="x" size={12} /></button>
+        {/if}
+      {/snippet}
+    </Row>
+    {#if ping.error}<details class="hints"><summary><Icon name="caret" size={12} />What came back</summary><p class="mono">{ping.error}</p></details>{/if}
+    {#if actFailed?.id === PING}<Failure error={actFailed.error} doing="removing the ping address" onretry={actFailed.again} />{/if}
+  {:else}
+    <button class="add" onclick={() => ((pingUrl = ""), (said = ""), (actFailed = null))}>
+      <span class="plus"><Icon name="plus" size={14} /></span><span class="nm">Add a ping address<small>healthchecks.io, Better Stack, Uptime Kuma or any other that waits for a call</small></span>
+    </button>
+  {/if}
 {/if}
 
 <style>
@@ -148,6 +214,21 @@
   }
   .rows :global(.tr) {
     gap: 6px;
+  }
+  h4 {
+    margin: var(--s5) 0 4px;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .why {
+    margin: 0 0 var(--s3);
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .hints p {
+    margin: 8px 0 0;
+    font-size: var(--t-cap);
+    overflow-wrap: anywhere;
   }
   .b.bad {
     background: var(--bad);

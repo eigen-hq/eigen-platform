@@ -32,6 +32,17 @@ Result: the cell sends a test message first and saves the channel only if it arr
 
 A page inside the cell cannot tell you that the cell is down.
 
+The cell calls a service outside every minute, and the service warns you when the calls stop:
+
+1. In a service such as healthchecks.io or Better Stack, or in an Uptime Kuma on a machine outside this cell, add a check that waits for a call (there it is called check, heartbeat or push monitor). Let it wait 15 minutes, since an update of the platform is silent for a while. Copy its address.
+2. Open Settings, `https://console.{{domain}}/me`, and under **Where I reach you** press **Channels**.
+3. Under **If I go silent** press **Add a ping address** and paste it.
+4. Press **Call it once and save**.
+
+Result: the service warns you when the power, the server or the internet of the cell is gone, or when the cell stopped checking itself. The cell sends nothing but the call.
+
+Or the other way round, the service asks the cell. This works only when the cell can be reached from the internet:
+
 1. In an uptime service (UptimeRobot, Better Stack, or a script of your own), add a check of `https://api.{{domain}}/v0/health/public`.
 2. Have it warn you on HTTP 503 or no answer.
 
@@ -62,5 +73,6 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 - Other services: any service with a webhook takes its https address and gets the title and message as JSON. Telegram: `telegram://BOT_TOKEN@telegram?chats=@channel`. Matrix: `matrix://USER:PASSWORD@HOST?rooms=!ROOM:HOST`. Mattermost: `mattermost://HOST/WEBHOOK_TOKEN`. ntfy on your own server: `ntfy://HOST/TOPIC`. Gotify: `gotify://HOST/APP_TOKEN`. Pushover: `pushover://shoutrrr:API_TOKEN@USER_KEY/`. PagerDuty: `pagerduty:///INTEGRATION_KEY`. Also on the list: Rocket.Chat, Zulip, Pushbullet, Signal, Opsgenie, IFTTT.
 - The address holds the service's token, so the cell keeps it as a secret and never shows it again. **Send a test** tries a channel later; **Remove** deletes it. Scripts use `listChannels`, `setChannel`, `testChannel` and `removeChannel`.
 - A security mail says who did it, a person or an agent; a second factor reset counts too. Every reboot of a machine by itself is mailed. A cell without a mail server sends warnings to channels alone.
+- The ping address is kept as a secret and never shown again: whoever knows it could make a dead cell look alive. The cell calls it with a plain GET after each check of itself, and only on the internet, never in its own network. The page says when the service last heard the cell, and what came back if it did not. After **Remove**, end the check at the service too. Scripts use `getPingAddress`, `setPingAddress` and `removePingAddress`.
 - The daily mail lists each change: what was done to which app, by which agent, when and why, and how it ended, with a link to all changes. It goes by mail only, never to a channel.
 - The public health address answers `ok` (healthy), `planned` (planned work on a machine explains a failure, which counts once the work ended; Guide: Plan work on a machine) or `degraded` (a problem is confirmed under the apps), all three with HTTP 200, or `down` with HTTP 503 when the cell stopped checking itself. No answer at all means the cell, its address or the network to it is down: treat it as down. The call is `publicHealth`.

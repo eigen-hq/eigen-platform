@@ -25,6 +25,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 // HealthChecker checks the platform and Kubernetes layers of the cell every
@@ -45,6 +46,9 @@ type HealthChecker struct {
 	// Record keeps what the images take that nothing uses in that store, for
 	// the disk's forecast (cell.DiskGrowth); nil leaves it out.
 	Record func(ctx context.Context, nodes []corev1.Node, pods []corev1.Pod) error
+	// pinged is how the last call of the ping address went, as the next check
+	// notes it.
+	pinged string
 }
 
 // The annotations on a Node the checker and the machine's watchdog
@@ -118,6 +122,27 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	if marked || missed || again {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
 	}
+	return errors.Join(err, h.ping(ctx, now))
+}
+
+// ping calls the address an admin set, if any, at the end of each check: a
+// service outside warns once these calls stop, for nothing in here can tell
+// that all of it is gone (E-1054).
+func (h *HealthChecker) ping(ctx context.Context, now time.Time) error {
+	address, err := notify.PingAddress(ctx, h.Reader)
+	if err != nil {
+		return err
+	}
+	if h.pinged = ""; address == "" {
+		return nil
+	}
+	went, err := notify.Ping(ctx, address, now)
+	if err != nil {
+		// The service warns of that itself, and the console shows it.
+		ctrl.Log.Info("the ping address did not take the call", "host", went.Host, "error", err.Error())
+	}
+	raw, err := json.Marshal(went)
+	h.pinged = string(raw)
 	return err
 }
 
@@ -181,6 +206,9 @@ func (h *HealthChecker) store(ctx context.Context, cm *corev1.ConfigMap, exists 
 		return err
 	}
 	cm.Data = map[string]string{health.Key: string(raw)}
+	if h.pinged != "" {
+		cm.Data[notify.PingState] = h.pinged
+	}
 	if exists {
 		return h.Update(ctx, cm)
 	}
