@@ -10,9 +10,6 @@ ended ${a.owner}'s own app from the overview of own apps
 changing who may start own apps
   das Umschalten der persönlichen Apps
 
-Reaches ${a.reaches.join(", ")}
-  Erreicht ${a.reaches.join(", ")}
-
 Reaches nothing past its own walls
   Erreicht nichts außerhalb ihrer Sandbox
 

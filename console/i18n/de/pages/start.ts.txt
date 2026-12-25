@@ -113,7 +113,7 @@ Gaps open
   Lücken offen
 
 ${done} of ${layers.length} layers complete${done + open < layers.length ? `, ${layers.length - done - open} on the way` : ""}
-  ${done} von ${layers.length} Schichten fertig${done + open < layers.length ? `, ${layers.length - done - open} auf dem Weg` : ""}
+  ${done} von ${layers.length} Schichten ${done === 1 ? "steht" : "stehen"}${done + open < layers.length ? `, ${layers.length - done - open} auf dem Weg` : ""}
 
 What was blocked today?
   Was wurde heute abgewehrt?
@@ -332,7 +332,7 @@ ${t(a.name)} brought a malicious package.
   ${t(a.name)} hat ein schädliches Paket mitgebracht.
 
 It runs, but reaches nothing until the package is gone.
-  Es läuft, erreicht aber nichts, bis das Paket weg ist.
+  Die App läuft, erreicht aber nichts, bis das Paket weg ist.
 
 See what to do
   Ansehen, was zu tun ist

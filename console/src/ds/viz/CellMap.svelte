@@ -40,6 +40,11 @@
   // The point at an app's tile in words, for whoever cannot see its color.
   const STATE: Record<string, string> = { need: ", needs you", work: ", being repaired", upd: ", updating", new: ", being set up", sleep: ", paused" };
   const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  // Of facts with commas between them, the first ones that fit.
+  const facts = (s: string, n: number) => {
+    while (s.length > n && s.includes(", ")) s = s.slice(0, s.lastIndexOf(", "));
+    return short(s, n);
+  };
   // Under a tile, what the app is for, as people say it; its name where two share a word.
   const label = $derived.by(() => {
     const n = new Map<string, number>();
@@ -178,7 +183,7 @@
         <text class="lab" x={tx} y="-3">{short(w.title, m.tall ? Math.floor((wide - 50) / 7.2) : wide > 150 ? 22 : 13)}</text>{" "}
         {#if (w.who?.length ?? 0) > 1}
           {#each w.who!.slice(0, 5) as p, i (p.title)}{@render logo(mark(p.logo), -50 + i * 19, 2, 16, p.title)}{/each}
-        {:else}<text class="sub" x={tx} y="13">{short(w.sub, m.tall ? room + 1 : wide > 150 ? 26 : 15)}</text>{/if}
+        {:else}<text class="sub" x={tx} y="13">{facts(w.sub, m.tall ? room + 1 : wide > 150 ? 26 : 15)}</text>{/if}
       </g>
       {/if}
     </g>

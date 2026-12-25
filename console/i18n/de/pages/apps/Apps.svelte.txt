@@ -146,7 +146,7 @@ People's own apps
   {own.apps.length === 1 ? "Eine App, nur für eine Person" : `${own.apps.length} Apps, jede nur für eine Person`}
 
 Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
-  Zuletzt hier: {headline(newest, titleOf(newest.app))}. {ended(newest).label}, {ago(newest.createdAt)}
+  Zuletzt hier: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
 
 {title(a)} is cut off from the network
   {title(a)} ist vom Netz abgeschnitten

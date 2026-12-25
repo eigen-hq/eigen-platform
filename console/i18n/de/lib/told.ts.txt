@@ -22,7 +22,7 @@ install {on}
 cut {on} off the network
   ?
 
-take {on} into the cell
+join the cell
   ?
 
 take {on} out of the cell

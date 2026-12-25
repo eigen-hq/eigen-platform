@@ -308,7 +308,7 @@ Where the backups go
   Wohin die Backups gehen
 
 Add a place for a copy
-  Ort für eine Kopie hinzufügen
+  Noch ein Ort für Kopien
 
 [cells] unknown
   unbekannt

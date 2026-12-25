@@ -376,6 +376,9 @@ Latest here: ${last}
 Nothing changed here lately.
   Hier hat sich zuletzt nichts geändert.
 
+the AI
+  die KI
+
 Your own assistant does the work
   Dein eigener Assistent macht die Arbeit
 

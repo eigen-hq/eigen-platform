@@ -122,7 +122,7 @@ Looking at your team
   Ich sehe nach deinen Agenten
 
 {waiting.length - 5} more. <a>Answer them all on Start ›</a>
-  {waiting.length - 5} weitere. <a>Alle auf dem Start beantworten ›</a>
+  {waiting.length - 5} weitere. <a>Alle auf der Startseite beantworten ›</a>
 
 Your team
   Deine Agenten

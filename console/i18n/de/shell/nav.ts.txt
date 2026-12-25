@@ -53,7 +53,7 @@ restore copies
   sicherung zurückholen wiederherstellen kopien
 
 Security and updates
-  Sicherheit und Updates
+  Schutz und Updates
 
 protection
   schutz

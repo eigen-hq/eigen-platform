@@ -5,7 +5,7 @@ it was deleted or overwritten
   gelöscht oder überschrieben
 
 entries are gone, or it shows wrong data
-  Einträge fehlen oder Daten stimmen nicht
+  Einträge fehlen oder stimmen nicht
 
 the whole cell is gone
   die ganze Plattform ist weg

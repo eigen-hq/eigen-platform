@@ -26,7 +26,7 @@ prepare what your staff ask for
   bereite Anfragen aus dem Team vor
 
 Staff requests
-  Anfragen aus dem Team
+  Anfragen vom Team
 
 look into what an app should not have done
   prüfe auffällige Apps
@@ -47,7 +47,7 @@ New apps
   Neue Apps
 
 What staff ask for
-  Anfragen aus dem Team
+  Anfragen vom Team
 
 Other work
   Andere Arbeit

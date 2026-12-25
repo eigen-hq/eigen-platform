@@ -389,7 +389,8 @@
     min-width: 0;
     animation: popin 0.4s var(--ease) both;
   }
-  .gt.ask {
+  .gt.ask,
+  .gt:has(:global(.msg)) {
     grid-column: 1 / -1;
   }
   .gi {

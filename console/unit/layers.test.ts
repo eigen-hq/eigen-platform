@@ -110,7 +110,7 @@ test("a postponed update comes in its own night and every update says when it ru
   assert.deepEqual(slots.slice(5).map((s) => [s.label, s.items.map((i) => i.id)]), [["Tonight", ["behind/a"]], ["Tue night", ["behind/b"]], ["Waits for you", []]]);
   assert.equal(runsIn(at(15, 1), now), "tonight at 01:00");
   assert.equal(runsIn(at(16, 1), now), "Tue night at 01:00");
-  assert.equal(runsIn(at(22, 1), now), "Tue 22 Dec at 01:00");
+  assert.equal(runsIn(at(22, 1), now), "Tue 22\u00a0Dec at 01:00");
   assert.equal(runsIn(at(14, 12), now), "now, the window is open");
 });
 
@@ -119,7 +119,7 @@ test("an app says where its versions come from, what waits and what is a bigger 
   const entry: S["App"]["catalog"] = { version: "26.10.0", newer: false, follows: { rule: "minor", afterDays: 3, image: "ghcr.io/o/wiki", version: "26.10.0", waiting: "26.11.0", from: "2026-12-24T12:00:00Z", newest: "27.0.0", lookedAt: "2026-12-22T11:40:00Z" } };
   const r = releases(entry, true, now)!;
   assert.equal(r.note, "Every release of version 26, once it is out for 3 days. I looked 20 min ago.");
-  assert.match(r.waiting!.note, /24 Dec/);
+  assert.match(r.waiting!.note, /24\sDec/);
   assert.match(releases(entry, false, now)!.waiting!.note, /holds its version/);
   assert.equal(r.beyond!.title, "27.0.0 is out as well");
   assert.equal(releases({ version: "1", newer: false }, true)!.title, "From the catalog");

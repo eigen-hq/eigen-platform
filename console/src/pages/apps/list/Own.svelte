@@ -77,7 +77,7 @@
       view.policy = must(await api.PUT("/v0/own-apps/policy", { body: { who } }));
     });
   const initials = (name: string) => name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
-  const reaches = (a: OwnApp) => (a.reaches.length ? `Reaches ${a.reaches.join(", ")}` : "Reaches nothing past its own walls");
+  const reaches = (a: OwnApp) => (a.reaches.join(". ") || "Reaches nothing past its own walls");
 </script>
 
 {#if view}

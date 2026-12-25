@@ -1,11 +1,11 @@
 ${Word(s.today)} of ${may.length} signed in today
-  Heute ${s.today === 1 ? "hat sich eine" : `haben sich ${word(s.today)}`} von ${may.length} Personen angemeldet
+  Heute ${s.today === 1 ? "hat sich 1" : `haben sich ${s.today}`} von ${may.length} Personen angemeldet
 
 All ${word(may.length)} came this month
   Diesen Monat waren ${may.length === 2 ? "beide" : `alle ${word(may.length)}`} da
 
 ${Word(came.length)} of ${may.length} came this month
-  Diesen Monat ${came.length === 1 ? "war eine" : `waren ${word(came.length)}`} von ${may.length} Personen da
+  Diesen Monat ${came.length === 1 ? "war 1" : `waren ${came.length}`} von ${may.length} Personen da
 
 , not here in 30 days
   , seit 30 Tagen nicht da

@@ -119,7 +119,7 @@ Light up
   Hervorheben
 
 What your apps do ›
-  Was deine Apps tun ›
+  Was sie tun ›
 
 Open {place(sel)![1]}
   {place(sel)![1]} öffnen

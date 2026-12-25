@@ -11,7 +11,7 @@ Other services
   Andere Dienste
 
 ${list.length} more open with your accounts
-  ${list.length === 1 ? "Ein weiterer öffnet" : `${list.length} weitere öffnen`} sich mit euren Konten
+  ${list.length === 1 ? "Ein weiterer öffnet" : `${list.length} weitere öffnen`} sich mit deinen Konten
 
 script signs in by itself
   Skript meldet sich von selbst an

@@ -379,7 +379,7 @@
       </Section>
     {/if}
 
-    <Last text={last ? `Latest here: ${last}` : "Nothing changed here lately."} label="AI" />
+    <Last text={last ? `Latest here: ${last}` : "Nothing changed here lately."} label="the AI" />
   </div>
   {/if}
 {/if}

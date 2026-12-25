@@ -5,6 +5,7 @@
   // lock and says why.
   import { api, must } from "../../lib/api/client";
   import { rightDoes } from "../../lib/rights";
+  import { sentence } from "../../lib/soul";
   import { asking, withKind, type Kind } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -22,7 +23,7 @@
   const stops = $derived.by((): Stop[] => {
     const movable = (key: Kind, icon: IconName, name: string, says: string): Stop => {
       const s = asking(agents, key);
-      return { key, icon, name, says, alone: s.alone, kind: key, some: !s.alone && s.ask.length < agents.length ? `only ${s.ask.join(", ")}` : undefined };
+      return { key, icon, name, says, alone: s.alone, kind: key, some: !s.alone && s.ask.length < agents.length ? `only ${s.ask.map(sentence).join(", ")}` : undefined };
     };
     return [
       movable("update", "up", "Update", "A new version, or a setting the app names safe. Backed up first."),

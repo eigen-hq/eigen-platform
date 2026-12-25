@@ -179,7 +179,7 @@ Ask back …
   Rückfrage …
 
 the to-do "${about}" on Start
-  die Aufgabe „${about}“ auf dem Start
+  die Aufgabe „${about}“ auf der Startseite
 
 Close
   Schließen
@@ -257,7 +257,7 @@ What waits for you
   Was auf dich wartet
 
 ${plural(rows.length, "thing waits", "things wait")} for you. Pick one and answer it on Start.
-  ${plural(rows.length, "Sache wartet", "Sachen warten")} auf dich. Wähl eine aus und antworte auf dem Start.
+  ${plural(rows.length, "Sache wartet", "Sachen warten")} auf dich. Wähl eine aus und antworte auf der Startseite.
 
 Nothing waits for you now.
   Gerade wartet nichts auf dich.

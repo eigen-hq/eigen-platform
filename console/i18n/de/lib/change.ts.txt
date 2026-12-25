@@ -466,8 +466,8 @@ ${asked}, replaced by the agent's revised change
 ${asked}, taken back by itself: the problem is gone
   ${asked}, von selbst zurückgezogen, weil das Problem weg ist
 
-${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}
-  ${asked}, ${d === "Approved" ? "freigegeben" : "abgelehnt"} von ${c.approval.by}
+${asked}, ${d === "Approved" ? "approved" : "declined"} by ${byWhom(c.approval.by)}
+  ${asked}, ${d === "Approved" ? "freigegeben" : "abgelehnt"} von ${byWhom(c.approval.by)}
 
 [step] Failed
   Nicht geklappt

@@ -1,5 +1,8 @@
 // Times as people say them: "4 min ago", "yesterday 14:02", "12 Nov".
 
+// A day and its month stay on one line: "27 Nov".
+const whole = (date: string) => date.replace(/(\d\.?) (?=\p{L})/gu, "$1\u00a0");
+
 const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /** How long ago a moment was, in the words a person would use. */
@@ -13,7 +16,7 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   const today = new Date(now).toDateString();
   if (d.toDateString() === today) return `today ${clock(d)}`;
   if (d.toDateString() === dayBefore(now)) return `yesterday ${clock(d)}`;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return whole(d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
 }
 
 // The calendar day before, not 24 hours back: a day is 23 or 25 hours long
@@ -30,7 +33,7 @@ export function day(iso: string, now = Date.now()): string {
   if (d.toDateString() === new Date(now).toDateString()) return "Today";
   if (d.toDateString() === dayBefore(now)) return "Yesterday";
   const year = d.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" as const };
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...year });
+  return whole(d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...year }));
 }
 
 /** The same day inside a sentence: "today", "yesterday", "Fri, 27 Nov". */

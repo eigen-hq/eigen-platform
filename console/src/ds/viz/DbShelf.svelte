@@ -31,6 +31,7 @@
     margin-top: calc(var(--s4) + 20px);
   }
   .db {
+    container: db / inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -62,7 +63,7 @@
     max-width: 100%;
   }
   /* Narrow: the logo above the name, so that the name keeps its room. */
-  @container sheet (max-width: 611px) {
+  @container db (max-width: 118px) {
     .nm {
       flex-direction: column;
       gap: 4px;

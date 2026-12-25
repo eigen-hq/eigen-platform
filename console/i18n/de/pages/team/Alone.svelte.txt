@@ -1,5 +1,5 @@
-only ${s.ask.join(", ")}
-  nur ${s.ask.join(", ")}
+only ${s.ask.map(sentence).join(", ")}
+  nur ${s.ask.map(sentence).join(", ")}
 
 [movable] Update
   =

@@ -348,11 +348,15 @@
     background: var(--ink);
     color: var(--bg-page);
   }
+  /* Where an area's tabs need the room, search gives its own: first the keys, then its word. */
   .srch {
+    container: srch / inline-size;
+    flex: 0 1000 176px;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    min-width: 176px;
+    min-width: 40px;
     height: 40px;
     padding: 0 16px;
     border: 0;
@@ -361,8 +365,18 @@
     color: var(--mute);
     font-size: var(--t-sm);
   }
-  .srch .kbd {
-    margin-left: auto;
+  .srch .lbl {
+    margin-right: auto;
+  }
+  @container srch (max-width: 128px) {
+    .srch .kbd {
+      display: none;
+    }
+  }
+  @container srch (max-width: 56px) {
+    .srch .lbl {
+      display: none;
+    }
   }
   .av {
     text-decoration: none;

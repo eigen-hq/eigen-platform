@@ -41,7 +41,7 @@ You are the only admin.
   Du bist der einzige Admin hier.
 
 Give someone admin rights
-  Jemanden zum Admin machen
+  Admin-Rechte geben
 
 I would leave your evenings alone.
   Ich würde dir den Feierabend lassen.
