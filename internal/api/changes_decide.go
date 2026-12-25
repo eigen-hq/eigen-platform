@@ -23,6 +23,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // appOrNil is the app a decision of c depends on, nil when it does not
@@ -597,7 +598,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 			Next:     []Step{{Text: "Remove the app to undo an install.", Operation: "removeApp"}},
 			Evidence: "/v0/changes/" + cr.Name}
 	default:
-		newest, err := s.grewSince(r.Context(), app.Name, cr.Status.AppliedGeneration)
+		newest, err := s.grewSince(r.Context(), app, cr)
 		if err != nil {
 			return err
 		}
@@ -670,22 +671,32 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	return nil
 }
 
-// grewSince is the generation of the app name after the one gen, as far as
-// it only got more room (E-942): what was changed before can still be undone
-// then.
-func (s *Server) grewSince(ctx context.Context, name string, gen int64) (int64, error) {
+// grewSince is the generation of app after cr, as far as it only got more
+// room (E-942): what was changed before can still be undone then. What gave
+// it room long ago has left the cluster (E-1057).
+func (s *Server) grewSince(ctx context.Context, app *cellv1.App, cr *cellv1.ChangeRequest) (int64, error) {
 	var all cellv1.ChangeRequestList
 	if err := s.Kube.List(ctx, &all); err != nil {
 		return 0, err
 	}
-	grew := map[int64]bool{}
-	for _, c := range all.Items {
-		if c.Spec.App == name && onlyGrew(&c) && c.Status.Phase == cellv1.RunSucceeded {
-			grew[c.Status.AppliedGeneration] = true
+	gen, grew := cr.Status.AppliedGeneration, map[int64]bool{}
+	grow := func(changes []cellv1.ChangeRequest) {
+		for _, c := range changes {
+			// Another installation of the name counted its own generations.
+			if c.Spec.App == app.Name && onlyGrew(&c) && c.Status.Phase == cellv1.RunSucceeded && (c.Status.AppUID == "" || c.Status.AppUID == string(app.UID)) {
+				grew[c.Status.AppliedGeneration] = true
+			}
+		}
+		for grew[gen+1] {
+			gen++
 		}
 	}
-	for grew[gen+1] {
-		gen++
+	if grow(all.Items); gen < app.Generation {
+		past, err := s.pastChanges(ctx, store.PastFilter{Apps: []string{app.Name}, Since: changeEnd(cr)})
+		if err != nil {
+			return 0, err
+		}
+		grow(past)
 	}
 	return gen, nil
 }
