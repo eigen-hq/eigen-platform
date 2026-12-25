@@ -44,7 +44,7 @@ restic snapshots --json --host "$APP" 2>/dev/null | grep -o '"bucket=[^"]*"' | c
 	bucketBackupScript = `set -eu
 oldest=$(cat "$STAGE/oldest" 2>/dev/null || :)
 if [ -n "$oldest" ]; then
-  { rclone lsf --dirs-only gw:bucket/changed 2>/dev/null || :; } | tr -d / | while read -r d; do
+  { rclone lsf --dirs-only gw:bucket/changed 2>/dev/null || :; } | tr -d / | grep . | while read -r d; do
     [ "$(printf '%s\n%s\n' "$d" "$oldest" | sort | tail -n 1)" != "$oldest" ] || rclone purge "gw:bucket/changed/$d" < /dev/null
   done
 fi

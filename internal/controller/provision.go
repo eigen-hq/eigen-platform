@@ -159,7 +159,7 @@ func syncPeople(ctx context.Context, c *scim.Client, users []keycloak.User, may 
 		if ok {
 			active++
 		}
-		want = append(want, scim.Person(u.UID, u.Address, u.Name, ok))
+		want = append(want, scim.Person(u.UID, u.Address, u.Name, u.Preferences.Language, ok))
 	}
 	return active, c.Sync(ctx, func(id string) bool { return known[id] }, want)
 }

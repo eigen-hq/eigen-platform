@@ -31,6 +31,21 @@ check() { # description, expected, actual
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want '$2', got '$3'"; fails=$((fails + 1)); fi
 }
 
+# functions <script> <name>... prints these functions of a script and nothing
+# else. A range of sed's goes on into the code after a function of one line
+# and runs that too (E-1116).
+functions() {
+  local script=$1 name
+  shift
+  for name in "$@"; do
+    awk -v start="$name() {" '
+      index($0, start) == 1 {on = 1; one = /}[[:space:]]*(#.*)?$/}
+      on {print}
+      on && (one || /^}/) {whole = 1; exit}
+      END {exit !whole}' "$script" || { echo "echo 'no function $name in $script' >&2; exit 1"; return; }
+  done
+}
+
 applied=$'configmap/cell-mesh configured\ndeployment.apps/cell-mesh unchanged\nsecret/mesh-router-state created'
 check "configured sees a changed resource" 0 "$(configured "$applied" configmap/cell-mesh && echo 0 || echo 1)"
 check "configured ignores an unchanged one" 1 "$(configured "$applied" deployment.apps/cell-mesh && echo 0 || echo 1)"
@@ -52,7 +67,7 @@ done
 export FAKE=down; check "secret_value aborts on API error" "1" "$( (secret_value ns s password >/dev/null 2>&1) && echo 0 || echo 1)"
 
 # node.sh's port check (node.sh runs on its own, so the function comes from there)
-source <(sed -n '/^node_iface()/p; /^ports_taken()/,/^}/p; /^taken_ports()/,/^}/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" node_iface ports_taken taken_ports)"
 listeners=$(printf 'LISTEN 0 4096 100.64.0.7:443 0.0.0.0:*\nLISTEN 0 4096 127.0.0.1:80 0.0.0.0:*\nLISTEN 0 4096 192.0.2.100:443 0.0.0.0:*\n')
 check "port check leaves other addresses alone" "" "$(ports_taken 192.0.2.10 <<<"$listeners")"
 check "port check finds the cell address" "192.0.2.10:443" "$(printf '%s\nLISTEN 0 1 192.0.2.10:443 0.0.0.0:*\n' "$listeners" | ports_taken 192.0.2.10)"
@@ -77,7 +92,7 @@ check "an address of another machine has no interface" "" "$(node_iface 10.0.0.2
 # An update keeps the server, key and address a machine joined with (E-213),
 # as k3s' install script quotes them.
 # node.sh's preflight (E-354)
-source <(sed -n '/^os_untested()/,/^}/p; /^mem_short()/p; /^disk_short()/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" os_untested mem_short disk_short)"
 meminfo() { printf 'MemTotal: %d kB\nMemFree: 1000 kB\n' "$(($1 * 1024))"; }
 df_line() { printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 83886080 1 %d 1%% /\n' "$(($1 * 1048576))"; }
 check "enough memory prints nothing" "" "$(meminfo 7600 | mem_short 7400)"
@@ -88,7 +103,7 @@ check "Ubuntu 24.04 is tested" "" "$(printf 'ID=ubuntu\nVERSION_ID="24.04"\nPRET
 check "Ubuntu 26.04 is tested" "" "$(printf 'ID=ubuntu\nVERSION_ID="26.04"\n' | os_untested)"
 check "Ubuntu 22.04 is untested" "Ubuntu 22.04 LTS" "$(printf 'ID=ubuntu\nVERSION_ID="22.04"\nPRETTY_NAME="Ubuntu 22.04 LTS"\n' | os_untested)"
 check "Debian is untested" "Debian GNU/Linux 12" "$(printf 'ID=debian\nVERSION_ID="12"\nPRETTY_NAME="Debian GNU/Linux 12"\n' | os_untested)"
-source <(sed -n '/^join_settings()/,/^}/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" join_settings)"
 printf "K3S_TOKEN='K10abc::id.secret'\nK3S_URL='https://10.0.0.2:6443'\n" >"$tmp/k3s-agent.env"
 printf 'node-ip: 100.64.0.7\nflannel-iface: tailscale0\n' >"$tmp/k3s-config.yaml"
 check "a joined machine keeps its join" "10.0.0.2 K10abc::id.secret 100.64.0.7" "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml")"
@@ -99,7 +114,7 @@ printf "K3S_TOKEN='K10abc::id.secret'\n" >"$tmp/k3s-agent.env"
 check "a join without server stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
 # A cell runs IPv6 from its install on, with a fixed IPv6 node address per
 # machine; a rerun keeps what the config says (E-432, E-435).
-source <(sed -n '/^node_ip6()/p; /^had_ipv6()/p; /^stable_ip6s()/,/^}/p; /^relay_guard()/,/^}/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" node_ip6 had_ipv6 stable_ip6s relay_guard)"
 check "the IPv6 node address carries the IPv4 one" fd44::a00:5 "$(node_ip6 10.0.0.5)"
 check "the IPv6 node address of a public machine" fd44::c000:20a "$(node_ip6 192.0.2.10)"
 v6=$'2: eth0    inet6 2001:db8:1::99/64 scope global temporary dynamic \\       valid_lft 86000sec preferred_lft 14000sec\n2: eth0    inet6 2001:db8:1::7/64 scope global tentative \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 fd00:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n1: lo    inet6 fd44::a00:5/128 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever'
@@ -136,7 +151,7 @@ check "IPv6 that comes and goes" "CELL_INGRESS_IP6=2001:db8::5 CELL_INGRESS_IP6=
 check "the router's new address" "CELL_PUBLIC_IP=192.0.2.7" "$(moved "$at4 ip6= found6= public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" 192.0.2.7 10.0.0.5)"
 check "no router named, a naming service that does not answer" "|" "$(moved "$at4 public= foundpublic=" 10.0.0.5 "" 192.0.2.7 10.0.0.5)|$(moved "$at4 public=192.0.2.1 foundpublic=192.0.2.1" 10.0.0.5 "" "" 10.0.0.5)"
 # The kubelet removes unused images before Longhorn stops at 75 % used (E-104).
-source <(sed -n '/^kubelet_conf()/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" kubelet_conf)"
 gc=$(kubelet_conf 2>/dev/null) || true
 high=$(awk '$1 == "imageGCHighThresholdPercent:" {print $2}' <<<"$gc")
 low=$(awk '$1 == "imageGCLowThresholdPercent:" {print $2}' <<<"$gc")
@@ -145,7 +160,7 @@ check "a machine names all its images" 1 "$(grep -c '^nodeStatusMaxImages: -1$' 
 check "unused images go after an age" 1 "$(grep -c '^imageMaximumGCAge: [1-9][0-9]*h$' <<<"$gc")"
 # The kubelet holds memory back for k3s and stops pods before the kernel
 # must (E-601).
-source <(sed -n '/^kubelet_room()/,/^}/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" kubelet_room)"
 room=$(kubelet_room server 8388608 4)
 check "an 8 GiB server holds back GKE's share and the control plane's" "330m 2867Mi" "$(awk '$1 == "cpu:" {c = $2} $1 == "memory:" && !m {m = $2} END {print c, m}' <<<"$room")"
 check "pods stop at 4 % free, gently at 8 % after a minute" "327Mi 655Mi 1m" "$(awk '$1 == "memory.available:" {printf "%s%s", s, $2; s = " "}' <<<"$room")"
@@ -509,7 +524,7 @@ check "the installer downloads from GitHub only through fetch" "" \
 # install_k3s replaces k3s only when its binary and install script both
 # match their pins; a failed download keeps the old one, so a rerun
 # installs again.
-source <(sed -n '/^install_k3s()/,/^}/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" install_k3s)"
 mkdir -p "$tmp/k3s/bin"
 printf 'new k3s\n' >"$tmp/k3s/binary"
 printf 'echo "$INSTALL_K3S_SKIP_DOWNLOAD $INSTALL_K3S_BIN_DIR $*" >"$K3S_TEST_RAN"\n' >"$tmp/k3s/install.sh"
@@ -537,7 +552,7 @@ unset -f curl uname k3s_sums sha install_k3s
 
 # name_k3s_runc widens the apparmor package's runc profile to k3s' runc and
 # loads it on every run, so a failed load is tried again (E-83).
-source <(sed -n '/^name_k3s_runc()/,/^}/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" name_k3s_runc)"
 aa=$tmp/apparmor
 mkdir -p "$aa"
 printf 'abi <abi/5.0>,\nprofile runc /usr/{bin,sbin}/runc flags=(unconfined) {\n  userns,\n}\n' >"$aa/runc"
@@ -554,7 +569,7 @@ printf 'profile runc /opt/runc {\n}\n' >"$aa/runc"
 check "an unknown runc profile stops the run" "1" "$rc"
 # The same step runs at every boot before k3s, so a machine moved to 26.04
 # between two platform updates has it before its first container.
-source <(sed -n '/^k3s_apparmor()/,/^}/p; /^apparmor_script()/,/^}/p; /^apparmor_unit()/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" k3s_apparmor apparmor_script apparmor_unit)"
 printf 'abi <abi/5.0>,\nprofile runc /usr/{bin,sbin}/runc flags=(unconfined) {\n}\n' >"$aa/runc"
 rm -f "$tmp/aa-loaded" "$aa/cell-runc"
 sysctl() { echo "${RESTRICT:-0}"; }
@@ -569,7 +584,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
+eval "$(functions "$here/node.sh" watchdog_next planned_work machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit)"
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -917,7 +932,7 @@ check "the latest that went wrong is taken back for the one before" "7 false tru
 check "nothing before it: the latest stays" ":1" "$(promoted stop wait):$(grep -c 'no release before it' "$pro/out")"
 
 check "get.sh carries the key of deploy/release-signers" "$(grep -v '^#' "$here/release-signers")" "$(sed -n "s/^signers='\(.*\)'$/\1/p" "$here/../get.sh")"
-source <(sed -n '/^fail()/p; /^sha256()/p; /^release()/,/^}/p' "$here/../get.sh")
+eval "$(functions "$here/../get.sh" fail sha256 release)"
 export repo=test/cell
 # A fake GitHub: URLs below https://github.com/ are files below $rel/srv.
 curl() {
@@ -967,7 +982,7 @@ check "a release signed with another key is refused" "1:no:1" "$(installs v9.9.9
 
 # Which release a run takes (E-750): v9.9.9 is the latest, v9.10.0 is only in
 # the feed, v9.11.0 is a tag whose release is not signed yet.
-source <(sed -n '/^setting()/,/^}/p; /^pick()/,/^}/p' "$here/../get.sh")
+eval "$(functions "$here/../get.sh" setting pick)"
 eval "had_$(declare -f curl)"
 curl() {
   case "$*" in *releases/latest) [ ! -e "$rel/nonet" ] || return 6; printf https://github.com/test/cell/releases/tag/v9.9.9 ;; *) had_curl "$@" ;; esac
@@ -999,7 +1014,7 @@ unset -f curl had_curl fail setting pick picks
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
 # the command and ends so.
-source <(sed -n '/^say()/,/^}/p; /^run_install()/p; /^update()/,/^}/p' "$here/../get.sh")
+eval "$(functions "$here/../get.sh" say run_install update)"
 on_terminal() { false; }
 upd=$(mktemp -d)
 settings=$upd/install.env
@@ -1396,9 +1411,9 @@ check "a failed command names itself and may be tried again" "1 failed [$done1, 
 check "a finished run is ready" "0 ready [$done1, ('Second', 'done')] None None None" "$(run 'step_end; report ready')"
 check "the result is root's alone" 600 "$(stat -c %a "$tmp/result.json" 2>/dev/null || stat -f %Lp "$tmp/result.json")"
 
-# company_name (E-544) makes the place for the name on every cell, fills it
-# once and never touches what an admin decided. DATA is what the cell holds,
-# "none" without the ConfigMap.
+# company (E-544, E-1130) makes the place for the company's name and language
+# on every cell, fills each once and never touches what an admin decided.
+# DATA is what the cell holds, "none" without the ConfigMap.
 kubectl() {
   case $* in
     *"create configmap"*) echo create >>"$tmp/company"; DATA="" ;;
@@ -1407,12 +1422,14 @@ kubectl() {
     *patch*) printf '%s\n' "${*: -1}" >>"$tmp/company" ;;
   esac
 }
-named() { : >"$tmp/company"; (DATA=$1 CELL_COMPANY_NAME=$2; company_name) && paste -sd' ' "$tmp/company"; }
+named() { : >"$tmp/company"; (DATA=$1 CELL_COMPANY_NAME=$2 CELL_LANGUAGE=${3:-}; company) && paste -sd' ' "$tmp/company"; }
 check "a new cell can take a company name later" "create" "$(named none "")"
 check "a new cell starts with the name of its settings" 'create {"data": {"name": "Mueller \"Bau\" GmbH"}}' "$(named none 'Mueller "Bau" GmbH')"
 check "a cell nobody named yet takes the name of its settings" '{"data": {"name": "Acme"}}' "$(named "" Acme)"
 check "a name an admin set stays" "" "$(named '{"name":"Mueller"}' Acme)"
 check "a name an admin emptied stays empty" "" "$(named '{"name":""}' Acme)"
+check "a new cell speaks the language of its settings" 'create {"data": {"name": "Acme"}} {"data": {"language": "de"}}' "$(named none Acme de)"
+check "a name still finds its place beside a language" '{"data": {"name": "Acme"}}' "$(named '{"language":"en"}' Acme de)"
 
 # invite_first asks, waits for its own request's answer and tells who.
 kubectl() {
@@ -1519,6 +1536,33 @@ sed -i.bak '/^# cell: longhorn$/,/^}$/d' "$r/etc/multipath.conf"
 rm -f "$r"/etc/*/*.bak "$r"/etc/*.bak
 touch "$r/usr/local/bin/kubectl"
 check "cell-remove leaves the machine's own things alone" "" "$(REMOVE_ROOT=$r remove_leftovers)"
+# What deletes on a machine never takes more than it means to, also when a
+# name is missing (E-1116). Where that is tried, a stand-in says what rm would
+# have taken.
+findmnt() { printf '%s\n' / "$tmp/m/disk/theirs"; }
+mkdir -p "$tmp/m/disk/theirs" "$tmp/m/disk2/ours" "$tmp/m/ours"
+touch "$tmp/m/disk/theirs/file"
+remove_files "$tmp/m/*"
+check "cell-remove deletes no folder with something mounted in it" "disk disk/theirs disk/theirs/file" "$(cd "$tmp/m" && find . -mindepth 1 | sed 's|^\./||' | sort | xargs)"
+findmnt() { return 1; }
+check "cell-remove deletes nothing when it cannot see the mounts" "" "$(rm() { echo "rm $*"; }; remove_files "$tmp/m/*")"
+unset -f findmnt
+check "cell-remove names no folder of the system's own, nor all that is in one" "" "$(remove_paths | grep -vE '^/[^/*]+(/[^/*]+)*/[^/*]+\*?$|^/\.kube$' || true)"
+eval "$(functions "$here/node.sh" sweep_sandboxes)"
+s=$tmp/cell-sandbox
+mkdir -p "$s/20260101.0" "$s/20260201.0" "$s/20260201.0.new" "$s/20260301.0" "$s/theirs"
+ls() { printf 'lrwxrwxrwx 1 root root 0 /proc/7/exe -> %s\n' "$s/20260101.0/runsc"; }
+check "no sandbox goes while a name is missing or wrong" "" "$(
+  rm() { echo "rm $*"; }
+  (sweep_sandboxes)
+  for names in "|" "$s|" "|$s/20260301.0" "/|/20260301.0" "$s|$s/" "$s|$s/20260401.0" "$tmp|$tmp/log"; do (sweep_sandboxes "${names%|*}" "${names#*|}"); done
+)"
+check "no sandbox goes while nobody can say what runs" "" "$(rm() { echo "rm $*"; }; ls() { :; }; sweep_sandboxes "$s" "$s/20260301.0")"
+sweep_sandboxes "$s" "$s/20260301.0"
+unset -f ls sweep_sandboxes
+check "a sandbox goes once no pod uses it" "20260101.0 20260301.0 theirs" "$(ls "$s" | xargs)"
+check "no script loops over all of a folder whose name could be missing" "" \
+  "$(grep -nE 'for [a-z_]+ in "?\$\{?[A-Za-z_0-9]+\}?"?/\*|rm -[a-z]+ .*\$\{?[A-Za-z_0-9]+\}?"?/\*' "$here"/{address,bootstrap,install,lib,node,remove,ui,update}.sh "$here/../get.sh" || true)"
 # A package the cell added that the machine's own software came to need
 # stays, with what it pulled in; the rest goes.
 apt-get() { # -s purge <package>: what a purge would take
@@ -1546,16 +1590,18 @@ uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/
 done)
 check "cell-remove takes off every file node.sh puts" "" "$uncovered"
 
-# What runs only once something uses it comes stopped the first time; an
-# update leaves it as it is (E-797).
+# What runs only once something uses it comes stopped the first time, without
+# a pod that would have its image downloaded (E-1112); an update leaves it as
+# it is (E-797).
 render() { echo "kind: Deployment"; }
-stopped() { # <what kubectl finds>: the scale call apply_stopped makes
+without_pods() { cat >/dev/null; echo "none of $*"; }
+stopped() { # <what kubectl finds>: what apply_stopped applies, and how
   : >"$FAKE_LOG"
   FAKE=$1 apply_stopped mail.yaml mail turn 2>/dev/null || true
-  grep -o 'scale deployment.*' "$FAKE_LOG" || true
+  grep '^apply' "$FAKE_LOG" | paste -sd'|' || true
 }
-check "a new cell's mail server and call server come stopped" "scale deployment mail turn --replicas=0" "$(stopped none)"
-check "an update leaves them as they are" "" "$(stopped value)"
+check "a new cell's mail server and call server come without pods" "apply -f -|apply set-last-applied -f -" "$(stopped none)"
+check "an update applies the file as it is" "apply -f -" "$(stopped value)"
 source "$here/lib.sh"
 
 [ "$fails" -eq 0 ]

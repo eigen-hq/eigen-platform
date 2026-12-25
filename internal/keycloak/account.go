@@ -469,7 +469,8 @@ func WithInviter(ctx context.Context, username, company string) context.Context 
 }
 
 // WithLetIn has the invite of someone from outside say which apps they are
-// let in to and until when, "" for no end (E-939).
+// let in to, one a line, and until which day, as 2027-01-31, "" for no end
+// (E-939).
 func WithLetIn(ctx context.Context, apps, until string) context.Context {
 	return context.WithValue(ctx, letInKey{}, letIn{apps, until})
 }

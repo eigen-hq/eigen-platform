@@ -129,8 +129,9 @@ func (s *Server) viewPerson(ctx context.Context, u keycloak.User) (userView, err
 	return v, nil
 }
 
-// letInWords are the apps someone from outside is let in to, and until when,
-// as their invite names them: they know the apps, not what a cell is.
+// letInWords are the apps someone from outside is let in to, one a line, and
+// the day until which: their invite says both in its language (E-1130). They
+// know the apps, not what a cell is.
 func (s *Server) letInWords(ctx context.Context, u keycloak.User) (apps, until string, err error) {
 	names, err := s.Identity.GuestApps(ctx, u.Username)
 	if err != nil {
@@ -147,9 +148,9 @@ func (s *Server) letInWords(ctx context.Context, u keycloak.User) (apps, until s
 		if err != nil {
 			return "", "", err
 		}
-		until = u.Leave.At.In(zone).Format("2 January 2006")
+		until = u.Leave.At.In(zone).Format(time.DateOnly)
 	}
-	return cell.AndList(titles), until, nil
+	return strings.Join(titles, "\n"), until, nil
 }
 
 // outsideView is what someone from outside is told of their stay: whose

@@ -181,7 +181,8 @@ The cell manages the company's laptops and phones the way it manages its apps, f
 | New builds of the program on computers are signed by our release, and a computer takes no other: whoever takes over a cell then cannot run their own program on the company's computers (E-830) | open | release signing |
 | Only computers of the company may sign in to company apps, for companies that want it (E-830): the sign-in asks the computer, not only the person | open; not asked for yet | |
 | When a person is locked or removed, their computers are handled in the same step: kept for the next person, or locked until they come back (E-830). Today an admin presses "It is lost" for it | open | |
-| The sign-in page and the mails to people speak German as the start page does (E-981). Use case: Lena opens her invite and reads it in her language, up to the first app. The identity and its theme can hold several languages; the platform knows no language of a person or a cell yet | open | |
+| The mails the platform writes itself and what the API answers speak the person's language (E-1130). Use case: Lena asked for an app; the mail that it is ready is as German as her sign-in page, and so is the reason when something did not work | open | |
+| The console speaks German (E-1130). Use case: Anna runs the bakery's IT beside the books, picks Deutsch in Settings and never meets an English page again | open | |
 | Publish an own app and share something with the company's knowledge from the start page (E-981). Today both open in the console | open; not asked for yet | |
 
 ### Native clients (E-172)

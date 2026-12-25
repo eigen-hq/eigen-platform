@@ -1,6 +1,7 @@
 package cell
 
 import (
+	"slices"
 	"time"
 )
 
@@ -22,6 +23,10 @@ type Preferences struct {
 	// warning channels alone, where an incident service can call or text.
 	// With no channel set, mail goes anyway.
 	Emergency string `json:"emergency"`
+	// Language is the one of Languages the person reads (E-1130): the
+	// pages, the mails and the agents speak it. "" until they came by once,
+	// when their browser says it, or chose one.
+	Language string `json:"language,omitempty"`
 }
 
 // DefaultPreferences are a person's until they set their own: no quiet
@@ -39,6 +44,8 @@ func (p Preferences) Check() error {
 		return Unfit("This way to reach you is not known | An emergency comes by mail or by the cell's channels. | Choose one.")
 	case p.QuietFrom < 0 || p.QuietFrom > 23 || p.QuietUntil < 0 || p.QuietUntil > 23:
 		return Unfit("These quiet hours do not work | They are whole hours from 0 to 23. | Choose them again.")
+	case p.Language != "" && !slices.Contains(Languages, p.Language):
+		return Unfit("I do not speak this language yet | I speak English and German. | Choose one of the two. | raw: language %q", p.Language)
 	}
 	return nil
 }

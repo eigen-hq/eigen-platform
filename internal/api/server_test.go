@@ -61,6 +61,8 @@ type fakeIdentity struct {
 	// structure holds each group's kind and parent.
 	structure map[string]keycloak.Group
 	mail      *keycloak.Mail
+	// company is what the sign-in knows of the company (E-1130).
+	company string
 	// factors counts the second factors of each person.
 	factors map[string]int
 	policy  keycloak.LoginPolicy

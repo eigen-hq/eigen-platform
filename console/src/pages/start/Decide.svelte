@@ -122,7 +122,7 @@
   <div class="prow" class:warn={c.deleteData}><span class="mt neu"><Icon name={c.deleteData ? "warn" : "files"} /></span><span class="nm">What goes, and what stays<small>{c.removal.says}{#if c.removal.lastBackup}{" "}The last one is from {full(c.removal.lastBackup)}.{/if}</small></span></div>
 {/if}
 <div class="prow">
-  <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(personName(c.requester.name))}></span>{/if}</span>
+  <span class="ld">{#if agent}<Mascot mood="ask" size={28} />{:else if c.requester.kind === "Operator"}<span class="mt neu"><Icon name="set" /></span>{:else}<span class="fa" data-i={initials(personName(c.requester.name))}></span>{/if}</span>
   <span class="nm">{who} {agent ? "recommends it" : "asks for it"}<small>{sentence(c.reason).replace(/^./, (x) => x.toUpperCase()) || (c.mayDecide ? "No reason given." : "An admin decides.")}</small></span>
   <span class="tr"><time datetime={c.createdAt}>{ago(c.createdAt)}</time></span>
 </div>

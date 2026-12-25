@@ -33,6 +33,7 @@ import (
 const fakeRclone = `#!/bin/sh
 map() { case "$1" in gw:*) echo "$GW/${1#gw:}" ;; bucket:*) echo "$STORE/${1#bucket:}" ;; *) echo "$1" ;; esac; }
 cmd=$1; shift; a=; b=
+[ -z "${GW_DOWN:-}" ] || { echo "connection refused" >&2; exit 1; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --stats|--max-depth|--exclude) shift 2 ;;
@@ -158,6 +159,25 @@ func TestExportImportScripts(t *testing.T) {
 	t.Setenv("BUCKET", "notes")
 	if log := run(importScript); log != "[]\n" {
 		t.Errorf("import of an empty bucket says %q", log)
+	}
+
+	// A gateway that does not answer says nothing about the volume: the import
+	// fails and what the app has stays (E-1116). A volume that was empty has
+	// no folder in the export and comes back empty.
+	down := exec.Command("sh", "-c", local(importScript))
+	down.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "GW="+gw, "CLAIMS=notes-data", "APP=notes", "STAGE="+tmp, "GW_DOWN=1")
+	if out, err := down.CombinedOutput(); err == nil {
+		t.Errorf("an import without its gateway says it worked: %s", out)
+	}
+	if _, err := os.Stat(filepath.Join(vol, "secret.key")); err != nil {
+		t.Errorf("an import that reached nothing emptied the volume: %v", err)
+	}
+	if err := os.RemoveAll(filepath.Join(gw, "files", "notes-data")); err != nil {
+		t.Fatal(err)
+	}
+	run(importScript)
+	if left, err := os.ReadDir(vol); err != nil || len(left) != 0 {
+		t.Errorf("an empty volume came back with %v: %v", left, err)
 	}
 
 	// A dump that fails says why, not which tables it was locking.

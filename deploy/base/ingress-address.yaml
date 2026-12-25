@@ -137,7 +137,8 @@ spec:
       remediationStatusCode: 403
       banFilePath: /etc/traefik/refused/ban.html
 ---
-# What a refused visitor sees (E-541): why, for how long, and whom to ask.
+# What a refused visitor sees (E-541): why, for how long, and whom to ask, in
+# the language of their browser (E-1130).
 # The bouncer fills it in (Go's text/template): LAPI is an address on the ban
 # list, anything else one request the web firewall refused (E-940).
 apiVersion: v1
@@ -160,14 +161,31 @@ data:
     h1{margin:0 0 20px;font-size:clamp(36px,4.4vw,60px);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
     p{margin:0 0 14px;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
     button{margin:14px 0 0;padding:12px 24px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
-    </style></head><body><main>
+    [lang=en] .de,[lang=de] .en{display:none}
+    </style><script>
+    (navigator.languages || [navigator.language]).some(function (l) {
+      if (l.slice(0, 2) === "de") {
+        document.documentElement.lang = "de";
+        document.title = "{{if eq .RemediationReason "LAPI"}}Für eine Weile gesperrt{{else}}Das ging nicht durch{{end}}";
+      }
+      return /^(de|en)/.test(l);
+    });
+    </script></head><body><main>
     <svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="140" y2="0"><stop stop-color="#4fb0e8"/><stop offset=".45" stop-color="#b68be8"/><stop offset=".75" stop-color="#ee7f9c"/><stop offset="1" stop-color="#f0a03c"/></linearGradient></defs><g fill="url(#g)" transform="rotate(-9 80 80)"><rect x="37" y="40" width="26" height="45" rx="13"/><rect x="93" y="40" width="26" height="45" rx="13"/><path d="M44 140 78 131 112 139" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
-    {{if eq .RemediationReason "LAPI"}}<h1>This address is blocked for a while</h1>
+    {{if eq .RemediationReason "LAPI"}}<div class="en"><h1>This address is blocked for a while</h1>
     <p class="why">Requests from your internet address looked like an attack on this site, such as a search for known weak spots or many guessed passwords, so the site refuses them for up to 4 hours.</p>
-    <p>If you work here, tell whoever runs your company's IT: they lift the block in one step, and it never comes back for an address someone signs in from.</p>
-    {{else}}<h1>This did not go through</h1>
+    <p>If you work here, tell whoever runs your company's IT: they lift the block in one step, and it never comes back for an address someone signs in from.</p></div>
+    <div class="de"><h1>Diese Adresse ist für eine Weile gesperrt</h1>
+    <p class="why">Anfragen von deiner Internetadresse sahen aus wie ein Angriff auf diese Seite, etwa die Suche nach bekannten Schwachstellen oder viele geratene Passwörter. Darum nimmt die Seite bis zu 4 Stunden keine mehr an.</p>
+    <p>Wenn du hier arbeitest, sag deiner IT Bescheid: Sie hebt die Sperre mit einem Schritt auf. Bei einer Adresse, von der sich jemand anmeldet, kommt sie nie wieder.</p></div>
+    {{else}}<div class="en"><h1>This did not go through</h1>
     <p class="why">What you just sent looked like an attack, or was unusually long, so the site did not take it. That can happen with harmless text too. You are not blocked: everything else on the site works as before.</p>
     <p>If you work here, sign in again, wait a minute, then go back and send it once more. It goes through then, because the site trusts an address someone signed in from.</p>
     <p>If you are a visitor, go back and send it shorter or in other words.</p>
-    <button type="button" onclick="history.back()">Go back</button>
+    <button type="button" onclick="history.back()">Go back</button></div>
+    <div class="de"><h1>Das ging nicht durch</h1>
+    <p class="why">Was du gerade geschickt hast, sah aus wie ein Angriff oder war ungewöhnlich lang. Darum hat die Seite es nicht angenommen. Das passiert auch bei harmlosem Text. Gesperrt bist du nicht: Alles andere auf der Seite geht wie vorher.</p>
+    <p>Wenn du hier arbeitest, melde dich neu an, warte eine Minute, geh zurück und schick es noch einmal. Dann geht es durch, denn die Seite vertraut einer Adresse, von der sich jemand angemeldet hat.</p>
+    <p>Wenn du hier zu Besuch bist, geh zurück und schick es kürzer oder in anderen Worten.</p>
+    <button type="button" onclick="history.back()">Zurück</button></div>
     {{end}}</main></body></html>

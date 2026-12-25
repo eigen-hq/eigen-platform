@@ -960,11 +960,16 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	// How its person wants to be answered (E-554).
 	var person *claimPerson
+	language, err := cell.ReadCompanyLanguage(r.Context(), s.Kube)
+	if err != nil {
+		return err
+	}
 	if u, err := s.requesterOf(r.Context(), t.Person()); err != nil {
 		return err
 	} else if u != nil {
 		p := preferencesOf(u)
 		person = &claimPerson{Name: cmp.Or(u.Name, u.Username), Length: p.Length, Words: p.Words}
+		language = cmp.Or(p.Language, language)
 		// The lists of apps leave assistants out, so the agent would guess.
 		if a, err := s.assistantOf(r.Context(), u.Username); err != nil {
 			return err
@@ -1013,7 +1018,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		return err
 	}
-	writeJSON(w, http.StatusOK, claimView{viewTask(t), notes, t.Status.From, person, clock})
+	writeJSON(w, http.StatusOK, claimView{viewTask(t), notes, t.Status.From, person, language, clock})
 	return nil
 }
 
@@ -1071,6 +1076,9 @@ type claimView struct {
 	Notes  []store.Note `json:"notes"`
 	From   *int32       `json:"from,omitempty"`
 	Person *claimPerson `json:"person,omitempty"`
+	// Language is the one its person reads, for nobody's task the company's
+	// (E-1130); none while nobody said one.
+	Language string `json:"language,omitempty"`
 	// Clock is what the clock shows where the company is (E-945); none while
 	// nobody told the cell where that is.
 	Clock string `json:"clock,omitempty"`

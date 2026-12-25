@@ -22,7 +22,7 @@
   // Going back empties the plan; the page that leaves still shows it.
   const plan = $derived(on.plan ?? untrack(() => on.plan)!);
   const words = $derived([...plan.apps.flatMap((a) => a.for), ...plan.own, ...plan.gaps].flatMap((n) => n.words));
-  const logo = (name: string) => mark(logoKeys({ name, spec: on.entry(name)?.manifest }));
+  const logo = (name: string) => mark(logoKeys({ name, title: on.entry(name)?.title, spec: on.entry(name)?.manifest }));
   const says = (name: string) => on.entry(name)?.description ?? "";
   const taken = $derived(on.services.filter(on.takes));
   // All of it is weighed by the one rule, again with every change to it.

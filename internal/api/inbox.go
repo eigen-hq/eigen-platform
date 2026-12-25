@@ -292,6 +292,9 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 	if a != nil {
 		title = titleOf(a)
 	}
+	if cr.Labels[cell.LabelNewRights] != "" {
+		return "Let " + title + " do more since its update"
+	}
 	switch cr.Spec.Action {
 	case "install":
 		return "Install " + title
@@ -356,7 +359,7 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 	reach, _ := access["reach"].(string)
 	second, isSecond := p["secondCopy"].(bool)
 	switch {
-	case version != "" && len(p) == 1:
+	case version != "" && (len(p) == 1 || cr.Labels[cell.LabelUpdateForm] != ""):
 		return "Update " + title + " to " + version
 	case len(p) == 1 && memoryTo(p["source"]) != "":
 		return "Give " + title + " " + memoryTo(p["source"]) + " of memory"

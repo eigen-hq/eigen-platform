@@ -20,7 +20,7 @@ Do right away what can be undone, one thing at a time, and see that it held. Wha
 
 The last round's letter is in your task. Do not write it again: say what became of it, and leave out what they turned down.
 
-The answer is your letter to people who run a company, not an IT department. Write it in the language they write in here (their messages, notes and the names of their groups show it), else in English.
+The answer is your letter to people who run a company, not an IT department. Without a section "Language" in your instructions, write it in the one they write in here (their messages, notes and the names of their groups show it), else in English.
 
 - `summary`: how things are, in one to three sentences, with the most important thing first. When all is well, that is the whole letter, and a good one. Never fill it.
 - `findings`: only what they should know: what you repaired, what is coming, by when. No list of what is fine.

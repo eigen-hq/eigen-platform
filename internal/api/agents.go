@@ -347,6 +347,10 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		// Outside is there for someone from outside alone (E-939).
 		Outside *outsideView `json:"outside,omitempty"`
 	}{Caller: c}
+	// Who they are does not wait for what they read.
+	if err := s.learnLanguage(r, c); err != nil {
+		s.log().Warn("the language somebody reads is not kept yet", "error", err)
+	}
 	var err error
 	if out.Outside, err = s.outside(r.Context(), c); err != nil {
 		return err

@@ -104,6 +104,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 		Exp      int64    `json:"exp"`
 		Aud      audience `json:"aud"`
 		Scope    string   `json:"scope"`
+		Locale   string   `json:"locale"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return nil, fmt.Errorf("introspection: %w", err)
@@ -141,7 +142,7 @@ func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
 	if via != "" && slices.Contains(info.Groups, cell.AgentGroup) {
 		return nil, errors.New("an agent's account calls the API with a token of its own, not through an assistant or an app")
 	}
-	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Checked: now}
+	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Language: cell.LanguageOf(info.Locale), Checked: now}
 	if caller.Groups == nil {
 		caller.Groups = []string{}
 	}

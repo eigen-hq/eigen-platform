@@ -30,7 +30,9 @@ type User struct {
 	DisplayName string  `json:"displayName,omitempty"`
 	Name        *Name   `json:"name,omitempty"`
 	Emails      []Email `json:"emails,omitempty"`
-	Active      bool    `json:"active"`
+	// Language is the one they read, as an Accept-Language value (E-1130).
+	Language string `json:"preferredLanguage,omitempty"`
+	Active   bool   `json:"active"`
 }
 
 type Name struct {
@@ -43,8 +45,8 @@ type Email struct {
 }
 
 // Person builds the User the identity says someone is.
-func Person(externalID, email, name string, active bool) User {
-	u := User{ExternalID: externalID, UserName: email, Emails: []Email{{Value: email, Primary: true}}, Active: active}
+func Person(externalID, email, name, language string, active bool) User {
+	u := User{ExternalID: externalID, UserName: email, Emails: []Email{{Value: email, Primary: true}}, Language: language, Active: active}
 	if name != "" {
 		u.DisplayName, u.Name = name, &Name{Formatted: name}
 	}
@@ -65,10 +67,12 @@ func (u User) Email() string {
 	return u.UserName
 }
 
-// Same tells whether the app keeps u as the identity has p.
+// Same tells whether the app keeps u as the identity has p. An app that
+// answers with no language keeps none: that is no difference to send again.
 func (u User) Same(p User) bool {
 	return strings.EqualFold(u.Email(), p.Email()) && strings.EqualFold(u.UserName, p.UserName) &&
-		u.Active == p.Active && (p.DisplayName == "" || u.DisplayName == p.DisplayName)
+		u.Active == p.Active && (p.DisplayName == "" || u.DisplayName == p.DisplayName) &&
+		(p.Language == "" || u.Language == "" || u.Language == p.Language)
 }
 
 // Client talks to one app's SCIM base (without /Users) with its bearer
