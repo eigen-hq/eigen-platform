@@ -6,6 +6,7 @@
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Note } from "./notes";
@@ -77,10 +78,10 @@
     <button type="button" class="say" aria-expanded={open} disabled={!!n.retiredAt && !onpurge} onclick={() => ((open = !open), (sure = false))}>{n.text}</button>
     <div class="by">
       {#if app}<AppIcon title={app.title} mark={app.mark} size={20} />{/if}
-      <span class="w" role="img" aria-label="From {who}" title="From {who}">{#if n.writerKind === "agent"}<Mascot mood="neutral" size={20} />{:else}<i>{initials}</i>{/if}</span>
+      <span class="w" role="img" aria-label="From {who}" title="From {who}">{#if n.writerKind === "agent"}<Mascot mood="neutral" size={20} />{:else}<i data-i={initials}></i>{/if}</span>
       {#if n.retiredAt}<span class="vh">Forgotten</span>{/if}<time>{open ? `From ${who}, ` : ""}{ago(n.retiredAt ?? n.createdAt)}</time>
       {#if sign}<span class="sg" role="img" aria-label={sign === "you" ? "Only your conversations read it" : "For everyone"} title={sign === "you" ? "Only your conversations read it" : "For everyone"}><Icon name={sign === "you" ? "lock" : "team"} size={13} /></span>{/if}
-      {#if n.retiredAt && onrestore}<button type="button" class="b" disabled={busy} onclick={() => act("bringing the note back", onrestore)}><Icon name="undo" size={12} />Bring back</button>{/if}
+      {#if n.retiredAt && onrestore}<button type="button" class="b" disabled={busy} onclick={() => act("bringing the note back", () => onrestore().then(() => say("It is back.")))}><Icon name="undo" size={12} />Bring back</button>{/if}
     </div>
     {#if open}
       <div class="acts">
