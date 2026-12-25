@@ -1,0 +1,829 @@
+package world
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"log/slog"
+	"maps"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	authv1 "k8s.io/api/authentication/v1"
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/intstr"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+// machineName is the cell's one machine.
+const machineName = "server-1"
+
+// machine plays the cell's one machine: what a kubelet does, as far as the
+// cell can tell. A pod the platform itself is made of runs for real, as a
+// container with the environment, files, rights and limits its manifest
+// names. Every other pod is only said to be up, and the world answers at its
+// address.
+type machine struct {
+	w    *World
+	kube client.Client
+
+	mu   sync.Mutex
+	pods map[types.UID]*pod
+	// last is the number of the last address given to a played pod.
+	last int
+}
+
+// pod is one pod on the machine.
+type pod struct {
+	real bool
+	// stop ends what runs of it for real, and done says that it has ended.
+	stop context.CancelFunc
+	done chan struct{}
+	// since is when the machine first saw it.
+	since time.Time
+	// restarts counts how often a broken one has been started again.
+	restarts int32
+}
+
+// workload is the name of what a pod belongs to: the platform's services
+// name themselves, a database by its cluster, a Job by its own name.
+func workload(p *corev1.Pod) string {
+	return cmp.Or(p.Labels["cnpg.io/cluster"], p.Labels["batch.kubernetes.io/job-name"], p.Labels["app.kubernetes.io/name"], p.Labels["k8s-app"], p.Labels["app"])
+}
+
+// runsForReal are the workloads of each namespace that the world starts as
+// real containers: the platform's own programs, the sign-in, the databases of
+// both, the ingress and the cluster's name lookup.
+var runsForReal = map[string][]string{
+	"kube-system": {"coredns", "kube-dns", "traefik", "helm-install-traefik", "helm-install-traefik-crd", "helm-install-gateway-api-crd"},
+	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-metrics", "cell-logs", "cell-crowdsec"},
+}
+
+// join registers the machine, as k3s does when it starts one.
+func (m *machine) join(ctx context.Context) error {
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: machineName, Labels: map[string]string{
+		"node-role.kubernetes.io/control-plane": "true", "kubernetes.io/hostname": machineName,
+		"kubernetes.io/os": "linux", "kubernetes.io/arch": m.w.arch, "cell.internal/sandbox": "true",
+	}}}
+	if err := m.kube.Create(ctx, node); err != nil {
+		return err
+	}
+	return m.beat(ctx)
+}
+
+// beat says that the machine is there: without it for 40 seconds, Kubernetes
+// takes the machine for gone and its pods with it.
+func (m *machine) beat(ctx context.Context) error {
+	var node corev1.Node
+	if err := m.kube.Get(ctx, client.ObjectKey{Name: machineName}, &node); err != nil {
+		return err
+	}
+	was := node.DeepCopy()
+	room := func(cpu, memory, disk string) corev1.ResourceList {
+		return corev1.ResourceList{corev1.ResourceCPU: resource.MustParse(cpu), corev1.ResourceMemory: resource.MustParse(memory),
+			corev1.ResourceEphemeralStorage: resource.MustParse(disk), corev1.ResourcePods: resource.MustParse("250")}
+	}
+	node.Status.Capacity, node.Status.Allocatable = room("8", "32Gi", "480Gi"), room("8", "31Gi", "460Gi")
+	node.Status.Addresses = []corev1.NodeAddress{{Type: corev1.NodeInternalIP, Address: Address}, {Type: corev1.NodeHostName, Address: machineName}}
+	node.Status.NodeInfo = corev1.NodeSystemInfo{OSImage: "Ubuntu 26.04 LTS", KernelVersion: "6.17.0", KubeletVersion: m.w.version("K3S_VERSION"),
+		ContainerRuntimeVersion: "containerd://2.1", OperatingSystem: "linux", Architecture: m.w.arch}
+	ready := corev1.NodeCondition{Type: corev1.NodeReady, Status: corev1.ConditionTrue, Reason: "KubeletReady", LastHeartbeatTime: metav1.Now(), LastTransitionTime: metav1.Now()}
+	for _, c := range was.Status.Conditions {
+		if c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue {
+			ready.LastTransitionTime = c.LastTransitionTime
+		}
+	}
+	node.Status.Conditions = []corev1.NodeCondition{ready}
+	return m.kube.Status().Patch(ctx, &node, client.MergeFrom(was))
+}
+
+// run looks after the machine's pods until ctx ends.
+func (m *machine) run(ctx context.Context) {
+	beats := time.NewTicker(10 * time.Second)
+	defer beats.Stop()
+	looks := time.NewTicker(200 * time.Millisecond)
+	defer looks.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-beats.C:
+			if err := m.beat(ctx); err != nil {
+				slog.Warn("the machine could not say that it is there", "error", err)
+			}
+		case <-looks.C:
+			m.look(ctx)
+		}
+	}
+}
+
+// look brings the pods to where they belong.
+func (m *machine) look(ctx context.Context) {
+	var all corev1.PodList
+	if err := m.kube.List(ctx, &all, client.MatchingFields{"spec.nodeName": machineName}); err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("list pods", "error", err)
+		}
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	there := map[types.UID]bool{}
+	for i := range all.Items {
+		p := &all.Items[i]
+		there[p.UID] = true
+		have := m.pods[p.UID]
+		if p.DeletionTimestamp != nil {
+			if have != nil && have.real {
+				have.stop()
+				select {
+				case <-have.done:
+				default:
+					continue // it is on its way down
+				}
+			}
+			_ = client.IgnoreNotFound(m.kube.Delete(ctx, p, client.GracePeriodSeconds(0), client.Preconditions{UID: &p.UID}))
+			continue
+		}
+		if have == nil {
+			have = &pod{since: time.Now(), real: slices.Contains(runsForReal[p.Namespace], workload(p)), done: make(chan struct{})}
+			m.pods[p.UID] = have
+			if have.real {
+				var own context.Context
+				own, have.stop = context.WithCancel(ctx)
+				go func() {
+					defer close(have.done)
+					m.start(own, p.DeepCopy())
+				}()
+			}
+		}
+		if !have.real {
+			m.play(ctx, p, have)
+		}
+	}
+	for uid, p := range m.pods {
+		if !there[uid] {
+			if p.real {
+				p.stop()
+			}
+			delete(m.pods, uid)
+		}
+	}
+}
+
+// play says of a pod that it is up, or that it keeps falling over while a
+// test has broken its app.
+func (m *machine) play(ctx context.Context, p *corev1.Pod, have *pod) {
+	if p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed {
+		return
+	}
+	broken := m.w.broken(p.Namespace, workload(p))
+	if time.Since(have.since) < m.w.startTime(p.Namespace) {
+		return
+	}
+	job := p.Spec.RestartPolicy != corev1.RestartPolicyAlways
+	want := corev1.PodRunning
+	switch {
+	case job && broken:
+		want = corev1.PodFailed
+	case job:
+		want = corev1.PodSucceeded
+	}
+	if p.Status.Phase == want && ready(p) == (!broken && !job) && p.Status.PodIP != "" {
+		return
+	}
+	was := p.DeepCopy()
+	if p.Status.PodIP == "" {
+		m.last++
+		p.Status.PodIP = fmt.Sprintf("10.42.%d.%d", m.last/250, m.last%250+2)
+		p.Status.PodIPs = []corev1.PodIP{{IP: p.Status.PodIP}}
+	}
+	up := corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.Now()}}
+	switch {
+	case job:
+		up = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Completed", StartedAt: metav1.NewTime(have.since), FinishedAt: metav1.Now()}}
+		if broken {
+			up.Terminated.Reason, up.Terminated.ExitCode = "Error", 1
+		}
+	case broken:
+		have.restarts++
+		up = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff", Message: "back-off 40s restarting failed container"}}
+	}
+	setStatus(p, want, up, have.restarts, !broken && !job)
+	if err := m.kube.Status().Patch(ctx, p, client.MergeFrom(was)); client.IgnoreNotFound(err) != nil && ctx.Err() == nil {
+		slog.Warn("play pod", "pod", p.Namespace+"/"+p.Name, "error", err)
+	}
+}
+
+// ready is whether the pod's Ready condition is true.
+func ready(p *corev1.Pod) bool {
+	return slices.ContainsFunc(p.Status.Conditions, func(c corev1.PodCondition) bool {
+		return c.Type == corev1.PodReady && c.Status == corev1.ConditionTrue
+	})
+}
+
+// setStatus fills a pod's status as a kubelet would, all its containers in
+// the same state.
+func setStatus(p *corev1.Pod, phase corev1.PodPhase, state corev1.ContainerState, restarts int32, isReady bool) {
+	now := metav1.Now()
+	p.Status.Phase, p.Status.HostIP = phase, Address
+	if p.Status.StartTime == nil {
+		p.Status.StartTime = &now
+	}
+	is := corev1.ConditionFalse
+	if isReady {
+		is = corev1.ConditionTrue
+	}
+	set := func(t corev1.PodConditionType, s corev1.ConditionStatus) {
+		i := slices.IndexFunc(p.Status.Conditions, func(c corev1.PodCondition) bool { return c.Type == t })
+		if i < 0 {
+			p.Status.Conditions = append(p.Status.Conditions, corev1.PodCondition{Type: t, Status: s, LastTransitionTime: now})
+		} else if p.Status.Conditions[i].Status != s {
+			p.Status.Conditions[i].Status, p.Status.Conditions[i].LastTransitionTime = s, now
+		}
+	}
+	set(corev1.PodInitialized, corev1.ConditionTrue)
+	set(corev1.PodReady, is)
+	set(corev1.ContainersReady, is)
+	p.Status.InitContainerStatuses, p.Status.ContainerStatuses = nil, nil
+	for _, c := range p.Spec.InitContainers {
+		s := corev1.ContainerStatus{Name: c.Name, Image: c.Image, ImageID: c.Image, Ready: true, State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "Completed", FinishedAt: now}}}
+		if c.RestartPolicy != nil && *c.RestartPolicy == corev1.ContainerRestartPolicyAlways { // a sidecar
+			s.State, s.Started = state, &isReady
+		}
+		p.Status.InitContainerStatuses = append(p.Status.InitContainerStatuses, s)
+	}
+	for _, c := range p.Spec.Containers {
+		s := corev1.ContainerStatus{Name: c.Name, Image: c.Image, ImageID: c.Image, State: state, Ready: isReady, Started: &isReady, RestartCount: restarts}
+		if state.Waiting != nil && restarts > 0 {
+			s.LastTerminationState.Terminated = &corev1.ContainerStateTerminated{ExitCode: 1, Reason: "Error", FinishedAt: now}
+		}
+		p.Status.ContainerStatuses = append(p.Status.ContainerStatuses, s)
+	}
+}
+
+// start runs a pod for real until it ends or ctx does, and takes its
+// containers away then.
+func (m *machine) start(ctx context.Context, p *corev1.Pod) {
+	name := p.Namespace + "/" + p.Name
+	container := label + "-" + p.Name
+	dir := filepath.Join(m.w.dir, "pods", string(p.UID))
+	defer func() {
+		_, _ = docker(context.WithoutCancel(ctx), "rm", "-fv", container)
+		_ = os.RemoveAll(dir)
+	}()
+	var args []string
+	// Until every Secret and ConfigMap it names is there, a pod waits.
+	for {
+		var err error
+		if args, err = m.podArgs(ctx, p, dir); err == nil {
+			break
+		}
+		slog.Debug("pod waits", "pod", name, "for", err)
+		if !sleep(ctx, 300*time.Millisecond) {
+			return
+		}
+	}
+	go m.refresh(ctx, p, dir)
+	for i := range p.Spec.InitContainers {
+		for {
+			run, err := m.containerArgs(ctx, p, &p.Spec.InitContainers[i], dir)
+			if err == nil {
+				_, err = docker(ctx, slices.Concat([]string{"run", "--rm", "--name", container + "-init"}, args, run)...)
+			}
+			if err == nil {
+				break
+			}
+			slog.Warn("init container", "pod", name, "error", err)
+			if !sleep(ctx, time.Second) {
+				return
+			}
+		}
+	}
+	main := &p.Spec.Containers[0] // ponytail: none of the pods that run for real has two
+	for {
+		run, err := m.containerArgs(ctx, p, main, dir)
+		if err == nil {
+			_, err = docker(ctx, slices.Concat([]string{"run", "-d", "--name", container}, args, run)...)
+		}
+		if err == nil {
+			break
+		}
+		slog.Warn("start container", "pod", name, "error", err)
+		_, _ = docker(ctx, "rm", "-fv", container)
+		if !sleep(ctx, time.Second) {
+			return
+		}
+	}
+	m.watch(ctx, p, main, container, lastWords(dir, main))
+}
+
+// watch keeps a real pod's status true: whether it is ready, how often it
+// had to be started again and, of a Job's, how it ended.
+func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container, container, last string) {
+	restarts, was := int32(0), ""
+	// A program that starts is asked often, one that is up as seldom as a
+	// kubelet asks: the mail server counts the questions and refuses more.
+	well, every, next := false, 250*time.Millisecond, time.Time{}
+	for ; ; sleep(ctx, 250*time.Millisecond) {
+		out, err := docker(ctx, "inspect", "-f", "{{.State.Running}} {{.State.ExitCode}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", container)
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			slog.Warn("inspect", "pod", p.Name, "error", err)
+			continue
+		}
+		f := append(strings.Fields(out), "", "")
+		running, ip := f[0] == "true", f[2]
+		if _, err := netip.ParseAddr(ip); err != nil {
+			ip = "" // an ended container has none
+		}
+		phase, state, isReady := corev1.PodRunning, corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.Now()}}, false
+		switch code, _ := strconv.Atoi(f[1]); {
+		case m.w.broken(p.Namespace, workload(p)):
+			if running {
+				_, _ = docker(ctx, "kill", container)
+				restarts++
+			}
+			well, every, next = false, 250*time.Millisecond, time.Time{}
+			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+		case running:
+			if time.Now().After(next) {
+				if well = m.answers(ctx, p, c, ip, container); well {
+					every = 10 * time.Second
+				} else {
+					every = min(every*21/20, 10*time.Second)
+				}
+				next = time.Now().Add(every)
+			}
+			isReady = well
+		case p.Spec.RestartPolicy != corev1.RestartPolicyAlways && (code == 0 || p.Spec.RestartPolicy == corev1.RestartPolicyNever):
+			phase = corev1.PodSucceeded
+			if code != 0 {
+				phase = corev1.PodFailed
+			}
+			said, _ := os.ReadFile(last)
+			state = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: int32(code), Message: string(said), //nolint:gosec // an exit code
+				Reason: map[bool]string{true: "Completed", false: "Error"}[code == 0], FinishedAt: metav1.Now()}}
+		default:
+			tail, _ := docker(ctx, "logs", "--tail", "15", container)
+			slog.Warn("a container ended and starts again", "pod", p.Name, "code", code, "log", tail)
+			m.w.keepLog(ctx, container, p.Name)
+			restarts++
+			well, every, next = false, 250*time.Millisecond, time.Time{}
+			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+			_, _ = docker(ctx, "start", container)
+		}
+		now := fmt.Sprint(phase, isReady, restarts, ip)
+		if now == was {
+			continue
+		}
+		var cur corev1.Pod
+		if err := m.kube.Get(ctx, client.ObjectKeyFromObject(p), &cur); err != nil {
+			continue
+		}
+		old := cur.DeepCopy()
+		cur.Status.PodIP, cur.Status.PodIPs = ip, []corev1.PodIP{{IP: ip}}
+		if ip == "" {
+			cur.Status.PodIP, cur.Status.PodIPs = old.Status.PodIP, old.Status.PodIPs
+		}
+		setStatus(&cur, phase, state, restarts, isReady)
+		if err := m.kube.Status().Patch(ctx, &cur, client.MergeFrom(old)); err != nil {
+			if client.IgnoreNotFound(err) != nil && ctx.Err() == nil {
+				slog.Warn("say how a pod is", "pod", p.Name, "error", err)
+			}
+			continue
+		}
+		was = now
+		if phase != corev1.PodRunning {
+			m.w.keepLog(ctx, container, p.Name)
+			return
+		}
+	}
+}
+
+// answers asks a container's own probes, as the kubelet does, only more
+// often: a pod counts as ready once its startup and readiness probes pass.
+func (m *machine) answers(ctx context.Context, p *corev1.Pod, c *corev1.Container, ip, container string) bool {
+	for _, probe := range []*corev1.Probe{c.StartupProbe, c.ReadinessProbe} {
+		if probe == nil {
+			continue
+		}
+		port := func(v intstr.IntOrString) string {
+			for _, cp := range c.Ports {
+				if v.Type == intstr.String && cp.Name == v.StrVal {
+					return strconv.Itoa(int(cp.ContainerPort))
+				}
+			}
+			return v.String()
+		}
+		switch h := probe.ProbeHandler; {
+		case h.HTTPGet != nil:
+			at := strings.ToLower(cmp.Or(string(h.HTTPGet.Scheme), "http")) + "://" + ip + ":" + port(h.HTTPGet.Port) + h.HTTPGet.Path
+			if !m.w.answers(ctx, at) {
+				return false
+			}
+		case h.TCPSocket != nil:
+			if m.w.ask(ctx, http.MethodGet, "/open?at="+url.QueryEscape(ip+":"+port(h.TCPSocket.Port)), nil) != nil {
+				return false
+			}
+		case h.Exec != nil:
+			if _, err := docker(ctx, append([]string{"exec", container}, h.Exec.Command...)...); err != nil {
+				return false
+			}
+		}
+	}
+	return ip != ""
+}
+
+// podArgs writes a pod's volumes to disk and returns what docker needs to
+// run any of its containers.
+func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) ([]string, error) {
+	if err := m.volumes(ctx, p, dir); err != nil {
+		return nil, err
+	}
+	// The name server a pod asks: the cell's, as the kubelet sets it, and the
+	// one of the outside world for what asks outside by itself.
+	names := resolv(p.Namespace)
+	args := []string{"--label", label, "--network", label, "--hostname", p.Name}
+	if p.Spec.DNSPolicy == corev1.DNSDefault {
+		names = "nameserver " + insideIP + "\n"
+	}
+	if workload(p) == "kube-dns" {
+		args = append(args, "--ip", dnsIP)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "resolv.conf"), []byte(names), 0o644); err != nil {
+		return nil, err
+	}
+	return append(args, "-v", filepath.Join(dir, "resolv.conf")+":/etc/resolv.conf:ro",
+		"-e", "KUBERNETES_SERVICE_HOST=10.43.0.1", "-e", "KUBERNETES_SERVICE_PORT=443"), nil
+}
+
+// resolv is the resolv.conf of a pod.
+func resolv(ns string) string {
+	return fmt.Sprintf("nameserver %s\nsearch %s.svc.cluster.local svc.cluster.local cluster.local\noptions ndots:5\n", dnsIP, ns)
+}
+
+// containerArgs are docker's arguments for one container: its environment,
+// mounts, limits and rights, its image and its command.
+func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Container, dir string) ([]string, error) {
+	var args []string
+	env, err := m.environment(ctx, p, c)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		args = append(args, "-e", name+"="+env[name])
+	}
+	for _, v := range c.VolumeMounts {
+		mount := filepath.Join(m.volume(p, dir, v.Name), v.SubPath) + ":" + v.MountPath
+		if v.ReadOnly {
+			mount += ":ro"
+		}
+		args = append(args, "-v", mount)
+	}
+	// Where a program leaves its last words, which its status carries.
+	last := lastWords(dir, c)
+	if err := os.WriteFile(last, nil, 0o666); err != nil { //nolint:gosec // the container writes it as another user
+		return nil, err
+	}
+	if err := os.Chmod(last, 0o666); err != nil { //nolint:gosec // see above
+		return nil, err
+	}
+	args = append(args, "-v", last+":"+cmp.Or(c.TerminationMessagePath, "/dev/termination-log"))
+	if limit := c.Resources.Limits.Memory(); !limit.IsZero() && limit.Value() < 8<<30 {
+		args = append(args, "--memory", strconv.FormatInt(limit.Value(), 10), "--memory-swap", strconv.FormatInt(limit.Value(), 10))
+	}
+	var user *int64
+	if s := p.Spec.SecurityContext; s != nil {
+		user = s.RunAsUser
+	}
+	if s := c.SecurityContext; s != nil {
+		if s.RunAsUser != nil {
+			user = s.RunAsUser
+		}
+		if s.ReadOnlyRootFilesystem != nil && *s.ReadOnlyRootFilesystem {
+			args = append(args, "--read-only")
+		}
+		if s.AllowPrivilegeEscalation != nil && !*s.AllowPrivilegeEscalation {
+			args = append(args, "--security-opt", "no-new-privileges")
+		}
+		if s.Capabilities != nil {
+			for _, drop := range s.Capabilities.Drop {
+				args = append(args, "--cap-drop", string(drop))
+			}
+			for _, add := range s.Capabilities.Add {
+				args = append(args, "--cap-add", string(add))
+			}
+		}
+	}
+	if user != nil {
+		as := strconv.FormatInt(*user, 10)
+		if s := p.Spec.SecurityContext; s != nil && s.RunAsGroup != nil {
+			as += ":" + strconv.FormatInt(*s.RunAsGroup, 10)
+		}
+		args = append(args, "--user", as)
+	}
+	if c.WorkingDir != "" {
+		args = append(args, "--workdir", c.WorkingDir)
+	}
+	image, mounts := m.w.image(c.Image)
+	args = append(args, mounts...)
+	command := c.Command
+	if len(command) == 0 && c.Image == ownImage {
+		command = []string{"/operator"} // the image's entrypoint
+	}
+	if len(command) > 0 {
+		args = append(args, "--entrypoint", command[0])
+	}
+	args = append(args, image)
+	if len(command) > 1 {
+		args = append(args, command[1:]...)
+	}
+	for _, a := range c.Args {
+		args = append(args, expand(a, env))
+	}
+	return args, nil
+}
+
+// lastWords is the file of a container's termination message.
+func lastWords(dir string, c *corev1.Container) string { return filepath.Join(dir, "last-"+c.Name) }
+
+// expand replaces $(NAME) in an argument with the variable's value, as the
+// kubelet does.
+func expand(s string, env map[string]string) string {
+	for k, v := range env {
+		s = strings.ReplaceAll(s, "$("+k+")", v)
+	}
+	return s
+}
+
+// environment is a container's environment with every value it takes from a
+// Secret, a ConfigMap or its pod.
+func (m *machine) environment(ctx context.Context, p *corev1.Pod, c *corev1.Container) (map[string]string, error) {
+	env := map[string]string{}
+	for _, from := range c.EnvFrom {
+		var data map[string][]byte
+		var err error
+		optional := false
+		switch {
+		case from.SecretRef != nil:
+			optional = from.SecretRef.Optional != nil && *from.SecretRef.Optional
+			data, err = m.secret(ctx, p.Namespace, from.SecretRef.Name)
+		case from.ConfigMapRef != nil:
+			optional = from.ConfigMapRef.Optional != nil && *from.ConfigMapRef.Optional
+			data, err = m.configMap(ctx, p.Namespace, from.ConfigMapRef.Name)
+		}
+		if err != nil && !optional {
+			return nil, err
+		}
+		for k, v := range data {
+			env[from.Prefix+k] = string(v)
+		}
+	}
+	for _, e := range c.Env {
+		if e.ValueFrom == nil {
+			env[e.Name] = expand(e.Value, env)
+			continue
+		}
+		var data map[string][]byte
+		var err error
+		var key string
+		optional := false
+		switch f := e.ValueFrom; {
+		case f.SecretKeyRef != nil:
+			key, optional = f.SecretKeyRef.Key, f.SecretKeyRef.Optional != nil && *f.SecretKeyRef.Optional
+			data, err = m.secret(ctx, p.Namespace, f.SecretKeyRef.Name)
+		case f.ConfigMapKeyRef != nil:
+			key, optional = f.ConfigMapKeyRef.Key, f.ConfigMapKeyRef.Optional != nil && *f.ConfigMapKeyRef.Optional
+			data, err = m.configMap(ctx, p.Namespace, f.ConfigMapKeyRef.Name)
+		case f.FieldRef != nil:
+			env[e.Name] = field(p, f.FieldRef.FieldPath)
+			continue
+		default:
+			continue
+		}
+		v, ok := data[key]
+		if (err != nil || !ok) && !optional {
+			return nil, fmt.Errorf("%s: key %s: %w", e.Name, key, cmp.Or(err, fmt.Errorf("not there")))
+		}
+		if ok {
+			env[e.Name] = string(v)
+		}
+	}
+	return env, nil
+}
+
+// field is what the downward API gives a pod of itself.
+func field(p *corev1.Pod, path string) string {
+	switch path {
+	case "metadata.name":
+		return p.Name
+	case "metadata.namespace":
+		return p.Namespace
+	case "metadata.uid":
+		return string(p.UID)
+	case "spec.nodeName":
+		return p.Spec.NodeName
+	case "spec.serviceAccountName":
+		return p.Spec.ServiceAccountName
+	case "status.hostIP":
+		return Address
+	}
+	return ""
+}
+
+func (m *machine) secret(ctx context.Context, ns, name string) (map[string][]byte, error) {
+	var s corev1.Secret
+	err := m.kube.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &s)
+	return s.Data, err
+}
+
+func (m *machine) configMap(ctx context.Context, ns, name string) (map[string][]byte, error) {
+	var c corev1.ConfigMap
+	if err := m.kube.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &c); err != nil {
+		return nil, err
+	}
+	data := maps.Clone(c.BinaryData)
+	if data == nil {
+		data = map[string][]byte{}
+	}
+	for k, v := range c.Data {
+		data[k] = []byte(v)
+	}
+	return data, nil
+}
+
+// refresh writes a pod's volumes again every few seconds: what a program
+// reads anew from a ConfigMap reaches it while it runs, as in a cell.
+func (m *machine) refresh(ctx context.Context, p *corev1.Pod, dir string) {
+	for sleep(ctx, 5*time.Second) {
+		if err := m.volumes(ctx, p, dir); err != nil && ctx.Err() == nil {
+			slog.Debug("refresh volumes", "pod", p.Name, "error", err)
+		}
+	}
+}
+
+// volume is where a pod's volume is on disk: a claim's outlives the pod.
+func (m *machine) volume(p *corev1.Pod, dir, name string) string {
+	for _, v := range p.Spec.Volumes {
+		if v.Name == name && v.PersistentVolumeClaim != nil {
+			return filepath.Join(m.w.dir, "claims", p.Namespace, v.PersistentVolumeClaim.ClaimName)
+		}
+	}
+	return filepath.Join(dir, "volumes", name)
+}
+
+// volumes writes every volume of a pod to disk.
+func (m *machine) volumes(ctx context.Context, p *corev1.Pod, dir string) error {
+	for _, v := range p.Spec.Volumes {
+		at := m.volume(p, dir, v.Name)
+		if err := os.MkdirAll(at, 0o755); err != nil {
+			return err
+		}
+		var err error
+		switch {
+		case v.Secret != nil:
+			err = m.files(ctx, p.Namespace, at, &corev1.SecretProjection{LocalObjectReference: corev1.LocalObjectReference{Name: v.Secret.SecretName}, Items: v.Secret.Items, Optional: v.Secret.Optional}, nil)
+		case v.ConfigMap != nil:
+			err = m.files(ctx, p.Namespace, at, nil, &corev1.ConfigMapProjection{LocalObjectReference: v.ConfigMap.LocalObjectReference, Items: v.ConfigMap.Items, Optional: v.ConfigMap.Optional})
+		case v.Projected != nil:
+			for _, s := range v.Projected.Sources {
+				switch {
+				case s.Secret != nil || s.ConfigMap != nil:
+					err = m.files(ctx, p.Namespace, at, s.Secret, s.ConfigMap)
+				case s.ServiceAccountToken != nil:
+					err = m.token(ctx, p, filepath.Join(at, s.ServiceAccountToken.Path))
+				case s.DownwardAPI != nil:
+					for _, i := range s.DownwardAPI.Items {
+						if i.FieldRef != nil && err == nil {
+							err = write(filepath.Join(at, i.Path), []byte(field(p, i.FieldRef.FieldPath)))
+						}
+					}
+				}
+				if err != nil {
+					break
+				}
+			}
+		case v.Image != nil:
+			err = m.contents(ctx, v.Image.Reference, at)
+		default: // an emptyDir or a claim: a directory anyone may write to
+			err = os.Chmod(at, 0o777) //nolint:gosec // throwaway data of a container with another user
+		}
+		if err != nil {
+			return fmt.Errorf("volume %s: %w", v.Name, err)
+		}
+	}
+	// A volume mounted below another needs a directory to stand in there.
+	for _, c := range slices.Concat(p.Spec.InitContainers, p.Spec.Containers) {
+		for _, outer := range c.VolumeMounts {
+			for _, inner := range c.VolumeMounts {
+				if below, ok := strings.CutPrefix(inner.MountPath, strings.TrimSuffix(outer.MountPath, "/")+"/"); ok {
+					if err := os.MkdirAll(filepath.Join(m.volume(p, dir, outer.Name), outer.SubPath, below), 0o755); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// contents copies what an image holds into dir, for a volume made of one.
+func (m *machine) contents(ctx context.Context, image, dir string) error {
+	if have, err := os.ReadDir(dir); err != nil || len(have) > 0 {
+		return err
+	}
+	id, err := docker(ctx, "create", "--label", label, image, "none")
+	if err != nil {
+		return err
+	}
+	_, err = docker(ctx, "cp", id+":/.", dir)
+	_, _ = docker(ctx, "rm", id)
+	return err
+}
+
+// token writes the token a pod's service account signs in with, made once:
+// it lasts longer than any world.
+func (m *machine) token(ctx context.Context, p *corev1.Pod, file string) error {
+	if _, err := os.Stat(file); err == nil {
+		return nil
+	}
+	day := int64(24 * 60 * 60)
+	req := &authv1.TokenRequest{Spec: authv1.TokenRequestSpec{ExpirationSeconds: &day}}
+	account := &corev1.ServiceAccount{ObjectMeta: metav1.ObjectMeta{Namespace: p.Namespace, Name: cmp.Or(p.Spec.ServiceAccountName, "default")}}
+	if err := m.kube.SubResource("token").Create(ctx, account, req); err != nil {
+		return err
+	}
+	return write(file, []byte(req.Status.Token))
+}
+
+// files writes the keys of a Secret or a ConfigMap as files below dir.
+func (m *machine) files(ctx context.Context, ns, dir string, s *corev1.SecretProjection, c *corev1.ConfigMapProjection) error {
+	var data map[string][]byte
+	var err error
+	var items []corev1.KeyToPath
+	var optional *bool
+	if s != nil {
+		items, optional = s.Items, s.Optional
+		data, err = m.secret(ctx, ns, s.Name)
+	} else {
+		items, optional = c.Items, c.Optional
+		data, err = m.configMap(ctx, ns, c.Name)
+	}
+	if err != nil {
+		if optional != nil && *optional {
+			return nil
+		}
+		return err
+	}
+	if len(items) == 0 {
+		for k := range data {
+			items = append(items, corev1.KeyToPath{Key: k, Path: k})
+		}
+	}
+	for _, i := range items {
+		v, ok := data[i.Key]
+		if !ok && (optional == nil || !*optional) {
+			return fmt.Errorf("key %s is not there", i.Key)
+		}
+		if err := write(filepath.Join(dir, i.Path), v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// write writes a file of a volume, unless it holds the same already.
+func write(file string, data []byte) error {
+	if have, err := os.ReadFile(file); err == nil && string(have) == string(data) {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	// Containers read them as users of their own.
+	return os.WriteFile(file, data, 0o644) //nolint:gosec // throwaway secrets of a throwaway cell
+}
+
+// sleep waits, and says false once ctx has ended.
+func sleep(ctx context.Context, d time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(d):
+		return true
+	}
+}

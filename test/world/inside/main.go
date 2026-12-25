@@ -1,0 +1,389 @@
+// Command inside is the part of the world that runs in the cell's own
+// network, in a container beside the others. It answers at every address the
+// cell knows and no container has: it passes what goes to a Service on to its
+// pods, as kube-proxy does on a machine, and answers for the pods that are
+// only played. Beyond the cell it is the whole internet: its name server
+// knows only itself, and one mail server takes the mail for everyone.
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"math/rand/v2"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/netip"
+	"os/exec"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/miekg/dns"
+	corev1 "k8s.io/api/core/v1"
+	discoveryv1 "k8s.io/api/discovery/v1"
+	"k8s.io/apimachinery/pkg/util/runtime"
+	"k8s.io/client-go/informers"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/tools/cache"
+	"k8s.io/client-go/tools/clientcmd"
+)
+
+func main() {
+	own := flag.String("ip", "", "this container's address")
+	domain := flag.String("domain", "", "the cell's domain")
+	kubeconfig := flag.String("kubeconfig", "", "how to reach the cell's Kubernetes")
+	cert := flag.String("cert", "", "the certificate the outside world shows")
+	key := flag.String("key", "", "its key")
+	flag.Parse()
+	if err := run(netip.MustParseAddr(*own), *domain, *kubeconfig, *cert, *key); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(own netip.Addr, domain, kubeconfig, cert, key string) error {
+	// Every address of the cell's Services and pods is this container's own,
+	// and it says so to whoever asks on the network. The containers that run
+	// for real have theirs in 10.42.255.0/24.
+	for _, net := range []string{"10.43.0.0/16", "10.42.0.0/17"} {
+		if out, err := exec.Command("ip", "route", "add", "local", net, "dev", "eth0").CombinedOutput(); err != nil {
+			return fmt.Errorf("take the addresses %s: %w: %s", net, err, out)
+		}
+	}
+	pair, err := tls.LoadX509KeyPair(cert, key)
+	if err != nil {
+		return err
+	}
+	cfg, err := clientcmd.BuildConfigFromFlags("", kubeconfig)
+	if err != nil {
+		return err
+	}
+	kube, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return err
+	}
+	mails := &mailbox{}
+	secure := &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS12}
+	n := &network{own: own, played: &conns{ch: make(chan net.Conn)}, open: map[int]bool{}}
+	n.self = map[uint16]func(net.Conn){
+		25:  func(c net.Conn) { mails.serve(c, secure) },
+		465: func(c net.Conn) { mails.serve(tls.Server(c, secure), nil) },
+		587: func(c net.Conn) { mails.serve(c, secure) },
+		// What comes from the computer the world runs on: to the cell's ingress.
+		7443: func(c net.Conn) { n.forward(c, n.service("kube-system", "traefik", "websecure")) },
+		7080: func(c net.Conn) { n.forward(c, n.service("kube-system", "traefik", "web")) },
+	}
+	go func() { log.Fatal((&http.Server{Handler: app{}, ReadHeaderTimeout: 10 * time.Second}).Serve(n.played)) }()
+	go n.follow(context.Background(), kube)
+	for _, proto := range []string{"udp", "tcp"} {
+		go func() {
+			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(own))}).ListenAndServe())
+		}()
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /mails", mails.list)
+	mux.HandleFunc("DELETE /mails", mails.clear)
+	mux.HandleFunc("GET /open", open)
+	// Two ways in from the computer the world runs on: as somebody on the
+	// internet, who finds the cell's own addresses and nothing else, and as
+	// one of the cell's pods, for whom every name and address in it works.
+	public := func(ctx context.Context, _, at string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(at)
+		if err != nil || host != domain && !strings.HasSuffix(host, "."+domain) {
+			return nil, fmt.Errorf("%s is not on the internet", at)
+		}
+		entry := n.service("kube-system", "traefik", map[string]string{"80": "web", "443": "websecure"}[port])
+		return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", entry.String())
+	}
+	go func() {
+		log.Fatal((&http.Server{Addr: net.JoinHostPort(own.String(), "7001"), Handler: proxy(public, http.NotFoundHandler()), ReadHeaderTimeout: 10 * time.Second}).ListenAndServe())
+	}()
+	log.Print("inside is up")
+	pod := (&net.Dialer{Timeout: 5 * time.Second}).DialContext
+	return (&http.Server{Addr: net.JoinHostPort(own.String(), "7000"), Handler: proxy(pod, mux), ReadHeaderTimeout: 10 * time.Second}).ListenAndServe()
+}
+
+// open says whether an address in the network takes connections.
+func open(w http.ResponseWriter, r *http.Request) {
+	c, err := net.DialTimeout("tcp", r.FormValue("at"), 2*time.Second)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	_ = c.Close()
+}
+
+// proxy is an HTTP proxy that reaches what dial reaches. Requests to itself
+// go to next.
+func proxy(dial func(context.Context, string, string) (net.Conn, error), next http.Handler) http.Handler {
+	plain := &http.Transport{DialContext: dial}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodConnect:
+			up, err := dial(r.Context(), "tcp", r.Host)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadGateway)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+			c, early, err := http.NewResponseController(w).Hijack()
+			if err != nil {
+				_ = up.Close()
+				return
+			}
+			if left := early.Reader.Buffered(); left > 0 {
+				_, _ = io.CopyN(up, early, int64(left))
+			}
+			join(c, up)
+		case r.URL.IsAbs():
+			(&httputil.ReverseProxy{Rewrite: func(*httputil.ProxyRequest) {}, Transport: plain}).ServeHTTP(w, r)
+		default:
+			next.ServeHTTP(w, r)
+		}
+	})
+}
+
+// join passes on what two connections say to each other until both are done.
+func join(a, b net.Conn) {
+	var wg sync.WaitGroup
+	for _, way := range [][2]net.Conn{{a, b}, {b, a}} {
+		wg.Go(func() {
+			_, _ = io.Copy(way[0], way[1])
+			if t, ok := way[0].(*net.TCPConn); ok {
+				_ = t.CloseWrite()
+			}
+		})
+	}
+	wg.Wait()
+	_, _ = a.Close(), b.Close()
+}
+
+// outside answers for the internet: every name of a *.example domain is this
+// container, and no other name exists. So nothing a test does leaves the
+// computer, and a program that needs the internet shows it.
+func outside(own netip.Addr) dns.HandlerFunc {
+	return func(w dns.ResponseWriter, q *dns.Msg) {
+		m := new(dns.Msg)
+		m.SetReply(q)
+		m.RecursionAvailable = true
+		if len(q.Question) == 1 {
+			name := strings.ToLower(q.Question[0].Name)
+			if !strings.HasSuffix(name, ".example.") {
+				m.Rcode = dns.RcodeNameError
+			} else if q.Question[0].Qtype == dns.TypeA {
+				m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30}, A: own.AsSlice()})
+			}
+		}
+		_ = w.WriteMsg(m)
+	}
+}
+
+// network knows where the cell's Services lead.
+type network struct {
+	own    netip.Addr
+	played *conns
+	// self is what this container's own ports do.
+	self map[uint16]func(net.Conn)
+
+	mu sync.RWMutex
+	// services are the pods behind each address and port of a Service, pods
+	// the ones only played, and named the Services by "namespace/name/port".
+	services map[netip.AddrPort][]netip.AddrPort
+	pods     map[netip.AddrPort]bool
+	named    map[string]netip.AddrPort
+	open     map[int]bool
+}
+
+// follow keeps the network as the cell's Services and pods are.
+func (n *network) follow(ctx context.Context, kube kubernetes.Interface) {
+	f := informers.NewSharedInformerFactory(kube, 0)
+	services, slices := f.Core().V1().Services(), f.Discovery().V1().EndpointSlices()
+	changed := make(chan struct{}, 1)
+	tell := func() {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	}
+	for _, i := range []cache.SharedIndexInformer{services.Informer(), slices.Informer()} {
+		_, err := i.AddEventHandler(cache.ResourceEventHandlerFuncs{AddFunc: func(any) { tell() }, UpdateFunc: func(any, any) { tell() }, DeleteFunc: func(any) { tell() }})
+		runtime.Must(err)
+	}
+	f.Start(ctx.Done())
+	f.WaitForCacheSync(ctx.Done())
+	tell()
+	for range changed {
+		var ss []*corev1.Service
+		for _, o := range services.Informer().GetStore().List() {
+			ss = append(ss, o.(*corev1.Service))
+		}
+		var es []*discoveryv1.EndpointSlice
+		for _, o := range slices.Informer().GetStore().List() {
+			es = append(es, o.(*discoveryv1.EndpointSlice))
+		}
+		n.set(ss, es)
+	}
+}
+
+// real is where the containers have their addresses that run for real.
+var real = netip.MustParsePrefix("10.42.255.0/24")
+
+func (n *network) set(services []*corev1.Service, slices []*discoveryv1.EndpointSlice) {
+	behind := map[string][]netip.AddrPort{}
+	pods := map[netip.AddrPort]bool{}
+	ports := map[int]bool{}
+	for _, s := range slices {
+		if s.AddressType != discoveryv1.AddressTypeIPv4 {
+			continue
+		}
+		for _, p := range s.Ports {
+			if p.Port == nil || (p.Protocol != nil && *p.Protocol != corev1.ProtocolTCP) {
+				continue
+			}
+			name := ""
+			if p.Name != nil {
+				name = *p.Name
+			}
+			for _, e := range s.Endpoints {
+				if e.Conditions.Ready != nil && !*e.Conditions.Ready {
+					continue
+				}
+				for _, a := range e.Addresses {
+					ip, err := netip.ParseAddr(a)
+					if err != nil {
+						continue
+					}
+					at := netip.AddrPortFrom(ip, uint16(*p.Port)) //nolint:gosec // a port
+					k := s.Namespace + "/" + s.Labels[discoveryv1.LabelServiceName] + "/" + name
+					behind[k] = append(behind[k], at)
+					if !real.Contains(ip) {
+						pods[at], ports[int(*p.Port)] = true, true
+					}
+				}
+			}
+		}
+	}
+	for p := range n.self {
+		ports[int(p)] = true
+	}
+	where, named := map[netip.AddrPort][]netip.AddrPort{}, map[string]netip.AddrPort{}
+	for _, s := range services {
+		ip, err := netip.ParseAddr(s.Spec.ClusterIP)
+		if err != nil {
+			continue
+		}
+		for _, p := range s.Spec.Ports {
+			if p.Protocol != corev1.ProtocolTCP && p.Protocol != "" {
+				continue
+			}
+			at, k := netip.AddrPortFrom(ip, uint16(p.Port)), s.Namespace+"/"+s.Name+"/"+p.Name //nolint:gosec // a port
+			where[at], named[k], ports[int(p.Port)] = behind[k], at, true
+		}
+	}
+	n.mu.Lock()
+	n.services, n.pods, n.named = where, pods, named
+	var fresh []int
+	for p := range ports {
+		if !n.open[p] {
+			n.open[p] = true
+			fresh = append(fresh, p)
+		}
+	}
+	n.mu.Unlock()
+	for _, p := range fresh {
+		ln, err := net.Listen("tcp4", fmt.Sprintf(":%d", p))
+		if err != nil {
+			log.Printf("port %d: %v", p, err)
+			continue
+		}
+		go n.accept(ln)
+	}
+}
+
+// accept takes the connections to one port, whatever address they are for.
+func (n *network) accept(ln net.Listener) {
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			log.Printf("%s: %v", ln.Addr(), err)
+			return
+		}
+		at := c.LocalAddr().(*net.TCPAddr).AddrPort()
+		at = netip.AddrPortFrom(at.Addr().Unmap(), at.Port())
+		if do := n.self[at.Port()]; do != nil && at.Addr() == n.own {
+			go do(c)
+			continue
+		}
+		go n.forward(c, at)
+	}
+}
+
+// service is the address of a Service's port by name.
+func (n *network) service(ns, name, port string) netip.AddrPort {
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	return n.named[ns+"/"+name+"/"+port]
+}
+
+// forward passes a connection on to one of the pods behind at, or to the
+// played pod that has this address.
+func (n *network) forward(c net.Conn, at netip.AddrPort) {
+	n.mu.RLock()
+	to := n.services[at]
+	if n.pods[at] {
+		to = []netip.AddrPort{at}
+	}
+	n.mu.RUnlock()
+	if len(to) == 0 {
+		// Nobody is there: refuse, as a closed port does.
+		if t, ok := c.(*net.TCPConn); ok {
+			_ = t.SetLinger(0)
+		}
+		_ = c.Close()
+		return
+	}
+	pod := to[rand.IntN(len(to))]
+	if !real.Contains(pod.Addr()) {
+		n.played.ch <- &played{Conn: c, at: net.TCPAddrFromAddrPort(pod)}
+		return
+	}
+	up, err := net.DialTimeout("tcp", pod.String(), 3*time.Second)
+	if err != nil {
+		_ = c.Close()
+		return
+	}
+	join(c, up)
+}
+
+// conns hands accepted connections to a server.
+type conns struct{ ch chan net.Conn }
+
+func (c *conns) Accept() (net.Conn, error) { return <-c.ch, nil }
+func (c *conns) Close() error              { return nil }
+func (c *conns) Addr() net.Addr            { return &net.TCPAddr{} }
+
+// played is a connection to a played pod, at the pod's own address.
+type played struct {
+	net.Conn
+	at net.Addr
+}
+
+func (p *played) LocalAddr() net.Addr { return p.at }
+
+// app is what every played app answers: that it is well.
+type app struct{}
+
+func (app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if strings.Contains(r.Header.Get("Accept"), "text/html") {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = fmt.Fprintf(w, "<!doctype html><title>%[1]s</title><h1>%[1]s</h1>", strings.Split(r.Host, ".")[0])
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"status": "ok", "installed": true, "maintenance": false})
+}

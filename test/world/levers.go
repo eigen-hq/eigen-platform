@@ -1,0 +1,116 @@
+package world
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// Break lets a workload of a namespace fall over, and keeps it down until it
+// is healed: an app that does not start, a Job that fails, a sign-in or a
+// database that is gone. Without a workload it is the whole namespace.
+func (w *World) Break(namespace, workload string) { w.lever(namespace, workload, true) }
+
+// Heal ends what Break began.
+func (w *World) Heal(namespace, workload string) { w.lever(namespace, workload, false) }
+
+func (w *World) lever(namespace, workload string, broken bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.breaks[namespace+"/"+workload] = broken
+}
+
+// broken is whether a test has broken a workload.
+func (w *World) broken(namespace, workload string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.breaks[namespace+"/"+workload] || w.breaks[namespace+"/"]
+}
+
+// Env is what a test needs to know of the world, as environment variables.
+func (w *World) Env() []string {
+	return []string{
+		"KUBECONFIG=" + filepath.Join(w.dir, "kubeconfig"), "WORLD_DOMAIN=" + Domain, "WORLD_LINK=" + w.Link,
+		"WORLD_OUTSIDE=" + w.Outside, "WORLD_INSIDE=" + w.Inside, "WORLD_CONTROL=" + w.control,
+	}
+}
+
+// serve offers the levers and the mails over HTTP, for tests that are not
+// written in Go, and leaves the way to this world in a file for Running.
+func (w *World) serve(ctx context.Context) error {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	w.control = "http://" + ln.Addr().String()
+	mux := http.NewServeMux()
+	pull := func(do func(string, string)) http.HandlerFunc {
+		return func(rw http.ResponseWriter, r *http.Request) {
+			if r.FormValue("namespace") == "" {
+				http.Error(rw, "which namespace?", http.StatusBadRequest)
+				return
+			}
+			do(r.FormValue("namespace"), r.FormValue("workload"))
+		}
+	}
+	mux.HandleFunc("GET /{$}", func(http.ResponseWriter, *http.Request) {})
+	mux.HandleFunc("POST /break", pull(w.Break))
+	mux.HandleFunc("POST /heal", pull(w.Heal))
+	mux.HandleFunc("GET /mails", func(rw http.ResponseWriter, r *http.Request) {
+		var mails json.RawMessage
+		if err := w.ask(r.Context(), http.MethodGet, "/mails?"+r.URL.RawQuery, &mails); err != nil {
+			http.Error(rw, err.Error(), http.StatusBadGateway)
+			return
+		}
+		rw.Header().Set("Content-Type", "application/json")
+		_, _ = rw.Write(mails)
+	})
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+	go func() { <-ctx.Done(); _ = srv.Close() }()
+	return os.WriteFile(envFile(w.root), []byte(strings.Join(w.Env(), "\n")+"\n"), 0o600)
+}
+
+func envFile(root string) string { return filepath.Join(root, "bin", "world", "env") }
+
+// Running is the environment of a world that is up already (make world), or
+// nil.
+func Running(ctx context.Context, root string) []string {
+	data, err := os.ReadFile(envFile(root))
+	if err != nil {
+		return nil
+	}
+	env := strings.Split(strings.TrimSpace(string(data)), "\n")
+	for _, e := range env {
+		if at, ok := strings.CutPrefix(e, "WORLD_CONTROL="); ok && get(ctx, at) == nil {
+			return env
+		}
+	}
+	return nil
+}
+
+func get(ctx context.Context, at string) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, at, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	if err := resp.Body.Close(); err != nil || resp.StatusCode != http.StatusOK {
+		return errors.Join(err, fmt.Errorf("it answers %s", resp.Status))
+	}
+	return nil
+}
