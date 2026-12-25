@@ -81,4 +81,4 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 - **Every test runs alone, in any order, on any computer.** No internet beyond pulling images, no account, no real model. What needs one is a target of its own and says so in `make help`.
 - **Red means broken.** No test is skipped, loosened or run again until it is green. One that fails now and then is a bug, in the product or in itself: find it.
 - **A failure says in one sentence what a person would miss.**
-- **What deletes runs only in the world, in a container or in a temporary folder**, never against a path that came from a variable alone.
+- **What deletes takes only what the test made itself** (E-1034): in the world, whose `remove` reaches nothing outside `bin/world`, in a container, or in a folder of `t.TempDir` or `mktemp`. A missing name stops it: quote it, never write "all that is in `$x`" (`make check` refuses both). The tests that turn a machine into a cell (`test/update.sh`, `restore.sh`, `outage.sh`) start only where no folder of anybody else is mounted. Before you delete by hand, print the path and look at what is in it.

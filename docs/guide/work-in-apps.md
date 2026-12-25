@@ -15,7 +15,7 @@ Before you start: everyone who works here can ask the agent (Guide: Get help fro
 
 1. Ask Ops on Agents, `https://console.{{domain}}/agents`, in your own words. Name the app.
 2. Ops reads first, as you: what is there, and how the app does the job, from its tools, its own API or its command line.
-3. Everything that changes or deletes comes as one card, **Carry out a plan**: each step says which call or tool runs in which app, with what.
+3. Everything that changes or deletes comes as one card, **Carry out a plan**: each step says what happens in which app. Where the app can say it itself, you read the app's own words, such as "Send invoice 2026-041 to Bakery Sommer".
 4. Press **Yes, apply it**.
 
 Result: the steps run as you. Ops answers with what the app made or changed (numbers, titles), taken from the app's own answer.
@@ -51,6 +51,7 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 - "No sign-in of ... to act with": the cell keeps your sign-in for the agents from your last message in the task, as long as you stay signed in. Reply to the task, and Ops goes on. A task you opened through your own assistant needs one reply in the console first.
 - "... does not take the cell's sign-in": the app wants a key of yours (above).
 - "... refused ...'s key": the key was deleted in the app or lacks a right. Make a new one.
+- "... asks first": what the step does reads differently by now, because somebody changed the invoice, for example, or an earlier step of the plan had to come first. Nothing of that step happened. Ops shows you the step again as it is now.
 - The app refuses a step: you have no right for it in that app. Ask the app's owner, or an admin of the app.
 - Ops finds no way in: the app has no tools, no description of its API and no command line Ops can read. Ops says what it tried.
 
@@ -61,6 +62,7 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 - A rule keeps the call you approved: the same app, the same method and path, the same headers, the same fields in its body, the same tool with the same arguments. A part you opened takes any plain value of the same kind (a word, a name, a whole number), never a path, a link or several words with symbols. Where the app describes its API, only the parts of the path its description names as parameters open, so a rule always reaches the same operation. A rule runs only in a task for an active admin that was not opened through an assistant, and not while another change of the same task failed, was declined or still runs. Your own assistant gets nothing from these rules: it works as you anyway.
 - What may become a rule is read from facts: the method (PUT and PATCH set something, a POST may do anything unless the app's description says it makes something, a DELETE removes), the app's own description of its API (fields that hold a mail address or a link, callbacks) and the marks an app gives its tools. Whether a call gives someone more rights or moves money is in no call or description: you vouch for that.
 - The change of a call that ran by a rule holds the call itself, never what the app answered beyond its status: that stays in the task. To undo one, restore the backup the change names (Guide: Restore data from a backup); an app that turns unhealthy after the call keeps its data for you to decide, with that backup named.
+- An app that asks before it sends or deletes something is asked for its words when Ops plans the step, and your yes answers it: one yes, no second one in the app. Such a step always waits for you, also when you asked for the job. An assistant of yours that can put a question to you shows you the app's own; for any other the step waits as a card in the app.
 - A body or tool arguments with a key twice are refused: the app might read the other one.
 - An app behind the cell's sign-in knows you by it, or by your key once you gave one. Nextcloud takes the cell's sign-in as yours, and makes your account there if you never opened it: that first call takes about half a minute. Other apps with their own sign-in get a token of you meant for that app alone, or your key once you gave one.
 - Your own assistant calls the same operations through the cell's MCP address, and its calls run at once: it is yours. It never sees a key: it gives you a link to enter one; `listMyAppKeys` lists the apps you gave one for and `removeMyAppKey` drops one.

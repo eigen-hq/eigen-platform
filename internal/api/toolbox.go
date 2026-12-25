@@ -68,6 +68,8 @@ type appTool struct {
 	name, title, says string
 	mark              toolMark
 	raw               map[string]json.RawMessage
+	// modern says that the app speaks MCP 2026-07-28, so it can ask back.
+	modern bool
 }
 
 // reads tells whether the app says that it only looks.
@@ -75,12 +77,19 @@ func (t *appTool) reads() bool { return t.mark.ReadOnly }
 
 // takes is what it takes, as a type.
 func (t *appTool) takes() string {
-	var schema map[string]any
-	if json.Unmarshal(t.raw["inputSchema"], &schema) != nil {
+	schema := t.schema()
+	if schema == nil {
 		return "{}"
 	}
 	text, _ := modeltext.Shape(schema, 0)
 	return text
+}
+
+// schema is what it takes, as the app describes it; nil when nobody can read it.
+func (t *appTool) schema() map[string]any {
+	var schema map[string]any
+	_ = json.Unmarshal(t.raw["inputSchema"], &schema)
+	return schema
 }
 
 // offerCache keeps what each app offered each person.
@@ -238,10 +247,17 @@ func (s *Server) toolOf(ctx context.Context, app *cellv1.App, p whom, name strin
 // askOffer asks app what it offers p.
 func (s *Server) askOffer(ctx context.Context, app *cellv1.App, p whom) (*appTools, error) {
 	o := &appTools{}
+	modern := s.discover(ctx, app, p, o)
+	list := func(params map[string]any) (json.RawMessage, error) {
+		if modern {
+			return s.mcpCall(ctx, app, p, "tools/list", modernParams(params, nil), modernHeader("tools/list", ""))
+		}
+		return s.mcpCall(ctx, app, p, "tools/list", params, nil)
+	}
 	sum := sha256.New()
 	params := map[string]any{}
 	for range 50 {
-		res, err := s.mcpCall(ctx, app, p, "tools/list", params)
+		res, err := list(params)
 		if err != nil {
 			return nil, err
 		}
@@ -253,7 +269,7 @@ func (s *Server) askOffer(ctx context.Context, app *cellv1.App, p whom) (*appToo
 			return nil, upstream(http.StatusBadGateway, err, "App %s listed no tools", app.Name)
 		}
 		for _, raw := range page.Tools {
-			o.add(raw)
+			o.add(raw, modern)
 			sum.Write(raw)
 		}
 		if page.NextCursor == "" {
@@ -261,35 +277,55 @@ func (s *Server) askOffer(ctx context.Context, app *cellv1.App, p whom) (*appToo
 		}
 		params = map[string]any{"cursor": page.NextCursor}
 	}
-	// What it says about itself is good to have, and no reason to fail.
-	if res, err := s.mcpCall(ctx, app, p, "initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{},
-		"clientInfo": map[string]any{"name": "cell-api", "version": "1"}}); err == nil {
-		var hello struct {
-			Instructions string `json:"instructions"`
-		}
-		if json.Unmarshal(res, &hello) == nil {
-			o.how = strings.TrimSpace(hello.Instructions)
+	if !modern {
+		// What it says about itself is good to have, and no reason to fail.
+		if res, err := s.mcpCall(ctx, app, p, "initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{}, "clientInfo": mcpClient}, nil); err == nil {
+			o.hello(res)
 		}
 	}
-	sum.Write([]byte(o.how))
+	_, _ = fmt.Fprint(sum, modern, o.how)
 	sum.Sum(o.sum[:0])
 	return o, nil
 }
 
-// add reads one tool of its app's list.
-func (o *appTools) add(raw json.RawMessage) {
-	var t struct {
-		Name        string   `json:"name"`
-		Title       string   `json:"title"`
-		Description string   `json:"description"`
-		Annotations toolMark `json:"annotations"`
+// discover asks app which versions of MCP it speaks and tells whether the one
+// with questions is among them (E-1205). An older app knows no such request.
+func (s *Server) discover(ctx context.Context, app *cellv1.App, p whom, o *appTools) bool {
+	res, err := s.mcpCall(ctx, app, p, "server/discover", modernParams(map[string]any{}, nil), modernHeader("server/discover", ""))
+	if err != nil {
+		return false
 	}
-	one := appTool{}
+	return slices.Contains(o.hello(res), mcpVersions[0])
+}
+
+// hello reads what an app says about itself, and gives the versions it names.
+func (o *appTools) hello(res json.RawMessage) []string {
+	var hello struct {
+		Instructions string   `json:"instructions"`
+		Versions     []string `json:"supportedVersions"`
+	}
+	if json.Unmarshal(res, &hello) == nil {
+		o.how = strings.TrimSpace(hello.Instructions)
+	}
+	return hello.Versions
+}
+
+// add reads one tool of its app's list.
+func (o *appTools) add(raw json.RawMessage, modern bool) {
+	var t struct {
+		Meta        map[string]json.RawMessage `json:"_meta"`
+		Name        string                     `json:"name"`
+		Title       string                     `json:"title"`
+		Description string                     `json:"description"`
+		Annotations toolMark                   `json:"annotations"`
+	}
+	one := appTool{modern: modern}
 	if json.Unmarshal(raw, &t) != nil || json.Unmarshal(raw, &one.raw) != nil || t.Name == "" ||
 		slices.ContainsFunc(o.tools, func(x appTool) bool { return x.name == t.Name }) {
 		return
 	}
 	one.name, one.title, one.says, one.mark = t.Name, t.Title, t.Description, t.Annotations
+	one.mark.Asks = modern && string(t.Meta[metaAsks]) == "true"
 	o.tools = append(o.tools, one)
 	o.size += len(raw)
 }

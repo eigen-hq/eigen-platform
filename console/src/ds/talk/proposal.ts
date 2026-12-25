@@ -27,7 +27,7 @@ export const proposalTitle: Record<Proposal["operation"], string> = {
 
 // A plan's steps, each with what kind of step it is, so a whole job reads as one list.
 type StepCall = { app: string; method: string; path: string; headers?: Record<string, string>; body?: unknown };
-type StepTool = { app: string; tool: string; arguments?: Record<string, unknown> };
+type StepTool = { app: string; tool: string; arguments?: Record<string, unknown>; /** What the app itself asks first, in its words (E-1205). */ asks?: string };
 export type PlanStep = {
   says?: string;
   why?: string;
@@ -44,6 +44,13 @@ export type PlanStep = {
   offer?: { never?: string; by?: number; covers?: number[]; open?: string[]; openable?: string[]; template?: string };
 };
 export const planSteps = (p: Proposal): PlanStep[] => (p.operation === "runPlan" && Array.isArray(p.values.steps) ? (p.values.steps as PlanStep[]) : []);
+/** The step of a plan that is only one: then the card is about it, not about a plan. */
+export const onlyStep = (p: Proposal) => {
+  const steps = planSteps(p);
+  return steps.length === 1 && steps[0]!.says ? steps[0]! : undefined;
+};
+/** What a proposal does, in a line. */
+export const proposalSays = (p: Proposal) => onlyStep(p)?.says ?? proposalTitle[p.operation];
 export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
 
 // A call or tool step part by part, each with its place as a rule names it

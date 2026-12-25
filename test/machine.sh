@@ -4,6 +4,7 @@
 # this commit, by digest.
 # shellcheck shell=bash disable=SC2034 # what the tests read
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$root/test/throwaway.sh"
 image=${1:?usage: $0 <image>@sha256:<digest>}
 [[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
