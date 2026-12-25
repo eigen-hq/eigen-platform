@@ -134,7 +134,7 @@ It locks itself as soon as it is on and online.
   Er sperrt sich selbst, sobald er an und online ist.
 
 You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.
-  Du bist auch auf deinem Telefon und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
+  Du bist auch auf deinem Handy und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
 
 What to do now:
   Was jetzt zu tun ist:
