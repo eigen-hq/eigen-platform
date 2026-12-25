@@ -6,6 +6,7 @@ What the platform can do today and how it is verified. One line per capability: 
 
 - Last updated: 2026-12-05
 - `make demo` runs the target demo against the local cell (steps 2 to 6, each an end-to-end test with a log); step 1 on a fresh VM is `make vm-test`
+- What the product promises its people is in `stories.md`; `make stories` walks them in a whole cell on one computer, `make smoke` its first day and every page of the console (E-1030, `testing.md`)
 - Open questions are in `decisions.md`
 
 ## Demo

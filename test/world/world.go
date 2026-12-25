@@ -1,0 +1,514 @@
+// Package world builds a whole cell on one computer in about a minute,
+// without a server (E-1030). The real installer sets it up on a real
+// Kubernetes API with its controllers; the operator, the API, the sign-in,
+// the ingress, the databases and every right are real. Only the machine is
+// played: it runs the containers the platform itself is made of and says of
+// every other that it is up.
+//
+// What it cannot show is what needs a real machine: images that do not
+// start, network policies, disks, backups. test/restore.sh and test/update.sh
+// have one.
+package world
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/clientcmd"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+const (
+	// Domain is the cell's: the company of every story (docs/stories.md) got
+	// it with the cell. Its people have their mail elsewhere, at
+	// mueller-bau.example.
+	Domain = "mueller-bau.cell.example"
+	// Address is the public address of the cell's machine.
+	Address = "203.0.113.10"
+	// ownImage is what the installer is told to run as the platform.
+	ownImage = "cell-operator:world"
+
+	// The world's own places in the cell's network. The addresses of pods and
+	// Services lie beside them, as in every cell.
+	kubeIP, insideIP, dnsIP = "10.42.255.2", "10.42.255.3", "10.42.255.10"
+)
+
+// World is a cell that runs.
+type World struct {
+	// Outside and Inside are HTTP proxies on this computer: the internet as
+	// somebody out there sees it, where only the cell's own addresses exist,
+	// and the cell's network as one of its pods sees it.
+	Outside, Inside string
+	// Link opens the new cell for the first person (E-681).
+	Link string
+	// front leads to the cell's ingress, for a client that speaks no proxy.
+	front string
+	// control is where the levers are (serve).
+	control string
+
+	root string
+	dir  string
+	arch string
+	kube client.Client
+	// seen is what is known of the cluster without asking: for what is looked
+	// at again and again.
+	seen   cache.Cache
+	ca     *authority
+	probes *http.Client
+	// onlyIPv4 is whether the computer's kernel has no IPv6 at all, as in some
+	// sandboxes.
+	onlyIPv4 bool
+	// base is the image our programs run in, own what is mounted into it.
+	base string
+	own  []string
+
+	// stop ends everything the world does, doing is what has to end by itself
+	// first, and place is its place on this computer: there is one.
+	stop  context.CancelFunc
+	doing sync.WaitGroup
+	place *os.File
+
+	mu sync.Mutex
+	// levers are what tests have broken or held, by "namespace/workload".
+	levers map[string]string
+}
+
+// Up builds a cell from this checkout and returns once the installer is done.
+// It takes away what an earlier world left behind; one that is still up is
+// waited for. Down ends it, also after an error.
+func Up(ctx context.Context, root string) (*World, error) {
+	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), levers: map[string]string{}}
+	ctx, w.stop = context.WithCancel(ctx)
+	if err := w.alone(ctx); err != nil {
+		return w, err
+	}
+	if err := dockerRuns(ctx); err != nil {
+		return w, err
+	}
+	if err := clean(ctx); err != nil {
+		return w, err
+	}
+	for _, old := range []string{"pods", "claims", "logs", "people"} {
+		if err := os.RemoveAll(filepath.Join(w.dir, old)); err != nil {
+			return w, err
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(w.dir, "logs"), 0o755); err != nil {
+		return w, err
+	}
+	var err error
+	if w.arch, err = docker(ctx, "info", "-f", "{{.Architecture}}"); err != nil {
+		return w, err
+	}
+	w.arch = strings.NewReplacer("x86_64", "amd64", "aarch64", "arm64").Replace(w.arch)
+	if w.ca, err = newAuthority(); err != nil {
+		return w, err
+	}
+	// The programs and Kubernetes come up side by side.
+	built := make(chan error, 1)
+	go func() { built <- w.build(ctx) }()
+	kubeErr := w.kubernetes(ctx)
+	if err := errors.Join(<-built, kubeErr); err != nil {
+		return w, err
+	}
+	if err := w.network(ctx); err != nil {
+		return w, err
+	}
+	m := &machine{w: w, kube: w.kube, seen: w.seen, pods: map[types.UID]*pod{}}
+	if err := m.join(ctx); err != nil {
+		return w, fmt.Errorf("the machine: %w", err)
+	}
+	w.doing.Go(func() { m.run(ctx) })
+	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca}).run(ctx) })
+	if err := w.install(ctx); err != nil {
+		return w, err
+	}
+	var link corev1.Secret
+	if err := w.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-first-link"}, &link); err != nil {
+		return w, err
+	}
+	w.Link = "https://console." + Domain + "/welcome#" + string(link.Data["token"])
+	return w, w.serve(ctx)
+}
+
+// Down ends the world and takes everything of it away that Docker holds.
+func (w *World) Down(ctx context.Context) error {
+	w.stop()
+	w.doing.Wait()
+	err := clean(ctx)
+	if w.place != nil {
+		err = errors.Join(err, w.place.Close())
+	}
+	return err
+}
+
+// version is a pinned version of deploy/versions.env.
+func (w *World) version(name string) string {
+	data, _ := os.ReadFile(filepath.Join(w.root, "deploy", "versions.env"))
+	m := regexp.MustCompile(`(?m)^` + name + `=(\S+)$`).FindSubmatch(data)
+	if m == nil {
+		return ""
+	}
+	return string(m[1])
+}
+
+// build makes the platform's programs and pages from this checkout, as the
+// image's Dockerfile does, and the part of the world that runs inside.
+func (w *World) build(ctx context.Context) error {
+	image := filepath.Join(w.dir, "image")
+	if err := os.MkdirAll(image, 0o755); err != nil {
+		return err
+	}
+	file, err := os.ReadFile(filepath.Join(w.root, "Dockerfile"))
+	if err != nil {
+		return err
+	}
+	base := regexp.MustCompile(`(?m)^FROM (\S+) AS operator$`).FindSubmatch(file)
+	start := regexp.MustCompile(`(?m)^ADD --checksum=sha256:([0-9a-f]{64}) (\S+/start\.tar\.gz) `).FindSubmatch(file)
+	programs := regexp.MustCompile(` -o /out/ ((?:\./cmd/\w+ ?)+)`).FindSubmatch(file)
+	if base == nil || start == nil || programs == nil {
+		return errors.New("the Dockerfile no longer names the platform image's base, its programs or the start page the way test/world reads it")
+	}
+	w.base = string(base[1])
+	mains := strings.Fields(string(programs[1]))
+	var wg sync.WaitGroup
+	errs := make([]error, 3)
+	wg.Go(func() {
+		for _, args := range [][]string{append([]string{"-o", image + "/"}, mains...), {"-o", filepath.Join(w.dir, "inside"), "./test/world/inside"}} {
+			cmd := exec.CommandContext(ctx, "go", append([]string{"build", "-trimpath"}, args...)...)
+			cmd.Dir, cmd.Env = w.root, append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+w.arch)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				errs[0] = fmt.Errorf("go build: %w\n%s", err, out)
+				return
+			}
+		}
+	})
+	wg.Go(func() { errs[1] = w.console(ctx) })
+	wg.Go(func() { errs[2] = w.startPage(ctx, string(start[1]), string(start[2])) })
+	wg.Wait()
+	w.own = []string{"-v", filepath.Join(w.root, "console", "dist") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro"}
+	for _, main := range mains {
+		name := filepath.Base(main)
+		w.own = append(w.own, "-v", filepath.Join(image, name)+":/"+name+":ro")
+	}
+	return errors.Join(errs...)
+}
+
+// console builds the console's pages, unless they are newer than everything
+// they are made from.
+func (w *World) console(ctx context.Context) error {
+	dir := filepath.Join(w.root, "console")
+	if made, err := os.Stat(filepath.Join(dir, "dist", "index.html")); err == nil {
+		newer := errors.New("newer")
+		look := func(_ string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			if i, err := d.Info(); err != nil || i.ModTime().After(made.ModTime()) && d.Name() != "schema.d.ts" {
+				return newer
+			}
+			return nil
+		}
+		fresh := true
+		for _, from := range []string{"src", "public", "index.html", "package-lock.json", "vite.config.ts", "../api/openapi.yaml"} {
+			if errors.Is(filepath.WalkDir(filepath.Join(dir, from), look), newer) {
+				fresh = false
+			}
+		}
+		if fresh {
+			return nil
+		}
+	}
+	script := "[ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; npm run gen && npx vite build"
+	cmd := exec.CommandContext(ctx, "bash", "-ec", script)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("build the console: %w\n%s", err, out)
+	}
+	return nil
+}
+
+// startPage fetches the start page of the release the Dockerfile pins.
+func (w *World) startPage(ctx context.Context, sum, url string) error {
+	mark := filepath.Join(w.dir, "image", "start", ".sha256")
+	if have, err := os.ReadFile(mark); err == nil && string(have) == sum {
+		return nil
+	}
+	script := `rm -rf start; f=$(mktemp); curl -fsSL --retry 3 -o "$f" "$1"
+[ "$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1)" = "$2" ] || { echo "$1 is not the pinned file" >&2; exit 1; }
+tar -xzf "$f"; rm -f "$f"; printf %s "$2" >start/.sha256`
+	cmd := exec.CommandContext(ctx, "bash", "-ec", script, "start", url, sum)
+	cmd.Dir = filepath.Join(w.dir, "image")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("fetch the start page: %w\n%s", err, out)
+	}
+	return nil
+}
+
+// kubernetes starts the cell's Kubernetes: k3s as on a real machine, but
+// without the part that runs containers, which the machine plays.
+func (w *World) kubernetes(ctx context.Context) error {
+	if _, err := docker(ctx, "network", "create", "--label", label, "--subnet", "10.42.0.0/15", "--ip-range", "10.42.255.128/25", "--gateway", "10.42.255.1", label); err != nil {
+		return err
+	}
+	k3s := "rancher/k3s:" + strings.ReplaceAll(w.version("K3S_VERSION"), "+", "-")
+	if _, err := docker(ctx, "run", "-d", "--name", label+"-k3s", "--label", label, "--network", label, "--ip", kubeIP, "--tmpfs", "/run", "--tmpfs", "/var/run", "-p", "127.0.0.1::6443",
+		k3s, "server", "--disable-agent", "--disable=servicelb,metrics-server", "--disable-network-policy", "--disable-cloud-controller", "--flannel-backend=none",
+		"--tls-san=127.0.0.1", "--tls-san="+kubeIP); err != nil {
+		return err
+	}
+	at, err := docker(ctx, "port", label+"-k3s", "6443/tcp")
+	if err != nil {
+		return err
+	}
+	var last error
+	for end := time.Now().Add(90 * time.Second); time.Now().Before(end); sleep(ctx, 200*time.Millisecond) {
+		if last = w.connect(ctx, strings.TrimSpace(at)); last == nil {
+			go func() { _ = w.seen.Start(ctx) }()
+			return nil
+		}
+	}
+	logs, _ := docker(ctx, "logs", "--tail", "20", label+"-k3s")
+	return fmt.Errorf("k3s does not come up: %w\n%s", last, logs)
+}
+
+// connect writes the two kubeconfigs, for this computer and for the network,
+// and asks whether Kubernetes answers.
+func (w *World) connect(ctx context.Context, at string) error {
+	conf, err := docker(ctx, "exec", label+"-k3s", "cat", "/etc/rancher/k3s/k3s.yaml")
+	if err != nil {
+		return err
+	}
+	for name, server := range map[string]string{"kubeconfig": at, "kubeconfig.inside": kubeIP + ":6443"} {
+		if err := os.WriteFile(filepath.Join(w.dir, name), []byte(strings.ReplaceAll(conf, "127.0.0.1:6443", server)), 0o600); err != nil {
+			return err
+		}
+	}
+	cfg, err := clientcmd.BuildConfigFromFlags("", filepath.Join(w.dir, "kubeconfig"))
+	if err != nil {
+		return err
+	}
+	cfg.QPS, cfg.Burst = 500, 1000
+	if w.kube, err = client.New(cfg, client.Options{}); err != nil {
+		return err
+	}
+	if w.seen, err = cache.New(cfg, cache.Options{}); err != nil {
+		return err
+	}
+	return w.kube.Get(ctx, client.ObjectKey{Name: "kube-system"}, &corev1.Namespace{})
+}
+
+// network starts the part of the world inside the cell's network.
+func (w *World) network(ctx context.Context) error {
+	crt, key, err := w.ca.issue([]string{"*.example", "smtp.provider.example", "*.provider.example"})
+	if err != nil {
+		return err
+	}
+	for name, data := range map[string][]byte{"ca.crt": w.ca.pem, "outside.crt": crt, "outside.key": key, "resolv.conf": []byte(resolv("default"))} {
+		if err := os.WriteFile(filepath.Join(w.dir, name), data, 0o644); err != nil { //nolint:gosec // throwaway, and containers read it as other users
+			return err
+		}
+	}
+	busybox := "busybox:" + w.version("BUSYBOX_VERSION")
+	if _, err := docker(ctx, "run", "-d", "--name", label+"-inside", "--label", label, "--network", label, "--ip", insideIP, "--cap-add", "NET_ADMIN",
+		"-p", "127.0.0.1::7000", "-p", "127.0.0.1::7001", "-p", "127.0.0.1::7443", "-v", w.dir+":/world:ro", "-v", filepath.Join(w.dir, "resolv.conf")+":/etc/resolv.conf:ro",
+		busybox, "/world/inside", "-ip", insideIP, "-domain", Domain, "-kubeconfig", "/world/kubeconfig.inside",
+		"-cert", "/world/outside.crt", "-key", "/world/outside.key", "-ca", "/world/ca.crt"); err != nil {
+		return err
+	}
+	for port, to := range map[string]*string{"7000": &w.Inside, "7001": &w.Outside, "7443": &w.front} {
+		at, err := docker(ctx, "port", label+"-inside", port+"/tcp")
+		if err != nil {
+			return err
+		}
+		*to = "http://" + strings.TrimSpace(at)
+	}
+	proxy, err := url.Parse(w.Inside)
+	if err != nil {
+		return err
+	}
+	// Any certificate will do, as for the kubelet.
+	w.probes = &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxy), DisableKeepAlives: true, TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // see above
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); sleep(ctx, 100*time.Millisecond) {
+		if err = w.ask(ctx, http.MethodGet, "/mails", nil); err == nil {
+			_, err = docker(ctx, "exec", label+"-inside", "test", "-e", "/proc/net/if_inet6")
+			w.onlyIPv4 = err != nil
+			return nil
+		}
+	}
+	logs, _ := docker(ctx, "logs", "--tail", "20", label+"-inside")
+	return fmt.Errorf("the cell's network does not come up: %w\n%s", err, logs)
+}
+
+// ask asks the part of the world in the cell's network.
+func (w *World) ask(ctx context.Context, method, path string, into any) error {
+	req, err := http.NewRequestWithContext(ctx, method, w.Inside+path, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode >= 400 {
+		return fmt.Errorf("%s: %s", resp.Status, bytes.TrimSpace(data))
+	}
+	if into == nil {
+		return nil
+	}
+	return json.Unmarshal(data, into)
+}
+
+// answers is whether an address in the cell's network answers a GET well.
+func (w *World) answers(ctx context.Context, at string) bool {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, at, nil)
+	if err != nil {
+		return false
+	}
+	resp, err := w.probes.Do(req)
+	if err != nil {
+		return false
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode < 400
+}
+
+// image is what runs for an image a manifest names, and what is mounted into
+// it: our own programs come from this checkout, and the world's authority
+// signs what in a real cell a public one does.
+func (w *World) image(name string) (string, []string) {
+	trust := []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/etc/ssl/certs/ca-certificates.crt:ro"}
+	switch {
+	case name == ownImage:
+		return w.base, append(trust, w.own...)
+	case strings.Contains(name, "/keycloak:"):
+		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/opt/keycloak/conf/truststores/world.pem:ro"}
+	case strings.Contains(name, "/cell-mail:"):
+		return name, trust
+	}
+	return name, nil
+}
+
+// install runs the installer of this checkout, as on a server with a public
+// address and Let's Encrypt.
+func (w *World) install(ctx context.Context) error {
+	shims := filepath.Join(w.dir, "shims")
+	if err := os.MkdirAll(shims, 0o755); err != nil {
+		return err
+	}
+	for name, script := range map[string]string{"curl": curlShim, "kubectl": kubectlShim, "sleep": sleepShim, "ip": "#!/bin/sh\n"} {
+		if err := os.WriteFile(filepath.Join(shims, name), []byte(script), 0o755); err != nil { //nolint:gosec // a script to run
+			return err
+		}
+	}
+	real, err := exec.LookPath("curl")
+	if err != nil {
+		return err
+	}
+	out, err := os.Create(filepath.Join(w.dir, "logs", "install.log"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = out.Close() }()
+	cmd := exec.CommandContext(ctx, "bash", filepath.Join(w.root, "deploy", "bootstrap.sh"))
+	cmd.Stdout, cmd.Stderr = out, out
+	cmd.Env = append(os.Environ(),
+		"PATH="+shims+":"+filepath.Join(w.root, "bin")+":"+os.Getenv("PATH"), "KUBECONFIG="+filepath.Join(w.dir, "kubeconfig"), "RETRY_DELAY=1",
+		"CELL_DOMAIN="+Domain, "CELL_INGRESS_IP="+Address, "CELL_PUBLIC_IP="+Address, "CELL_TLS=acme", "CELL_ACME_EMAIL=it@"+Domain,
+		"CELL_JOIN_SERVER=https://"+Address+":6443", "OPERATOR_IMAGE="+ownImage, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0",
+		"WORLD_CURL="+real, "WORLD_KUBECTL="+filepath.Join(w.root, "bin", "kubectl"), "WORLD_FRONT="+strings.TrimPrefix(w.front, "http://"), "WORLD_CA="+filepath.Join(w.dir, "ca.crt"), "WORLD_CACHE="+filepath.Join(w.dir, "cache"))
+	if err := cmd.Run(); err != nil {
+		text, _ := os.ReadFile(out.Name())
+		if len(text) > 4000 {
+			text = text[len(text)-4000:]
+		}
+		return fmt.Errorf("the installer: %w\n%s", err, text)
+	}
+	return nil
+}
+
+// curlShim is the installer's curl: what it downloads stays for the next
+// world, and the cell's own addresses are here.
+const curlShim = `#!/usr/bin/env bash
+set -euo pipefail
+to="" url=""
+for ((i = 1; i <= $#; i++)); do
+  case ${!i} in
+    -o) j=$((i + 1)) to=${!j} ;;
+    https://github.com/*) url=${!i} ;;
+  esac
+done
+if [ -n "$url" ] && [ -n "$to" ]; then
+  kept=$WORLD_CACHE/$(printf %s "$url" | cksum | cut -d' ' -f1)
+  mkdir -p "$WORLD_CACHE"
+  [ -s "$kept" ] || { "$WORLD_CURL" "$@" && cp "$to" "$kept.new" && mv "$kept.new" "$kept"; }
+  cp "$kept" "$to"
+  exec true
+fi
+exec "$WORLD_CURL" --noproxy "$CELL_DOMAIN" --cacert "$WORLD_CA" --connect-to "auth.$CELL_DOMAIN:443:$WORLD_FRONT" --connect-to "console.$CELL_DOMAIN:443:$WORLD_FRONT" "$@"
+`
+
+// sleepShim shortens the installer's waits: a real cell takes minutes for
+// what is up at once here.
+const sleepShim = `#!/bin/sh
+exec /bin/sleep 0.3
+`
+
+// kubectlShim is the installer's kubectl. Nobody can look into a container
+// that is only played, so what the installer asks the mesh server in there
+// is answered here.
+const kubectlShim = `#!/usr/bin/env bash
+case " $* " in
+  *" headscale preauthkeys create "*) echo world ;;
+  *" headscale nodes list-routes "*) echo "[{\"subnet_routes\": [\"$CELL_INGRESS_IP/32\"]}]" ;;
+  *) exec "$WORLD_KUBECTL" "$@" ;;
+esac
+`
+
+// warn says what went wrong around the cell, unless the world is ending.
+func warn(ctx context.Context, what string, args ...any) {
+	if ctx.Err() == nil {
+		slog.Warn(what, args...)
+	}
+}
+
+// keepLog writes what a container said to the world's logs.
+func (w *World) keepLog(ctx context.Context, container, name string) {
+	out, _ := exec.CommandContext(ctx, "docker", "logs", container).CombinedOutput()
+	_ = os.WriteFile(filepath.Join(w.dir, "logs", name+".log"), out, 0o600)
+}
+
+// startTime is how long a pod takes to come up: an app a moment, so that a
+// person sees it happen, everything else none.
+func (w *World) startTime(ns string) time.Duration {
+	if strings.HasPrefix(ns, "app-") {
+		return time.Second
+	}
+	return 0
+}

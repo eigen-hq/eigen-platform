@@ -204,16 +204,19 @@ export class Onboard {
       this.mailStarts = false;
     }
   }
+  /** All at once, and also when the person closes the page right after their yes. */
   async install(names: string[]) {
     this.asked = [...new Set([...this.asked, ...names])];
-    for (const name of names) {
-      delete this.refused[name];
-      try {
-        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true } }));
-      } catch (e) {
-        this.refused[name] = e;
-      }
-    }
+    await Promise.all(
+      names.map(async (name) => {
+        delete this.refused[name];
+        try {
+          must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true }, keepalive: true }));
+        } catch (e) {
+          this.refused[name] = e;
+        }
+      }),
+    );
     await Promise.all([this.readApps(), setup.load()]).catch(() => {}); // the next look tries again
   }
   /** Takes back what waits for room. */
