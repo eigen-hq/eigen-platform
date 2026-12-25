@@ -9,6 +9,8 @@ export default defineConfig({
   outputDir: `../test-results/problems-${process.env.RUN ?? "all"}`,
   timeout: 60 * 60_000,
   reporter: [["line"]],
+  // The browser's own fields for a day or a time speak its language, not the page's.
+  use: { ...stories.use, launchOptions: { ...stories.use?.launchOptions, env: { ...process.env, LANGUAGE: "de" } } },
   projects: [
     { name: "first day", testMatch: "stories/first-day.story.ts" },
     { name: "problems", testMatch: "problems/problems.spec.ts", dependencies: ["first day"] },
