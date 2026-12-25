@@ -1,5 +1,5 @@
 # What the tests of a whole cell on a machine of its own share (restore.sh,
-# outage.sh): the machine becomes a cell with a backup target beside it, and
+# outage.sh, update.sh): the machine becomes a cell with a backup target beside it, and
 # someone works there. Sourced, with the platform image as $1: the image of
 # this commit, by digest.
 # shellcheck shell=bash disable=SC2034 # what the tests read
@@ -111,3 +111,20 @@ app_new() {
 }
 # holds_note: the app has its file and its record.
 holds_note() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
+
+# A power cut is every program of the cell killed at once and its mounts gone:
+# a machine that went off for real would take the test along.
+power_cut() {
+  # Killed first, so nothing of it is told to stop; the watchdog must not
+  # take the test for a broken machine.
+  systemctl stop cell-watchdog.timer cell-update.timer
+  systemctl kill -s KILL cell-update 2>/dev/null || true
+  systemctl kill -s KILL k3s || true
+  timeout 300 k3s-killall.sh >"$work/killall.log" 2>&1 || true
+  # A machine that boots has no iSCSI sessions; their servers are dead. And
+  # what the cell noted for this run of the machine only is gone.
+  timeout 60 iscsiadm -m session -u >/dev/null 2>&1 || true
+  rm -rf /run/cell-*
+  sleep 5
+}
+power_back() { systemctl start --no-block k3s; systemctl start cell-watchdog.timer cell-update.timer; }

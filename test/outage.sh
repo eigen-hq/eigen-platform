@@ -22,9 +22,7 @@
 #   sudo test/outage.sh <image> [part...]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. Without parts it
-# runs them all but `second`, in this order. A power cut is every program of the cell
-# killed at once and its mounts gone: a machine that went off for real would
-# take the test along.
+# runs them all but `second`, in this order.
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 source "$(dirname "$0")/second.sh"
@@ -66,18 +64,6 @@ back() {
   within "$1" "a part of the cell does not run $2" whole
   echo "everything after $((SECONDS - since)) s"
 }
-
-power_cut() {
-  # Killed first, so nothing of it is told to stop; the watchdog must not
-  # take the test for a broken machine.
-  systemctl stop cell-watchdog.timer
-  systemctl kill -s KILL k3s || true
-  timeout 300 k3s-killall.sh >"$work/killall.log" 2>&1 || true
-  # A machine that boots has no iSCSI sessions; their servers are dead.
-  timeout 60 iscsiadm -m session -u >/dev/null 2>&1 || true
-  sleep 5
-}
-power_back() { systemctl start --no-block k3s; systemctl start cell-watchdog.timer; }
 
 # internet_away: pods reach only private networks, and the machine none of
 # the image registries. Packets are dropped, as on a dead line. The rest of
