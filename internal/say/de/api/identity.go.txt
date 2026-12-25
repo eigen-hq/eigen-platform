@@ -7,11 +7,11 @@ Something in it does not fit its rules.
 Check what you entered.
   Prüf, was du eingegeben hast.
 
-This account or group is not there any more
-  Dieses Konto oder diese Gruppe gibt es nicht mehr
+Nobody and no group of this name is here
+  Unter diesem Namen gibt es hier niemanden und keine Gruppe
 
-It was renamed or removed.
-  Es wurde umbenannt oder entfernt.
+It has another name, or was removed.
+  Der Name lautet anders, oder es wurde entfernt.
 
 This account cannot be changed here
   Dieses Konto lässt sich hier nicht ändern
@@ -76,14 +76,11 @@ A team belongs to one department, and a department stands by itself. A departmen
 Move its teams first.
   Verschiebe zuerst die Teams.
 
-Name or username is missing
-  Der Name oder der Anmeldename fehlt
+An account needs the name of who or what it is for.
+  Ein Konto braucht den Namen, für wen oder was es ist.
 
-Both are needed for an account.
-  Ein Konto braucht beides.
-
-Fill in both.
-  Trag beides ein.
+Say the name, such as Anna Weber.
+  Sag den Namen, zum Beispiel Anna Weber.
 
 Programs have no password of their own
   Programme haben kein eigenes Passwort
@@ -108,6 +105,15 @@ With the invitation, people choose their own password.
 
 Leave the password out.
   Lass das Passwort weg.
+
+{name} needs a name to sign in with
+  {name} braucht einen Namen zum Anmelden
+
+None can be made from it: it takes the letters a to z.
+  Aus dem Namen lässt sich keiner machen: Er besteht aus den Buchstaben a bis z.
+
+Say one as username, such as anna.weber.
+  Sag einen als Anmeldenamen, zum Beispiel anna.weber.
 
 Small letters, digits, dots, dashes and underscores, 3 to 63 of them.
   Er hat 3 bis 63 Zeichen: Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.

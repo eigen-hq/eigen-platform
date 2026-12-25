@@ -142,8 +142,8 @@ func TestActionRecord(t *testing.T) {
 	if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": "bob", "name": "Bob", "password": "hunter2hunter2", "groups": []string{"staff"}}); code != 201 {
 		t.Fatalf("create user: %d %v", code, body)
 	}
-	if code, _ := h.do("POST", "/v0/users", "admin", map[string]any{"username": "", "name": "Nobody"}); code != 400 {
-		t.Fatalf("create user without a name: %d", code)
+	if code, _ := h.do("POST", "/v0/users", "admin", map[string]any{"username": "No Body", "name": "Nobody"}); code != 400 {
+		t.Fatalf("create user with a name that does not work: %d", code)
 	}
 	code, body := h.do("POST", "/v0/apps/notes/restart", "agent", map[string]any{"reason": "hangs"})
 	if code != 202 {
@@ -161,7 +161,7 @@ func TestActionRecord(t *testing.T) {
 		!slices.Equal(created.Targets, []string{"user/bob", "group/staff"}) || created.Outcome != store.Succeeded || created.EndedAt == nil {
 		t.Errorf("created: %+v", created)
 	}
-	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "is missing") || !slices.Equal(failed.Targets, []string{"cell"}) {
+	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "does not work as a username") || !slices.Equal(failed.Targets, []string{"cell"}) {
 		t.Errorf("failed: %+v", failed)
 	}
 	if restart.ActorKind != store.ByAgent || restart.Actor != opsAccount || restart.Action != "restartApp" || restart.Task != agentWork ||
@@ -279,6 +279,21 @@ func TestRecordRuns(t *testing.T) {
 // A username that still owns a personal app, or a personal deploy under
 // way, is taken, also when written so that the identity provider would
 // trim it to the same name (E-189).
+// Nobody has to think of a username: the name of the person makes one.
+func TestUsernameFromTheName(t *testing.T) {
+	h := newHarness(t)
+	for _, c := range [][2]string{
+		{"Jürgen Weiß", "juergen"}, {"Juergen Otto", "juergen.otto"}, {"Juergen Otto", "juergen.otto2"}, {"Jo Berg", "jo.berg"}, {"Backup script", "backup"},
+	} {
+		if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"name": c[0]}); code != 201 || field(body, "username") != c[1] {
+			t.Errorf("%s becomes %d %v, want %s", c[0], code, body, c[1])
+		}
+	}
+	if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"name": "李伟"}); code != 400 || !strings.Contains(fmt.Sprint(body), "needs a name to sign in with") {
+		t.Errorf("a name without a letter of a username: %d %v", code, body)
+	}
+}
+
 func TestCreateUserOwnerName(t *testing.T) {
 	deploy := func(name, owner, stage string) *cellv1.Deploy {
 		return &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name},

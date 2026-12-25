@@ -1,0 +1,26 @@
+The 72 hours are over
+  Die 72 Stunden sind vorbei
+
+Less than an hour left
+  Noch weniger als eine Stunde
+
+One hour left
+  Noch eine Stunde
+
+${Math.floor(h)} hours left
+  Noch ${Math.floor(h)} Stunden
+
+${Math.floor(h / 24)} days and ${Math.floor(h % 24)} hours left
+  Noch ${Math.floor(h / 24)} Tage und ${Math.floor(h % 24)} Stunden
+
+Reported, and the people know
+  Gemeldet, und die Betroffenen wissen Bescheid
+
+Reported to the authority
+  Der Behörde gemeldet
+
+Closed, nobody had to be told
+  Geschlossen, niemand musste davon erfahren
+
+[ended] Open
+  Offen

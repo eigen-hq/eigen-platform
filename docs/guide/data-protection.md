@@ -45,6 +45,26 @@ You can also tell an agent or your own assistant: "We signed the contract with o
 
 What your company does with people's data outside this cell, such as paper files or a payroll office, is not in it. Add it to your copy.
 
+## When data may have got out
+
+A mail to the wrong address, a lost stick, a folder everyone could open: if people's data got into the wrong hands or is lost, a company has 72 hours from when it notices to tell the data protection authority (GDPR, Art. 33). It does not have to when nobody is at risk. The cell tells you which it is.
+
+If you noticed something, open your settings, `https://console.{{domain}}/me`, and say it under **When something went wrong** in one sentence. Or tell your assistant: "I sent the wage list to the wrong address." Say it even if you are not sure. Your admins hear of it at once. A lost computer you report under Devices (Guide: Look after everyone's computers); that opens the case too.
+
+For admins: the cell opens a case by itself when it cut off an app after an attack and when a computer is reported lost. You get a mail, and once more when less than a day is left.
+
+1. Open Data protection, `https://console.{{domain}}/privacy`, and there the case. It shows how much time is left and the one thing to do now.
+2. Answer the questions, or press **Find it out for me**.
+3. If it has to be reported, press **Download the report** and copy the answers into the form of your authority; the page links to lists of the authorities. What you do not know yet may follow later.
+4. Press **I have sent it**. If the people have to know too, an agent writes the letter with you; press **They know** once it is out.
+5. If nobody is at risk, press **Nobody is at risk** and say why.
+
+Result: the case is closed and stays on file with what was decided and why. **Download all cases** makes the list an authority or an auditor may ask for.
+
+A lost computer with an encrypted disk closes itself: nobody can read it. So does a case of an attack that turned out to be none.
+
+The cell never sends anything to an authority by itself.
+
 ## Take along what is kept about you
 
 Everyone gets it with one press, whatever their role, guests included, and nobody has to say why.
@@ -105,6 +125,7 @@ When you are an admin and open the conversation of someone else, they see that y
 
 ## Details
 
+- Cases come from `listBreaches`; anyone who works here opens one with `createBreach`, admins change it with `updateBreach`. `createBreachReport` makes the report, `createBreachRegister` the list of all. The advice follows fixed rules, not a model: data that got out is reported, with sensitive data the people hear it too, an unclear case is reported on the last day. Closed cases stay this year and the three before it.
 - The record of processing comes from `getProcessing`, what people add from `setProcessing`, and the page from `createProcessingRecord`. Admins change it, auditors read it. Its numbers on protection cover the last 90 days and are those of the proof (Guide: Hand proof to an auditor). Apps people made for themselves are not in it.
 - Where a company is based is known for AI providers only; for others the page shows the address data goes to.
 - The file is made by `createMyData` and `createUserData` and kept nowhere on the cell. The audit log says who took it and when, not what was in it. An app acting for a person and support from outside never get it, and an AI only gets the link for its person.

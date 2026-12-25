@@ -166,7 +166,7 @@ func TestNoFenceForColleagues(t *testing.T) {
 	start := func(t *testing.T) *harness {
 		h := colleagueHarness(t)
 		mem := h.server.Transcripts.(*store.Memory)
-		h.server.Notes, h.server.Promises, h.server.Devices, h.server.Actions, h.server.ContextIndex, h.server.Usage, h.server.Lookups, h.server.Traffic, h.server.Finds = mem, mem, mem, mem, mem, mem, mem, mem, mem
+		h.server.Notes, h.server.Promises, h.server.Breaches, h.server.Devices, h.server.Actions, h.server.ContextIndex, h.server.Usage, h.server.Lookups, h.server.Traffic, h.server.Finds = mem, mem, mem, mem, mem, mem, mem, mem, mem, mem
 		for _, app := range []string{"board", "notes"} {
 			cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "waits-" + app}, Spec: cellv1.ChangeRequestSpec{App: app, Action: "restart", Risk: "low", Reason: "stuck",
 				Requester: cellv1.Requester{Kind: "Agent", Name: opsAccount}, Approval: cellv1.Approval{Required: true}}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}}

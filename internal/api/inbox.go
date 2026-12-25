@@ -191,7 +191,7 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, []qu
 		sources = append(sources,
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingRequests(ctx, hides, add) },
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingInTasks(ctx, c, who, add) },
-			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks, s.waitingBudget)
+			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks, s.waitingBudget, s.waitingBreaches)
 	}
 	// What waits for this one person: what others ask them, and what their
 	// apps list. An agent the platform set to work reads neither for them.
@@ -242,7 +242,7 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, []qu
 // usual or last: within each the newest is first.
 func (it *inboxItem) when() int {
 	switch {
-	case it.Kind == "alert", it.Kind == "attack", it.Priority == 1:
+	case it.Kind == "alert", it.Kind == "attack", it.Kind == "breach", it.Priority == 1:
 		return 0
 	case it.Priority > usualPriority:
 		return 2

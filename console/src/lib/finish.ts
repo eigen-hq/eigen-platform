@@ -23,6 +23,8 @@ const JOBS: Record<string, [title: string, button: string]> = {
   createMyData: ["Take along what is kept about you", "Download it"],
   createUserData: ["Take along what is kept about someone who left", "Download it"],
   createEvidence: ["Put the audit evidence together", "Download it"],
+  createBreachReport: ["Write the report for the authority", "Download it"],
+  createBreachRegister: ["Make the list of all cases of lost data", "Download it"],
   createProcessingRecord: ["Make the record of processing", "Download it"],
   setMail: ["Connect the mail server the cell sends with", "Connect it"],
   setDNSZone: ["Let the cell set its own addresses", "Connect it"],
