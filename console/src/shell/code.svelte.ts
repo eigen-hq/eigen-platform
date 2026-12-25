@@ -6,7 +6,7 @@ import type { Component } from "svelte";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pages differ in what they take
 type Any = Component<any>;
 
-export class Code<C extends Any = Any> {
+export class Code<C = Any> {
   /** The page, once it is here. */
   page = $state.raw<C>();
   /** Why it did not load, "" while it may still. */
@@ -48,3 +48,6 @@ export async function renew(): Promise<boolean> {
   location.reload();
   return true;
 }
+
+/** What draws a conversation, beside every box to ask in. */
+export const TALK = new Code(() => import("../ds/talk/drawn"));
