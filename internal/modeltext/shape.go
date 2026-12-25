@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // Lean is the schema of a tool's arguments with what helps a model to write
@@ -107,6 +108,68 @@ func Shape(schema map[string]any, n int) (text string, cut bool) {
 		text, cut = shape(schema, depth, map[string]string{}, ""), true
 	}
 	return text, cut
+}
+
+// Place says where in schema a field stands that somebody looked for at its
+// top as name: one spelled nearly the same, or one of that name further in,
+// such as change.seller.city. It is empty where there is none, or too many
+// to be of help.
+func Place(schema map[string]any, name string) string {
+	props, _ := schema["properties"].(map[string]any)
+	var at []string
+	for _, p := range slices.Sorted(maps.Keys(props)) {
+		if alike(p, name) {
+			at = append(at, p)
+		}
+	}
+	if at == nil {
+		at = inside(schema, name, "", 4)
+	}
+	if len(at) > 3 {
+		return ""
+	}
+	return strings.Join(at, " or ")
+}
+
+// inside are the paths of the fields called name below schema.
+func inside(schema map[string]any, name, at string, depth int) []string {
+	if depth == 0 {
+		return nil
+	}
+	if items, ok := schema["items"].(map[string]any); ok {
+		return inside(items, name, at+"[]", depth)
+	}
+	props, _ := schema["properties"].(map[string]any)
+	var out []string
+	for _, p := range slices.Sorted(maps.Keys(props)) {
+		here := strings.TrimPrefix(at+"."+p, ".")
+		if p == name {
+			out = append(out, here)
+		}
+		if in, ok := props[p].(map[string]any); ok {
+			out = append(out, inside(in, name, here, depth-1)...)
+		}
+	}
+	return out
+}
+
+// alike tells whether two names mean the same field: they differ in case or
+// in what joins their words, in the order of letters, or in what follows.
+func alike(a, b string) bool {
+	letters := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, s)
+	}
+	a, b = letters(a), letters(b)
+	if len(a) > len(b) {
+		a, b = b, a
+	}
+	return a == b || len(a) >= 4 && (strings.HasPrefix(b, a) || strings.HasSuffix(b, a) ||
+		slices.Equal(slices.Sorted(slices.Values([]rune(a))), slices.Sorted(slices.Values([]rune(b)))))
 }
 
 // startOf is how much of what a field is for stays where a schema is cut.
