@@ -15,7 +15,7 @@
 
 {#if who.kind === "agent"}<span class="m" style:width="{size}px"><Mascot mood="neutral" size={size - 4} /></span>
 {:else if who.kind === "app"}<AppIcon {title} mark={app ? mark(logoKeys(app)) : undefined} {size} />
-{:else if who.kind === "assistant" || who.kind === "own"}<span class="i" style:width="{size}px" style:height="{size}px">{initials}</span>
+{:else if who.kind === "assistant" || who.kind === "own"}<span class="i" style:width="{size}px" style:height="{size}px" data-i={initials}></span>
 {:else}<span class="i sq" style:width="{size}px" style:height="{size}px"><Icon name={who.kind === "key" ? "key" : who.kind === "search" ? "know" : "ai"} size={Math.round(size / 2)} /></span>{/if}
 
 <style>

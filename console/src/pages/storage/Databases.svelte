@@ -15,6 +15,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import First from "../../ds/page/First.svelte";
@@ -121,6 +122,7 @@
     try {
       must(await api.DELETE("/v0/apps/{name}/database/clients/{client}", { params: { path: { name: c.app, client: c.name } } }));
       dropping = "";
+      say(`${c.name} no longer gets in.`);
       await load();
     } catch (e) {
       tried[key] = { error: e, again: () => drop(c) };

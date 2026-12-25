@@ -80,9 +80,11 @@ type World struct {
 	// onlyIPv4 is whether the computer's kernel has no IPv6 at all, as in some
 	// sandboxes.
 	onlyIPv4 bool
-	// base is the image our programs run in, own what is mounted into it.
-	base string
-	own  []string
+	// base is the image our programs run in, own what is mounted into it, and
+	// links the binary that holds each program, by the program's name.
+	base  string
+	own   []string
+	links map[string]string
 
 	// stop ends everything the world does, doing is what has to end by itself
 	// first, and place is its place on this computer: there is one.
@@ -215,14 +217,17 @@ func (w *World) build(ctx context.Context) error {
 	wg.Go(func() { errs[1] = w.console(ctx) })
 	wg.Go(func() { errs[2] = w.startPage(ctx, string(start[1]), string(start[2])) })
 	wg.Wait()
-	w.own = []string{"-v", filepath.Join(w.root, "console", "dist") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro"}
+	w.own = []string{"-v", filepath.Join(image, "console") + ":/console:ro", "-v", filepath.Join(image, "start") + ":/start:ro"}
 	for _, main := range mains {
 		name := filepath.Base(main)
 		w.own = append(w.own, "-v", filepath.Join(image, name)+":/"+name+":ro")
 	}
 	// Each program is a link to the binary that holds it (E-1111).
+	w.links = map[string]string{}
 	for _, l := range links {
-		w.own = append(w.own, "-v", filepath.Join(image, string(l[1]))+":/"+string(l[2])+":ro")
+		in, name := string(l[1]), string(l[2])
+		w.links[name] = in
+		w.own = append(w.own, "-v", filepath.Join(image, in)+":/"+name+":ro")
 	}
 	return errors.Join(errs...)
 }
@@ -305,12 +310,38 @@ func (w *World) sums() map[string]string {
 		}
 		_ = f.Close()
 	}
+	for name, in := range w.links {
+		out[name] = out[in]
+	}
 	return out
 }
 
-// console builds the console's pages, unless they are newer than everything
-// they are made from.
+// console builds the console's pages and copies them to where the platform
+// reads them: who builds them again beside a running world, as make check
+// does, takes nothing away from it.
 func (w *World) console(ctx context.Context) error {
+	if err := w.buildConsole(ctx); err != nil {
+		return err
+	}
+	from, to := filepath.Join(w.root, "console", "dist"), filepath.Join(w.dir, "image", "console")
+	// Its first page names every other by what is in it.
+	made, err := os.ReadFile(filepath.Join(from, "index.html"))
+	if have, old := os.ReadFile(filepath.Join(to, "index.html")); err != nil || old == nil && bytes.Equal(have, made) {
+		return err
+	}
+	// The directory itself stays: it is mounted.
+	old, _ := filepath.Glob(filepath.Join(to, "*"))
+	for _, f := range old {
+		if err := os.RemoveAll(f); err != nil {
+			return err
+		}
+	}
+	return os.CopyFS(to, os.DirFS(from))
+}
+
+// buildConsole builds the console's pages, unless they are newer than
+// everything they are made from.
+func (w *World) buildConsole(ctx context.Context) error {
 	dir := filepath.Join(w.root, "console")
 	if made, err := os.Stat(filepath.Join(dir, "dist", "index.html")); err == nil {
 		newer := errors.New("newer")
@@ -541,7 +572,7 @@ func (w *World) install(ctx context.Context) error {
 	cmd.Env = append(os.Environ(),
 		"PATH="+shims+":"+filepath.Join(w.root, "bin")+":"+os.Getenv("PATH"), "KUBECONFIG="+filepath.Join(w.dir, "kubeconfig"), "RETRY_DELAY=1",
 		"CELL_DOMAIN="+Domain, "CELL_INGRESS_IP="+Address, "CELL_PUBLIC_IP="+Address, "CELL_TLS=acme", "CELL_ACME_EMAIL=it@"+Domain,
-		"CELL_JOIN_SERVER=https://"+Address+":6443", "OPERATOR_IMAGE="+ownImage, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0",
+		"CELL_JOIN_SERVER=https://"+Address+":6443", "OPERATOR_IMAGE="+ownImage, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0", "CELL_LANGUAGE=de",
 		"WORLD_CURL="+real, "WORLD_KUBECTL="+filepath.Join(w.root, "bin", "kubectl"), "WORLD_FRONT="+strings.TrimPrefix(w.front, "http://"), "WORLD_CA="+filepath.Join(w.dir, "ca.crt"), "WORLD_CACHE="+filepath.Join(w.dir, "cache"))
 	if err := cmd.Run(); err != nil {
 		text, _ := os.ReadFile(out.Name())

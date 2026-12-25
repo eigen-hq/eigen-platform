@@ -12,6 +12,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -151,6 +152,7 @@
       await setBudget(draft);
       draft = null;
       saved = true;
+      say("Saved");
       setTimeout(() => (saved = false), 4000);
     } catch (e) {
       saveFailed = e;

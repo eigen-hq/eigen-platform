@@ -12,6 +12,12 @@ test("every page of the console opens", async ({ browser }) => {
   const todo = [...pages];
   const wrong: string[] = [];
   const look = async (page: Page) => {
+    // A cell takes 20 calls a second from one person, 200 at once
+    // (internal/api/limits.go). No person opens pages that fast, a quick
+    // computer does: then it waits for its turn.
+    let calls = 0;
+    const from = Date.now();
+    page.on("request", (r) => new URL(r.url()).pathname.startsWith("/v0/") && calls++);
     for (let path = todo.shift(); path; path = todo.shift()) {
       const says = (what: string) => wrong.push(`${path}: ${what}`);
       const listen = [
@@ -20,6 +26,7 @@ test("every page of the console opens", async ({ browser }) => {
         (r: { status(): number; url(): string }) => r.status() >= 400 && says(`${r.status()} ${r.url().replace(consoleURL, "")}`),
       ] as const;
       page.on("console", listen[0]).on("pageerror", listen[1]).on("response", listen[2]);
+      await page.waitForTimeout(Math.max(0, (calls - 120) * 50 - (Date.now() - from)));
       await page.goto(path);
       await page
         .waitForFunction(() => document.querySelector("main h1:not([aria-busy=true])") && !document.querySelector("main [data-waiting]"), null, { timeout: 15_000 })

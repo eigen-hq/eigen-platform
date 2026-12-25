@@ -1168,6 +1168,7 @@ func (s *Server) join(ctx context.Context, group string, g []*cellv1.Request) er
 	if _, err := s.Identity.ChangeGroupMembers(ctx, group, names, nil); err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(ctx, names...)
 	return nil
 }
 

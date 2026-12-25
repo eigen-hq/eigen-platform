@@ -3610,8 +3610,7 @@ paths:
         that ended), and their username cannot be taken. A second removal
         keeps the first date. With `now=true` the account is deleted at once.
         Their mailbox stays, with its mail, unless `mailbox` takes it along
-        or `DELETE /v0/users/{name}/mailbox` removes it. A token already checked keeps
-        working until the API's short cache of it runs out. Admins cannot
+        or `DELETE /v0/users/{name}/mailbox` removes it. Admins cannot
         remove themselves (another admin can), superusers (managed in the
         identity itself) or an agent's account (it goes with its agent).
         With no mail server running, the mail passwords end only once one
@@ -3825,8 +3824,7 @@ paths:
         Locks a person out at once: no sign-in, and their open invite, app
         passwords, mail passwords, tokens and identity sessions end; their
         mail stays. Apps keep their own
-        sessions until those run out, and a token already checked keeps
-        working until the API's short cache of it runs out. Admins cannot
+        sessions until those run out. Admins cannot
         lock themselves; superusers and service accounts are refused.
         With no mail server running, the mail passwords end only once one
         answers; the answer then says `mailRevoking`.
