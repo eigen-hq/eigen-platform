@@ -194,7 +194,7 @@ Not needed yet. Each row is large product work of its own, measured in weeks to 
 | Devices per person: list them in the console, remove one, cut all off when the person is locked or removed | not needed yet; medium | API groundwork |
 | Approvals from an app client with a biometric check per decision (assistant tokens stay refused) | not needed yet; medium | API groundwork |
 | Push relay in our own cell: stateless, passes payloads encrypted for the device to APNs and FCM; our Apple and Google keys never go into a cell | not needed yet; large | Apple and Google developer accounts |
-| Console as an installable PWA with Web Push (a key per cell, no relay) | not needed yet; medium | |
+| Console as an installable PWA that tells admins of warnings (the key and the sending are there, E-1140) | not needed yet; small | |
 | Generated API clients (Swift, Kotlin) from `api/openapi.yaml` and the look for Swift and Kotlin from the knob table and `derive()` in `@cell/ui` (E-552, E-980) | not needed yet; medium | |
 | Apple app in SwiftUI for iPhone, iPad and Apple Watch: an agent companion (approvals, state at a glance, ask, follow a task live), the six answer blocks drawn natively, widgets, notifications with actions, watch complications; store release | not needed yet; very large | API groundwork, devices, approvals from an app, push relay, generated clients, Apple developer account, demo cell for the app review |
 | Android and Wear OS app in Kotlin with Compose, the same scope as the Apple app; store release | not needed yet; very large | API groundwork, devices, approvals from an app, push relay, generated clients, Google Play developer account |

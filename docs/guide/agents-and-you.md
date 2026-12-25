@@ -26,6 +26,13 @@ Result: from your next conversation on, the agents answer and ask you that way. 
 
 Result: in your quiet hours the platform mails you no warning that can wait: an app that needs attention, a request from staff. You find it in the console in the morning. Nothing that can wait rings a chat channel then either. An emergency still reaches you at once: data is at risk (a backup fails, a disk fills), nobody can work (the cell needs attention, a machine fails), malware is found or an app acts against its rules. For a call or a text, connect an incident service as a channel; the cell itself speaks no phone standard.
 
+## The word in the morning
+
+When something waits for you in one of your apps or in the console, you hear of it once in the morning, by mail: what it is, where it waits and until when, with a button to the list on your start page. It comes at seven, or right after your quiet hours, on working days, and only when there is something new. What you saw on your page already is not news. At the weekend it stays quiet unless something is due that day or cannot wait.
+
+- To stop it: in Settings, under **In the morning**, press the switch. What waits is still on your start page. Or tell an agent or your own assistant "stop the mail in the morning".
+- The same switch brings it back.
+
 ## Where the platform writes to you
 
 In Settings, **Where I reach you** shows the address your mail goes to: news of your requests, budgets and, for admins, warnings. Everyone changes their own.

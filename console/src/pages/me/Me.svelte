@@ -33,6 +33,7 @@
   import Looks from "./Looks.svelte";
   import MailAddress from "./MailAddress.svelte";
   import Memory from "./Memory.svelte";
+  import Morning from "./Morning.svelte";
   import MySignIn from "./MySignIn.svelte";
   import { withNote, type Note } from "./notes";
   import Promises from "./Promises.svelte";
@@ -50,7 +51,7 @@
 
   // Each of the person's own parts fails on its own, in its section: the
   // account and signing out stay reachable whatever the platform answers.
-  type Data = { mail?: Mail; notes?: Note[]; promises?: S["Promise"][]; cell?: Note[]; offers?: S["LearningOffer"][]; users?: S["User"][]; hosting?: S["Hosting"]; channels?: S["Channel"][]; company?: S["Company"]; support?: S["SupportAccount"][]; lost: { prefs?: unknown; mail?: unknown; notes?: unknown; promises?: unknown } };
+  type Data = { mail?: Mail; notices?: S["MyNotices"]; notes?: Note[]; promises?: S["Promise"][]; cell?: Note[]; offers?: S["LearningOffer"][]; users?: S["User"][]; hosting?: S["Hosting"]; channels?: S["Channel"][]; company?: S["Company"]; support?: S["SupportAccount"][]; lost: { prefs?: unknown; mail?: unknown; notices?: unknown; notes?: unknown; promises?: unknown } };
   let d = $state<Data | null>(null);
   let missed = $state<string[]>([]);
   // What the person chose, saved on every change; shown at once.
@@ -74,11 +75,11 @@
       // Admins and auditors get the plan from the frame; viewers and managers ask.
       hosting: !oversees && role !== "none" ? from.GET("/v0/hosting").then(must) : undefined,
     });
-    const [p, mail, notes, promises] = await Promise.allSettled([prefs.load(), from.GET("/v0/me/mail-address").then(must), from.GET("/v0/me/notes").then(must), from.GET("/v0/me/promises").then(must)]);
+    const [p, mail, notices, notes, promises] = await Promise.allSettled([prefs.load(), from.GET("/v0/me/mail-address").then(must), from.GET("/v0/me/notices").then(must), from.GET("/v0/me/notes").then(must), from.GET("/v0/me/promises").then(must)]);
     const r = await asked;
     const mine = got(p);
-    if (mine) draft ??= { length: mine.length, words: mine.words, language: mine.language, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency };
-    d = { mail: got(mail), notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), mail: why(mail), notes: why(notes), promises: why(promises) } };
+    if (mine) draft ??= { length: mine.length, words: mine.words, language: mine.language, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency, morning: mine.morning };
+    d = { mail: got(mail), notices: got(notices), notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), mail: why(mail), notices: why(notices), notes: why(notes), promises: why(promises) } };
     missed = r.missed;
   }
   $effect(() => {
@@ -94,8 +95,8 @@
 
   // Saving: the newest choice wins; a failure says so and tries the same again.
   // Its receipt or its failure shows in the card that was changed.
-  type Card = "talk" | "quiet" | "reach";
-  const cardOf = (c: Partial<Preferences>): Card => ("emergency" in c ? "reach" : "quietFrom" in c || "quietUntil" in c ? "quiet" : "talk");
+  type Card = "talk" | "quiet" | "reach" | "morning";
+  const cardOf = (c: Partial<Preferences>): Card => ("emergency" in c ? "reach" : "morning" in c ? "morning" : "quietFrom" in c || "quietUntil" in c ? "quiet" : "talk");
   let result = $state<{ card: Card; saved?: boolean; failed?: unknown; again: () => void } | null>(null);
   const of = (card: Card) => (result?.card === card ? result : null);
   async function put(change: Partial<Preferences>) {
@@ -104,6 +105,7 @@
     if (change.words) prefs.tech = change.words === "technical";
     await prefs.save(draft);
     if (change.language) await speak(change.language);
+    if ("quietFrom" in change && d) d.notices = await api.GET("/v0/me/notices").then(must).catch(() => d?.notices); // the morning starts after them
   }
   async function save(change: Partial<Preferences>) {
     const card = cardOf(change), again = () => save(change);
@@ -161,6 +163,7 @@
   // Where their mail goes changed: the card, the warnings and the offer follow.
   function took(mail: Mail) {
     if (d) d.mail = mail;
+    api.GET("/v0/me/notices").then(must).then((n) => d && (d.notices = n)).catch((e: unknown) => console.error("how I tell you what waits did not load again", e));
     prefs.load().catch((e: unknown) => console.error("the preferences did not load again", e));
   }
 
@@ -208,6 +211,7 @@
     <Quiet {draft} {mine} lost={d.lost.prefs} result={of("quiet")} {save} onretry={() => load()} />
     {#if mine && draft && d.mail}<Reach {draft} {mine} {admin} mail={d.mail} channels={d.channels} result={of("reach")} {save} onopen={() => (sheet = "channels")} onmail={() => (sheet = "mail")} />
     {:else if d.lost.mail}<Section icon="bell" title="Where I reach you" statement="Your mail address did not load"><Failure error={d.lost.mail} doing="reading where your mail goes" onretry={() => load()} /></Section>{/if}
+    <Morning {draft} notices={d.notices} lost={d.lost.notices ?? d.lost.prefs} result={of("morning")} {save} onmail={() => (sheet = "mail")} onretry={() => load()} />
     <Stuck users={d.users} {host} username={me.username} {admin} {oversees} onsupport={() => (sheet = "support")} />
     {#if admin && learning.offers?.length}
       {@const n = learning.waiting.length}
@@ -215,7 +219,7 @@
         <div class="lrns">{#each learning.offers as o (o.agent + o.kind)}<Learn offer={o} />{/each}</div>
       </Section>
     {/if}
-    <Promises wide={!!learning.offers?.length} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={() => load()} />
+    <Promises wide={!(admin && learning.offers?.length)} promises={d.promises} lost={d.lost.promises} {admin} onchange={(list) => d && (d.promises = list)} onretry={() => load()} />
   </div>
 
   <div class="dh"><span class="ct"><Icon name="user" /><h2>What is yours</h2></span></div>

@@ -6710,7 +6710,7 @@ paths:
               properties:
                 name: {type: string, maxLength: 60, description: "What they know it by, such as iPhone; Browser without one."}
                 endpoint: {type: string, maxLength: 2048, description: Where its maker's service takes messages for it.}
-                expirationTime: {type: [number, "null"], description: "As the browser says it; not used."}
+                expirationTime: {type: number, nullable: true, description: "As the browser says it; not used."}
                 keys:
                   type: object
                   additionalProperties: false
@@ -15963,10 +15963,11 @@ components:
       type: object
       additionalProperties: false
       description: "How what waits reaches a person while no page is open (E-1140)."
-      required: [key, morning, browsers]
+      required: [key, morning, hour, browsers]
       properties:
         key: {type: string, description: "What a browser connects to (applicationServerKey of the Push API)."}
         morning: {type: string, enum: [browsers, mail, nothing, "off"], description: "How the next word in the morning comes: on the browsers below, by mail, not at all while no way leads to them, or not at all because they want none."}
+        hour: {type: integer, minimum: 0, maximum: 23, description: "The hour it comes, in the cell's time zone: seven, or the first after their quiet hours."}
         connectAt: {type: string, description: "The page on which a phone is connected, opened on the phone; left out on a cell without one."}
         browsers: {type: array, items: {$ref: "#/components/schemas/NoticeBrowser"}}
     NoticeBrowser:

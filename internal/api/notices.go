@@ -73,6 +73,8 @@ type noticesView struct {
 	// Morning is how the next word in the morning comes: browsers, mail, off
 	// when they want none, or nothing when no way leads to them.
 	Morning string `json:"morning"`
+	// Hour is when it comes, where the cell is.
+	Hour int `json:"hour"`
 	// ConnectAt is the page on which a phone is connected, opened on it.
 	ConnectAt string              `json:"connectAt,omitempty"`
 	Browsers  []noticeBrowserView `json:"browsers"`
@@ -118,7 +120,8 @@ func (s *Server) getMyNotices(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	v := noticesView{ConnectAt: s.startLink("/me"), Browsers: []noticeBrowserView{}}
+	wants := preferencesOf(u)
+	v := noticesView{Hour: morningOf(wants), ConnectAt: s.startLink("/me"), Browsers: []noticeBrowserView{}}
 	if v.Key, err = k.Public(); err != nil {
 		return err
 	}
@@ -134,7 +137,7 @@ func (s *Server) getMyNotices(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	switch {
-	case preferencesOf(u).Morning == cell.MorningOff:
+	case wants.Morning == cell.MorningOff:
 		v.Morning = byNobody
 	case len(all) > 0:
 		v.Morning = byBrowsers
@@ -460,14 +463,27 @@ func (t *teller) morning() bool {
 	if t.wants.Morning == cell.MorningOff || t.heard.Morning == t.now.Format(time.DateOnly) || len(t.browsers) == 0 && (t.mail == nil || t.to.Email == "") {
 		return false
 	}
+	from := morningOf(t.wants)
+	return from <= t.now.Hour() && t.now.Hour() < from+morningFor
+}
+
+// morningOf is the hour the morning of somebody who wants this starts.
+func morningOf(wants cell.Preferences) int {
 	from := morningFrom
 	for range 24 {
-		if !t.wants.QuietAt(from) {
+		if !wants.QuietAt(from) {
 			break
 		}
 		from = (from + 1) % 24
 	}
-	return from <= t.now.Hour() && t.now.Hour() < from+morningFor
+	return from
+}
+
+// waitsFor tells whether the word of this morning waits for an app that did
+// not say: the first look of a day often finds one that is slow, and the next
+// has its answer. After half an hour it goes out without it.
+func (t *teller) waitsFor(quiet []quietApp) bool {
+	return t.morning() && len(quiet) > 0 && t.now.Hour() == morningOf(t.wants) && t.now.Minute() < 30
 }
 
 // says is what goes to them now, of what waits. In the morning it is all of
@@ -498,6 +514,9 @@ func (s *Server) tellOne(ctx context.Context, t *teller) error {
 	v, err := s.inbox(ctx, &Caller{ID: u.UID, Username: u.Username, Groups: u.Groups, Role: RoleOf(u.Groups)})
 	if err != nil {
 		return err
+	}
+	if t.waitsFor(v.Unreached) {
+		return nil
 	}
 	says := t.says(&v)
 	if len(says) > 0 {
@@ -585,8 +604,13 @@ func dueOf(it inboxItem, now time.Time) dueSoon {
 		return dueSoon{}
 	}
 	at := it.Due.In(now.Location())
-	d := dueSoon{late: at.Before(now), today: at.Format(time.DateOnly) == now.Format(time.DateOnly), tomorrow: at.Format(time.DateOnly) == now.AddDate(0, 0, 1).Format(time.DateOnly)}
-	if h := at.Format("15:04"); h != "00:00" && h != "23:59" {
+	day, today := at.Format(time.DateOnly), now.Format(time.DateOnly)
+	d := dueSoon{late: at.Before(now), today: day == today, tomorrow: day == now.AddDate(0, 0, 1).Format(time.DateOnly)}
+	switch h := at.Format("15:04"); h {
+	case "00:00": // a day without an hour: all of it is left
+		d.late = day < today
+	case "23:59":
+	default:
 		d.at = h
 	}
 	return d
