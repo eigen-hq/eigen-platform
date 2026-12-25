@@ -1,5 +1,5 @@
 Until ${clock24(w.until!)}${w.by ? `, set by ${byWhom(w.by)}` : ""}: the cell leaves it alone and raises no alarm meanwhile.
-  Bis ${clock24(w.until!)} Uhr${w.by ? `, eingetragen von ${byWhom(w.by)}` : ""}: Die Plattform lässt ihn so lange in Ruhe und schlägt keinen Alarm.
+  Bis ${clock24(w.until!)} Uhr${w.by ? `, eingetragen von ${byWhom(w.by)}` : ""}: Die Plattform lässt ihn so lange in Ruhe und schlägt keinen Alarm.
 
 It updates its system: the cell leaves it alone until the update ends.
   Er aktualisiert sein System: Die Plattform lässt ihn in Ruhe, bis das Update fertig ist.

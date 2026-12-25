@@ -1,0 +1,146 @@
+set the leave of
+  deinen eigenen Abschied festlegen
+
+leaves on {@utc}
+  verlässt die Firma am {utc}
+
+before on {@utc}
+  vorher am {utc}
+
+The day is missing
+  Der Tag fehlt
+
+The cell has to know when they leave.
+  Die Plattform muss wissen, wann die Person geht.
+
+Choose a day and a time.
+  Wähle einen Tag und eine Uhrzeit.
+
+That time is over
+  Der Zeitpunkt ist schon vorbei
+
+{@utc} lies in the past.
+  {utc} liegt in der Vergangenheit.
+
+Choose a later time, or remove the person now.
+  Wähle einen späteren Zeitpunkt oder entferne die Person jetzt.
+
+This is more than two years away
+  Bis dahin sind es mehr als zwei Jahre
+
+You chose {@utc}.
+  Du hast {utc} gewählt.
+
+Check the year.
+  Prüf die Jahreszahl.
+
+// {name}: Support | person
+{~name} is removed already
+  {name} ist schon entfernt
+
+Their access is closed.
+  Der Zugriff ist beendet.
+
+Bring them back first if they go later.
+  Geht die Person erst später, hol sie zuerst zurück.
+
+What happens to the mailbox is not chosen
+  Was mit dem Postfach passiert, ist noch offen
+
+It can stay, go, or be read by a colleague.
+  Es kann bleiben oder gelöscht werden, oder jemand aus dem Team liest es weiter.
+
+Who reads the mailbox does not fit
+  Die Angaben zum Postfach passen nicht zusammen
+
+A colleague is needed only if the mailbox is shared.
+  Nur ein geteiltes Postfach braucht jemanden, der es liest.
+
+Choose one, or let the mailbox stay or go.
+  Wähle jemanden, oder entscheide, ob das Postfach bleibt oder gelöscht wird.
+
+Nobody else here has this name
+  Sonst heißt hier niemand so
+
+"{reader}" is not known, or it is you.
+  „{reader}“ gibt es hier nicht, oder es ist die Person, die geht.
+
+// {name}: Support | person
+{~name} cannot sign in
+  {name} kann sich nicht anmelden
+
+Nobody would read the mailbox.
+  Das Postfach würde dann niemand lesen.
+
+Choose someone else to read it.
+  Wähle jemand anderen dafür.
+
+cancel the leave of
+  deinen eigenen Abschied absagen
+
+their access is closed
+  der Zugriff ist beendet
+
+{who} still has access
+  {who} hat noch Zugriff
+
+Nothing is changed
+  Geändert hat sich nichts
+
+Remove them in the identity itself
+  Entferne die Person direkt im Anmeldedienst
+
+Make someone else an admin; the access then closes by itself
+  Mach jemand anderen zum Admin, dann endet der Zugriff von selbst
+
+nobody else is an admin, and a cell without one cannot be run
+  sonst ist niemand Admin, und ohne Admin kann niemand die Plattform betreuen
+
+The access of {who} is not closed in full
+  Der Zugriff von {who} ist noch nicht ganz beendet
+
+The platform tries again every minute
+  Die Plattform versucht es jede Minute noch einmal
+
+their mail passwords go once the mail server is back
+  die Mail-Passwörter enden, sobald der Mailserver wieder da ist
+
+their own apps go: {titles}
+  die eigenen Apps werden entfernt: {titles}
+
+The own apps of {who} are not removed
+  Die eigenen Apps von {who} sind noch nicht entfernt
+
+Their access is closed
+  Der Zugriff ist beendet
+
+The mailbox of {who} is not handed over
+  Das Postfach von {who} ist noch nicht übergeben
+
+Their access is closed and no mail is lost
+  Der Zugriff ist beendet, und keine Mail geht verloren
+
+The platform tries again every minute; you can also choose who reads it on Mail
+  Die Plattform versucht es jede Minute noch einmal. Unter „Mail“ kannst du auch selbst wählen, wer es liest
+
+their mailbox is shared
+  das Postfach ist geteilt
+
+they had no mailbox to hand over
+  es gab kein Postfach zu übergeben
+
+The person this was meant for is gone
+  Die Person, für die es gedacht war, ist nicht mehr da
+
+{reader} left, and someone else is called {reader2} now.
+  {reader} ist gegangen, und {reader2} heißt jetzt jemand anderes.
+
+Choose who should read it.
+  Wähle, wer es lesen soll.
+
+reads
+  =
+
+// {name}: Support | person
+{~name} reads their mailbox
+  {name} liest das Postfach weiter

@@ -371,7 +371,7 @@ func countryWords(c []string) string {
 	if len(c) == 0 {
 		return "the rest of the world"
 	}
-	return "addresses registered in " + or3(countryNames(c))
+	return "addresses registered in " + orList(countryNames(c))
 }
 
 // addressRoutes are the routes of path t by address alone, for the class

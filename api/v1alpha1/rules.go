@@ -216,7 +216,7 @@ type Decision struct {
 	People []string `json:"people,omitempty"`
 	// Rule decided; empty: the app's reach or needs.
 	Rule string `json:"rule,omitempty"`
-	Why  string `json:"why"`
+	Why  string `json:"why" said:"platform"`
 	// Limits are the limit rules that hold; Check: the visitor check.
 	Limits []string `json:"limits,omitempty"`
 	Check  bool     `json:"check,omitempty"`

@@ -47,8 +47,8 @@ type planStep struct {
 	Operation *planOperation `json:"operation,omitempty"`
 	// Says is the step in the platform's words, for the person who decides,
 	// and Means what follows from it that nothing takes back (E-1035).
-	Says  string `json:"says,omitempty"`
-	Means string `json:"means,omitempty"`
+	Says  string `json:"says,omitempty" said:"platform"`
+	Means string `json:"means,omitempty" said:"platform"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
 	// plan may make (E-608): the places that may differ, or why calls like
 	// it are never learned. The platform writes it, as it writes Says.
@@ -130,10 +130,10 @@ const (
 )
 
 type stepResult struct {
-	Says    string `json:"says"`
+	Says    string `json:"says" said:"platform"`
 	Outcome string `json:"outcome"`
 	// Detail says why a step failed, or what it left to read.
-	Detail string `json:"detail,omitempty"`
+	Detail string `json:"detail,omitempty" said:"platform"`
 	// Change is the change a step started, which runs on after the plan.
 	Change string `json:"change,omitempty"`
 	// Output is what a command that ran at once printed, or an app answered.
@@ -567,7 +567,7 @@ func (s *Server) mailsInvites(ctx context.Context, username, email string) error
 	}
 	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
 		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
-		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " from People, which shows the password once."}, {Text: "Or give " + username + " an address outside the cell, once the cell sends mail."}}}
+		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " under Team, which shows the password once."}, {Text: "Or give " + username + " an address outside the cell, once the cell sends mail."}}}
 }
 
 func groupSays(g *planGroup, groups []keycloak.Group) string {
@@ -608,12 +608,12 @@ func membersSays(m *planMembers, k *planKnows) string {
 	called := calledAll([]string{m.Group}, k.groups)[0]
 	come, leave := cell.AndList(calledUsers(m.Add, k.users)), cell.AndList(calledUsers(m.Remove, k.users))
 	role := roleSays[strings.ToLower(m.Group)]
-	are := func(who []string) (string, string) {
+	as := func(who []string) string {
 		if len(who) == 1 {
-			return "is", role
+			return role
 		}
 		_, one, _ := strings.Cut(role, " ")
-		return "are", one + "s"
+		return one + "s"
 	}
 	var parts []string
 	say := func(who []string, line string) {
@@ -626,10 +626,12 @@ func membersSays(m *planMembers, k *planKnows) string {
 		say(m.Add, "count "+come+" as from outside: they open only the apps they are let in to")
 		say(m.Remove, "count "+leave+" as working here from now on")
 	case role != "":
-		_, as := are(m.Add)
-		say(m.Add, "make "+come+" "+as+" of the cell")
-		is, as := are(m.Remove)
-		say(m.Remove, leave+" "+is+" no longer "+as+" of the cell")
+		say(m.Add, "make "+come+" "+as(m.Add)+" of the cell")
+		if len(m.Remove) == 1 {
+			say(m.Remove, leave+" is no longer "+role+" of the cell")
+		} else {
+			say(m.Remove, leave+" are no longer "+as(m.Remove)+" of the cell")
+		}
 	default:
 		say(m.Add, "add "+come+" to "+called)
 		say(m.Remove, "take "+leave+" out of "+called)
@@ -639,23 +641,24 @@ func membersSays(m *planMembers, k *planKnows) string {
 }
 
 func personSays(p *planPerson, now *keycloak.User, apps []*cellv1.App) string {
-	if now == nil {
-		s := "Create an account for " + p.Name + " (" + p.Username
-		if p.Email != "" {
-			s += ", " + p.Email
-		}
-		s += ")"
-		if p.Invite {
-			s += " and mail an invite"
-		}
-		if p.Guest {
-			s += guestSays(apps, p.Until)
-		} else if p.Until != nil {
-			s += "; their access ends on " + p.Until.UTC().Format(cell.Stamp)
-		}
-		return s
+	if now != nil {
+		return p.Username + " has an account as planned (nothing to change)"
 	}
-	return p.Username + " has an account as planned (nothing to change)"
+	who := p.Username
+	if p.Email != "" {
+		who += ", " + p.Email
+	}
+	s := fmt.Sprintf("Create an account for %s (%s)", p.Name, who)
+	if p.Invite {
+		s = fmt.Sprintf("Create an account for %s (%s) and mail an invite", p.Name, who)
+	}
+	switch {
+	case p.Guest:
+		return s + "; " + guestSays(apps, p.Until)
+	case p.Until != nil:
+		return s + "; their access ends on " + p.Until.UTC().Format(cell.Stamp)
+	}
+	return s
 }
 
 // accountDiffers refuses a person step for an account that is already there
@@ -677,43 +680,43 @@ func accountDiffers(p *planPerson, u *keycloak.User) error {
 	}
 	return &Error{Status: http.StatusConflict, Code: "account-exists", Msg: fmt.Sprintf("%s already has an account (%s)", u.Username, now),
 		Detail: "A plan only creates accounts. It never changes the name or mail address of one that is there: the address is where a new password goes.",
-		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address in People."}}}
+		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address under Team."}}}
 }
 
+// accessSays is who opens app once the step ran, beside who does now.
 func accessSays(a *planAccess, app *cellv1.App, k *planKnows) string {
-	title, now := titleOf(app), app.Spec.Access.Groups
-	// Its single people by their names, not by the group that holds them.
-	called := func(names []string) []string {
-		out := calledAll(names, k.groups)
-		if own := ownGroup(a.App, names, k.groups); own != nil {
-			out[slices.Index(names, own.Name)] = people(calledUsers(own.Members, k.users))
-		}
-		return out
+	now := "everyone"
+	if open := calledOpen(app, app.Spec.Access.Groups, k); len(open) > 0 {
+		now = strings.Join(open, ", ")
 	}
-	was := " (now: everyone)"
-	if len(now) > 0 {
-		was = " (now: " + strings.Join(called(now), ", ") + ")"
-	}
-	var come, go_ string
+	title, to := titleOf(app), calledOpen(app, a.Groups, k)
 	if p := a.People; p != nil {
-		come, go_ = cell.AndList(calledUsers(p.Add, k.users)), cell.AndList(calledUsers(p.Remove, k.users))
+		come, left := cell.AndList(calledUsers(p.Add, k.users)), cell.AndList(calledUsers(p.Remove, k.users))
 		switch {
 		case a.Groups == nil && len(p.Add) == 0:
-			return "Close " + title + " for " + go_ + was
+			return "Close " + title + " for " + left + " (now: " + now + ")"
 		case a.Groups == nil && len(p.Remove) == 0:
-			return "Let " + come + " open " + title + was
+			return "Let " + come + " open " + title + " (now: " + now + ")"
 		case a.Groups == nil:
-			return "Let " + come + " open " + title + ", and no longer " + go_ + was
+			return "Let " + come + " open " + title + ", and no longer " + left + " (now: " + now + ")"
+		case len(p.Add) > 0:
+			to = append(to, come)
 		}
 	}
-	to := called(a.Groups)
-	if come != "" && len(a.People.Add) > 0 {
-		to = append(to, come)
-	}
 	if len(to) == 0 {
-		return "Open " + title + " to everyone who signs in to the cell" + was
+		return "Open " + title + " to everyone who signs in to the cell (now: " + now + ")"
 	}
-	return "Open " + title + " to " + strings.Join(to, ", ") + was
+	return "Open " + title + " to " + strings.Join(to, ", ") + " (now: " + now + ")"
+}
+
+// calledOpen are the groups that open app as people call them, and its single
+// people by their names instead of the group that holds them.
+func calledOpen(app *cellv1.App, names []string, k *planKnows) []string {
+	out := calledAll(names, k.groups)
+	if own := ownGroup(app.Name, names, k.groups); own != nil {
+		out[slices.Index(names, own.Name)] = people(calledUsers(own.Members, k.users))
+	}
+	return out
 }
 
 // runSteps runs the steps in order as the admin c and stops at the first

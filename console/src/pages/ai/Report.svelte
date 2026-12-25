@@ -3,6 +3,7 @@
   // lit as far as it helped, what it cost, and what did not help, each a
   // step away from its conversation.
   import type { components } from "../../lib/api/schema";
+  import { quoted } from "../../lib/onboard";
   import { plain } from "../../lib/prose";
   import { task as line, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
@@ -30,7 +31,7 @@
   };
   const said = (m: Report["missed"][number]) => {
     const words = plain(m.said).split("\n")[0]!.trim();
-    if (m.why === "down") return words ? `“${words}”` : "Someone said the answer did not help.";
+    if (m.why === "down") return words ? quoted([words]) : "Someone said the answer did not help.";
     return words || "It could not finish.";
   };
   const missed = $derived(every ? report.missed : report.missed.slice(0, FEW));

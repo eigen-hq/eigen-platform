@@ -9,7 +9,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
 
   let { a, apps }: { /** Absent for whoever may not read the agents, an auditor. */ a?: Agent; apps: App[] } = $props();
-  const DOES: Record<string, [IconName, string]> = { diagnose: ["wrench", "Repairs"], ask: ["chat", "Answers"], request: ["search", "Finds apps"], alert: ["bell", "Checks alarms"], package: ["apps", "Packs apps"] };
+  const DOES: Record<string, [IconName, string]> = { diagnose: ["wrench", "Repairs"], ask: ["chat", "Answers"], request: ["search", "Finds apps"], alert: ["bell", "Checks alarms"], package: ["apps", "Packs apps"], round: ["todo", "round"] };
   const its = $derived(a ? companyApps(apps).filter((x) => a!.apps.includes("*") || a!.apps.includes(x.name)) : []);
 </script>
 

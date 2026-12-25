@@ -51,8 +51,8 @@ test("a moment ahead: today, tomorrow, else the day, with another year", () => {
   const now = new Date(2026, 11, 22, 9).getTime();
   assert.equal(whenAt(new Date(2026, 11, 22, 18).getTime(), now), "today 18:00");
   assert.equal(whenAt(new Date(2026, 11, 23, 8, 5).getTime(), now), "tomorrow 08:05");
-  assert.equal(whenAt(new Date(2026, 11, 31, 18).getTime(), now), "Thu 31 Dec 18:00");
-  assert.equal(whenAt(new Date(2027, 0, 29, 18).getTime(), now), "Fri 29 Jan 2027 18:00");
+  assert.equal(whenAt(new Date(2026, 11, 31, 18).getTime(), now), "Thu 31\u00a0Dec 18:00");
+  assert.equal(whenAt(new Date(2027, 0, 29, 18).getTime(), now), "Fri 29\u00a0Jan 2027 18:00");
 });
 
 test("the end of the week and of the month are always ahead", () => {

@@ -23,7 +23,7 @@ import (
 // lacks; while one is missing only admins may, whatever was set.
 type ownPolicy struct {
 	Who     string   `json:"who"`
-	Missing []string `json:"missing"`
+	Missing []string `json:"missing" said:"platform"`
 }
 
 func (s *Server) ownPolicy(ctx context.Context) (ownPolicy, error) {
@@ -60,7 +60,7 @@ func (s *Server) setOwnPolicy(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return err
 	}
 	if req.Who == "everyone" && len(p.Missing) > 0 {
-		return errorf(http.StatusConflict, "Not everyone can start own apps yet | They need protection around them that is still missing: %s. | An admin switches it on under Machines (setExtra)", strings.Join(p.Missing, "; "))
+		return errorf(http.StatusConflict, "Not everyone can start own apps yet | Own apps answer under a domain of their own, so none of them reads along in the console: %s. | Whoever set up this cell gives its installer a second domain. | raw: CELL_APPS_DOMAIN", strings.Join(p.Missing, "; "))
 	}
 	if err := s.patchConfig(r.Context(), cell.OwnAppsPolicy, map[string]string{"who": req.Who}); err != nil {
 		return err
@@ -79,7 +79,7 @@ type ownAppView struct {
 	Since time.Time `json:"since"`
 	// Reaches is what it gets past its own walls, in plain words: the
 	// internet, the models, a copy of company data.
-	Reaches []string `json:"reaches"`
+	Reaches []string `json:"reaches" said:"platform"`
 }
 
 type ownAppsView struct {
@@ -138,7 +138,7 @@ func (s *Server) listOwnApps(w http.ResponseWriter, r *http.Request, _ *Caller) 
 // acting for them decides what an own app reaches or takes its data.
 type myOwnApps struct {
 	May       bool         `json:"may"`
-	Why       string       `json:"why,omitempty"`
+	Why       string       `json:"why,omitempty" said:"platform"`
 	PerPerson int          `json:"perPerson"`
 	Apps      []ownAppView `json:"apps"`
 	Waiting   []ownWait    `json:"waiting"`
@@ -153,11 +153,11 @@ type ownStart struct {
 	Deploy  string    `json:"deploy"`
 	App     string    `json:"app"`
 	Stage   string    `json:"stage"`
-	Summary string    `json:"summary"`
+	Summary string    `json:"summary" said:"mixed"`
 	At      time.Time `json:"at"`
 	// Question is what it waits for, when it waits for something other
 	// than a yes or no (those are in waiting).
-	Question string `json:"question,omitempty"`
+	Question string `json:"question,omitempty" said:"mixed"`
 	// Credentials are the values it waits for, none set yet: only the
 	// person knows them (setDeployCredentials).
 	Credentials []cellv1.DeployCredential `json:"credentials,omitempty"`
@@ -193,7 +193,7 @@ func startOf(d *cellv1.Deploy) ownStart {
 type ownWait struct {
 	Deploy   string        `json:"deploy"`
 	App      string        `json:"app"`
-	Question string        `json:"question"`
+	Question string        `json:"question" said:"mixed"`
 	Asks     []cellv1.Wish `json:"asks"`
 }
 

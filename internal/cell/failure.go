@@ -2,8 +2,11 @@ package cell
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // Failure is a failure as people read it in a condition's or a change's
@@ -97,10 +100,15 @@ func Count(n int, unit string) string {
 	return fmt.Sprintf("%d %ss", n, unit)
 }
 
-// AndList joins names as people do: "a, b and c".
+// AndList joins names as people do: "a, b and c". A mark nobody sees tells
+// the "and" in between from one in a name (say.Joined).
 func AndList(names []string) string {
-	if len(names) < 2 {
-		return strings.Join(names, "")
+	mark := ""
+	if slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, " and ") }) {
+		mark = say.Joined
 	}
-	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+	if len(names) < 2 {
+		return strings.Join(names, "") + mark
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and" + mark + " " + names[len(names)-1]
 }

@@ -1,0 +1,36 @@
+// {step}: The look into the backup target | …
+{~step} stopped after {@after}
+  {step} brauchte zu lange und endete nach {after}
+
+less than a second
+  weniger als eine Sekunde
+
+day
+  =
+
+hour
+  Stunde
+
+minute
+  Minute
+
+second
+  Sekunde
+
+1 volume
+  1 Volume
+
+1 commit
+  1 Commit
+
+1 warning
+  1 Warnung
+
+{#n} volumes
+  {n} Volumes
+
+{#n} commits
+  {n} Commits
+
+{#n} warnings
+  {n} Warnungen

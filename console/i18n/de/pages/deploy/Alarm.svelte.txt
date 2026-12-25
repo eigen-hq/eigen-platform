@@ -1,0 +1,5 @@
+Why is {finds.length === 1 ? findName(finds[0]!) : `each of ${andList(finds.map(findName))}`} safe?
+  Warum {finds.length === 1 ? `ist ${findName(finds[0]!)}` : `sind ${andList(finds.map(findName))}`} unbedenklich?
+
+If you are wrong, it runs in the cell with all the app can read. Your name and this reason stay in the record. Agents and assistants cannot decide this.
+  Liegst du falsch, läuft Schadsoftware hier mit und kommt an alles, was die App lesen kann. Dein Name und dieser Grund bleiben im Protokoll. Agenten und Assistenten können das nicht entscheiden.

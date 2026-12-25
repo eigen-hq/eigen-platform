@@ -1,0 +1,276 @@
+Is open to anyone on the internet, without the cell's sign-in
+  Ist für alle im Internet offen, ohne die Anmeldung der Plattform
+
+Opens port {#port} ({proto}) to the internet{purpose}
+  Öffnet Port {port} ({proto}) zum Internet{purpose}
+
+Answers at a second address without the cell's sign-in: {subdomain}
+  Ist auch unter einer zweiten Adresse erreichbar, ohne die Anmeldung der Plattform: {subdomain}
+
+Answers at {name}
+  Ist unter {name} erreichbar
+
+Lets its program {name} on people's devices sign them in
+  Erlaubt die Anmeldung auch im Programm {name} auf dem eigenen Gerät
+
+Learns the name and mail address of everyone who may open it, before they sign in
+  Erfährt Name und Mailadresse von allen, die sie öffnen dürfen, schon vor deren Anmeldung
+
+Starts with a copy of another app's data
+  Startet mit einer Kopie der Daten einer anderen App
+
+Works on a copy of the data of {app}, from its backup {backup}
+  Arbeitet mit einer Kopie der Daten von {app}, aus dem Backup {backup}
+
+Offers people programs to install on their devices
+  Bietet Programme an, die man auf dem eigenen Gerät installiert
+
+Lets agents change some of its settings without asking
+  Lässt Agenten einige ihrer Einstellungen ohne Nachfrage ändern
+
+Gets a call server, which opens ports for video and voice
+  Bekommt einen Server für Anrufe, der Ports für Ton und Bild öffnet
+
+Reaches websites and services on the internet
+  Erreicht Websites und Dienste im Internet
+
+Reaches {purpose} in your own network, port {#port}
+  Erreicht {purpose} in deinem Netz, Port {port}
+
+Reaches every port on the internet{purpose}
+  Erreicht Server im Internet über jeden Port{purpose}
+
+Reaches port {#port} on the internet{purpose}
+  Erreicht Server im Internet über Port {port}{purpose}
+
+Sends out up to {#bandwidth} Mbit/s, more than the cell lets an app ({#defaultBandwidth})
+  Sendet bis zu {bandwidth} Mbit/s, mehr als die Plattform einer App sonst erlaubt ({defaultBandwidth})
+
+Reads and sends mail in people's mailboxes when they use it
+  Liest und verschickt Mails für alle, die sie nutzen, in deren eigenen Postfächern
+
+Reads the shared mailboxes you give it by itself, and answers there
+  Liest von selbst die geteilten Postfächer, die du ihr gibst, und antwortet dort
+
+Reads what people and the cell's agents write to each other, and what the agents did
+  Liest, was Menschen und Agenten einander schreiben und was die Agenten getan haben
+
+Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI
+  Zeigt, was Menschen der KI darin schreiben und was sie antwortet: allen, die die App für Einblicke in die KI öffnen
+
+Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it
+  Alles darin kommt ins Wissen, auch was Menschen dort privat ablegen: Wer die App öffnen darf, findet es
+
+// {says}: A2A 1.0 over JSON-RPC 2.0 | Adds a channel or replaces its URL | Deletes an entry for good | Deletes the copy of a find for good | For the computer, not for people | Forgets the token or key of a repository | Forgets the zone's key | How long the cell keeps backups | Registers a remote agent or changes it | Removes a department, a team or a group | Removes a mailbox with all its mail | Removes a person from the cell | …
+Asks the platform in the name of who uses it: {~says}
+  Fragt die Plattform im Namen der angemeldeten Person: {says}
+
+Hears when a request of someone who may open it changes
+  Erfährt, wenn sich bei Anfragen von Leuten etwas tut, die sie öffnen dürfen
+
+everyone who may open both
+  alle, die beide Apps öffnen dürfen
+
+// {whom}: everyone who may open both
+Reads and writes in {app} as the person who uses it, for {~whom}
+  Liest und schreibt in {app} als die angemeldete Person, für {whom|everyone who may open both=alle, die beide Apps öffnen dürfen|{whom}}
+
+Shares the database {sharedDatabase} with other apps
+  Teilt sich die Datenbank {sharedDatabase} mit anderen Apps
+
+Uses the cell's AI models, which can cost money
+  Nutzt die KI-Modelle der Plattform, das kann Geld kosten
+
+Uses the cell's speech models
+  Nutzt Spracherkennung und Stimme der Plattform
+
+Puts its content into Knowledge, for those who may open it
+  Gibt ihren Inhalt ins Wissen, für alle, die sie öffnen dürfen
+
+Hands out links to its files that work without a sign-in
+  Verteilt Links zu ihren Dateien, die ohne Anmeldung funktionieren
+
+Offers its tools to people's own assistants
+  Bietet ihre Werkzeuge eigenen Assistenten an
+
+Sends mail as {app}
+  Verschickt Mails als {app}
+
+Asks you for a key: {description}
+  Fragt dich nach einem Schlüssel: {description}
+
+Runs the chart {chart} of {repo}
+  Führt das Chart {chart} von {repo} aus
+
+Runs {repo}
+  Führt {repo} aus
+
+Stands behind the cell's sign-in
+  Steht hinter der Anmeldung der Plattform
+
+Signs people in with their cell account
+  Meldet alle mit dem Konto an, das sie hier haben
+
+Opens only from the company's network
+  Lässt sich nur im Firmennetz öffnen
+
+A database of its own
+  Eine eigene Datenbank
+
+// {size}: …
+{~size} of storage, backed up
+  {size} Speicherplatz, mit Backup
+
+A place for files of its own, backed up
+  Ein eigener Platz für Dateien, mit Backup
+
+A cache of its own
+  Ein eigener Cache
+
+Has its uploads checked for malware
+  Lässt hochgeladene Dateien auf Schadsoftware prüfen
+
+Uses the cell's relay for calls
+  Nutzt die Vermittlung der Plattform für Anrufe
+
+It does not run right now: look at it on its page, or have Ops repair it. They get in once it runs.
+  Die App läuft gerade nicht. Sieh sie dir auf ihrer Seite an, oder lass sie von Ops reparieren. Zugriff gibt es, sobald sie läuft.
+
+Its first setup is not done: until then only the cell's admins get in.
+  Die erste Einrichtung ist noch nicht fertig. Bis dahin kommen nur Admins herein.
+
+An earlier {titleOf} left its data here. The new one takes it over, and who gets in finds it there.
+  Hier liegen noch Daten von einer früheren Installation von {titleOf}. Die neue übernimmt sie, und wer Zugriff bekommt, findet sie dort.
+
+It needs a first setup by an admin before anyone else gets in.
+  Ein Admin muss sie erst einrichten, vorher kommt sonst niemand herein.
+
+An app named {name} runs already: remove it first, or install this one by hand under another name.
+  Eine App namens {name} läuft schon. Entferne sie zuerst, oder installier diese von Hand unter einem anderen Namen.
+
+// {name}: commit watch
+It was built by {~name} or their coding tool, and nobody else has reviewed it.
+  Gebaut hat sie {name}, selbst oder mit einem Coding-Agenten. Geprüft hat sie sonst niemand.
+
+It starts without the data of the personal app.
+  Sie startet ohne die Daten der persönlichen App.
+
+It is not from the catalog: nobody tested it here. Check who makes it before you say yes.
+  Sie ist nicht aus dem Katalog, hier hat sie niemand getestet. Prüf, wer sie macht, bevor du Ja sagst.
+
+Is built from {url}
+  Wird aus {url} gebaut
+
+What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.
+  Was sie braucht, zeigt sich beim Vorbereiten. Geht das über die App selbst hinaus, wirst du dann gefragt.
+
+// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+The platform could not read it: {~summary}
+  Die Plattform konnte es nicht lesen: {summary}
+
+It brings {name}, a package known as malicious.
+  Sie bringt {name} mit, ein Paket, das als schädlich bekannt ist.
+
+There is no room.
+  Der Platz reicht nicht.
+
+// {size}: …
+// {size2}: …
+{~size} of memory of {~size2} free
+  {size} von {size2} freiem Arbeitsspeicher
+
+// {size}: …
+// {size2}: …
+{~size} of disk of {~size2}
+  {size} von {size2} freiem Speicherplatz
+
+It fits.
+  Platz ist da.
+
+// {needs}: …
+It fits: {~needs}.
+  Platz ist da: {needs}.
+
+// {people}: nobody | …
+Only {&~people}
+  Nur {people}
+
+// {groupsCalled}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | people | …
+// {people}: nobody | …
+{&~people} joins {~groupsCalled}
+  {people} in {groupsCalled} aufnehmen
+
+// {count}: …
+// {groupsCalled}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
+Everyone in {~groupsCalled} ({~count})
+  Alle in {groupsCalled} ({count})
+
+This is not possible any more
+  Das geht nicht mehr
+
+The request moved on.
+  Mit der Anfrage ging es inzwischen schon weiter.
+
+It is not clear yet what this would be
+  Noch ist nicht klar, was es werden soll
+
+Nobody has said which app it is.
+  Niemand hat gesagt, um welche App es geht.
+
+Choose one from the catalog, one that runs already, or say where it comes from.
+  Wähle eine aus dem Katalog oder eine, die schon läuft, oder sag, woher sie kommt.
+
+This request changed since you looked at it
+  Diese Anfrage hat sich geändert, seit du sie angesehen hast
+
+Your decision might mean something else now.
+  Deine Entscheidung könnte jetzt etwas anderes bedeuten.
+
+I am still reading {url}
+  Ich lese {url} noch
+
+That takes a few seconds.
+  Das dauert ein paar Sekunden.
+
+Try again in a moment.
+  Versuch es gleich noch einmal.
+
+This choice is not there any more
+  Diese Auswahl gibt es nicht mehr
+
+Who gets access was changed meanwhile.
+  Inzwischen hat jemand geändert, wer Zugriff bekommt.
+
+Load the page again and choose.
+  Lade die Seite neu, und wähle noch einmal.
+
+{app} runs here, and each app needs a name of its own.
+  {app} läuft hier schon, und jede App braucht einen eigenen Namen.
+
+// {people}: nobody | …
+asked for by {&~people} ({name})
+  angefragt von {people} ({name})
+
+There is no such company app
+  So eine Firmen-App gibt es nicht
+
+"{app}" was removed, or belongs to one person.
+  „{app}“ wurde entfernt oder gehört nur einer Person.
+
+Everyone already includes all groups
+  „Alle“ schließt schon jede Gruppe ein
+
+A group beside it changes nothing.
+  Eine Gruppe dazu ändert nichts.
+
+Choose everyone, or the groups.
+  Wähle entweder alle oder einzelne Gruppen.
+
+{titleOf} does not open for {titled}
+  {titleOf} öffnet sich nicht für {titled}
+
+So that group cannot be given to this person.
+  Also kann diese Person die Gruppe nicht bekommen.
+
+Choose one of the groups shown.
+  Wähle eine der Gruppen, die hier stehen.

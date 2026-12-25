@@ -1,0 +1,102 @@
+The manifest does not read: {error}
+  Das Manifest lässt sich nicht lesen: {error}
+
+The manifest's image names do not render: {error}
+  Die Image-Namen im Manifest lassen sich nicht auflösen: {error}
+
+An own app runs images from outside the cell or its own build: {repo} is another app's.
+  Eine eigene App nutzt Images von außen oder das, was hier für sie gebaut wurde. {repo} gehört zu einer anderen App.
+
+The manifest does not make an app: {error}
+  Aus diesem Manifest wird keine App: {error}
+
+// {texts}: any server on the internet on every port | the company's AI models | the internet | …
+App {name} wants to reach {&~texts}.
+  {name} will {texts} erreichen.
+
+// {texts}: any server on the internet on every port | the company's AI models | the internet | …
+It wants to reach {&~texts}. Allow it?
+  Sie will {texts} erreichen. Erlaubst du das?
+
+Asked for under Installs
+  Angefragt unter „Installationen“
+
+// {name}: commit watch
+Set up the way {~name} wrote it, version {#rev}
+  Einrichtung, wie {name} sie aufgeschrieben hat, Version {rev}
+
+Manifest {rev} came from no agent's task.
+  Manifest {rev} stammt aus keiner Aufgabe eines Agenten.
+
+Set up the way the packer agent worked it out, version {#rev}
+  Einrichtung, wie Agent Packer sie ausgearbeitet hat, Version {rev}
+
+// {left}: …
+As an app of one person it goes without {&~left}
+  Als persönliche App läuft sie ohne {left}
+
+Change {name} belongs to another deploy.
+  Die Änderung {name} gehört zu einer anderen Installation.
+
+App {name} is gone: run the deploy again to install it.
+  Die App {name} gibt es nicht mehr. Starte die Installation noch einmal, dann wird sie neu eingerichtet.
+
+App {name} exists already, and this deploy did not install it.
+  Eine App {name} gibt es schon, aber sie stammt nicht aus dieser Installation.
+
+// {owner}: the company
+App {name} belongs to {~owner} now.
+  {name} gehört jetzt {owner|the company=der Firma|{owner}}.
+
+No earlier deploy of app {name} put it in place to compare with: change the app itself, or remove it and deploy again.
+  Von {name} gibt es keine frühere Installation zum Vergleichen. Ändere die App selbst, oder entferne sie und installier sie neu.
+
+Nothing changed.
+  Es hat sich nichts geändert.
+
+// {why}: …
+App {name}: {~why}. Change the app itself, or remove it and deploy again.
+  {name}: {why}. Ändere die App selbst, oder entferne sie und installier sie neu.
+
+App {name} with its changes and the new source does not make an app: {error}
+  Die Änderungen an {name} und die neue Quelle passen nicht zusammen: {error}
+
+The app has these changes already.
+  Die App hat diese Änderungen schon.
+
+The update is larger than {#x} MiB as the cluster stores it, where each <, > and & takes six characters: the manifest, the app as it is and the patch, together.
+  Das Update ist zum Speichern zu groß, es hat mehr als {x} MiB. Gezählt werden das Manifest, der jetzige Stand der App und die Änderung zusammen, und jedes <, > und & zählt dabei wie sechs Zeichen.
+
+The deploy with its manifest is larger than {#x} MiB: make the manifest smaller.
+  Die Installation ist mit ihrem Manifest größer als {x} MiB. Kürze das Manifest.
+
+Subdomain {sub} is taken by app {name}.
+  Die Subdomain {sub} gehört schon zur App {name}.
+
+Domain {dom} is taken by app {name}.
+  Die Domain {dom} gehört schon zur App {name}.
+
+// {kept}: …
+Keeps {&~kept}.
+  Unverändert bleibt: {kept}.
+
+Starts a call server for the app, with a TCP and a UDP port on the cell's address.
+  Startet einen Server für Anrufe nur für diese App, mit je einem TCP- und UDP-Port auf der Adresse der Plattform.
+
+The platform refused the change: {error}
+  Die Plattform hat die Änderung nicht angenommen: {error}
+
+installs
+  installiert
+
+App {name} is not the one deploy {follows} made.
+  {name} ist nicht die App, die mit {follows} installiert wurde.
+
+App {name} runs what this deploy installs, but it is not healthy: fix the app, or remove it and deploy again.
+  {name} läuft schon mit genau dem, was hier installiert würde, hat aber ein Problem. Behebe es, oder entferne die App und installier sie neu.
+
+App {name} runs what this deploy installs, but {path} does not answer 2xx: {error}. Fix the app or set its health path, then run the deploy again.
+  {name} läuft schon mit genau dem, was hier installiert würde, aber {path} antwortet nicht, wie es soll (2xx): {error}. Behebe das Problem oder trag den richtigen Pfad für die Prüfung ein. Starte die Installation dann noch einmal.
+
+App {name} stays as it is.
+  Die App {name} bleibt, wie sie ist.

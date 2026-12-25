@@ -136,6 +136,9 @@ The entry
 Entry
   Eintrag
 
+Close the entry
+  Eintrag schließen
+
 Title of the other entry
   Titel des anderen Eintrags
 
@@ -144,6 +147,9 @@ connecting the two entries
 
 Found
   Gefunden
+
+Clear the search
+  Suche leeren
 
 Means something similar
   Meint etwas Ähnliches
@@ -204,9 +210,3 @@ How does the search find things?
 
 Who can read what I share?
   Wer kann lesen, was ich teile?
-
-Close the entry
-  Eintrag schließen
-
-Clear the search
-  Suche leeren

@@ -1,0 +1,35 @@
+The first sign-in to {name} opens everything in it.
+  Mit der ersten Anmeldung bei {name} kommt man an alles darin.
+
+Ask an admin, or whoever owns the app.
+  Frag einen Admin oder die Person, der die App gehört.
+
+The setup is done already
+  Das Einrichten ist schon erledigt
+
+{name} does not wait for anything.
+  {name} wartet auf nichts mehr.
+
+Open it on its page.
+  Öffne die App auf ihrer Seite.
+
+setup done: open the app to the people its access names
+  fertig eingerichtet: die App für alle öffnen, die Zugriff haben
+
+A new password for {name} opens everything in it.
+  Mit einem neuen Passwort für {name} kommt man an alles darin.
+
+nobody told the platform yet how {title} sets a new admin password
+  Noch weiß die Plattform nicht, wie {title} ein neues Admin-Passwort bekommt
+
+Every app has its own way, and the manifest of {title} names none.
+  Jede App hat ihren eigenen Weg, und im Manifest von {title} steht keiner.
+
+Ask an agent: it looks the way up in the app's own documentation and proposes it for the manifest.
+  Frag einen Agenten: Er sucht den Weg in der Dokumentation der App und schlägt ihn für das Manifest vor.
+
+password
+  =
+
+a new password for its admin
+  ein neues Passwort für ihren Admin

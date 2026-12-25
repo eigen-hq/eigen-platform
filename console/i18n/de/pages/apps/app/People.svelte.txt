@@ -1,0 +1,50 @@
+${Word(s.today)} of ${may.length} signed in today
+  Heute ${s.today === 1 ? "hat sich 1" : `haben sich ${s.today}`} von ${may.length} Personen angemeldet
+
+All ${word(may.length)} came this month
+  Diesen Monat waren ${may.length === 2 ? "beide" : `alle ${word(may.length)}`} da
+
+${Word(came.length)} of ${may.length} came this month
+  Diesen Monat ${came.length === 1 ? "war 1" : `waren ${came.length}`} von ${may.length} Personen da
+
+, not here in 30 days
+  , seit 30 Tagen nicht da
+
+, here within 30 days
+  , in den letzten 30 Tagen da
+
+Change access ›
+  Zugriff ändern ›
+
+Your own app
+  Deine eigene App
+
+A personal app
+  Persönliche App
+
+This month
+  Diesen Monat
+
+30 days away
+  Seit 30 Tagen nicht da
+
+{g.name || g.username}, from outside
+  {g.name || g.username}, von außen
+
+How busy it was
+  Wie viel los war
+
+Requests to {s.title} through its address on each of the last seven days
+  Aufrufe von {s.title} über die eigene Adresse an jedem der letzten sieben Tage
+
+Goes after {until}, unless it is opened.
+  Wird sie nicht geöffnet, verschwindet sie nach dem {until}.
+
+In people's names{s.links ? `: ${plural(s.links, "link")}` : ""}
+  Im Namen von Menschen{s.links ? `: ${plural(s.links, "Verbindung", "Verbindungen")}` : ""}
+
+Others can use it then, after an admin's OK
+  Dann können auch andere sie nutzen, sobald ein Admin Ja sagt
+
+Who else may go in
+  Weiteren Personen Zugriff geben

@@ -294,9 +294,9 @@ type proposalView struct {
 	Step        int32           `json:"step"`
 	At          time.Time       `json:"at"`
 	Sent        *time.Time      `json:"sent,omitempty"`
-	Outcome     string          `json:"outcome,omitempty"`
-	Ended       string          `json:"ended,omitempty"`
-	WhoDecides  string          `json:"whoDecides,omitempty"`
+	Outcome     string          `json:"outcome,omitempty" said:"platform"`
+	Ended       string          `json:"ended,omitempty" said:"platform"`
+	WhoDecides  string          `json:"whoDecides,omitempty" said:"platform"`
 }
 
 func viewProposal(p *cellv1.TaskProposal) *proposalView {

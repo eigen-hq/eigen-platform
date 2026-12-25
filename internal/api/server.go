@@ -33,6 +33,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -993,13 +994,14 @@ func (s *Server) Handler() http.Handler {
 			s.serveMCPHost(w, r)
 			return
 		}
-		writeError(w, errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
+		writeError(speaking(w, r), errorf(http.StatusNotFound, "There is nothing at this address | It may be old or mistyped. | Go back and start from the overview. | raw: %s %s", r.Method, r.URL.Path))
 	})
 	return compress(mux)
 }
 
 func (s *Server) wrap(rt route) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		w = speaking(w, r)
 		// A GET has no body. Go would wait for an announced one before any
 		// answer, so it is refused at once: the read ends now, and the
 		// connection closes after the answer.
@@ -1043,6 +1045,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					return
 				}
 			}
+			forWhom(w, c)
 			if err := s.roleMay(r, c, rt); err != nil {
 				s.refuse(rt, w, r, c, err)
 				return
@@ -1331,7 +1334,7 @@ type Error struct {
 
 // Step is a next step: text, and the operation that does it if one does.
 type Step struct {
-	Text string `json:"text"`
+	Text string `json:"text" said:"platform"`
 	// Operation is the OpenAPI operationId that does the step.
 	Operation string `json:"operation,omitempty"`
 	// Link is the page outside the cell where the person does the step, such
@@ -1367,6 +1370,13 @@ func errorf(status int, format string, args ...any) *Error {
 func unfit(err error) *Error {
 	parts := strings.Split(err.Error(), " | ")
 	return inParts(http.StatusBadRequest, parts, parts)
+}
+
+// unfitAs is unfit with a code of its own.
+func unfitAs(code string, err error) *Error {
+	e := unfit(err)
+	e.Code = code
+	return e
 }
 
 // notTaken is what the cluster refused to store, as its rules for the
@@ -1408,10 +1418,10 @@ var (
 // page outside the cell where the person does.
 func stepOf(text string) Step {
 	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
-		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+		return Step{Text: strings.TrimSuffix(text[:m[0]], ".") + ".", Operation: text[m[2]:m[3]]}
 	}
 	if m := stepLink.FindStringSubmatchIndex(text); m != nil {
-		return Step{Text: text[:m[0]] + ".", Link: text[m[2]:m[3]]}
+		return Step{Text: strings.TrimSuffix(text[:m[0]], ".") + ".", Link: text[m[2]:m[3]]}
 	}
 	return Step{Text: text}
 }
@@ -1458,9 +1468,9 @@ func codeOf(e *Error) string {
 
 // errorBody is an error as the API answers it (Error in openapi.yaml).
 type errorBody struct {
-	Error    string    `json:"error"`
+	Error    string    `json:"error" said:"platform"`
 	Code     string    `json:"code"`
-	Detail   string    `json:"detail,omitempty"`
+	Detail   string    `json:"detail,omitempty" said:"platform"`
 	Next     []Step    `json:"next,omitempty"`
 	Evidence string    `json:"evidence,omitempty"`
 	Raw      string    `json:"raw,omitempty"`
@@ -1471,10 +1481,20 @@ func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
 	}
-	writeJSON(w, e.Status, errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways})
+	b := errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways}
+	lang := saysIn(w)
+	in := saidIn(w, b.wholly(lang))
+	if in == "" && !say.Knows(lang, b.Error) {
+		lang = "" // as with a letter: what happened decides for all of it
+	}
+	encode(w, e.Status, say.Answer(lang, b))
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	encode(w, status, say.Answer(saidIn(w, saysIn(w)), v))
+}
+
+func encode(w http.ResponseWriter, status int, v any) {
 	var body bytes.Buffer
 	_ = json.NewEncoder(&body).Encode(v)
 	w.Header().Set("Content-Type", "application/json")

@@ -1,0 +1,59 @@
+No, ${who} stays out.
+  Nein, ${who} bleibt draußen.
+
+No, not from there.
+  Nein, von dort nicht.
+
+Yes, ${who} gets in.
+  Ja, ${who} kommt herein.
+
+Yes, anyone does.
+  Ja, alle kommen herein.
+
+Yes, ${who} gets in after signing in.
+  Ja, ${who} kommt nach der Anmeldung herein.
+
+Only after signing in.
+  Nur nach der Anmeldung.
+
+Your rule "${answer.rule}" ${answer.allow ? "lets them in" : "keeps them out"}.
+  Deine Regel „${answer.rule}“ ${answer.allow ? "erlaubt das" : "verbietet das"}.
+
+None of the rules that let people in fits.
+  Keine Regel lässt in diesem Fall jemanden herein.
+
+no rule of its own decides; it opens for
+  keine eigene Regel greift. Offen ist sie für
+
+Would
+  Kommt
+
+someone without an account
+  jemand ohne Konto
+
+get in from
+  von hier aus herein:
+
+Known to the cell
+  Hier bekannt
+
+somewhere no rule names
+  ein Ort, den keine Regel nennt
+
+a device in the cell's network
+  ein Gerät im Netz der Plattform
+
+Countries
+  Länder
+
+{" "}to
+  , Ziel
+
+To what
+  Wohin
+
+checking who gets in to {title}
+  die Prüfung des Zugangs zu {title}
+
+In front of every rule:
+  Vor jeder Regel gilt:

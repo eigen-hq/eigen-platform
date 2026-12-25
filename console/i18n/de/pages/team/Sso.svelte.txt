@@ -1,0 +1,86 @@
+Nobody: its groups are gone
+  Niemand, die Gruppen gibt es nicht mehr
+
+${c.title} is saved.
+  ${c.title} ist gespeichert.
+
+${c.title} is gone from here.
+  ${c.title} ist entfernt.
+
+Other services
+  Andere Dienste
+
+${list.length} more open with your accounts
+  ${list.length === 1 ? "Ein weiterer öffnet" : `${list.length} weitere öffnen`} sich mit deinen Konten
+
+script signs in by itself
+  Skript meldet sich von selbst an
+
+scripts sign in by themselves
+  Skripte melden sich von selbst an
+
+Nothing else uses your accounts
+  Sonst nutzt nichts eure Konten
+
+Look
+  Ansehen
+
+{nameOf(u)} Script that signs in
+  {nameOf(u)} Skript, das sich anmeldet
+
+Script
+  Skript
+
+New account for a script ›
+  Neues Konto für ein Skript ›
+
+Add a service
+  Dienst hinzufügen
+
+Enter these three in {made.title}, under single sign-on (OIDC).
+  Trag diese drei Werte in {made.title} ein, unter Single Sign-on (OIDC).
+
+Issuer
+  =
+
+Client ID
+  =
+
+Client secret
+  =
+
+Name people know
+  Name, den alle kennen
+
+CRM
+  =
+
+Where it sends people back
+  Wohin er nach der Anmeldung zurückschickt
+
+Its settings call this the callback address.
+  In seinen Einstellungen heißt das Callback-Adresse.
+
+Who may sign in there
+  Wer sich dort anmelden darf
+
+Who may sign in
+  Wer sich anmelden darf
+
+Technical
+  Technisches
+
+Short name
+  Kurzname
+
+Client ID: cell-sso-{short || "name"}
+  =
+
+Remove it for good
+  Endgültig entfernen
+
+Nobody signs in there with the cell any more.
+  Dann meldet sich dort niemand mehr mit einem Konto von hier an.
+
+Sends back to
+  Schickt zurück an

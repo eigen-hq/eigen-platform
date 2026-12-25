@@ -1,0 +1,44 @@
+Saved. ${title} restarts with it within a minute.
+  Gespeichert. ${title} startet in der nächsten Minute neu und nutzt dann diesen Schlüssel.
+
+Taken away. ${title} restarts without it within a minute.
+  Entfernt. ${title} startet in der nächsten Minute neu, ohne den Schlüssel.
+
+{setCount} of {plural(app.credentials.length, "key")} set
+  {setCount} von {plural(app.credentials.length, "Schlüssel|Schlüsseln")} eingetragen
+
+{title} waits for {missing === 1 ? "one" : missing}
+  {title} wartet noch auf {missing === 1 ? "einen" : missing}
+
+Set
+  Eingetragen
+
+${k.without} until it is set
+  ${k.without}, bis er eingetragen ist
+
+${title} runs without it until it is set
+  ${title} läuft auch ohne ihn
+
+Missing: ${title} cannot start without it
+  Fehlt: Ohne ihn startet ${title} nicht
+
+Replace
+  Ersetzen
+
+Enter key
+  Schlüssel eintragen
+
+The new value
+  Der neue Wert
+
+Goes straight into the cell; nobody reads it back
+  Er geht direkt in die Plattform, und niemand kann ihn wieder auslesen
+
+saving the key of {title}
+  das Speichern des Schlüssels für {title}
+
+Take it away
+  Entfernen
+
+, optional
+  =

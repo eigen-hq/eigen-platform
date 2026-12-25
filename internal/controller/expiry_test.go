@@ -41,7 +41,9 @@ func TestExpiry(t *testing.T) {
 			}
 			return used, lookupErr
 		},
-		Email: func(context.Context, string) (string, error) { return "ada@example.com", nil },
+		Email: func(context.Context, string) (cell.Reader, error) {
+			return cell.Reader{Address: "ada@example.com"}, nil
+		},
 		Send: func(_ context.Context, _ cell.Mail, to []string, subject, body string) error {
 			mails = append(mails, to[0]+"|"+subject+"|"+body)
 			return nil

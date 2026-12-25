@@ -1,0 +1,66 @@
+what it reads for its tasks: the settings, logs and records of the apps it works on
+  was er für seine Aufgaben liest: Einstellungen, Logs und Verlauf der Apps, an denen er arbeitet
+
+what they asked agents, and what the agents read for it
+  Fragen an die Agenten und was die Agenten dafür gelesen haben
+
+what people put into it
+  was Menschen dort eingeben
+
+what the program holding this key sends
+  was das Programm mit diesem Schlüssel schickt
+
+what {person}'s own app sends
+  was die eigene App von {person} schickt
+
+the knowledge entries it makes searchable, and what the setup was told about the company
+  die Einträge im Wissen, die sie durchsuchbar macht, und was bei der Einrichtung über die Firma erzählt wurde
+
+Backups
+  Backups
+
+a copy of every app's files and databases, and of the mail
+  eine Kopie von allem: die Dateien und Datenbanken der Apps und die Mails
+
+mail to people outside, which the cell's own mail server delivers to theirs
+  Mails nach außen, die der eigene Mailserver der Plattform direkt zustellt
+
+every mail the cell and its apps send outside, handed to this relay
+  alle Mails, die die Plattform und ihre Apps nach außen schicken, über diesen Server
+
+warnings about the cell: what failed and where
+  Warnungen zur Plattform: was nicht geklappt hat und wo
+
+a call every minute that says the cell is alive, and nothing else
+  jede Minute ein Aufruf, der sagt, dass die Plattform läuft, und sonst nichts
+
+what the cell's agents ask it
+  was ihn die Agenten der Plattform fragen
+
+what agents send its tools
+  was die Agenten an seine Werkzeuge schicken
+
+Web search
+  Websuche
+
+the words agents search for and the addresses of the pages they read
+  wonach Agenten suchen und welche Seiten sie aufrufen
+
+the name and email address of each person who signs in there with their cell account
+  Name und Mailadresse von allen, die sich dort mit ihrem Konto der Plattform anmelden
+
+// {level}: look | their
+support staff reach the console with {~level} rights
+  der Support kommt in die Console und darf dort {level|look=alles ansehen, aber nichts ändern|fix=alles ansehen und reparieren|their=tun, was seine Rechte erlauben|{level}}
+
+their
+  =
+
+what {username}'s assistant reads and does in the cell, with their rights
+  was der Assistent von {username} hier liest und tut, mit den Rechten dieser Person
+
+"{h}" is no address on the internet
+  „{h}“ ist keine Adresse im Internet
+
+It looks like api.example.com.
+  Eine Adresse sieht so aus: api.example.com.

@@ -1,0 +1,62 @@
+The pages are in English for now, but ask me in your language and I answer in it.
+  Die Seiten gibt es vorerst nur auf Englisch, fragen kannst du mich aber auf Deutsch.
+
+The pages are in English for now.
+  Die Seiten gibt es vorerst nur auf Englisch.
+
+Just ask me
+  Frag mich einfach
+
+the guide
+  Anleitung
+
+How do I restore a file?
+  Wie hole ich eine Datei zurück?
+
+How do I add a person?
+  Wie lade ich jemanden ein?
+
+What happens at night?
+  Was passiert nachts?
+
+Restore, invite, phone …
+  Auf Englisch: restore, invite, phone …
+
+Ctrl K
+  Strg K
+
+Start it
+  Anfangen
+
+${Word(count)} of ${Word(path.length).toLowerCase()} steps done
+  ${count === 1 ? "Einer" : Word(count)} von ${Word(path.length).toLowerCase()} Schritten erledigt
+
+${Word(path.length)} steps, once, in this order
+  ${path.length === 1 ? "Ein Schritt" : `${Word(path.length)} Schritte`}, nur einmal und in dieser Reihenfolge
+
+What people come back for
+  Was oft gebraucht wird
+
+For you
+  Für dich
+
+Every topic
+  Alle Themen
+
+Search {guide.sections.length} pages ›
+  {guide.sections.length} Seiten durchsuchen ›
+
+{guide.sections.length} pages
+  {guide.sections.length} Seiten
+
+{t.list.length - FEW} more: {t.area}
+  {t.list.length - FEW} weitere: {t.area}
+
+{t.list.length - FEW} more ›
+  {t.list.length - FEW} weitere ›
+
+Your own assistant reads this guide too.
+  Auch dein eigener Assistent liest diese Anleitung.
+
+Your assistant ›
+  Dein Assistent ›

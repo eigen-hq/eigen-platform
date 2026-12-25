@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -122,14 +121,9 @@ func TestDoor(t *testing.T) {
 			t.Errorf("%s: an answer to HEAD has a body", name)
 		}
 	}
-	for lang, says := range doorSays {
-		if slices.Contains(says.signIn[:], "") {
-			t.Errorf("%s has no words for the sign-in", lang)
-		}
-		for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused, appResting} {
-			if says.title[state] == "" || says.why[state] == "" {
-				t.Errorf("%s has no words for %s", lang, state)
-			}
+	for _, state := range []string{appStarting, appUpdating, appRestoring, appRestarting, appDown, appPaused, appResting} {
+		if doorTitle[state] == "" || doorWhy[state] == "" {
+			t.Errorf("no words for %s", state)
 		}
 	}
 }
@@ -176,7 +170,7 @@ func TestDoorGoesWhenSomethingAnswers(t *testing.T) {
 			t.Errorf("%s stands: %v", name, !want)
 		}
 	}
-	if page := ask("https://auth.x/realms/cell/protocol/openid-connect/auth?client_id=notes"); !strings.Contains(page, "<h1>"+doorSays["en"].signIn[0]) || !strings.Contains(page, `fetch("/realms/cell"`) || strings.Contains(page, "client_id") {
+	if page := ask("https://auth.x/realms/cell/protocol/openid-connect/auth?client_id=notes"); !strings.Contains(page, "<h1>"+signInDoor("en").Title) || !strings.Contains(page, `fetch("/realms/cell"`) || strings.Contains(page, "client_id") {
 		t.Errorf("the page of the sign-in: %s", page)
 	}
 	ask("https://notes.x/")

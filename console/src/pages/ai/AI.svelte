@@ -110,6 +110,8 @@
   const first = $derived(d?.spend.thisMonth[0]?.day);
   const name = $derived(dayOf(first, { month: "long" }));
   const lastName = $derived(dayOf(d?.spend.lastMonth[0]?.day, { month: "long" }));
+  // A day of the month, counted from 0: "1 Dec". September stays as short as the others.
+  const dateOf = (i: number) => (first ? new Date(Date.parse(first) + (i + 0.5) * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }).replace(/(?<=Sep)t$/, "") : "");
   // The month after: the length of this one past its first day.
   const nextName = $derived(first && m ? dayOf(new Date(Date.parse(first) + (m.length + 0.5) * 864e5).toISOString(), { month: "long" }) : "next month");
 
@@ -235,7 +237,7 @@
           return { said: `Done. ${pretty(fast.name)} takes over in a minute.`, undo: () => set(undefined) };
         },
       },
-      d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${host(d.models.providers[0]!)} fails, nobody steps in.`, why: "A second one keeps us working.", yes: "Add a second one", open: () => (deeper = "add") },
+      d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${d.models.providers[0]!.provider === "cell" ? "your cell's own model" : host(d.models.providers[0]!)} fails, nobody steps in.`, why: "A second one keeps us working.", yes: "Add a second one", open: () => (deeper = "add") },
     ];
   });
 
@@ -329,8 +331,8 @@
               budget: `The agents pause at ${money(shown)}`,
               end: m.end !== undefined ? `≈ ${money(m.end)}` : "",
               last: `${lastName} ${money(m.last.at(-1) ?? 0)}`,
-              first: `1 ${dayOf(first, { month: "short" })}`,
-              final: `${m.length} ${dayOf(first, { month: "short" })}`,
+              first: dateOf(0),
+              final: dateOf(m.length - 1),
             }}
             label={`${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.`}
           />
@@ -383,14 +385,14 @@
       </Section>
     {/if}
 
-    <Last text={last ? `Latest here: ${last}` : "Nothing changed here lately."} label="AI" />
+    <Last text={last ? `Latest here: ${last}` : "Nothing changed here lately."} label="the AI" />
   </div>
   {/if}
 {/if}
 
 {#if d && deeper}
   {#if deeper === "duty"}<Sheet title="Your own assistant does the work" icon="clock" about="letting my own AI assistant do the agents' work" onclose={close}><DutySteps /></Sheet>
-  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} {fix} onclose={close} />
+  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} {fix} currency={cur} onclose={close} />
   {:else if deeper === "cell"}<CellBrains apps={d.apps ?? []} onclose={close} />
   {:else if deeper === "budgets" || deeper === "prices"}<Budgets models={d.models} apps={d.apps ?? []} prices={deeper === "prices"} onclose={close} />
   {:else if deeper === "uses"}<Uses all={everyone} usage={d.usage} apps={d.apps ?? []} {money} start={whose} onclose={close} />

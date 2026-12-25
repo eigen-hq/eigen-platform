@@ -3,6 +3,7 @@
   // browser. Three choices first (light or dark, how lively, which look),
   // every knob of the look one click deeper. Each change shows at once on
   // the console behind the panel; there is nothing to save.
+  import { LOOKS } from "./look.svelte";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
@@ -92,7 +93,7 @@
           <span class="mini" style={style(p.vars)} aria-hidden="true">
             <i class="bar"></i><i class="page"><i class="card"><i class="line"></i><i class="grad"></i></i><i class="link"></i></i>
           </span>
-          <b>{p.name}</b><small>{PRESETS[p.name]!.says}</small>
+          <b>{LOOKS[p.name] ?? p.name}</b><small>{PRESETS[p.name]!.says}</small>
         </button>
       {/each}
     </div>

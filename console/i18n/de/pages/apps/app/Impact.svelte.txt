@@ -1,0 +1,20 @@
+Impact of the action
+  Auswirkungen der Aktion
+
+Failed
+  Nicht geklappt
+
+Reading the impact …
+  Auswirkungen werden geladen …
+
+This action touched nothing these charts show.
+  An dem, was diese Diagramme zeigen, hat die Aktion nichts geändert.
+
+Before it started, then after it ended, as means over each window. A figure that moved is no proof the action moved it.
+  Erst der Wert vor dem Start, dann der nach dem Ende, jeweils im Durchschnitt über den Zeitraum. Dass sich ein Wert ändert, beweist nicht, dass es an der Aktion lag.
+
+Around it, in the week before and after:
+  Drumherum, in der Woche davor und danach:
+
+[aria-label] then
+  dann

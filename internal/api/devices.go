@@ -74,16 +74,16 @@ type DevicePackage struct {
 
 // DeviceFact is one thing a computer reports and what it is for.
 type DeviceFact struct {
-	What string `json:"what"`
-	Why  string `json:"why"`
+	What string `json:"what" said:"platform"`
+	Why  string `json:"why" said:"platform"`
 }
 
 // DeviceIssue is something to do on a computer.
 type DeviceIssue struct {
 	// Key is encryption, updates, restart or room.
 	Key string `json:"key"`
-	Say string `json:"say"`
-	Do  string `json:"do"`
+	Say string `json:"say" said:"platform"`
+	Do  string `json:"do" said:"platform"`
 }
 
 // DeviceView is a computer as the API answers it.
@@ -256,7 +256,7 @@ func (s *Server) switchDevices(w http.ResponseWriter, r *http.Request, c *Caller
 // and on a command line, unlike a machine's join key (E-64).
 func (s *Server) createDeviceCode(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if c.Via == ViaApp || c.Support != "" {
-		return errorf(http.StatusForbidden, "Everyone adds their own computer | So it is sure whose it is. | Open Your account on that computer.")
+		return errorf(http.StatusForbidden, "Everyone adds their own computer | So it is sure whose it is. | Open Settings in the console on that computer.")
 	}
 	on, _, err := s.deviceConfig(r.Context())
 	if err != nil {

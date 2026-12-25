@@ -1,0 +1,50 @@
+Not copied: ${e instanceof Error ? e.message : String(e)}
+  Nicht kopiert: ${e instanceof Error ? e.message : String(e)}
+
+Opening the log
+  Log wird geöffnet
+
+[$derived] Live
+  =
+
+No log
+  Kein Log
+
+Before the restart, the last 1000 lines
+  Vor dem Neustart, die letzten 1000 Zeilen
+
+The log stopped
+  Das Log ist stehen geblieben
+
+Follow again
+  Weiter verfolgen
+
+${shown.length} of ${plural(lines.length, "line")}
+  ${shown.length} von ${plural(lines.length, "Zeile|Zeilen")}
+
+line
+  Zeile|Zeilen
+
+Filter lines
+  Zeilen filtern
+
+Filter the log
+  Log filtern
+
+reading the log of {container}
+  das Laden des Logs von {container}
+
+Log of {container}
+  Log von {container}
+
+Reading the log.
+  Das Log wird geladen.
+
+No line matches.
+  Keine Zeile passt.
+
+The log is empty.
+  Das Log ist leer.
+
+Jump to newest
+  Zum Neuesten

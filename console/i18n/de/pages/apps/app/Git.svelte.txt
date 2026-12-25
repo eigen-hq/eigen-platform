@@ -1,0 +1,20 @@
+{why || "It is private, or the link is wrong."} Let it read this one repository on {hostName(at.host)}, read only.
+  {why || "Es ist privat, oder der Link stimmt nicht."} Gib ihr Lesezugriff auf dieses eine Repository bei {hostName(at.host)}.
+
+Copy the cell's key
+  Kopier den Schlüssel der Plattform
+
+the key
+  Schlüssel
+
+Add it to the repository as a deploy key, in its settings. Read access is enough.
+  Trag ihn in den Einstellungen des Repositorys als Deploy-Key ein. Lesezugriff reicht.
+
+The cell met {at.host} with the fingerprint <span>{git.key.hostKey}</span> and trusts no other.
+  Die Plattform kennt {at.host} mit dem Fingerabdruck <span>{git.key.hostKey}</span> und vertraut keinem anderen.
+
+The cell makes a key of its own for this repository. You add its public half there; the private half never leaves the cell.
+  Die Plattform legt für dieses Repository einen eigenen Schlüssel an. Die öffentliche Hälfte trägst du dort ein, die private bleibt immer hier.
+
+letting the cell read {at.path}
+  der Lesezugriff auf {at.path}

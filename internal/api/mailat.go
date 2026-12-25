@@ -21,7 +21,7 @@ type mailAt struct {
 	Server string `json:"server,omitempty"`
 	Port   int    `json:"port,omitempty"`
 	// Note is what to know before using it.
-	Note string `json:"note,omitempty"`
+	Note string `json:"note,omitempty" said:"platform"`
 }
 
 // mailHosts are display names and send servers by where a domain's mail

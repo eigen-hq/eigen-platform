@@ -35,7 +35,8 @@
   });
   const here = $derived(!!duty?.yours && !duty.late);
   const linked = $derived(signed.length > 0 || here);
-  const who = $derived(names([...new Set(signed.map((a) => clientNamed(a.name)?.name ?? a.name))]));
+  const tools = $derived([...new Set(signed.map((a) => clientNamed(a.name)?.name ?? a.name))]);
+  const who = $derived(names(tools));
   const target = $derived(away ? "_blank" : undefined);
 </script>
 
@@ -43,7 +44,7 @@
   <Failure error={failed} doing="reading who looks after the cell" onretry={() => load()} />
 {:else if duty}
   <ol class="steps">
-    <Step n={1} state={linked ? "done" : "now"} title="Connect your assistant" note={linked ? `${who || "It"} is connected.` : "The one you already pay for. It signs in with your account here."}>
+    <Step n={1} state={linked ? "done" : "now"} title="Connect your assistant" note={linked ? `${who || "It"} ${tools.length > 1 ? "are" : "is"} connected.` : "The one you already pay for. It signs in with your account here."}>
       {#if !linked}<a class="b p" href="/assistant" {target}>Show me how</a>{/if}
     </Step>
     <Step n={2} state={here ? "done" : linked ? "now" : "later"} title="Give it this as a task that repeats" note={here ? `It comes by ${often(duty.hours ?? 24)}.` : "Every hour is best, every morning is enough. Let it use the cell's tools without asking you each time."}>

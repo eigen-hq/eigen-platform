@@ -2,7 +2,7 @@ ${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}
   ${xs.slice(0, -1).join(", ")} und ${xs.at(-1)}
 
 · no second factor
-  (kein zweiter Faktor)
+  · kein zweiter Faktor
 
 Agent {a.name}
   =
@@ -32,7 +32,7 @@ has not signed in for a while
   hat sich lange nicht angemeldet
 
 Access still active{#if say} · <button>lock it</button>{/if}
-  Der Zugriff ist noch aktiv{#if say}. <button>Sperren</button>{/if}
+  Zugriff noch aktiv{#if say} · <button>sperren</button>{/if}
 
 Lock ${u.name || u.username}'s access
   Sperr den Zugriff von ${u.name || u.username}

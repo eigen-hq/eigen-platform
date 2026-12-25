@@ -109,7 +109,7 @@ type Leave struct {
 	// Closed: the access is closed, only the mailbox is left to do.
 	Closed bool `json:"closed,omitempty"`
 	// Failed is what did not work at the last try (cell.Failure's text).
-	Failed string `json:"failed,omitempty"`
+	Failed string `json:"failed,omitempty" said:"platform"`
 }
 
 // What a Leave does with the mailbox.

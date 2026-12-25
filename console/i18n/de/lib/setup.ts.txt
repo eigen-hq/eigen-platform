@@ -82,7 +82,6 @@ I work alone
 Your first people have their invites.
   Die ersten im Team haben ihre Einladung.
 
-// Stands in "Ich frage heute noch einmal."
 later today
   heute
 

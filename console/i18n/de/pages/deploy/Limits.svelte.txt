@@ -1,0 +1,26 @@
+${plural(check.packages, "package")} checked
+  ${plural(check.packages, "Paket|Pakete")} geprüft
+
+The package check
+  Die Prüfung der Pakete
+
+Compared {ago(check.at)} with the cell's own list of packages reported as malicious, from {ago(check.index)}. No name of what you run left the cell for it.
+  Zuletzt verglichen {ago(check.at)}, mit einer eigenen Liste aller Pakete, die als schädlich gemeldet sind. Stand der Liste: {ago(check.index)}. Was bei dir läuft, hat dabei niemand erfahren.
+
+New malicious code
+  Neue Schadsoftware
+
+Nobody has reported it yet.
+  Die hat noch niemand gemeldet.
+
+They never stop an app.
+  Sie halten keine App auf.
+
+PHP and system packages in an image
+  PHP- und Systempakete in einem Image
+
+The list covers npm, PyPI, RubyGems, crates.io, NuGet, Go and Maven.
+  Die Liste kennt npm, PyPI, RubyGems, crates.io, NuGet, Go und Maven.
+
+{u.what}: not read
+  {u.what}: nicht gelesen

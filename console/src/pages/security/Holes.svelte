@@ -5,7 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import { plural } from "../../lib/text";
   import { ago, day } from "../../lib/time";
-  import { blind, count, countsSaid, holesSaid, imageName, serious, total, type Check, type Vuln } from "../../lib/vulns";
+  import { blind, count, countsSaid, holesSaid, imageName, serious, SEVERITY, total, type Check, type Vuln } from "../../lib/vulns";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Tech from "../../ds/page/Tech.svelte";
@@ -74,10 +74,10 @@
       <ul>
         {#each shown as v (v.id)}
           <li class:crit={v.severity === "critical"}>
-            <i class:lit={v.fixable} class:big={v.severity === "critical"} title={v.severity}></i>
+            <i class:lit={v.fixable} class:big={v.severity === "critical"} title={SEVERITY[v.severity]}></i>
             <div>
               <b>{v.title || v.id}</b>
-              <span class="pk">{v.severity} · {pkgs(v)}{multi && v.packages[0]?.image ? ` · ${imageName(v.packages[0].image)}` : ""}</span>
+              <span class="pk">{SEVERITY[v.severity]} · {pkgs(v)}{multi && v.packages[0]?.image ? ` · ${imageName(v.packages[0].image)}` : ""}</span>
             </div>
             <a class="id" href="https://osv.dev/vulnerability/{encodeURIComponent(v.id)}" target="_blank" rel="noreferrer noopener">{v.id}</a>
           </li>

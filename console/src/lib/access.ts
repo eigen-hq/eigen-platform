@@ -53,8 +53,8 @@ export const takeBack = (c: AccessCall, before: string[]): AccessCall => ({
 /** What became of it when only single people came or went: they are in, or out, at once. */
 export function cameWords(title: string, change: { add: string[]; remove: string[] }, users: User[]): string {
   const called = (names: string[]) => andList(names.map((n) => { const u = users.find((x) => x.username === n); return u ? firstName(u) : n; }));
-  const come = change.add.length ? `${called(change.add)} ${change.add.length > 1 ? "open" : "opens"} ${title} now` : "";
-  if (!change.remove.length) return `${come}.`;
-  const go = `${called(change.remove)} no longer ${change.remove.length > 1 ? "open" : "opens"}`;
-  return come ? `${come}, and ${go} it.` : `${go} ${title}.`;
+  const { add, remove } = change;
+  if (!remove.length) return `${called(add)} ${add.length > 1 ? "open" : "opens"} ${title} now.`;
+  if (!add.length) return `${called(remove)} no longer ${remove.length > 1 ? "open" : "opens"} ${title}.`;
+  return `${called(add)} ${add.length > 1 ? "open" : "opens"} ${title} now, and ${called(remove)} no longer ${remove.length > 1 ? "open" : "opens"} it.`;
 }

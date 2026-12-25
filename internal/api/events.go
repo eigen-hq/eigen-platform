@@ -14,6 +14,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // event is one line of the event stream.
@@ -23,7 +24,7 @@ type event struct {
 	Name    string `json:"name"`
 	App     string `json:"app,omitempty"`
 	Phase   string `json:"phase,omitempty"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 }
 
 func toEvent(e watch.Event) (event, bool) {
@@ -176,6 +177,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	lang := saidIn(w, saysIn(w))
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush() // clients wait for the headers before the first event
 	bw := bufio.NewWriter(w)
@@ -188,7 +190,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request, c *Caller) error
 		case <-keepalive.C:
 			_, _ = bw.WriteString(": keepalive\n\n")
 		case ev := <-st.out:
-			data, _ := json.Marshal(ev)
+			data, _ := json.Marshal(say.Answer(lang, ev))
 			_, _ = fmt.Fprintf(bw, "event: %s\ndata: %s\n\n", strings.ToLower(ev.Kind), data)
 		}
 		if err := bw.Flush(); err != nil {

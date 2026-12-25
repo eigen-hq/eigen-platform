@@ -1,7 +1,7 @@
 <script lang="ts">
   // One AI provider (E-511): what it got this month, what it cost, where it
   // sits, and who asked it. An app opens its own sheet.
-  import { appOfUse, money, nameOf, providerLogo, providerPlace, providerTitle, tokens, useKind, type Boundary, type BProvider } from "../../lib/boundary";
+  import { appOfUse, countryName, money, nameOf, providerLogo, providerTitle, tokens, useKind, type Boundary, type BProvider } from "../../lib/boundary";
   import { mark, type Mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -21,7 +21,7 @@
 <Sheet title={providerTitle(provider)} icon="ai" wide {onclose}>
   {#snippet lead()}{@const m = provider.inside ? undefined : mark(providerLogo(provider))}{#if m}<AppIcon title={providerTitle(provider)} mark={m} size={32} />{:else}<Icon name={provider.inside ? "server" : "spark"} />{/if}{/snippet}
   <div class="nums">
-    <span><b>{tokens(provider.input)}</b>tokens in</span><span><b>{tokens(provider.output)}</b>tokens out</span><span><b>{provider.inside ? "free" : money(provider.cost, b.models.currency)}</b>{provider.unpriced.length ? "this month, partly a guess" : "this month"}</span><span><b>{provider.inside ? "Your cell" : provider.country ? providerPlace(provider).replace("Based in ", "") : "Unknown"}</b>{provider.inside ? "nothing leaves" : provider.country ? "based in" : "country, ask them"}</span>
+    <span><b>{tokens(provider.input)}</b>tokens in</span><span><b>{tokens(provider.output)}</b>tokens out</span><span><b>{provider.inside ? "free" : money(provider.cost, b.models.currency)}</b>{provider.unpriced.length ? "this month, partly a guess" : "this month"}</span><span><b>{provider.inside ? "Your cell" : provider.country ? countryName(provider.country) : "Unknown"}</b>{provider.inside ? "nothing leaves" : provider.country ? "based in" : "country, ask them"}</span>
   </div>
   {#each groups as g (g.label)}
     <h3 class="lg-d">{g.label}</h3>

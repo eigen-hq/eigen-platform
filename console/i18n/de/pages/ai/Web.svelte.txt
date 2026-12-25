@@ -1,0 +1,5 @@
+Your own search
+  Eigene Suche
+
+The agents may search the web through the cell's own search engine
+  Die Agenten dürfen über die eigene Suchmaschine der Plattform im Web suchen

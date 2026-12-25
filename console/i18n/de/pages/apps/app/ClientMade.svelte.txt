@@ -1,0 +1,17 @@
+from devices in the cell's network
+  von Geräten im Firmennetz
+
+{made.name} may now {made.write ? "read and change" : "read"} {title}'s data
+  {made.name} darf jetzt die Daten von {title} {made.write ? "lesen und ändern" : "lesen"}
+
+Encrypted, {from}. The password shows only here: copy it now.
+  Verschlüsselt, {from}. Das Passwort siehst du nur hier, kopier es jetzt.
+
+the connection
+  Verbindung
+
+the password
+  Passwort
+
+The address and the ways to connect follow here in a moment.
+  Adresse und Verbindungswege erscheinen gleich hier.

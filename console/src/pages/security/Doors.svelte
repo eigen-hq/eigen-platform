@@ -15,12 +15,17 @@
 
   let ways = $state<Door[]>([]);
   let failed = $state<unknown>();
-  const way = (key: string, icon: IconName, n: number, unit: string, href: string, many?: string): Door => ({ key, title: key, icon, note: n ? plural(n, unit, many) : "shut", open: n > 0, href });
+  const way = (w: { title: string; icon: IconName; n: number; unit: string; many?: string; href: string }): Door => ({ key: w.title, title: w.title, icon: w.icon, note: w.n ? plural(w.n, w.unit, w.many) : "shut", open: w.n > 0, href: w.href });
   async function load() {
     failed = undefined;
     try {
       const [s, k, m, c] = await Promise.all([api.GET("/v0/sso-clients"), api.GET("/v0/models/keys"), api.GET("/v0/mailboxes"), api.GET("/v0/databases/clients")]);
-      ways = [way("Sign-in", "key", must(s).length, "service", "/access"), way("Models", "spark", must(k).length, "key", "/ai"), way("Mail", "mail", must(m).mailboxes.length, "mailbox", "/mail", "mailboxes"), way("Databases", "db", must(c).length, "login", "/databases")];
+      ways = [
+        way({ title: "Sign-in", icon: "key", n: must(s).length, unit: "service", href: "/access" }),
+        way({ title: "Models", icon: "spark", n: must(k).length, unit: "key", href: "/ai" }),
+        way({ title: "Mail", icon: "mail", n: must(m).mailboxes.length, unit: "mailbox", many: "mailboxes", href: "/mail" }),
+        way({ title: "Databases", icon: "db", n: must(c).length, unit: "login", href: "/databases" }),
+      ];
     } catch (e) {
       failed = e;
     }

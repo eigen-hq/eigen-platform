@@ -107,7 +107,7 @@ func (s *Server) setFileRoom(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return err
 	}
 	if v == nil {
-		return errorf(http.StatusConflict, "A limit is not possible here | This cell does not measure how much room files take. | An admin can switch on shared storage under Machines (setExtra)")
+		return errorf(http.StatusConflict, "A limit is not possible here | This cell does not measure how much room files take. | Ask whoever set up this cell: the storage its installer brings can do it.")
 	}
 	if n := *in.Limit; n != 0 && (n < cell.FilesLimitMin || n > v.Max) {
 		return errorf(http.StatusBadRequest, "This size does not fit here | Between %s and %s is possible. The rest stays free so the cell keeps running. | Pick a size in between, or let the cell decide. | raw: 0 is the automatic size",

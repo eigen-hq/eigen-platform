@@ -1,8 +1,8 @@
-The agent is repairing it
-  Der Agent repariert sie gerade
-
 [upd] Updating
   Wird aktualisiert
+
+The agent is repairing it
+  Der Agent repariert sie gerade
 
 [sleep] Paused
   Pausiert

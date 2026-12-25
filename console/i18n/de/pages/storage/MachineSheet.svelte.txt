@@ -1,0 +1,173 @@
+I move everything off ${machineName(m.name)} first.
+  Zuerst räume ich ${machineName(m.name)} leer.
+
+Its apps start on the other machines now.
+  Seine Apps starten jetzt auf den anderen Servern.
+
+Declared gone.
+  Als verloren gemeldet.
+
+It is being emptied.
+  Er wird gerade geleert.
+
+It stopped answering ${ago(m.since)}.
+  Er antwortet nicht mehr, zuletzt ${ago(m.since)}.
+
+Running since ${ago(m.since)}, without a break.
+  Läuft ohne Unterbrechung, gestartet ${ago(m.since).replace(/^(?=\d)/, "am ")}.
+
+${decimal(m.cpuUsed)} of ${plural(m.cpu, "core")}
+  ${decimal(m.cpuUsed)} von ${plural(m.cpu, "Kern|Kernen")}
+
+${big(m.memoryUsed)} of ${big(m.memory)}
+  ${big(m.memoryUsed)} von ${big(m.memory)}
+
+${big(m.diskUsed)} of ${big(m.disk)}
+  ${big(m.diskUsed)} von ${big(m.disk)}
+
+Look at it first
+  Sieh zuerst nach
+
+Restart it at ${plan?.name ?? "your host"}. That often brings it back within minutes, and nothing has to move.
+  Starte ihn bei ${plan?.name ?? "deinem Hosting"} neu. Oft ist er dann in ein paar Minuten wieder da, und nichts muss umziehen.
+
+Is it switched on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move.
+  Ist er eingeschaltet und am Netz? Hast du ihn gemietet, starte ihn auf der Seite des Anbieters neu. Oft ist er dann in ein paar Minuten wieder da, und nichts muss umziehen.
+
+A check failed
+  Eine Prüfung hat ein Problem gefunden
+
+What to show
+  Was angezeigt wird
+
+Cores in use
+  Genutzte Kerne
+
+Memory in use
+  Belegter Arbeitsspeicher
+
+Runs
+  Darauf läuft
+
+Runs no app
+  Darauf läuft keine App
+
+The calls of {m.calls.map(title).join(", ")} run through it.
+  Die Anrufe von {m.calls.map(title).join(", ").replace(/, ([^,]*)$/, " und $1")} laufen über diesen Server.
+
+Planned work
+  Geplante Arbeiten
+
+Until {clock24(m.planned.until!)}
+  Bis {clock24(m.planned.until!)} Uhr
+
+No alarm meanwhile.
+  In dieser Zeit gibt es keinen Alarm.
+
+One hour more
+  Eine Stunde länger
+
+End now
+  Jetzt beenden
+
+Start
+  Starten
+
+Where it stands
+  Wo er steht
+
+A site, such as Germany or Office Berlin
+  Ein Standort, etwa Deutschland oder Büro Berlin
+
+Site
+  Standort
+
+Not for sensitive data
+  Nicht für sensible Daten
+
+Let it go
+  Server herausnehmen
+
+Being emptied
+  Wird geleert
+
+Started ${ago(m.leaving.since)} by ${byWhom(m.leaving.by)}${m.leaving.data ? `; ${big(m.leaving.data)} still to move` : ""}.
+  Gestartet von ${byWhom(m.leaving.by)} (${ago(m.leaving.since)})${m.leaving.data ? `, ${big(m.leaving.data)} müssen noch umziehen` : ""}.
+
+It cannot go yet
+  Er kann noch nicht weg
+
+{removal.apps.length ? `${plural(removal.apps.length, "app")} ${removal.apps.length === 1 ? "moves" : "move"} to the other machines` : "Nothing runs on it alone"}{removal.data ? `, with ${big(removal.data)} of data` : ""}. It takes about {plural(removal.minutes, "minute")}.
+  {removal.apps.length ? `${plural(removal.apps.length, "App zieht|Apps ziehen")} auf die anderen Server um` : "Keine App muss umziehen"}{removal.data ? `, ${removal.apps.length ? "mit" : "nur"} ${big(removal.data)} Daten` : ""}. Das dauert etwa {plural(removal.minutes, "Minute|Minuten")}.
+
+goes to ${a.to.map(machineName).join(" or ")}
+  kommt auf ${a.to.map(machineName).join(" oder ")}
+
+has nowhere to go yet
+  hat noch keinen neuen Platz
+
+Its cost ends
+  Er kostet dann nichts mehr
+
+Once it is empty, ${plan?.name ?? "your host"} hears of it, deletes it and stops charging the ${money(booked.price, booked.currency)} a month.
+  Ist er leer, sage ich ${plan?.name ?? "deinem Hosting"} Bescheid. Dort wird er gelöscht, und die ${money(booked.price, booked.currency)} im Monat fallen weg.
+
+Note
+  Das solltest du wissen
+
+Empty it and let it go
+  Leeren und herausnehmen
+
+See what happens
+  Ansehen, was passiert
+
+Its apps start on the other machines. Data that lived only on it comes back from each app's newest backup; what no backup holds starts empty.
+  Seine Apps starten auf den anderen Servern. Daten, die nur auf ihm lagen, kommen aus dem neuesten Backup jeder App zurück. Was in keinem Backup steckt, fängt leer an.
+
+It is gone for good
+  Er ist endgültig weg
+
+Declared gone
+  Als verloren gemeldet
+
+Its apps run on the other machines; if it comes back it takes work again. If moving an app failed, declare it again.
+  Seine Apps laufen auf den anderen Servern. Kommt er zurück, übernimmt er wieder Arbeit. Ist eine App nicht umgezogen, gib ihn noch einmal auf.
+
+Declare gone again
+  Noch einmal melden
+
+Gone for good?
+  Endgültig weg?
+
+It stopped answering ${ago(m.since)}. If it will not come back, say so and I move its apps.
+  Er antwortet nicht mehr, zuletzt ${ago(m.since)}. Kommt er nicht wieder, sag es mir. Dann ziehen seine Apps um.
+
+It is gone
+  Er ist weg
+
+If it stays away for half an hour, you can say here that it is gone, and I move its apps.
+  Bleibt er eine halbe Stunde weg, kannst du ihn hier als verloren melden. Dann ziehen seine Apps um.
+
+Kubernetes
+  =
+
+Architecture
+  Architektur
+
+Joined
+  Dabei seit
+
+Booked by
+  Gebucht von
+
+the platform, within the budget
+  der Plattform, innerhalb des Budgets
+
+Costs
+  Kosten
+
+${money(booked.price, booked.currency)} a month
+  ${money(booked.price, booked.currency)} im Monat
+
+[cells] somebody
+  jemandem

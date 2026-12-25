@@ -67,9 +67,9 @@ func (al Allowed) Allows(app *cellv1.App, rule string) bool {
 type SensorRule struct {
 	// Did says what the app did, Why why it matters; Short is Did as a
 	// title.
-	Short string `json:"short"`
-	Did   string `json:"did"`
-	Why   string `json:"why"`
+	Short string `json:"short" said:"platform"`
+	Did   string `json:"did" said:"platform"`
+	Why   string `json:"why" said:"platform"`
 }
 
 var sensorRules = map[string]SensorRule{

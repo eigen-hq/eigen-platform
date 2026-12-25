@@ -1,0 +1,20 @@
+We need: ${q.trim()}. Which app fits us, and why?
+  Wir brauchen: ${q.trim()}. Welche App passt zu uns, und warum?
+
+What do you need?
+  Was brauchst du?
+
+Nobody does this yet
+  Dafür hast du noch keine App
+
+looking for {q.trim()}
+  die Suche nach „{q.trim()}“
+
+You have it
+  Hast du schon
+
+Not on the shelf.
+  Nicht im Katalog.
+
+Find one for us
+  Such uns eine App

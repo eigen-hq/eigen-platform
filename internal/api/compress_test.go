@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -79,8 +80,8 @@ func TestCompress(t *testing.T) {
 				t.Fatal(err)
 			}
 			body = gz
-			if res.Header.Get("Vary") != "Accept-Encoding" {
-				t.Errorf("%s: Vary %q", c.path, res.Header.Get("Vary"))
+			if v := res.Header.Values("Vary"); !slices.Contains(v, "Accept-Encoding") || !slices.Contains(v, "Accept-Language") {
+				t.Errorf("%s: Vary %q", c.path, v)
 			}
 		}
 		var got string

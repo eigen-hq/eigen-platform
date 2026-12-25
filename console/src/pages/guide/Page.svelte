@@ -3,7 +3,7 @@
   // about as a picture, how it stands in this cell, the page that does it
   // and the agent to do it with; then the agent to ask with the page as
   // context, and the page before and after.
-  import { measure, neighbours, type Guide, type Section } from "../../lib/guide";
+  import { measure, neighbours, WRITTEN, type Guide, type Section } from "../../lib/guide";
   import { clients } from "../../lib/clients";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -37,10 +37,10 @@
   });
 </script>
 
-<Head title={section.title} sub={section.summary} />
+<Head title={section.title} sub={section.summary} lang={WRITTEN} />
 
 <div class="dh">
-  <span class="ct"><a class="bk" href="/guide" aria-label="Back to the guide" title="Back to the guide"><Icon name="back" size={14} /></a><a class="cs" href="/guide">Guide</a><i>/</i><span>{section.area}</span></span>
+  <span class="ct"><a class="bk" href="/guide" aria-label="Back to the guide" title="Back to the guide"><Icon name="back" size={14} /></a><a class="cs" href="/guide">Guide</a><i>/</i><span lang={WRITTEN}>{section.area}</span></span>
   <button type="button" class="lk" onclick={onsearch}>Search the guide ›</button>
 </div>
 <div class="dwrap">
@@ -68,10 +68,10 @@
 <div class="dgrid">
   <AskBand title="Still stuck?" sub="" placeholder="What is unclear?" about={`the guide's page "${section.title}"`} />
   {#if near.prev}
-    <a class="dsec pn" href="/guide/{near.prev.slug}"><span class="cap2"><Icon name="back" size={12} />Previous</span><b>{near.prev.title}</b></a>
+    <a class="dsec pn" href="/guide/{near.prev.slug}"><span class="cap2"><Icon name="back" size={12} />Previous</span><b lang={WRITTEN}>{near.prev.title}</b></a>
   {:else}<span></span>{/if}
   {#if near.next}
-    <a class="dsec pn next" href="/guide/{near.next.slug}"><span class="cap2">Next<Icon name="go" size={12} /></span><b>{near.next.title}</b></a>
+    <a class="dsec pn next" href="/guide/{near.next.slug}"><span class="cap2">Next<Icon name="go" size={12} /></span><b lang={WRITTEN}>{near.next.title}</b></a>
   {/if}
 </div>
 

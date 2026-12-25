@@ -1,0 +1,308 @@
+Ask your host for one more machine
+  Bei deinem Hosting-Anbieter einen weiteren Server anfragen
+
+You see what it costs and buy it on your host's page. Until then it costs nothing.
+  Auf der Seite deines Hosting-Anbieters siehst du, was er kostet, und dort kaufst du ihn. Bis dahin kostet es nichts.
+
+Let the platform book machines by itself, up to a limit you set
+  Die Plattform selbst Server dazubuchen lassen, bis zu einer Grenze, die du festlegst
+
+You set the limit on your host's page. Nothing changes before that.
+  Die Grenze legst du auf der Seite deines Hosting-Anbieters fest. Vorher ändert sich nichts.
+
+Remove the group {name}
+  Die Gruppe {name} entfernen
+
+Its people keep their accounts and lose what it opened for them, for good.
+  Die Personen darin behalten ihr Konto. Was ihnen die Gruppe geöffnet hat, verlieren sie endgültig.
+
+Take a phone out of your sign-in
+  Ein Handy aus deiner Anmeldung nehmen
+
+Its codes no longer let you in.
+  Mit seinen Codes kommst du dann nicht mehr hinein.
+
+Take the phone “{name}” out of your sign-in
+  Das Handy „{name}“ aus deiner Anmeldung nehmen
+
+Erase the computer {x}
+  Den Computer {x} löschen
+
+Everything on it goes for good as soon as it is online, its person's own files too. Nothing brings them back.
+  Sobald er online ist, wird alles darauf endgültig gelöscht, auch die eigenen Dateien der Person. Nichts davon lässt sich zurückholen.
+
+Delete your assistant
+  Deinen Assistenten löschen
+
+What it learned, its schedules and every mail in it go for good.
+  Was er gelernt hat, seine Zeitpläne und alle Mails darin sind dann endgültig weg.
+
+Delete your assistant {titleOf}
+  Deinen Assistenten {titleOf} löschen
+
+Delete the mailbox of {person} with all its mail
+  Das Postfach von {person} mit allen Mails löschen
+
+Nothing brings it back, and mail to it bounces from then on.
+  Es lässt sich nicht zurückholen, und Mails dorthin gehen ab dann an den Absender zurück.
+
+Turn the mailbox of {person} into a shared one
+  Aus dem Postfach von {person} ein geteiltes Postfach machen
+
+Its mail stays and new mail keeps arriving. {person} can no longer open it, and nobody reads it until you add people.
+  Die Mails darin bleiben, und neue kommen weiter an. {person} kann es nicht mehr öffnen, und niemand liest es, bis du Personen hinzufügst.
+
+Delete the shared mailbox {name} with all its mail
+  Das geteilte Postfach {name} mit allen Mails löschen
+
+Everyone who reads it loses it at once. Nothing brings it back, and mail to it bounces from then on.
+  Alle, die es lesen, verlieren es sofort. Es lässt sich nicht zurückholen, und Mails dorthin gehen ab dann an den Absender zurück.
+
+Bring everyone's mailbox back to an earlier night
+  Alle Postfächer auf den Stand einer früheren Nacht zurücksetzen
+
+Mail that came or was sent since then is lost.
+  Mails, die seitdem angekommen sind oder verschickt wurden, gehen verloren.
+
+Bring everyone's mailbox back to how it was on {@utc}
+  Alle Postfächer auf den Stand vom {utc} zurücksetzen
+
+Switch everyone over to this cell
+  Mit allen hierher wechseln
+
+From then on they work here. Each gets an invite in the mailbox they know.
+  Ab dann arbeiten alle hier. Jede Person bekommt eine Einladung in das Postfach, das sie schon kennt.
+
+From then on they work here, and mail to {domain} arrives here. Each gets an invite in the mailbox they know.
+  Ab dann arbeiten alle hier, und Mails an {domain} kommen hier an. Jede Person bekommt eine Einladung in das Postfach, das sie schon kennt.
+
+Let {name} back onto the network
+  {name} wieder ins Netz lassen
+
+The malware check had cut it off.
+  Die Prüfung auf Schadsoftware hatte die App vom Netz getrennt.
+
+The malware check cut it off, and what it found is still in it.
+  Die Prüfung auf Schadsoftware hat die App vom Netz getrennt, und was sie gefunden hat, ist noch darin.
+
+The reason that goes on record: “{quote}”.
+  Als Grund wird festgehalten: „{quote}“.
+
+Delete what the malware check locked away
+  Löschen, was in Quarantäne liegt
+
+Nobody gets it back after that.
+  Danach bekommt es niemand mehr zurück.
+
+Delete a mail without a subject that the malware check stopped
+  Eine Mail ohne Betreff löschen, die wegen Schadsoftware aufgehalten wurde
+
+Delete the mail “{subject}” that the malware check stopped
+  Die Mail „{subject}“ löschen, die wegen Schadsoftware aufgehalten wurde
+
+Delete the file “{file}” that the malware check locked away
+  Die Datei „{file}“ löschen, die wegen Schadsoftware in Quarantäne liegt
+
+Delete a forgotten note for good
+  Eine vergessene Notiz endgültig löschen
+
+Nothing brings it back.
+  Das lässt sich nicht zurückholen.
+
+Delete the forgotten note of {@utc} for good
+  Die vergessene Notiz vom {utc} endgültig löschen
+
+Delete an entry of the company's knowledge
+  Einen Eintrag aus dem Wissen der Firma löschen
+
+It is gone for good, also for everyone it is shared with.
+  Er ist dann endgültig weg, auch für alle, mit denen er geteilt ist.
+
+Delete “{title}” from the company's knowledge
+  „{title}“ aus dem Wissen der Firma löschen
+
+Delete a conversation with the agents for good
+  Ein Gespräch mit den Agenten endgültig löschen
+
+Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is.
+  Jedes Wort, jede Datei und jeder Schritt darin geht verloren, und nichts bringt es zurück. Was daraus geworden ist, bleibt, wie es ist.
+
+// {said}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
+Delete the conversation of {called} “{~said}” from {@from} for good
+  Das Gespräch von {called} „{said}“ vom {from} endgültig löschen
+
+Delete the conversation of {called} from {@from} for good
+  Das Gespräch von {called} vom {from} endgültig löschen
+
+// {said}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
+Delete the conversation “{~said}” from {@from} for good
+  Das Gespräch „{said}“ vom {from} endgültig löschen
+
+Delete the conversation from {@from} for good
+  Das Gespräch vom {from} endgültig löschen
+
+Take the machine {name} out of the cell
+  Den Server {name} herausnehmen
+
+What runs on it moves to the other machines first. After that nothing of the cell is on it.
+  Was darauf läuft, zieht zuerst auf die anderen Server um. Danach liegt darauf nichts mehr von euch.
+
+Give up the machine {name} for good
+  Den Server {name} endgültig aufgeben
+
+Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none.
+  Seine Apps starten auf den anderen Servern neu. Was nur auf ihm lag, kommt aus dem neuesten Backup zurück. Gibt es keines, ist es verloren.
+
+Delete the data that {name} left behind when it was removed
+  Die Daten löschen, die nach dem Entfernen von {name} noch da sind
+
+It is gone from the cell for good.
+  Sie sind dann endgültig weg.
+
+Its backup of {@newest} stays.
+  Das Backup vom {newest} bleibt.
+
+No longer keep a backup
+  Ein Backup nicht mehr aufheben
+
+It is deleted for good once it is older than the backups you keep.
+  Es wird endgültig gelöscht, sobald es älter ist als die Backups, die ihr aufhebt.
+
+No longer keep the backup of {app} from {@utc}
+  Das Backup von {app} vom {utc} nicht mehr aufheben
+
+// {count}: …
+It is deleted for good once it is older than {~count}.
+  Es wird endgültig gelöscht, sobald es älter ist als {count}.
+
+Stop copying the backups to {where}
+  Backups nicht mehr hierhin kopieren: {where}
+
+The copies that are there stay. No new ones come.
+  Die Kopien dort bleiben. Neue kommen nicht dazu.
+
+Delete an export
+  Einen Export löschen
+
+It is gone from the backup storage for good.
+  Er ist dann endgültig aus dem Speicher der Backups gelöscht.
+
+Delete the export of {@t}
+  Den Export vom {t} löschen
+
+// {called}: …
+Delete the account of the script {~called}
+  Das Konto des Skripts {called} löschen
+
+Whatever signs in with it stops working at once. Nothing brings it back.
+  Was sich damit anmeldet, funktioniert sofort nicht mehr. Das Konto lässt sich nicht zurückholen.
+
+// {called}: …
+Delete the account of {~called} at once
+  Das Konto von {called} sofort löschen
+
+Their mailbox goes with it, with all its mail.
+  Das Postfach wird mit gelöscht, samt allen Mails.
+
+their account is deleted for good
+  wird das Konto endgültig gelöscht
+
+their account and their mailbox are deleted for good
+  werden Konto und Postfach endgültig gelöscht
+
+// {called}: …
+Remove {~called}
+  {called} entfernen
+
+// {then}: their account is deleted for good | …
+They get in nowhere from now on. After {#x} days {~then}; until then you can bring them back.
+  Die Person kommt ab jetzt nirgends mehr hinein. Nach {x} Tagen {then}. Bis dahin kannst du sie zurückholen.
+
+Their assistant goes at once, for good.
+  Der Assistent der Person wird sofort und endgültig gelöscht.
+
+Their assistant and 1 app they made for themselves go at once, for good.
+  Der Assistent der Person und 1 App, die sie für sich selbst gebaut hat, werden sofort und endgültig gelöscht.
+
+Their assistant and {#made} apps they made for themselves go at once, for good.
+  Der Assistent der Person und {made} Apps, die sie für sich selbst gebaut hat, werden sofort und endgültig gelöscht.
+
+1 app they made for themselves goes at once, for good.
+  1 App, die die Person für sich selbst gebaut hat, wird sofort und endgültig gelöscht.
+
+{#made} apps they made for themselves go at once, for good.
+  {made} Apps, die die Person für sich selbst gebaut hat, werden sofort und endgültig gelöscht.
+
+// {count}: …
+Keep backups for {~count}, and always the last {#keepCopies} of each app
+  Backups {count} aufheben, und von jeder App immer die letzten {keepCopies}
+
+// {count}: …
+Until now it was {~count}, and always the last {#copies} of each app.
+  Bisher waren es {count}, und von jeder App immer die letzten {copies}.
+
+What is older than that is deleted for good.
+  Was älter ist, wird endgültig gelöscht.
+
+// {who}: the agents | the search of the company's knowledge | …
+Let {~who} spend up to {amount} a month
+  Budget für {who}: bis zu {amount} im Monat
+
+Until now it was {amount}.
+  Bisher waren es {amount}.
+
+// {who}: the agents | the search of the company's knowledge | …
+Let {~who} spend without a limit
+  Budget für {who}: ohne Grenze
+
+Until now there was no limit.
+  Bisher gab es keine Grenze.
+
+the agents
+  die Agenten
+
+the {sentence} agent
+  den Agenten {sentence}
+
+// {called}: …
+the agents working for {~called}
+  die Agenten, die für {called} arbeiten
+
+whoever uses the key {n}
+  alle, die den Schlüssel {n} nutzen
+
+the search of the company's knowledge
+  die Suche im Wissen der Firma
+
+Let the apps each person makes for themselves use no AI any more
+  Eigene Apps: keine KI mehr für das, was Personen für sich selbst bauen
+
+Until now they could spend {amount} a month.
+  Bisher durften die Apps einer Person zusammen {amount} im Monat ausgeben.
+
+Let the apps each person makes for themselves use AI for up to {amount} a month
+  Eigene Apps: KI für das, was Personen für sich selbst bauen, bis zu {amount} im Monat je Person
+
+Until now they could not.
+  Bisher ging das nicht.
+
+the apps each person makes for themselves
+  die Apps, die jede Person für sich selbst baut
+
+Count {m} at {amount} for a million tokens it reads and {amount2} for a million it writes
+  {m} mit {amount} je Million gelesener und {amount2} je Million geschriebener Tokens rechnen
+
+Count {m} at the price the platform knows for it
+  {m} mit dem Preis rechnen, den die Plattform dafür kennt
+
+Count what AI costs in {currency} instead of {currency2}
+  KI-Kosten in {currency} statt in {currency2} rechnen
+
+The agents' limit of {amount} a month becomes {amount2}.
+  Die Grenze der Agenten ist dann {amount2} im Monat statt {amount}.
+
+Leave the budget for AI as it is
+  Das Budget für KI so lassen, wie es ist
+
+Nothing changes.
+  Es ändert sich nichts.

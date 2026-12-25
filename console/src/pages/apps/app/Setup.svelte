@@ -235,8 +235,8 @@
 
 <h3 class="ax-h">What it keeps and reads</h3>
 <div class="ax-card">
-  <Row icon="server" title="Storage" note={draft.storage.length ? `${plural(draft.storage.length, "folder")} kept across restarts, ${gb(space)}` : "Nothing kept: it starts fresh after a restart"}>{#snippet trail()}{@render change("storage", "storage")}{/snippet}</Row>
-  {#if open === "storage"}
+  <Row icon="server" title="Storage" note={draft.storage.length ? `${plural(draft.storage.length, "folder")} kept across restarts, ${gb(space)}` : "Nothing kept: it starts fresh after a restart"}>{#snippet trail()}{@render change("folders", "storage")}{/snippet}</Row>
+  {#if open === "folders"}
     <div class="ax-open ax-form">
       <p class="ax-note">Folders the app keeps across restarts and updates. Everything else starts fresh.</p>
       {#each draft.storage as s, i (i)}

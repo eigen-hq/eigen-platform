@@ -118,6 +118,9 @@ An earlier version
 Changes ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "its settings").filter((x, i, a) => a.indexOf(x) === i))} too
   Ändert sich auch: ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "Einstellungen").filter((x, i, a) => a.indexOf(x) === i))}
 
+[to] Paused
+  Pausiert
+
 On one machine
   Auf einem Server
 
@@ -156,9 +159,6 @@ As it was set
 
 Changed
   Geändert:
-
-[to] Paused
-  Pausiert
 
 [to] Changes
   Ändert sich:

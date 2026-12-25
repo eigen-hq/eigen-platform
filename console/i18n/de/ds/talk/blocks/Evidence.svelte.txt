@@ -83,10 +83,10 @@ Up to now
   Bis jetzt
 
 Until ${until(d.got.kind === "usage" ? d.got.end : 0)}
-  Bis ${until(d.got.kind === "usage" ? d.got.end : 0).replace("Gestern", "gestern")} Uhr
+  Bis ${until(d.got.kind === "usage" ? d.got.end : 0).replace("Gestern", "gestern")} Uhr
 
 Read again now; the agent read it at {clock24(b.read.at)}
-  Gerade neu geladen. Der Agent hat es um {clock24(b.read.at)} Uhr gelesen
+  Gerade neu geladen. Der Agent hat es um {clock24(b.read.at)} Uhr gelesen
 
 The step the agent read this in
   Der Schritt, in dem der Agent das gelesen hat
@@ -185,7 +185,7 @@ The end of the log
   Das Ende des Logs
 
 the last at ${lineOf(g.lines[x.last] ?? "").time || "an unknown time"}
-  ${lineOf(g.lines[x.last] ?? "").time ? `zuletzt um ${lineOf(g.lines[x.last] ?? "").time} Uhr` : "Zeit unbekannt"}
+  ${lineOf(g.lines[x.last] ?? "").time ? `zuletzt um ${lineOf(g.lines[x.last] ?? "").time} Uhr` : "Zeit unbekannt"}
 
 so these are the last lines
   deshalb stehen hier die letzten Zeilen

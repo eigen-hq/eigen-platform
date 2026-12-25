@@ -1,0 +1,77 @@
+1 GB
+  =
+
+5 GB
+  =
+
+20 GB
+  =
+
+100 GB
+  =
+
+The ${en.name} database ${name} is on its way.
+  Die ${en.name}-Datenbank ${name} wird gerade angelegt.
+
+${c.name} has no login to ${title(c.app)} any more.
+  ${c.name} hat keinen Zugang mehr zu ${title(c.app)}.
+
+The cell's own databases
+  Eigene Datenbanken der Plattform
+
+shared by ${u.join(', ')}
+  genutzt von ${u.join(', ')}
+
+no app uses it yet
+  noch nutzt sie keine App
+
+starting
+  startet
+
+shared by several apps
+  für mehrere Apps gemeinsam
+
+Its name, such as reports
+  Name, etwa berichte
+
+New database
+  Neue Datenbank
+
+Tools with a login to a database
+  Programme mit Zugang zu einer Datenbank
+
+{c.name} in {title(c.app)}
+  =
+
+{c.write ? 'reads and changes data' : 'reads only'} · {c.public ? 'from the internet' : c.owner ? `${c.owner}'s devices` : 'from the cell network'} · added by {byWhom(c.by)}
+  {c.write ? 'liest und ändert Daten' : 'liest nur'} · {c.public ? 'aus dem Internet' : c.owner ? `über die Geräte von ${c.owner}` : 'aus dem Firmennetz'} · angelegt von {byWhom(c.by)}
+
+No tool has a login
+  Kein Programm hat einen Zugang
+
+each tool gets its own
+  jedes bekommt seinen eigenen
+
+Give a tool a login under Databases ›
+  Unter Datenbanken einem Programm Zugang geben ›
+
+auth.${domain}
+  =
+
+models.${domain}
+  =
+
+${boxes.host}, IMAP ${boxes.imapPort}, SMTP ${boxes.smtpPort}
+  =
+
+mail.${domain}
+  =
+
+[cells] Databases
+  Datenbanken
+
+${c.name} logs in as
+  ${c.name} meldet sich an als
+
+${c.user} at ${c.outside?.port ? `${c.public && c.outside.public ? c.outside.public : c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "opening"}
+  ${c.user}${c.outside?.port ? ` auf ${c.public && c.outside.public ? c.outside.public : c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : ", Zugang wird noch geöffnet"}

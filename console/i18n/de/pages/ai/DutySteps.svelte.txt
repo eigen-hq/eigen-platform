@@ -1,0 +1,47 @@
+reading who looks after the cell
+  das Laden des Assistenten
+
+Connect your assistant
+  Verbinde deinen Assistenten
+
+${who || "It"} ${tools.length > 1 ? "are" : "is"} connected.
+  ${who ? `Verbunden: ${who}` : "Er ist verbunden"}.
+
+The one you already pay for. It signs in with your account here.
+  Nimm den, den du schon bezahlst. Er meldet sich mit deinem Konto hier an.
+
+Give it this as a task that repeats
+  Gib ihm das als wiederkehrende Aufgabe
+
+It comes by ${often(duty.hours ?? 24)}.
+  Er kommt ${often(duty.hours ?? 24)} vorbei.
+
+Every hour is best, every morning is enough. Let it use the cell's tools without asking you each time.
+  Am besten kommt er jede Stunde, einmal am Morgen reicht aber auch. Lass ihn die Werkzeuge der Plattform nutzen, ohne dass er jedes Mal fragt.
+
+How to change it ›
+  So änderst du das ›
+
+Where to set this up ›
+  Wo du das einrichtest ›
+
+It looks after your cell
+  Er sieht hier nach dem Rechten
+
+It comes by
+  Er kommt vorbei
+
+Last here ${ago(duty.last!)}.
+  Zuletzt hier: ${ago(duty.last!)}.
+
+Its first visit shows here by itself. To see one at once, tell it: “Look after our IT.”
+  Sein erster Besuch erscheint hier von selbst. Willst du gleich einen sehen, sag ihm: „Kümmere dich um unsere IT.“
+
+It works by the rules of your agents. What needs your yes still waits for you.
+  Er arbeitet nach den Regeln deiner Agenten. Was dein Ja braucht, wartet weiter auf dich.
+
+What it reads here while it works goes to its provider, as in your chats with it.
+  Was er dabei hier liest, geht an seinen Anbieter, so wie in deinen Gesprächen mit ihm.
+
+Your colleagues' questions never go to it. For those, the cell needs an AI of its own.
+  Fragen aus deinem Team gehen nie an ihn. Dafür braucht die Plattform eine eigene KI.

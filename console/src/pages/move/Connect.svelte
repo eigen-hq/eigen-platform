@@ -99,7 +99,7 @@
           </form>
         </Step>
       </ol>
-      <details class="other"><summary>That does not work either?</summary><p>Then your IT makes the registration by hand, and you enter it here.</p><button type="button" class="b" disabled={busy} onclick={() => onway("key")}>Enter a registration</button></details>
+      <details class="other"><summary>That does not work either?</summary><p>Then someone who looks after your Microsoft 365 makes the registration by hand, and you enter it here.</p><button type="button" class="b" disabled={busy} onclick={() => onway("key")}>Enter a registration</button></details>
     {:else}
       <div class="ds-b first"><b>Enter a registration made by hand</b><span>For companies whose rules allow nothing else. The guide lists the rights it needs.</span></div>
       <form class="frm" onsubmit={(e) => (e.preventDefault(), ongive({ tenant: tenant.trim(), clientId: client.trim(), clientSecret: secret.trim() }))}>

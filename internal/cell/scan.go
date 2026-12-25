@@ -127,7 +127,7 @@ type ScanState struct {
 	Free    int64  `json:"free,omitempty"`
 	Machine string `json:"machine,omitempty"`
 	// Why is why it does not start or answer.
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"platform"`
 	ScanStatus
 }
 

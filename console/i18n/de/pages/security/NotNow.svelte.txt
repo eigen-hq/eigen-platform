@@ -1,0 +1,17 @@
+Not now for {title}
+  {title} später aktualisieren
+
+Skip tonight
+  Heute Nacht auslassen
+
+Skip the next window
+  Nächstes Mal auslassen
+
+Three windows
+  Dreimal auslassen
+
+Why? Month-end close, for example
+  Warum? Zum Beispiel Monatsabschluss
+
+Why the update waits
+  Warum das Update wartet

@@ -1,0 +1,23 @@
+This length is not known
+  Diese Länge gibt es nicht
+
+Answers can be short, normal or long.
+  Antworten können kurz, normal oder ausführlich sein.
+
+This way of speaking is not known
+  Diese Art zu sprechen gibt es nicht
+
+The words can be plain or technical.
+  Die Wörter können einfach oder technisch sein.
+
+This way to reach you is not known
+  Diesen Weg zu dir gibt es nicht
+
+An emergency comes by mail or by the cell's channels.
+  Ein Notfall kommt per Mail oder über die Kanäle der Plattform.
+
+They are whole hours from 0 to 23.
+  Möglich sind volle Stunden von 0 bis 23.
+
+Choose them again.
+  Wähle sie neu.

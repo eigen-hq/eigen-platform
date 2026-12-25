@@ -68,13 +68,13 @@ Another server holds the cell's name
   Ein anderer Server belegt den Namen der Plattform
 
 The platform cannot update itself
-  Die Plattform kann sich nicht aktualisieren
+  Die Plattform kann sich nicht selbst aktualisieren
 
 Something the cell began does not end
   Etwas, das die Plattform begonnen hat, endet nicht
 
 An admin gets no mail from the cell
-  Bei jemandem aus der Administration kommt keine Mail an
+  Ein Admin bekommt keine Mails von der Plattform
 
 The mail server takes no mail from the cell
   Der Mailserver nimmt nichts mehr an
@@ -95,7 +95,7 @@ The naming service's addresses have no working backup
   Die Adressen des Namensdienstes haben kein funktionierendes Backup
 
 Changes in some apps do not reach the backup target
-  Änderungen in einigen Apps erreichen das Ziel der Backups nicht
+  Änderungen in einigen Apps kommen nicht am Ziel der Backups an
 
 the platform
   die Plattform
@@ -149,7 +149,7 @@ ${machineName(name)} waits for a restart
   ${machineName(name)} wartet auf einen Neustart
 
 A disk of ${machineName(name)} is failing
-  Eine Platte von ${machineName(name)} geht kaputt
+  Eine Festplatte von ${machineName(name)} geht kaputt
 
 Nothing sets the clock of ${machineName(name)}
   Niemand stellt die Uhr von ${machineName(name)}

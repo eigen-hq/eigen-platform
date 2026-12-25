@@ -35,7 +35,7 @@ type VulnImage struct {
 	Fixable VulnCounts `json:"fixable,omitzero"`
 	// Unread says why the image was not scanned; empty when it was.
 	// +optional
-	Unread string `json:"unread,omitempty"`
+	Unread string `json:"unread,omitempty" said:"platform"`
 }
 
 // VulnCheck is what the daily scan of an app's images for known

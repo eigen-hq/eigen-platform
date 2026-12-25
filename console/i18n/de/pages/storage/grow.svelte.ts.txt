@@ -1,0 +1,2 @@
+${money(this.plan.machine.price, this.plan.machine.currency)} a month
+  ${money(this.plan.machine.price, this.plan.machine.currency)} im Monat

@@ -34,6 +34,9 @@ ${a}: ${r.count.toLocaleString("en")} addresses, ${r.first} to ${r.last}
 ${a}: every device in that IPv6 network
   ${a}: jedes Gerät in diesem IPv6-Netz
 
+[detail] Address
+  Adresse
+
 ${a}, one device
   ${a}, ein Gerät
 
@@ -54,6 +57,3 @@ lets it reach ${named(added)}
 
 stops it reaching ${named(dropped)}
   schließt den Weg zu ${named(dropped)}
-
-[detail] Address
-  Adresse

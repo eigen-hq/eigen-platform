@@ -1,0 +1,237 @@
+This decision is the person's, and it waits for them
+  =
+
+You make it for them only when they ask for it in this task, and only as it waits: with nothing but its revision. For what deletes something for good, their words must say that too.
+  =
+
+Say what waits, what it does and what you recommend, and ask them in one friendly sentence whether you should do it, by what it does and never by its number. Then call this with their yes in askedFor.
+  =
+
+// {msg}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+Step {#x} of the plan: {~msg}
+  Schritt {x} des Plans: {msg}
+
+The group has no name yet
+  Die Gruppe hat noch keinen Namen
+
+People find it by its name.
+  Über den Namen findet man sie.
+
+Give it one, such as Sales.
+  Gib ihr einen, zum Beispiel Vertrieb.
+
+The platform's role groups stay as they are: nobody makes, changes or removes one. Who is in them can change.
+  Die Gruppen für die Rollen der Plattform bleiben, wie sie sind: Niemand kann eine anlegen, ändern oder entfernen. Wer darin ist, lässt sich ändern.
+
+To give or take a role, use a step with members.
+  Willst du eine Rolle geben oder entziehen, ändere die Mitglieder der Gruppe.
+
+{name} is not there, so there is nothing to remove
+  {name} gibt es nicht, also ist nichts zu entfernen
+
+Small letters, digits, dots, dashes and underscores, 2 to 63 of them.
+  Erlaubt sind kleine Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche, 2 bis 63 Zeichen.
+
+Colleagues see it everywhere.
+  Alle im Team sehen ihn überall.
+
+Enter it as they are called.
+  Trag ihn so ein, wie die Person heißt.
+
+They need their account back first.
+  Zuerst muss das Konto zurückkommen.
+
+An admin brings them back under Team.
+  Ein Admin holt es unter „Team“ zurück.
+
+{username} is not a person.
+  {username} ist keine Person.
+
+An admin looks after it under Team.
+  Ein Admin kümmert sich unter „Team“ darum.
+
+the cell sends no mail yet
+  die Plattform verschickt noch keine Mails
+
+{username} has no mail address in the plan
+  für {username} steht im Plan keine Mailadresse
+
+{email} is a mailbox in the cell, which opens only once {username} can sign in
+  {email} ist ein Postfach hier auf der Plattform, und das geht erst auf, wenn {username} sich anmelden kann
+
+The invite of {username} cannot go by mail
+  Die Einladung für {username} kann nicht per Mail gehen
+
+// {why}: the cell sends no mail yet | …
+Without mail an invite is a one-time password, which a plan does not pass on: {~why}.
+  Per Mail geht sie nicht: {why}. Dann bliebe nur ein Einmalpasswort, und das gibt ein Plan nicht weiter.
+
+Leave invite out; the admin invites {username} under Team, which shows the password once.
+  Lass die Einladung weg. Der Admin lädt {username} unter „Team“ ein und sieht das Passwort dort ein einziges Mal.
+
+Or give {username} an address outside the cell, once the cell sends mail.
+  Oder gib {username} eine Adresse außerhalb der Plattform, sobald sie Mails verschickt.
+
+a plain group
+  einfache Gruppe
+
+a department
+  Abteilung
+
+// {calledAll}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
+a team of {~calledAll}
+  Team in {calledAll}
+
+// {what}: a department | a plain group | …
+Create {title} as {~what}
+  {title} als {what} anlegen
+
+// {title}: …
+// {what}: a department | a plain group | …
+Call {~title} {title2} from now on, as {~what}
+  {title} in {title2} umbenennen, als {what}
+
+// {title}: …
+// {what}: a department | a plain group | …
+{~title} stays {~what} (it is so already)
+  {title} bleibt {what} (ist schon so)
+
+// {title}: …
+// {what}: a department | a plain group | …
+Make {~title} {~what}
+  {title} {what|a department=zur Abteilung|a plain group=zur einfachen Gruppe|zum {what}} machen
+
+an admin
+  ein Admin
+
+a manager
+  jemand mit der Rolle Leitung
+
+an auditor
+  jemand mit der Rolle Prüfung
+
+a viewer
+  jemand mit der Rolle Einblick
+
+count {&come} as from outside: they open only the apps they are let in to
+  {come} als Gast führen, nur mit den dafür freigegebenen Apps
+
+count {&leave} as working here from now on
+  {leave} ab jetzt zum Team zählen, nicht mehr als Gast
+
+// {add}: a manager | a viewer | an admin | an auditor
+make {&come} {~add} of the cell
+  die Rolle {add|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|admins=Admin|managers=Leitung|auditors=Prüfung|viewers=Einblick|{add}} geben: {come}
+
+// {role}: a manager | a viewer | an admin | an auditor
+{&leave} is no longer {~role} of the cell
+  die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} entziehen: {leave}
+
+// {remove}: a manager | a viewer | an admin | an auditor
+{&leave} are no longer {~remove} of the cell
+  die Rolle {remove|admins=Admin|managers=Leitung|auditors=Prüfung|viewers=Einblick|{remove}} entziehen: {leave}
+
+// {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
+add {&come} to {~called}
+  zu {called} hinzufügen: {come}
+
+// {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
+take {&leave} out of {~called}
+  aus {called} herausnehmen: {leave}
+
+{username} has an account as planned (nothing to change)
+  {username} hat schon ein Konto, genau wie geplant (nichts zu ändern)
+
+Create an account for {name} ({who})
+  Ein Konto für {name} anlegen ({who})
+
+Create an account for {name} ({who}) and mail an invite
+  Ein Konto für {name} anlegen ({who}) und eine Einladung mailen
+
+// {s}: …
+{~s}; their access ends on {@utc}
+  {s}; der Zugang endet am {utc}
+
+// {name}: Support | person
+{~name} already has an account
+  {name} hat schon ein Konto
+
+This step only makes new accounts. It would change nothing about the apps they open or when their access ends.
+  Dieser Schritt legt nur neue Konten an. Welche Apps die Person öffnet und wann ihr Zugang endet, würde er nicht ändern.
+
+Say which apps they open in a step of its own.
+  Leg in einem eigenen Schritt fest, welche Apps die Person öffnet.
+
+Set when their access ends in a step of its own.
+  Leg in einem eigenen Schritt fest, wann der Zugang endet.
+
+Someone who works here becomes a person from outside, or the other way round, through the group cell-guests.
+  Wer hier arbeitet, wird über die Gruppe cell-guests zum Gast, und umgekehrt.
+
+{username} already has an account ({now})
+  {username} hat schon ein Konto ({now})
+
+A plan only creates accounts. It never changes the name or mail address of one that is there: the address is where a new password goes.
+  Ein Plan legt nur Konten an. Name und Mailadresse eines bestehenden Kontos ändert er nie, denn an diese Adresse geht ein neues Passwort.
+
+Leave this step out if the account is the right one.
+  Lass diesen Schritt weg, wenn es das richtige Konto ist.
+
+Ask an admin to change the name or address under Team.
+  Bitte einen Admin, den Namen oder die Adresse unter „Team“ zu ändern.
+
+everyone
+  alle
+
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Close {title} for {&left} (now: {~now})
+  {title} für {left} schließen ({now|everyone=bisher für alle|bisher {now}})
+
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Let {&come} open {title} (now: {~now})
+  {title} für {come} öffnen ({now|everyone=bisher für alle|bisher {now}})
+
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Let {&come} open {title}, and no longer {&left} (now: {~now})
+  {title} für {come} öffnen, für {left} schließen ({now|everyone=bisher für alle|bisher {now}})
+
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Open {title} to everyone who signs in to the cell (now: {~now})
+  {title} für alle öffnen, die sich hier anmelden ({now|everyone=bisher für alle|bisher {now}})
+
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+// {to}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Open {title} to {~to} (now: {~now})
+  {title} für {to} öffnen ({now|everyone=bisher für alle|bisher {now}})
+
+// {text}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+Next: {~text}
+  Als Nächstes: {text}
+
+// {link}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+It is done at {~link}
+  Das geht hier: {link}
+
+There is no such group
+  Diese Gruppe gibt es nicht
+
+Pick one from Team.
+  Wähle eine unter „Team“.
+
+This account cannot be used for that
+  Dieses Konto geht dafür nicht
+
+{username} was removed, or belongs to a program.
+  {username} wurde entfernt oder gehört zu einem Programm.
+
+An admin decides on it under Team.
+  Ein Admin entscheidet unter „Team“ darüber.
+
+The account is there, only the invite is not
+  Das Konto ist da, nur die Einladung fehlt
+
+The mail to {username} did not go out.
+  Die Mail an {username} ging nicht raus.
+
+Invite {username} again under Team.
+  Lade {username} unter „Team“ noch einmal ein.

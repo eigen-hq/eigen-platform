@@ -1,0 +1,14 @@
+files ${big(u.files)}, database ${big(u.database)}
+  Dateien ${big(u.files)}, Datenbank ${big(u.database)}
+
+${small.length} small ones
+  ${small.length} kleine
+
+${big(l.size)}, removed
+  ${big(l.size)}, entfernt
+
+What fills the storage: {fill.pct} % used, {big(free)} free
+  Was den Speicher füllt: {fill.pct} % belegt, {big(free)} frei
+
+free{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", enough for years" : `, enough for ${lasts(fill.days)}`) : ""}
+  frei{Number.isFinite(fill.days) ? (fill.days >= 730 ? ", das reicht noch Jahre" : `, das reicht noch ${lasts(fill.days)}`) : ""}

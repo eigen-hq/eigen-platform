@@ -1,0 +1,32 @@
+${Math.round(s / 60)} min
+  =
+
+an image
+  Image
+
+[Queued] Queued
+  Kommt gleich dran
+
+Fetching
+  Wird geholt
+
+[Understood] Understood
+  Verstanden
+
+Preparing
+  Wird vorbereitet
+
+Ready to install
+  Kann installiert werden
+
+[Start] Installing
+  Wird installiert
+
+Trying it on a copy
+  Wird ausprobiert
+
+[Ready] Running
+  Läuft
+
+[Cancelled] Cancelled
+  Abgebrochen

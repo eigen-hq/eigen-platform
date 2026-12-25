@@ -42,7 +42,7 @@
   // the cluster's own text opens one click deeper.
   import type { components } from "../../../lib/api/schema";
   import { plural } from "../../../lib/text";
-  import { ago } from "../../../lib/time";
+  import { ago, exact } from "../../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
 
@@ -73,7 +73,7 @@
             <div><span>The cluster says</span><b>{e.message || "Nothing more"}</b></div>
             <div><span>Reason</span><b>{e.reason}</b></div>
             <div><span>About</span><b>{e.object}</b></div>
-            <div><span>Last</span><b>{new Date(e.last).toLocaleString()}{e.count > 1 ? `, ${e.count} times` : ""}</b></div>
+            <div><span>Last</span><b>{exact(e.last)}{e.count > 1 ? `, ${e.count} times` : ""}</b></div>
           </div>
         </div>
       {/if}

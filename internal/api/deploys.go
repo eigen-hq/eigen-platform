@@ -47,8 +47,8 @@ type deployView struct {
 	Updates   *cellv1.DeployUpdates  `json:"updates,omitempty"`
 	Revision  int32                  `json:"revision"`
 	Stage     string                 `json:"stage"`
-	Summary   string                 `json:"summary"`
-	Question  string                 `json:"question,omitempty"`
+	Summary   string                 `json:"summary" said:"mixed"`
+	Question  string                 `json:"question,omitempty" said:"mixed"`
 	Asks      []cellv1.Wish          `json:"asks,omitempty"`
 	Proposed  string                 `json:"proposedName,omitempty"`
 	Detected  *cellv1.DeployDetected `json:"detected,omitempty"`
@@ -329,7 +329,7 @@ const maxUpload = 100 << 20
 // deploy of them; the operator unpacks and reads them as a repository.
 func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	q := r.URL.Query()
 	in := cellv1.DeployInput{Kind: "upload"}
@@ -666,7 +666,7 @@ type deployFiles struct {
 	Text      *string      `json:"text,omitempty"`
 	Binary    bool         `json:"binary,omitempty"`
 	Truncated bool         `json:"truncated,omitempty"`
-	Withheld  string       `json:"withheld,omitempty"`
+	Withheld  string       `json:"withheld,omitempty" said:"platform"`
 }
 
 // What the packer reads reaches the cell's model provider: a file that
@@ -906,7 +906,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 		return errorf(http.StatusConflict, "There are no files to show | The platform never got the app's files, so it has nothing to look into. | Run it again. | raw: %s", d.Name)
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	out := struct {
 		Files     []treeEntry `json:"files"`
@@ -960,7 +960,7 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 		return errorf(http.StatusConflict, "There are no files to show | The platform never got the app's files, so it has nothing to look into. | Run it again. | raw: %s", d.Name)
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	p := path.Clean("/" + r.URL.Query().Get("path"))
 	out := deployFiles{Path: strings.TrimPrefix(p, "/")}

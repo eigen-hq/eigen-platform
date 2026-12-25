@@ -1,0 +1,14 @@
+Your mail password
+  Dein Mail-Passwort
+
+Your mail is at {found!.at}, so I send through {f.host}. <button>Another server</button>
+  Deine Mails liegen bei {found!.at}, deshalb sende ich über {f.host}. <button>Anderer Server</button>
+
+empty: keep the one set before
+  leer: das bisherige bleibt
+
+TLS from the start (port 465)
+  TLS von Anfang an (Port 465)
+
+Check and save
+  Prüfen und speichern

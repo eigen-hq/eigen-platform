@@ -38,7 +38,7 @@ const left = (domain: string): S["ExportLeft"][] => [
   { what: "The backup target and the backup key", why: "they belong to where this cell keeps its backups", todo: "Install the new cell with the same backup target to bring this export in; its backups then start anew" },
   { what: "The programs of standup, habits, huddle, polls, handbook", why: "they were built in this cell; their data and settings are in the export", todo: "On the new cell, deploy each again from its source under the same name before you bring the export in" },
   { what: `DNS records of outline.example.com, ${domain}`, why: "they point at this cell's address", todo: "Point them at the new cell: its Mail page and each app's page show every record" },
-  { what: "The keys of your model providers", why: "they belong to your accounts there, and the cell never reads them back", todo: "Enter them again under Models on the new cell" },
+  { what: "The keys of your model providers", why: "they belong to your accounts there, and the cell never reads them back", todo: "Enter them again under AI on the new cell" },
 ];
 const PAPERLESS_STOPPED =
   "The export of Paperless-ngx stopped after 38 minutes: the copy to the export made no progress for 10 minutes. The app runs as before; this export holds no complete copy of it. Export again, or ask Ops. Details: copy: rclone: 2026/11/09 04:12:31 ERROR : media/documents/originals/0004812.pdf: Failed to copy: write tcp 10.42.1.18:44120->10.43.0.9:9000: i/o timeout\nWarnings: BackOff: Back-off restarting failed container copy"
@@ -69,7 +69,7 @@ function look(): Found {
   return { checked: at(2 * MIN), looking: false, newest: apps[0]!.backups[0]!.at, bytes: apps.reduce((n, a) => n + (a.backups[0]?.bytes ?? 0), 0), apps };
 }
 const lostLeft: S["ExportLeft"][] = [
-  { what: "People and groups", why: "they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it", todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data" },
+  { what: "People and groups", why: "they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it", todo: "Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under Team: each app sees them as new, and an admin of the app gives them their old data" },
   { what: "The mailboxes", why: "their nightly copy is not an app's backup", todo: "On a cell with its own mail server, restore a copy under Backups, Mailboxes" },
   { what: "The knowledge and the cell's settings", why: "they come back with the people, or with an export", todo: "Share the knowledge again and set backups, updates and sign-in rules under their pages" },
   { what: "DNS records", why: "they point at the lost cell's address", todo: "Point them at this cell: each app's page shows its records" },

@@ -148,8 +148,14 @@ Finish it
 Go ahead
   Ja, ausführen
 
+[PLAIN] Address
+  Adresse
+
 Algorithm
   Algorithmus
+
+[PLAIN] App
+  =
 
 Arch
   Prozessor
@@ -171,6 +177,9 @@ Context
 
 Created
   Angelegt
+
+[PLAIN] Database
+  Datenbank
 
 Description
   Beschreibung
@@ -226,6 +235,9 @@ Own
 Owner
   Gehört
 
+[PLAIN] Password
+  Passwort
+
 Prefix
   Ordner
 
@@ -267,6 +279,9 @@ Tenant
 
 Title
   Titel
+
+[PLAIN] Token
+  =
 
 Type
   Art
@@ -327,18 +342,3 @@ The list's key
 
 [said] no
   nein
-
-[PLAIN] Address
-  Adresse
-
-[PLAIN] App
-  =
-
-[PLAIN] Database
-  Datenbank
-
-[PLAIN] Password
-  Passwort
-
-[PLAIN] Token
-  =

@@ -37,10 +37,13 @@ type inboxRef struct {
 // platform knows it, and the fields the person still gives.
 type inboxAction struct {
 	Answer string `json:"answer"`
-	Label  string `json:"label"`
+	Label  string `json:"label" said:"platform,Ours"`
 	inboxRef
 	Body  map[string]any `json:"body,omitempty"`
 	Input []string       `json:"input,omitempty"`
+
+	// Ours says that the platform wrote the label, not an app.
+	Ours bool `json:"-"`
 }
 
 type inboxBy struct {
@@ -52,11 +55,11 @@ type inboxBy struct {
 type inboxItem struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform,Ours"`
 	// Means is what a yes takes for good, or what it leaves behind, in the
 	// platform's own words (E-1035); Why is what whoever asks says.
-	Means string `json:"means,omitempty"`
-	Why   string `json:"why,omitempty"`
+	Means string `json:"means,omitempty" said:"platform"`
+	Why   string `json:"why,omitempty" said:"mixed"`
 	// Does are the steps of what waits, when it takes several: nobody says
 	// yes to a list they have not seen.
 	Does []inboxStep `json:"does,omitempty"`
@@ -76,6 +79,9 @@ type inboxItem struct {
 	Actions []inboxAction `json:"actions"`
 	Later   *time.Time    `json:"later,omitempty"`
 
+	// Ours says that the platform wrote the title: it is no name of an app
+	// and not what an agent or a person wrote.
+	Ours bool `json:"-"`
 	// asked is the turn in which its agent asks for the yes once more.
 	asked string
 	// deploy is the deploy a change belongs to.
@@ -84,8 +90,8 @@ type inboxItem struct {
 
 // inboxStep is one thing a yes does: what, and what follows from it for good.
 type inboxStep struct {
-	Says  string `json:"says"`
-	Means string `json:"means,omitempty"`
+	Says  string `json:"says" said:"platform"`
+	Means string `json:"means,omitempty" said:"platform"`
 }
 
 type inboxView struct {
@@ -297,7 +303,7 @@ func refp(op string, kv ...string) *inboxRef {
 }
 
 func act(answer, label string, r inboxRef, body map[string]any, input ...string) inboxAction {
-	return inboxAction{Answer: answer, Label: label, inboxRef: r, Body: body, Input: input}
+	return inboxAction{Answer: answer, Label: label, inboxRef: r, Body: body, Input: input, Ours: true}
 }
 
 // waitingChanges are the changes who decides that wait for a decision.
@@ -331,7 +337,7 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 		} else if goes != nil {
 			means = goes.line()
 		}
-		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Means: means, Why: cr.Spec.Reason, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Ours: true, Means: means, Why: cr.Spec.Reason, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
@@ -544,7 +550,7 @@ func (s *Server) waitingRequests(ctx context.Context, hides bool, add func(inbox
 			why = strconv.Itoa(len(g)) + " people ask for it"
 		}
 		id := ref("", "id", first.Name)
-		add(inboxItem{ID: "request:" + first.Name, Kind: "request", Title: title, Why: why, App: first.Status.App,
+		add(inboxItem{ID: "request:" + first.Name, Kind: "request", Title: title, Ours: titledByUs(first), Why: why, App: first.Status.App,
 			By: inboxBy{Kind: "person", Name: first.Spec.Person.Name}, At: first.CreationTimestamp.UTC(), Open: refp("getRequest", "id", first.Name),
 			Actions: []inboxAction{
 				act("yes", "Yes", with(id, "decideRequest"), map[string]any{"outcome": "yes"}, "revision"),
@@ -641,7 +647,7 @@ func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
 		if len(p.Credentials) > 0 {
 			input = []string{"credentials"}
 		}
-		it := inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name,
+		it := inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Ours: true,
 			Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
 			Actions: []inboxAction{
 				act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
@@ -654,7 +660,8 @@ func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
 		if t.Status.FinishedAt != nil {
 			at = t.Status.FinishedAt.UTC()
 		}
-		add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Task: t.Name, Title: cmp.Or(summaryOf(t), "The agent asks you something"),
+		asks := summaryOf(t)
+		add(inboxItem{ID: "question:" + t.Name + ":" + strconv.FormatInt(at.Unix(), 10), Kind: "question", Task: t.Name, Title: cmp.Or(asks, "The agent asks you something"), Ours: asks == "",
 			App: t.Spec.App, By: by, At: at, Open: open,
 			Actions: []inboxAction{act("reply", "Reply", with(task, "replyTask"), nil, "text")}})
 	}
@@ -746,7 +753,7 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 		if v.LastAt != nil {
 			at = *v.LastAt
 		}
-		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Why: why, App: a.Spec.App,
+		add(inboxItem{ID: "alert:" + a.Name, Kind: "alert", Title: v.Title + ": " + cmp.Or(v.Text.Short, a.Spec.Rule), Ours: true, Why: why, App: a.Spec.App,
 			By: inboxBy{Kind: "operator", Name: "Sensor"}, At: at, Open: refp("getAlert", "name", a.Name),
 			Actions: []inboxAction{
 				does,

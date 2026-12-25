@@ -5,7 +5,7 @@ deleted or overwritten
   gelöscht oder überschrieben
 
 entries are gone, or it shows wrong data
-  Einträge fehlen oder Daten stimmen nicht
+  Einträge fehlen oder stimmen nicht
 
 the whole cell is gone
   die ganze Plattform ist weg
@@ -290,4 +290,4 @@ Only one thing is missing? Take it from a copy, and everything else stays.
   Fehlt nur eine Sache? Hol sie aus einer Kopie, und alles andere bleibt.
 
 Is another cell to come here, or was one lost? <button>Move or bring a cell here</button>
-  Soll eine andere Plattform hierher, oder ging eine verloren? <button>Mitnehmen oder herholen</button>
+  Soll eine andere Plattform hierher, oder ging eine verloren? <button>Umziehen oder hierher holen</button>

@@ -1,0 +1,41 @@
+Repairs
+  Repariert
+
+[ask] chat
+  =
+
+Answers
+  Antwortet
+
+Finds apps
+  Findet Apps
+
+Checks alarms
+  Prüft Alarme
+
+Packs apps
+  Bereitet Apps vor
+
+What it does
+  Was er tut
+
+todo
+  =
+
+For {a.apps.includes('*') ? 'every app' : its.map((x) => x.title || x.name).join(', ')}
+  Für {a.apps.includes('*') ? 'alle Apps' : its.map((x) => x.title || x.name).join(', ')}
+
+Asks before ${new Intl.ListFormat("en").format(a.askFirst.map((k) => ({ update: "updates", restart: "restarts", call: "calls in apps" })[k] ?? k))}
+  Fragt vor ${new Intl.ListFormat("de-DE").format(a.askFirst.map((k) => ({ update: "Updates", restart: "Neustarts", call: "Änderungen in Apps" })[k] ?? k))}
+
+What it does alone
+  Was er allein tut
+
+Its work
+  Seine Arbeit
+
+It signs in with a password the platform keeps.
+  Er meldet sich mit einem Passwort an, das die Plattform verwahrt.
+
+[round] round
+  Macht Rundgänge

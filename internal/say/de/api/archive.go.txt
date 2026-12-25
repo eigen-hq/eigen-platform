@@ -1,0 +1,11 @@
+The older history cannot be read right now
+  Der ältere Verlauf lässt sich gerade nicht lesen
+
+This is no time to go back from
+  Von diesem Zeitpunkt aus geht es nicht zurück
+
+before is a time such as 2026-12-01T00:00:00Z.
+  before ist ein Zeitpunkt wie 2026-12-01T00:00:00Z.
+
+Take the createdAt of the last one on the page before.
+  Nimm das createdAt des letzten Eintrags auf der Seite davor.

@@ -37,7 +37,7 @@ type HealthChecker struct {
 	// Reader reads uncached: the checks list what the cache does not hold.
 	Reader client.Reader
 	// Recipients are the admins' mail addresses.
-	Recipients func(context.Context) ([]string, error)
+	Recipients recipientsFunc
 	// Send is cell.Mail.Send; tests replace it.
 	Send sendFunc
 	// Metrics asks the metrics store for the memory warning (E-260); nil
@@ -164,13 +164,11 @@ func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now tim
 	if err != nil {
 		return false, err
 	}
-	what := health.Headline(f.Result)
-	body := cell.Letter{Say: []string{
+	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result), Say: []string{
 		fmt.Sprintf("The AI assistant of %s looked after the cell's work. It was last here on %s, and it should have come again since.", d.Name, d.Last.UTC().Format(cell.Stamp)),
 		health.Matters(f.ID),
 		fmt.Sprintf("What to do: %s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
-		See: "See what waits, and the other way", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, what, body, now, true)
+		See: "See what waits, and the other way", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}, now, true)
 	if err != nil {
 		return false, fmt.Errorf("telling that nobody is on duty: %w", err)
 	}
@@ -202,9 +200,9 @@ func (h *HealthChecker) mailModels(ctx context.Context, st *health.Status, now t
 			continue
 		}
 		p := refused[at]
-		body := cell.Letter{Say: []string{health.Refuses(p), health.RefusedMeans(p), health.RefusedHelp(p)},
-			See: "Open AI", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-		warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, health.Headline(f.Result), body, now, true)
+		warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, cell.Letter{Subject: health.Headline(f.Result),
+			Say: []string{health.Refuses(p), health.RefusedMeans(p), health.RefusedHelp(p)},
+			See: "Open AI", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}, now, true)
 		if err != nil {
 			return changed, fmt.Errorf("telling that %s refuses the cell: %w", p.Name, err)
 		}
@@ -332,20 +330,19 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 			kind = ""
 		}
 	}
-	subject := "The machine " + machine + " needs a look"
-	l := cell.Letter{See: "See the machine", Link: fmt.Sprintf("https://%s/machines/%s", cfg.Host("console"), machine), Raw: problem, Domain: cfg.Domain}
+	l := cell.Letter{Subject: "The machine " + machine + " needs a look", See: "See the machine", Link: fmt.Sprintf("https://%s/machines/%s", cfg.Host("console"), machine), Raw: problem, Domain: cfg.Domain}
 	switch kind {
 	case "reboot":
-		subject = "The machine " + machine + " restarted itself"
+		l.Subject = "The machine " + machine + " restarted itself"
 		l.Say = []string{fmt.Sprintf("The machine %s did not work properly any more, so it restarted itself on %s. Apps on it were away for a few minutes.", machine, at),
 			"You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you."}
 	case "stop":
-		subject = "The machine " + machine + " needs you"
+		l.Subject = "The machine " + machine + " needs you"
 		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s. It restarted itself, and that did not help.", machine, at),
 			"To do no harm, it does not try again for now.",
 			"What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine."}
 	case "full":
-		subject = "The disk of the machine " + machine + " is full"
+		l.Subject = "The disk of the machine " + machine + " is full"
 		l.See, l.Link = "See what can go", "https://"+cfg.Host("console")+"/storage"
 		l.Say = []string{fmt.Sprintf("The machine %s has not been working properly since %s, and its disk is full. It did not restart itself: that frees no room, and your apps might not come back after it.", machine, at),
 			"What to do: open Storage in the console and remove what nobody needs. If the console does not open, make the disk bigger on your hosting provider's page. As soon as there is room again, the machine goes on by itself."}
@@ -354,12 +351,12 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 		l.See, l.Link, l.Raw = "See the cell", "https://"+cfg.Host("console")+"/", ""
 		// A zone the cell may update gets the new address from the cell itself (E-538).
 		if zones, err := dnszone.LoadZones(ctx, h.Reader); err == nil && dnszone.Holds(zones, "*."+cfg.Domain) != "" {
-			subject = "Your cell has a new address"
+			l.Subject = "Your cell has a new address"
 			l.Say = []string{fmt.Sprintf("Your internet or server provider gave the cell another address on %s.", at),
 				"You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.", keep}
 			break
 		}
-		subject = "Your cell has a new address: please change it at your domain"
+		l.Subject = "Your cell has a new address: please change it at your domain"
 		records := fmt.Sprintf("*.%s A %s", cfg.Domain, ip4)
 		if ip6 == "none" {
 			records += fmt.Sprintf("\n\nIf there is an AAAA record for *.%s, remove it.", cfg.Domain)
@@ -371,8 +368,7 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 	default:
 		l.Say, l.Raw = []string{"The machine " + machine + " reported something the cell does not know. Please have a look at it."}, report
 	}
-	body := l.Text()
-	warned, err := tell(ctx, h.Client, h.Send, h.Recipients, subject, body, time.Now())
+	warned, err := tell(ctx, h.Client, h.Send, h.Recipients, l, time.Now())
 	if err != nil {
 		return false, fmt.Errorf("telling what the watchdog of %s did: %w", machine, err)
 	}
@@ -522,23 +518,20 @@ func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.
 		if f.Layer == health.App {
 			f.Component = called(ctx, h.Client, f.Component)
 		}
-		what, means, head := health.Headline(f.Result), health.Matters(f.ID), "Still there: "
+		what, means := health.Headline(f.Result), health.Matters(f.ID)
 		if f.GotWorse(now) {
-			means, head = health.Worse(f.Result), "It got worse: "
+			means = health.Worse(f.Result)
 		}
-		subject = cmp.Or(subject, head+what)
+		subject = cmp.Or(subject, toldAgain(what, f.GotWorse(now), len(all)-1))
 		say = append(say, strings.TrimSpace(fmt.Sprintf("%s, since %s. %s", what, f.Since.UTC().Format(cell.Stamp), means)))
 		raw = append(raw, f.ID+": "+f.Detail)
 	}
-	if n := len(all) - 1; n > 0 {
-		subject += fmt.Sprintf(", and %d more", n)
-	}
 	say = append(say, "The cell told you before. It tells you again when it gets worse, and once a week until it is solved.")
-	l := cell.Letter{Say: say, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
+	l := cell.Letter{Subject: subject, Say: say, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
 	if t := st.Findings[all[0]].Task; len(all) == 1 && t != "" {
 		l.Link += "agents/" + t
 	}
-	told, err := deliver(ctx, h.Client, h.Send, h.Recipients, subject, l.Text(), now, false)
+	told, err := deliver(ctx, h.Client, h.Send, h.Recipients, l, now, false)
 	if err != nil {
 		return false, fmt.Errorf("telling again what lasts: %w", err)
 	}
@@ -549,6 +542,19 @@ func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.
 		st.Findings[i].Told, st.Findings[i].Again = st.Findings[i].Level, now
 	}
 	return true, nil
+}
+
+// toldAgain is the subject of a letter about problems the admins know.
+func toldAgain(what string, worse bool, more int) string {
+	switch {
+	case worse && more > 0:
+		return fmt.Sprintf("It got worse: %s, and %d more", what, more)
+	case worse:
+		return "It got worse: " + what
+	case more > 0:
+		return fmt.Sprintf("Still there: %s, and %d more", what, more)
+	}
+	return "Still there: " + what
 }
 
 // taskOf is the diagnose task that takes warning f up: the one it joins, or

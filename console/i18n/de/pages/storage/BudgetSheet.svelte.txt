@@ -1,0 +1,53 @@
+asking ${plan.name} for its page
+  die Anfrage bei ${plan.name}
+
+ending the budget
+  das Beenden des Budgets
+
+Machines I book by myself
+  Server, die ich selbst buche
+
+<b>Up to {money(budget.limit, budget.currency)} a month.</b> When it gets tight from now on, I book a machine and tell you. You have nothing to watch.
+  <b>Bis zu {money(budget.limit, budget.currency)} im Monat.</b> Wird es ab jetzt eng, buche ich einen Server und sage dir Bescheid. Du musst auf nichts achten.
+
+When the cell runs short for an hour, I book the machine that fits. All booked machines together never cost more than this.
+  Reicht der Platz eine Stunde lang nicht, buche ich den passenden Server. Alle gebuchten Server zusammen kosten nie mehr als dein Budget.
+
+{money(budget.used, budget.currency)} of {money(budget.limit, budget.currency)} in use
+  {money(budget.used, budget.currency)} von {money(budget.limit, budget.currency)} gebucht
+
+<b>{money(budget.used, budget.currency)}</b> a month in use
+  <b>{money(budget.used, budget.currency)}</b> im Monat gebucht
+
+up to <b>{money(budget.limit, budget.currency)}</b>
+  bis zu <b>{money(budget.limit, budget.currency)}</b>
+
+The next machine is beyond it.
+  Für den nächsten Server reicht es nicht mehr.
+
+You say once how much more machines may cost a month. When the cell runs short for an hour, I book the one that fits, it joins by itself, and you get a mail. Nobody has to notice first.
+  Du sagst einmal, was weitere Server im Monat kosten dürfen. Reicht der Platz eine Stunde lang nicht, buche ich den passenden. Er kommt von selbst dazu, und du bekommst eine Mail. Dass es eng wird, muss niemandem erst auffallen.
+
+It costs nothing until a machine is really here{plan.machine ? `, from ${money(plan.machine.price, plan.machine.currency)} a month` : ""}.
+  Es kostet erst etwas, wenn wirklich ein Server da ist{plan.machine ? `, ab ${money(plan.machine.price, plan.machine.currency)} im Monat` : ""}.
+
+I never go past your budget.
+  Über dein Budget gehe ich nie.
+
+You can end it, or give a machine back, at any time.
+  Du kannst es jederzeit beenden oder einen Server zurückgeben.
+
+{budget ? "Change it" : "Set the budget"} at {plan.name}
+  {budget ? "Bei" : "Budget bei"} {plan.name} {budget ? "ändern" : "festlegen"}
+
+Stop booking by myself
+  Nicht mehr selbst buchen
+
+I look out for it …
+  Ich warte auf das Budget …
+
+It is open in another tab. If not: <a>{place}</a>
+  Die Seite ist in einem anderen Tab offen. Wenn nicht: <a>{place}</a>
+
+This leaves the console: {place} asks somebody who may order for your company.{budget ? " What is booked already stays when you stop." : ""}
+  Dafür verlässt du die Console: {place} fragt jemanden, der für deine Firma bestellen darf.{budget ? " Soll ich nicht mehr selbst buchen, bleiben die schon gebuchten Server trotzdem." : ""}

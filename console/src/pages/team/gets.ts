@@ -58,7 +58,7 @@ export function thingsOf(plan: Plan): Thing[] {
     seen.add(k);
     if (ours(g)) return [{ icon: "tools", name: "Made here" }];
     const [icon, name] = THINGS[k] ?? ([g.wide ? "globe" : "lock", g.says] as const);
-    const size = k === "volumes" ? g.says.match(/[\d.]+ [KMGT]B/)?.[0] : undefined;
+    const size = k === "volumes" ? g.says.match(/[\d.,]+ [KMGT]B/)?.[0] : undefined;
     return [{ icon, name, size, mark: k === "database" ? mark(["postgresql"]) : undefined }];
   });
 }
@@ -66,11 +66,11 @@ export function thingsOf(plan: Plan): Thing[] {
 /** What reaches past the app and is not plain from its picture: said in full, as it is what one agrees to. */
 export const reaches = (plan: Plan) => plan.gets.filter((g) => g.wide && kind(g) !== "mail" && !ours(g)).map((g) => g.says);
 
-/** "512 MB of memory of 9.2 GB free": how much of what is free it takes, as bars. */
+/** "512 MB of memory of 9.2 GB free", or "512 MB von 9,2 GB freiem Arbeitsspeicher": how much of what is free it takes, as bars. */
 export function roomOf(says: string): { what: string; takes: string; free: string; share: number }[] {
   const n = (s: string) => {
-    const [v, u] = s.split(" ");
+    const [v, u] = s.replace(",", ".").split(" ");
     return Number(v) * 1024 ** "KMGT".indexOf(u![0]!);
   };
-  return [...says.matchAll(/([\d.]+ [KMGT]B) of (\w+) of ([\d.]+ [KMGT]B)/g)].map(([, takes, what, free]) => ({ what: what!, takes: takes!, free: free!, share: Math.min(1, n(takes!) / n(free!)) }));
+  return [...says.matchAll(/([\d.,]+ [KMGT]B) (?:of (\w+) of|von) ([\d.,]+ [KMGT]B)(?: freiem (\w+))?/g)].map(([, takes, what, free, was]) => ({ what: what ?? (was === "Speicherplatz" ? "disk" : "memory"), takes: takes!, free: free!, share: Math.min(1, n(takes!) / n(free!)) }));
 }

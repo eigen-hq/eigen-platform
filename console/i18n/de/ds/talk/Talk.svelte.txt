@@ -29,7 +29,7 @@ I am listening …
   Ich höre zu …
 
 Add something …
-  Noch etwas ergänzen …
+  Noch etwas …
 
 Answer me …
   Antworte mir …
@@ -92,13 +92,13 @@ stopping the agent
   das Stoppen des Agenten
 
 I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}
-  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)}` : "Gleich"} versuche ich es von selbst noch einmal und mache da weiter, wo ich war.{need ? (admin ? "" : " Die Menschen, die sich um eure IT kümmern, wissen Bescheid.") : " Du musst nichts tun."}
+  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)} Uhr` : "Gleich"} versuche ich es von selbst noch einmal und mache dort weiter, wo ich war.{need ? (admin ? "" : " Wer sich um eure IT kümmert, weiß Bescheid.") : " Du musst nichts tun."}
 
 See the limit
   Limit ansehen
 
 Try again now
-  Versuch es jetzt noch einmal
+  Jetzt noch einmal versuchen
 
 Try now
   Jetzt versuchen
@@ -117,6 +117,15 @@ Answer with one click
 
 reading the conversation
   das Laden des Gesprächs
+
+I could not open our conversation.
+  Ich konnte unser Gespräch nicht öffnen.
+
+Your cell did not send all of it. Nothing that was said is lost.
+  Die Plattform hat nicht alles davon geschickt. Nichts vom Gesagten ist verloren.
+
+opening the conversation
+  das Öffnen des Gesprächs
 
 Reading the conversation
   Das Gespräch wird geladen
@@ -167,7 +176,7 @@ No other admin has a mail address yet
   Noch hat kein anderer Admin eine Mailadresse
 
 The people who look after your IT
-  Wer sich um deine IT kümmert
+  Wer sich um eure IT kümmert
 
 By mail
   Per Mail
@@ -233,7 +242,7 @@ Start a new conversation
   Neues Gespräch beginnen
 
 Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
-  Hier antwortet nur {personName(t?.requester.name ?? "")}: Im Gespräch steht, was nur diese Person lesen darf.
+  Hier antwortet nur {personName(t?.requester.name ?? "")}: Im Gespräch steht, was sonst niemand lesen darf.
 
 How thoroughly
   Wie gründlich

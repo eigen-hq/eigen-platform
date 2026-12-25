@@ -11,7 +11,7 @@ ${target} did not pass its check. Nothing was added: fix it and try again.
   ${target} hat die Prüfung nicht bestanden. Hinzugefügt habe ich nichts. Bring es in Ordnung und versuch es noch einmal.
 
 ${dayIn(iso, now)} at ${clock(iso)}
-  ${dayIn(iso, now)} um ${clock(iso)} Uhr
+  ${dayIn(iso, now)} um ${clock(iso)} Uhr
 
 is
   ist
@@ -71,7 +71,7 @@ ${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backe
   . Ich versuche es gleich noch einmal
 
 , I try again at about ${clock(new Date(next).toISOString())}
-  . Ich versuche es gegen ${clock(new Date(next).toISOString())} Uhr noch einmal
+  . Ich versuche es gegen ${clock(new Date(next).toISOString())} Uhr noch einmal
 
 ${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.
   ${who} ${out.length === 1 ? is : are} nicht gesichert${again}.
@@ -86,7 +86,7 @@ ${w.slice(0, -1).join(", ")} and ${w.at(-1)}
   ${w.slice(0, -1).join(", ")} und ${w.at(-1)}
 
 Tap a night to see what it can bring back.
-  Tippe eine Nacht an, dann siehst du, was sich daraus zurückholen lässt.
+  Tipp eine Nacht an, dann siehst du, was sich daraus zurückholen lässt.
 
 Backed up last night
   Letzte Nacht gesichert
@@ -116,7 +116,7 @@ there is no copy yet
   Eine Kopie gibt es noch nicht
 
 The last backup failed${g.failedAt ? ` ${when(g.failedAt, now)}` : ""}; ${copy}.
-  Das letzte Backup hat nicht geklappt. ${g.failedAt ? `Versucht habe ich es ${onDay(g.failedAt, now)} um ${clock(g.failedAt)} Uhr. ` : ""}${copy}.
+  Das letzte Backup hat nicht geklappt. ${g.failedAt ? `Versucht habe ich es ${onDay(g.failedAt, now)} um ${clock(g.failedAt)} Uhr. ` : ""}${copy}.
 
 The newest copy holds the data but not the app's keys, so a new cell may not open it. The next backup takes them along.
   Die neueste Kopie enthält die Daten, aber nicht die Schlüssel der App. Eine neue Plattform könnte sie vielleicht nicht öffnen. Das nächste Backup nimmt die Schlüssel mit.
@@ -137,7 +137,7 @@ Nothing is backed up yet.
   Noch ist nichts gesichert.
 
 Choose a place outside the cell, and I back up everything every night.
-  Wähl einen Ort außerhalb der Plattform, dann sichere ich jede Nacht alles.
+  Wähle einen Ort außerhalb der Plattform, dann sichere ich jede Nacht alles.
 
 The backups cannot reach their target.
   Die Backups kommen nicht an ihrem Ziel an.
@@ -194,7 +194,7 @@ Everything is backed up.
   Alles ist gesichert.
 
 Last backup ${when(last.at, now)}.
-  Letztes Backup ${onDay(last.at, now)} um ${clock(last.at)} Uhr.
+  Letztes Backup ${onDay(last.at, now)} um ${clock(last.at)} Uhr.
 
 first copy soon
   erste Kopie folgt

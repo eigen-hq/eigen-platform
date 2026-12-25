@@ -147,7 +147,7 @@ data:
     <p>If you work here, tell whoever runs your company's IT: they lift the block in one step, and it never comes back for an address someone signs in from.</p></div>
     <div class="de"><h1>Diese Adresse ist für eine Weile gesperrt</h1>
     <p class="why">Anfragen von deiner Internetadresse sahen aus wie ein Angriff auf diese Seite, etwa die Suche nach bekannten Schwachstellen oder viele geratene Passwörter. Darum nimmt die Seite bis zu 4 Stunden keine mehr an.</p>
-    <p>Wenn du hier arbeitest, sag deiner IT Bescheid: Sie hebt die Sperre mit einem Schritt auf. Bei einer Adresse, von der sich jemand anmeldet, kommt sie nie wieder.</p></div>
+    <p>Wenn du hier arbeitest, sag der Person Bescheid, die sich bei euch um die IT kümmert: Sie hebt die Sperre mit einem Schritt auf. Bei einer Adresse, von der sich jemand anmeldet, kommt sie nie wieder.</p></div>
     {{else}}<div class="en"><h1>This did not go through</h1>
     <p class="why">What you just sent looked like an attack, or was unusually long, so the site did not take it. That can happen with harmless text too. You are not blocked: everything else on the site works as before.</p>
     <p>If you work here, sign in again, wait a minute, then go back and send it once more. It goes through then, because the site trusts an address someone signed in from.</p>

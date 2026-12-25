@@ -94,7 +94,7 @@
     const n = p.count ?? 0;
     switch (p.name) {
       case "mail":
-        return `${plural(n, "mailbox", "mailboxes")}, ${(p.messages ?? 0).toLocaleString()} messages`;
+        return `${plural(n, "mailbox", "mailboxes")}, ${(p.messages ?? 0).toLocaleString("en")} messages`;
       case "people":
         return `${plural(n, "person", "people")}, as a spreadsheet`;
       case "groups":
@@ -314,7 +314,7 @@
       </Row>
       {@render failure("again:move", "starting the move again")}
       {#each run.steps.filter((s) => s.name !== "apps") as st, i (i)}
-        <Row icon={partNames[st.name]?.[1] ?? "files"} title={partNames[st.name]?.[0] ?? st.name} note={st.message || (st.total ? `${st.done.toLocaleString()} of ${st.total.toLocaleString()}` : st.phase === "Completed" ? "nothing to bring" : "")}>
+        <Row icon={partNames[st.name]?.[1] ?? "files"} title={partNames[st.name]?.[0] ?? st.name} note={st.message || (st.total ? `${st.done.toLocaleString("en")} of ${st.total.toLocaleString("en")}` : st.phase === "Completed" ? "nothing to bring" : "")}>
           {#snippet trail()}{@render tag(st.phase)}{/snippet}
         </Row>
       {/each}
@@ -401,7 +401,7 @@
       {#if !lost}
         <Row icon="team" title="People" note={`${p.people.new} new${p.people.admins.length ? `, admins among them: ${p.people.admins.join(", ")}` : ""}${p.people.here.length ? `; ${p.people.here.join(", ")} ${p.people.here.length === 1 ? "is" : "are"} here already and keep${p.people.here.length === 1 ? "s" : ""} the account here` : ""}. Each sets a new password from an invite.`} />
         <Row icon="team" title="Groups and departments" note={`${p.groups} with their members`} />
-        <Row icon="mail" title="Mail" note={p.mail.why || `${plural(p.mail.mailboxes, "mailbox", "mailboxes")}, ${p.mail.messages.toLocaleString()} messages, ${bytes(p.mail.bytes)}`} />
+        <Row icon="mail" title="Mail" note={p.mail.why || `${plural(p.mail.mailboxes, "mailbox", "mailboxes")}, ${p.mail.messages.toLocaleString("en")} messages, ${bytes(p.mail.bytes)}`} />
         <Row icon="know" title="Knowledge" note={`${plural(p.knowledge, "entry", "entries")}, with their owners and readers`} />
         <Row icon="set" title="Cell settings" note={p.settings ? "how long backups stay, the update window, the sign-in rules" : "not in the export"} />
       {/if}

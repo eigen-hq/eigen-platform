@@ -1,0 +1,68 @@
+Changed.
+  Geändert.
+
+${picked!.name} is on its way.
+  ${picked!.name} ist unterwegs.
+
+${picked!.name} goes again.
+  ${picked!.name} wird wieder entfernt.
+
+Name it, or say what it should do
+  Name oder was sie können soll
+
+Look for an app
+  App suchen
+
+Most offices start with these
+  Damit fangen die meisten Büros an
+
+looking for apps
+  die Suche nach Apps
+
+Nothing goes by “{q.trim()}”. Try another word for what it should do.
+  Zu „{q.trim()}“ finde ich nichts. Versuch es mit einem anderen Wort für das, was die App können soll.
+
+There
+  Schon da
+
+{picked.name} on company computers
+  {picked.name} auf den Firmencomputern
+
+Is there
+  Ist da
+
+Comes as soon as the computer is on
+  Kommt, sobald der Computer an ist
+
+Did not install. It tries again within the hour.
+  Hat nicht geklappt. Innerhalb einer Stunde kommt der nächste Versuch.
+
+What the computer said
+  Was der Computer gemeldet hat
+
+Who gets it?
+  Wer bekommt sie?
+
+Who gets {picked.name}
+  Wer {picked.name} bekommt
+
+giving computers this app
+  das Verteilen der App
+
+Put it on their computers
+  Bei ihnen installieren
+
+Put it on every computer
+  Überall installieren
+
+Take it off again
+  Wieder entfernen
+
+Another one
+  Andere App
+
+Taken off, it goes from the computers it was put on. Files people made with it stay.
+  Wenn du sie entfernst, verschwindet sie von den Computern, auf die sie so gekommen ist. Dateien, die damit entstanden sind, bleiben.
+
+It comes from Flathub, the app store of Linux. Computers that are on have it within minutes.
+  Sie kommt von Flathub, dem App-Store für Linux. Computer, die an sind, haben sie in ein paar Minuten.

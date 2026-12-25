@@ -1,0 +1,11 @@
+It stopped over a technical problem. Open it to see which.
+  Die Aufgabe ist an einem technischen Problem hängen geblieben. Öffne sie, dann siehst du, an welchem.
+
+The report looks back 1 to 90 days
+  Der Bericht blickt 1 bis 90 Tage zurück
+
+"{q}" is not in that range.
+  „{q}“ liegt nicht dazwischen.
+
+Leave days out for the last 30.
+  Lass die Angabe weg, dann sind es die letzten 30 Tage.

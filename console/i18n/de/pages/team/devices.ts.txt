@@ -1,0 +1,215 @@
+New computer
+  Neuer Computer
+
+Your computer ${does}
+  Dein Computer ${does}
+
+One computer ${does}
+  Ein Computer ${does}
+
+${Word(k)} computers ${do_}
+  ${Word(k)} Computer ${do_}
+
+Your computer is not here yet.
+  Dein Computer ist noch nicht hier.
+
+${say(n("lost"), "is", "are")} reported lost.
+  ${say(n("lost"), "ist", "sind")} als verloren gemeldet.
+
+${say(todo, "needs", "need")} a hand.
+  ${say(todo, "braucht", "brauchen")} Hilfe.
+
+${Word(out)} ${out === 1 ? "computer has" : "computers have"} to come back.
+  ${out === 1 ? "Ein Computer muss" : `${Word(out)} Computer müssen`} zurück.
+
+${say(n("quiet"), "has", "have")} gone quiet.
+  ${say(n("quiet"), "hat", "haben")} sich länger nicht gemeldet.
+
+${say(n("unknown"), "could", "could")} not tell everything.
+  ${say(n("unknown"), "konnte", "konnten")} nicht alles melden.
+
+The first word is on its way.
+  Die erste Meldung ist unterwegs.
+
+Your computer is fine.
+  Deinem Computer geht es gut.
+
+Every computer is fine.
+  Allen Computern geht es gut.
+
+It could not tell
+  Dazu konnte er nichts sagen
+
+The disk is encrypted
+  Die Festplatte ist verschlüsselt
+
+The system is up to date
+  Das System ist aktuell
+
+Room
+  Platz
+
+${big(d.free ?? 0)} of ${big(d.size)} free
+  ${big(d.free ?? 0)} von ${big(d.size)} frei
+
+Whose it is
+  Wem er gehört
+
+Name, model, serial number
+  Name, Modell, Seriennummer
+
+Someone leaves. You know which computer has to come back.
+  Jemand verlässt die Firma. Du weißt, welcher Computer zurück muss.
+
+What runs on it
+  Was darauf läuft
+
+The system and its version
+  Das System und seine Version
+
+Someone asks for help. You see what they have in front of them.
+  Jemand bittet um Hilfe. Du siehst, was die Person vor sich hat.
+
+Locked disk
+  Festplatte
+
+Whether the disk is encrypted
+  Ob sie verschlüsselt ist
+
+A laptop is stolen. You know at once whether anyone can read it.
+  Ein Laptop wird gestohlen. Du weißt sofort, ob jemand die Daten darauf lesen kann.
+
+Last update, waiting restart
+  Letztes Update, fälliger Neustart
+
+A security hole is in the news. You see whose computer is still open.
+  Eine Sicherheitslücke ist in den Nachrichten. Du siehst, auf wessen Computer sie noch offen ist.
+
+Room left
+  Freier Platz
+
+How full the disk is
+  Wie voll die Festplatte ist
+
+A disk fills up. You hear of it before updates stop fitting.
+  Eine Festplatte läuft voll. Du erfährst es, bevor kein Update mehr darauf passt.
+
+Websites
+  =
+
+Messages
+  Nachrichten
+
+Your own programs
+  Eigene Programme
+
+Location
+  Standort
+
+It did not say its model
+  Modell nicht gemeldet
+
+Unknown system
+  Unbekanntes System
+
+Heard from ${ago(d.seen)}
+  Letzte Meldung: ${ago(d.seen)}
+
+Disk
+  Festplatte
+
+Encrypted: nobody reads it without the password
+  Verschlüsselt: Ohne das Passwort kann sie niemand lesen
+
+Up to date, last ${ago(d.updated!)}
+  Aktuell, letztes Update ${ago(d.updated!)}
+
+Hi,
+  Hallo,
+
+please add your work computer. It takes about a minute, and then the company knows that it is safe:
+  bitte füg deinen Arbeitscomputer hinzu. Das dauert etwa eine Minute, und danach weiß die Firma, dass er sicher ist:
+
+You download one file and open it. The computer then gets what the company set up for it, such as apps and updates, and says whether it is safe. It never tells about files, websites or messages, and the page shows everything it does.
+  Du lädst eine Datei herunter und öffnest sie. Danach bekommt der Computer, was die Firma für ihn eingerichtet hat, zum Beispiel Apps und Updates, und meldet, ob er sicher ist. Über Dateien, Websites oder Nachrichten verrät er nie etwas. Was er meldet und tut, steht alles auf der Seite.
+
+Thank you!
+  Vielen Dank
+
+bcc=${encodeURIComponent(emails.join(",")).replaceAll("%40", "@")}&
+  =
+
+Add your work computer
+  Füg deinen Arbeitscomputer hinzu
+
+First report on its way
+  Erste Meldung ist unterwegs
+
+Erased
+  Gelöscht
+
+Lost, erases itself once it is on
+  Verloren, löscht sich, sobald er an ist
+
+Lost, and locked
+  Verloren und gesperrt
+
+Lost, locks once it is on
+  Verloren, sperrt sich, sobald er an ist
+
+Back, unlocks once it is on
+  Zurück, entsperrt sich, sobald er an ist
+
+Erases itself once it is on
+  Löscht sich, sobald er an ist
+
+Locked, has to come back
+  Gesperrt, muss zurück
+
+Has to come back, locks once it is on
+  Muss zurück, sperrt sich, sobald er an ist
+
+Company apps are closed
+  Firmen-Apps sind geschlossen
+
+Last heard ${ago(d.seen)}
+  Letzte Meldung: ${ago(d.seen)}
+
+Company apps close on ${day(d.closes)}
+  Firmen-Apps schließen am ${day(d.closes)}
+
+${plural(d.issues.length, "thing")} to do
+  ${d.issues.length} Sachen zu tun
+
+Could not tell everything
+  Konnte nicht alles melden
+
+All well
+  Alles gut
+
+a phone
+  ein Handy
+
+a Mac
+  ein Mac
+
+a Windows computer
+  ein Windows-Computer
+
+a Chromebook
+  ein Chromebook
+
+Hi ${first},
+  Hallo ${first},
+
+your computer ${titleOf(d)} needs a hand:
+  an deinem Computer ${titleOf(d)} ist etwas zu tun:
+
+Company apps are closed on it until then. They open again by themselves.
+  Bis dahin sind die Firmen-Apps darauf geschlossen. Danach öffnen sie sich von selbst wieder.
+
+Please do it by ${day(d.closes)}: after that, company apps stay closed on it until it is done.
+  Bitte erledige es bis zum ${day(d.closes)}. Danach bleiben die Firmen-Apps darauf geschlossen, bis es erledigt ist.
+
+Your computer ${titleOf(d)}
+  Dein Computer ${titleOf(d)}

@@ -1,0 +1,14 @@
+Run it again
+  Noch einmal ausführen
+
+New files, as .zip, .tar.gz or .tgz
+  Neue Dateien, als .zip, .tar.gz oder .tgz
+
+Folder of the app in it, empty for the top
+  Ordner der App darin, leer für die oberste Ebene
+
+The new version of the file
+  Die neue Version der Datei
+
+Nothing installs before you say so
+  Installiert wird erst, wenn du Ja sagst

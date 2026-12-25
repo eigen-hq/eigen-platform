@@ -1,0 +1,26 @@
+the AI provider, which does not answer
+  den KI-Anbieter, der nicht antwortet
+
+the AI provider, which takes no more requests for now
+  den KI-Anbieter, der gerade keine weiteren Anfragen annimmt
+
+the next hour, because the cell's own limit of tokens per hour is used up; an admin can raise it on the AI page
+  die nächste Stunde, denn das Limit der Plattform für Tokens je Stunde ist aufgebraucht; Admins können es unter KI erhöhen, bei Modelle und Budgets
+
+the platform, a part of which does not answer
+  die Plattform, von der ein Teil nicht antwortet
+
+the next month, because the budget for AI is used up for this one; an admin can raise it on the AI page, under Models and budgets
+  den nächsten Monat, denn das KI-Budget für diesen ist aufgebraucht; Admins können es unter KI erhöhen, bei Modelle und Budgets
+
+a new key for the AI provider, which refuses the one it has
+  einen neuen Schlüssel für den KI-Anbieter, der den bisherigen ablehnt
+
+credit at the AI provider
+  Guthaben beim KI-Anbieter
+
+another model, because the AI provider does not have the one chosen
+  ein anderes Modell, denn das gewählte hat der KI-Anbieter nicht
+
+a whole answer from the AI provider, because the last one got lost on the way
+  eine ganze Antwort des KI-Anbieters, denn die letzte ging unterwegs verloren

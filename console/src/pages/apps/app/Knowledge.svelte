@@ -7,7 +7,7 @@
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
   import { plural } from "../../../lib/text";
-  import { ago } from "../../../lib/time";
+  import { ago, exact } from "../../../lib/time";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
@@ -163,9 +163,9 @@
     cells={[
       ["How it arrives", k.connector ? "The platform reads it every 5 minutes" : `${title} sends it by itself`],
       ["Entries", `${n(k.entries)}${k.total ? ` of ${n(k.total)}` : ""}`],
-      ...(k.since ? [["Here since", new Date(k.since).toLocaleString()] as [string, string]] : []),
-      ...(k.at ? [["Last looked at", new Date(k.at).toLocaleString()] as [string, string]] : []),
-      ...(k.problem ? [["Problem", `${k.problem}${k.problemSince ? `, since ${new Date(k.problemSince).toLocaleString()}` : ""}`] as [string, string]] : []),
+      ...(k.since ? [["Here since", exact(k.since)] as [string, string]] : []),
+      ...(k.at ? [["Last looked at", exact(k.at)] as [string, string]] : []),
+      ...(k.problem ? [["Problem", `${k.problem}${k.problemSince ? `, since ${exact(k.problemSince)}` : ""}`] as [string, string]] : []),
       ...(k.detail ? [["The error", k.detail] as [string, string]] : []),
     ]}
   />

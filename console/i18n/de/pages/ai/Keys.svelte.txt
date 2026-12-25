@@ -1,0 +1,47 @@
+The ${n} key is removed. It stops working within a few seconds.
+  Der Schlüssel ${n} ist entfernt. In ein paar Sekunden gilt er nicht mehr.
+
+At most {tokensPerHour.toLocaleString("en")} tokens an hour each.
+  Je höchstens {tokensPerHour.toLocaleString("de-DE")} Tokens pro Stunde.
+
+changing the key
+  das Ändern des Schlüssels
+
+The key for {k.name}
+  Der Schlüssel für {k.name}
+
+I show it only now.
+  Ich zeige ihn nur dieses eine Mal.
+
+Address for Anthropic programs
+  Adresse für Anthropic-Programme
+
+Address for OpenAI-compatible programs
+  Adresse für OpenAI-kompatible Programme
+
+I have it
+  Ich habe ihn
+
+reading the keys
+  das Laden der Schlüssel
+
+· stopped at its limit
+  · an der Grenze gestoppt
+
+What it is for
+  Wofür er da ist
+
+laptop
+  =
+
+small letters, digits and dashes
+  Kleinbuchstaben, Ziffern und Bindestriche
+
+Making …
+  Wird angelegt …
+
+Make the key
+  Schlüssel anlegen
+
+One per program, such as an editor
+  Einer pro Programm, zum Beispiel für einen Editor

@@ -23,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // The page at the address of an app that does not answer (E-1061): what is
@@ -72,93 +73,23 @@ func awayState(a *cellv1.App) string {
 	return appRestarting
 }
 
-// doorWords are what the page says in one language. %s is the app.
-type doorWords struct {
-	title, why map[string]string
-	// asked is why for a restart somebody asked for.
-	asked string
-	// What to do meanwhile: wait, begin for one that was never there before,
-	// hurry when it is down, resume when it is switched off, wake for an
-	// assistant that rests. slow says that an update takes longer than it
-	// should.
-	wait, begin, hurry, resume, wake, slow string
-	since, others, assistant               string
-	took                                   func(minutes int) string
-	// What visitors read of an app without a sign-in, such as the company's
-	// own website: they know neither the app nor anyone who works here.
-	soon, gone [3]string
-	// signIn is the page at the cell's sign-in while that restarts.
-	signIn [4]string
-}
-
-var doorSays = map[string]doorWords{
-	"en": {
-		title: map[string]string{
-			appStarting: "%s is getting ready", appUpdating: "%s is being updated", appRestoring: "%s is coming back from a backup",
-			appRestarting: "%s is starting again", appDown: "%s is not working right now", appPaused: "%s is switched off", appResting: "%s is resting",
-		},
-		why: map[string]string{
-			appStarting:   "It is new here, and its first start takes a few minutes.",
-			appUpdating:   "What you saved in it stays as it is.",
-			appRestoring:  "The more there is in it, the longer that takes.",
-			appRestarting: "It had stopped answering. The platform noticed and is starting it again.",
-			appDown:       "It did not come back by itself. Whoever looks after your IT knows about it, and the platform keeps trying.",
-			appPaused:     "Someone who looks after your IT paused it. What is in it stays.",
-			appResting:    "It does nothing for now and answers no mail. What it has learned stays.",
-		},
-		asked:  "That usually takes a minute or two.",
-		wait:   "You don't have to do anything: this page opens it as soon as it is back.",
-		begin:  "You don't have to do anything: this page opens it as soon as it is ready.",
-		hurry:  "If it cannot wait, talk to whoever looks after your IT.",
-		resume: "If you need it, ask them to start it again. This page then opens it by itself.",
-		wake:   "Is it yours? Your assistant's page says why it rests and how it goes on.",
-		slow:   "It takes longer than usual. If the new version does not start, the platform goes back to the one before by itself.",
-		since:  "Since", others: "Open your other apps", assistant: "Open your assistant",
-		took: func(m int) string {
-			if m == 1 {
-				return "Last time it took about a minute."
-			}
-			return fmt.Sprintf("Last time it took about %d minutes.", m)
-		},
-		soon: [3]string{"This page is back in a moment", "It is being worked on right now.", "You don't have to do anything: it opens here by itself."},
-		gone: [3]string{"This page is not available right now", "Please come back later.", ""},
-		signIn: [4]string{"Signing in works again in a moment", "The sign-in is starting again, after an update for example. Nothing is lost.",
-			"You don't have to do anything: this page goes on by itself.", "If it takes longer than ten minutes, talk to whoever looks after your IT."},
-	},
-	"de": {
-		title: map[string]string{
-			appStarting: "%s wird gerade eingerichtet", appUpdating: "%s wird gerade aktualisiert", appRestoring: "%s kommt gerade aus einem Backup zurück",
-			appRestarting: "%s startet gerade neu", appDown: "%s geht gerade nicht", appPaused: "%s ist ausgeschaltet", appResting: "%s ruht gerade",
-		},
-		why: map[string]string{
-			appStarting:   "Es ist neu hier, und der erste Start dauert ein paar Minuten.",
-			appUpdating:   "Was du darin gespeichert hast, bleibt, wie es ist.",
-			appRestoring:  "Je mehr darin liegt, desto länger dauert das.",
-			appRestarting: "Es hat nicht mehr geantwortet. Die Plattform hat das bemerkt und startet es neu.",
-			appDown:       "Von selbst ist es nicht zurückgekommen. Wer sich um eure IT kümmert, weiß Bescheid, und die Plattform versucht es weiter.",
-			appPaused:     "Jemand, der sich um eure IT kümmert, hat es angehalten. Was darin liegt, bleibt.",
-			appResting:    "Dieser Assistent arbeitet zurzeit nicht und beantwortet keine Mails. Was er gelernt hat, bleibt.",
-		},
-		asked:  "Das dauert meist ein bis zwei Minuten.",
-		wait:   "Du musst nichts tun: Sobald es wieder da ist, öffnet diese Seite es von selbst.",
-		begin:  "Du musst nichts tun: Sobald es fertig ist, öffnet diese Seite es von selbst.",
-		hurry:  "Wenn es nicht warten kann, sprich mit der Person, die sich um eure IT kümmert.",
-		resume: "Wenn du es brauchst, bitte sie, es wieder einzuschalten. Diese Seite öffnet es dann von selbst.",
-		wake:   "Ist es deiner? Auf der Seite deines Assistenten steht, warum er ruht und wie es weitergeht.",
-		slow:   "Es dauert länger als sonst. Startet die neue Version nicht, geht die Plattform von selbst auf die vorige zurück.",
-		since:  "Seit", others: "Deine anderen Apps öffnen", assistant: "Deinen Assistenten öffnen",
-		took: func(m int) string {
-			if m == 1 {
-				return "Beim letzten Mal hat es etwa eine Minute gedauert."
-			}
-			return fmt.Sprintf("Beim letzten Mal hat es etwa %d Minuten gedauert.", m)
-		},
-		soon: [3]string{"Diese Seite ist gleich wieder da", "Gerade wird an ihr gearbeitet.", "Du musst nichts tun: Sie öffnet sich hier von selbst."},
-		gone: [3]string{"Diese Seite ist gerade nicht erreichbar", "Schau später noch einmal vorbei.", ""},
-		signIn: [4]string{"Die Anmeldung geht gleich wieder", "Sie startet gerade neu, zum Beispiel nach einem Update. Es geht nichts verloren.",
-			"Du musst nichts tun: Hier geht es von selbst weiter.", "Dauert es länger als zehn Minuten, sprich mit der Person, die sich um eure IT kümmert."},
-	},
-}
+// What the page says; %s is the app. Who opens it reads it in their language
+// (E-1134).
+var (
+	doorTitle = map[string]string{
+		appStarting: "%s is getting ready", appUpdating: "%s is being updated", appRestoring: "%s is coming back from a backup",
+		appRestarting: "%s is starting again", appDown: "%s is not working right now", appPaused: "%s is switched off", appResting: "%s is resting",
+	}
+	doorWhy = map[string]string{
+		appStarting:   "It is new here, and its first start takes a few minutes.",
+		appUpdating:   "What you saved in it stays as it is.",
+		appRestoring:  "The more there is in it, the longer that takes.",
+		appRestarting: "It had stopped answering. The platform noticed and is starting it again.",
+		appDown:       "It did not come back by itself. Whoever looks after your IT knows about it, and the platform keeps trying.",
+		appPaused:     "Someone who looks after your IT paused it. What is in it stays.",
+		appResting:    "It does nothing for now and answers no mail. What it has learned stays.",
+	}
+)
 
 // doorView is the page as door.html takes it.
 type doorView struct {
@@ -253,8 +184,10 @@ func (d *Door) answer(w http.ResponseWriter, r *http.Request, mark string, v doo
 // signInDoor is the page at the sign-in's address. The root there is
 // nothing's: what is asked is the realm.
 func signInDoor(lang string) doorView {
-	says := doorSays[lang].signIn
-	return doorView{Lang: lang, Face: "think", Title: says[0], Why: says[1], Text: says[2:], Asks: "/realms/cell"}
+	in := func(words string) string { return say.In(lang, words) }
+	return doorView{Lang: lang, Face: "think", Asks: "/realms/cell",
+		Title: in("Signing in works again in a moment"), Why: in("The sign-in is starting again, after an update for example. Nothing is lost."),
+		Text: []string{in("You don't have to do anything: this page goes on by itself."), in("If it takes longer than ten minutes, talk to whoever looks after your IT.")}}
 }
 
 // doorLook is how often at most the page looks whether it still belongs
@@ -316,14 +249,14 @@ func opensPage(r *http.Request) bool {
 // doorLanguage is the language of who opens the app: as they chose it in the
 // platform's pages, before that their browser's.
 func doorLanguage(r *http.Request) string {
-	if c, err := r.Cookie("cell_lang"); err == nil && doorSays[c.Value].title != nil {
+	if c, err := r.Cookie("cell_lang"); err == nil && (c.Value == "en" || say.Speaks(c.Value)) {
 		return c.Value
 	}
 	return cmp.Or(cell.LanguageOf(r.Header.Get("Accept-Language")), "en")
 }
 
 func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bool, lang string) doorView {
-	says := doorSays[lang]
+	in := func(words string) string { return say.In(lang, words) }
 	v := doorView{Lang: lang, Face: "think"}
 	switch state {
 	case appDown:
@@ -331,50 +264,55 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 	case appPaused, appResting:
 		v.Face = "sleep"
 	}
+	// What visitors read of an app without a sign-in, such as the company's
+	// own website: they know neither the app nor anyone who works here.
 	if app == nil || app.Spec.Open() {
-		words := says.soon
 		if state == appDown || state == appPaused {
-			words = says.gone
+			v.Title, v.Why = in("This page is not available right now"), in("Please come back later.")
+			return v
 		}
-		v.Title, v.Why = words[0], words[1]
-		if words[2] != "" {
-			v.Text = []string{words[2]}
-		}
+		v.Title, v.Why = in("This page is back in a moment"), in("It is being worked on right now.")
+		v.Text = []string{in("You don't have to do anything: it opens here by itself.")}
 		return v
 	}
-	v.Title = fmt.Sprintf(says.title[state], cmp.Or(app.Spec.Title, app.Name))
+	v.Title = in(fmt.Sprintf(doorTitle[state], cmp.Or(app.Spec.Title, app.Name)))
 	if app.Spec.Owner == "" && app.Spec.UsedFor != app.Spec.Title {
 		v.For = app.Spec.UsedFor
 	}
-	v.Why = says.why[state]
-	switch state {
-	case appStarting:
-		v.Text = []string{says.begin}
-	case appPaused:
-		v.Text = []string{says.resume}
-	case appResting:
-		v.Text = []string{says.wake}
-	case appDown:
-		v.Text = []string{says.wait, says.hurry}
-	default:
-		v.Text = []string{says.wait}
-	}
+	v.Why = in(doorWhy[state])
 	if state == appRestarting && asked {
-		v.Why = says.asked
+		v.Why = in("That usually takes a minute or two.")
+	}
+	// What to do meanwhile.
+	back := in("You don't have to do anything: this page opens it as soon as it is back.")
+	switch state {
+	case appStarting: // It was never there before.
+		v.Text = []string{in("You don't have to do anything: this page opens it as soon as it is ready.")}
+	case appPaused:
+		v.Text = []string{in("If you need it, ask them to start it again. This page then opens it by itself.")}
+	case appResting:
+		v.Text = []string{in("Is it yours? Your assistant's page says why it rests and how it goes on.")}
+	case appDown:
+		v.Text = []string{back, in("If it cannot wait, talk to whoever looks after your IT.")}
+	default:
+		v.Text = []string{back}
 	}
 	if slow {
-		v.Text = append(v.Text, says.slow)
+		v.Text = append(v.Text, in("It takes longer than usual. If the new version does not start, the platform goes back to the one before by itself."))
 	}
 	if at := app.Status.Away; at != nil && state != appPaused && state != appResting {
-		v.SinceWord, v.Since = says.since, at.UTC().Format(time.RFC3339)
+		v.SinceWord, v.Since = in("Since"), at.UTC().Format(time.RFC3339)
 	}
 	if took > 0 && !slow {
-		v.Took = says.took(took)
+		v.Took = in("Last time it took about a minute.")
+		if took > 1 {
+			v.Took = in(fmt.Sprintf("Last time it took about %d minutes.", took))
+		}
 	}
 	if state == appResting && d.Console != "" {
-		v.OthersWord, v.Others = says.assistant, "https://"+d.Console+"/assistant"
+		v.OthersWord, v.Others = in("Open your assistant"), "https://"+d.Console+"/assistant"
 	} else if d.Start != "" {
-		v.OthersWord, v.Others = says.others, "https://"+d.Start+"/"
+		v.OthersWord, v.Others = in("Open your other apps"), "https://"+d.Start+"/"
 	}
 	return v
 }

@@ -82,9 +82,9 @@
 
   <h3 class="sh-h">A limit of its own</h3>
   <div class="pcard x">
-    <p>{own ? `${hour ? `${hour.toLocaleString("en")} an hour` : "As fast as it likes"}${day ? `, ${day.toLocaleString("en")} a day` : ""}` : `Like everyone: ${(senders.hour ?? 0).toLocaleString("en")} an hour, ${(senders.day ?? 0).toLocaleString("en")} a day`}</p>
+    <p>{own ? `${hour ? `${hour.toLocaleString("en")} an hour` : "As fast as it likes"}${day ? `, ${day.toLocaleString("en")} a day` : ""}` : senders.hour || senders.day ? `Like everyone: ${[senders.hour && `${senders.hour.toLocaleString("en")} an hour`, senders.day && `${senders.day.toLocaleString("en")} a day`].filter(Boolean).join(", ")}` : "Like everyone: no limit"}</p>
     <form class="frm" onsubmit={(e) => (e.preventDefault(), n && limit(Math.max(100, Math.ceil(n / 4)), n))}>
-      <label>How many people get its mail?<input bind:value={count} inputmode="numeric" placeholder="3,000" autocomplete="off" />{#if n}<small>{n.toLocaleString("en")} a day, spread over about four hours</small>{/if}</label>
+      <label>How many people get its mail?<input bind:value={count} inputmode="numeric" placeholder={(3000).toLocaleString("en")} autocomplete="off" />{#if n}<small>{n.toLocaleString("en")} a day, spread over about four hours</small>{/if}</label>
       <div class="acts"><button class="b p" disabled={!n || !valid || doing.busy === "limit"}>Set its limit</button>{#if own}<button type="button" class="b" disabled={doing.busy === "limit"} onclick={() => limit(0, 0)}>Same as everyone</button>{/if}</div>
     </form>
     {#if doing.tried.limit}<Failure error={doing.tried.limit.error} onretry={doing.tried.limit.again} />{/if}

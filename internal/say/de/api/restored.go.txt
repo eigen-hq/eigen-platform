@@ -1,0 +1,8 @@
+Ended with the cell it ran in; the conversation came back from that cell's backup.
+  Diese Aufgabe endete mit der früheren Plattform, auf der sie lief. Das Gespräch kam aus deren Backup zurück.
+
+This conversation is over
+  Dieses Gespräch ist zu Ende
+
+Start a new task to go on
+  Starte eine neue Aufgabe, um weiterzumachen

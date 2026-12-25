@@ -29,7 +29,7 @@ export const joinOf = (d: Device) => `${d.id} ${d.joined}`;
 export function head(all: Device[], mine: boolean): { title: string; dot: "" | "warn" } {
   const n = (s: Device["state"]) => all.filter((d) => d.state === s).length;
   const one = mine && all.length === 1;
-  const say = (k: number, does: string, do_: string) => (one ? `Your computer ${does}` : `${Word(k)} ${k === 1 ? "computer" : "computers"} ${k === 1 ? does : do_}`);
+  const say = (k: number, does: string, do_: string) => (one ? `Your computer ${does}` : k === 1 ? `One computer ${does}` : `${Word(k)} computers ${do_}`);
   if (!all.length) return { title: mine ? "Your computer is not here yet." : "Is every computer safe?", dot: "" };
   const todo = n("attention") + n("closed");
   if (n("lost")) return { title: `${say(n("lost"), "is", "are")} reported lost.`, dot: todo ? "warn" : "" };
@@ -112,7 +112,7 @@ export function noteOf(d: Device, ago: (t: string) => string): string {
   if (d.state === "left") return d.back ? "Back, unlocks once it is on" : d.erasing ? "Erases itself once it is on" : d.locked ? "Locked, has to come back" : "Has to come back, locks once it is on";
   if (d.state === "closed") return "Company apps are closed";
   if (d.state === "quiet") return `Last heard ${ago(d.seen)}`;
-  if (d.closes) return `Company apps close ${day(d.closes)}`;
+  if (d.closes) return `Company apps close on ${day(d.closes)}`;
   if (d.issues.length) return d.issues.length > 1 ? `${plural(d.issues.length, "thing")} to do` : d.issues[0]!.say;
   return d.state === "unknown" ? "Could not tell everything" : "All well";
 }

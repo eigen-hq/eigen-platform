@@ -1,0 +1,11 @@
+waiting for {holder} to end
+  wartet, bis {holder|a concurrent write=eine andere Änderung|{holder}} fertig ist
+
+Removing
+  =
+
+waiting for the Helm release to be uninstalled
+  wartet, bis Helm die App entfernt hat
+
+Uninstalling
+  =

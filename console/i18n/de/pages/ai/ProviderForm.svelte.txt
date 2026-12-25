@@ -1,0 +1,137 @@
+[name] anthropic
+  =
+
+Its list of models did not come
+  Die Liste der Modelle kam nicht an
+
+You can go on without it: type the names of the models you want to use.
+  Es geht auch ohne: Gib die Namen der Modelle ein, die du nutzen willst.
+
+Another provider
+  Anderer Anbieter
+
+OpenAI, Mistral and others
+  OpenAI, Mistral und andere
+
+Any with an OpenAI-style API
+  Alle mit einer API wie bei OpenAI
+
+Your own cell
+  Deine eigene Plattform
+
+Nothing leaves it
+  Nichts geht nach draußen
+
+Your own assistant
+  Dein eigener Assistent
+
+The one you already pay for
+  Den du schon bezahlst
+
+anthropic
+  =
+
+I do not know its price and count it as expensive. You can set it later.
+  Den Preis kenne ich nicht und rechne mit einem hohen. Du kannst ihn später eintragen.
+
+Change ${f.name}
+  ${f.name} ändern
+
+Make a new key {#if at}<a>at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.
+  Erstell {#if at}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} einen neuen Schlüssel und trag ihn hier ein.
+
+It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.
+  {pretty(provider.model)}{provider.fast ? ` oder ${pretty(provider.fast)}` : ""} gibt es dort nicht mehr. Wähle unten ein anderes Modell.
+
+There is nothing to change here. Add credit {#if at?.credit}<a>at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.
+  Hier gibt es nichts zu ändern. Lade {#if at?.credit}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} Guthaben auf oder erhöh dort das Limit.
+
+Where do the answers come from?
+  Woher kommen die Antworten?
+
+Another
+  Anderer
+
+Which provider
+  Welcher Anbieter
+
+Open {guide.title} and sign in
+  Öffne {guide.title} und melde dich an
+
+Or make an account there, with your mail address.
+  Oder leg dort mit deiner Mailadresse ein Konto an.
+
+Open {guide.title} <span>↗</span>
+  {guide.title} öffnen <span>↗</span>
+
+Press “{guide.press}” and copy the key
+  Klick auf „{guide.press}“ und kopier den Schlüssel
+
+It shows only once.
+  Er ist nur einmal zu sehen.
+
+You pay {guide.title} for what I use. Without some credit there I stay silent. <a>Add credit ↗</a>
+  Was ich verbrauche, bezahlst du bei {guide.title}. Ohne Guthaben dort bleibe ich stumm. <a>Guthaben aufladen ↗</a>
+
+Stays in the cell. No agent or app sees it.
+  Bleibt auf der Plattform. Kein Agent und keine App sieht ihn.
+
+[placeholder] open
+  =
+
+Slower than a provider, one task at a time. Downloads 2.5 GB once.
+  Langsamer als ein Anbieter, eine Aufgabe nach der anderen. Lädt einmal 2,5 GB herunter.
+
+empty keeps the key
+  leer lassen, dann bleibt der Schlüssel
+
+Another address than Anthropic's own
+  Andere Adresse als die von Anthropic
+
+reaching the provider
+  die Verbindung zum Anbieter
+
+Its models
+  Modelle
+
+Choose the one that thinks.
+  Wähle das Modell, das nachdenkt.
+
+Thinking
+  Nachdenken
+
+Choose a model
+  Modell wählen
+
+{" "}(suggested)
+  {" "}(empfohlen)
+
+the same one
+  dasselbe
+
+Suggested for quick work: <button>{pretty(suggested)}</button>
+  Empfohlen für schnelle Arbeit: <button>{pretty(suggested)}</button>
+
+At most a month
+  Höchstens im Monat
+
+${asks ? "I pause" : "The agents pause"} there, and tell you before.
+  Dann ${asks ? "pausiere ich und sage" : "pausieren die Agenten und sagen"} dir vorher Bescheid.
+
+Nothing stops ${asks ? "me" : "the agents"} but your account there.
+  Nur dein Konto dort bremst ${asks ? "mich" : "die Agenten"}.
+
+Connecting …
+  Wird verbunden …
+
+Asking the provider …
+  Anbieter wird gefragt …
+
+See its models
+  Modelle ansehen
+
+Use these models
+  Diese Modelle nehmen
+
+[pretty] model
+  Modell

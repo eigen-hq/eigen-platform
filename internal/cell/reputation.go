@@ -1,7 +1,6 @@
 package cell
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -35,7 +34,7 @@ type ReputationList struct {
 type KnownList struct {
 	ReputationList
 	Name     string `json:"name"`
-	Terms    string `json:"terms"`
+	Terms    string `json:"terms" said:"platform"`
 	TermsURL string `json:"termsUrl,omitempty"`
 	// Lookup is the list's public page for one address or domain, with %s
 	// for it; empty where the cell knows none.
@@ -106,20 +105,20 @@ const MaxReputationLists = 8
 // cell knows of each: a known list's kind wins over what was given.
 func CheckReputation(lists []ReputationList) ([]ReputationList, error) {
 	if len(lists) > MaxReputationLists {
-		return nil, fmt.Errorf("at most %d lists: each one is asked for every mail", MaxReputationLists)
+		return nil, Unfit("%d lists are the most | The cell asks each one about every mail. | Take one out first.", MaxReputationLists)
 	}
 	out := make([]ReputationList, 0, len(lists))
 	for _, l := range lists {
 		l.Zone = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(l.Zone)), ".")
 		labels := strings.Split(l.Zone, ".")
 		if len(labels) < 2 || len(l.Zone) > 200 || slices.ContainsFunc(labels, func(s string) bool { return !zoneLabel.MatchString(s) }) {
-			return nil, fmt.Errorf("%q is no list's address: give the zone DNS asks, such as zen.dq.spamhaus.net", l.Zone)
+			return nil, Unfit("%q is not the address of a list | It looks like zen.dq.spamhaus.net. | Copy it from the list's page. | raw: the zone DNS asks", l.Zone)
 		}
 		if k := l.Known(); k.Name != l.Zone {
 			l.Domains, l.Keyed = k.Domains, k.Keyed
 		}
 		if slices.ContainsFunc(out, func(o ReputationList) bool { return o.Zone == l.Zone }) {
-			return nil, fmt.Errorf("%s is named twice", l.Zone)
+			return nil, Unfit("%s is in there twice | The cell asks each list once. | Take one of the two out.", l.Zone)
 		}
 		out = append(out, l)
 	}
@@ -130,7 +129,7 @@ func CheckReputation(lists []ReputationList) ([]ReputationList, error) {
 // one DNS label.
 func CheckReputationKey(key string) error {
 	if !keyLabel.MatchString(key) {
-		return fmt.Errorf("a list's key is letters and digits (and - inside), at most 63, as the list's account shows it")
+		return Unfit("This key does not work | A list's key has letters, digits and dashes, 63 at most. | Copy it from your account with the list.")
 	}
 	return nil
 }

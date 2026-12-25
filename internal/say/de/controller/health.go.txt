@@ -1,0 +1,132 @@
+The AI assistant of {name} looked after the cell's work. It was last here on {@utc}, and it should have come again since.
+  Der KI-Assistent von {name} hat hier nach dem Rechten gesehen. Zuletzt war er am {utc} da und hätte seitdem wiederkommen sollen.
+
+What to do: {name} opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.
+  Was zu tun ist: {name} öffnet den Assistenten und sieht nach, ob sein Zeitplan noch läuft und ob er noch mit der Plattform verbunden ist. Will sich darum niemand mehr kümmern, gib der Plattform eine eigene KI.
+
+See what waits, and the other way
+  Ansehen, was wartet und was sonst noch geht
+
+Open AI
+  KI öffnen
+
+The machine {machine} needs a look
+  Der Server {machine} braucht einen Blick
+
+See the machine
+  Server ansehen
+
+The machine {machine} restarted itself
+  Der Server {machine} hat sich selbst neu gestartet
+
+The machine {machine} did not work properly any more, so it restarted itself on {@at}. Apps on it were away for a few minutes.
+  Der Server {machine} lief nicht mehr richtig und hat sich deshalb am {at} selbst neu gestartet. Die Apps darauf waren ein paar Minuten nicht erreichbar.
+
+You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you.
+  Du musst nichts tun. Hilft es nicht, versucht der Server es noch einmal, höchstens dreimal am Tag, und meldet sich dann bei dir.
+
+The machine {machine} needs you
+  Der Server {machine} braucht dich
+
+The machine {machine} has not been working properly since {@at}. It restarted itself, and that did not help.
+  Der Server {machine} läuft seit dem {at} nicht mehr richtig. Er hat sich selbst neu gestartet, aber das hat nicht geholfen.
+
+To do no harm, it does not try again for now.
+  Damit dabei nichts kaputtgeht, versucht er es vorerst nicht noch einmal.
+
+What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine.
+  Was zu tun ist: Starte den Server selbst neu, zum Beispiel auf der Seite deines Hosting-Anbieters. Ist das Problem danach noch da, bitte den Anbieter, den Server zu prüfen.
+
+The disk of the machine {machine} is full
+  Die Festplatte des Servers {machine} ist voll
+
+See what can go
+  Sehen, was weg kann
+
+The machine {machine} has not been working properly since {@at}, and its disk is full. It did not restart itself: that frees no room, and your apps might not come back after it.
+  Der Server {machine} arbeitet seit {at} nicht mehr richtig, und seine Festplatte ist voll. Von selbst neu gestartet hat er sich nicht: Das schafft keinen Platz, und deine Apps kämen danach vielleicht nicht wieder.
+
+What to do: open Storage in the console and remove what nobody needs. If the console does not open, make the disk bigger on your hosting provider's page. As soon as there is room again, the machine goes on by itself.
+  Das hilft: Öffne in der Console Speicher, und entferne, was niemand mehr braucht. Öffnet sich die Console nicht, vergrößere die Festplatte auf der Seite deines Hosting-Anbieters. Sobald wieder Platz ist, macht der Server von selbst weiter.
+
+So this does not happen again, ask your internet or server provider for a fixed address.
+  Damit das nicht wieder passiert, bitte deinen Internet- oder Hosting-Anbieter um eine feste Adresse.
+
+See the cell
+  Plattform ansehen
+
+Your cell has a new address
+  Deine Plattform hat eine neue Adresse
+
+Your internet or server provider gave the cell another address on {@at}.
+  Dein Internet- oder Hosting-Anbieter hat der Plattform am {at} eine andere Adresse gegeben.
+
+You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.
+  Du musst nichts tun. Die Plattform trägt die neue Adresse innerhalb von 10 Minuten selbst bei deiner Domain ein. Bis dahin ist sie vielleicht nicht erreichbar. Kommt etwas dazwischen, meldet sie sich bei dir.
+
+Your cell has a new address: please change it at your domain
+  Deine Plattform hat eine neue Adresse: Bitte trag sie bei deiner Domain ein
+
+If there is an AAAA record for *.{domain}, remove it.
+  Gibt es einen AAAA-Eintrag für *.{domain}, lösch ihn.
+
+*.{domain} AAAA {ip6}
+  =
+
+Your internet or server provider gave the cell another address on {@at}. Your domain still points to the old one, so people may not reach the cell.
+  Dein Internet- oder Hosting-Anbieter hat der Plattform am {at} eine andere Adresse gegeben. Deine Domain zeigt noch auf die alte. Deshalb erreicht vielleicht gerade niemand die Plattform.
+
+What to do: sign in where you manage the domain, and under DNS set
+  Was zu tun ist: Melde dich dort an, wo du die Domain verwaltest, und trag unter DNS das hier ein:
+
+The machine {machine} reported something the cell does not know. Please have a look at it.
+  Der Server {machine} hat etwas gemeldet, das die Plattform nicht kennt. Bitte sieh es dir an.
+
+// {component}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {detail}: apps refuse uploads | cell | cut off from the network | mail waits at its sender | missing | no default StorageClass | no machines | no ready report yet | none found | pods stop, runtime answers | rollout not observed yet | takes no new pods (cordoned) | …
+// {layer}: app | kubernetes | machine | platform
+// {severity}: fail | ok | warn
+{~severity} {id} ({~layer}, {~component} since {@utc}): {~detail}
+  =
+
+the cell is degraded since {@utc}: {causes}
+  die Plattform läuft seit dem {utc} nicht richtig: {causes}
+
+the planned work on {name} that {by} set ran out at {@utc}
+  die geplanten Arbeiten an {name}, die {by} eingetragen hat, sind am {utc} abgelaufen
+
+The findings of the cell's health checks then (cellHealth has them as they are now):
+  =
+
+// {what}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+{~what}, since {@utc}.
+  {what}, seit {utc}.
+
+The cell told you before. It tells you again when it gets worse, and once a week until it is solved.
+  Davon hat dir die Plattform schon geschrieben. Sie meldet sich wieder, wenn es schlimmer wird, und einmal in der Woche, bis es gelöst ist.
+
+See what helps
+  Sehen, was hilft
+
+// {what}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+It got worse: {~what}, and {#more} more
+  Es ist schlimmer geworden: {what}, dazu {more|1=ein weiteres Problem|{more} weitere}
+
+// {what}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+It got worse: {~what}
+  Es ist schlimmer geworden: {what}
+
+// {what}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+Still there: {~what}, and {#more} more
+  Immer noch da: {what}, dazu {more|1=ein weiteres Problem|{more} weitere}
+
+// {what}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+Still there: {~what}
+  Immer noch da: {what}
+
+cellHealth has the finding as it is now.
+  =
+
+// {headline}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+{~headline}, found {@utc}
+  {headline} (aufgefallen am {utc})

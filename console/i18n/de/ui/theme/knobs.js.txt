@@ -31,6 +31,12 @@ Lexend
 Rubik
   =
 
+[onOff] On
+  An
+
+[onOff] Off
+  Aus
+
 Grays
   Grautöne
 
@@ -163,6 +169,12 @@ Agent notes: tinted surface
 Agent in the corner: ring
   Agent in der Ecke: Ring
 
+[options] Off
+  Aus
+
+[options] On
+  An
+
 Gradient means the agent
   Verlauf steht für den Agenten
 
@@ -258,15 +270,3 @@ No color but the states.
 
 Eigen
   =
-
-[onOff] On
-  An
-
-[onOff] Off
-  Aus
-
-[options] Off
-  Aus
-
-[options] On
-  An

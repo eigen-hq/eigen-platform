@@ -1,0 +1,56 @@
+reading people's own apps
+  das Laden der persönlichen Apps
+
+ending ${a.title}
+  das Beenden von ${a.title}
+
+ended ${a.owner}'s own app from the overview of own apps
+  persönliche App von ${a.owner} in der Übersicht beendet
+
+changing who may start own apps
+  das Umschalten der persönlichen Apps
+
+Reaches nothing past its own walls
+  Erreicht nichts außerhalb ihrer Sandbox
+
+{view.apps.length ? `${plural(view.apps.length, "app")} of ${plural(people.length, "person", "people")}, ` : "None yet, "}at most {view.perPerson} each. Each runs in its own sandbox and opens only for its owner.
+  {view.apps.length ? `${plural(view.apps.length, "App|Apps")} von ${plural(people.length, "Person|Personen")}, ` : "Noch keine, "}höchstens {view.perPerson} pro Person. Jede läuft in einer eigenen Sandbox und öffnet sich nur für die Person, der sie gehört.
+
+Everyone may start own apps
+  Alle dürfen persönliche Apps starten
+
+Not yet: {view.policy.missing.join('; ')}
+  Noch nicht: {view.policy.missing.join('; ')}
+
+Each reaches only what its owner allowed
+  Jede erreicht nur, was die Person ihr erlaubt hat
+
+Only admins start them now
+  Gerade starten sie nur Admins
+
+{mine.length} of {view.perPerson} own apps
+  {mine.length} von {view.perPerson} persönlichen Apps
+
+{money(spent, view.currency)}{view.limit ? ` of ${money(view.limit, view.currency)}` : ""} on AI this month
+  {money(spent, view.currency)}{view.limit ? ` von ${money(view.limit, view.currency)}` : ""} diesen Monat für KI
+
+{owner}'s own apps spent {money(spent, view.currency)} of {money(view.limit, view.currency)} on AI this month
+  Die persönlichen Apps von {owner} haben diesen Monat {money(spent, view.currency)} von {money(view.limit, view.currency)} für KI ausgegeben
+
+Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${lower(appStatus(a.phase as Parameters<typeof appStatus>[0]).label)}` : ''} · {reaches(a)}
+  Gestartet {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${lower(appStatus(a.phase as Parameters<typeof appStatus>[0]).label)}` : ''} · {reaches(a)}
+
+Ending: see Changes
+  Wird beendet: siehe Änderungen
+
+End
+  Beenden
+
+Its data goes with it: the platform keeps no backup of own apps.
+  Damit sind auch die Daten weg. Von persönlichen Apps mache ich kein Backup.
+
+End {a.title}
+  {a.title} beenden
+
+Reading people's own apps …
+  Ich lade die persönlichen Apps …

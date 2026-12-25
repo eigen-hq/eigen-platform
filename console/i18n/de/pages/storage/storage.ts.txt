@@ -1,0 +1,62 @@
+${copying[0]!.title || copying[0]!.name} gets a second copy.
+  ${copying[0]!.title || copying[0]!.name} bekommt eine zweite Kopie.
+
+${plural(copying.length, "app")} get a second copy.
+  ${plural(copying.length, "App|Apps")} bekommen eine zweite Kopie.
+
+I am copying the data to another machine, so a broken disk loses nothing.
+  Ich kopiere die Daten auf einen weiteren Server. Geht eine Platte kaputt, ist dann nichts verloren.
+
+Storage is not measured here.
+  Hier wird der Speicher nicht gemessen.
+
+, full in ${lasts(f.days)} at this pace
+  , in diesem Tempo ${f.days >= 730 ? "erst in Jahren" : `in ${lasts(f.days, "in")}`} voll
+
+Storage is running short.
+  Der Speicher wird knapp.
+
+${f.pct} % used${pace}.
+  ${f.pct} % belegt${pace}.
+
+Storage is getting fuller.
+  Der Speicher füllt sich.
+
+The room lasts for years.
+  Der Platz reicht noch Jahre.
+
+The room lasts ${lasts(f.days)}.
+  Der Platz reicht noch ${lasts(f.days)}.
+
+${f.pct} % used.
+  ${f.pct} % belegt.
+
+There is plenty of room.
+  Es ist reichlich Platz da.
+
+${f.pct} % used, and it is not growing.
+  ${f.pct} % belegt, und es kommt nichts dazu.
+
+Apps' files
+  Dateien der Apps
+
+[name] Databases
+  Datenbanken
+
+Left by removed apps
+  Reste entfernter Apps
+
+The disk is too full for more. Your apps can read files, but save nothing new.
+  Auf die Platte passt nichts mehr. Deine Apps können Dateien lesen, aber nichts Neues speichern.
+
+It is full. Your apps can read files, but save nothing new.
+  Der Platz ist aufgebraucht. Deine Apps können Dateien lesen, aber nichts Neues speichern.
+
+Only ${big(r.free)} more fit: the disk is filling up with other things.
+  Nur noch ${big(r.free)} passen dazu, weil sich die Platte mit anderem füllt.
+
+Only ${big(r.free)} are left.
+  Nur noch ${big(r.free)} sind frei.
+
+${big(r.free)} are free.
+  ${big(r.free)} sind frei.

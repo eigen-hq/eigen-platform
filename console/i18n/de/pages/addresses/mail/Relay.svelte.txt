@@ -1,0 +1,8 @@
+I try the login first. Only then does anything change.
+  Ich probiere die Anmeldung zuerst aus. Erst dann ändert sich etwas.
+
+Mail goes out through it now.
+  Mails gehen jetzt über diesen Server raus.
+
+The mailboxes stay as they are.
+  Die Postfächer bleiben, wie sie sind.

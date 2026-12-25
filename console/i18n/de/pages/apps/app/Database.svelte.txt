@@ -1,0 +1,50 @@
+Closed to ${c.name}: its login is gone.
+  ${c.name} hat keinen Zugriff mehr, die Anmeldung ist gelöscht.
+
+Open to ${plural(clients.length, "program")}
+  Offen für ${plural(clients.length, "Programm|Programme")}
+
+Only ${title} reaches it
+  Nur ${title} kommt heran
+
+{e.name}, never from the internet
+  {e.name}, nie aus dem Internet erreichbar
+
+Open to a program
+  Für ein Programm öffnen
+
+Which program
+  Welches Programm
+
+dbeaver
+  =
+
+Only reads
+  Darf nur lesen
+
+opening the database of {title}
+  das Öffnen der Datenbank von {title}
+
+Open
+  Öffnen
+
+Reads and changes data
+  Liest und ändert Daten
+
+Reads only
+  Liest nur
+
+opening
+  wird geöffnet
+
+Close ›
+  Schließen ›
+
+${c.user} at ${c.outside?.port ? `${c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "no address yet"}
+  ${c.user}, ${c.outside?.port ? `${c.outside.mesh || "cell.mesh.internal"}:${c.outside.port}` : "noch keine Adresse"}
+
+Your laptop needs the Tailscale app, signed in at mesh.{domain}.
+  Dein Laptop braucht die App Tailscale, angemeldet bei mesh.{domain}.
+
+reading who reaches the database of {title}
+  das Laden der Zugriffe auf die Datenbank von {title}

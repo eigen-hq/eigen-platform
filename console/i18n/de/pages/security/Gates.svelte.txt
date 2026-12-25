@@ -1,0 +1,17 @@
+at most ${most(f.key).toLocaleString("en")}
+  höchstens ${most(f.key).toLocaleString("de-DE")}
+
+Outside
+  Draußen
+
+Your house
+  Dein Haus
+
+Whoever hosts your cell keeps it on.
+  Dein Hosting lässt das immer eingeschaltet.
+
+[aria-label] on
+  an
+
+[aria-label] off
+  aus

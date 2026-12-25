@@ -1,0 +1,77 @@
+${room[k]}Gi
+  =
+
+${k === "db" ? "the database" : `volume ${k.slice(2)}`} to ${n} GB
+  ${k === "db" ? "Datenbank" : `Volume ${k.slice(2)}`} auf ${n} GB
+
+More room: ${what}, from the console
+  Mehr Platz: ${what}, in der Console eingestellt
+
+Its data lies on {home.join(' and ') || 'no machine yet'}{s.copyOn ? ', with a second copy' : ''}
+  {home.length ? `Die Daten liegen auf ${home.join(' und ')}` : 'Die Daten liegen noch auf keinem Server'}{s.copyOn ? ', mit einer zweiten Kopie' : ''}
+
+${quantity(app.data.size)} for its data
+  ${quantity(app.data.size)} für die Daten
+
+keeps no data
+  speichert keine Daten
+
+No second copy
+  Keine zweite Kopie
+
+waits for a machine
+  wartet auf einen Server
+
+the same data, kept in step
+  dieselben Daten, immer aktuell
+
+the nightly backup is there
+  jede Nacht gibt es ein Backup
+
+A change of the second copy is on its way
+  Eine Änderung der zweiten Kopie ist unterwegs
+
+Drop the second copy
+  Zweite Kopie entfernen
+
+Keep a second copy
+  Zweite Kopie anlegen
+
+Frees ${quantity(app.data.size)} of disk.
+  Macht ${quantity(app.data.size)} Speicherplatz frei.
+
+Takes ${quantity(app.data.size)} more disk. Most apps do not need it.
+  Braucht ${quantity(app.data.size)} mehr Speicherplatz. Die meisten Apps kommen ohne aus.
+
+Give it more room
+  Mehr Platz geben
+
+It gets more by itself before it runs full. Here you can give it more ahead of time.
+  Bevor der Platz ausgeht, bekommt sie von selbst mehr. Hier gibst du ihr schon vorher mehr.
+
+Its files, ${k.slice(2)}
+  Ihre Dateien, ${k.slice(2)}
+
+{was(k)} GB now
+  jetzt {was(k).toLocaleString('de-DE')} GB
+
+{room[k]} GB
+  =
+
+Room in GB
+  Platz in GB
+
+giving {s.title} more room
+  das Vergrößern des Speichers von {s.title}
+
+Grow it now
+  Jetzt vergrößern
+
+Takes {grows.reduce((n, [k, v]) => n + v - was(k), 0)} GB{s.copyOn ? ", twice with the second copy" : ""}. Room never shrinks again.
+  Braucht {grows.reduce((n, [k, v]) => n + v - was(k), 0).toLocaleString("de-DE")} GB{s.copyOn ? ", mit der zweiten Kopie doppelt so viel" : ""}. Verkleinern geht danach nicht mehr.
+
+Data from another app
+  Daten aus einer anderen App
+
+All the storage
+  Der ganze Speicher

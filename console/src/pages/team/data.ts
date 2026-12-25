@@ -3,9 +3,10 @@
 // person's rights hide it; any other failure is named.
 import { api, ApiError, must, type Api } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
-import { who } from "../../lib/audit";
+// Some of these stand only in the German line at the end, which starts with who did it.
+import { Who, who } from "../../lib/audit";
 import { personName } from "../../lib/who";
-import { deedLine } from "../../lib/deed";
+import { deed, deedLine } from "../../lib/deed";
 import { ROLES, type Agent, type App, type Group, type User } from "../../lib/team";
 import { ago } from "../../lib/time";
 import { groupName } from "../../lib/groupname";
@@ -80,7 +81,7 @@ export function lastSaid(a: S["Action"] | undefined, d: TeamData): string {
     if (k === "user") return personName(n);
     if (k === "app") return d.apps.find((x) => x.name === n)?.title || n;
     const role = ROLES.find((r) => r.group === n);
-    return role ? `the ${role.label.toLowerCase()}s` : k === "group" ? groupName(n) : n;
+    return role ? `the ${role.all.toLowerCase()}` : k === "group" ? groupName(n) : n;
   };
   return `${deedLine(a, named)}, by ${who(a)}, ${ago(a.startedAt)}`;
 }

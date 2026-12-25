@@ -1,0 +1,23 @@
+Connected. I set the records of ${zone} now.
+  Verbunden. Ich setze jetzt die Einträge von ${zone}.
+
+Your DNS provider gives you this key. I try it once before I keep it.
+  Den Schlüssel bekommst du bei deinem DNS-Anbieter. Ich probiere ihn einmal aus, bevor ich ihn behalte.
+
+Its DNS server
+  DNS-Server der Domain
+
+Key name
+  Name des Schlüssels
+
+Algorithm
+  Algorithmus
+
+Secret
+  Schlüssel (Secret)
+
+RFC 2136 with TSIG
+  RFC 2136 mit TSIG
+
+Trying it …
+  Wird ausprobiert …

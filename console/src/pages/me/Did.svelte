@@ -14,6 +14,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
   import type { Reach } from "./Bridge.svelte";
+  import { SPOKEN } from "../../lib/spoken";
 
   let { username, apps }: { username: string; apps: Reach[] | null } = $props();
   type Action = components["schemas"]["Action"];
@@ -31,7 +32,7 @@
       let n = 0;
       do {
         const p = must(await api.GET("/v0/actions", { params: { query: { since, limit: 1000, before } } }));
-        mine.push(...p.actions.filter((a) => a.actorKind === "person" && a.actor === username && a.detail?.startsWith("via assistant")));
+        mine.push(...p.actions.filter((a) => a.actorKind === "person" && a.actor === username && SPOKEN.viaAssistant.test(a.detail ?? "")));
         before = p.next;
       } while (before && ++n < PAGES);
       more = !!before;

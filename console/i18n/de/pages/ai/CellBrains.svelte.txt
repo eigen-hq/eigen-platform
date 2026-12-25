@@ -1,0 +1,119 @@
+${cap(a)} agent
+  Agent ${cap(a)}
+
+Answers
+  Antwortet
+
+Starting
+  Startet
+
+8 GB
+  =
+
+${f.known ? "Changed" : "Added"}. Ask for it as ${m.model}.
+  ${f.known ? "Geändert" : "Hinzugefügt"}. In Apps und bei Agenten heißt es ${m.model}.
+
+${pretty(f.name)} is gone.
+  ${pretty(f.name)} ist entfernt.
+
+{bytes(m.free)} free of {bytes(m.memory)}
+  {bytes(m.free)} von {bytes(m.memory)} frei
+
+takes no new copies
+  nimmt keine neuen Kopien
+
+${bytes(m.free)} free
+  ${bytes(m.free)} frei
+
+fits ${m.copies === 1 ? "one copy" : `${m.copies} copies`}
+  Platz für ${m.copies === 1 ? "eine Kopie" : `${m.copies} Kopien`}
+
+no room
+  kein Platz
+
+Not read yet.
+  Noch nicht gemessen.
+
+No machine has room now. It waits.
+  Gerade hat kein Server Platz. Das Modell wartet.
+
+${r.copies} of ${asked} fit now. The rest wait.
+  Für ${r.copies} von ${asked} ist jetzt Platz. Der Rest wartet.
+
+${asked === 1 ? "It fits" : `All ${asked} fit`} now.
+  ${asked === 1 ? "Dafür" : `Für alle ${asked}`} ist jetzt Platz.
+
+Models in your cell
+  Deine eigenen Modelle
+
+Add a model
+  Modell hinzufügen
+
+changing the cell's own model
+  das Ändern des eigenen Modells
+
+qwen
+  =
+
+asked for as cell-{f.name || "<name>"}
+  heißt in Apps und bei Agenten cell-{f.name || "<name>"}
+
+GGUF file
+  GGUF-Datei
+
+pinned to a commit
+  auf einen Commit festgelegt
+
+Memory per copy
+  Arbeitsspeicher pro Kopie
+
+0 stops it
+  0 stoppt es
+
+Where a copy fits now
+  Wo gerade Platz für eine Kopie ist
+
+Storage
+  Speicherplatz
+
+cannot change later
+  lässt sich später nicht ändern
+
+Remove the model
+  Modell entfernen
+
+{users.length ? `${users.join(", ")} ${users.length === 1 ? "gets" : "get"} no answer then.` : "Nobody asks for it."} Its file goes too.
+  {users.length ? `${users.join(", ")} ${users.length === 1 ? "bekommt" : "bekommen"} dann keine Antwort mehr.` : "Niemand nutzt es."} Die Datei wird auch gelöscht.
+
+reading the models in your cell
+  das Laden der eigenen Modelle
+
+Finds your documents
+  Findet deine Dokumente
+
+For ${usedBy(m).join(", ")}
+  Für ${usedBy(m).join(", ")}
+
+Nobody asks for it yet
+  Noch nutzt es niemand
+
+each
+  je Kopie
+
+{m.ready} of {m.replicas} copies answer
+  {m.ready} von {m.replicas} Kopien antworten
+
+Knowledge ›
+  Wissen ›
+
+No machine has room for it right now.
+  Gerade hat kein Server Platz dafür.
+
+Free per question, and nothing leaves
+  Fragen kosten nichts, und nichts geht nach draußen
+
+Memory for more
+  Arbeitsspeicher für weitere
+
+${m.model} waits
+  ${m.model} wartet

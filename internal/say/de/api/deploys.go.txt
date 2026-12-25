@@ -1,0 +1,393 @@
+{name} is for the company already
+  {name} ist schon eine Firmen-App
+
+There is nothing to change.
+  Es gibt nichts zu ändern.
+
+They or an admin can share it.
+  Bitte diese Person oder einen Admin, daraus eine Firmen-App zu machen.
+
+The file is empty
+  Die Datei ist leer
+
+Nothing can be made from it.
+  Daraus lässt sich nichts machen.
+
+Paste its whole content.
+  Füg den ganzen Inhalt ein.
+
+This file cannot be read
+  Diese Datei lässt sich nicht lesen
+
+Something in it is not written the way such a file has to be.
+  An einer Stelle stimmt die Schreibweise nicht.
+
+Copy it again, whole.
+  Kopier sie noch einmal vollständig.
+
+This is no folder of the repository
+  Das ist kein Ordner im Repository
+
+It looks like apps/web, without a slash in front.
+  Ein Ordner sieht so aus: apps/web, ohne Schrägstrich am Anfang.
+
+This was started again already
+  Diese Installation wurde schon neu gestartet
+
+There is a newer try.
+  Es gibt einen neueren Versuch.
+
+Go on with the newer one.
+  Mach mit dem neueren weiter.
+
+There is already an install of this name
+  Eine Installation mit diesem Namen gibt es schon
+
+{name} is on its way or done.
+  {name} ist noch unterwegs oder schon fertig.
+
+Open it, or pick another name.
+  Öffne sie oder wähle einen anderen Namen.
+
+upload
+  =
+
+This file's name is too long
+  Der Name dieser Datei ist zu lang
+
+200 characters are the most.
+  Höchstens 200 Zeichen sind möglich.
+
+Rename it and try again.
+  Benenne sie um und versuch es noch einmal.
+
+This is no archive
+  Das ist kein Archiv
+
+An app comes as one .zip or .tar.gz file.
+  Eine App kommt als eine einzige .zip- oder .tar.gz-Datei.
+
+Pack its folder and send that.
+  Packe den Ordner der App in eine solche Datei und lade sie hoch.
+
+This is too large
+  Das ist zu groß
+
+Send less at once.
+  Lade weniger auf einmal hoch.
+
+The cell could not take in your files
+  Die Plattform konnte deine Dateien nicht annehmen
+
+This app gets its updates from the catalog
+  Diese App bekommt ihre Updates aus dem Katalog
+
+It needs no repository.
+  Sie braucht kein Repository.
+
+This note is too long
+  Dein Hinweis ist zu lang
+
+About 2000 characters are the most.
+  Höchstens etwa 2000 Zeichen sind möglich.
+
+This was never started
+  Diese Installation wurde nie gestartet
+
+So there is nothing to repeat.
+  Es gibt also nichts zu wiederholen.
+
+Start it.
+  Starte sie.
+
+Wait until it is done.
+  Warte, bis sie fertig ist.
+
+{name} belongs to {owner}, and only they start it again.
+  {name} gehört {owner}. Nur diese Person kann sie neu starten.
+
+{name} is another app by now
+  {name} ist inzwischen eine andere App
+
+The one made here is gone, and a new one took its name.
+  Die App, die hier entstanden ist, gibt es nicht mehr. Eine neue trägt jetzt ihren Namen.
+
+Install this as a new app.
+  Installier das hier als neue App.
+
+This install is not there any more
+  Diese Installation gibt es nicht mehr
+
+The link is old, or it was cleared away.
+  Der Link ist alt, oder sie wurde weggeräumt.
+
+See what is being installed under Apps.
+  Sieh unter „Apps“ nach, was gerade installiert wird.
+
+A file of this app cannot be read
+  Eine Datei dieser App lässt sich nicht lesen
+
+It points to something outside, or is damaged.
+  Sie verweist auf etwas außerhalb oder ist beschädigt.
+
+Fix it where the app comes from, then run it again.
+  Behebe das dort, wo die App herkommt, und starte die Installation dann noch einmal.
+
+The files of this version are no longer kept
+  Die Dateien dieser Version sind nicht mehr da
+
+The cell keeps the files of an app's last builds, and those of a removed app for a while. This version is older. Nothing that runs is affected.
+  Aufgehoben werden die Dateien der letzten Builds einer App und eine Zeit lang die einer entfernten App. Diese Version ist älter. Was läuft, ist davon nicht betroffen.
+
+Open the app to look into the version it runs now.
+  Öffne die App, dann siehst du die Version, die gerade läuft.
+
+The original is where the files came from: in the repository, or with whoever sent them.
+  Das Original liegt dort, wo die Dateien herkamen: im Repository oder bei der Person, die sie geschickt hat.
+
+There are no files to show
+  Es gibt keine Dateien zum Ansehen
+
+The platform never got the app's files, so it has nothing to look into.
+  Die Plattform hat die Dateien der App nie bekommen und kann deshalb nicht hineinsehen.
+
+Run it again.
+  Starte die Installation noch einmal.
+
+The file may hold credentials, which do not go to the model: ask for what the app needs as credentials.
+  In der Datei können Zugangsdaten stehen, und die gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
+
+The file is a Kubernetes Secret, whose values do not go to the model: ask for what the app needs as credentials.
+  Die Datei ist ein Kubernetes-Secret, und dessen Werte gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
+
+Only the names: the values of an env file do not go to the model.
+  Hier stehen nur die Namen. Die Werte einer env-Datei gehen nicht an das KI-Modell.
+
+Values set under names of secrets, URL passwords and private keys do not go to the model: ask for what the app needs as credentials.
+  Passwörter, private Schlüssel und andere geheime Werte fehlen hier, denn sie gehen nicht an das KI-Modell. Was die App davon braucht, trägst du selbst ein.
+
+This file is not there
+  Diese Datei gibt es nicht
+
+The app's files have no such path.
+  Diesen Pfad gibt es in den Dateien der App nicht.
+
+Go back to the list and pick one.
+  Geh zurück zur Liste und wähle eine aus.
+
+This is someone else's install
+  Diese Installation ist von jemand anderem
+
+{by} started it.
+  {by} hat sie gestartet.
+
+Ask them, or an admin.
+  Frag die Person oder einen Admin.
+
+This install was stopped
+  Diese Installation wurde abgebrochen
+
+So it does not go on.
+  Deshalb geht sie nicht weiter.
+
+This install did not work
+  Diese Installation hat nicht geklappt
+
+Start it again once the cause is fixed.
+  Starte sie noch einmal, sobald die Ursache behoben ist.
+
+I am still reading it
+  Ich sehe mir die App noch an
+
+I do not know yet what it needs.
+  Ich weiß noch nicht, was sie braucht.
+
+Start it once it says what I found.
+  Starte sie, sobald hier steht, was ich gefunden habe.
+
+I will not install this
+  Das installiere ich nicht
+
+It brings {name}, which is known to be malicious.
+  Darin steckt {name}, und das ist als schädlich bekannt.
+
+Let me replace it, or have an admin decide that it is a false alarm.
+  Lass es mich austauschen, oder ein Admin entscheidet, dass es ein Fehlalarm ist.
+
+A personal app is for one person
+  Eine persönliche App ist nur für eine Person
+
+Groups cannot open it.
+  Gruppen können sie nicht öffnen.
+
+{name} looks like a password
+  {name} sieht nach einem Passwort aus
+
+Settings can be read by others, secrets cannot.
+  Einstellungen können andere lesen, Geheimnisse nicht.
+
+Add it under secrets; its value comes after the start.
+  Füg es bei den Geheimnissen hinzu. Den Wert trägst du nach dem Start ein.
+
+Sharing makes {app} an app for the company
+  Mit dem Teilen wird {app} zur Firmen-App
+
+It cannot stay personal then.
+  Dann kann sie nicht persönlich bleiben.
+
+Choose company.
+  Wähle „Alle“ oder eine Gruppe.
+
+Only an admin adds apps for everyone
+  Apps für alle fügt nur ein Admin hinzu
+
+You can try it for yourself first.
+  Du kannst die App aber erst einmal für dich ausprobieren.
+
+Start it as your own app.
+  Starte sie als deine eigene App.
+
+The number of the app's port is missing
+  Die Portnummer der App fehlt
+
+The app does not say it itself.
+  Die App gibt sie nicht selbst an.
+
+Its documentation names it, often 80, 3000 or 8080.
+  Sieh in der Dokumentation der App nach. Oft ist es 80, 3000 oder 8080.
+
+This has not started yet
+  Diese Installation wurde noch nicht gestartet
+
+There is nothing to run again.
+  Es gibt nichts zu wiederholen.
+
+Start it with this setup.
+  Starte sie mit dieser Einrichtung.
+
+{name} belongs to {owner}, and only they change it.
+  {name} gehört {owner}. Nur diese Person kann sie ändern.
+
+This belongs to an app that runs
+  Das gehört zu einer App, die schon läuft
+
+It is an update of {name}.
+  Es ist ein Update von {name}.
+
+Start it again on the app's page.
+  Starte es auf der Seite der App noch einmal.
+
+It is too late to change this
+  Das lässt sich jetzt nicht mehr ändern
+
+// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+The install is through: {~summary}.
+  So steht es um die Installation: {summary|Cancelled=Sie wurde abgebrochen|{summary}}.
+
+Change the app on its page.
+  Ändere die App auf ihrer Seite.
+
+App "{name}" is already installed
+  Die App „{name}“ ist schon installiert
+
+The name is the app's address, so each app needs its own.
+  Der Name ist die Adresse der App, deshalb braucht jede App ihren eigenen.
+
+Give this one another name, such as {name}-2.
+  Gib dieser App einen anderen Namen, zum Beispiel {name}-2.
+
+Another install is setting up {name} right now
+  {name} wird gerade von einer anderen Installation eingerichtet
+
+The name is the app's address, so two apps cannot share it.
+  Der Name ist die Adresse der App, deshalb kann ihn nur eine App haben.
+
+Look at the other install and wait until it ends, or stop it.
+  Sieh dir die andere Installation an und warte, bis sie fertig ist, oder brich sie ab.
+
+Or give this one another name.
+  Oder gib dieser App einen anderen Namen.
+
+Start it as your own app, or ask an admin.
+  Starte sie als deine eigene App oder frag einen Admin.
+
+Only an admin adds apps here
+  Apps fügt hier nur ein Admin hinzu
+
+This app follows no repository
+  Diese App folgt keinem Repository
+
+It was made from files, so nothing new comes by itself.
+  Sie ist aus Dateien entstanden, deshalb kommt nichts Neues von selbst.
+
+Run it again with the new files.
+  Starte die Installation mit den neuen Dateien noch einmal.
+
+This install does not run yet
+  Diese Installation läuft noch nicht
+
+Nobody started it.
+  Niemand hat sie gestartet.
+
+Start it first.
+  Starte sie zuerst.
+
+{name} belongs to {owner}, and only they decide on its updates.
+  {name} gehört {owner}. Nur diese Person entscheidet über die Updates.
+
+There is a newer try of this
+  Davon gibt es schon einen neueren Versuch
+
+Changes belong there.
+  Änderungen gehören dorthin.
+
+Change the newer one.
+  Ändere den neueren.
+
+The repository does not say which versions it has
+  Das Repository nennt seine Versionen nicht
+
+Follow the releases, or start it again from a branch.
+  Folge den Releases, oder starte die Installation noch einmal mit einem Branch.
+
+This install does not run
+  Diese Installation läuft nicht
+
+It was stopped, or nobody started it.
+  Sie wurde abgebrochen, oder niemand hat sie gestartet.
+
+Start it from its page.
+  Starte sie auf ihrer Seite.
+
+So there is nothing to change.
+  Es gibt also nichts zu ändern.
+
+Install it again; its last backup can come back with it.
+  Installier die App noch einmal. Dabei kannst du ihr letztes Backup zurückholen.
+
+There is a newer install of {name}
+  Es gibt eine neuere Installation von {name}
+
+It is the one that waits for keys.
+  Auf die Schlüssel wartet nur noch die neuere.
+
+Enter them there.
+  Trag sie dort ein.
+
+An update is on its way in
+  Ein Update ist gerade unterwegs
+
+{name} already gets {name2} with it.
+  {name} bekommt {name2} schon mit diesem Update.
+
+Change it once the update is done.
+  Ändere den Wert, sobald das Update fertig ist.
+
+This install did not work, so nothing takes this key
+  Der Schlüssel wird nicht gebraucht, weil diese Installation nicht geklappt hat
+
+{name} does not ask for {name2}.
+  {name} fragt nicht nach {name2}.
+
+Install it again.
+  Installier die App noch einmal.

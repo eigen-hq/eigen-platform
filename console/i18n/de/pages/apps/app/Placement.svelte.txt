@@ -1,0 +1,83 @@
+stays in ${placement.site}
+  bleibt in ${placement.site}
+
+holds sensitive data, so only trusted machines take it
+  enthält sensible Daten, deshalb kommen nur freigegebene Server infrage
+
+is a personal app, never on a trusted machine
+  ist eine persönliche App und läuft nie auf einem freigegebenen Server
+
+runs on ${archs[0]} machines only
+  läuft nur auf Servern mit ${archs[0]}
+
+${title} may run on any machine with room.
+  ${title} darf auf jedem Server laufen, der Platz hat.
+
+No ready machine fits this. Give a machine its site or trust under Machines first.
+  Gerade passt kein Server dazu. Leg unter „Server“ zuerst einen Standort fest oder gib dort einen Server frei.
+
+${title} stays where it is; from now on only ${to} may take it.
+  ${title} bleibt, wo sie ist. Ab jetzt kommt nur noch ${to} infrage.
+
+, and its data (up to ${app.data.size.replace(/i$/, "B")}) is copied there
+  , und die Daten (bis zu ${app.data.size.replace(/i$/, "B")}) ziehen mit
+
+${title} moves from ${moves.map(machineName).join(", ")} to ${to}${copy}. It is away for about a minute.
+  ${title} zieht von ${moves.map(machineName).join(", ")} auf ${to} um${copy}. Die App ist dabei etwa eine Minute weg.
+
+stays in ${site}
+  bleibt in ${site}
+
+any site
+  jeder Standort
+
+trusted machines only
+  nur freigegebene Server
+
+where it runs: ${words} (console)
+  wo sie läuft: ${words} (in der Console geändert)
+
+Runs on ${runs.map(machineName).join(", ")}
+  Läuft auf ${runs.map(machineName).join(", ")}
+
+On no machine right now
+  Gerade auf keinem Server
+
+its data on {data.map(machineName).join(" and ")}
+  Daten auf {data.map(machineName).join(" und ")}
+
+Sites and machines
+  Standorte und Server
+
+${title} runs here
+  ${title} läuft hier
+
+may take it
+  kommt infrage
+
+ruled out
+  kommt nicht infrage
+
+runs it
+  hier läuft sie
+
+· its data
+  · mit Daten
+
+A copy of its data is still on {astray.map(machineName).join(", ")}, where it may no longer be: the cell moves it.
+  Eine Kopie der Daten liegt noch auf {astray.map(machineName).join(", ")}, wo sie nicht mehr sein darf. Die Plattform verschiebt sie gerade.
+
+A change of where it runs is on its way.
+  Eine Änderung dazu ist unterwegs.
+
+Runs in
+  Standort
+
+Any site
+  Überall
+
+Its data <span> <button>Ordinary</button> <button><Icon/>Sensitive: trusted machines only</button> </span>
+  Ihre Daten <span> <button>Gewöhnlich</button> <button><Icon/>Sensibel: nur freigegebene Server</button> </span>
+
+moving {title}
+  der Umzug von {title}

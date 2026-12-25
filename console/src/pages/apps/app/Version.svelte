@@ -53,7 +53,7 @@
     if (!s.gitSource) return s.setAutoUpdate(p === "self");
     return s.setUpdates(p === "hold" ? "hold" : s.following === "hold" ? "releases" : s.following, p === "hold" ? undefined : p === "ask" ? "wait" : "apply");
   }
-  const statement = $derived(running ? "An update runs right now" : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? "The newest version" : `Runs ${s.runs}`);
+  const statement = $derived(running ? "An update runs right now" : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? "The newest version" : `Runs ${s.runs}`);
 </script>
 
 <Section icon="up" title="Version" {statement}>

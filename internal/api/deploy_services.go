@@ -25,9 +25,9 @@ type deployService struct {
 	// Of is the left-out service it only served, left out with it.
 	Of string `json:"of,omitempty"`
 	// Loses says what people go without; empty when no rule knows it.
-	Loses string `json:"loses,omitempty"`
+	Loses string `json:"loses,omitempty" said:"platform"`
 	// Blocked says why the cell cannot run it yet.
-	Blocked string `json:"blocked,omitempty"`
+	Blocked string `json:"blocked,omitempty" said:"platform"`
 	// Profiles: its Compose file runs it only with one, as an optional part.
 	Profiles []string `json:"profiles,omitempty"`
 }

@@ -91,7 +91,9 @@
   const unused = $derived((b?.apps ?? []).filter((a) => !a.kind && a.wayIn !== "none" && a.signedIn && !a.signedIn.length).length);
   const sortedApps = $derived(b ? doors(b) : []);
   const times = (n: number) => `${(n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en")}x`;
-  const waySub = (k: { label: string; es: BExit[] }) => (k.es.every((e) => e.encrypted) ? "encrypted" : k.es.length > 1 ? plural(k.es.length, "way") : k.es[0]!.name === k.label ? "" : k.es[0]!.name);
+  // The exits the platform names itself, after their kind: the label says it already.
+  const NAMED: BExit["kind"][] = ["backup", "mail", "web"];
+  const waySub = (k: { kind: BExit["kind"]; es: BExit[] }) => (k.es.every((e) => e.encrypted) ? "encrypted" : k.es.length > 1 ? plural(k.es.length, "way") : NAMED.includes(k.kind) ? "" : k.es[0]!.name);
   const exitMark = (e: BExit) => mark([e.service ?? "", ...(e.host ? hostLogo(e.host) : []), e.name].filter(Boolean));
 
   // The house: who gets in, the apps, and what lies outside, up to fifteen things.

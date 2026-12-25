@@ -1,0 +1,27 @@
+an open end
+  =
+
+These words are no clear yes
+  =
+
+A sentence that says no, sets a condition or asks a question is no request, and neither is one that {name} took back or limited later. What counts is the whole sentence around the words.
+  =
+
+Quote only the sentence that asks for it.
+  =
+
+If that is the one and they want it, make the call without askedFor: what needs no yes is done at once, and the rest waits for one click of theirs.
+  =
+
+If they said no, set a condition or only asked, leave it, and ask them once, in one short question that names it all.
+  =
+
+// {d}: an open end
+They want this without {~d}
+  =
+
+{username} wrote so in this task, and this would do it all the same. Nothing happened yet.
+  =
+
+Make the call again without it, with the same askedFor. Tell them at the end what you left out.
+  =

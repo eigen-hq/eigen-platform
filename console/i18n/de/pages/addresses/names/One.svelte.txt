@@ -1,0 +1,59 @@
+${d.name}: certificate
+  ${d.name}: Zertifikat
+
+Why not renewed
+  Warum nicht erneuert
+
+A name is not reachable yet
+  Ein Name ist noch nicht erreichbar
+
+Reachable
+  Erreichbar
+
+Open
+  Öffnen
+
+Reached
+  Zugang
+
+{zone.word}, encrypted
+  {zone.word}, verschlüsselt
+
+should have renewed${ends ? `, ends ${dayIn(ends)}` : ""}
+  nicht rechtzeitig erneuert${ends ? `, gültig bis ${dayIn(ends)}` : ""}
+
+until ${dayIn(ends)}, ${cert && shared(cert) ? "shared by every address, " : ""}renews itself
+  bis ${dayIn(ends)}, ${cert && shared(cert) ? "gilt für alle Adressen, " : ""}erneuert sich von selbst
+
+mail apps connect encrypted
+  Mailprogramme verbinden sich verschlüsselt
+
+The certificate of ${a.host} did not renew:
+  Das Zertifikat von ${a.host} hat sich nicht erneuert:
+
+valid
+  gültig
+
+your own name
+  dein eigener Name
+
+forwards here
+  leitet hierher weiter
+
+its certificate is on its way
+  das Zertifikat ist unterwegs
+
+its record is missing
+  der Eintrag dazu fehlt
+
+live
+  erreichbar
+
+Copy the record
+  Eintrag kopieren
+
+Another name
+  Weiterer Name
+
+Mail ›
+  Mail ›

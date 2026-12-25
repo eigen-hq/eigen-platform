@@ -1,0 +1,128 @@
+Only you change your mail address
+  Deine Mailadresse änderst nur du
+
+Change it in Settings.
+  Ändere sie in den Einstellungen.
+
+No address came with this
+  Die Adresse fehlt
+
+An empty one takes yours out.
+  Ein leeres Feld entfernt deine Adresse.
+
+Say which address I should write to.
+  Sag mir, an welche Adresse ich schreiben soll.
+
+mail goes to their mailbox on the cell
+  Mails gehen an das Postfach hier
+
+mail address taken away
+  Mailadresse entfernt
+
+That does not look like a mail address
+  Das sieht nicht nach einer Mailadresse aus
+
+It needs a name, an @ and where the mail is, such as anna@example.com.
+  Sie besteht aus einem Namen, einem @ und dem Anbieter, zum Beispiel anna@example.com.
+
+Check it for a typo and try again.
+  Prüf sie auf Tippfehler und versuch es noch einmal.
+
+{address} is not your mailbox
+  {address} ist nicht dein Postfach
+
+Mail to it would reach somebody else here, or nobody.
+  Mails dorthin kämen hier bei jemand anderem an oder bei niemandem.
+
+Take an address outside this cell.
+  Nimm eine Adresse außerhalb dieser Plattform.
+
+Take your own mailbox, {box}.
+  Nimm dein eigenes Postfach, {box}.
+
+Or an address outside this cell.
+  Oder eine Adresse außerhalb dieser Plattform.
+
+back to the mail address before
+  wieder die frühere Mailadresse
+
+new mail address, confirmed with a code
+  neue Mailadresse, mit einem Code bestätigt
+
+new mail address, not confirmed: the cell sends no mail
+  neue Mailadresse, nicht bestätigt: Hier gehen noch keine Mails raus
+
+I cannot check that this address is yours yet
+  Ich kann noch nicht prüfen, ob diese Adresse dir gehört
+
+I would send you a code, but this cell sends no mail so far.
+  Ich würde dir einen Code schicken, aber von hier gehen noch keine Mails raus.
+
+Ask an admin to change your address under Team.
+  Bitte einen Admin, deine Adresse unter „Team“ zu ändern.
+
+A code is on its way to {address}
+  Ein Code ist unterwegs an {address}
+
+Mail can take a minute.
+  Eine Mail braucht manchmal eine Minute.
+
+Look into your spam folder, then ask for a new code.
+  Sieh in deinem Spam-Ordner nach, dann lass dir einen neuen Code schicken.
+
+Your code: {shown}
+  Dein Code: {shown}
+
+Your code is {shown}.
+  Dein Code ist {shown}.
+
+Type it where you changed your mail address. From then on the platform writes to you here. The code works for {@codeValid}.
+  Gib ihn dort ein, wo du deine Mailadresse geändert hast. Ab dann schreibe ich dir hierher. Der Code gilt {codeValid}.
+
+You did not ask for this? Then ignore this mail: without the code nothing changes.
+  Das warst nicht du? Dann kannst du diese Mail vergessen: Ohne den Code ändert sich nichts.
+
+The code did not reach {address}
+  Der Code kam bei {address} nicht an
+
+Your address stays as it was.
+  Deine Adresse bleibt, wie sie war.
+
+Check the address for a typo and try again.
+  Prüf die Adresse auf Tippfehler und versuch es noch einmal.
+
+If it fails again, ask an admin whether the cell's mail works.
+  Klappt es wieder nicht, frag einen Admin, ob die Plattform Mails verschicken kann.
+
+code sent to a new mail address
+  Code an eine neue Mailadresse geschickt
+
+Send a new code.
+  Lass dir einen neuen Code schicken.
+
+This code no longer works
+  Dieser Code gilt nicht mehr
+
+A code works for {#minutes} minutes and {#codeTries} tries. Your address stays as it was.
+  Ein Code gilt {minutes} Minuten und für {codeTries} Versuche. Deine Adresse bleibt, wie sie war.
+
+That is not the code I sent
+  Das ist nicht der Code, den ich geschickt habe
+
+It has six digits and is in the newest mail to {address}.
+  Er hat sechs Ziffern und steht in der neuesten Mail an {address}.
+
+Compare it with the mail and type it again.
+  Vergleiche ihn mit der Mail und gib ihn noch einmal ein.
+
+{address} belongs to another account here
+  {address} gehört hier zu einem anderen Konto
+
+Apps tell people apart by their address, so two accounts cannot share one.
+  Apps erkennen jede Person an ihrer Adresse, deshalb kann sie nur zu einem Konto gehören.
+
+Take another address.
+  Nimm eine andere Adresse.
+
+If the other account is yours too, ask an admin to change its address first.
+  Gehört das andere Konto auch dir, bitte einen Admin, dort zuerst die Adresse zu ändern.

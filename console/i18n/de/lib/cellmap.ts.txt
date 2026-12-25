@@ -1,6 +1,11 @@
-// The map has room for 19 letters under a service and for 26 (above) or 15 (below) under what lies outside.
+[SVCS] Databases
+  Datenbanken
+
 one for each app
   eine pro App
+
+[SVCS] Storage
+  Speicher
 
 files and photos
   Dateien und Fotos
@@ -82,12 +87,6 @@ encrypted
 
 not encrypted
   unverschlüsselt
-
-[SVCS] Databases
-  Datenbanken
-
-[SVCS] Storage
-  Speicher
 
 [SVCS] AI
   KI

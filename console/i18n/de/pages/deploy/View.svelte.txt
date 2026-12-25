@@ -1,0 +1,233 @@
+console.
+  =
+
+${s.title} runs.
+  ${s.title} läuft.
+
+keep running
+  am Laufen halten
+
+I stopped ${t} in time.
+  Ich habe ${t} rechtzeitig gestoppt.
+
+${t} waits for free memory.
+  ${t} wartet auf freien Arbeitsspeicher.
+
+I am preparing ${t}.
+  Ich bereite ${t} vor.
+
+I am waiting for the new ${t}.
+  Ich warte auf die neue Version von ${t}.
+
+${t} is on its way.
+  ${t} ist unterwegs.
+
+I am starting ${t}.
+  Ich starte ${t}.
+
+${t} needs another name.
+  ${t} braucht einen anderen Namen.
+
+Who is ${t} for?
+  Für wen ist ${t}?
+
+The cell builds ${t}.
+  Ich baue ${t}.
+
+${t} needs ${n === 1 ? "a value" : `${n} values`} from you.
+  ${t} braucht ${n === 1 ? "einen Wert" : `${n} Werte`} von dir.
+
+${t} wants to reach outside.
+  ${t} will nach draußen.
+
+I have a question for you.
+  Ich habe eine Frage an dich.
+
+${takes} with your changes is ready.
+  ${takes} mit deinen Änderungen ist bereit.
+
+Your changed copy is ready.
+  Deine geänderte Kopie ist bereit.
+
+${t} is ready to switch.
+  Der Wechsel von ${t} zum Repository ist bereit.
+
+${t} is ready to update.
+  ${t} kann aktualisiert werden.
+
+${t} is ready to install.
+  ${t} kann installiert werden.
+
+I am updating ${t}.
+  Ich aktualisiere ${t}.
+
+I am installing ${t}.
+  Ich installiere ${t}.
+
+I am trying ${t} on a copy.
+  Ich probiere ${t} an einer Kopie aus.
+
+I am checking that ${t} answers.
+  Ich prüfe, ob ${t} antwortet.
+
+${t} runs.
+  ${t} läuft.
+
+I could not ${VERB[s.broke?.key ?? ""] ?? "set up"} ${t}.
+  Ich konnte ${t} nicht ${VERB[s.broke?.key ?? ""] ?? "einrichten"}.
+
+${t} was cancelled.
+  Die Installation von ${t} wurde abgebrochen.
+
+A Compose file
+  Compose-Datei
+
+A Dockerfile
+  Dockerfile
+
+A finished image
+  Fertiges Image
+
+An App manifest
+  App-Manifest
+
+Source code without a Dockerfile
+  Quellcode ohne Dockerfile
+
+This deploy did not open.
+  Diese Installation ließ sich nicht öffnen.
+
+reading the deploy {name}
+  das Laden der Installation {name}
+
+Opening the install
+  Ich öffne die Installation
+
+this step
+  dieser Schritt
+
+preparing {s.title} by itself; set it up below
+  das Vorbereiten von {s.title} (unten kannst du es selbst einstellen)
+
+reading the deploy again
+  das Nachladen der Installation
+
+The way of {s.title}
+  Der Weg von {s.title}
+
+Its page
+  Zur Seite der App
+
+Its version <b>{d.awaitsImage.split(":").at(-1)}</b> is out, but the image is still being built. I look every minute for up to an hour; until then {s.title} stays on its version.
+  Version <b>{d.awaitsImage.split(":").at(-1)}</b> ist da, aber das Image wird noch gebaut. Ich sehe bis zu einer Stunde lang jede Minute nach. Bis dahin bleibt {s.title} bei der jetzigen Version.
+
+Your
+  Deine
+
+your ${d.fit.commitCount === 1 ? "commit" : "commits"}, ${plural(d.fit.fileCount ?? 0, "file")}
+  ${d.fit.commitCount === 1 ? "eigener Commit" : "eigene Commits"}, ${plural(d.fit.fileCount ?? 0, "Datei|Dateien")}
+
+changes
+  Änderungen
+
+its newest
+  neueste Version
+
+How they stand ›
+  Stand der Änderungen ›
+
+Project ›
+  Projekt ›
+
+My work on it
+  Meine Arbeit daran
+
+Open the task ›
+  Aufgabe öffnen ›
+
+reading its files
+  das Laden der Dateien
+
+This install
+  Diese Installation
+
+It ran again ›
+  Zum neuen Versuch ›
+
+Write its manifest yourself
+  Manifest selbst schreiben
+
+Cancel deploy
+  Installation abbrechen
+
+Given
+  Quelle
+
+Commit
+  =
+
+It is
+  Erkannt als
+
+, port ${d.detected.port}
+  , Port ${d.detected.port}
+
+${d.start.by}, as ${d.start.mode === "personal" ? `a personal app of ${d.start.owner ?? d.start.by}` : "a company app"}
+  ${d.start.by}, als ${d.start.mode === "personal" ? `persönliche App von ${d.start.owner ?? d.start.by}` : "App der Firma"}
+
+Runs again
+  Wiederholt
+
+Deploy
+  Installation
+
+Something about {s.title}?
+  Fragen zu {s.title}?
+
+Ask about {s.title} …
+  Was möchtest du zu {s.title} wissen?
+
+the deploy {d.name} of {s.title}
+  die Installation {d.name} von {s.title}
+
+Why did it fail?
+  Warum hat es nicht geklappt?
+
+What can I change to make it run?
+  Was kann ich ändern, damit es läuft?
+
+What does it need from the cell?
+  Was braucht sie von der Plattform?
+
+Who can open it once it runs?
+  Wer kann sie öffnen, wenn sie läuft?
+
+apiVersion: cell.internal/v1alpha1\nkind: App\nmetadata:\n  name:
+  =
+
+spec: ...
+  =
+
+installing this manifest
+  die Installation mit diesem Manifest
+
+Install this manifest
+  Manifest installieren
+
+[read] fetch
+  holen
+
+[understand] read
+  lesen
+
+[prepare] prepare
+  vorbereiten
+
+[try] try
+  ausprobieren
+
+[install] install
+  installieren
+
+[check] start
+  starten

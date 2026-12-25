@@ -1,0 +1,68 @@
+at ${mail.at}
+  bei ${mail.at}
+
+where it is
+  dort, wo sie sind
+
+Hello, ${first}. This is your cell.
+  Hallo ${first}. Das ist deine Plattform.
+
+Hello. This is your cell.
+  Hallo. Das ist deine Plattform.
+
+What does {name && !naming ? on.called : "your company"} do?
+  Was macht {name && !naming ? on.called : "deine Firma"}?
+
+What does {on.called || 'your company'} do?
+  Was macht {on.called || 'deine Firma'}?
+
+I would set up ${listed(heard)}.
+  Das würde ich dir einrichten: ${listed(heard)}.
+
+Go on, or show me what you need below.
+  Erzähl ruhig weiter oder tipp unten an, was du brauchst.
+
+A sentence is enough. Say it as you would to a colleague.
+  Ein Satz reicht, ganz in deinen Worten.
+
+Reading …
+  Ich überlege …
+
+Show me my cell
+  Zeig mir, was passt
+
+Or tap what you need
+  Oder tipp an, was du brauchst
+
+Or tap:
+  Oder tipp an:
+
+What I found out
+  Das weiß ich schon
+
+Your company's name
+  Wie heißt deine Firma?
+
+from your mail address
+  aus deiner Mailadresse
+
+Not quite?
+  Stimmt nicht ganz?
+
+Your mail stays {at}
+  Deine Mails bleiben {at}
+
+until you want all of it here
+  bis du alles hier haben willst
+
+nothing to move
+  kein Umzug nötig
+
+I work at night there
+  ich arbeite, wenn dort Nacht ist
+
+We have a cell already
+  Wir haben schon eine Plattform
+
+Look around first
+  Erst mal umsehen

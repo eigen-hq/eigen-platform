@@ -10,6 +10,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -153,7 +155,7 @@ type rulesView struct {
 	Title  string            `json:"title"`
 	Rules  []cellv1.Rule     `json:"rules"`
 	Lines  []cellv1.RuleLine `json:"lines"`
-	Order  string            `json:"order"`
+	Order  string            `json:"order" said:"platform"`
 	Reach  string            `json:"reach,omitempty"`
 	Places []cell.Place      `json:"places"`
 }
@@ -252,10 +254,10 @@ type reachCheck struct {
 type reachAnswer struct {
 	cellv1.Decision
 	// Ahead is what stands in front of the rules now.
-	Ahead []string `json:"ahead"`
-	Order string   `json:"order"`
+	Ahead []string `json:"ahead" said:"platform"`
+	Order string   `json:"order" said:"platform"`
 	// Tried says whether the rules were the app's or the ones sent.
-	Tried string `json:"tried"`
+	Tried string `json:"tried" said:"platform"`
 	// Country is the one the visitor's address is registered in, as the
 	// cell's country data tells it (E-547).
 	Country string `json:"country,omitempty"`
@@ -475,11 +477,11 @@ type placeProposal struct {
 }
 
 func placeFits(name string, q placeRequest) error {
-	if name == "" || len(name) > 63 || strings.ContainsFunc(name, func(c rune) bool {
-		return (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && !strings.ContainsRune(" .-_&", c)
+	if name == "" || utf8.RuneCountInString(name) > 63 || strings.ContainsFunc(name, func(c rune) bool {
+		return !unicode.IsLetter(c) && !unicode.IsMark(c) && !unicode.IsDigit(c) && !strings.ContainsRune(" .-_&", c)
 	}) {
 		return &Error{Status: http.StatusBadRequest, Code: "place-name", Msg: "Name the place in words",
-			Detail: fmt.Sprintf("%q: up to 63 letters, digits, spaces and . - _ &, such as Office Berlin.", name)}
+			Detail: "Up to 63 letters, digits, spaces and . - _ & fit, such as Office Berlin.", Raw: fmt.Sprintf("name %q", name)}
 	}
 	if len(q.Addresses) == 0 || len(q.Addresses) > 64 {
 		return &Error{Status: http.StatusBadRequest, Code: "place-addresses", Msg: "A place holds 1 to 64 addresses or ranges",

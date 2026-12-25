@@ -17,10 +17,10 @@ import (
 // trouble is what is wrong with an app, as a person reads it (E-870): the
 // conditions beside it are the operator's own words.
 type trouble struct {
-	Error  string `json:"error"`
-	Detail string `json:"detail"`
+	Error  string `json:"error" said:"platform"`
+	Detail string `json:"detail" said:"platform"`
 	// Change is the change that did not go through, where one is the cause.
-	Change string `json:"change,omitempty"`
+	Change string `json:"change,omitempty" said:"platform"`
 	Raw    string `json:"raw,omitempty"`
 	// Since is when it stopped working; absent while it still runs.
 	Since *time.Time `json:"since,omitempty"`

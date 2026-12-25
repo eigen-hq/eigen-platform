@@ -80,7 +80,7 @@ func checkPressure(ctx context.Context, nodes []corev1.Node, query Query) []Resu
 			parts = append(parts, "it runs short now: the cell stops apps that use more than they asked for, the platform last")
 		}
 		if top := topUsers(users[n.Name]); top != "" {
-			parts = append(parts, "the most: "+top)
+			parts = append(parts, top)
 		}
 		out = append(out, Result{ID: "pressure/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn,
 			Detail: strings.Join(parts, "; "), Hold: !pressed && share < pressureRaise, Notify: true})
@@ -88,7 +88,8 @@ func checkPressure(ctx context.Context, nodes []corev1.Node, query Query) []Resu
 	return out
 }
 
-// topUsers names the three apps or parts of the cell that use the most.
+// topUsers says which three apps or parts of the cell use the most, in one
+// sentence per number of them, so each is said in the person's language.
 func topUsers(series []cell.Series) string {
 	type user struct {
 		who string
@@ -101,11 +102,22 @@ func topUsers(series []cell.Series) string {
 		}
 	}
 	slices.SortFunc(all, func(a, b user) int { return cmp.Or(cmp.Compare(b.n, a.n), strings.Compare(a.who, b.who)) })
-	var top []string
-	for _, u := range all[:min(3, len(all))] {
-		top = append(top, fmt.Sprintf("%s %s", u.who, Bytes(int64(u.n))))
+	of := func(i int) (who, bytes string) { return all[i].who, Bytes(int64(all[i].n)) }
+	switch len(all) {
+	case 0:
+		return ""
+	case 1:
+		who, bytes := of(0)
+		return fmt.Sprintf("the most: %s %s", who, bytes)
+	case 2:
+		who, bytes := of(0)
+		who2, bytes2 := of(1)
+		return fmt.Sprintf("the most: %s %s, %s %s", who, bytes, who2, bytes2)
 	}
-	return strings.Join(top, ", ")
+	who, bytes := of(0)
+	who2, bytes2 := of(1)
+	who3, bytes3 := of(2)
+	return fmt.Sprintf("the most: %s %s, %s %s, %s %s", who, bytes, who2, bytes2, who3, bytes3)
 }
 
 // whoIs names what runs in namespace ns as people know it: an app by its

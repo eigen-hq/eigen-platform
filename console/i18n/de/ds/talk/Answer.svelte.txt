@@ -37,6 +37,12 @@ Yes, do it
 waits for an admin
   wartet auf einen Admin
 
+Asks you each time: {st.offer.never}.
+  Fragt dich jedes Mal: {st.offer.never}.
+
+The rule under step {st.offer.by} covers this one too.
+  Die Regel unter Schritt {st.offer.by} gilt auch hier.
+
 I took it as:
   So habe ich es verstanden:
 
@@ -75,12 +81,6 @@ Sending
 
 Go with this
   Das nehmen wir
-
-Asks you each time: {st.offer.never}.
-  Fragt dich jedes Mal: {st.offer.never}.
-
-The rule under step {st.offer.by} covers this one too.
-  Die Regel unter Schritt {st.offer.by} gilt auch hier.
 
 The steps run in this order, as you, and stop at the first that fails.
   Die Schritte laufen in dieser Reihenfolge, in deinem Namen, und halten beim ersten an, der nicht klappt.

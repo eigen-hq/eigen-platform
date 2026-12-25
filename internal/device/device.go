@@ -66,7 +66,7 @@ type Wants struct {
 	// Shut are the addresses of the company it must not open.
 	Shut []string `json:"shut,omitempty"`
 	// Lock is the message on a locked computer.
-	Lock  string `json:"lock,omitempty"`
+	Lock  string `json:"lock,omitempty" said:"platform"`
 	Erase bool   `json:"erase,omitempty"`
 	// Tell is a notice for the person in front of it, shown once per ID.
 	Tell *Notice `json:"tell,omitempty"`
@@ -83,8 +83,8 @@ type WiFi struct {
 // Notice is one message on the computer's screen.
 type Notice struct {
 	ID    string `json:"id"`
-	Title string `json:"title"`
-	Text  string `json:"text"`
+	Title string `json:"title" said:"platform"`
+	Text  string `json:"text" said:"platform"`
 }
 
 // Join is what a computer sends to join, with the code its person got.

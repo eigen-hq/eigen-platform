@@ -1,0 +1,29 @@
+[done] Done
+  Fertig
+
+[live] Now
+  Läuft gerade
+
+[failed] Failed
+  Nicht geklappt
+
+[stopped] Cancelled
+  Abgebrochen
+
+To come
+  Kommt noch
+
+Not needed
+  Nicht nötig
+
+, ${phase.runs} runs
+  , ${phase.runs} Durchläufe
+
+My conversation
+  Mein Gespräch dazu
+
+The change that installs it
+  Die Änderung, die sie installiert
+
+Open
+  Öffnen

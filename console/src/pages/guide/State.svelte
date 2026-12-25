@@ -81,6 +81,11 @@
   .stacked .b {
     grid-column: 1 / -1;
     justify-content: center;
+    height: auto;
+    min-height: var(--h-b);
+    padding-block: 6px;
+    white-space: normal;
+    text-align: center;
   }
   @container sec (max-width: 420px) {
     .now:not(.stacked) {

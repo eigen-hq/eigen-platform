@@ -1,0 +1,77 @@
+People sign in with their account of the cell.
+  Alle melden sich mit dem Konto an, das sie hier haben.
+
+People sign in before they reach it.
+  Wer hineinwill, meldet sich vorher an.
+
+[none] Open
+  Offen
+
+Anyone with the address opens it, without signing in.
+  Wer die Adresse kennt, kommt ohne Anmeldung hinein.
+
+What is inside {name}
+  Was in {name} steckt
+
+What is inside
+  Was drinsteckt
+
+[plural] service
+  Dienst|Dienste
+
+more
+  weitere
+
+{g.out.length} left out: {andList(g.out.map((s) => s.name))}. Add one
+  {g.out.length} weggelassen: {andList(g.out.map((s) => s.name))}. Hinzufügen
+
+{g.out.length} left out
+  {g.out.length} weggelassen
+
+{hands[0].vars.length} from you
+  {hands[0].vars.length} von dir
+
+Dockerfile
+  Dockerfile|Dockerfiles
+
+Not said yet
+  Zweck noch offen
+
++{d.purpose.capabilities.length - 1} more
+  +{d.purpose.capabilities.length - 1} weitere
+
+How it is built
+  Wie sie gebaut ist
+
+No image named
+  Kein Image genannt
+
+Read ›
+  Lesen ›
+
+How people reach it
+  Wie man sie erreicht
+
+In a sandbox of its own
+  In einer eigenen Sandbox
+
+Port {p.port}/{p.protocol ?? 'TCP'}
+  =
+
+An admin opens it
+  Ein Admin öffnet ihn
+
+A TLS stream to port ${h.port}
+  Eine TLS-Verbindung zu Port ${h.port}
+
+A web address
+  Eine Webadresse
+
+Building blocks
+  Bausteine
+
+Not used
+  Nicht genutzt
+
+Not on the list of jobs
+  Steht nicht in der Liste der Aufgaben
