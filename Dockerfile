@@ -29,7 +29,7 @@ RUN npm ls --omit=dev --all --parseable | tail -n +2 | while read -r dir; do \
 # The start page (E-981), built and released by its own repo. The checksum
 # pins the file: a release that changes it stops the build.
 FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS start
-ADD --checksum=sha256:5a03625860b63b8b33e104f49921d51dd09ca216c61a93f15153fc2d0978f6b6 https://github.com/eigen-hq/eigen-start/releases/download/v0.1.9/start.tar.gz /start.tar.gz
+ADD --checksum=sha256:5222f9ddb75c3aa85be8ec9e6a2d70c284fb6550d105c2c58faf0539dbbfc931 https://github.com/eigen-hq/eigen-start/releases/download/v0.1.10/start.tar.gz /start.tar.gz
 RUN tar -xzf /start.tar.gz -C /
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS build
