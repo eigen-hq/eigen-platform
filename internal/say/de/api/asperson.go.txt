@@ -26,7 +26,7 @@ no sign-in (the app has none)
   ohne Anmeldung, die App hat keine
 
 a key the app made for them
-  ?
+  ein Schlüssel, den die App dafür erzeugt hat
 
 {username}'s own key
   eigener Schlüssel von {username}
@@ -106,13 +106,13 @@ Restart the app: its start puts the key back.
   Starte die App neu. Beim Start setzt sie den Schlüssel wieder ein.
 
 {titleOf} refused a key it had just made for {username} ({#status})
-  ?
+  {titleOf} lehnt einen Schlüssel ab, den die App gerade erst für {username} erzeugt hat ({status})
 
 The cell has the app make a new one when it refuses the old; it refused that one too.
-  ?
+  Lehnt die App den alten Schlüssel ab, lässt die Plattform einen neuen erzeugen. Auch den hat sie abgelehnt.
 
 Read in the app's logs why it refuses the key.
-  ?
+  Lies im Protokoll der App, warum sie den Schlüssel ablehnt.
 
 {titleOf} refused {username}'s key ({#status})
   {titleOf} hat den Schlüssel von {username} abgelehnt ({status})
