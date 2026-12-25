@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"runtime/debug"
 	"strings"
 
 	platform "github.com/eigen-hq/eigen-platform/internal/cell"
@@ -40,8 +41,16 @@ type session struct {
 // over ends a step with the task's answer; a step that answers nil goes on.
 func over(with answer) *answer { return &with }
 
-// work lets the model work on a claimed task and returns its answer.
-func (a *Agent) work(ctx context.Context, t task) answer {
+// work lets the model work on a claimed task and returns its answer. A fault
+// of the harness ends this task alone, and not the others with it (E-1055).
+func (a *Agent) work(ctx context.Context, t task) (end answer) {
+	defer func() {
+		if p := recover(); p != nil {
+			a.Log.Error("a run broke", "task", t.Name, "panic", p, "stack", string(debug.Stack()))
+			end = failed(platform.Failure{What: "The agent stopped before it finished", Why: "it tripped over a mistake of its own, not of yours", State: "What it did so far is in the steps",
+				Next: "Reply to let it go on, or ask again", Raw: fmt.Sprint(p)}.String())
+		}
+	}()
 	s := &session{a: a, t: t, short: brevityFor(t), model: *a.Model,
 		tr: &transcript{a: a, path: "/v0/tasks/" + url.PathEscape(t.Name) + "/items"}}
 	if t.waited {

@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -975,7 +976,7 @@ func (a *Agent) act(ctx context.Context, tools []tool, tr *transcript, calls []t
 	results := make([]string, len(calls))
 	var wg sync.WaitGroup
 	for i := len(had); i < len(calls); i++ {
-		wg.Go(func() { results[i] = run(withCall(ctx, at+i), tools, calls[i]) })
+		wg.Go(func() { results[i] = a.run(withCall(ctx, at+i), tools, calls[i]) })
 	}
 	wg.Wait()
 	all := slices.Clone(had)
@@ -1369,18 +1370,42 @@ func question(args json.RawMessage) (string, error) {
 // cutNote tells the model that its last turn was cut.
 const cutNote = "Your last turn was cut off (%s) and dropped: none of its tool calls ran and its text is lost. Do it again in smaller steps."
 
+// toolLimit is how long one tool call may take: longer than its call of the
+// platform waits for one that is away.
+const toolLimit = 6 * time.Minute
+
 // run runs one tool call. A failure goes back to the model as the result,
-// marked "ERROR ", so it can correct itself.
-func run(ctx context.Context, tools []tool, c toolCall) string {
+// marked "ERROR ", so it can correct itself. A tool that panics or never comes
+// back is a failure like any other: it runs apart, so neither takes the other
+// tasks along (E-1055).
+func (a *Agent) run(ctx context.Context, tools []tool, c toolCall) string {
 	i := slices.IndexFunc(tools, func(t tool) bool { return t.Name == c.Name })
 	if i < 0 {
 		return "ERROR no tool " + c.Name
 	}
-	out, err := tools[i].Run(ctx, listed(tools[i].Params, c.Args))
-	if err != nil {
-		return "ERROR " + err.Error()
+	ctx, cancel := context.WithTimeout(ctx, toolLimit)
+	defer cancel()
+	result := make(chan string, 1)
+	go func() {
+		defer func() {
+			if p := recover(); p != nil {
+				a.Log.Error("a tool broke", "tool", c.Name, "panic", p, "stack", string(debug.Stack()))
+				result <- "ERROR the tool broke, which is a fault of the platform and not of your input. What it was to do may be done: look before you do it again, or take another way"
+			}
+		}()
+		out, err := tools[i].Run(ctx, listed(tools[i].Params, c.Args))
+		if err != nil {
+			out = "ERROR " + err.Error()
+		}
+		result <- out
+	}()
+	select {
+	case out := <-result:
+		return out
+	// One that heeds its ctx has answered by then.
+	case <-time.After(toolLimit + time.Second):
+		return "ERROR no answer within " + platform.Took(toolLimit) + ". What it was to do may be done: look before you do it again"
 	}
-	return out
 }
 
 // brief is the task as the model reads it.

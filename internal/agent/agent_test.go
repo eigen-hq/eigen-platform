@@ -20,6 +20,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -743,6 +744,47 @@ func TestTasksAtOnce(t *testing.T) {
 		if got, _ := c.task(t, fmt.Sprintf("q%d", i)); got.Status.Phase != cellv1.RunSucceeded {
 			t.Errorf("task %d: %s %s", i, got.Status.Phase, got.Status.Result)
 		}
+	}
+}
+
+// A tool that panics or never comes back is an error the model reads, and a
+// fault of the harness ends its own task alone: the agent's other work goes on
+// (E-1055).
+func TestBrokenTools(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		hang := make(chan struct{})
+		defer close(hang)
+		a, began := &Agent{Log: slog.New(slog.DiscardHandler)}, time.Now()
+		tools := []tool{
+			{Name: "panics", Run: func(context.Context, json.RawMessage) (string, error) { panic("nil map") }},
+			{Name: "hangs", Run: func(context.Context, json.RawMessage) (string, error) { <-hang; return "", nil }},
+			{Name: "waits", Run: func(ctx context.Context, _ json.RawMessage) (string, error) { <-ctx.Done(); return "", ctx.Err() }},
+			{Name: "works", Run: func(context.Context, json.RawMessage) (string, error) { return "fine", nil }},
+		}
+		for name, want := range map[string]string{"panics": "ERROR the tool broke", "hangs": "ERROR no answer within 6 minutes", "waits": "ERROR context deadline exceeded", "works": "fine"} {
+			if got := a.run(t.Context(), tools, toolCall{Name: name, Args: json.RawMessage("{}")}); !strings.HasPrefix(got, want) || strings.Contains(got, "nil map") {
+				t.Errorf("%s: %q, want %q", name, got, want)
+			}
+		}
+		if took := time.Since(began); took > 13*time.Minute {
+			t.Errorf("the calls took %s", took)
+		}
+	})
+
+	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) { return agenttest.Turn{Text: "fine"}, nil },
+		&cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "q"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: "how are you", Requester: cellv1.Requester{Kind: "Human", Name: "alice", ID: "uid-alice"}}})
+	client := c.agent.Model.HTTP
+	c.agent.Model.HTTP = nil // the fault: the run trips over it
+	c.once(t)
+	got, _ := c.task(t, "q")
+	if got.Status.Phase != cellv1.RunFailed || !strings.HasPrefix(got.Status.Result, "The agent stopped before it finished: it tripped over a mistake of its own") {
+		t.Errorf("%s %q", got.Status.Phase, got.Status.Result)
+	}
+	c.agent.Model.HTTP = client
+	c.reply(t, "q", "alice", "go on")
+	c.once(t)
+	if got, _ = c.task(t, "q"); got.Status.Phase != cellv1.RunSucceeded {
+		t.Errorf("after a reply: %s %q", got.Status.Phase, got.Status.Result)
 	}
 }
 
