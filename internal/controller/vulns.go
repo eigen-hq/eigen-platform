@@ -132,7 +132,8 @@ func (c *VulnChecker) done(ctx context.Context, name string) (job *batchv1.Job, 
 }
 
 // refresh copies the database each night, at once while the cell has none,
-// and an hour after a copy that failed.
+// and an hour after a copy that failed. Without an app to scan it does
+// neither: the database is 150 MB a night (E-1229).
 func (c *VulnChecker) refresh(ctx context.Context, st *cell.VulnState) error {
 	job, msg, failed, err := c.done(ctx, vulnDBJob)
 	if err != nil || c.busy {
@@ -148,6 +149,15 @@ func (c *VulnChecker) refresh(ctx context.Context, st *cell.VulnState) error {
 		} else {
 			st.Database, st.Error = meta.UpdatedAt.UTC(), ""
 		}
+		return nil
+	}
+	var apps cellv1.AppList
+	if err := c.Client.List(ctx, &apps); err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return cell.VulnScanned(&a) }) {
+		// The next one starts as on a new cell.
+		*st = cell.VulnState{}
 		return nil
 	}
 	now := c.now()
@@ -221,7 +231,7 @@ func (c *VulnChecker) check(ctx context.Context, st *cell.VulnState) error {
 	scan := []string{}
 	for i := range apps.Items {
 		app := &apps.Items[i]
-		if app.DeletionTimestamp != nil || app.Spec.CopyOf != nil || app.Block() || starting[Namespace(app.Name)] {
+		if !cell.VulnScanned(app) || starting[Namespace(app.Name)] {
 			continue
 		}
 		refs := run[Namespace(app.Name)]

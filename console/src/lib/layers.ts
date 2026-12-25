@@ -160,15 +160,18 @@ export function layers(p: Parts): Layer[] {
     // nobody can fix yet, or one the update window takes care of, is not.
     const due = p.vulns.apps.filter((a) => holesSaid(a.check, a.takesUpdates, a.title).act === "update");
     const scanned = p.vulns.apps.filter((a) => a.check).length;
-    const coming = !due.length && !p.vulns.database.built && !p.vulns.database.error;
-    const stale = p.vulns.database.stale && !coming;
+    // The list comes with the first app: without one there is nothing to
+    // compare.
+    const idle = !p.vulns.apps.length;
+    const coming = !idle && !due.length && !p.vulns.database.built && !p.vulns.database.error;
+    const stale = !idle && p.vulns.database.stale && !coming;
     const who = p.admin === false ? "an admin" : "you";
     out.push({
       key: "holes",
       icon: "bug",
       label: "Known holes",
-      note: coming ? "the first list of known holes is on its way" : stale ? "the list of known holes is out of date" : `${plural(scanned, "app")} scanned every night`,
-      value: due.length ? `${due.length} to update` : coming ? "on its way" : stale ? "list out of date" : scanned ? "nothing to do" : "not scanned yet",
+      note: idle ? "every app is scanned from its first night on" : coming ? "the first list of known holes is on its way" : stale ? "the list of known holes is out of date" : `${plural(scanned, "app")} scanned every night`,
+      value: idle ? "no app yet" : due.length ? `${due.length} to update` : coming ? "on its way" : stale ? "list out of date" : scanned ? "nothing to do" : "not scanned yet",
       done: !due.length && !stale && !coming,
       coming,
       tone: due.length || stale ? "warn" : "ok",

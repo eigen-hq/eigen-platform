@@ -163,6 +163,9 @@ The list of known malicious packages is out of date.
 Known holes
   Bekannte Lücken
 
+every app is scanned from its first night on
+  jede App wird ab ihrer ersten Nacht geprüft
+
 the first list of known holes is on its way
   die erste Liste bekannter Lücken ist unterwegs
 
@@ -171,6 +174,9 @@ the list of known holes is out of date
 
 ${plural(scanned, "app")} scanned every night
   jede Nacht ${plural(scanned, "App|Apps")} geprüft
+
+no app yet
+  noch keine App
 
 ${due.length} to update
   ${due.length} zu aktualisieren
