@@ -4,7 +4,8 @@
 # sets (sign-in for the whole installation is part of the open edition). A
 # database, and a volume for the certificate that seals each document, made
 # once in the company's name. The cell's account is the only way in for staff;
-# whoever signs needs none, only the link in their mail. Telemetry is off.
+# whoever signs needs none, only the link in their mail. Everybody stands in
+# one area of the company and has a private one beside it. Telemetry is off.
 apiVersion: cell.internal/v1alpha1
 kind: App
 metadata:
@@ -132,9 +133,10 @@ spec:
             prisma() { node ../../node_modules/prisma/build/index.js "$@" --schema ../../packages/prisma/schema.prisma; }
             prisma migrate deploy
             prisma db execute --file /cell/admins.sql
+            node /cell/company.mjs || echo "cell: no area of the company this time; everybody has their own" >&2
             [ -n "$NEXT_PRIVATE_SMTP_FROM_NAME" ] || export NEXT_PRIVATE_SMTP_FROM_NAME=Documenso
             export HOSTNAME=0.0.0.0
-            exec node build/server/main.js
+            exec node --require /cell/door.js build/server/main.js
         # Prisma asks a shell twice at each start which machine and which OpenSSL
         # this is. The cell's sensor reports such shells (E-1191), so node answers.
         - path: /cell/prisma.js
@@ -147,8 +149,71 @@ spec:
               if (!answer) return exec.call(this, command, ...rest);
               process.nextTick(rest.at(-1), null, { stdout: answer, stderr: "" });
             }, exec);
+        # Whoever opens Documenso for the first time stands in the company's area.
+        # Upstream sends people with two areas to an empty inbox, until the
+        # cookie says which one they used last.
+        - path: /cell/door.js
+          content: |
+            const { Server } = require("node:http");
+            const { emit } = Server.prototype;
+            Server.prototype.emit = function (event, req, ...rest) {
+              if (event === "request" && req.url === "/" && !/preferred-team-url=/.test(req.headers.cookie)) {
+                const cookie = [req.headers.cookie, "preferred-team-url=company"].filter(Boolean).join("; ");
+                req.rawHeaders = [...req.rawHeaders.flatMap((h, i, all) => (i % 2 || h.toLowerCase() === "cookie" ? [] : [h, all[i + 1]])), "cookie", cookie];
+                req.headers.cookie = cookie;
+              }
+              return emit.call(this, event, req, ...rest);
+            };
+        - path: /cell/company.mjs
+          content: |
+            // The company's own area, beside the private one everybody gets:
+            // contracts and templates in it are everyone's. Founded once with
+            // Documenso's own functions; the service account owns it, so it
+            // outlives whoever came first. Everybody joins at their first
+            // sign-in (admins.sql), the cell's admins as its admins; whom an
+            // admin takes out stays out. It is called as the company until
+            // somebody renames it here. Without it Documenso starts all the same.
+            const lib = "/app/apps/remix/build/server/hono/packages/lib/server-only/";
+            const { createOrganisation } = await import(lib + "organisation/create-organisation.js");
+            const { createTeam } = await import(lib + "team/create-team.js");
+            const { getSubscriptionClaim } = await import(lib + "subscription/get-subscription-claim.js");
+            const { legacyServiceAccountEmail } = await import(lib + "user/service-accounts/legacy-service-account.js");
+            const { prisma } = await import("/app/apps/remix/build/server/hono/packages/prisma/index.js");
+
+            const name = (process.env.CELL_COMPANY || "").trim().slice(0, 100);
+            let [area] = await prisma.$queryRaw`SELECT organisation, name FROM cell_company`;
+            if (!area) {
+              // The migrations made it under upstream's address.
+              const owner = await prisma.user.findFirst({ where: { email: { in: [legacyServiceAccountEmail(), "serviceaccount@documenso.com"] } } });
+              const claim = await getSubscriptionClaim("free");
+              const made = await createOrganisation({ name: name || "Team", type: "ORGANISATION", userId: owner.id, claim: { ...claim, teamCount: 0, memberCount: 0 } });
+              await createTeam({ userId: owner.id, teamName: name || "Team", teamUrl: "company", organisationId: made.id, inheritMembers: true, bypassAdminRules: true });
+              await prisma.$executeRaw`INSERT INTO cell_company VALUES (${made.id}, ${name || "Team"})`;
+              await prisma.$executeRaw`SELECT cell_join(u.id, 'ADMIN' = ANY (u.roles)) FROM "User" u WHERE EXISTS (SELECT 1 FROM "Account" a WHERE a."userId" = u.id)`;
+              console.log("cell: the company has its area");
+            } else if (name && name !== area.name) {
+              await prisma.organisation.updateMany({ where: { id: area.organisation, name: area.name }, data: { name } });
+              await prisma.team.updateMany({ where: { organisationId: area.organisation, name: area.name }, data: { name } });
+              await prisma.$executeRaw`UPDATE cell_company SET name = ${name}`;
+            }
+            process.exit(0);
         - path: /cell/admins.sql
           content: |
+            CREATE TABLE IF NOT EXISTS cell_company (organisation text NOT NULL, name text NOT NULL);
+            -- Brings a person into the company's area, once it is there.
+            CREATE OR REPLACE FUNCTION cell_join(person int, leads boolean) RETURNS void LANGUAGE plpgsql AS $$
+            DECLARE
+              area text := (SELECT c.organisation FROM cell_company c JOIN "Organisation" o ON o.id = c.organisation);
+              member text := 'member_' || substr(md5(random()::text), 1, 16);
+            BEGIN
+              IF area IS NULL OR EXISTS (SELECT 1 FROM "OrganisationMember" WHERE "userId" = person AND "organisationId" = area) THEN
+                RETURN;
+              END IF;
+              INSERT INTO "OrganisationMember" (id, "userId", "organisationId", "updatedAt") VALUES (member, person, area, now());
+              INSERT INTO "OrganisationGroupMember" (id, "groupId", "organisationMemberId")
+                SELECT 'group_' || member, id, member FROM "OrganisationGroup" WHERE "organisationId" = area AND type = 'INTERNAL_ORGANISATION'
+                  AND "organisationRole" = (CASE WHEN leads THEN 'ADMIN' ELSE 'MEMBER' END)::"OrganisationMemberRole";
+            END $$;
             -- The first sign-in writes the token of the cell's account; its
             -- group of admins says who is one here. Later it is a switch in
             -- Documenso's own admin panel. A failure in here never keeps a
@@ -162,6 +227,7 @@ spec:
                 wanted := '{USER,ADMIN}';
               END IF;
               UPDATE "User" SET roles = wanted WHERE id = NEW."userId" AND roles IS DISTINCT FROM wanted;
+              PERFORM cell_join(NEW."userId", 'ADMIN' = ANY (wanted));
               RETURN NULL;
             EXCEPTION WHEN OTHERS THEN
               RAISE WARNING 'cell: %', SQLERRM;
