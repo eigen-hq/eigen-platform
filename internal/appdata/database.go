@@ -82,6 +82,10 @@ type database struct {
 	// readings are how its tables are read, as the last List found them.
 	readings map[string]*reading
 	tables   map[string]*table
+	// points is what each column of them points to, once asked.
+	points map[*column]*table
+	// rules say what of it everyone in the app sees, nil for all of it.
+	rules map[string]*Shared
 }
 
 // dialect is how an engine says things.

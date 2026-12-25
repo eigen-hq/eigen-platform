@@ -78,23 +78,10 @@ func (d *database) look(ctx context.Context, name string, l connector.Look) (*co
 			return nil, connector.BadLook(fmt.Sprintf("a condition is one of is, isNot, below, above, atMost, atLeast, contains, empty and filled, not %q", w.Is))
 		}
 	}
-	for _, c := range rd.deleted {
-		// What is in the app's bin is gone, unless the look asks for it.
-		if slices.ContainsFunc(l.Where, func(w connector.Where) bool { return w.Column == c }) {
-			continue
-		}
-		col := d.quote(c)
-		switch k := t.col(c).kind; {
-		case k == kindYesNo && d.engine == "postgres":
-			where = append(where, "coalesce("+col+", false) = false")
-		case k == kindYesNo || k == kindNumber:
-			where = append(where, "coalesce("+col+", 0) = 0")
-		case k == kindText:
-			where = append(where, "("+col+" is null or "+col+" in ('', '0'))")
-		default:
-			where = append(where, col+" is null")
-		}
-	}
+	// What is in the app's bin is gone, unless the look asks for it.
+	where = append(where, d.kept(t, rd.deleted, func(c string) bool {
+		return slices.ContainsFunc(l.Where, func(w connector.Where) bool { return w.Column == c })
+	})...)
 	for word := range strings.FieldsSeq(l.Search) {
 		var any []string
 		for _, c := range may {
@@ -126,7 +113,7 @@ func (d *database) look(ctx context.Context, name string, l connector.Look) (*co
 			order += " desc"
 		}
 	}
-	cond := strings.Join(where, " and ")
+	cond := and(append(where, rd.seen)...)
 	total, err := d.count(ctx, t, cond, args)
 	if err != nil {
 		return nil, d.wrong(err)
@@ -155,6 +142,29 @@ func (d *database) look(ctx context.Context, name string, l connector.Look) (*co
 	}
 	out.More = max(0, l.Offset)+len(out.Rows) < total
 	return out, nil
+}
+
+// kept are the conditions that a row is not in the app's bin, which the
+// columns deleted say; one that asked names is left alone.
+func (d *database) kept(t *table, deleted []string, asked func(col string) bool) []string {
+	var where []string
+	for _, c := range deleted {
+		if asked != nil && asked(c) {
+			continue
+		}
+		col := d.quote(c)
+		switch k := t.col(c).kind; {
+		case k == kindYesNo && d.engine == "postgres":
+			where = append(where, "coalesce("+col+", false) = false")
+		case k == kindYesNo || k == kindNumber:
+			where = append(where, "coalesce("+col+", 0) = 0")
+		case k == kindText:
+			where = append(where, "("+col+" is null or "+col+" in ('', '0'))")
+		default:
+			where = append(where, col+" is null")
+		}
+	}
+	return where
 }
 
 // told is a value as a look answers it: what it points to by name, a long

@@ -608,7 +608,11 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 		add(&kinds, "it shows others what people write to the app's AI")
 	}
 	if ReadsMore(&cur, &next) {
-		add(&kinds, "everything in the app becomes findable for all who may open it")
+		what := "everything in the app"
+		if len(next.Knowledge.Shared) > 0 {
+			what = "what everyone sees in the app"
+		}
+		add(&kinds, what+" becomes findable for all who may open it")
 	}
 	if GrantsPlatformAPI(cur.Access, next.Access) {
 		add(&kinds, "it lets the app use the platform in people's names")

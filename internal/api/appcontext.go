@@ -468,6 +468,8 @@ type knowledgeView struct {
 	// those a person keeps out.
 	Places   []connector.Place `json:"places,omitempty"`
 	LeaveOut []string          `json:"leaveOut,omitempty"`
+	// Shared: only what everyone in the app sees goes in (E-1194).
+	Shared bool `json:"shared,omitempty"`
 }
 
 // knowledgeOf is nil for an app that brings nothing to Knowledge, and while
@@ -487,7 +489,7 @@ func (s *Server) knowledgeOf(ctx context.Context, a *cellv1.App) *knowledgeView 
 	if data {
 		k := a.Spec.Knowledge
 		if k != nil {
-			v.LeaveOut = k.LeaveOut
+			v.LeaveOut, v.Shared = k.LeaveOut, len(k.Shared) > 0
 		}
 		if v.Off = k == nil || !k.Read; v.Off {
 			return v

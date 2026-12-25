@@ -37,6 +37,8 @@ type Config struct {
 	BucketName string
 	// LeaveOut are the places, or paths in one, a person keeps out.
 	LeaveOut []string
+	// Shared says what of the app everyone in it sees; nil for all of it.
+	Shared []Shared
 	// Tmp takes copies of SQLite files and files of the bucket.
 	Tmp string
 	// Extract reads a file's text apart from this process, as a broken file
@@ -58,6 +60,8 @@ type Reader struct {
 	places []connector.Place
 	// unsure are the places the last List could not read.
 	unsure []string
+	// shared are the files of the last List everyone in the app sees.
+	shared map[string]bool
 	// naming keeps the names of the round for the rows it reads.
 	naming *naming
 	// lite are the copies of the app's SQLite files by path.
@@ -136,6 +140,9 @@ func (r *Reader) Places() []connector.Place {
 func (r *Reader) Unsure(id string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if len(r.cfg.Shared) > 0 && (strings.HasPrefix(id, filesOf) || strings.HasPrefix(id, bucketPlace+"/")) && !r.shared[id] {
+		return false // private by now
+	}
 	return slices.ContainsFunc(r.unsure, func(p string) bool {
 		return strings.HasPrefix(id, p+"/") || strings.HasSuffix(p, liteMark) && strings.HasPrefix(id, p)
 	})

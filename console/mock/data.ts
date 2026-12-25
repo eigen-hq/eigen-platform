@@ -323,7 +323,7 @@ export function cell(now: number, domain: string): Cell {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
-      knowledge: { connector: true, data: true, off: true, entries: 0 },
+      knowledge: { connector: true, data: true, off: true, entries: 0, shared: true },
       appTools: [{ app: "memos", title: "Memos", groups: ["finance"], here: true, tools: true }, { app: "crm", title: "Eigen CRM", groups: [], here: false, tools: false }],
       domain: {
         name: "docs.example.com",
