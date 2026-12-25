@@ -9203,7 +9203,9 @@ paths:
         that runs it: the app is backed up first, then the tool runs and the app's
         health is checked (E-618), and the agent hears how it went when the change
         ends. Any other it proposes as a step of a plan (runPlan, step tool), which
-        runs once a person approves it. Arguments with a key twice inside one value
+        runs once a person approves it. A tool that asks its person by itself
+        (E-1205) an agent calls at once: when the app asks, nothing was done, and the
+        answer is propose-step with the app's question. Arguments with a key twice inside one value
         are refused (E-614). Each call is a step of the task and an action record.
       requestBody:
         content:
@@ -9217,7 +9219,10 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: The app's answer to tools/call; isError marks a failed tool.
+          description: >-
+            The app's answer to tools/call; isError marks a failed tool. An assistant
+            whose program can ask its person gets the app's question as it is
+            (resultType input_required) and calls again with the answer.
           content: {application/json: {schema: {type: object}}}
         "202": {$ref: "#/components/responses/RuleCall"}
         "400": {$ref: "#/components/responses/Error"}
@@ -13216,6 +13221,7 @@ components:
             app: {type: string}
             tool: {type: string, pattern: "^[A-Za-z0-9_.-]{1,128}$"}
             arguments: {type: object, additionalProperties: true, description: "The tool's arguments, as its input schema asks."}
+            asks: {type: string, maxLength: 2000, description: "What the app itself asks before it does this, which a yes to the step answers (E-1205). An agent leaves it out: the platform asks the app. A step whose app asks for something else by then does not run."}
         call:
           type: object
           additionalProperties: false

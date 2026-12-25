@@ -81,22 +81,30 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := t.fits(app, body.Arguments); err != nil {
 		return err
 	}
+	ask := canAsk(ctx)
 	if c.Role == RoleAgent {
-		err := s.harmless(ctx, app, t, body.Arguments)
-		if e := (*Error)(nil); errors.As(err, &e) && e.Code == "propose-step" {
-			return s.byRule(w, ctx, c, app, toolCall(tool, body.Arguments), t.mark, e)
-		}
-		if err != nil {
-			return err
+		// Its person answers what the app asks on the card of a plan, so one
+		// that asks by itself needs no question of the platform's before it.
+		if ask = (&askBack{}); !t.mark.Asks {
+			err := s.harmless(ctx, app, t, body.Arguments)
+			if e := (*Error)(nil); errors.As(err, &e) && e.Code == "propose-step" {
+				return s.byRule(w, ctx, c, app, toolCall(tool, body.Arguments), t.mark, e)
+			}
+			if err != nil {
+				return err
+			}
 		}
 		// A read repeats after a restart; a tool that adds runs once (E-184).
 		if ran := taskOf(ctx).Ran; ran != "" && !t.reads() {
 			return errorf(http.StatusConflict, "%s", ran)
 		}
 	}
-	res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": tool, "arguments": body.Arguments})
+	res, err := s.useTool(ctx, app, p, t, body.Arguments, ask)
 	if err != nil {
 		return err
+	}
+	if q := questionOf(res); q != nil && c.Role == RoleAgent {
+		return proposeAsked(app, t, body.Arguments, q)
 	}
 	s.usedTool(ctx, c, app.Name)
 	// The tool ran and said it failed: the caller gets its answer, the
@@ -177,7 +185,9 @@ func (s *Server) harmless(ctx context.Context, app *cellv1.App, t *appTool, args
 // mcpCall sends one MCP request to app's endpoint as p, through the
 // gateway's listener for the API: the API sets who the person is (asPerson),
 // only the API reaches the listener, and the gateway speaks MCP to the app.
-func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method string, params any) (json.RawMessage, error) {
+// h holds what MCP 2026-07-28 wants in headers; without it the request is one
+// of the version before, which has no session either at the gateway.
+func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method string, params map[string]any, h http.Header) (json.RawMessage, error) {
 	if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" {
 		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", calledTo(p.Username, app)),
 			Next: []Step{{Text: "Use its own API: find the operation in the description it serves, then call it.", Operation: "findAppApi"},
@@ -195,9 +205,13 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 	if err != nil {
 		return nil, err
 	}
+	if h != nil {
+		req.Header = h
+	} else {
+		req.Header.Set("MCP-Protocol-Version", "2025-06-18")
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
-	req.Header.Set("MCP-Protocol-Version", "2025-06-18")
 	how, err := s.asPerson(ctx, req, app, p, app.Spec.MCP.Path)
 	if err != nil {
 		return nil, err

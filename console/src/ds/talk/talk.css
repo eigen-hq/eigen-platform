@@ -228,6 +228,14 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.tk-ch.one {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.tk-ch.one b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .tk-o .pick {
   font-size: var(--t-micro);
   font-weight: 600;

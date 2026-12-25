@@ -88,17 +88,18 @@ func TestAppToolsActForTheRequester(t *testing.T) {
 	if code != 200 || field(body, "isError") != false {
 		t.Fatalf("call: %d %v", code, body)
 	}
-	// Two pages and what the app says of itself, asked once, then the call.
-	if len(*reqs) != 4 {
-		t.Fatalf("%d requests reached the gateway, want 4", len(*reqs))
+	// Which MCP it speaks, two pages and what it says of itself, asked once,
+	// then the call.
+	if len(*reqs) != 5 {
+		t.Fatalf("%d requests reached the gateway, want 5", len(*reqs))
 	}
-	r := (*reqs)[3]
+	r := (*reqs)[4]
 	if r.URL.Path != "/apps/notes/mcp" || r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "Bearer notes-token-of:access-of:r1" {
 		t.Errorf("gateway got %s user %q auth %q", r.URL.Path, r.Header.Get(cell.UserHeader), r.Header.Get("Authorization"))
 	}
-	params, _ := (*bodies)[3]["params"].(map[string]any)
-	if (*bodies)[3]["method"] != "tools/call" || params["name"] != "whoami" || field(params, "arguments", "verbose") != true {
-		t.Errorf("gateway got %v", (*bodies)[3])
+	params, _ := (*bodies)[4]["params"].(map[string]any)
+	if (*bodies)[4]["method"] != "tools/call" || params["name"] != "whoami" || field(params, "arguments", "verbose") != true {
+		t.Errorf("gateway got %v", (*bodies)[4])
 	}
 	if steps := h.steps(agentWork); len(steps) != 3 {
 		t.Errorf("task steps: %v", steps)
