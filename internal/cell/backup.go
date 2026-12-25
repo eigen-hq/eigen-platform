@@ -73,8 +73,8 @@ const (
 const (
 	SheetAtKey = "sheetAt"
 	SheetByKey = "sheetBy"
-	// SheetForKey is the cell's address the sheet names: a cell brought back
-	// has another, and needs a new sheet.
+	// SheetForKey tells what the sheet leads to: the cell's address and the
+	// place of the backups with its login. Another of either needs a new sheet.
 	SheetForKey = "sheetFor"
 )
 
@@ -83,7 +83,7 @@ type EmergencySheet struct {
 	// At is when it was last made, nil while nobody did.
 	At *time.Time `json:"at,omitempty"`
 	By string     `json:"by,omitempty"`
-	// Current: the backups still go where it says.
+	// Current: it still leads to this cell and its backups.
 	Current bool `json:"current"`
 }
 
