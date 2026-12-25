@@ -137,6 +137,20 @@ export async function signIn(page: Page, who: Person) {
   if (existsSync(phone(who))) await page.locator("#otp").fill(await digits(who));
 }
 
+/** Asks the platform's API as the person whose browser this is, signed in to the console. */
+export async function api(page: Page, method: string, path: string, data?: unknown) {
+  const asked = page.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization);
+  await page.goto(consoleURL);
+  const { authorization } = (await asked).headers();
+  return page.request.fetch(consoleURL + path, { method, data, headers: { authorization: authorization! } });
+}
+
+/** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
+export async function lever(what: "break" | "hold" | "heal", namespace: string, workload = "") {
+  const answer = await fetch(`${process.env.WORLD_CONTROL}/${what}?${new URLSearchParams({ namespace, workload })}`, { method: "POST" });
+  if (!answer.ok) throw new Error(await answer.text());
+}
+
 export type Mail = { at: string; to: string[]; subject: string; text: string; html: string };
 
 /** The mails a person got at their provider, the newest last. */

@@ -11,8 +11,10 @@ func TestNeeds(t *testing.T) {
 	for text, want := range map[string]string{
 		"We build houses with 14 people, share plans from the site and lose track of who does what.": "file-storage(plans) projects(who does what) calendar(*build houses)",
 		"Wir sind ein Handwerksbetrieb und machen Termine per WhatsApp":                              "calendar(Termine) chat(WhatsApp) file-storage(*Handwerksbetrieb) projects(*Handwerksbetrieb)",
-		"Video calls and a wiki": "video-calls(Video calls) wiki(wiki)",
-		"Zahnarztpraxis in Köln": "calendar(*Zahnarztpraxis) file-storage(*Zahnarztpraxis) wiki(*Zahnarztpraxis)",
+		"Building company, 15 people":  "file-storage(*Building company) projects(*Building company) calendar(*Building company)",
+		"Bauunternehmen mit 15 Leuten": "file-storage(*Bauunternehmen) projects(*Bauunternehmen) calendar(*Bauunternehmen)",
+		"Video calls and a wiki":       "video-calls(Video calls) wiki(wiki)",
+		"Zahnarztpraxis in Köln":       "calendar(*Zahnarztpraxis) file-storage(*Zahnarztpraxis) wiki(*Zahnarztpraxis)",
 		"Wir reparieren Fahrräder und brauchen eine Kasse und Lohnabrechnungen": "erp(Kasse) accounting(Lohnabrechnungen) file-storage(*reparieren) projects(*reparieren) wiki(*reparieren)",
 		"We send invoices and PASSWORDS":                                        "invoices(invoices) passwords(PASSWORDS)",
 		"Hello there":                                                           "",

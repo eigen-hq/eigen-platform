@@ -33,6 +33,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/clientcmd"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -64,10 +65,13 @@ type World struct {
 	// control is where the levers are (serve).
 	control string
 
-	root   string
-	dir    string
-	arch   string
-	kube   client.Client
+	root string
+	dir  string
+	arch string
+	kube client.Client
+	// seen is what is known of the cluster without asking: for what is looked
+	// at again and again.
+	seen   cache.Cache
 	ca     *authority
 	probes *http.Client
 	// onlyIPv4 is whether the computer's kernel has no IPv6 at all, as in some
@@ -77,20 +81,22 @@ type World struct {
 	base string
 	own  []string
 
-	// stop ends everything the world does, and place is its place on this
-	// computer: there is one.
+	// stop ends everything the world does, doing is what has to end by itself
+	// first, and place is its place on this computer: there is one.
 	stop  context.CancelFunc
+	doing sync.WaitGroup
 	place *os.File
 
-	mu     sync.Mutex
-	breaks map[string]bool
+	mu sync.Mutex
+	// levers are what tests have broken or held, by "namespace/workload".
+	levers map[string]string
 }
 
 // Up builds a cell from this checkout and returns once the installer is done.
 // It takes away what an earlier world left behind; one that is still up is
 // waited for. Down ends it, also after an error.
 func Up(ctx context.Context, root string) (*World, error) {
-	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), breaks: map[string]bool{}}
+	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), levers: map[string]string{}}
 	ctx, w.stop = context.WithCancel(ctx)
 	if err := w.alone(ctx); err != nil {
 		return w, err
@@ -127,12 +133,12 @@ func Up(ctx context.Context, root string) (*World, error) {
 	if err := w.network(ctx); err != nil {
 		return w, err
 	}
-	m := &machine{w: w, kube: w.kube, pods: map[types.UID]*pod{}}
+	m := &machine{w: w, kube: w.kube, seen: w.seen, pods: map[types.UID]*pod{}}
 	if err := m.join(ctx); err != nil {
 		return w, fmt.Errorf("the machine: %w", err)
 	}
-	go m.run(ctx)
-	go (&around{w: w, kube: w.kube, ca: w.ca}).run(ctx)
+	w.doing.Go(func() { m.run(ctx) })
+	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca}).run(ctx) })
 	if err := w.install(ctx); err != nil {
 		return w, err
 	}
@@ -147,6 +153,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 // Down ends the world and takes everything of it away that Docker holds.
 func (w *World) Down(ctx context.Context) error {
 	w.stop()
+	w.doing.Wait()
 	err := clean(ctx)
 	if w.place != nil {
 		err = errors.Join(err, w.place.Close())
@@ -276,6 +283,7 @@ func (w *World) kubernetes(ctx context.Context) error {
 	var last error
 	for end := time.Now().Add(90 * time.Second); time.Now().Before(end); sleep(ctx, 200*time.Millisecond) {
 		if last = w.connect(ctx, strings.TrimSpace(at)); last == nil {
+			go func() { _ = w.seen.Start(ctx) }()
 			return nil
 		}
 	}
@@ -301,6 +309,9 @@ func (w *World) connect(ctx context.Context, at string) error {
 	}
 	cfg.QPS, cfg.Burst = 500, 1000
 	if w.kube, err = client.New(cfg, client.Options{}); err != nil {
+		return err
+	}
+	if w.seen, err = cache.New(cfg, cache.Options{}); err != nil {
 		return err
 	}
 	return w.kube.Get(ctx, client.ObjectKey{Name: "kube-system"}, &corev1.Namespace{})

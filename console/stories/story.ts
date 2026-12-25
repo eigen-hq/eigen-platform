@@ -48,6 +48,8 @@ export type Hands = {
   browser: Browser;
   /** Leaves the story out where this cell cannot tell it, with the reason. */
   skip(when: boolean, why: string): void;
+  /** Does this after the story, also when it failed: what the others must not meet. */
+  undo(what: () => Promise<unknown>): void;
 };
 
 /** Tells one story of docs/stories.md. */
@@ -56,16 +58,22 @@ export function story(id: string, tell: (hands: Hands) => Promise<void>) {
   if (!told) throw new Error(`docs/stories.md has no story ${id}`);
   test(`${id} ${told.title}`, async ({ browser }) => {
     const left = new Set(told.must.filter((l) => !l.later).map((l) => l.text));
-    await tell({
-      browser,
-      skip: (when, why) => test.skip(when, why),
-      as: (who, device) => open(browser, who, device),
-      async must(line, see) {
-        if (!told.must.some((l) => l.text === line)) throw new Error(`story ${id} in docs/stories.md does not say: ${line}`);
-        await test.step(line, see);
-        left.delete(line);
-      },
-    });
+    const undo: (() => Promise<unknown>)[] = [];
+    try {
+      await tell({
+        browser,
+        skip: (when, why) => test.skip(when, why),
+        undo: (what) => undo.unshift(what),
+        as: (who, device) => open(browser, who, device),
+        async must(line, see) {
+          if (!told.must.some((l) => l.text === line)) throw new Error(`story ${id} in docs/stories.md does not say: ${line}`);
+          await test.step(line, see);
+          left.delete(line);
+        },
+      });
+    } finally {
+      for (const what of undo) await what();
+    }
     if (left.size) throw new Error(`story ${id} says more than its test proves:\n- ${[...left].join("\n- ")}`);
   });
 }

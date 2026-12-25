@@ -106,20 +106,21 @@ a11y: ## Accessibility of the console on made-up data, on purpose only (4 min; R
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
 	@cd console && KNOWN=$(KNOWN) RUN='$(RUN)' npm run --silent a11y -- $(if $(RUN),--no-deps -g '$(RUN)')
 
-# A whole cell in Docker, without a server (test/world). The two below run in
-# the one "make world" keeps up, or bring one up and take it down again.
+# A whole cell in Docker, without a server (test/world), one at a time on a
+# computer. The two below run in the one "make world" keeps up, or bring one up
+# and take it down again.
 STORIES = go run ./test/world/run sh -c 'cd console && npx playwright test --config stories/playwright.config.ts --trace $(if $(RUN),on,off) $(1)'
 console/node_modules: console/package-lock.json
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
 	@touch $@
 
-world: ## A whole cell on this computer, up in 2 min and kept until Ctrl-C, for make smoke and make stories (Docker; docs/testing.md)
+world: tools ## A whole cell on this computer, up in 2 min and kept until Ctrl-C, for make smoke and make stories (Docker; docs/testing.md)
 	go run ./test/world/run
 
-smoke: console/node_modules ## Does it work at all: a new cell, its first day, every page of the console (2 min; 40 s in make world)
+smoke: tools console/node_modules ## Does it work at all: a new cell, its first day, every page of the console (2 min; 40 s in make world)
 	$(call STORIES,--project smoke)
 
-stories: console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace)
+stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace)
 	$(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one

@@ -38,6 +38,7 @@ const machineName = "server-1"
 type machine struct {
 	w    *World
 	kube client.Client
+	seen client.Reader
 
 	mu   sync.Mutex
 	pods map[types.UID]*pod
@@ -132,7 +133,7 @@ func (m *machine) run(ctx context.Context) {
 // look brings the pods to where they belong.
 func (m *machine) look(ctx context.Context) {
 	var all corev1.PodList
-	if err := m.kube.List(ctx, &all, client.MatchingFields{"spec.nodeName": machineName}); err != nil {
+	if err := m.seen.List(ctx, &all); err != nil {
 		warn(ctx, "list pods", "error", err)
 		return
 	}
@@ -141,6 +142,9 @@ func (m *machine) look(ctx context.Context) {
 	there := map[types.UID]bool{}
 	for i := range all.Items {
 		p := &all.Items[i]
+		if p.Spec.NodeName != machineName {
+			continue
+		}
 		there[p.UID] = true
 		have := m.pods[p.UID]
 		if p.DeletionTimestamp != nil {
@@ -161,10 +165,10 @@ func (m *machine) look(ctx context.Context) {
 			if have.real {
 				var own context.Context
 				own, have.stop = context.WithCancel(ctx)
-				go func() {
+				m.w.doing.Go(func() {
 					defer close(have.done)
 					m.start(own, p.DeepCopy())
-				}()
+				})
 			}
 		}
 		if !have.real {
@@ -187,8 +191,8 @@ func (m *machine) play(ctx context.Context, p *corev1.Pod, have *pod) {
 	if p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed {
 		return
 	}
-	broken := m.w.broken(p.Namespace, workload(p))
-	if time.Since(have.since) < m.w.startTime(p.Namespace) {
+	broken := m.w.is("broken", p.Namespace, workload(p))
+	if time.Since(have.since) < m.w.startTime(p.Namespace) || m.w.is("held", p.Namespace, workload(p)) {
 		return
 	}
 	job := p.Spec.RestartPolicy != corev1.RestartPolicyAlways
@@ -354,7 +358,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 		}
 		phase, state, isReady := corev1.PodRunning, corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.Now()}}, false
 		switch code, _ := strconv.Atoi(f[1]); {
-		case m.w.broken(p.Namespace, workload(p)):
+		case m.w.is("broken", p.Namespace, workload(p)):
 			if running {
 				_, _ = docker(ctx, "kill", container)
 				restarts++

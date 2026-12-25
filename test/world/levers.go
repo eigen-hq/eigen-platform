@@ -18,22 +18,26 @@ import (
 // Break lets a workload of a namespace fall over, and keeps it down until it
 // is healed: an app that does not start, a Job that fails, a sign-in or a
 // database that is gone. Without a workload it is the whole namespace.
-func (w *World) Break(namespace, workload string) { w.lever(namespace, workload, true) }
+func (w *World) Break(namespace, workload string) { w.lever(namespace, workload, "broken") }
 
-// Heal ends what Break began.
-func (w *World) Heal(namespace, workload string) { w.lever(namespace, workload, false) }
+// Hold lets what starts there go on starting until it is healed, so that a
+// test sees the time in between. What runs for real does not wait.
+func (w *World) Hold(namespace, workload string) { w.lever(namespace, workload, "held") }
 
-func (w *World) lever(namespace, workload string, broken bool) {
+// Heal ends what Break or Hold began.
+func (w *World) Heal(namespace, workload string) { w.lever(namespace, workload, "") }
+
+func (w *World) lever(namespace, workload, how string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.breaks[namespace+"/"+workload] = broken
+	w.levers[namespace+"/"+workload] = how
 }
 
-// broken is whether a test has broken a workload.
-func (w *World) broken(namespace, workload string) bool {
+// is whether a test has made a workload so: broken or held.
+func (w *World) is(how, namespace, workload string) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.breaks[namespace+"/"+workload] || w.breaks[namespace+"/"]
+	return w.levers[namespace+"/"+workload] == how || w.levers[namespace+"/"] == how
 }
 
 // Env is what a test needs to know of the world, as environment variables.
@@ -64,6 +68,7 @@ func (w *World) serve(ctx context.Context) error {
 	}
 	mux.HandleFunc("GET /{$}", func(http.ResponseWriter, *http.Request) {})
 	mux.HandleFunc("POST /break", pull(w.Break))
+	mux.HandleFunc("POST /hold", pull(w.Hold))
 	mux.HandleFunc("POST /heal", pull(w.Heal))
 	mux.HandleFunc("GET /mails", func(rw http.ResponseWriter, r *http.Request) {
 		var mails json.RawMessage

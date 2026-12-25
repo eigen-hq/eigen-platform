@@ -1,6 +1,6 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
-import { anna, app, expect, jonas, lea, start } from "./people.ts";
+import { anna, api, app, expect, jonas, lea, lever, start } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -12,8 +12,11 @@ story("A8", async ({ must, as }) => {
   });
 });
 
-story("B1", async ({ must, as }) => {
+story("B1", async ({ must, as, skip, undo }) => {
   const page = await as(lea);
+  await page.goto(start("/"));
+  await page.locator(`a[href="${app("office")}"]`).waitFor();
+  skip(await page.locator(`a[href="${app("sign")}"]`).isVisible(), "the app is in this cell already: a new world tells it again");
   await page.goto(start("/ask"));
   await page.getByRole("combobox").fill("Verträge online unterschreiben");
   await page.getByRole("option", { name: /^Nach einer App für/ }).click();
@@ -25,11 +28,14 @@ story("B1", async ({ must, as }) => {
     await hers.getByRole("link", { name: "Look at it" }).click();
     await expect(hers.getByRole("button", { name: "Documenso", pressed: true })).toBeVisible();
     await expect(hers.getByRole("button", { name: "Only Lea", pressed: true })).toBeVisible();
-    await page.goto(start("/"));
+    undo(() => lever("heal", "app-documenso"));
+    await lever("hold", "app-documenso");
     await hers.getByRole("button", { name: "Install it" }).click();
   });
   await must("Lea sees how far it is, and then the app is on her start page.", async () => {
+    await page.goto(start("/"));
     await expect(page.getByText("Documenso wird gerade für dich eingerichtet.")).toBeVisible();
+    await lever("heal", "app-documenso");
     const tile = page.locator(`a[href="${app("sign")}"]`);
     await expect(tile).toBeVisible({ timeout: 60_000 });
     await tile.click();
@@ -37,9 +43,10 @@ story("B1", async ({ must, as }) => {
   });
 });
 
-story("B6", async ({ must, as }) => {
+story("B6", async ({ must, as, undo }) => {
   const page = await as(anna);
   const sheet = page.getByRole("dialog");
+  undo(() => api(page, "DELETE", "/v0/groups/bookkeeping"));
   await page.goto("/access");
   await page.getByRole("button", { name: "New group" }).click();
   await sheet.getByRole("textbox", { name: "Name" }).fill("Bookkeeping");
@@ -53,6 +60,7 @@ story("B6", async ({ must, as }) => {
     await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
   };
+  undo(() => opens("Everyone who works here"));
   await opens(/^Bookkeeping/);
   const hers = await as(lea);
   await must("It is gone from Lea's start page, and the search says it is not open for her.", async () => {
@@ -74,5 +82,4 @@ story("B6", async ({ must, as }) => {
     await his.goto(app("passwords"));
     await expect(his.getByText(`Signed in as ${jonas.name}`)).toBeVisible();
   });
-  await opens("Everyone who works here");
 });

@@ -16,7 +16,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
 | Everyone can use it | `console/a11y` | `make a11y` | 4 min |
-| An attacker is caught or gets nowhere | `test/detection`, `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection` | 30 s |
+| An attacker is caught or gets nowhere | `test/detection.sh`, `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection` | 30 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
 How a page looks in all its states is looked at, in `make console-mock`. The mock is for eyes: no test of a flow runs on made-up data when a story can walk it for real.
@@ -25,7 +25,7 @@ How a page looks in all its states is looked at, in `make console-mock`. The moc
 
 ## The world
 
-`make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down.
+`make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down. A computer holds one world: a second waits until the first is gone.
 
 - **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell.
 - **Played:** the apps (each one signs people in with the cell's real identity and then says who it sees), their databases, volumes and snapshots, certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, and every mail lands in one mailbox a test reads.
@@ -36,7 +36,8 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | Lever | Does |
 |---|---|
 | `POST $WORLD_CONTROL/break?namespace=app-office` | everything in it falls over and stays down; with `&workload=` one of its programs, such as `cell-system` and `keycloak` |
-| `POST $WORLD_CONTROL/heal?namespace=…` | lets it come back |
+| `POST $WORLD_CONTROL/hold?namespace=…` | what starts in it goes on starting, so a test sees the time in between |
+| `POST $WORLD_CONTROL/heal?namespace=…` | ends either |
 | `GET $WORLD_CONTROL/mails?to=…` | the mails someone got |
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
@@ -62,7 +63,7 @@ story("B6", async ({ must, as }) => {
 
 3. `make world` in one terminal, `make stories RUN=B6` in another until it passes. It writes a trace: `npx playwright show-trace` shows every step.
 
-It finds things as a person does, by role and visible name. It leaves the cell as it found it, or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
+It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
 
 ## Rules
 

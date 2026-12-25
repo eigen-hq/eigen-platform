@@ -1,6 +1,6 @@
-// The smoke test (make smoke): a new cell stands, every page of its console
-// opens, and an app gets from the catalog to a colleague. The first person's
-// way in, story A1, runs before it.
+// The smoke test (make smoke): every page of the console opens. The first day
+// (first-day.story.ts) runs before it: a new cell is installed, set up and
+// has its people.
 import type { Page } from "@playwright/test";
 import { AREAS, MOVE, SETTINGS, START_TABS } from "../src/shell/nav.ts";
 import { anna, consoleURL, expect, jonas, open } from "./people.ts";

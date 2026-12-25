@@ -29,6 +29,7 @@ import (
 type around struct {
 	w    *World
 	kube client.Client
+	seen client.Reader
 	ca   *authority
 }
 
@@ -61,15 +62,24 @@ func (a *around) run(ctx context.Context) {
 func (a *around) list(ctx context.Context, kind schema.GroupVersionKind) ([]unstructured.Unstructured, error) {
 	l := &unstructured.UnstructuredList{}
 	l.SetGroupVersionKind(kind.GroupVersion().WithKind(kind.Kind + "List"))
-	if err := a.kube.List(ctx, l); err != nil && !meta.IsNoMatchError(err) && !apierrors.IsNotFound(err) {
+	if err := a.seen.List(ctx, l); err != nil && !meta.IsNoMatchError(err) && !apierrors.IsNotFound(err) {
 		return nil, err
 	}
 	return l.Items, nil
 }
 
+// isReady is whether an object says so of what it is now.
+func isReady(o *unstructured.Unstructured) bool {
+	all, _, _ := unstructured.NestedSlice(o.Object, "status", "conditions")
+	return slices.ContainsFunc(all, func(c any) bool {
+		m, _ := c.(map[string]any)
+		return m["type"] == "Ready" && m["status"] == "True" && m["observedGeneration"] == o.GetGeneration()
+	})
+}
+
 // say writes an object's status: Ready, and what else is named.
 func (a *around) say(ctx context.Context, o *unstructured.Unstructured, more map[string]any) error {
-	if seen, _, _ := unstructured.NestedInt64(o.Object, "status", "observedGeneration"); seen == o.GetGeneration() {
+	if isReady(o) {
 		return nil
 	}
 	was := o.DeepCopy()
@@ -87,7 +97,7 @@ func (a *around) say(ctx context.Context, o *unstructured.Unstructured, more map
 // answer them, and Kubernetes would refuse everything they look at.
 func (a *around) webhooks(ctx context.Context) error {
 	var v admissionv1.ValidatingWebhookConfigurationList
-	if err := a.kube.List(ctx, &v); err != nil {
+	if err := a.seen.List(ctx, &v); err != nil {
 		return err
 	}
 	for i := range v.Items {
@@ -96,7 +106,7 @@ func (a *around) webhooks(ctx context.Context) error {
 		}
 	}
 	var mut admissionv1.MutatingWebhookConfigurationList
-	if err := a.kube.List(ctx, &mut); err != nil {
+	if err := a.seen.List(ctx, &mut); err != nil {
 		return err
 	}
 	for i := range mut.Items {
@@ -115,7 +125,7 @@ func (a *around) certificates(ctx context.Context) error {
 		return err
 	}
 	var in networkingv1.IngressList
-	if err := a.kube.List(ctx, &in); err != nil {
+	if err := a.seen.List(ctx, &in); err != nil {
 		return err
 	}
 	for i := range in.Items {
@@ -139,7 +149,7 @@ func (a *around) certificates(ctx context.Context) error {
 	}
 	for i := range have {
 		c := &have[i]
-		if seen, _, _ := unstructured.NestedInt64(c.Object, "status", "observedGeneration"); seen == c.GetGeneration() {
+		if isReady(c) {
 			continue
 		}
 		name, _, _ := unstructured.NestedString(c.Object, "spec", "secretName")
@@ -165,6 +175,9 @@ func (a *around) certificates(ctx context.Context) error {
 
 // keep makes an object that belongs to owner, or leaves the one that is there.
 func (a *around) keep(ctx context.Context, owner *unstructured.Unstructured, o client.Object) error {
+	if a.seen.Get(ctx, client.ObjectKeyFromObject(o), o.DeepCopyObject().(client.Object)) == nil {
+		return nil
+	}
 	if owner != nil {
 		o.SetOwnerReferences([]metav1.OwnerReference{{APIVersion: owner.GetAPIVersion(), Kind: owner.GetKind(), Name: owner.GetName(), UID: owner.GetUID()}})
 	}
@@ -229,7 +242,7 @@ func (a *around) databases(ctx context.Context) error {
 			return err
 		}
 		var p corev1.Pod
-		if err := a.kube.Get(ctx, client.ObjectKey{Namespace: ns, Name: name + "-1"}, &p); err != nil {
+		if err := a.seen.Get(ctx, client.ObjectKey{Namespace: ns, Name: name + "-1"}, &p); err != nil {
 			return err
 		}
 		up, _, _ := unstructured.NestedInt64(c.Object, "status", "readyInstances")
@@ -269,7 +282,7 @@ exec ./postgres -D /tmp/data -c listen_addresses='*' -c unix_socket_directories=
 // volumes is the storage: a claim gets its volume once a pod asks for it.
 func (a *around) volumes(ctx context.Context) error {
 	var claims corev1.PersistentVolumeClaimList
-	if err := a.kube.List(ctx, &claims); err != nil {
+	if err := a.seen.List(ctx, &claims); err != nil {
 		return err
 	}
 	for i := range claims.Items {
@@ -286,7 +299,7 @@ func (a *around) volumes(ctx context.Context) error {
 		}
 	}
 	var all corev1.PersistentVolumeList
-	if err := a.kube.List(ctx, &all); err != nil {
+	if err := a.seen.List(ctx, &all); err != nil {
 		return err
 	}
 	for i := range all.Items {
@@ -302,7 +315,7 @@ func (a *around) volumes(ctx context.Context) error {
 // addresses gives a service that asks for one the machine's address.
 func (a *around) addresses(ctx context.Context) error {
 	var all corev1.ServiceList
-	if err := a.kube.List(ctx, &all); err != nil {
+	if err := a.seen.List(ctx, &all); err != nil {
 		return err
 	}
 	for i := range all.Items {
