@@ -3,9 +3,10 @@
   // the path picks.
   import { onMount, tick } from "svelte";
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
+  import { api, ApiError, must, noAnswer, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { turned } from "@cell/ui/keyboard";
+  import { onAway } from "./lib/api/starts";
   import { newest, STALE } from "@cell/ui/newest";
   import { speak } from "./lib/languages";
   import { route } from "./lib/route";
@@ -31,8 +32,8 @@
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
 
-  let startsMail = $state(0);
-  onStarting((on) => (startsMail += on ? 1 : -1));
+  let waiting = $state({ mail: 0, signin: 0 });
+  onAway((on, what) => (waiting[what] += on ? 1 : -1));
 
   const cell = location.hostname.replace(/^console\./, "");
 
@@ -97,7 +98,7 @@
       const tasks = t ? must(t) : [];
       if (screen.kind === "ready") tell(tasks, screen.me.username);
       // The cell's own work: a question somebody asks for themselves is none of it (E-892).
-      const busy = (admin ? tasks : []).filter((x) => x.phase === "Pending" || x.phase === "Running");
+      const busy = (admin ? tasks : []).filter((x) => (x.phase === "Pending" && !x.waits) || x.phase === "Running");
       const down = must(a).filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));
@@ -397,7 +398,7 @@
     {/if}
   </Shell>
 {/if}
-<Starting mail={startsMail} />
+<Starting {...waiting} />
 
 <style>
   .readonly.start {

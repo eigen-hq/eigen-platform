@@ -108,7 +108,7 @@ var areas = []area{
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
-	{"mail", []string{"mail"}},
+	{"mail and the warning channels", []string{"mail", "admin-mail", "mail-server", "channel"}},
 	{"addresses", []string{"dns-records", "names-address", "names"}},
 	{"malware and known vulnerabilities", []string{"malware", "malware-index", "malware-scanner", "malware-signatures", "vulns", "vuln-db"}},
 }
@@ -123,7 +123,7 @@ func (st Status) Fine() []string {
 	open := map[string]bool{}
 	for _, f := range st.Findings {
 		kind, _, _ := strings.Cut(f.ID, "/")
-		if kind == DutyID {
+		if kind == DutyID || kind == "models" {
 			continue // who does the work, not whether the services run
 		}
 		i := slices.IndexFunc(areas, func(a area) bool { return slices.Contains(a.kinds, kind) })
@@ -164,15 +164,18 @@ func (f Finding) needsPerson() bool {
 	if f.Severity == Fail {
 		return f.Confirmed
 	}
+	if !f.Again.IsZero() {
+		return true
+	}
 	if f.Warned != "" {
 		_, err := time.Parse(time.RFC3339, f.Warned)
-		return err == nil || strings.HasPrefix(f.Warned, "nobody: no admin") || strings.HasPrefix(f.Warned, "nobody: every admin") || strings.HasPrefix(f.Warned, "with change ")
+		return err == nil || strings.HasPrefix(f.Warned, "nobody at first") || strings.HasPrefix(f.Warned, "nobody: no admin") || f.Warned == Asleep || strings.HasPrefix(f.Warned, "with change ")
 	}
 	if f.Task != "" {
 		return false
 	}
 	kind, _, _ := strings.Cut(f.ID, "/")
-	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == DutyID || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
+	return kind == "malware" && f.Layer == App || f.ID == "dns-records/waiting" || f.ID == "scheduling" || f.ID == DutyID || kind == "models" || f.ID == "backup-target" && strings.HasPrefix(f.Detail, noTarget)
 }
 
 // rank orders by what is lost by waiting: a failure, an attack, data,
@@ -186,7 +189,7 @@ func rank(f Finding) int {
 		return 1
 	case DataAtRisk(f.ID):
 		return 2
-	case slices.Contains([]string{"cert", "restarts", "oom", "names", "names-address", "mail", "files"}, kind):
+	case slices.Contains([]string{"cert", "restarts", "oom", "names", "names-address", "mail", "files", "models"}, kind):
 		return 3
 	}
 	return 4
@@ -214,8 +217,14 @@ func Headline(r Result) string {
 		return "Another server holds the cell's name"
 	case "platform-update":
 		return "The platform cannot update itself"
+	case "metrics":
+		return "The cell cannot read its measurements"
 	case "mail/paused":
 		return "Mail from outside waits at its senders"
+	case "admin-mail":
+		return "An admin gets no mail from the cell"
+	case "mail-server":
+		return "The mail server takes no mail from the cell"
 	case "capacity":
 		return "The cell is too full"
 	case "malware-index":
@@ -271,6 +280,10 @@ func Headline(r Result) string {
 		return "Machine " + rest + " does not update its system by itself"
 	case "reboot":
 		return "Machine " + rest + " waits for a restart"
+	case "models":
+		return "The AI provider " + rest + " refuses the cell"
+	case "channel":
+		return "The channel " + rest + " takes no messages from the cell"
 	case "cert":
 		_, name, _ := strings.Cut(rest, "/")
 		return "Certificate " + name + " is not renewed"
@@ -304,6 +317,25 @@ func Headline(r Result) string {
 	return "The cell found a problem"
 }
 
+// Worse says what the level a finding reached means, "" for the first.
+func Worse(r Result) string {
+	kind, _, _ := strings.Cut(r.ID, "/")
+	switch {
+	case r.Level == 0:
+	case kind == "cert":
+		return "It has run out by now: browsers warn people away from the address."
+	case kind == "backup-target":
+		return "By now the cell had to stop collecting each change for it: apps go back to the newest backup only, not to a minute after it."
+	case kind == "files":
+		return "By now nothing more fits: apps cannot save new files."
+	case r.Level > 1:
+		return "By now it is almost full. Soon apps on this machine stop."
+	default:
+		return "By now it is so full that the machine takes no new app and gives none more room."
+	}
+	return ""
+}
+
 // Matters says what the warning id means for the people of the cell, "" when
 // its headline says it all.
 func Matters(id string) string {
@@ -313,6 +345,12 @@ func Matters(id string) string {
 		return "Everything keeps running, but until this works again a new threat may go unnoticed."
 	case "names-address", "names/held", "dns-records":
 		return "People may not reach the cell or some of its apps."
+	case "metrics":
+		return "Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap."
+	case "admin-mail":
+		return "If something breaks, this person does not hear of it. The other admins and the channels do."
+	case "mail-server":
+		return "If something breaks, nobody hears of it by mail, only in a channel, if you have one. Invitations do not arrive either."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
 	case "platform-update":
@@ -323,6 +361,10 @@ func Matters(id string) string {
 		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
 	}
 	switch kind {
+	case "channel":
+		return "If something breaks, whoever relies on this channel does not hear of it. Mail and the other channels still tell you."
+	case "models":
+		return "What the agents work on waits for it, or the next provider answers, if there is one. Nothing is lost."
 	case "oom":
 		return "It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment."
 	case "restarts":

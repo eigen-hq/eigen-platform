@@ -189,7 +189,7 @@ func (r *AlertReconciler) tell(ctx context.Context, app *cellv1.App, a *cellv1.A
 		}
 	}
 	subject, body := alertMail(app, a, cr, cfg)
-	at, err := tell(ctx, r.Reader, r.Send, r.Recipients, subject, body, r.now())
+	at, err := tell(ctx, r.Client, r.Send, r.Recipients, subject, body, r.now())
 	return at != "", err
 }
 

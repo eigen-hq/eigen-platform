@@ -609,6 +609,45 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		t.Errorf("the operator writes a deploy's status: %v", err)
 	}
 
+	// The API deletes a change or a task once it ended, never one that waits
+	// or runs (E-1057); the operator may.
+	loadNamed(t, admin, "api.yaml", "cell-api-history")
+	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: "x", Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}
+	waits := change("remove", "")
+	waits.Name = "waits"
+	for _, c := range []struct {
+		o      client.Object
+		phase  *cellv1.RunPhase
+		phases []cellv1.RunPhase
+	}{
+		{task, &task.Status.Phase, []cellv1.RunPhase{cellv1.RunRunning, cellv1.RunSucceeded, cellv1.RunFailed}},
+		{waits, &waits.Status.Phase, []cellv1.RunPhase{cellv1.RunRunning, cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}},
+	} {
+		o := c.o
+		if err := api.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(30 * time.Second)
+		for err := api.Delete(ctx, o, client.DryRunAll); err == nil || !strings.Contains(err.Error(), "cell-api-history"); err = api.Delete(ctx, o, client.DryRunAll) {
+			if time.Now().After(deadline) {
+				t.Fatalf("the API deletes a %T nobody decided on: %v", o, err)
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if err := operator.Delete(ctx, o, client.DryRunAll); err != nil {
+			t.Errorf("the operator deletes a %T that waits: %v", o, err)
+		}
+		for _, p := range c.phases {
+			*c.phase = p
+			if err := admin.Status().Update(ctx, o); err != nil {
+				t.Fatal(err)
+			}
+			if err := api.Delete(ctx, o, client.DryRunAll); p.Ended() != (err == nil) {
+				t.Errorf("the API deletes a %T that is %s: %v", o, p, err)
+			}
+		}
+	}
+
 	// The API only checks an app's change (a dry run); the operator
 	// applies it after approval.
 	// Only the API writes what staff ask for, and nobody changes the words (E-494).

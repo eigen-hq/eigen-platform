@@ -53,6 +53,7 @@ func (s *Server) setChannel(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err := s.setSecretKey(r.Context(), notify.Secret, name, []byte(u)); err != nil {
 		return err
 	}
+	s.bringMissed(r.Context(), cell.ToChannel+name)
 	writeJSON(w, http.StatusOK, channelView{name, notify.Service(u)})
 	return nil
 }
@@ -79,8 +80,17 @@ func (s *Server) testChannel(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if err := s.sendTest(r.Context(), name, u); err != nil {
 		return err
 	}
+	s.bringMissed(r.Context(), cell.ToChannel+name)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// bringMissed has the warnings way missed come within a minute, now that it
+// works. Not noted, they come with its next try, within a day.
+func (s *Server) bringMissed(ctx context.Context, way string) {
+	if err := notify.Retry(ctx, s.Kube, way); err != nil {
+		s.log().Warn("what a way missed waits for its next try", "way", way, "error", err)
+	}
 }
 
 func (s *Server) sendTest(ctx context.Context, name, u string) error {

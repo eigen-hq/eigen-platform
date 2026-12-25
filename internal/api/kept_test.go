@@ -2,15 +2,19 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/watch"
+	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
@@ -100,7 +104,18 @@ func TestKept(t *testing.T) {
 	}
 
 	// An API that just started tells nothing of what was there before (E-593).
-	again, err := Keep(ctx, slog.New(slog.DiscardHandler), cfg, newHarness(t).kube.Scheme())
+	// A cluster that does not answer it at first costs the memory only until
+	// it does (E-1056).
+	shaky, asked := rest.CopyConfig(cfg), atomic.Int32{}
+	shaky.Wrap(func(rt http.RoundTripper) http.RoundTripper {
+		return roundTrip(func(r *http.Request) (*http.Response, error) {
+			if asked.Add(1) == 1 {
+				return nil, errors.New("connection refused")
+			}
+			return rt.RoundTrip(r)
+		})
+	})
+	again, err := Keep(ctx, slog.New(slog.DiscardHandler), shaky, newHarness(t).kube.Scheme())
 	if err != nil {
 		t.Fatal(err)
 	}

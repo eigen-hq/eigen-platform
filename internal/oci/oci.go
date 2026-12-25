@@ -31,6 +31,9 @@ import (
 // image, a private one, a malformed one.
 var ErrPermanent = errors.New("image")
 
+// ErrGone is the ErrPermanent of what the cell's registry does not have.
+var ErrGone = fmt.Errorf("%w: gone", ErrPermanent)
+
 // Image is what the registry says about a reference.
 type Image struct {
 	// Repository as a pod names it, e.g. docker.io/library/nginx.

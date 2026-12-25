@@ -1,7 +1,7 @@
 // Package source moves sources and images between the cell's build Jobs
 // and its registry (E-188). It runs from the platform image:
 //
-//	source htpasswd <file>          the registry's account file, from REGISTRY_PASSWORD
+//	source htpasswd <file>          the registry's account file, from REGISTRY_PASSWORD and REGISTRY_KEEPER_PASSWORD
 //	source pack <dir> <repo:tag>    a fetched checkout as a source artifact
 //	source pull <repo@digest> <dir> a source artifact into a directory
 //	source push <layout> <repo:tag> a built OCI layout as an image
@@ -103,17 +103,22 @@ func registry() *oci.Registry {
 	return &oci.Registry{URL: os.Getenv("REGISTRY_URL"), Password: os.Getenv("REGISTRY_PASSWORD")}
 }
 
-// htpasswd writes the registry's one account, the builder.
+// htpasswd writes the registry's accounts: the builder, and the keeper, who
+// deletes (E-1057).
 func htpasswd(path string) error {
-	pw := os.Getenv("REGISTRY_PASSWORD")
-	if len(pw) < 16 {
-		return fmt.Errorf("REGISTRY_PASSWORD is not set or shorter than 16 characters")
+	var lines []byte
+	for _, a := range [][2]string{{"builder", "REGISTRY_PASSWORD"}, {oci.Keeper, "REGISTRY_KEEPER_PASSWORD"}} {
+		pw := os.Getenv(a[1])
+		if len(pw) < 16 {
+			return fmt.Errorf("%s is not set or shorter than 16 characters", a[1])
+		}
+		hash, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		lines = fmt.Appendf(lines, "%s:%s\n", a[0], hash)
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path, []byte("builder:"+string(hash)+"\n"), 0o444)
+	return os.WriteFile(path, lines, 0o444)
 }
 
 // report writes what a command made where the operator reads it.

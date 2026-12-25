@@ -64,7 +64,7 @@ func (r *TodoReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).Named("todos").
 		For(&cellv1.Task{}, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			t, ok := o.(*cellv1.Task)
-			return ok && asks(t)
+			return ok && (asks(t) || onHold(t) || mayLookAgain(t, time.Now()))
 		}))).
 		// A removal that ended may settle what tasks ask about its app.
 		Watches(&cellv1.ChangeRequest{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
@@ -357,12 +357,12 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if !asks(&t) && len(changes) == 0 {
-		return ctrl.Result{}, nil
-	}
 	now := time.Now()
 	if r.Now != nil {
 		now = r.Now()
+	}
+	if !asks(&t) && len(changes) == 0 && !onHold(&t) && !mayLookAgain(&t, now) {
+		return ctrl.Result{}, nil
 	}
 	gone, err := removedAfter(ctx, r, t.Spec.App, t.CreationTimestamp.Time)
 	if err != nil {
@@ -386,7 +386,7 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	}
 	if checkable(&t) {
 		wait = settledLook
-		if p := t.Status.Phase; (p == cellv1.RunSucceeded || p == cellv1.RunFailed || p == cellv1.RunWaitingForInput) && !t.Status.Approving(now) {
+		if p := t.Status.Phase; (p == cellv1.RunSucceeded || p == cellv1.RunFailed || p == cellv1.RunWaitingForInput || onHold(&t)) && !t.Status.Approving(now) {
 			why, err := r.solved(ctx, &t, now)
 			if err != nil {
 				return ctrl.Result{}, err
@@ -399,6 +399,11 @@ func (r *TodoReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 				if err != nil || !changed {
 					return ctrl.Result{}, err
 				}
+				return ctrl.Result{}, r.Status().Update(ctx, &t)
+			}
+			if again, err := r.lookAgain(ctx, &t, now); err != nil {
+				return ctrl.Result{}, err
+			} else if again {
 				return ctrl.Result{}, r.Status().Update(ctx, &t)
 			}
 		}

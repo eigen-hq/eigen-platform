@@ -61,6 +61,9 @@ The naming service does not take the cell's address
 Another server holds the cell's name
   Ein anderer Server belegt den Namen der Plattform
 
+The mail server takes no mail from the cell
+  Der Mailserver nimmt nichts mehr an
+
 Mail from outside waits at its senders
   Mails von außen warten beim Absender
 
@@ -138,6 +141,9 @@ ${who} has serious holes, and an update waits
 
 The cell's mail is at risk
   Deine Mails kommen vielleicht nicht an
+
+The channel ${name} takes no messages from the cell
+  Im Kanal ${name} kommt nichts mehr an
 
 Backup target failed its check
   Das Ziel der Backups hat die Prüfung nicht bestanden

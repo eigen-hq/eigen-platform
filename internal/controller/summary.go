@@ -12,6 +12,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 // SummarizedAnnotation marks a change that applied itself once the daily
@@ -61,7 +62,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if len(due) == 0 || now.Sub(due[0].Status.FinishedAt.Time) < summaryEvery {
 		return nil
 	}
-	m, err := cellMail(ctx, s.Reader)
+	m, err := cell.LoadMail(ctx, s.Reader)
 	if err != nil || m == nil {
 		return err
 	}
@@ -111,7 +112,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 		return err
 	}
 	// Sent before it is marked: a mark that fails lists the change again.
-	if err := sender(s.Send)(ctx, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
+	if err := notify.Sender(s.Send).Mail(ctx, s.Client, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)
 	}
 	at := now.UTC().Format(time.RFC3339)

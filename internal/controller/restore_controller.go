@@ -227,7 +227,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			return false, err
 		}
 	}
-	if err := scaleWorkloads(ctx, r, ns, rs.Status.Replicas, true, nil); err != nil {
+	if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, rs.Status.Replicas, true, nil); err != nil {
 		return false, err
 	}
 	// The app's own Jobs (from its chart or CronJobs) may write to the
@@ -322,7 +322,7 @@ func (r *RestoreReconciler) start(ctx context.Context, rs *cellv1.Restore, ns st
 	if err != nil {
 		return err
 	}
-	return scaleWorkloads(ctx, r, ns, rs.Status.Replicas, false, chart)
+	return scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, rs.Status.Replicas, false, chart)
 }
 
 // restoreStartWait is how long a restore may get no pod running.
@@ -350,8 +350,8 @@ var annWhenScaled = cellv1.GroupVersion.Group + "/when-scaled"
 // what was recorded comes from the version rolled back: a workload of the
 // deployed chart gets what the chart sets, any other gets the recorded
 // value unless someone else (the App reconciler) set the field since the
-// stop.
-func scaleWorkloads(ctx context.Context, r client.Client, ns string, recorded map[string]int32, stop bool, chart map[string]string) error {
+// stop. rd reads past the cache, which does not hold who set a field.
+func scaleWorkloads(ctx context.Context, r client.Client, rd client.Reader, ns string, recorded map[string]int32, stop bool, chart map[string]string) error {
 	for key, n := range recorded {
 		kind, name := splitKey(key)
 		var obj client.Object
@@ -372,7 +372,7 @@ func scaleWorkloads(ctx context.Context, r client.Client, ns string, recorded ma
 				value = "true"
 			}
 		}
-		if err := r.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj); err != nil {
+		if err := rd.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj); err != nil {
 			if apierrors.IsNotFound(err) {
 				continue
 			}
