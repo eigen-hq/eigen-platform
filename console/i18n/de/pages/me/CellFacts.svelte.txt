@@ -1,0 +1,23 @@
+Runs the machines
+  Zuständig für die Server
+
+In until ${clock24(inside[0]!.until ?? "")}
+  Zugang bis ${clock24(inside[0]!.until ?? "")} Uhr
+
+In from outside
+  Zugang von außen
+
+Nobody
+  Niemand
+
+Can move out
+  Kannst du mitnehmen
+
+The cell you work in
+  Hier arbeitest du
+
+${company}'s cell
+  Die Plattform von ${company}
+
+Who may do what ›
+  Wer was darf ›

@@ -7,6 +7,7 @@
   import type { components } from "./lib/api/schema";
   import { turned } from "@cell/ui/keyboard";
   import { newest, STALE } from "@cell/ui/newest";
+  import { speak } from "./lib/languages";
   import { route } from "./lib/route";
   import { teach } from "./lib/api/memory";
   import { READS } from "./lib/api/reads";
@@ -257,6 +258,7 @@
         if (!lasts()) await signIn();
         const [who] = await Promise.all([api.GET("/v0/whoami"), soon(path)]);
         const me = must(who);
+        if (me.language) await speak(me.language);
         // Who looks after nothing here begins at the start page (E-981); the
         // pages of their own stay where links lead to them.
         if (me.role === "none" && path === "/" && location.hostname.startsWith("console.")) return location.replace(`https://start.${cell}/`);

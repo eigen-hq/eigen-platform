@@ -1,0 +1,209 @@
+a bucket, a server or a share in the office
+  ein Bucket, ein Server oder ein Netzlaufwerk im Büro
+
+check failed ${recheck ? ago(recheck.at) : ""}
+  Prüfung nicht bestanden${recheck ? `, ${ago(recheck.at)}` : ""}
+
+checked ${ago(recheck.at)}
+  geprüft ${ago(recheck.at)}
+
+in use
+  wird genutzt
+
+New backups wait until this is fixed.
+  Neue Backups warten, bis das behoben ist.
+
+The last check failed.
+  Die letzte Prüfung hat nicht geklappt.
+
+checking the backup target
+  die Prüfung des Ziels
+
+The new target did not pass. Nothing changed: backups go where they went before.
+  Das neue Ziel hat die Prüfung nicht bestanden. Geändert hat sich nichts: Die Backups gehen weiter ans bisherige Ziel.
+
+moving the backups to a new target
+  der Umzug der Backups an ein neues Ziel
+
+I am trying that place …
+  Ich probiere den Ort aus …
+
+Checking the new target …
+  Ich prüfe das neue Ziel …
+
+The new target passed
+  Das neue Ziel hat die Prüfung bestanden
+
+a small file, written and deleted again; at most two minutes
+  mit einer kleinen Datei, die ich gleich wieder lösche. Das dauert höchstens zwei Minuten
+
+asked by ${byWhom(check.by)}, ${ago(check.at)}
+  angefragt von ${byWhom(check.by)}, ${ago(check.at)}
+
+the cell's domain
+  die Domain der Plattform
+
+Hourly check
+  Stündliche Prüfung
+
+Last target asked for
+  Zuletzt angefragtes Ziel
+
+${check.target}: ${check.state}, by ${byWhom(check.by)} ${ago(check.at)}
+  ${check.target}: ${{ passed: "bestanden", failed: "nicht bestanden", checking: "läuft" }[check.state] ?? check.state}, von ${byWhom(check.by)}, ${ago(check.at)}
+
+set at the install
+  bei der Installation festgelegt
+
+Trusted host key
+  Vertrauter Host-Schlüssel
+
+Move the backups
+  Backups umziehen
+
+Try another place
+  Anderen Ort probieren
+
+Set a target
+  Ziel wählen
+
+Where do you have room?
+  Wo hast du Platz?
+
+Kind
+  Art
+
+I recommend this one: it is away from your machine
+  Meine Empfehlung: Er liegt nicht auf deinem Server
+
+Hetzner Object Storage
+  =
+
+Another service
+  Anderer Dienst
+
+Endpoint
+  Endpunkt
+
+Region, optional
+  =
+
+[placeholder] us-east-1
+  =
+
+Make a place for the copies
+  Einen Ort für die Kopien anlegen
+
+In your project: Object Storage, then Create Bucket. Take {city} and Private, and this name.
+  In deinem Projekt: „Object Storage“, dann „Create Bucket“. Nimm {city}, „Private“ und diesen Namen.
+
+Open Hetzner <span>↗</span>
+  Hetzner öffnen <span>↗</span>
+
+Name of the bucket
+  Name des Buckets
+
+Make its keys
+  Die Schlüssel dazu anlegen
+
+In the same project: Security, S3 Credentials, then Generate credentials. You get two, and they show only once.
+  Im selben Projekt: „Security“, „S3 Credentials“, dann „Generate credentials“. Du bekommst zwei Schlüssel, und sie werden nur einmal gezeigt.
+
+Paste both here
+  Beide hier einfügen
+
+Access key
+  Zugriffsschlüssel
+
+[placeholder] cell-backups
+  =
+
+Hetzner Storage Box
+  =
+
+Another SFTP server
+  Anderer SFTP-Server
+
+Storage Box user
+  Benutzer der Storage Box
+
+22, as delivered
+  22, wie geliefert
+
+23, with SSH support on
+  23, mit SSH-Zugang
+
+sftp://{storageBoxHost(form.user.trim() || "u123456")}:{form.boxPort}
+  =
+
+Host
+  =
+
+User
+  Benutzername
+
+Sign in with
+  Anmelden mit
+
+[options] Password
+  Passwort
+
+SSH key
+  SSH-Schlüssel
+
+Private key, without a passphrase
+  Privater Schlüssel, ohne Passphrase
+
+Its public key must be on the server first{form.server === "storagebox" ? `, in the Storage Box's authorized keys in ${form.boxPort === "22" ? "RFC4716" : "OpenSSH"} format; install-ssh-key writes both` : ""}.
+  Sein öffentlicher Schlüssel muss vorher auf dem Server liegen{form.server === "storagebox" ? `, und zwar in den „authorized keys“ der Storage Box im Format ${form.boxPort === "22" ? "RFC4716" : "OpenSSH"}. install-ssh-key schreibt beide` : ""}.
+
+At the check I read the server's host key and from then on trust only that one. Compare its fingerprint with the one your provider shows.
+  Bei der Prüfung lese ich den Host-Schlüssel des Servers und vertraue ab dann nur noch diesem. Vergleiche seinen Fingerabdruck mit dem, den dein Anbieter zeigt.
+
+URL
+  =
+
+Nextcloud
+  =
+
+Another
+  Anderer
+
+Share
+  Freigabe
+
+[placeholder] backups
+  =
+
+Domain, optional
+  =
+
+WORKGROUP
+  =
+
+SMB is not safe over the internet, so I reach a share only at an address of your own network.
+  SMB ist über das Internet nicht sicher. Deshalb erreiche ich eine Freigabe nur unter einer Adresse in deinem eigenen Netz.
+
+Plain http on our own network, on purpose
+  Unverschlüsselt über http in unserem eigenen Netz, mit Absicht
+
+{form.protocol === "s3" ? "Folder in the bucket" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional
+  {form.protocol === "s3" ? "Ordner im Bucket" : form.protocol === "smb" ? "Ordner in der Freigabe" : "Ordner"}, optional
+
+The backups so far stay where they are. Once the check passed, the next ones go to the new target.
+  Die bisherigen Backups bleiben, wo sie sind. Ist die Prüfung bestanden, gehen die nächsten an das neue Ziel.
+
+setting the backup target
+  das Festlegen des Ziels
+
+Asking …
+  Einen Moment …
+
+Use this place
+  Diesen Ort nehmen
+
+Check and use
+  Prüfen und verwenden
+
+An admin sets the target. I check a new one before I use it.
+  Das Ziel wählt ein Admin. Ein neues prüfe ich, bevor ich es verwende.

@@ -1,0 +1,35 @@
+has not started
+  das Update hat noch nicht begonnen
+
+gets its backup
+  wird gerade gesichert
+
+gets the new version
+  bekommt gerade die neue Version
+
+gets checked
+  wird gerade geprüft
+
+runs the new version
+  läuft mit der neuen Version
+
+went back to the version before
+  ist zurück auf der vorigen Version
+
+{app.title} on the way to {to}: it {SAID[at]}
+  {app.title} auf dem Weg zu {to}: {SAID[at]}
+
+not healthy? back
+  klappt es nicht? zurück
+
+before
+  vorher
+
+Back up
+  Sichern
+
+Update
+  Update
+
+Check
+  Prüfen

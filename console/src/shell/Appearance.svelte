@@ -11,6 +11,7 @@
   import { loadFont } from "@cell/ui/fonts";
   import { theme, type Mode } from "@cell/ui/theme";
   import Notice from "../lib/ui/Notice.svelte";
+  import { decimal } from "../lib/text";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -104,7 +105,7 @@
     {#if fine}
       <p class="checks" class:bad={hard.length}>
         {#if hard.length}<Icon name="warn" size={14} />{hard.length === 1 ? "One pair is" : `${hard.length} pairs are`} hard to read:
-          {hard.map((c) => `${c.what.toLowerCase()} (${c.ratio.toFixed(1)}:1, needs ${c.needs})`).join(", ")}.
+          {hard.map((c) => `${c.what.toLowerCase()} (${decimal(c.ratio)}:1, needs ${decimal(c.needs)})`).join(", ")}.
         {:else}<Icon name="check" size={14} />All text stays readable (WCAG contrast).{/if}
       </p>
       {#each GROUPS as g (g.name)}

@@ -1,0 +1,299 @@
+As soon as an admin chooses a place outside the cell, I back up everything every night.
+  Sobald ein Admin einen Ort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
+
+The last restore test of the app ${a.name} failed. Look up why, and say what we do.
+  Der letzte Probelauf der App ${a.name} hat nicht geklappt. Schau nach, warum, und sag mir, was wir tun.
+
+The export is being written.
+  Der Export wird jetzt geschrieben.
+
+An export now starts by itself every ${every}.
+  Ein Export startet ab jetzt ${every === "month" ? "jeden Monat" : "jedes Quartal"} von selbst.
+
+Exports start only when you ask.
+  Exporte starten nur noch, wenn du es sagst.
+
+the first copy, encrypted
+  die erste Kopie, verschlüsselt
+
+no answer
+  antwortet nicht
+
+[tag] copying
+  wird kopiert
+
+[tag] ready
+  bereit
+
+one more, in your own network
+  eine weitere, in deinem Netz
+
+one more, in another place
+  eine weitere, an einem anderen Ort
+
+copy failed
+  nicht geklappt
+
+behind
+  nicht aktuell
+
+Nothing leaves the cell yet.
+  Noch liegt nichts außerhalb der Plattform.
+
+Until then a lost machine takes the data with it.
+  Geht ein Server verloren, sind auch die Daten weg.
+
+Choose a place
+  Ort wählen
+
+No backup gets to ${kindTitle(target)}.
+  Am Ziel${target.kind ? ` (${kindTitle(target)})` : ""} kommt kein Backup an.
+
+${causeOf(target, target.recheck?.message)} New backups wait until then.
+  ${causeOf(target, target.recheck?.message)} Neue Backups warten, bis es wieder geht.
+
+Open the target
+  Ziel öffnen
+
+The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
+  Die Kopie bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell.
+
+The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
+  Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und bring es mit mir in Ordnung.
+
+All copies lie in one place.
+  Alle Kopien liegen an einem einzigen Ort.
+
+If that provider fails or locks you out, every copy is gone.
+  Fällt der Anbieter aus oder sperrt er dich aus, sind alle Kopien weg.
+
+${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.
+  Zuletzt kam ${r.path ? `eine Datei von ${title(r.app)}` : title(r.app)} aus einem Backup zurück (${ago(r.createdAt)}).
+
+Nothing backed up yet.
+  Noch nichts gesichert.
+
+Backed up, ${ago(b.at)}.
+  Zuletzt gesichert: ${ago(b.at)}
+
+A backup failed, ${ago(b.at)}.
+  Das letzte Backup hat nicht geklappt (${ago(b.at)}).
+
+your backups
+  deine Backups
+
+Looking at your backups
+  Ich sehe nach deinen Backups
+
+I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => ({ target: "das Ziel", settings: "die Einstellungen", gaps: "die fehlenden Backups", changes: "die Änderungen", exports: "die Exporte" })[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+
+Every backup and setting ›
+  Alle Backups und Einstellungen ›
+
+Checking {placeCheck.target} before it holds a copy …
+  Ich prüfe {placeCheck.target}, bevor dort eine Kopie liegt …
+
+adding a place for the backups
+  das Hinzufügen eines Orts für Backups
+
+, today
+  , heute
+
+Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
+  In dieser Nacht nicht gesichert: {told.out.map((a) => a.title || a.name).join(', ')}
+
+{a.title || a.name}: not backed up that night
+  {a.title || a.name}: in dieser Nacht nicht gesichert
+
+Each night shows here once the backups have a place.
+  Sobald die Backups einen Ort haben, siehst du hier jede Nacht.
+
+The first backup runs tonight.
+  Das erste Backup läuft heute Nacht.
+
+Lost something?
+  Fehlt etwas?
+
+What should come back?
+  Was soll zurückkommen?
+
+Someone deleted something yesterday
+  Gestern hat jemand etwas gelöscht
+
+An app shows old data since today
+  Eine App zeigt seit heute alte Daten
+
+What happens if the cell is lost?
+  Was passiert, wenn die Plattform verloren geht?
+
+From the first backup on
+  Geht ab dem ersten Backup
+
+A file, an app or everything: you say what is missing, I bring it back.
+  Eine Datei, eine App oder alles: Du sagst, was fehlt, ich hole es zurück.
+
+An admin does it for you
+  Das macht ein Admin für dich
+
+Restore test
+  Probelauf
+
+The first try is ${onDay(next)}
+  Der erste läuft ${onDay(next)}
+
+Every backup gets a trial run
+  Jedes Backup bekommt einen Probelauf
+
+${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back
+  ${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "App|Apps")} ${flops.length === 1 ? "kam" : "kamen"} nicht zurück
+
+Bringing back works
+  Das Zurückholen klappt
+
+Once a week I bring a copy of each app back in secret and see whether it starts.
+  Einmal in der Woche hole ich im Hintergrund von jeder App eine Kopie zurück und prüfe, ob sie startet.
+
+The copy did not come up.
+  Die Kopie ist nicht gestartet.
+
+the app ${t.app.name}
+  die App ${t.app.name}
+
+Not tested: ${plainOf(a.restoreTestHeld!.message)}. I try again in a day.
+  Kein Probelauf: ${plainOf(a.restoreTestHeld!.message)}. In einem Tag versuche ich es noch einmal.
+
+How long they stay
+  Wie lange sie bleiben
+
+Back up to ${plural(d.settings.retentionDays, "day")}
+  Bis zu ${plural(d.settings.retentionDays, "Tag|Tage")} zurück
+
+Every night one more
+  Jede Nacht eins mehr
+
+I could not read how long they stay just now.
+  Gerade konnte ich nicht laden, wie lange sie bleiben.
+
+Change
+  Ändern
+
+See all
+  Alle ansehen
+
+{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}
+  Von {stock.filter((x) => x.n).length} der letzten {stock.length} Tage gibt es Backups{pinned ? `, ${pinned} ${pinned === 1 ? "bleibt" : "bleiben"} dauerhaft` : ''}
+
+{pinned} kept for good
+  {pinned} {pinned === 1 ? "bleibt" : "bleiben"} dauerhaft
+
+Backups go to
+  Ziel der Backups
+
+nowhere yet
+  noch keins
+
+Kept
+  Aufbewahrt
+
+${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} longer
+  ${plural(d.settings.retentionDays, "Tag|Tage")}, ${d.settings.keepCopies === 1 ? "das neueste" : `die neuesten ${d.settings.keepCopies}`} jeder App länger
+
+Last check of the target
+  Letzte Prüfung des Ziels
+
+${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none
+  ${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "App|Apps")}, persönliche Apps und Kopien nicht
+
+Take it along
+  Alles mitnehmen
+
+I am writing an export
+  Ich schreibe gerade einen Export
+
+Everything you have, ${big(ready.bytes)}, ready to take
+  Alles, was du hast, liegt zum Mitnehmen bereit (${big(ready.bytes)})
+
+You can leave at any time
+  Du kannst jederzeit gehen
+
+Details ›
+  =
+
+${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}
+  ${writing.apps.filter((a) => a.phase === "Completed").length} von ${plural(writing.apps.length, "App|Apps")}
+
+In open formats
+  In offenen Formaten
+
+from ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}
+  Stand: ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `, ${plural(ready.left.length, "Sache kann|Sachen können")} nicht mit` : ""}
+
+The last export is not complete.
+  Der letzte Export ist nicht vollständig.
+
+Starts by itself
+  Neuer Export
+
+Quarterly
+  Quartalsweise
+
+How often an export starts
+  Wie oft ein Export startet
+
+Export now
+  Jetzt exportieren
+
+The whole cell
+  Die ganze Plattform
+
+Move to a new server
+  Server wechseln
+
+Leave for good
+  Endgültig gehen
+
+[label] backups
+  Backups
+
+It is being backed up right now.
+  Die App wird gerade gesichert.
+
+the backup of ${oneApp.title || oneApp.name}
+  das Backup von ${oneApp.title || oneApp.name}
+
+Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.
+  Zuletzt gesichert: ${when(newest.completedAt ?? newest.createdAt)}. ${plural(own.filter(restorable).length, "Backup steht|Backups stehen")} zum Zurückholen bereit.
+
+A copy of it came up
+  Beim Probelauf ist die Kopie gestartet
+
+Its copy did not come up
+  Beim Probelauf ist die Kopie nicht gestartet
+
+I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
+  Ausprobiert ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
+
+Bring a file back
+  Datei zurückholen
+
+Every backup and setting
+  Alle Backups und Einstellungen
+
+Move the cell, or leave
+  Umziehen oder gehen
+
+moving the whole cell to a new server, or leaving for good
+  Umzug der ganzen Plattform auf einen neuen Server oder endgültiger Abschied
+
+Take it along, or bring a cell here
+  Alles mitnehmen oder herholen
+
+Where the backups go
+  Wohin die Backups gehen
+
+Add a place for a copy
+  Ort für eine Kopie hinzufügen
+
+[cells] unknown
+  unbekannt

@@ -38,7 +38,7 @@
     });
 </script>
 
-<Frame {r} {act} doing="the backups of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading the backups of {b.subject}" doing="the backups of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {@const i = Math.min(at, Math.max(0, g.backups.length - 1))}

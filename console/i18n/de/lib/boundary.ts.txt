@@ -1,0 +1,200 @@
+Runs in your cell: nothing leaves
+  Läuft hier, nichts geht raus
+
+Not known which provider answers
+  Unbekannt, welcher Anbieter antwortet
+
+Based in ${countryName(p.country)}
+  Sitz: ${countryName(p.country)}
+
+Country not known: ask the provider
+  Land unbekannt, frag den Anbieter
+
+The cell's own models
+  Eigene Modelle der Plattform
+
+Models no provider names
+  Modelle ohne genannten Anbieter
+
+from anywhere on the internet
+  von überall im Internet
+
+only from your company's network and its devices
+  nur aus deinem Firmennetz und von Firmengeräten
+
+from nowhere outside the cell
+  von außen gar nicht
+
+A database: the apps that share it and the connections made for it reach it
+  Eine Datenbank: Zu ihr kommen nur die Apps, die sie sich teilen, und eigens angelegte Verbindungen
+
+No web page: only through its ports
+  Keine Webseite, nur über die Ports
+
+No web page
+  Keine Webseite
+
+Only admins, until its setup is done
+  Nur Admins, bis die Einrichtung fertig ist
+
+Only ${a.owner}, behind the cell's sign-in
+  Nur ${a.owner}, hinter der Anmeldung der Plattform
+
+Open to anyone with the link, no sign-in
+  Offen für alle mit dem Link, ohne Anmeldung
+
+Its own sign-in, with cell accounts
+  Eigene Anmeldung, mit den Konten der Plattform
+
+Behind the cell's sign-in
+  Hinter der Anmeldung der Plattform
+
+No people: apps and database connections
+  Keine Menschen, nur Apps und Datenbankverbindungen
+
+Nobody through a web page
+  Niemand über eine Webseite
+
+Anyone with the link
+  Alle mit dem Link
+
+${nameOf(b, a.owner)} only
+  Nur ${nameOf(b, a.owner)}
+
+Admins only, for now
+  Vorerst nur Admins
+
+, and ${a.guests.length} from outside
+  , dazu ${a.guests.length} von außen
+
+Everyone who works here (${a.mayOpen.length})${from}
+  Alle, die hier arbeiten (${a.mayOpen.length})${from}
+
+The cell cannot count who opens it: it has no sign-in with cell accounts
+  Ich kann nicht zählen, wer sie öffnet: Sie nutzt die Konten der Plattform nicht
+
+Not known who signed in: ${a.unknown}
+  Unbekannt, wer sich angemeldet hat: ${a.unknown}
+
+Not known who signed in
+  Unbekannt, wer sich angemeldet hat
+
+${a.signedIn.length} of ${a.mayOpen.length} signed in within 30 days
+  ${a.signedIn.length} von ${a.mayOpen.length} in 30 Tagen angemeldet
+
+looked up ${h.lookups.toLocaleString("en")} ${h.lookups === 1 ? "time" : "times"}
+  ${h.lookups === 1 ? "einmal" : `${h.lookups.toLocaleString("de-DE")}-mal`} aufgerufen
+
+refused ${h.refused.toLocaleString("en")} ${h.refused === 1 ? "time" : "times"}
+  ${h.refused === 1 ? "einmal" : `${h.refused.toLocaleString("de-DE")}-mal`} abgewiesen
+
+${parts.join(", ")} on ${plural(days, "day")} of 7
+  ${parts.join(", ")}, an ${days} von 7 Tagen
+
+For people, through agents
+  Für Menschen, über Agenten
+
+People's own apps
+  Persönliche Apps
+
+Programs with a key
+  Programme mit Schlüssel
+
+The knowledge search
+  Die Suche im Wissen
+
+Warning channels
+  Kanäle für Warnungen
+
+Web search
+  Websuche
+
+Services that sign in with your accounts
+  Dienste, die deine Konten nutzen
+
+Not encrypted
+  Nicht verschlüsselt
+
+region ${e.region}
+  Region ${e.region}
+
+Through ${e.host}
+  Über ${e.host}
+
+Your cell's own mail server
+  Eigener Mailserver
+
+Agents search and read pages
+  Agenten suchen und lesen Seiten
+
+People from outside
+  Menschen von außen
+
+Each owner, their own apps
+  Alle mit persönlichen Apps
+
+own app
+  persönliche App|persönliche Apps
+
+, no sign-in
+  , ohne Anmeldung
+
+Devices and programs
+  Geräte und Programme
+
+ports and names without sign-in
+  Ports und Namen ohne Anmeldung
+
+People's assistants
+  Persönliche Assistenten
+
+${plural(assistants.length, "assistant")} of ${plural(new Set(assistants.flatMap((e) => e.who ?? [])).size, "person", "people")}
+  ${plural(assistants.length, "Assistent|Assistenten")} von ${plural(new Set(assistants.flatMap((e) => e.who ?? [])).size, "Person|Personen")}
+
+Support
+  =
+
+${plural(support.length, "person", "people")} let in now
+  gerade ${plural(support.length, "Person|Personen")} drin
+
+Own models
+  Eigene Modelle
+
+${plural(p.count, "place")} in 7 days${p.fresh.length ? `, ${p.fresh.length} new` : ""}
+  ${plural(p.count, "Adresse|Adressen")} in 7 Tagen${p.fresh.length ? `, ${p.fresh.length} neu` : ""}
+
+Nothing looked up yet
+  Noch nichts aufgerufen
+
+The internet
+  Internet
+
+No app runs yet, so there is nothing to open.
+  Noch läuft keine App, also gibt es nichts zu öffnen.
+
+person reaches
+  Person erreicht
+
+people reach
+  Personen erreichen
+
+; ${open} ${open === 1 ? "is" : "are"} open to anyone with the link
+  , ${web.length === 1 ? "sie steht" : open === 1 ? "eine davon steht" : `${open} davon stehen`} allen mit dem Link offen
+
+This month ${plural(apps.size, "app")} and the agents sent data to ${plural(hosted.length, "AI provider")}.
+  Diesen Monat haben ${apps.size ? `${apps.size === 1 ? "eine App" : `${apps.size} Apps`} und ` : ""}die Agenten Daten an ${hosted.length === 1 ? "einen KI-Anbieter" : `${hosted.length} KI-Anbieter`} geschickt.
+
+Nothing went to an outside AI provider this month.
+  Diesen Monat ging nichts an KI-Anbieter außerhalb.
+
+${plural(p.apps.length, "app")} looked up ${plural(p.count, "place")} on the internet in 7 days${p.fresh.length ? `, ${p.fresh.length} of them new` : ""}.
+  ${p.apps.length === 1 ? "Eine App hat" : `${p.apps.length} Apps haben`} in 7 Tagen ${p.count === 1 ? "eine Adresse" : `${p.count} Adressen`} im Internet aufgerufen${!p.fresh.length ? "" : p.count === 1 ? ", und die ist neu" : `, ${p.fresh.length === 1 ? "eine" : p.fresh.length} davon neu`}.
+
+No app looked up a place on the internet in 7 days.
+  In 7 Tagen hat keine App eine Adresse im Internet aufgerufen.
+
+Where apps go is recorded from now on.
+  Ab jetzt wird festgehalten, wohin sich Apps verbinden.
+
+[DisplayNames] en
+  de

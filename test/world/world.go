@@ -319,7 +319,7 @@ func (w *World) console(ctx context.Context) error {
 			return nil
 		}
 		fresh := true
-		for _, from := range []string{"src", "public", "index.html", "package-lock.json", "vite.config.ts", "../api/openapi.yaml"} {
+		for _, from := range []string{"src", "i18n", "public", "index.html", "package-lock.json", "vite.config.ts", "../api/openapi.yaml"} {
 			if errors.Is(filepath.WalkDir(filepath.Join(dir, from), look), newer) {
 				fresh = false
 			}
@@ -328,7 +328,7 @@ func (w *World) console(ctx context.Context) error {
 			return nil
 		}
 	}
-	script := "[ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; npm run gen && npx vite build"
+	script := "[ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; npm run gen && node i18n/build.ts"
 	cmd := exec.CommandContext(ctx, "bash", "-ec", script)
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {

@@ -1,0 +1,230 @@
+Rejected.
+  =
+
+given for this task
+  für diese Aufgabe erlaubt
+
+given for good
+  dauerhaft erlaubt
+
+taken back
+  zurückgenommen
+
+ended with the task
+  mit der Aufgabe beendet
+
+The agent
+  Der Agent
+
+News from the platform
+  Neues von der Plattform
+
+What it was asked
+  Was gefragt wurde
+
+Kept by the model's provider, not readable.
+  Bleibt beim Anbieter des Modells und lässt sich nicht lesen.
+
+The agent's own summary so far
+  Was der Agent bisher zusammengefasst hat
+
+[who] call
+  =
+
+Yes, do it
+  Ja, mach das
+
+waits for an admin
+  wartet auf einen Admin
+
+I took it as:
+  So habe ich es verstanden:
+
+You understood: "${plain(ans?.understood ?? "")}". I mean:
+  Du hast verstanden: „${plain(ans?.understood ?? "")}“. Ich meine:
+
+Not quite?
+  Nicht ganz?
+
+It worked, I checked after the change.
+  Es hat gewirkt, ich habe es nach der Änderung geprüft.
+
+It did not do what it should, I checked after the change.
+  Es hat nicht bewirkt, was es sollte. Ich habe es nach der Änderung geprüft.
+
+Too early to tell whether it worked.
+  Ob es gewirkt hat, lässt sich noch nicht sagen.
+
+Read on
+  Zum Weiterlesen
+
+My pick
+  Meine Empfehlung
+
+done when ${o.done.charAt(0).toLowerCase()}${o.done.slice(1)}
+  Ziel: ${o.done}
+
+${o.risk} risk
+  ${{ low: "geringes", medium: "mittleres", high: "hohes" }[o.risk] ?? o.risk} Risiko
+
+Go with option ${i + 1}: ${o.title}
+  =
+
+Sending
+  Wird gesendet
+
+Go with this
+  Das nehmen wir
+
+Asks you each time: {st.offer.never}.
+  Fragt dich jedes Mal: {st.offer.never}.
+
+The rule under step {st.offer.by} covers this one too.
+  Die Regel unter Schritt {st.offer.by} gilt auch hier.
+
+The steps run in this order, as you, and stop at the first that fails.
+  Die Schritte laufen in dieser Reihenfolge, in deinem Namen, und halten beim ersten an, der nicht klappt.
+
+Where a copy fits now
+  Wo gerade Platz für eine Kopie ist
+
+{p.credentials.includes("privateKey") ? "One of them is enough. " : ""}What you enter goes only to the setting. I never see it.
+  {p.credentials.includes("privateKey") ? "Eins davon genügt. " : ""}Was du eingibst, geht nur in die Einstellung. Ich sehe es nie.
+
+The call went out and does not go again. I hear what came back with your next reply.
+  Der Aufruf ist raus und geht kein zweites Mal raus. Was zurückkam, erfahre ich mit deiner nächsten Antwort.
+
+outcome
+  Ergebnis
+
+I took this back: {p.ended}. Nothing is left to decide.
+  Ich habe das zurückgezogen: {p.ended}. Zu entscheiden gibt es nichts mehr.
+
+The call goes once, with the cell's token for that server. It may change things outside the cell, which the cell cannot undo.
+  Der Aufruf geht einmal raus, mit dem Token der Plattform für diesen Server. Er kann außerhalb etwas ändern, und das kann die Plattform nicht rückgängig machen.
+
+Only {personName(t.requester.name)} decides this: the task read what only they read.
+  Das entscheidet nur {personName(t.requester.name)}: In der Aufgabe steht, was sonst niemand lesen darf.
+
+Applying
+  Wird angewendet
+
+Yes, apply it
+  Ja, anwenden
+
+Decide once I have answered.
+  Entscheide, sobald ich geantwortet habe.
+
+May I: {rightDoes(r, f.title)}{r.taskApp !== r.app ? `. This conversation is about ${r.taskApp ? f.title(r.taskApp) : "the whole cell"}.` : ""}
+  Darf ich? {rightDoes(r, f.title)}{r.taskApp !== r.app ? `. In diesem Gespräch geht es um ${r.taskApp ? f.title(r.taskApp) : "die ganze Plattform"}.` : ""}
+
+An admin answers this.
+  Das beantwortet ein Admin.
+
+Yes, for this
+  Ja, für diese Aufgabe
+
+Always
+  Immer
+
+by ${r.by}
+  von ${r.by}
+
+Change
+  Ändern
+
+For {d.who}.
+  Für {d.who}.
+
+{" "}I checked:
+  {" "}Ich habe geprüft:
+
+How, in the guide
+  In der Anleitung steht, wie es geht
+
+Open ${pageName(d.page)}
+  ${pageName(d.page)} öffnen
+
+{d.by} did it, I am checking
+  {d.by} hat es erledigt, ich prüfe es
+
+Only who asked answers this.
+  Das beantwortet nur, wer gefragt hat.
+
+Why not? Optional, I go on without it
+  Warum nicht? Nur wenn du magst. Ich mache ohne das weiter
+
+For example: we move that domain next week.
+  Zum Beispiel: Die Domain ziehen wir nächste Woche um.
+
+Leave it out
+  Weglassen
+
+Keep it
+  Doch nicht
+
+Telling the agent
+  Wird weitergegeben
+
+I did this
+  Habe ich gemacht
+
+We will not do this
+  Das machen wir nicht
+
+, left out by ${d.by}
+  , weggelassen von ${d.by}
+
+Other changes I proposed
+  Weitere Änderungen, die ich vorgeschlagen habe
+
+Changes I proposed
+  Änderungen, die ich vorgeschlagen habe
+
+The agent of <a>{t.parent}</a> answers this, and a question for you shows there. Reply here only to decide in its place.
+  Der Agent von <a>{t.parent}</a> beantwortet das. Hat er eine Frage an dich, siehst du sie dort. Antworte hier nur, wenn du an seiner Stelle entscheiden willst.
+
+How I got there
+  Wie ich darauf kam
+
+What I looked at
+  Was ich mir angesehen habe
+
+step {n}
+  Schritt {n}
+
+About "${plain(x.claim)}":
+  Zu „${plain(x.claim)}“:
+
+Ask about this
+  Dazu fragen
+
+Affected
+  Betroffen
+
+Works
+  In Ordnung
+
+Every step: {steps.length} API {steps.length === 1 ? "call" : "calls"}, recorded before they were served
+  Jeder Schritt: {steps.length} {steps.length === 1 ? "API-Aufruf" : "API-Aufrufe"}, festgehalten noch vor der Antwort
+
+What it was given
+  Womit er gestartet ist
+
+nothing
+  nichts
+
+The record is not readable now: {f.entriesFailed}
+  Das Protokoll lässt sich gerade nicht laden: {f.entriesFailed}
+
+The record, with the model
+  Der ganze Verlauf mit dem Modell
+
+waiting
+  wartet
+
+empty
+  leer
+
+[refused] refused
+  abgelehnt

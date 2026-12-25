@@ -1,0 +1,5 @@
+The event stream answered HTTP ${r.response.status}.
+  Die laufenden Neuigkeiten kommen nicht an: HTTP ${r.response.status}.
+
+The stream ended; reconnecting.
+  Die Verbindung ist abgerissen, ich verbinde neu.

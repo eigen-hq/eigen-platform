@@ -1,0 +1,50 @@
+all your cell's addresses
+  alle deine Adressen
+
+no record leads here yet
+  noch führt kein Eintrag hierher
+
+leads to your cell
+  führt hierher
+
+comes by itself after the record
+  kommt nach dem Eintrag von selbst
+
+did not renew, ${over ? "ended" : "ends"} ${shortDay(ends, now)}
+  nicht erneuert, ${over ? `am ${shortDay(ends, now)} abgelaufen` : `läuft am ${shortDay(ends, now)} ab`}
+
+not issued yet
+  noch nicht ausgestellt
+
+until ${shortDay(ends, now)}, renews itself
+  bis ${shortDay(ends, now)}, erneuert sich von selbst
+
+someone types it in
+  jemand tippt sie ein
+
+open to everyone
+  offen für alle
+
+asks to sign in
+  fragt nach der Anmeldung
+
+only in your office
+  nur bei dir im Büro
+
+Who may send mail
+  Wer Mails senden darf
+
+Mail signature
+  Signatur der Mails
+
+Forged mail
+  Gefälschte Mails
+
+Mail server, way back
+  Mailserver, Rückweg
+
+Incoming mail
+  Eingehende Mails
+
+Every app
+  Jede App

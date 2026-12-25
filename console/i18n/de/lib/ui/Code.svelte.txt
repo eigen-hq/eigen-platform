@@ -1,0 +1,5 @@
+The colors did not load. The text is complete.
+  Nur die Farben haben nicht geladen. Der Text ist vollständig.
+
+Contents of {path}
+  Inhalt von {path}

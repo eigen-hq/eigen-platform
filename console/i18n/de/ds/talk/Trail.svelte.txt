@@ -1,0 +1,11 @@
+${Math.floor(s / 60)} min ${s % 60} s
+  =
+
+{more} more {more === 1 ? "step" : "steps"} before
+  {more} {more === 1 ? "weiterer Schritt" : "weitere Schritte"} davor
+
+Stopping
+  Wird gestoppt
+
+Stop
+  Stoppen

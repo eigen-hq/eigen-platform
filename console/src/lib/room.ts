@@ -1,6 +1,7 @@
 // Room on the disks in plain words (E-552): a Kubernetes quantity in
 // bytes, the machines' disk history together, and how long the room lasts
 // at the pace the platform measured. Pure.
+import { decimal } from "./text.ts";
 
 const UNITS: Record<string, number> = { "": 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40, Pi: 2 ** 50 };
 
@@ -37,7 +38,7 @@ export function lasts(days: number): string {
 /** Bytes as people read a disk: "1.2 TB", "80 GB", "512 MB". */
 export function sizeOf(b: number): string {
   const [tb, gb, mb] = [2 ** 40, 2 ** 30, 2 ** 20];
-  if (b >= tb) return `${+(b / tb).toFixed(1)} TB`;
-  if (b >= gb) return `${+(b / gb).toFixed(b >= 10 * gb ? 0 : 1)} GB`;
+  if (b >= tb) return `${decimal(b / tb)} TB`;
+  if (b >= gb) return `${decimal(b / gb, b >= 10 * gb ? 0 : 1)} GB`;
   return `${Math.max(b > 0 ? 1 : 0, Math.round(b / mb))} MB`;
 }

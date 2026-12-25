@@ -30,7 +30,7 @@
   {#if way}
     <span class="ax-chips">{#each TOOLS as [t, label] (t)}<button type="button" class:on={tool === t} aria-pressed={tool === t} onclick={() => (picked = t)}>{label}</button>{/each}</span>
     {#if way.fields}
-      <dl>{#each way.fields as [k, v] (k)}<dt>{k}</dt><dd><Copy value={v} label={k} secret={k === "Password"} /></dd>{/each}</dl>
+      <dl>{#each way.fields as [k, v] (k)}<dt>{k}</dt><dd><Copy value={v} label={k} secret={v === made.password} /></dd>{/each}</dl>
     {:else if way.text}
       <div class="one"><Copy value={way.text} label="the connection" /></div>
       {#if tool === "cli"}<dl><dt>Password</dt><dd><Copy value={made.password} label="the password" secret /></dd></dl>{/if}

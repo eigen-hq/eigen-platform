@@ -5,6 +5,7 @@ import { api, must } from "./api/client";
 import type { components } from "./api/schema";
 import { cores, mb } from "./container";
 import { percent, rate, seconds } from "./usage";
+import { decimal } from "./text";
 
 type Answer = components["schemas"]["ActionImpact"];
 type Figures = components["schemas"]["ImpactFigures"];
@@ -27,8 +28,11 @@ export const SPAN = {
  * points, the rest relative; "" when it stayed the same or one is missing. */
 export function moved(key: Key, before?: number, after?: number): string {
   if (before === undefined || after === undefined) return "";
-  const signed = (d: number, least: number, digits: number, unit: string) => (Math.abs(d) < least ? "" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(digits)}${unit}`);
-  if (key === "available") return signed((after - before) * 100, 0.05, 1, " pt");
+  const signed = (d: number, least: number, digits: number, unit: string) => (Math.abs(d) < least ? "" : `${d > 0 ? "+" : "−"}${decimal(Math.abs(d), digits, true)}${unit}`);
+  if (key === "available") {
+    const by = signed((after - before) * 100, 0.05, 1, "");
+    return by && `${by} pt`;
+  }
   if (before === 0) return after === 0 ? "" : "new";
   return signed(((after - before) / before) * 100, 0.5, 0, "%");
 }

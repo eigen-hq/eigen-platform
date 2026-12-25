@@ -1,0 +1,2 @@
+${layers.length} layers of protection, ${layers.filter((l) => l.done).length} complete
+  ${layers.length} Schutzschichten, ${layers.filter((l) => l.done).length} fertig

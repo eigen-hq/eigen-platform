@@ -1,0 +1,59 @@
+mine a cryptocurrency
+  Kryptogeld erzeugen
+
+hand a command line to a connection
+  eine Befehlszeile an eine Verbindung übergeben
+
+read the system's password file
+  die Passwortdatei des Systems lesen
+
+start a command line
+  eine Befehlszeile starten
+
+run programs it did not bring
+  fremde Programme starten
+
+Ops is looking
+  Ops sieht nach
+
+Ops is unsure
+  Ops ist unsicher
+
+Sorted out
+  Geklärt
+
+Put back
+  Wieder am Netz
+
+Its data is still here
+  Die Daten sind noch da
+
+App removed
+  App entfernt
+
+${a.title} may ${MAY[a.rule]} for good
+  ${a.title} darf dauerhaft ${MAY[a.rule]}
+
+The app was removed, its data is still in the cell
+  Die App wurde entfernt, ihre Daten sind noch da
+
+The app was removed
+  Die App wurde entfernt
+
+Ops looks at it now
+  Ops sieht es sich gerade an
+
+Ops looks at it now; nothing is cut off yet
+  Ops sieht es sich gerade an, abgeschnitten ist noch nichts
+
+Ops
+  =
+
+${who} found it harmless
+  ${who} hält es für harmlos
+
+${who} found it malicious
+  ${who} hält es für schädlich
+
+Ops could not judge it
+  Ops konnte es nicht beurteilen

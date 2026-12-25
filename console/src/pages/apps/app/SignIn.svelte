@@ -182,7 +182,7 @@
 
 {#snippet ask(input: () => string)}
   {#if asked?.task}<a class="lk" href={itemPath("/agents", asked.task)}>Follow Ops ›</a>
-  {:else}<button class="b" disabled={asked?.text === "Asking"} onclick={() => askAgent(input())}><Icon name="chat" size={13} />Ask the agent</button>{/if}
+  {:else}<button class="b" disabled={!!asked && !asked.task && !asked.bad} onclick={() => askAgent(input())}><Icon name="chat" size={13} />Ask the agent</button>{/if}
 {/snippet}
 
 {#snippet fresh()}

@@ -1,0 +1,5 @@
+{b.name}: {b.apps.length === 1 ? '1 app' : `${b.apps.length} apps`}. Who may use what
+  {b.name}: {b.apps.length === 1 ? '1 App' : `${b.apps.length} Apps`}. Wer was nutzen darf
+
+Org chart
+  Organigramm

@@ -4,10 +4,9 @@
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change.ts";
 import { incomplete, kindTitle } from "../../lib/backup.ts";
-import { list } from "../../lib/deed.ts";
 import { lastBackup } from "../../lib/home.ts";
-import { plural } from "../../lib/text.ts";
-import { day } from "../../lib/time.ts";
+import { list, plural } from "../../lib/text.ts";
+import { day, dayIn, onDay } from "../../lib/time.ts";
 import { nights as strip, went, type NightState } from "../start.ts";
 
 type S = components["schemas"];
@@ -18,11 +17,6 @@ type Target = S["BackupTarget"];
 
 const DAY = 864e5;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
-/** "today", "yesterday", "on Fri, 4 Dec": a day inside a sentence. */
-export function onDay(iso: string, now = Date.now()): string {
-  const d = day(iso, now);
-  return d === "Today" || d === "Yesterday" ? d.toLowerCase() : `on ${d}`;
-}
 /** What a person reads of a failure: the platform's sentences, without the evidence after "Details:". */
 export const plainOf = (message?: string) => (message ?? "").split(" Details:")[0]!.trim();
 /** A reason as a sentence: a capital first, a full stop last, the evidence after "Details:" kept as it is. */
@@ -39,15 +33,9 @@ export const causeOf = (t: Target | undefined, message?: string) => (message?.tr
 /** A place that did not pass its check, as Failure reads it. */
 export const checkFailed = (target: string, message?: string) => quoted(`${target} did not pass its check. Nothing was added: fix it and try again.`, message);
 /** "today at 5:00", "yesterday at 5:00", "Fri, 4 Dec at 5:00". */
-export function when(iso: string, now = Date.now()): string {
-  const d = day(iso, now);
-  return `${d === "Today" || d === "Yesterday" ? d.toLowerCase() : d} at ${clock(iso)}`;
-}
+export const when = (iso: string, now = Date.now()) => `${dayIn(iso, now)} at ${clock(iso)}`;
 /** A copy's time as a tag: "3:04" today, else the day ("yesterday", "Mon, 7 Dec"). */
-export function stamp(iso: string, now = Date.now()): string {
-  const d = day(iso, now);
-  return d === "Today" ? clock(iso) : d === "Yesterday" ? "yesterday" : d;
-}
+export const stamp = (iso: string, now = Date.now()) => (new Date(iso).toDateString() === new Date(now).toDateString() ? clock(iso) : dayIn(iso, now));
 export const running = (b: Backup) => b.phase === "" || b.phase === "Pending" || b.phase === "Running";
 /** Apps the platform backs up: not a person's own app, not a copy (E-189, E-318). */
 export const backedUp = (a: App) => !a.owner && !a.copyOf;
@@ -145,9 +133,8 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
 export function stripLines(ns: Night[]): { title: string; caption: string } {
   if (!ns.length) return { title: "No backup yet", caption: "The first one runs tonight; then a night appears here each day." };
   const miss = ns.filter((n) => n.state === "miss"), part = ns.filter((n) => n.state === "part"), late = ns.filter((n) => n.state === "late");
-  const name = (n: Night) => day(new Date(n.at).toISOString());
   const list = (ns: Night[]) => {
-    const w = ns.map((n, i) => (i ? name(n).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase()) : name(n)));
+    const w = ns.map((n, i) => (i ? dayIn : day)(new Date(n.at).toISOString()));
     return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w.at(-1)}` : w[0]!;
   };
   const tap = "Tap a night to see what it can bring back.";
@@ -225,11 +212,13 @@ export function placeTag(p: Place, now = Date.now()): { tag: string; bad?: boole
 /** The places that have lacked a backup for more than a day (the API's late, E-570): fewer copies than the admin set. */
 export const lateOf = (t?: Target) => (t?.places ?? []).filter((p) => !!p.late);
 
+/** What a place that is behind means for the backups. */
+export const oneFewer = "The backups are safe, there is just one copy fewer than you set.";
+
 /** Why a place is behind, in plain words. */
 export function lateLine(p: Place, now = Date.now()): string {
-  const kept = "The backups are safe, there is just one copy fewer than you set.";
-  if (!p.copy?.copied) return `Nothing has reached it since it was added ${onDay(p.added, now)}. ${kept}`;
-  return `It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${kept}`;
+  if (!p.copy?.copied) return `Nothing has reached it since it was added ${onDay(p.added, now)}. ${oneFewer}`;
+  return `It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${oneFewer}`;
 }
 
 /** The folder a list of paths shares, without a trailing slash; "" when none. */

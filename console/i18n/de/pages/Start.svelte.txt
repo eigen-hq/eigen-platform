@@ -1,0 +1,269 @@
+the cell
+  die Plattform
+
+Vaultwarden
+  =
+
+[title] Paperless-ngx
+  =
+
+Nextcloud
+  =
+
+Still up
+  Noch wach
+
+Good morning
+  Guten Morgen
+
+Hello
+  Hallo
+
+Good evening
+  Guten Abend
+
+Show me
+  Ansehen
+
+Find an app
+  App aussuchen
+
+Open ${title(down.name)}
+  ${title(down.name)} öffnen
+
+An admin adds the first app.
+  Die erste App fügt ein Admin hinzu.
+
+All done.
+  Alles erledigt.
+
+Thanks.
+  Danke.
+
+${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.
+  ${waiting === 1 ? "Eine Sache braucht" : `${Word(waiting)} Sachen brauchen`} dich.
+
+Everything else runs.
+  Alles andere läuft.
+
+For ${t.who}.
+  Für ${t.who}.
+
+Asked by ${nameOf(i.by.name)}
+  Von ${nameOf(i.by.name)}
+
+[word] yes
+  =
+
+On it. I tell you when it is done.
+  Bin dran. Ich sage dir, wenn es fertig ist.
+
+[word] no
+  =
+
+All right. Nothing changes.
+  Alles klar. Es bleibt, wie es ist.
+
+Thanks. I go on now.
+  Danke. Ich mache jetzt weiter.
+
+Thanks. I will not ask for this again.
+  Danke. Danach frage ich nicht mehr.
+
+Thanks. I will check that it took and tell you.
+  Danke. Ich prüfe, ob es gewirkt hat, und sage dir Bescheid.
+
+All right. I will look for another way.
+  Alles klar. Ich suche einen anderen Weg.
+
+Good to know. I leave it alone.
+  Gut zu wissen. Ich lasse es in Ruhe.
+
+I cut it off: nothing gets in or out. Nothing is lost.
+  Ich habe es abgeschnitten: Nichts kommt rein oder raus. Verloren ist nichts.
+
+Its data goes now. Its backups stay.
+  Die Daten werden jetzt gelöscht. Die Backups bleiben.
+
+It may send again. What waited goes out now.
+  Es darf wieder senden. Was gewartet hat, geht jetzt raus.
+
+The mailbox is locked. Mail to it still arrives.
+  Das Postfach ist gesperrt. Mails kommen dort weiter an.
+
+The check is off. Visitors get in as before.
+  Die Prüfung ist aus. Besucher kommen rein wie vorher.
+
+It stays on for a day. I watch it.
+  Sie bleibt noch einen Tag an. Ich behalte es im Blick.
+
+Taken back. I am putting it the way it was.
+  Zurückgenommen. Ich stelle alles wieder her, wie es war.
+
+[word] later
+  =
+
+I would delete its data
+  Ich würde die Daten löschen
+
+${nameOf(i.by.name).split(" ")[0]} asks
+  ${nameOf(i.by.name).split(" ")[0]} fragt
+
+I recommend
+  Ich empfehle
+
+A request
+  Eine Anfrage
+
+A question for you
+  Eine Frage an dich
+
+May I?
+  Darf ich?
+
+To-Do
+  To-do
+
+I would cut it off
+  Ich würde es abschneiden
+
+Held mail
+  Angehaltene Mails
+
+Mail waits
+  Mails warten
+
+Protection
+  Schutz
+
+{v.more} more apps
+  {v.more} weitere Apps
+
+more
+  weitere
+
+${x.agents} by agents, ${x.people} by people
+  ${x.agents} von Agenten, ${x.people} von Menschen
+
+Looking at your cell
+  Ich sehe mich um
+
+I am repairing it right now. You need not do anything.
+  Ich bringe das gerade in Ordnung. Du musst nichts tun.
+
+What are you doing? ›
+  Was machst du gerade? ›
+
+What happened? ›
+  Was ist passiert? ›
+
+{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›
+  {plural(waiting - SHOWN, "weitere wartet", "weitere warten")} in der Liste ›
+
+{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
+  {putOff === 1 ? "Eine Sache wartet" : `${Word(putOff)} Sachen warten`} auf später ›
+
+Read my letter ›
+  Meinen Brief lesen ›
+
+, and ${plural(working.length - 1, "more thing", "more things")}
+  , und ${plural(working.length - 1, "weitere Sache", "weitere Sachen")}
+
+I could not read everything just now. What is missing comes back by itself. <button>Try again</button>
+  Ich konnte gerade nicht alles lesen. Was fehlt, kommt von selbst wieder. <button>Noch einmal versuchen</button>
+
+Your answer …
+  Deine Antwort …
+
+Ask back …
+  Rückfrage …
+
+the to-do "${about}" on Start
+  die Aufgabe „${about}“ auf dem Start
+
+Close
+  Schließen
+
+Ask back
+  Nachfragen
+
+Put off
+  Verschoben
+
+Declined
+  Abgelehnt
+
+Done
+  Erledigt
+
+just now
+  gerade eben
+
+All right, it waits. I bring it up again tomorrow at eight.
+  Alles klar, es wartet. Morgen um acht komme ich darauf zurück.
+
+Declined. Nothing changes.
+  Abgelehnt. Es bleibt, wie es ist.
+
+${named(c, title(c.app))}: done.
+  ${named(c, title(c.app))}: erledigt.
+
+${named(c, title(c.app))} did not work, so it stays as it was.
+  ${named(c, title(c.app))} hat nicht geklappt. Es bleibt, wie es war.
+
+${named(c, title(c.app))}: on its way.
+  ${named(c, title(c.app))}: läuft.
+
+Done.
+  Erledigt.
+
+Undo
+  Rückgängig
+
+Next
+  Weiter
+
+Answer
+  Antworten
+
+Look at it
+  Ansehen
+
+Look and decide
+  Ansehen und entscheiden
+
+It's done
+  Ist erledigt
+
+Yes
+  Ja
+
+No
+  Nein
+
+Show me how
+  Zeig mir, wie
+
+Later
+  Später
+
+Add an app
+  App hinzufügen
+
+Since you were last here
+  Seit du zuletzt hier warst
+
+What waits for you
+  Was auf dich wartet
+
+${plural(rows.length, "thing waits", "things wait")} for you. Pick one and answer it on Start.
+  ${plural(rows.length, "Sache wartet", "Sachen warten")} auf dich. Wähl eine aus und antworte auf dem Start.
+
+Nothing waits for you now.
+  Gerade wartet nichts auf dich.
+
+Comes back {i.later ? when(i.later) : "soon"}
+  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
+
+Bring back
+  Zurückholen

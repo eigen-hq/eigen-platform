@@ -14,6 +14,7 @@
   import type { Section } from "../../../lib/guide";
   import { readGuide } from "../../../lib/guidestate";
   import { appState } from "../../../lib/home";
+  import { LANG } from "../../../lib/languages";
   import { lineOf, logQuery, yes } from "../../../lib/logtail";
   import { logoKeys, mark } from "../../../lib/logos";
   import { mailStates } from "../../../lib/mailhealth";
@@ -22,6 +23,7 @@
   import { machineName, plural, textOf } from "../../../lib/text";
   import { ago, clock24, day } from "../../../lib/time";
   import { roof, series, spanMs, spans, type Span, type Usage } from "../../../lib/usage";
+  import { lower } from "../../../lib/weeklog";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { plain } from "../../../pages/apps/app/Events.svelte";
   import AppIcon from "../../AppIcon.svelte";
@@ -170,6 +172,8 @@
     }
     return b.component;
   });
+  // The name within a sentence: English writes it small, German nouns keep their capitals.
+  const inText = $derived(LANG === "en" ? name.toLowerCase() : name);
 
   // A log in short: with find, the lines that have it and two around each;
   // without, the end.
@@ -201,8 +205,7 @@
   // The end of a span: its time, and its day unless today.
   function until(end: number): string {
     const iso = new Date(end).toISOString();
-    const d = day(iso);
-    return d === "Today" ? clock24(iso) : `${d}, ${clock24(iso)}`;
+    return new Date(end).toDateString() === new Date().toDateString() ? clock24(iso) : `${day(iso)}, ${clock24(iso)}`;
   }
   // postgres:16 from docker.io/library/postgres:16: what a person recognizes.
   const product = (c: Container) => imageOf(c).split("@")[0]!.split(":")[0]!.split("/").at(-1) || c.name;
@@ -230,11 +233,11 @@
       <span class="ec live" title="Read again now; the agent read it at {clock24(b.read.at)}"><i></i>Now</span>
     {/if}
     {#if onstep && b.step}<button type="button" class="ec" title="The step the agent read this in" onclick={() => onstep(b.step!)}>step {b.step}</button>{/if}
-    {#if onabout}<button type="button" class="ec" title="Ask the agent about this" onclick={() => onabout(`About ${name.toLowerCase()} (step ${b.step}): `)}>Ask</button>{/if}
+    {#if onabout}<button type="button" class="ec" title="Ask the agent about this" onclick={() => onabout(`About ${inText} (step ${b.step}): `)}>Ask</button>{/if}
   </div>
-  {#if r.data && r.error}<Failure error={r.error} doing="reading {name.toLowerCase()} again" onretry={r.run} />{/if}
+  {#if r.data && r.error}<Failure error={r.error} doing="reading {inText} again" onretry={r.run} />{/if}
 
-  <Frame {r} {act} doing={name.toLowerCase()} gone="What the agent read here is gone.">
+  <Frame {r} {act} reading="reading {inText}" doing={inText} gone="What the agent read here is gone.">
     {#snippet children(d)}
       {@const g = d.got}
       {#if g.kind === "usage"}
@@ -254,7 +257,7 @@
       {:else if g.kind === "app"}
         {@const a = g.app}
         {@const st = appState(a)}
-        <Row title={a.title || a.name} note="{a.runningVersion || a.version} · {st.label.toLowerCase()}" href={itemPath("/apps", a.name)}>
+        <Row title={a.title || a.name} note="{a.runningVersion || a.version} · {lower(st.label)}" href={itemPath("/apps", a.name)}>
           {#snippet lead()}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} state={st.tone === "bad" ? "need" : ""} size={32} />{/snippet}
         </Row>
         {#each a.conditions.filter((c) => c.status === "False") as c (c.type)}

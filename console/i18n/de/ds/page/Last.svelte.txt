@@ -1,0 +1,5 @@
+I did {word(n)} {n === 1 ? "thing" : "things"} here this week.
+  Diese Woche habe ich hier {n === 1 ? "eine Sache" : `${word(n)} Sachen`} erledigt.
+
+Changes to {label} ›
+  Änderungen rund um {label} ›

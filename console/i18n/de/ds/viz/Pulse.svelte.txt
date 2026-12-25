@@ -1,0 +1,5 @@
+requests
+  Aufrufe
+
+${days.length - 1 - i} days ago
+  vor ${days.length - 1 - i} Tagen

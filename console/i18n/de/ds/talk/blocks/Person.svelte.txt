@@ -1,0 +1,26 @@
+${firstName(u)} is locked: no sign-in, and their sessions ended. Their files and mail stay.${x.mailRevoking ? " Their mail passwords end once the mail server answers again." : ""}
+  ${firstName(u)} ist gesperrt: keine Anmeldung mehr, und überall abgemeldet. Dateien und Mails bleiben.${x.mailRevoking ? " Die Mail-Passwörter enden, sobald der Mailserver wieder antwortet." : ""}
+
+${firstName(u)} can sign in again. Old app passwords stay ended.
+  ${firstName(u)} kann sich wieder anmelden. Alte App-Passwörter bleiben ungültig.
+
+reading {b.subject}'s account
+  das Laden des Kontos von {b.subject}
+
+{b.subject}'s account
+  das Ändern des Kontos von {b.subject}
+
+from outside, ${untilWords(u)}
+  von außen, ${untilWords(u)}
+
+a script's account
+  Konto eines Skripts
+
+all set
+  alles eingerichtet
+
+Lock {nameOf(u)}, {weighty(u)}?
+  {nameOf(u)} ({weighty(u).replace(/^an? (.)/, (_, c) => c.toUpperCase())}) sperren?
+
+Yes, lock
+  Ja, sperren

@@ -3,7 +3,7 @@
   // as moons, tonight as the ring it still is, a check under the one that
   // was tried for real, and the machines its data lies on as vessels, as
   // full as they are, one line between them that keeps them the same.
-  import { plural } from "../../../lib/text";
+  import { plural, decimal } from "../../../lib/text";
   import { ago, localTimes } from "../../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
@@ -34,7 +34,7 @@
   const two = $derived(s.copyOn || homes.length > 1);
   const took = $derived(s.disk ? (s.disk.files + s.disk.database) / (app.data?.secondCopy === "On" ? 2 : 1) : 0);
   const room = $derived(app.data ? gib(app.data.size) * 1024 ** 3 : 0);
-  const size = (n: number) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(n >= 10 * 1024 ** 3 ? 0 : 1)} GB` : `${Math.max(1, Math.round(n / 1024 ** 2))} MB`);
+  const size = (n: number) => (n >= 1024 ** 3 ? `${decimal(n / 1024 ** 3, n >= 10 * 1024 ** 3 ? 0 : 1, true)} GB` : `${Math.max(1, Math.round(n / 1024 ** 2))} MB`);
   const full = $derived(took && room ? Math.min(100, (took / Math.max(room, took)) * 100) : 0);
   const holds = $derived(room ? (took ? `${size(took)} of ${size(room)}` : size(room)) : "");
   const first = $derived(homes[0] ?? (s.up ? "Your machines" : "No machine yet")), second = $derived(homes[1] ?? "A second machine"), copy = $derived(app.data?.secondCopy === "Copying" ? "being copied" : "the same again");

@@ -268,7 +268,7 @@
           <div class="ax-acts gap">
             {#if stuck(st)}
               {#if said?.task}<a class="lk" href={itemPath("/agents", said.task)}>Follow Ops ›</a>
-              {:else}<button class="b" disabled={said?.text === "Asking"} onclick={() => askAgent(n)}><Icon name="chat" size={13} />Ask the agent</button>{#if said}<span class="ax-note" class:bad={said.bad}>{said.text}</span>{/if}{/if}
+              {:else}<button class="b" disabled={!!said && !said.task && !said.bad} onclick={() => askAgent(n)}><Icon name="chat" size={13} />Ask the agent</button>{#if said}<span class="ax-note" class:bad={said.bad}>{said.text}</span>{/if}{/if}
             {/if}
             {#if editable && !pending}
               {#if sure === n.name}

@@ -1,0 +1,1727 @@
+Cancel
+  Abbrechen
+
+Save
+  Speichern
+
+Copied
+  Kopiert
+
+Copy
+  Kopieren
+
+Copy failed
+  Kopieren ging nicht
+
+Mail
+  Mail
+
+Name
+  Name
+
+Remove
+  Entfernen
+
+Remove it
+  Entfernen
+
+Removing …
+  Wird entfernt …
+
+and
+  und
+
+or
+  oder
+
+Undo
+  Rückgängig
+
+Keep it
+  Behalten
+
+Stopped
+  Gestoppt
+
+One moment …
+  Einen Moment …
+
+One moment
+  Einen Moment
+
+[plural] app
+  App|Apps
+
+[plural] person
+  Person|Personen
+
+[plural] people
+  Personen
+
+[plural] port
+  Port|Ports
+
+[plural] step
+  Schritt|Schritte
+
+[plural] file
+  Datei|Dateien
+
+[plural] setting
+  Einstellung|Einstellungen
+
+Knowledge
+  Wissen
+
+Today
+  Heute
+
+today
+  heute
+
+Yesterday
+  Gestern
+
+Backups
+  Backups
+
+Files
+  Dateien
+
+Files and mail
+  Dateien und Mails
+
+Waits for you
+  Wartet auf dich
+
+waits for you
+  wartet auf dich
+
+Close
+  Schließen
+
+No
+  Nein
+
+Yes
+  Ja
+
+Apps
+  Apps
+
+Reading …
+  Wird geladen …
+
+Reading them …
+  Wird geladen …
+
+Everyone
+  Alle
+
+Saving …
+  Wird gespeichert …
+
+Details
+  Details
+
+Updates
+  Updates
+
+Done
+  Fertig
+
+Done.
+  Fertig.
+
+Add
+  Hinzufügen
+
+Add it
+  Hinzufügen
+
+Add a machine
+  Server hinzufügen
+
+Add an app
+  App hinzufügen
+
+Add a place
+  Ort hinzufügen
+
+Try again
+  Noch einmal versuchen
+
+Your assistant
+  Dein Assistent
+
+Ask
+  Fragen
+
+Ask back
+  Zurückfragen
+
+Ask first
+  Erst fragen
+
+Ask me first
+  Erst mich fragen
+
+Asking …
+  Wird gefragt …
+
+Ask the agent
+  Den Agenten fragen
+
+Agents
+  Agenten
+
+the agents
+  die Agenten
+
+Not now
+  Jetzt nicht
+
+Later
+  Später
+
+Never mind
+  Schon gut
+
+Discard
+  Verwerfen
+
+Asked for. It waits for a yes under Changes.
+  Angefragt. Unter Änderungen wartet es auf ein Ja.
+
+Asked for. Someone says yes under Changes.
+  Angefragt. Unter Änderungen gibt es jemand frei.
+
+{b.subject} is no longer in the cell.
+  {b.subject} gibt es hier nicht mehr.
+
+AI models
+  KI-Modelle
+
+AI
+  KI
+
+Install
+  Installieren
+
+From outside
+  Von außen
+
+Outside
+  Außerhalb
+
+Show me
+  Zeig es mir
+
+Show me how
+  Zeig mir, wie
+
+Show
+  Anzeigen
+
+Hide
+  Ausblenden
+
+Less
+  Weniger
+
+More
+  Mehr
+
+more
+  mehr
+
+Fewer
+  Weniger
+
+Show fewer
+  Weniger anzeigen
+
+Processor
+  Prozessor
+
+Certificate
+  Zertifikat
+
+Cut off
+  Abgeschnitten
+
+cut off
+  abgeschnitten
+
+Declined
+  Abgelehnt
+
+Team
+  Team
+
+Security
+  Sicherheit
+
+Addresses
+  Adressen
+
+Address
+  Adresse
+
+Settings
+  Einstellungen
+
+Your apps
+  Deine Apps
+
+your apps
+  deine Apps
+
+the apps
+  die Apps
+
+An app
+  Eine App
+
+The app
+  Die App
+
+Port
+  Port
+
+Ports
+  Ports
+
+Password
+  Passwort
+
+User name
+  Benutzername
+
+What it is for
+  Wofür sie da ist
+
+not yet
+  noch nicht
+
+Not yet
+  Noch nicht
+
+none yet
+  noch keine
+
+None yet
+  Noch keine
+
+None
+  Keine
+
+none
+  keine
+
+nobody yet
+  noch niemand
+
+Nobody yet
+  Noch niemand
+
+Go on
+  Weiter
+
+Go on with it
+  Damit weitermachen
+
+Next
+  Weiter
+
+Being set up
+  Wird eingerichtet
+
+Set it up
+  Einrichten
+
+Set up your cell
+  Plattform einrichten
+
+the first setup
+  die Ersteinrichtung
+
+not measured
+  nicht gemessen
+
+not checked
+  nicht geprüft
+
+Not checked
+  Nicht geprüft
+
+Not checked yet
+  Noch nicht geprüft
+
+Checking
+  Wird geprüft
+
+Checking …
+  Wird geprüft …
+
+Sign-in
+  Anmeldung
+
+[title] Sign-in
+  Anmeldung
+
+No sign-in
+  Keine Anmeldung
+
+Sign out
+  Abmelden
+
+on its way
+  unterwegs
+
+7 days
+  7 Tage
+
+in 7 days
+  in 7 Tagen
+
+1 hour
+  1 Stunde
+
+This week
+  Diese Woche
+
+this month
+  diesen Monat
+
+Monthly
+  Monatlich
+
+Start it again
+  Neu starten
+
+Starting …
+  Startet …
+
+It starts in a moment
+  Es startet gleich
+
+Waits for room
+  Wartet auf Platz
+
+Server
+  Server
+
+Calls
+  Aufrufe
+
+Catalog
+  Katalog
+
+Malware protection
+  Schutz vor Schadsoftware
+
+Machines
+  Server
+
+Change ›
+  Ändern ›
+
+Open ›
+  Öffnen ›
+
+Backups ›
+  Backups ›
+
+All of them ›
+  Alle ansehen ›
+
+See why ›
+  Ansehen, warum ›
+
+See what to do
+  Ansehen, was zu tun ist
+
+In the guide ›
+  In der Anleitung ›
+
+Follow it ›
+  Verfolgen ›
+
+Follow Ops ›
+  Ops zusehen ›
+
+I could not read everything just now. <button>Try again</button>
+  Gerade konnte ich nicht alles laden. <button>Noch einmal versuchen</button>
+
+What do you want to know?
+  Was möchtest du wissen?
+
+Not sure what you need?
+  Nicht sicher, was du brauchst?
+
+What does your company do?
+  Was macht deine Firma?
+
+You
+  Du
+
+Only you
+  Nur du
+
+Image
+  Image
+
+Groups
+  Gruppen
+
+Needs you
+  Braucht dich
+
+Hide technical detail
+  Technik ausblenden
+
+Show for technicians
+  Technische Details
+
+Thinking
+  Denkt nach
+
+Now
+  Jetzt
+
+now
+  jetzt
+
+Update now
+  Jetzt aktualisieren
+
+Back up now
+  Jetzt sichern
+
+Switch it on
+  Einschalten
+
+Could not finish
+  Nicht fertig geworden
+
+Did not go through
+  Nicht geklappt
+
+failed
+  nicht geklappt
+
+The change
+  Die Änderung
+
+your changes
+  deine Änderungen
+
+Lock
+  Sperren
+
+Locked
+  Gesperrt
+
+Unlock
+  Entsperren
+
+Secret key
+  Geheimer Schlüssel
+
+Secret
+  Geheimnis
+
+Key
+  Schlüssel
+
+Keys
+  Schlüssel
+
+Make a key
+  Schlüssel anlegen
+
+Everything
+  Alles
+
+All
+  Alle
+
+Admin
+  Admin
+
+Waits for an admin
+  Wartet auf einen Admin
+
+Wait for an admin
+  Auf einen Admin warten
+
+Up to date
+  Aktuell
+
+The platform
+  Die Plattform
+
+The cell
+  Die Plattform
+
+the cell
+  die Plattform
+
+Where
+  Wo
+
+Who
+  Wer
+
+Until
+  Bis
+
+In and out
+  Rein und raus
+
+Map
+  Karte
+
+Audit log
+  Protokoll
+
+Second factor
+  Zweiter Faktor
+
+not needed
+  nicht nötig
+
+Asked
+  Angefragt
+
+Fix it with me
+  Bring es mit mir in Ordnung
+
+Fix with me
+  Mit mir beheben
+
+Find an app
+  App finden
+
+New app
+  Neue App
+
+Connect
+  Verbinden
+
+Take away
+  Entziehen
+
+Version
+  Version
+
+Pause
+  Pausieren
+
+Paused
+  Pausiert
+
+Saved. It holds within a minute.
+  Gespeichert. Es gilt in einer Minute.
+
+Save the change
+  Änderung speichern
+
+Token
+  Token
+
+Protocol
+  Protokoll
+
+Close it
+  Schließen
+
+entry
+  Eintrag
+
+entries
+  Einträge
+
+What it is
+  Was es ist
+
+What it does
+  Was es tut
+
+Folder
+  Ordner
+
+No place yet
+  Noch kein Ort
+
+place
+  Ort
+
+Delete
+  Löschen
+
+File
+  Datei
+
+Cut it off
+  Vom Netz trennen
+
+Take it back
+  Zurücknehmen
+
+Take back
+  Zurücknehmen
+
+Bring back
+  Zurückholen
+
+Bring it back
+  Zurückholen
+
+Bring something back
+  Etwas zurückholen
+
+Models
+  Modelle
+
+Disk
+  Platte
+
+Running
+  Läuft
+
+Runs
+  Läuft
+
+runs
+  läuft
+
+still runs
+  läuft noch
+
+Confirmed
+  Bestätigt
+
+Suspected
+  Vermutet
+
+Ruled out
+  Ausgeschlossen
+
+Anyone
+  Jeder
+
+Back to
+  Zurück zu
+
+${cores(v)} cores
+  ${cores(v)} Kerne
+
+steps
+  Schritte
+
+no limit
+  keine Grenze
+
+Backed up
+  Gesichert
+
+went back
+  zurückgenommen
+
+Rolled back
+  Zurückgenommen
+
+renews itself
+  erneuert sich von selbst
+
+Download it
+  Herunterladen
+
+Download
+  Herunterladen
+
+Outside agents
+  Agenten von außen
+
+Outside tools
+  Werkzeuge von außen
+
+Encrypted
+  Verschlüsselt
+
+Everyone who works here
+  Alle, die hier arbeiten
+
+Tools
+  Werkzeuge
+
+Command line
+  Befehlszeile
+
+Something else
+  Etwas anderes
+
+Cache
+  Cache
+
+Bucket
+  Bucket
+
+Devices
+  Geräte
+
+Your own apps
+  Eigene Apps
+
+Your own app
+  Eigene App
+
+Packages
+  Pakete
+
+Your company
+  Deine Firma
+
+Allowed for good
+  Dauerhaft erlaubt
+
+the export
+  der Export
+
+the guide
+  die Anleitung
+
+Calendars, contacts
+  Kalender, Kontakte
+
+Domain
+  Domain
+
+Mailboxes
+  Postfächer
+
+Sender
+  Absender
+
+Login
+  Anmeldename
+
+Value
+  Wert
+
+Speech
+  Sprache
+
+Another model
+  Anderes Modell
+
+Its name
+  Name
+
+Its address
+  Adresse
+
+Its files
+  Dateien
+
+Its page
+  Seite
+
+Copies
+  Kopien
+
+Paste it here
+  Hier einfügen
+
+Web
+  Web
+
+Closed
+  Geschlossen
+
+from anywhere
+  von überall
+
+State
+  Zustand
+
+What Ops found
+  Was Ops gefunden hat
+
+Ops is looking into it.
+  Ops sieht nach.
+
+It is a false alarm
+  Das ist ein Fehlalarm
+
+Repository
+  Repository
+
+the default branch
+  der Standard-Branch
+
+Branch, tag or commit
+  Branch, Tag oder Commit
+
+more name
+  weiterer Name|weitere Namen
+
+Let in
+  Hereinlassen
+
+Uploads
+  Uploads
+
+By hand
+  Von Hand
+
+Location
+  Ort
+
+Provider
+  Anbieter
+
+Accounts
+  Konten
+
+Sending …
+  Wird gesendet …
+
+Answer it
+  Antworten
+
+Size
+  Größe
+
+expected
+  erwartet
+
+I look out for it …
+  Ich halte Ausschau danach …
+
+Open it
+  Öffnen
+
+Reference
+  Referenz
+
+Looking
+  Sieht nach
+
+What it did
+  Was es getan hat
+
+[name] Database
+  Datenbank
+
+[title] Database
+  Datenbank
+
+[title] Storage
+  Speicher
+
+[title] People
+  Menschen
+
+Change
+  Ändern
+
+Keep
+  Behalten
+
+Your cell
+  Deine Plattform
+
+Memory
+  Arbeitsspeicher
+
+Asks you
+  Fragt dich
+
+The internet
+  Das Internet
+
+Kind
+  Art
+
+Forget it
+  Vergessen
+
+Set up
+  Einrichten
+
+Encryption
+  Verschlüsselung
+
+Quick work
+  Schnelle Arbeit
+
+Bring it into Knowledge
+  Ins Wissen aufnehmen
+
+Trusted with sensitive data
+  Für sensible Daten freigegeben
+
+[options] Off
+  Aus
+
+[options] On
+  An
+
+Engine
+  Datenbanksystem
+
+Look at it
+  Ansehen
+
+Hold this version
+  Diese Version halten
+
+A week
+  Eine Woche
+
+A day
+  Einen Tag
+
+Decide how it comes back
+  Entscheiden, wie es zurückkommt
+
+${a.title} may reach the internet again
+  ${a.title} darf wieder ins Internet
+
+System and programs
+  System und Programme
+
+No app has an address yet.
+  Noch hat keine App eine Adresse.
+
+Change it
+  Ändern
+
+Let me set the records
+  Lass mich die Einträge setzen
+
+addresses and mail
+  Adressen und Mail
+
+Look ›
+  Ansehen ›
+
+Add ›
+  Hinzufügen ›
+
+Everyone has one
+  Alle haben eins
+
+Sending (SMTP)
+  Senden (SMTP)
+
+not checked yet
+  noch nicht geprüft
+
+Let it send
+  Senden lassen
+
+${address} is gone with its mail. Mail to it bounces now.
+  ${address} ist samt den Mails gelöscht. Was dorthin geht, kommt jetzt zurück.
+
+Send through another server
+  Über einen anderen Server senden
+
+Your mail address
+  Deine Mailadresse
+
+Saved.
+  Gespeichert.
+
+Stop it
+  Stoppen
+
+Why?
+  Warum?
+
+Browser
+  Browser
+
+Claude
+  Claude
+
+Anthropic
+  Anthropic
+
+Nextcloud
+  Nextcloud
+
+Fedora
+  Fedora
+
+Ubuntu
+  Ubuntu
+
+Android
+  Android
+
+Windows, macOS and Linux
+  Windows, macOS und Linux
+
+iPhone and iPad
+  iPhone und iPad
+
+[title] Paperless-ngx
+  Paperless-ngx
+
+No limit
+  Keine Grenze
+
+a month
+  im Monat
+
+Which brain works for what
+  Welches Modell was erledigt
+
+Model
+  Modell
+
+Tasks at once
+  Aufgaben gleichzeitig
+
+Nothing noted yet
+  Noch nichts notiert
+
+The same one
+  Dasselbe
+
+Use it
+  Verwenden
+
+Add a provider
+  Anbieter hinzufügen
+
+Keys from outside
+  Schlüssel für außen
+
+${n} key
+  ${n === 1 ? "ein Schlüssel" : `${n} Schlüssel`}
+
+Own apps
+  Eigene Apps
+
+Knowledge search
+  Suche im Wissen
+
+Not saved yet
+  Noch nicht gespeichert
+
+Currency
+  Währung
+
+Storage
+  Speicher
+
+This browser did not let me copy
+  Dieser Browser lässt mich nicht kopieren
+
+Select the text and copy it by hand.
+  Markiere den Text und kopiere ihn von Hand.
+
+Optional
+  Optional
+
+Leave empty to keep the saved one
+  Leer lassen, dann bleibt das gespeicherte
+
+A new address needs the token again
+  Eine neue Adresse braucht das Token noch einmal
+
+goes only to this address
+  geht nur an diese Adresse
+
+Drop the saved token
+  Gespeichertes Token löschen
+
+An agent
+  Ein Agent
+
+By itself
+  Von selbst
+
+[what] link
+  Link
+
+Pause it
+  Pausieren
+
+[word] Approved
+  Freigegeben
+
+See why
+  Ansehen, warum
+
+You pick an app
+  Du wählst eine App
+
+I set it up
+  Ich richte sie ein
+
+Show as
+  Anzeigen als
+
+We need shared files and calendars
+  Wir brauchen gemeinsame Dateien und Kalender
+
+Switch on
+  Einschalten
+
+Switch off
+  Ausschalten
+
+Switch it off
+  Ausschalten
+
+Say what it is for
+  Sag, wofür es ist
+
+What your apps do
+  Was deine Apps tun
+
+signed in
+  angemeldet
+
+Uses {u.title}
+  Nutzt {u.title}
+
+App
+  App
+
+[app] App
+  App
+
+[cells] App
+  App
+
+Read it
+  Lesen
+
+The project
+  Das Projekt
+
+Your copy
+  Deine Kopie
+
+On its way back
+  Auf dem Weg zurück
+
+On its way
+  Unterwegs
+
+same
+  gleich
+
+Add to the list
+  Zur Liste hinzufügen
+
+A copy keeps no backups
+  Eine Kopie hat keine Backups
+
+No backups of a personal app
+  Keine Backups von einer persönlichen App
+
+Nothing backed up yet
+  Noch nichts gesichert
+
+{at.host} does not answer: {seen.why}
+  {at.host} antwortet nicht: {seen.why}
+
+from your devices in the cell's network
+  von deinen Geräten im Firmennetz
+
+from the cell's network
+  aus dem Firmennetz
+
+Ended
+  Beendet
+
+Restore a backup
+  Backup zurückholen
+
+What to do, step by step
+  Was zu tun ist, Schritt für Schritt
+
+It was a false alarm
+  Es war ein Fehlalarm
+
+For example: our own package of the same name, from our own registry.
+  Zum Beispiel: unser eigenes Paket mit demselben Namen, aus unserer eigenen Quelle.
+
+No machine yet
+  Noch kein Server
+
+No machine yet.
+  Noch kein Server.
+
+A second machine
+  Ein zweiter Server
+
+More room is on its way.
+  Mehr Platz ist unterwegs.
+
+May change data
+  Darf Daten ändern
+
+Sign in
+  Anmelden
+
+Asleep
+  Schläft
+
+[Failed] Failed
+  Nicht geklappt
+
+The cell may not read this repository yet
+  Die Plattform darf dieses Repository noch nicht lesen
+
+With a token
+  Mit einem Token
+
+With a key
+  Mit einem Schlüssel
+
+How the cell signs in
+  Wie sich die Plattform anmeldet
+
+The host wants a user name too
+  Der Anbieter will auch einen Benutzernamen
+
+Let the cell read it
+  Lesen lassen
+
+I added it: check
+  Ist hinzugefügt, bitte prüfen
+
+Making it
+  Wird angelegt
+
+reading what the action did
+  das Laden der Auswirkungen
+
+Key figures before and after
+  Kennzahlen vorher und nachher
+
+{lasting(w.measured)} so far
+  bisher {lasting(w.measured)}
+
+Nothing else happened to it in the week before and after.
+  In der Woche davor und danach ist sonst nichts damit passiert.
+
+Where it runs
+  Wo sie läuft
+
+Its database
+  Ihre Datenbank
+
+stays out
+  bleibt draußen
+
+Name in the cell
+  Name in der Plattform
+
+For technicians
+  Für Technik
+
+Restart
+  Neu starten
+
+Take it away
+  Entziehen
+
+who may open it
+  wer sie öffnen darf
+
+This is being changed.
+  Das wird gerade geändert.
+
+Not checked for malicious packages yet
+  Noch nicht auf schädliche Pakete geprüft
+
+What it cannot see
+  Was die Prüfung nicht sieht
+
+The cell has no copy of the list of malicious packages yet, so nothing was compared. It makes one every night.
+  Noch liegt hier keine Kopie der Liste schädlicher Pakete, deshalb ist nichts verglichen. Jede Nacht kommt eine neue.
+
+People's mail
+  Die Mails der Menschen
+
+[plural] model
+  Modell|Modelle
+
+Asked for ›
+  Angefragt ›
+
+Make it a company app
+  Zur Firmen-App machen
+
+being copied now
+  wird gerade kopiert
+
+${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set
+  ${app.credentials.filter((c) => c.set).length} von ${app.credentials.length} gesetzt
+
+I am repairing it
+  Ich repariere sie gerade
+
+A copy of
+  Eine Kopie von
+
+No site named
+  Kein Standort genannt
+
+Move it
+  Verschieben
+
+everyone who works here
+  alle, die hier arbeiten
+
+Keep out
+  Draußen halten
+
+Each new release
+  Jedes neue Release
+
+Every new commit
+  Jeder neue Commit
+
+Show them
+  Anzeigen
+
+[aria-label] Change
+  Ändern
+
+Ways in
+  Wege hinein
+
+TLS stream
+  TLS-Verbindung
+
+Setting
+  Einstellung
+
+TZ
+  TZ
+
+Make it a secret
+  Geheim machen
+
+Put it back
+  Wiederherstellen
+
+What the platform saw
+  Was die Plattform gesehen hat
+
+Propose
+  Vorschlagen
+
+Update
+  Aktualisieren
+
+New builds
+  Neue Images
+
+What people call it
+  Wie ihr sie nennt
+
+waits for a yes
+  wartet auf ein Ja
+
+its own
+  eigene
+
+Anyone with the address
+  Alle mit der Adresse
+
+From where
+  Von wo
+
+requests a minute
+  Aufrufe pro Minute
+
+requests a day
+  Aufrufe am Tag
+
+MB in one upload
+  MB pro Upload
+
+A part of the app starts with a slash, such as /api.
+  Ein Bereich der App beginnt mit einem Schrägstrich, etwa /api.
+
+Setting up
+  Wird eingerichtet
+
+Every app is in use
+  Alle Apps werden genutzt
+
+Run again
+  Noch einmal ausführen
+
+Left out
+  Weggelassen
+
+Cancel start
+  Start abbrechen
+
+Cell's login
+  Anmeldung der Plattform
+
+How people sign in
+  Wie sich Menschen anmelden
+
+See my work
+  Meine Arbeit ansehen
+
+A Compose file
+  Eine Compose-Datei
+
+App manifest
+  App-Manifest
+
+From the cell
+  Von der Plattform
+
+Add one ›
+  Hinzufügen ›
+
+Ordinary security holes
+  Gewöhnliche Sicherheitslücken
+
+Prepare it
+  Vorbereiten
+
+Started by
+  Gestartet von
+
+[internet] Internet
+  Internet
+
+[database] Database
+  Datenbank
+
+Virus check
+  Virenprüfung
+
+Sends mail
+  Verschickt Mails
+
+What do you want to do?
+  Was möchtest du tun?
+
+Search the guide
+  In der Anleitung suchen
+
+No role
+  Keine Rolle
+
+The sensor watches ${x.title} for it again.
+  Der Wächter achtet bei ${x.title} wieder darauf.
+
+Asked for; it waits for a yes under Changes.
+  Angefragt. Unter Änderungen wartet es auf ein Ja.
+
+Sorted out as harmless.
+  Als harmlos eingeordnet.
+
+Program
+  Programm
+
+Connection
+  Verbindung
+
+Your decision
+  Deine Entscheidung
+
+Allow it for good
+  Dauerhaft erlauben
+
+Delete it for good
+  Endgültig löschen
+
+It is harmless
+  Das ist harmlos
+
+What I cannot see
+  Was ich nicht sehe
+
+Yes, cut it off
+  Ja, vom Netz trennen
+
+Decide about its data
+  Über die Daten entscheiden
+
+Are we safe from ransomware?
+  Sind wir vor Erpressungssoftware sicher?
+
+Go without it
+  Ohne weitermachen
+
+[paused] Paused
+  Pausiert
+
+yours
+  deine
+
+is here already
+  ist schon hier
+
+${a.title} cut off from the internet on In and out
+  ${a.title} unter Rein und raus vom Internet getrennt
+
+Who gets in
+  Wer hineinkommt
+
+Period
+  Zeitraum
+
+security
+  Sicherheit
+
+reading what connects from outside
+  das Laden der Verbindungen von außen
+
+Not expected
+  Nicht erwartet
+
+Ask why
+  Fragen, warum
+
+Close the gate
+  Tor schließen
+
+Who is kept out
+  Wer draußen bleibt
+
+went back once
+  einmal zurückgenommen
+
+holds its version
+  hält ihre Version
+
+I will not ask again.
+  Ich frage nicht noch einmal.
+
+It's expected
+  Das ist erwartet
+
+How long
+  Wie lange
+
+The platform itself
+  Die Plattform selbst
+
+Run it in the next window
+  Im nächsten Zeitfenster machen
+
+What changes?
+  Was ändert sich?
+
+[cells] Address
+  Adresse
+
+Lock it
+  Sperren
+
+Scripts
+  Skripte
+
+What happened?
+  Was ist passiert?
+
+Update window
+  Zeitfenster für Updates
+
+Time zone
+  Zeitzone
+
+The company's name
+  Der Name der Firma
+
+Who are you?
+  Wer bist du?
+
+Inviting …
+  Wird eingeladen …
+
+Select it instead
+  Stattdessen markieren
+
+Waking up your cell
+  Deine Plattform wacht auf
+
+Make my account
+  Mein Konto anlegen
+
+One more machine
+  Noch ein Server
+
+It joins by itself
+  Er kommt von selbst dazu
+
+Apps may run on it from now on.
+  Ab jetzt dürfen Apps darauf laufen.
+
+I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.join(", ")}). <button>Noch einmal versuchen</button>
+
+I could not read {lostWords(lost)} just now. <button>Try again</button>
+  {lostWords(lost)} konnte ich gerade nicht laden. <button>Noch einmal versuchen</button>
+
+From the internet
+  Aus dem Internet
+
+reads and changes
+  liest und ändert
+
+Give a tool access
+  Einem Programm Zugriff geben
+
+Room for files
+  Platz für Dateien
+
+The last 24 hours
+  Die letzten 24 Stunden
+
+System
+  System
+
+What would you like to know?
+  Was möchtest du wissen?
+
+The machines report no disk use yet.
+  Die Server melden noch keinen belegten Platz.
+
+Require a second factor
+  Zweiten Faktor verlangen
+
+New group
+  Neue Gruppe
+
+Decline
+  Ablehnen
+
+Still reading it
+  Wird noch geladen
+
+Another one
+  Noch eine
+
+We have it back
+  Wir haben es zurück
+
+Is every computer safe?
+  Sind alle Computer sicher?
+
+Invite
+  Einladen
+
+Shown only now.
+  Nur jetzt zu sehen.

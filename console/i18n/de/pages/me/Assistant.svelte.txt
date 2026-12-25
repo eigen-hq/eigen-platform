@@ -1,0 +1,116 @@
+Active now
+  Gerade aktiv
+
+Active ${ago(a.lastUsed ?? a.since)}
+  Zuletzt aktiv ${ago(a.lastUsed ?? a.since)}
+
+${title(a)} is signed out, for good within a few minutes.
+  ${title(a)} ist abgemeldet, in ein paar Minuten endgültig.
+
+All are signed out, for good within a few minutes.
+  Alle sind abgemeldet, in ein paar Minuten endgültig.
+
+No assistant was signed in.
+  Kein Assistent war angemeldet.
+
+Your assistant's money is used up.
+  Das Geld für deinen Assistenten ist aufgebraucht.
+
+It answers no mail until next month.
+  Er beantwortet bis nächsten Monat keine Mails.
+
+Raise it to ${money(own.maxLimit, own.currency)}
+  Auf ${money(own.maxLimit, own.currency)} erhöhen
+
+It works again, with up to ${money(own!.limit, own!.currency)} a month.
+  Er arbeitet wieder, mit bis zu ${money(own!.limit, own!.currency)} im Monat.
+
+You no longer use ${title(old)}.
+  Du nutzt ${title(old)} nicht mehr.
+
+an assistant's sign-in I no longer use
+  die Anmeldung eines Assistenten, den ich nicht mehr nutze
+
+It can still come in. Last active ${ago(old.lastUsed ?? old.since)}.
+  Er kommt noch herein. Zuletzt aktiv ${ago(old.lastUsed ?? old.since)}.
+
+Sign it out
+  Abmelden
+
+Done. ${title(old)} is signed out.
+  Erledigt. ${title(old)} ist abgemeldet.
+
+Your own
+  Dein eigener
+
+reading your apps
+  das Laden deiner Apps
+
+Connect another one
+  Noch einen verbinden
+
+Connect the one you use
+  Verbinde den, den du nutzt
+
+Pick yours.
+  Wähle deinen aus.
+
+The cell's address for assistants
+  Die Adresse der Plattform für Assistenten
+
+One of your own, in the cell
+  Dein eigener, hier auf der Plattform
+
+In your hands
+  In deiner Hand
+
+Signed in with your account
+  Mit deinem Konto angemeldet
+
+${Word(signedN)} ${signedN === 1 ? "assistant" : "assistants"} signed in
+  ${signedN === 1 ? "Ein Assistent" : `${Word(signedN)} Assistenten`} angemeldet
+
+None signed in now
+  Gerade keiner angemeldet
+
+Your sign-ins did not load
+  Deine Anmeldungen ließen sich nicht laden
+
+reading your sign-ins
+  das Laden deiner Anmeldungen
+
+agreed ${ago(a.since)}${a.lastUsed ? ` · active ${ago(a.lastUsed)}` : ""}
+  erlaubt ${ago(a.since)}${a.lastUsed ? `, zuletzt aktiv ${ago(a.lastUsed)}` : ""}
+
+Signing out …
+  Wird abgemeldet …
+
+Yes, sign out {Word(signedN).toLowerCase()} assistants
+  Ja, {Word(signedN).toLowerCase()} Assistenten abmelden
+
+Sign out all
+  Alle abmelden
+
+signing out
+  das Abmelden
+
+Shall I help you connect it?
+  Soll ich dir beim Verbinden helfen?
+
+Ask about your assistant
+  Frag nach deinem Assistenten
+
+Which assistants can connect?
+  Welche Assistenten lassen sich verbinden?
+
+What can it do in our apps?
+  Was kann er in unseren Apps?
+
+Who uses one here?
+  Wer nutzt hier einen?
+
+Every assistant, step by step.
+  Jeder Assistent, Schritt für Schritt.
+
+Looking at your assistants
+  Ich sehe nach deinen Assistenten

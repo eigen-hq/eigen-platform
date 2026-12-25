@@ -1,0 +1,140 @@
+I still write to ${mail.address}.
+  Ich schreibe dir noch an ${mail.address}.
+
+Mail still goes to an address outside, although I have a mailbox here.
+  Mails gehen noch an eine Adresse außerhalb, obwohl ich hier ein Postfach habe.
+
+You have a mailbox here. I would write to ${mail.mailbox} and forget the other one.
+  Du hast hier ein Postfach. Ich würde an ${mail.mailbox} schreiben und die andere Adresse vergessen.
+
+Use my mailbox
+  Mein Postfach nehmen
+
+Done. I write to ${mail.mailbox} from now on.
+  Fertig. Ab jetzt schreibe ich an ${mail.mailbox}.
+
+I cannot write you a mail.
+  Ich kann dir keine Mail schreiben.
+
+If something breaks, I cannot reach you.
+  Wenn etwas ausfällt, erreiche ich dich nicht.
+
+Your account has no mail address.
+  Bei deinem Konto steht keine Mailadresse.
+
+Add my mail address
+  Meine Mailadresse eintragen
+
+If mail is down, nobody hears me.
+  Fällt die Mail aus, hört mich niemand.
+
+A chat or a push service gets through.
+  Ein Chat oder ein Push-Dienst kommt trotzdem durch.
+
+Add a second way
+  Zweiten Weg hinzufügen
+
+When you are away, nobody can decide.
+  Bist du weg, kann niemand entscheiden.
+
+You are the only admin.
+  Du bist der einzige Admin hier.
+
+Give someone admin rights
+  Jemanden zum Admin machen
+
+I would leave your evenings alone.
+  Ich würde dir den Feierabend lassen.
+
+From 18:00 until 08:00. Emergencies still ring.
+  Von 18:00 bis 8:00 Uhr. Im Notfall melde ich mich trotzdem.
+
+Yes, quiet evenings
+  Ja, abends ist Ruhe
+
+Done. The rest waits until 08:00.
+  Fertig. Der Rest wartet bis 8:00 Uhr.
+
+Admin, may change everything
+  Admin, darf alles ändern
+
+Manager, decides for your departments
+  Leitung, entscheidet für die eigenen Abteilungen
+
+Auditor, reads everything
+  Prüfung, liest alles
+
+Viewer, sees how it goes
+  Einblick, sieht, wie es läuft
+
+Looking at your settings
+  Ich sehe mir deine Einstellungen an
+
+I adapt to you.
+  Ich stelle mich auf dich ein.
+
+I could not read everything just now. <button>Try again</button>
+  Ich konnte gerade nicht alles lesen. <button>Noch einmal versuchen</button>
+
+Settings
+  Einstellungen
+
+How I talk to you
+  Wie ich mit dir rede
+
+What I remember
+  Was ich mir merke
+
+Every note of the cell ›
+  Alle Notizen ›
+
+When and where I reach you
+  Wann und wo ich dich erreiche
+
+Where I reach you
+  Wo ich dich erreiche
+
+Your mail address did not load
+  Deine Mailadresse hat nicht geladen
+
+reading where your mail goes
+  das Lesen deiner Mailadresse
+
+Learned from you
+  Von dir gelernt
+
+${Word(n)} ${n === 1 ? "thing" : "things"} I noticed
+  ${n === 1 ? "Eine Sache ist" : `${Word(n)} Sachen sind`} mir aufgefallen
+
+Nothing new right now
+  Gerade nichts Neues
+
+What is yours
+  Was dir gehört
+
+Uses the company's apps
+  Nutzt die Apps der Firma
+
+Sign out
+  Abmelden
+
+Where I write you
+  Wohin ich dir schreibe
+
+Where the platform mails me
+  Wohin mir die Plattform schreibt
+
+Where warnings go
+  Wohin Warnungen gehen
+
+Support from outside
+  Hilfe von außen
+
+Every note of the cell
+  Alle Notizen
+
+reading the notes
+  das Lesen der Notizen
+
+Reading the notes …
+  Ich lese die Notizen …

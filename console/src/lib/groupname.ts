@@ -9,7 +9,7 @@ export const tellGroups = (f: typeof look) => (look = f);
 /** A group's title; a role's group by its role, one nobody told us of by its name. */
 export function groupName(name: string): string {
   const role = ROLES.find((r) => r.group === name);
-  return role ? `${role.label}s` : name === GUESTS ? "Everyone from outside" : look(name);
+  return role ? role.all : name === GUESTS ? "Everyone from outside" : look(name);
 }
 export const groupNames = (names: readonly string[]) => [...new Set(names)].map(groupName);
 

@@ -10,6 +10,7 @@
   import { looked } from "../../lib/looking";
   import type { Step } from "../../lib/thread";
   import { copyable, pageName } from "../../lib/guide";
+  import { LANG } from "../../lib/languages";
   import { inline, plain, type Known } from "../../lib/prose";
   import { prefs } from "../../lib/prefs.svelte";
   import { rightDoes, type Right } from "../../lib/rights";
@@ -70,8 +71,8 @@
     ...f.apps.map((a) => ({ text: f.title(a.name), kind: "app" as const, name: a.name })),
     ...(onlyOwn() ? [] : f.changes).map((c) => ({ text: c.name, kind: "change" as const, name: c.name })),
   ]);
-  // A sentence after a colon: "I took it as: you want", but an acronym keeps its case.
-  const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
+  // A sentence after a colon: "I took it as: you want", but an acronym keeps its case. In German it may start with a noun: it stays as written.
+  const lowerFirst = (s: string) => (LANG === "en" && /^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
 
   // How it got there and the technical record: open for people who chose detail.
   let why = $state<boolean>();

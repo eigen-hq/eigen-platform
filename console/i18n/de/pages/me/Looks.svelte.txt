@@ -1,0 +1,56 @@
+Eigen
+  =
+
+Website
+  =
+
+Quieter
+  Ruhiger
+
+Warm
+  =
+
+Cool
+  Kühl
+
+Contrast
+  Kontrast
+
+Monochrome
+  Monochrom
+
+like your device
+  wie dein Gerät
+
+Light
+  Hell
+
+Dark
+  Dunkel
+
+Auto
+  Automatisch
+
+How the console looks
+  Wie die Console aussieht
+
+A look of your own
+  Dein eigener Stil
+
+Adjust everything ›
+  Alles einstellen ›
+
+Look
+  Stil
+
+Light or dark
+  Hell oder dunkel
+
+How lively
+  Wie lebendig
+
+[light] light
+  hell
+
+[dark] dark
+  dunkel

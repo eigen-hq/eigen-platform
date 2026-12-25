@@ -81,7 +81,8 @@ export function problem(item: Inline[]): { symptom: Inline[]; fix: Inline[] } | 
 }
 
 /** What kind of page an area holds (Diataxis): the start path, a concept, a task or a reference. */
-export const kindOf = (area: string) => (area === "Get started" ? "Start" : area === "How it works" ? "Concept" : area === "Reference" ? "Reference" : "Task");
+const KINDS: Record<string, string> = { "Get started": "Start", "How it works": "Concept", Reference: "Reference" };
+export const kindOf = (area: string) => KINDS[area] ?? "Task";
 
 /** A page's size as a reader feels it: its steps and its reading time, without the problems and the depth. */
 export function measure(s: Section): { steps: number; minutes: number } {

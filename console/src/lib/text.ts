@@ -68,10 +68,13 @@ export const readable = (md: string) =>
     .replace(/\\([\\`*_{}[\]()#+.!|<>~-])/g, "$1")
     .trim();
 
-/** A count with its noun: "1 app", "3 apps", "2 people". */
 /** A Kubernetes quantity as people read it: 8Gi is 8 GB, 512Mi 512 MB. */
 export const quantity = (q: string) => q.replace(/^([\d.]+)\s*([KMGTP])i$/, "$1 $2B");
 
+/** A number with at most so many decimals, as the page's language writes it: 1.2. all keeps them: 1.0. */
+export const decimal = (v: number, digits = 1, all = false) => v.toLocaleString("en", { maximumFractionDigits: digits, minimumFractionDigits: all ? digits : 0 });
+
+/** A count with its noun: "1 app", "3 apps", "2 people". */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -91,3 +94,6 @@ export function sentenceEnd(t: string, ends = ".!?", from = 1): number {
   }
   return t.length;
 }
+
+/** Names in a row: "Nextcloud, Outline and 2 more". */
+export const list = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));

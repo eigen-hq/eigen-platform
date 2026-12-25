@@ -1,0 +1,5 @@
+${covered} of ${parts.length} parts complete. ${parts.map((p) => `${p.title}: ${p.state === "covered" ? "complete" : p.state === "gaps" ? `${p.gaps} to fix` : "not recorded yet"}`).join(". ")}.
+  ${covered} von ${parts.length} Teilen vollständig. ${parts.map((p) => `${p.title}: ${p.state === "covered" ? "vollständig" : p.state === "gaps" ? `${p.gaps} zu beheben` : "noch nicht aufgezeichnet"}`).join(". ")}.
+
+complete
+  vollständig

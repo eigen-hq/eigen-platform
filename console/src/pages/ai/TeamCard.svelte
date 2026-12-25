@@ -34,7 +34,7 @@
   const mood = $derived<Mood>(a.paused ? "neutral" : asks.length ? "ask" : now.length ? "think" : last && failed(last) ? "worry" : "neutral");
   const done = $derived(week.reduce((n, d) => n + d.done, 0));
   const bad = $derived(week.reduce((n, d) => n + d.bad, 0));
-  const of = (x: Task) => sentence(line(x, title(x.app)).replace(/^About [^:]+: /, ""));
+  const of = (x: Task) => sentence(line(x, title(x.app), false));
   const href = (x: Task) => `/agents/${encodeURIComponent(x.name)}`;
 </script>
 
@@ -58,7 +58,7 @@
   </div>
   <ul>{#each signs(a) as k (k.word)}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
   <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
-    <Piles small label="" days={week.map((x) => ({ when: x.title === "Today" ? x.label : x.title, note: `${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}`, up: x.done + x.bad, warn: x.bad }))} />
+    <Piles small label="" days={week.map((x) => ({ when: x.today ? x.label : x.title, note: `${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}`, up: x.done + x.bad, warn: x.bad }))} />
   </button>
   <div class="ss">
     {#if a.paused}<span class="s rest"><span class="ic"><Icon name="moon" size={16} /></span><b>Paused</b>{#if now.length}<small>{now.length === 1 ? "One task waits" : `${now.length} tasks wait`}</small>{/if}</span>

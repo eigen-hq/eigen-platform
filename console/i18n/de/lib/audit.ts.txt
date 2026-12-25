@@ -1,0 +1,8 @@
+audit-${since.slice(0, 10)}-to-${now.toISOString().slice(0, 10)}.csv
+  protokoll-${since.slice(0, 10)}-bis-${now.toISOString().slice(0, 10)}.csv
+
+actor kind
+  =
+
+${said(a.action)} by ${who(a)}
+  ${said(a.action)} von ${who(a)}

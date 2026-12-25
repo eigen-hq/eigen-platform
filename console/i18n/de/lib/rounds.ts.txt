@@ -1,0 +1,38 @@
+Daily
+  Täglich
+
+Weekly
+  Wöchentlich
+
+When I ask
+  Auf Zuruf
+
+I look after everything each morning
+  Ich sehe jeden Morgen nach dem Rechten
+
+I look after everything each Monday
+  Ich sehe jeden Montag nach dem Rechten
+
+I look after everything once a month
+  Ich sehe einmal im Monat nach dem Rechten
+
+I look after everything when you ask me to
+  Ich sehe nach dem Rechten, wenn du es sagst
+
+The next time ${whenAt(r.next, now)}. A warning never waits for it.
+  Das nächste Mal ${whenAt(r.next, now)} Uhr. Um Warnungen kümmere ich mich immer sofort.
+
+Warnings I handle at once in any case.
+  Um Warnungen kümmere ich mich trotzdem sofort.
+
+I recommend ${word(l.recommends)} ${l.recommends === 1 ? "thing" : "things"}.
+  Ich empfehle ${l.recommends === 1 ? "eine Sache" : `${word(l.recommends)} Sachen`}.
+
+Nothing for you to do.
+  Für dich gibt es nichts zu tun.
+
+I looked after everything and recommend ${word(l.recommends)} ${l.recommends === 1 ? "thing" : "things"}.
+  Ich habe nach dem Rechten gesehen und empfehle ${l.recommends === 1 ? "eine Sache" : `${word(l.recommends)} Sachen`}.
+
+I looked after everything, and all is well.
+  Ich habe nach dem Rechten gesehen: Alles in Ordnung.

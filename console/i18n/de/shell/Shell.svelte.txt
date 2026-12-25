@@ -1,0 +1,50 @@
+Console
+  Console
+
+Main
+  Hauptmenü
+
+Eigen Console, start
+  Eigen Console, zum Start
+
+Eigen{" "}<span>Console</span>
+  =
+
+Your apps
+  Deine Apps
+
+Start
+  Start
+
+needs you
+  braucht dich
+
+the agent is working on it
+  der Agent arbeitet daran
+
+Settings
+  Einstellungen
+
+Menu
+  Menü
+
+Eigen
+  =
+
+Back to Start
+  Zurück zum Start
+
+Something waits here
+  Hier wartet etwas
+
+[aria-label] Start
+  =
+
+Search
+  Suchen
+
+Search, also with {mac ? '⌘K' : 'Ctrl K'} or /
+  Suchen, auch mit {mac ? '⌘K' : 'Strg K'} oder /
+
+Settings of {name}
+  Einstellungen von {name}

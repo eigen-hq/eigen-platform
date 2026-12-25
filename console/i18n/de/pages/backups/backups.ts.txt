@@ -1,0 +1,260 @@
+It gave no reason.
+  Den Grund kenne ich nicht.
+
+Details: ${raw}
+  =
+
+${said} Details: ${message.trim()}
+  =
+
+${t ? kindTitle(t) : "The target"} did not answer the last check.
+  Das Ziel${t?.kind ? ` (${kindTitle(t)})` : ""} hat bei der letzten Prüfung nicht geantwortet.
+
+${target} did not pass its check. Nothing was added: fix it and try again.
+  ${target} hat die Prüfung nicht bestanden. Hinzugefügt habe ich nichts. Bring es in Ordnung und versuch es noch einmal.
+
+${dayIn(iso, now)} at ${clock(iso)}
+  ${dayIn(iso, now)} um ${clock(iso)} Uhr
+
+is
+  ist
+
+are
+  sind
+
+was
+  wurde
+
+were
+  wurden
+
+No backup ran.
+  Es lief kein Backup.
+
+, ${named(late.map((k) => k.app))} after a second try
+  , ${named(late.map((k) => k.app))} im zweiten Anlauf
+
+${total === 2 ? "Both" : `All ${total}`} apps are backed up.
+  ${total === 2 ? "Beide" : `Alle ${total}`} Apps sind gesichert.
+
+${safe} of ${total} apps ${safe === 1 ? "is" : "are"} backed up.
+  ${safe} von ${total} Apps ${safe === 1 ? "ist" : "sind"} gesichert.
+
+the other ${due.length} follow
+  Die anderen ${due.length} folgen
+
+Today's backup is done for ${named(ok.map((k) => k.app))}${second}, ${rest} on schedule.
+  ${named(ok.map((k) => k.app))} ${ok.length === 1 ? "hat" : "haben"} das heutige Backup schon${second}. ${rest} nach Plan.
+
+Today's backups follow on schedule.
+  Die heutigen Backups folgen nach Plan.
+
+${named(due.map((k) => k.app))} is backed up. Today's backup follows on schedule.
+  ${named(due.map((k) => k.app))} ist gesichert. Das heutige Backup folgt nach Plan.
+
+${named([ok[0]!.app])} ${is} backed up${late.length ? ", after a second try" : ""}.
+  ${named([ok[0]!.app])} ${is} gesichert${late.length ? ", im zweiten Anlauf" : ""}.
+
+${total === 2 ? "Both" : `All ${total}`} apps ${are} backed up${second}.
+  ${total === 2 ? "Beide" : `Alle ${total}`} Apps ${are} gesichert${second}.
+
+${ok.length} of ${total} apps ${ok.length === 1 ? is : are} backed up${second}.
+  ${ok.length} von ${total} Apps ${ok.length === 1 ? is : are} gesichert${second}.
+
+is new, its first backup follows
+  ist neu, das erste Backup folgt
+
+are new, their first backups follow
+  sind neu, die ersten Backups folgen
+
+${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backed up now.
+  ${named(busy.map((k) => k.app))} ${busy.length === 1 ? "wird" : "werden"} gerade gesichert.
+
+, I try again in a moment
+  . Ich versuche es gleich noch einmal
+
+, I try again at about ${clock(new Date(next).toISOString())}
+  . Ich versuche es gegen ${clock(new Date(next).toISOString())} Uhr noch einmal
+
+${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.
+  ${who} ${out.length === 1 ? is : are} nicht gesichert${again}.
+
+No backup yet
+  Noch kein Backup
+
+The first one runs tonight; then a night appears here each day.
+  Das erste läuft heute Nacht. Dann kommt hier jeden Tag eine Nacht dazu.
+
+${w.slice(0, -1).join(", ")} and ${w.at(-1)}
+  ${w.slice(0, -1).join(", ")} und ${w.at(-1)}
+
+Tap a night to see what it can bring back.
+  Tippe eine Nacht an, dann siehst du, was sich daraus zurückholen lässt.
+
+Backed up last night
+  Letzte Nacht gesichert
+
+Backed up every night
+  Jede Nacht gesichert
+
+A backup every night, not always of every app
+  Jede Nacht ein Backup, nicht immer von jeder App
+
+${list(part)}: an app is missing. ${tap}
+  ${list(part)}: Eine App fehlt. ${tap}
+
+${list(late)}: a second try was needed. ${tap}
+  ${list(late)}: Es brauchte einen zweiten Anlauf. ${tap}
+
+${plural(miss.length, "night")} without a backup
+  ${plural(miss.length, "Nacht|Nächte")} ohne Backup
+
+${list(miss)}: nothing completed. ${tap}
+  ${list(miss)}: Kein Backup wurde fertig. ${tap}
+
+the newest copy is from ${when(g.lastCopy, now)}
+  Die neueste Kopie ist von ${when(g.lastCopy, now)}
+
+there is no copy yet
+  Eine Kopie gibt es noch nicht
+
+The last backup failed${g.failedAt ? ` ${when(g.failedAt, now)}` : ""}; ${copy}.
+  Das letzte Backup hat nicht geklappt. ${g.failedAt ? `Versucht habe ich es ${onDay(g.failedAt, now)} um ${clock(g.failedAt)} Uhr. ` : ""}${copy}.
+
+The newest copy holds the data but not the app's keys, so a new cell may not open it. The next backup takes them along.
+  Die neueste Kopie enthält die Daten, aber nicht die Schlüssel der App. Eine neue Plattform könnte sie vielleicht nicht öffnen. Das nächste Backup nimmt die Schlüssel mit.
+
+It is new, and its first backup comes as soon as it runs.
+  Die App ist neu. Ihr erstes Backup kommt, sobald sie läuft.
+
+It is late: ${copy}.
+  Das Backup ist überfällig. ${copy}.
+
+No copy yet, and no schedule: backups start only by hand.
+  Es gibt noch keine Kopie und auch keinen Zeitplan. Backups starten hier nur von Hand.
+
+No copy since it was installed.
+  Seit der Installation gibt es noch keine Kopie.
+
+Nothing is backed up yet.
+  Noch ist nichts gesichert.
+
+Choose a place outside the cell, and I back up everything every night.
+  Wähl einen Ort außerhalb der Plattform, dann sichere ich jede Nacht alles.
+
+The backups cannot reach their target.
+  Die Backups kommen nicht an ihrem Ziel an.
+
+${causeOf(d.target, re.message)} New backups wait until then.
+  ${causeOf(d.target, re.message)} Neue Backups warten, bis es wieder geht.
+
+${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.
+  ${names(restoring)} ${restoring.length === 1 ? "kommt" : "kommen"} aus einem Backup zurück.
+
+I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}.
+  Ich hole sie gerade zurück und prüfe, ob ${restoring.length === 1 ? "sie startet" : "sie starten"}.
+
+${t(busy[0]!.app)} is being backed up.
+  ${t(busy[0]!.app)} wird gerade gesichert.
+
+${busy.length} apps are being backed up.
+  ${busy.length} Apps werden gerade gesichert.
+
+The apps keep running meanwhile.
+  Die Apps laufen dabei weiter.
+
+${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.
+  ${names(bad)} ${bad.length === 1 ? "ist" : "sind"} nicht gesichert.
+
+Each one says why below.
+  Unten steht bei jeder, warum.
+
+The copy to ${placeTitle(late[0]!)} is behind.
+  Die Kopie bei ${placeTitle(late[0]!)} ist nicht aktuell.
+
+${late.length} copies of the backups are behind.
+  ${late.length} Kopien der Backups sind nicht aktuell.
+
+No backup yet.
+  Noch kein Backup.
+
+The first one runs tonight.
+  Das erste läuft heute Nacht.
+
+Almost everything is backed up.
+  Fast alles ist gesichert.
+
+${names(fresh)} is new, and its first backup comes as soon as it runs.
+  ${names(fresh)} ist neu. Das erste Backup kommt, sobald die App läuft.
+
+${names(fresh)} are new, and their first backups come as soon as they run.
+  ${names(fresh)} sind neu. Ihre ersten Backups kommen, sobald sie laufen.
+
+a copy is late or lacks its keys.
+  Eine Kopie ist überfällig, oder ihr fehlen die Schlüssel.
+
+Everything is backed up.
+  Alles ist gesichert.
+
+Last backup ${when(last.at, now)}.
+  Letztes Backup ${onDay(last.at, now)} um ${clock(last.at)} Uhr.
+
+first copy soon
+  erste Kopie folgt
+
+copy failed
+  nicht geklappt
+
+copying the newest
+  kopiert das Neueste
+
+first copy running
+  erste Kopie läuft
+
+complete, ${when(c.copied ?? c.ended ?? c.started, now)}
+  vollständig, ${when(c.copied ?? c.ended ?? c.started, now)}
+
+behind since ${when(c.copied ?? c.started, now)}
+  nicht aktuell seit ${when(c.copied ?? c.started, now)}
+
+The backups are safe, there is just one copy fewer than you set.
+  Die Backups sind sicher, es gibt nur eine Kopie weniger, als du festgelegt hast.
+
+Nothing has reached it since it was added ${onDay(p.added, now)}. ${oneFewer}
+  Seit der Ort ${onDay(p.added, now)} dazukam, ist dort nichts angekommen. ${oneFewer}
+
+It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${oneFewer}
+  Dort fehlen die Backups seit ${p.late ? when(p.late, now) : "einer Weile"}. ${oneFewer}
+
+${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}
+  ${xs.slice(0, -1).join(", ")} und ${xs.at(-1)}
+
+Only in the cell
+  Nur hier auf der Plattform
+
+Nothing gets to the copy outside
+  Außerhalb kommt gerade nichts an
+
+The copies in ${and(places.map(placeTitle))} stay as they were.
+  Die Kopien bei ${and(places.map(placeTitle))} bleiben, wie sie waren.
+
+New backups wait until then.
+  Neue Backups warten, bis es wieder geht.
+
+A copy outside the cell
+  Eine Kopie außerhalb der Plattform
+
+The copy to ${placeTitle(failed[0]!)} failed
+  Die Kopie bei ${placeTitle(failed[0]!)} hat nicht geklappt
+
+${failed.length} copies failed
+  ${failed.length} Kopien haben nicht geklappt
+
+In ${n} places outside the cell
+  An ${n} Orten außerhalb der Plattform
+
+[rest] follows
+  folgt
+
+[rest] follow
+  folgen

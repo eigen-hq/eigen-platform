@@ -21,7 +21,7 @@
   const fix = (s: NonNullable<typeof r.data>) => s.sections.flatMap((x) => x.gaps).slice(0, 3);
 </script>
 
-<Frame {r} {act} doing="the proof since {since ? day(since) : 'then'}" gone="The evidence is gone.">
+<Frame {r} {act} reading="reading the proof since {since ? day(since) : 'then'}" doing="the proof since {since ? day(since) : 'then'}" gone="The evidence is gone.">
   {#snippet children(s)}
     {@const h = headOf(s)}
     <div class="pf">

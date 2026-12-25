@@ -1,0 +1,29 @@
+Your logins
+  Deine Zugänge
+
+Your people
+  Dein Team
+
+${x.slice(0, -1).join(", ")} and ${x.at(-1)}
+  ${x.slice(0, -1).join(", ")} und ${x.at(-1)}
+
+You said ${said}.
+  Du hast ${said} genannt.
+
+You picked it.
+  Du hast sie ausgesucht.
+
+Because of “${trade.words[0]}”: most who do that need it.
+  Wegen „${trade.words[0]}“: Wer das macht, braucht sie meist.
+
+It follows from what you do.
+  Das ergibt sich aus dem, was deine Firma macht.
+
+Nearly every company needs it.
+  Fast jede Firma braucht sie.
+
+Hello ${g.name.split(/\s+/)[0]},\n\nhere is your access to ${company ? `the apps of ${company}` : "our apps"}:\n\n${link}\nName: ${g.username}\nPassword for the first time: ${password}\n\nYou choose your own password when you sign in.
+  Hallo ${g.name.split(/\s+/)[0]},\n\nhier ist dein Zugang zu ${company ? `den Apps von ${company}` : "unseren Apps"}:\n\n${link}\nAnmeldename: ${g.username}\nPasswort fürs erste Mal: ${password}\n\nBeim Anmelden wählst du dein eigenes Passwort.
+
+[ready] Ready
+  Fertig

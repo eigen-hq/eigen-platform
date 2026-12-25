@@ -1,0 +1,32 @@
+${decimal(b / 1e12)} TB
+  =
+
+${Math.round(b / 1e9)} GB
+  =
+
+not growing
+  wächst nicht
+
+full in about ${plural(Math.max(1, Math.round(days)), "day")}
+  in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll
+
+lasts about ${Math.round(days / 7)} weeks
+  reicht etwa ${Math.round(days / 7)} Wochen
+
+lasts about ${Math.round(days / 30)} months
+  reicht etwa ${Math.round(days / 30)} Monate
+
+lasts for years
+  reicht Jahre
+
+reading how full the disks are
+  das Laden der Speicherbelegung
+
+The cell has no disks to measure.
+  Es gibt keine Platten, die ich messen könnte.
+
+{pct} % of {size(d.size)} used
+  {pct} % von {size(d.size)} belegt
+
+{pct} percent used
+  {pct} Prozent belegt

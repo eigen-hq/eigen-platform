@@ -8,7 +8,10 @@
   import type { Act, Reading } from "./read.svelte";
   import Notice from "../../../lib/ui/Notice.svelte";
 
-  let { r, gone, act, doing, children }: { r: Reading<T>; gone: string; act?: Act; doing: string; children: Snippet<[T]> } = $props();
+  // reading: what the block reads, as a failure says it ("reading the address
+  // of Nextcloud"); doing: the same for its buttons. Two whole phrases, since
+  // not every language builds the one out of the other.
+  let { r, gone, act, reading, doing = "", children }: { r: Reading<T>; gone: string; act?: Act; reading: string; doing?: string; children: Snippet<[T]> } = $props();
 </script>
 
 {#if r.data !== undefined}
@@ -18,7 +21,7 @@
 {:else if r.gone}
   <p class="gone">{gone}</p>
 {:else if r.error}
-  <div class="fail"><Failure error={r.error} doing="reading {doing}" onretry={r.run} /></div>
+  <div class="fail"><Failure error={r.error} doing={reading} onretry={r.run} /></div>
 {:else}
   <div class="wait" aria-label="Reading" aria-busy="true"><span></span><span></span></div>
 {/if}

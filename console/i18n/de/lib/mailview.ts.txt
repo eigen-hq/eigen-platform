@@ -1,0 +1,44 @@
+On a blocklist
+  Auf einer Sperrliste
+
+Not checked this time
+  Diesmal nicht geprüft
+
+Receivers trust your mail
+  Empfänger vertrauen deinen Mails
+
+Receivers may not trust your mail
+  Empfänger trauen deinen Mails vielleicht nicht
+
+Mail to your domain comes here
+  Mails an deine Domain kommen hier an
+
+Mail to your domain goes elsewhere
+  Mails an deine Domain gehen woandershin
+
+The server's name and address
+  Name und Adresse des Servers
+
+Blocklists
+  Sperrlisten
+
+Delivery policy
+  Regeln für die Zustellung
+
+Certificate for mail apps
+  Zertifikat für Mailprogramme
+
+Last check
+  Letzte Prüfung
+
+${s.domain} is on a blocklist
+  ${s.domain} steht auf einer Sperrliste
+
+Receivers may file your mail as spam
+  Deine Mails können im Spam landen
+
+One thing keeps mail from arriving well
+  Eine Sache stört die Zustellung
+
+${warn.length} things keep mail from arriving well
+  ${warn.length} Sachen stören die Zustellung

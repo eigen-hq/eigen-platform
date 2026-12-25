@@ -1,0 +1,77 @@
+Choose where backups go
+  Ort für Backups wählen
+
+See where backups go
+  Ort der Backups ansehen
+
+See the backups
+  Backups ansehen
+
+Open Backups
+  Backups öffnen
+
+Make a new export
+  Neuen Export machen
+
+See the changes
+  Änderungen ansehen
+
+Decide on it
+  Entscheiden
+
+See the machines
+  Server ansehen
+
+Add a machine
+  Server hinzufügen
+
+See what is switched on
+  Ansehen, was an ist
+
+Open Machines
+  Server öffnen
+
+See your apps
+  Deine Apps ansehen
+
+See what fills it
+  Ansehen, was ihn füllt
+
+Open the catalog
+  Katalog öffnen
+
+Open Team
+  Team öffnen
+
+Change the budget
+  Budget ändern
+
+Connect a model
+  Modell verbinden
+
+Enter the price
+  Preis eintragen
+
+Open AI
+  KI öffnen
+
+Set up mail
+  Mail einrichten
+
+Open Mail
+  Mail öffnen
+
+See the updates
+  Updates ansehen
+
+It stopped over a technical problem.
+  Ein technisches Problem hat es gestoppt.
+
+${upper(doing)} did not work
+  ${upper(doing)} hat nicht geklappt
+
+This did not work
+  Das hat nicht geklappt
+
+Something here does not fit yet
+  Hier passt etwas noch nicht

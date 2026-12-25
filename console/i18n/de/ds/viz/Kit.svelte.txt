@@ -1,0 +1,5 @@
+{who} may open {title}, {open ? 'without signing in' : 'with their account'}, at {address}.{things.length ? ` It gets: ${things.filter((k) => k.change !== '-').map((k) => [k.name, k.size].filter(Boolean).join(' ')).join(', ')}${copied ? ', copied every night' : ''}.` : ''}
+  Wer {title} öffnen darf: {who}, {open ? 'ohne Anmeldung' : 'mit dem eigenen Konto'}, unter {address}.{things.length ? ` Die App bekommt: ${things.filter((k) => k.change !== '-').map((k) => [k.name, k.size].filter(Boolean).join(' ')).join(', ')}${copied ? ', jede Nacht gesichert' : ''}.` : ''}
+
+Copied every night
+  Jede Nacht gesichert

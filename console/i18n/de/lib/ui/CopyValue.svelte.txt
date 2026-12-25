@@ -1,0 +1,8 @@
+value
+  Wert
+
+Copy ${label}
+  ${label} kopieren
+
+Copy failed: select the text instead
+  Kopieren ging nicht. Markier den Text und kopier ihn selbst.

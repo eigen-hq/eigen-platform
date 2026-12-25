@@ -16,7 +16,7 @@ test("zones read as their cities, UTC while none is set", () => {
 });
 
 test("the window in the company's hours, and the reader's when theirs differ", () => {
-  assert.deepEqual(span(1, 4, "Europe/Berlin", "Europe/Berlin", winter), { there: "01:00 to 05:00 Berlin time", yours: "", night: true });
+  assert.deepEqual(span(1, 4, "Europe/Berlin", "Europe/Berlin", winter), { there: "01:00 to 05:00 Berlin time", from: "01:00", yours: "", night: true });
   assert.equal(span(1, 4, "Europe/Berlin", "America/New_York", winter).yours, "19:00 to 23:00 your time");
   assert.equal(span(1, 4, "Australia/Sydney", "Asia/Kolkata", winter).yours, "19:30 to 23:30 your time");
   assert.equal(span(1, 4, "", "UTC", winter).there, "01:00 to 05:00 UTC");

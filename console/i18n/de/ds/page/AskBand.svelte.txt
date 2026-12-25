@@ -1,0 +1,8 @@
+Ask something else
+  Etwas anderes fragen
+
+Open as a page ›
+  Als Seite öffnen ›
+
+the console page ${about}
+  die Seite ${about}

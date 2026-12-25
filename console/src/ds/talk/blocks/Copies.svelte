@@ -14,7 +14,7 @@
   const r = new Reading(async () => must(await api.GET("/v0/backup-target")), () => onhide());
 </script>
 
-<Frame {r} doing="where the backups are kept" gone="The backup target is gone.">
+<Frame {r} reading="reading where the backups are kept" gone="The backup target is gone.">
   {#snippet children(t)}
     {@const line = copiesLine(t)}
     <p class="cap2" class:badc={line.need}>{line.statement}</p>

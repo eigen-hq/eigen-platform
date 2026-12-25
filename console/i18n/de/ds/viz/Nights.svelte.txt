@@ -1,0 +1,2 @@
+The last ${nights.length} nights: ${nights.filter((n) => n.state === "ok" || n.state === "late").length} backed up${count("part") ? `, ${count("part")} without an app` : ""}${count("miss") ? `, ${count("miss")} without a backup` : ""}
+  Die letzten ${nights.length} Nächte: ${nights.filter((n) => n.state === "ok" || n.state === "late").length} gesichert${count("part") ? `, ${count("part")} unvollständig` : ""}${count("miss") ? `, ${count("miss")} ohne Backup` : ""}

@@ -38,7 +38,7 @@
     });
 </script>
 
-<Frame {r} {act} doing="the AI budget" gone="The AI budget is gone.">
+<Frame {r} {act} reading="reading the AI budget" doing="the AI budget" gone="The AI budget is gone.">
   {#snippet children(g)}
     {@const now = g.budget.monthly ?? 0}
     {@const m = month(g.spend, now > 0 ? "agents" : "all")}

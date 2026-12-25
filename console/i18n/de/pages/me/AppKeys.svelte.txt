@@ -1,0 +1,26 @@
+Your own app keys
+  Deine eigenen App-Schlüssel
+
+Your keys did not load
+  Deine Schlüssel ließen sich nicht laden
+
+Your agents work as you in ${names(keys.map(title))}
+  Deine Agenten nutzen ${names(keys.map(title))} in deinem Namen
+
+Your agents use your cell account
+  Deine Agenten nutzen dein Konto hier
+
+Some apps want a key of yours.
+  Manche Apps wollen einen Schlüssel von dir.
+
+reading your app keys
+  das Laden deiner App-Schlüssel
+
+since {ago(k.at)}
+  verbunden {ago(k.at)}
+
+Add another app
+  Weitere App hinzufügen
+
+Add a key
+  Schlüssel hinzufügen

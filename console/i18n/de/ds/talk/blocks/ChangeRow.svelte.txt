@@ -1,0 +1,5 @@
+Taking it back: ${title} goes back to how it was before, with a backup first.
+  Wird zurückgenommen. ${title} geht auf den Stand davor zurück, vorher wird gesichert.
+
+Open
+  Öffnen

@@ -23,6 +23,7 @@
   }, () => onhide());
   const act = new Act(r.run);
   const short = { anyone: "Anyone", signedIn: "Signed in", network: "Office only" } as const;
+  const opens = { anyone: "opens for anyone who reaches the cell", signedIn: "opens only for people signed in to the cell", network: "opens only from your company's network" } as const;
   const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
   const set = (a: App, to: Reach) =>
@@ -32,12 +33,12 @@
     });
 </script>
 
-<Frame {r} {act} doing="the address of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading the address of {b.subject}" doing="the address of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {@const now = a.reach as Reach | ""}
     {@const cert = a.url && g.certs ? certOf(host(a.url), g.certs) : undefined}
-    <Row title={a.url ? host(a.url) : a.title || a.name} note="{a.title || a.name} · {now ? reachLine(now).replace(/^It /, '').toLowerCase() : 'nobody opens it in a browser'}">
+    <Row title={a.url ? host(a.url) : a.title || a.name} note="{a.title || a.name} · {now ? opens[now] : 'nobody opens it in a browser'}">
       {#snippet lead()}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={32} />{/snippet}
       {#snippet trail()}
         {#if cert?.late}<span class="late" title={cert.why}>certificate not renewed</span>{:else if cert?.notAfter}<time>encrypted until {shortDay(cert.notAfter)}</time>{/if}

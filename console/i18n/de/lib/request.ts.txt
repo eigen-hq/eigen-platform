@@ -1,0 +1,80 @@
+${n[0]} and ${n.length - 1} others
+  ${n[0]} und ${n.length - 1} weitere
+
+ask${s} to get in
+  ${s ? "möchte" : "möchten"} Zugriff
+
+offer${s} an app of their own
+  ${s ? "bietet" : "bieten"} eine eigene App an
+
+ask${s} for an app
+  ${s ? "bittet" : "bitten"} um eine App
+
+Open ${plan.title} to ${names(r)}?
+  ${plan.title} für ${names(r)} öffnen?
+
+Make ${plan.title} a company app?
+  ${plan.title} zur Firmen-App machen?
+
+Install ${plan.title}?
+  ${plan.title} installieren?
+
+Set up ${plan.title}?
+  ${plan.title} einrichten?
+
+What could do this: ${r.title}?
+  Was passt dafür: ${r.title}?
+
+Let them in
+  Zugriff geben
+
+Share it
+  Teilen
+
+Install it
+  Installieren
+
+for everyone
+  für alle
+
+for ${groupNames(p.groups ?? []).join(", ")}
+  für ${groupNames(p.groups ?? []).join(", ")}
+
+for themselves
+  für sich selbst
+
+Ops looks into it
+  Ops sieht nach
+
+Waits for ${r.people.find((p) => p.state === "question")?.username ?? "an answer"}
+  Wartet auf ${r.people.find((p) => p.state === "question")?.username ?? "eine Antwort"}
+
+[label] Ready
+  Bereit
+
+Taken back
+  Zurückgezogen
+
+${r.same.map((s) => s.title).join(", ")} ${r.same.length === 1 ? "does" : "do"} this already
+  ${r.same.map((s) => s.title).join(", ")} ${r.same.length === 1 ? "kann" : "können"} das schon
+
+The platform still reads it
+  Die Plattform liest es noch
+
+The platform has not read it yet
+  Die Plattform hat es noch nicht gelesen
+
+, and ${wide.length - 1} more
+  und ${wide.length - 1} weitere
+
+Keeps to itself
+  Bleibt für sich
+
+There is room
+  Platz ist da
+
+There is no room
+  Der Platz reicht nicht
+
+Needed by ${new Date(`${until}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+  Gebraucht bis ${new Date(`${until}T12:00:00`).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" })}

@@ -1,0 +1,155 @@
+Waiting for room on a machine
+  Wartet auf Platz auf einem Server
+
+Certificate issuer
+  Aussteller der Zertifikate
+
+Login database
+  Datenbank der Anmeldung
+
+Platform database
+  Datenbank der Plattform
+
+The platform's own data has no working backup
+  Die eigenen Daten der Plattform haben kein funktionierendes Backup
+
+The accounts and passwords have no working backup
+  Konten und Passwörter haben kein funktionierendes Backup
+
+Login certificate
+  Zertifikat der Anmeldung
+
+Certificate of every address
+  Zertifikat für alle Adressen
+
+Volumes
+  Datenträger
+
+Backup target
+  Ziel der Backups
+
+Health checks
+  Prüfungen der Plattform
+
+Metrics store
+  Messwerte
+
+Certificates
+  Zertifikate
+
+The cell is too full
+  Zu wenig Platz für alles, was laufen soll
+
+The list of malicious packages is out of date
+  Die Liste schädlicher Pakete ist veraltet
+
+Files and mail are not checked for malware
+  Dateien und Mails werden nicht auf Schadsoftware geprüft
+
+The malware scanner's signatures are out of date
+  Der Scanner kennt die neueste Schadsoftware nicht
+
+The list of known holes is out of date
+  Die Liste bekannter Sicherheitslücken ist veraltet
+
+The assistant that looks after the cell stays away
+  Der Assistent, der hier nach dem Rechten sieht, bleibt weg
+
+The naming service does not take the cell's address
+  Der Namensdienst übernimmt die Adresse der Plattform nicht
+
+Another server holds the cell's name
+  Ein anderer Server belegt den Namen der Plattform
+
+Mail from outside waits at its senders
+  Mails von außen warten beim Absender
+
+The room for files is nearly used up
+  Der Platz für Dateien ist fast aufgebraucht
+
+The mailboxes have no working backup
+  Die Postfächer haben kein funktionierendes Backup
+
+The naming service's addresses have no working backup
+  Die Adressen des Namensdienstes haben kein funktionierendes Backup
+
+the platform
+  die Plattform
+
+the app builder
+  die App-Werkstatt
+
+the cell's base
+  die Basis der Plattform
+
+the app installer
+  die App-Installation
+
+Machine ${machineName(name)}
+  Server ${machineName(name)}
+
+Containers on ${machineName(name)}
+  Container auf ${machineName(name)}
+
+Disk of ${machineName(name)} fills up
+  Die Platte von ${machineName(name)} wird voll
+
+Services of ${part(name)}
+  Dienste für ${part(name)}
+
+${who} ran out of memory
+  ${who} hatte zu wenig Arbeitsspeicher
+
+${who} restarts again and again
+  ${who} startet immer wieder neu
+
+${who} near its memory limit
+  ${who} stößt beim Arbeitsspeicher fast an die Grenze
+
+${who} is running out of room
+  ${who} hat bald keinen Platz mehr
+
+${who} was stopped: its machine ran short
+  ${who} wurde angehalten, weil es auf dem Server eng wurde
+
+${machineName(name)} is short of memory
+  ${machineName(name)} hat zu wenig Arbeitsspeicher
+
+Certificate ${f.id.split("/")[2] ?? ""} not renewed
+  Zertifikat ${f.id.split("/")[2] ?? ""} nicht erneuert
+
+The copy of the backups to ${f.id.slice("backup/place-".length)} is behind
+  Die Kopie der Backups bei ${f.id.slice("backup/place-".length)} ist nicht aktuell
+
+${who} has no working backup
+  ${who} hat kein funktionierendes Backup
+
+${who}'s backup did not come back as a working app
+  ${who} kam im Probelauf aus dem Backup nicht zum Laufen
+
+${who} was cut off by a false alarm
+  ${who} wurde durch einen Fehlalarm abgeschnitten
+
+${who} is cut off: it brings a malicious package
+  ${who} ist abgeschnitten, weil ein schädliches Paket dabei ist
+
+${who} has serious holes, and an update waits
+  ${who} hat schwere Sicherheitslücken, und ein Update wartet
+
+The cell's mail is at risk
+  Deine Mails kommen vielleicht nicht an
+
+Backup target failed its check
+  Das Ziel der Backups hat die Prüfung nicht bestanden
+
+[storage] Storage
+  Speicher
+
+[cert-manager] certificates
+  die Zertifikatsverwaltung
+
+[cnpg-system] databases
+  die Datenbankverwaltung
+
+[longhorn-system] storage
+  die Speicherverwaltung

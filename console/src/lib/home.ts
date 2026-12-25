@@ -64,13 +64,15 @@ const busy: Partial<Record<App["phase"], string>> = {
 
 /** Where the cell stands: it needs the admin, the platform is busy with it, or all is well. */
 type Mood = "you" | "busy" | "good";
+/** Its headline; well when everything runs, empty when there is no app yet. */
+type Hero = { lines: [string, string]; mood: Mood; well?: true; empty?: true };
 
 /** The two lines at the top of Home and where the cell stands; problems counts what the platform found under the apps. */
 /** hero answers "is everything fine?". planned, when set, is planned work
  * on a machine and what it is in a sentence (E-421): what is down then is
  * expected. others counts what else waits for the person, such as an
  * agent's question. agents says whether there is a model for one to look. */
-export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }, others = 0, agents = true): { lines: [string, string]; mood: Mood } {
+export function hero(apps: App[], changes: Change[], title: (app: string) => string, problems = 0, planned?: { machine: string; apps: string[]; line: string }, others = 0, agents = true): Hero {
   const waiting = changes.filter((c) => c.phase === "WaitingForApproval");
   const needs = waiting.length + others;
   const wait = others ? `${plural(needs, "thing waits", "things wait")} for you.` : waiting.length ? `${plural(waiting.length, "change waits", "changes wait")} for your OK.` : "";
@@ -89,7 +91,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   if (planned && !problems) {
     const out = apps.filter((a) => planned.apps.includes(a.name) && !isUp(a));
     const rest = hero(apps.filter((a) => !out.includes(a)), changes, title, 0, undefined, others, agents);
-    if (rest.lines[0] !== "Everything is running." && apps.length) return rest;
+    if (!rest.well && apps.length) return rest;
     const on = `planned work on ${planned.machine}`;
     const first = !out.length ? `Planned work on ${planned.machine}.` : out.length === 1 ? `${name(out)} waits for ${on}.` : `${out.length} apps wait for ${on}.`;
     return { lines: [first, planned.line], mood: "busy" };
@@ -125,9 +127,9 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
     return { lines: [first, wait || "The platform keeps checking and acts if this goes on."], mood: needs ? "you" : "busy" };
   }
   if (problems) return { lines: [problems === 1 ? "The cell has a problem." : `The cell has ${problems} problems.`, wait || "See what the checks found."], mood: "you" };
-  if (needs) return { lines: ["Everything is running.", wait], mood: "you" };
-  if (!apps.length) return { lines: ["The cell is ready.", "Add the first app."], mood: "good" };
-  return { lines: ["Everything is running.", "Nothing waits for you."], mood: "good" };
+  if (needs) return { lines: ["Everything is running.", wait], mood: "you", well: true };
+  if (!apps.length) return { lines: ["The cell is ready.", "Add the first app."], mood: "good", empty: true };
+  return { lines: ["Everything is running.", "Nothing waits for you."], mood: "good", well: true };
 }
 
 /** The newest finished backup over all apps, or the newest failed one if that came later. */

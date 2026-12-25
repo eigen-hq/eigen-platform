@@ -1,0 +1,272 @@
+The step this part shows is not in the task.
+  Den Schritt zu diesem Teil gibt es in der Aufgabe nicht.
+
+This page is no longer in the guide.
+  Diese Seite gibt es in der Anleitung nicht mehr.
+
+This console cannot show ${r.operation} yet.
+  ${r.operation} kann ich hier noch nicht anzeigen.
+
+Memory
+  Arbeitsspeicher
+
+Processor and memory
+  Prozessor und Arbeitsspeicher
+
+${what} of ${machineName(p.name ?? "")}
+  ${what} von ${machineName(p.name ?? "")}
+
+How the app stands
+  Wie es der App geht
+
+Its container
+  Container der App
+
+Its containers
+  Container der App
+
+Its log, the run before
+  Log vor dem letzten Neustart
+
+Its log
+  Log der App
+
+What the cluster said
+  Was der Cluster meldet
+
+Mail on ${p.name ?? ""}
+  Mail unter ${p.name ?? ""}
+
+The cell's mail server
+  Mailserver der Plattform
+
+From the guide
+  Aus der Anleitung
+
+Trust
+  Vertrauen
+
+Incoming mail
+  Eingehende Mails
+
+Name and address
+  Name und Adresse
+
+Secure delivery
+  Sichere Zustellung
+
+Daily check
+  Tägliche Prüfung
+
+Blocklists
+  Sperrlisten
+
+Hide ${label}
+  ${label} ausblenden
+
+Show ${label}
+  ${label} anzeigen
+
+<mark>{b.find}</mark> in {plural(n, what)}
+  <mark>{b.find}</mark> in {plural(n, what)}
+
+No {what} has <mark>{b.find}</mark> now
+  Gerade enthält keine {what.split("|")[0]} <mark>{b.find}</mark>
+
+Show the span the agent read
+  Den Zeitraum zeigen, den der Agent gelesen hat
+
+Show the span up to now
+  Den Zeitraum bis jetzt zeigen
+
+Up to now
+  Bis jetzt
+
+Until ${until(d.got.kind === "usage" ? d.got.end : 0)}
+  Bis ${until(d.got.kind === "usage" ? d.got.end : 0).replace("Gestern", "gestern")} Uhr
+
+Read again now; the agent read it at {clock24(b.read.at)}
+  Gerade neu geladen. Der Agent hat es um {clock24(b.read.at)} Uhr gelesen
+
+The step the agent read this in
+  Der Schritt, in dem der Agent das gelesen hat
+
+step {b.step}
+  Schritt {b.step}
+
+Ask the agent about this
+  Den Agenten danach fragen
+
+About ${inText} (step ${b.step}):
+  Zu „${inText}“ (Schritt ${b.step}):
+
+reading {inText} again
+  das Aktualisieren von „{inText}“
+
+reading {inText}
+  das Laden von „{inText}“
+
+What the agent read here is gone.
+  Was der Agent hier gelesen hat, gibt es nicht mehr.
+
+Not ${c.type.toLowerCase()}
+  Nicht erfüllt: ${c.type}
+
+Sends as ${a.mail.address}
+  Verschickt Mails als ${a.mail.address}
+
+Sends no mail
+  Verschickt keine Mails
+
+Through ${a.mail.relay}
+  Über ${a.mail.relay}
+
+Delivered by the cell's mail server
+  Zugestellt vom Mailserver der Plattform
+
+A personal app or a copy
+  Eine persönliche App oder eine Kopie
+
+Without mail
+  Ohne Mail
+
+Without the cell's mailboxes
+  Ohne Postfächer der Plattform
+
+Without a relay for calls
+  Ohne Vermittlung für Anrufe
+
+Without ${w.name ?? "a key"}
+  Ohne ${w.name ?? "einen Schlüssel"}
+
+restarted ${plural(c.restarts, "time")}
+  ${c.restarts === 1 ? "einmal" : `${c.restarts}-mal`} neu gestartet
+
+never restarted
+  nie neu gestartet
+
+${mb(c.memoryUsed)}${c.memoryLimit ? ` of ${mb(c.memoryLimit)}` : ""} memory
+  ${mb(c.memoryUsed)}${c.memoryLimit ? ` von ${mb(c.memoryLimit)}` : ""} Arbeitsspeicher
+
+{mb(c.memoryUsed)} of {mb(c.memoryLimit)} memory
+  {mb(c.memoryUsed)} von {mb(c.memoryLimit)} Arbeitsspeicher
+
+This container does not run now.
+  Dieser Container läuft gerade nicht.
+
+No container runs now.
+  Gerade läuft kein Container.
+
+${c.name} in ${pod.name}
+  =
+
+${who}: pod
+  ${who}: Pod
+
+${who}: image
+  ${who}: Image
+
+${who}: state
+  ${who}: Zustand
+
+${who}: last exit
+  ${who}: zuletzt beendet
+
+${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${ago(c.lastExit.at)}
+  ${c.lastExit.reason}, Code ${c.lastExit.exitCode}, ${ago(c.lastExit.at)}
+
+"${b.find}" in ${plural(x.hits, "line")}
+  „${b.find}“ in ${plural(x.hits, "Zeile|Zeilen")}
+
+No line has "${b.find}" now
+  Gerade steht „${b.find}“ in keiner Zeile
+
+The end of the log
+  Das Ende des Logs
+
+the last at ${lineOf(g.lines[x.last] ?? "").time || "an unknown time"}
+  ${lineOf(g.lines[x.last] ?? "").time ? `zuletzt um ${lineOf(g.lines[x.last] ?? "").time} Uhr` : "Zeit unbekannt"}
+
+so these are the last lines
+  deshalb stehen hier die letzten Zeilen
+
+line
+  Zeile|Zeilen
+
+the lines
+  Zeilen
+
+Lines left out
+  Ausgelassene Zeilen
+
+The log is empty now.
+  Das Log ist gerade leer.
+
+, ${e.count} times
+  , ${e.count}-mal
+
+The cluster has nothing to say about it now.
+  Der Cluster meldet gerade nichts dazu.
+
+nothing more
+  nichts weiter
+
+The cell has no mail server of its own: it sends through the admin's.
+  Die Plattform hat keinen eigenen Mailserver. Sie verschickt über den, den ein Admin eingetragen hat.
+
+${s.domain} is proven yours
+  ${s.domain} gehört nachweislich dir
+
+Not proven yet
+  Noch nicht nachgewiesen
+
+DNS answers with its DKIM key, so receivers trust mail from it
+  Im DNS steht der DKIM-Schlüssel, deshalb vertrauen Empfänger den Mails von dort
+
+Add its DKIM record first: it proves the domain is yours
+  Trag zuerst den DKIM-Eintrag ein. Er beweist, dass die Domain dir gehört
+
+${open} of ${s.records.length} records missing
+  ${open} von ${s.records.length} Einträgen ${open === 1 ? "fehlt" : "fehlen"}
+
+Every record answers
+  Alle Einträge sind da
+
+If it has an SPF record already, add the address to it instead of a second one. Set MX last.
+  Gibt es schon einen SPF-Eintrag, ergänze die Adresse dort, statt einen zweiten anzulegen. Setz MX zuletzt.
+
+Mail from and to the domain runs through the cell
+  Mails von und an die Domain laufen über die Plattform
+
+Mail would reach the wrong mailbox
+  Mails kämen im falschen Postfach an
+
+The cell would put the mail to {s.taken.join(', ')} into a mailbox that is not theirs. Give them another address first.
+  Mails an {s.taken.join(', ')} kämen in ein fremdes Postfach. Gib den Leuten zuerst eine andere Adresse.
+
+No mailbox here yet for some
+  Manche haben hier noch kein Postfach
+
+Once the cell takes {s.domain}, mail it sends {s.missing.join(', ')} bounces. Add their mailboxes first.
+  Sobald die Plattform {s.domain} übernimmt, kommen ihre Mails an {s.missing.join(', ')} zurück. Leg die Postfächer zuerst an.
+
+Blocklist
+  Sperrliste
+
+DNS record
+  DNS-Eintrag|DNS-Einträge
+
+the records
+  Einträge
+
+[text] set
+  gesetzt
+
+missing
+  fehlt
+
+[cells] unknown
+  unbekannt
+
+[found] event
+  Meldung|Meldungen

@@ -59,7 +59,7 @@
         const file = FILES[h.operation]!;
         download(file, JSON.parse(await blob.text()).file, "text/plain");
         got = { facts: [], file };
-      } else if (kind.includes("json")) got = { facts: h.reads ? factsOf(JSON.parse(await blob.text())).filter((f) => f.value !== "yes" && f.value !== "no") : [], file: "" };
+      } else if (kind.includes("json")) got = { facts: h.reads ? factsOf(JSON.parse(await blob.text(), (_, v) => (typeof v === "boolean" ? null : v))) : [], file: "" };
       else {
         const file = /filename="?([^";]+)"?/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "download";
         const a = document.createElement("a");
@@ -93,7 +93,7 @@
         <p class="note"><Icon name="eye" size={14} />Keep what you need now: it is shown this once.</p>
         <div class="got">
           {#each got.facts as f, i (i)}
-            {#if hidden(f.label) && !shown[i]}
+            {#if hidden(f.name) && !shown[i]}
               <div class="hid"><span class="cap2">{f.label}</span><span class="dots" aria-hidden="true">••••••••••</span><button type="button" class="b" aria-label="Show {f.label}" onclick={() => (shown[i] = true)}><Icon name="eye" size={14} />Show</button></div>
             {:else}<Copy value={f.value} box label={f.label} />{/if}
           {/each}

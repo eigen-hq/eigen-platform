@@ -1,0 +1,23 @@
+less than a day
+  weniger als einen Tag
+
+about ${Math.round(days)} ${Math.round(days) === 1 ? "day" : "days"}
+  etwa ${Math.round(days)} ${Math.round(days) === 1 ? "Tag" : "Tage"}
+
+about ${Math.round(days / 7)} weeks
+  etwa ${Math.round(days / 7)} Wochen
+
+about ${Math.round(days / 30)} months
+  etwa ${Math.round(days / 30)} Monate
+
+${decimal(b / tb)} TB
+  =
+
+${decimal(b / gb, b >= 10 * gb ? 0 : 1)} GB
+  =
+
+${Math.max(b > 0 ? 1 : 0, Math.round(b / mb))} MB
+  =
+
+[lasts] years
+  Jahre

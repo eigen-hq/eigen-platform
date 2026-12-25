@@ -52,13 +52,13 @@
       busy = false;
     }
   }
-  let copied = $state("");
+  let copied = $state<"" | "yes" | "no">("");
   async function copy() {
     try {
       await navigator.clipboard.writeText(code!.command);
-      copied = "Copied";
+      copied = "yes";
     } catch {
-      copied = "Copy failed";
+      copied = "no";
     }
     setTimeout(() => (copied = ""), 1600);
   }
@@ -90,7 +90,7 @@
     </Step>
     <Step n={2} title={line ? "Run this line in its terminal" : "Open it and press Install"} note={under && !joined ? (line ? "It asks for the computer's own password, then sets itself up." : "It is in Downloads, named cell-device. The computer asks for its own password.") : ""} state={joined ? "done" : under ? "now" : "later"}>
       {#if under && !joined}
-        {#if line}<div class="code"><code>{code!.command}</code><button class="b" onclick={copy}><Icon name={copied === "Copied" ? "check" : "copy"} />{copied || "Copy"}</button></div>
+        {#if line}<div class="code"><code>{code!.command}</code><button class="b" onclick={copy}><Icon name={copied === "yes" ? "check" : "copy"} />{copied === "yes" ? "Copied" : copied === "no" ? "Copy failed" : "Copy"}</button></div>
         {:else}<p class="alt"><a class="lk" href={file} download>Download it again</a><button type="button" class="lk" onclick={() => begin("line")}>Rather use a terminal</button></p>{/if}
       {/if}
     </Step>

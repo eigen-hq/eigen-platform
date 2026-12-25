@@ -1,0 +1,212 @@
+Platform guide
+  Anleitung der Plattform
+
+Shared by people
+  Vom Team geteilt
+
+Nothing shared with you matches.
+  Dazu finde ich nichts, was mit dir geteilt ist.
+
+No exact match. This comes closest:
+  Kein genauer Treffer. Das kommt am nächsten:
+
+match
+  Treffer
+
+matches
+  Treffer
+
+, ${close} similar
+  , ${close} ${close === 1 ? "ähnlicher" : "ähnliche"}
+
+The search has a problem
+  Die Suche hat ein Problem
+
+Finds by meaning, too
+  Sucht auch sinngemäß
+
+Learning to find by meaning, ${search.read}%
+  Lernt, sinngemäß zu suchen: ${search.read} %
+
+Getting ready to find by meaning
+  Sucht bald auch sinngemäß
+
+Finds words only. Find by meaning, too?
+  Sucht nur nach Wörtern. Auch sinngemäß?
+
+Finds words only
+  Sucht nur nach Wörtern
+
+Document
+  Dokument
+
+Case
+  Vorgang
+
+Contact
+  Kontakt
+
+Company
+  Firma
+
+Guide page
+  Seite der Anleitung
+
+Shared by a person
+  Von jemandem geteilt
+
+the entry before
+  dem Eintrag davor
+
+I only find the exact words so far.
+  Bisher finde ich nur die genauen Wörter.
+
+To find what means the same, something has to read the texts once. You say who: this cell, a provider, or nobody.
+  Damit ich auch finde, was dasselbe meint, muss eine KI die Texte einmal lesen. Du sagst, wo: hier auf deiner Plattform, bei einem Anbieter oder gar nicht.
+
+Choose
+  Auswählen
+
+Nobody has shared a how-to yet.
+  Noch hat niemand aufgeschrieben, wie etwas geht.
+
+One page on something people keep asking, such as how to call in sick, saves everyone the question. You pick who reads it.
+  Eine Seite zu etwas, das immer wieder gefragt wird, etwa wie man sich krankmeldet, erspart allen die Frage. Du bestimmst, wer sie liest.
+
+Write one
+  Seite schreiben
+
+What one knows, everyone finds.
+  Was jemand weiß, finden alle.
+
+${plural(own, "thing")} from ${[fromApps && plural(fromApps, "app"), groups.some((g) => g.key === "/people") && "your people"].filter(Boolean).join(" and ")}${graph.more ? "; the newest 2,000 are here" : ""}.
+  ${plural(own, "Eintrag", "Einträge")} aus ${[fromApps && plural(fromApps, "App", "Apps"), groups.some((g) => g.key === "/people") && "deinem Team"].filter(Boolean).join(" und ")}${graph.more ? ". Die neuesten 2.000 sind hier" : ""}.
+
+Nothing shared yet.
+  Noch ist nichts geteilt.
+
+So far only the platform's guide is here.
+  Bisher steht hier nur die Anleitung der Plattform.
+
+Reading what your company knows
+  Ich lese, was deine Firma weiß
+
+what your company knows
+  das Wissen deiner Firma
+
+What are you looking for?
+  Was suchst du?
+
+Search the knowledge
+  Wissen durchsuchen
+
+Share something
+  Etwas teilen
+
+the search
+  die Suche
+
+What belongs to {connecting.title}?
+  Was gehört zu {connecting.title}?
+
+Tap its point, or find it by name.
+  Tipp auf den Punkt oder such nach dem Titel.
+
+from ${title(i.app)}
+  aus ${title(i.app)}
+
+another app
+  andere App
+
+and {i.near.length - 8} more
+  und {i.near.length - 8} {i.near.length === 9 ? "weiterer" : "weitere"}
+
+Open
+  Öffnen
+
+Open {title(i.app)} ›
+  {title(i.app)} öffnen ›
+
+The newest {CAP} are drawn. The search finds all.
+  Gezeichnet sind die neuesten {CAP}. Die Suche findet alle.
+
+The entry
+  Der Eintrag
+
+Entry
+  Eintrag
+
+Title of the other entry
+  Titel des anderen Eintrags
+
+connecting the two entries
+  das Verbinden der beiden Einträge
+
+Found
+  Gefunden
+
+Means something similar
+  Meint etwas Ähnliches
+
+Try other words, or write it down yourself.
+  Versuch es mit anderen Wörtern oder schreib es selbst auf.
+
+Where it comes from
+  Woher es kommt
+
+Newest
+  Das Neueste
+
+Last shared ${ago(newestRows[0].updatedAt)}
+  Zuletzt geteilt ${ago(newestRows[0].updatedAt)}
+
+Nothing shared yet
+  Noch nichts geteilt
+
+, yours
+  , von dir
+
+Nobody finds what is in your apps yet
+  Was in deinen Apps steht, findet noch niemand
+
+${plural(off, "app")} still ${off === 1 ? "keeps" : "keep"} what ${off === 1 ? "it knows" : "they know"} to ${off === 1 ? "itself" : "themselves"}
+  ${off === 1 ? "Eine App behält" : `${off} Apps behalten`} noch für sich, was sie ${off === 1 ? "weiß" : "wissen"}
+
+Everything in your apps is found
+  Alles in deinen Apps lässt sich finden
+
+Bring one in, and everyone who may open it finds what is in it, by asking. It is only read, and you can take it out again.
+  Nimm eine auf, dann finden alle, die sie öffnen dürfen, auch was darin steht. Sie müssen nur fragen. Ich ändere nichts darin, und du kannst sie jederzeit wieder herausnehmen.
+
+In it
+  Schon dabei
+
+Only admins would find it until it is set up
+  Wäre nur für Admins zu finden, bis sie eingerichtet ist
+
+Only ${andList(groupNames(a.groups))} would find it
+  Wäre nur für ${andList(groupNames(a.groups))} zu finden
+
+Everyone would find it
+  Wäre für alle zu finden
+
+Bring it in
+  Aufnehmen
+
+more app
+  weitere App|weitere Apps
+
+Questions about what is shared?
+  Fragen zu dem, was hier steht?
+
+How does the search find things?
+  Wie findet die Suche etwas?
+
+Who can read what I share?
+  Wer kann lesen, was ich teile?
+
+Close the entry
+  Eintrag schließen
+
+Clear the search
+  Suche leeren

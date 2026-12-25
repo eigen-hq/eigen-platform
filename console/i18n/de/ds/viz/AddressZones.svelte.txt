@@ -1,0 +1,11 @@
+{c.host}: open the details
+  {c.host}: Details öffnen
+
+certificate valid until ${c.note}
+  Zertifikat gültig bis ${c.note}
+
+No address
+  Keine Adresse
+
+Addresses by how open they are
+  Adressen, von offen bis geschützt

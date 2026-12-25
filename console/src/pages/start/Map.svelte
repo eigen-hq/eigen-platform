@@ -34,21 +34,27 @@
   let boundary = $state<S["Boundary"]>();
   let graph = $state<S["ContextGraph"]>();
   let failed = $state<unknown>(null);
-  let missed = $state<string[]>([]);
+  /** What the map is drawn from besides the apps, as a person names it. */
+  const PARTS = { wiring: "what ran between your apps", boundary: "who gets in and what leaves", graph: "what your apps know" };
+  type Part = keyof typeof PARTS;
+  let missed = $state<Part[]>([]);
+  // A part that answered may still lack something. What it says about that is for technicians and stands one click deeper.
+  const told: Partial<Record<Part, string[]>> = $derived({ wiring: wiring?.problems, boundary: boundary?.problems });
+  const gone = $derived((Object.keys(PARTS) as Part[]).filter((k) => missed.includes(k) || told[k]?.length).map((k) => PARTS[k]));
   /** Who is in the cell already, while no app is. */
   let people = $state<CellPerson[]>([]);
 
   // All asked at once; the map stands as soon as the apps are known, and the rest joins it (E-584).
   async function load(from = api) {
-    const lost: string[] = [];
-    const part = (name: string, ask: Promise<void>) =>
+    const lost: Part[] = [];
+    const part = (name: Part, ask: Promise<void>) =>
       ask.catch((e: unknown) => {
         if (!(e instanceof ApiError && e.problem.code === "forbidden")) lost.push(name);
       });
     const rest = [
-      part("the measured wiring", from.GET("/v0/wiring", { params: { query: { range: "24h" } } }).then((r) => void (wiring = must(r)))),
-      part("who gets in and what leaves", from.GET("/v0/boundary").then((r) => void (boundary = must(r)))),
-      part("the knowledge", from.GET("/v0/context/graph").then((r) => void (graph = must(r)))),
+      part("wiring", from.GET("/v0/wiring", { params: { query: { range: "24h" } } }).then((r) => void (wiring = must(r)))),
+      part("boundary", from.GET("/v0/boundary").then((r) => void (boundary = must(r)))),
+      part("graph", from.GET("/v0/context/graph").then((r) => void (graph = must(r)))),
     ];
     try {
       apps = must(await from.GET("/v0/apps"));
@@ -216,8 +222,9 @@
         {/if}
       </div>
     </div>
-    {#if m.problems.length || missed.length}
-      <p class="small lg-m">Some parts may be missing: {[...m.problems, ...missed.map((x) => `${x} could not be read`)].join("; ")}. <button class="lk" onclick={() => load()}>Try again</button></p>
+    {#if gone.length}
+      <p class="small lg-m">I could not read everything just now ({gone.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>
+      {#if m.problems.length}<details class="small lg-m"><summary class="lk">Details</summary>{m.problems.join("; ")}</details>{/if}
     {/if}
   </div>
   <div class="dgrid">

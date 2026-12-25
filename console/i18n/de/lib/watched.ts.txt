@@ -1,0 +1,62 @@
+Nothing to check yet
+  Noch nichts zu prüfen
+
+Switching off
+  Wird ausgeschaltet
+
+Switching on
+  Wird eingeschaltet
+
+Starting
+  Startet
+
+All checked
+  Alles geprüft
+
+Old signatures
+  Alte Signaturen
+
+Held back
+  Zurückgehalten
+
+What apps bring along
+  Was Apps mitbringen
+
+${plural(bad, "app")} with malware
+  ${plural(bad, "App", "Apps")} mit Schadsoftware
+
+Old list
+  Alte Liste
+
+${compared(m).toLocaleString("en")} packages
+  ${compared(m).toLocaleString("de-DE")} Pakete
+
+Not compared yet
+  Noch nicht verglichen
+
+What apps do
+  Was Apps tun
+
+Not watched
+  Nicht überwacht
+
+${sensor.watched} of ${sensor.machines} machines
+  ${sensor.watched} von ${sensor.machines} Servern
+
+${needing} to decide
+  ${needing} zu entscheiden
+
+Ops is looking
+  Ops sieht nach
+
+Nothing odd
+  Nichts Auffälliges
+
+A bad package
+  Ein schädliches Paket
+
+Still runs
+  Läuft noch
+
+Removed, data still here
+  Entfernt, Daten noch da

@@ -257,7 +257,7 @@
   <Waiting title="Looking at your AI" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={dot} about="AI">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
   <div class="dwrap of"><Offers {offers} about="AI" /></div>
 

@@ -1,0 +1,17 @@
+the last ${days} days
+  letzte ${days} Tage
+
+yesterday
+  gestern
+
+last week
+  letzte Woche
+
+this week
+  diese Woche
+
+last month
+  letzten Monat
+
+on ${WEEKDAYS[w]!.replace(/^./, (c) => c.toUpperCase())}
+  am ${["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][w]}

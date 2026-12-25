@@ -1,0 +1,32 @@
+name
+  =
+
+[about] app
+  =
+
+[about] server
+  =
+
+[about] tool
+  =
+
+page
+  =
+
+[about] change
+  =
+
+node
+  =
+
+[about] task
+  =
+
+range
+  =
+
+[name] file
+  Datei
+
+${Math.floor(s / 60)} min ${s % 60} s
+  =

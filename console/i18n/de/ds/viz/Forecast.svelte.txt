@@ -1,0 +1,5 @@
+<b>{Math.round(pct)} %</b> today
+  <b>{Math.round(pct)} %</b> heute
+
+full
+  voll

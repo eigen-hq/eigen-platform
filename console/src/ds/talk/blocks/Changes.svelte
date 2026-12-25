@@ -23,7 +23,7 @@
   const from = $derived(Number.isNaN(since) ? "" : `${day(new Date(since).toISOString())}, ${clock24(new Date(since).toISOString())}`);
 </script>
 
-<Frame {r} {act} doing="the changes since {from}" gone="The change log is gone.">
+<Frame {r} {act} reading="reading the changes since {from}" doing="the changes since {from}" gone="The change log is gone.">
   {#snippet children(g)}
     {#if !g.changes.length}
       <p class="none">Nothing changed since {from}.</p>

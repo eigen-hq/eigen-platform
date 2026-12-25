@@ -1,0 +1,11 @@
+An archive has at most 20 MB. A larger app goes in on Apps, under Add an app.
+  Ein Archiv darf höchstens 20 MB groß sein. Eine größere App fügst du unter „Apps“ mit „App hinzufügen“ hinzu.
+
+A file has at most 5 MB.
+  Eine Datei darf höchstens 5 MB groß sein.
+
+${Math.round(b / 1024)} KB
+  =
+
+${decimal(b / (1 << 20), 1, true)} MB
+  =

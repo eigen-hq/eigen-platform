@@ -1,0 +1,38 @@
+From the catalog, set by us
+  Aus dem Katalog, von uns festgelegt
+
+Read in its source by the packer
+  Aus dem Quelltext der App gelesen
+
+Judged by its docs and labels: an image shows no source
+  Aus Doku und Angaben der App geschlossen, ein Image zeigt keinen Quelltext
+
+${p.by ?? "An admin"} said so${p.at ? ` ${ago(p.at)}` : ""}
+  Festgelegt von ${p.by ?? "einem Admin"}${p.at ? `, ${ago(p.at)}` : ""}
+
+Nobody has said what it is for
+  Noch hat niemand gesagt, wofür sie da ist
+
+How many use it is not known: ${u.unknown ?? "the platform has no number"}.
+  Wie viele sie nutzen, ist nicht bekannt: ${u.unknown ?? "Mir fehlt die Zahl"}.
+
+${plural(u.signedIn, "person", "people")} used it in 30 days
+  ${u.signedIn === 1 ? "Eine Person hat" : `${u.signedIn} Personen haben`} die App in 30 Tagen genutzt
+
+${u.signedIn} of ${plural(u.mayOpen, "person", "people")} used it in 30 days
+  ${u.signedIn} von ${plural(u.mayOpen, "Person|Personen")} ${u.signedIn === 1 || u.mayOpen === 1 ? "hat" : "haben"} die App in 30 Tagen genutzt
+
+Can go
+  Kann weg
+
+Move it over, then remove
+  Erst umziehen, dann entfernen
+
+Both stay, one for this job
+  Beide bleiben, dafür nur eine
+
+${it} and ${keep} are both here for ${jobs}. ${facts} Which of them should we use for that, and what would we set in ${it} so people do not do it there?
+  ${it} und ${keep} sind beide für ${jobs} da. ${facts && `Zu ${it}: ${facts} `}Welche davon sollen wir dafür nehmen, und was stellen wir in ${it} ein, damit es dort niemand mehr macht?
+
+${it} and ${keep} are both here for ${jobs}. ${facts} What is in ${it}, how would it move to ${keep}, and who must know before ${it} is removed? Change nothing yet.
+  ${it} und ${keep} sind beide für ${jobs} da. ${facts && `Zu ${it}: ${facts} `}Was liegt in ${it}, wie käme es nach ${keep}, und wer muss Bescheid wissen, bevor wir ${it} entfernen? Ändere noch nichts.

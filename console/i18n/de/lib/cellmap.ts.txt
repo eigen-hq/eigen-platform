@@ -1,0 +1,135 @@
+// The map has room for 19 letters under a service and for 26 (above) or 15 (below) under what lies outside.
+one for each app
+  eine pro App
+
+files and photos
+  Dateien und Fotos
+
+send and receive
+  Versand und Empfang
+
+through one gateway
+  über ein Gateway
+
+for every app
+  für alle Apps
+
+for agents
+  für Agenten
+
+tool call
+  Werkzeugaufruf
+
+tool calls
+  Werkzeugaufrufe
+
+busy minute
+  aktive Minute
+
+busy minutes
+  aktive Minuten
+
+last hour
+  letzte Stunde
+
+30 days
+  30 Tage
+
+app sends
+  App sendet
+
+apps send
+  Apps senden
+
+${k(tokens)} tokens, ${span}
+  ${[`${k(tokens)} Tokens, ${span}`, `${k(tokens)} Tokens`].find((s) => s.length < 20)}
+
+${k(toolCalls)} calls, ${span}
+  ${[`${k(toolCalls)} ${toolCalls === 1 ? "Aufruf" : "Aufrufe"}, ${span}`, `${k(toolCalls)} Aufrufe`].find((s) => s.length < 20)}
+
+${users("tools").length} ${users("tools").length === 1 ? "app offers" : "apps offer"} them
+  von ${users("tools").length === 1 ? "1 App" : users("tools").length ? `${users("tools").length} Apps` : "keiner App"}
+
+[title] Internet
+  =
+
+people and visitors
+  Team und Gäste
+
+apps reach websites
+  Apps rufen Websites auf
+
+Company network
+  Firmennetz
+
+people come in from the office
+  Zugang aus dem Büro
+
+AI providers
+  KI-Anbieter
+
+Mail world
+  Mailversand
+
+by ${mail.host.split(".").slice(-2).join(".")}
+  ${mail.host.split(".").slice(-2).join(".")}
+
+our own server
+  eigener Server
+
+encrypted
+  verschlüsselt
+
+not encrypted
+  unverschlüsselt
+
+[SVCS] Databases
+  Datenbanken
+
+[SVCS] Storage
+  Speicher
+
+[SVCS] AI
+  KI
+
+[calls] call
+  Aufruf
+
+[calls] calls
+  Aufrufe
+
+[actions] action
+  Aktion
+
+[actions] actions
+  Aktionen
+
+[tokens] token
+  Token
+
+[tokens] tokens
+  Tokens
+
+[db] app
+  App
+
+[db] apps
+  Apps
+
+[files] app
+  App
+
+[files] apps
+  Apps
+
+[ai] app
+  App
+
+[ai] apps
+  Apps
+
+[know] entry
+  Eintrag
+
+[know] entries
+  Einträge

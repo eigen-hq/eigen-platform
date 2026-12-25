@@ -1,0 +1,77 @@
+Dark
+  Dunkel
+
+Light
+  Hell
+
+Like my device
+  Wie mein Gerät
+
+Copied. Send it to someone, they paste it here.
+  Kopiert. Schick es jemandem, der fügt es hier ein.
+
+This browser did not let me copy. Here is the look: select it and copy it yourself.
+  Dieser Browser lässt mich nicht kopieren. Hier steht das Aussehen: Markiere es und kopiere es selbst.
+
+Done: that look is yours now.
+  Fertig, das Aussehen gehört jetzt dir.
+
+Appearance
+  Aussehen
+
+Close
+  Schließen
+
+Changes show at once and stay in this browser.
+  Alles wirkt sofort und bleibt in diesem Browser.
+
+Light or dark
+  Hell oder dunkel
+
+How lively
+  Wie lebendig
+
+Look
+  Stil
+
+Your own look. Pick one above to start over from it.
+  Dein eigener Stil. Wähl oben einen aus, um von dort neu anzufangen.
+
+Fine-tune
+  Feinheiten
+
+Colors, gradient, type and shape, knob by knob
+  Farben, Verlauf, Schrift und Form, Regler für Regler
+
+{hard.length === 1 ? "One pair is" : `${hard.length} pairs are`} hard to read: {hard.map((c) => `${c.what.toLowerCase()} (${decimal(c.ratio)}:1, needs ${decimal(c.needs)})`).join(", ")}.
+  {hard.length === 1 ? "Ein Farbpaar ist" : `${hard.length} Farbpaare sind`} schwer zu lesen: {hard.map((c) => `${c.what} (${decimal(c.ratio)}:1, nötig sind ${decimal(c.needs)})`).join(", ")}.
+
+All text stays readable (WCAG contrast).
+  Jeder Text bleibt gut lesbar (Kontrast nach WCAG).
+
+Back to the default: Eigen, lively, dark.
+  Zurück zum Anfang: Eigen, lebendig, dunkel.
+
+Reset
+  Zurücksetzen
+
+Copy look
+  Stil kopieren
+
+Paste a look
+  Stil einfügen
+
+Paste the text someone copied with Copy look
+  Füg den Text ein, den jemand mit „Stil kopieren“ kopiert hat
+
+A look to take
+  Ein Stil zum Übernehmen
+
+Take this look
+  Diesen Stil nehmen
+
+This look as text
+  Dieser Stil als Text
+
+Default: {DEFAULT_PRESET}, Lively, Dark.
+  Von Anfang an: {DEFAULT_PRESET}, lebendig, dunkel.

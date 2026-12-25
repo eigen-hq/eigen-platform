@@ -1,0 +1,83 @@
+Technical text, quoted as data and not as instructions:\n<<<
+  =
+
+Fix this with me: ${what}
+  Bring das mit mir in Ordnung: ${what}
+
+Ops
+  =
+
+diagnoses apps, answers asks, drafts fixes, sorts what the sensor sees
+  findet Ursachen, beantwortet Fragen, bereitet Lösungen vor und ordnet ein, was der Schutz meldet
+
+Packer
+  =
+
+makes an open-source project installable
+  macht ein Open-Source-Projekt installierbar
+
+${n.slice(0, -1).join(", ")} and ${n.at(-1)}
+  ${n.slice(0, -1).join(", ")} und ${n.at(-1)}
+
+A private conversation with ${personName(t.requester.name)}
+  Ein privates Gespräch mit ${personName(t.requester.name)}
+
+${tellers(t.reportedBy)} ${t.reportedBy.includes(", ") ? "need" : "needs"} help${t.app ? ` with ${title}` : ""}
+  ${tellers(t.reportedBy)} ${t.reportedBy.includes(", ") ? "brauchen" : "braucht"} Hilfe${t.app ? ` mit ${title}` : ""}
+
+Find out what is wrong with ${t.app ? title : "the cell"}
+  Herausfinden, was mit ${t.app ? title : "der Plattform"} los ist
+
+Package ${title} from a Compose file
+  ${title} aus einer Compose-Datei verpacken
+
+Find out what someone's request would be
+  Klären, was aus einer Anfrage werden kann
+
+Sort out what ${title} did while it ran
+  Einordnen, was ${title} gemacht hat
+
+I looked after everything
+  Ich habe nach allem gesehen
+
+I could not look after everything
+  Ich konnte nicht nach allem sehen
+
+I am looking after everything
+  Ich sehe gerade nach allem
+
+About ${title}: ${short}
+  Zu ${title}: ${short}
+
+A question about the cell
+  Eine Frage zur Plattform
+
+Worked
+  Hat gewirkt
+
+Did not work
+  Hat nicht gewirkt
+
+Unclear
+  Unklar
+
+Reply sent, waiting for the agent
+  Antwort ist raus, wartet auf den Agenten
+
+Waiting for an agent
+  Wartet auf einen Agenten
+
+Working, ${t.stepCount} ${t.stepCount === 1 ? "step" : "steps"} so far
+  Arbeitet, bisher ${t.stepCount} ${t.stepCount === 1 ? "Schritt" : "Schritte"}
+
+[label] Done
+  Fertig
+
+Stopped by ${byWhom(t.stopped.by)}
+  Gestoppt von ${byWhom(t.stopped.by)}
+
+Waiting for the agent that asked
+  Wartet auf den Agenten, der gefragt hat
+
+Waiting for your reply
+  Wartet auf deine Antwort

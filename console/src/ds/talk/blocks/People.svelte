@@ -21,7 +21,7 @@
   }, () => onhide());
 </script>
 
-<Frame {r} doing="who is in {groupName(b.subject ?? "")}" gone="The group {groupName(b.subject ?? "")} is gone.">
+<Frame {r} reading="reading who is in {groupName(b.subject ?? "")}" gone="The group {groupName(b.subject ?? "")} is gone.">
   {#snippet children(g)}
     {#if !g.found}
       <p class="none">The group {b.subject} is gone.</p>

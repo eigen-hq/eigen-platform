@@ -5,7 +5,7 @@ import { byWhom } from "./who.ts";
 import type { components } from "./api/schema";
 import { downSaid, isDown, isUp, startsAgain, waitsForCert } from "./home.ts";
 import { ago, lastDays } from "./time.ts";
-import { plural } from "./text.ts";
+import { plural, decimal } from "./text.ts";
 
 type S = components["schemas"];
 type App = S["App"];
@@ -47,9 +47,9 @@ export function took(seconds: number): string {
   return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
 }
 
-/** When nobody was answered, as one sentence: seconds per day, and the days by name, "today" last. */
+/** When nobody was answered, as one sentence: seconds per day, and the days by name, of which the last is today. */
 export function outageLine(down: number[], days: string[]): string {
-  const off = down.flatMap((n, i) => (n ? [{ n, on: days[i] === "today" ? "today" : `on ${days[i]}` }] : []));
+  const off = down.flatMap((n, i) => (n ? [{ n, on: i === days.length - 1 ? "today" : `on ${days[i]}` }] : []));
   if (!off.length) return "";
   const said =
     off.length > 2
@@ -110,7 +110,7 @@ export function appsHead(apps: App[], tasks: Task[], title: (a: App) => string, 
 
 /** What a pause does, said before the click (E-569); memory is what the app uses now, when the reader may know it. */
 export function pauseMeans(title: string, memory?: number): string {
-  const size = memory && (memory >= 2 ** 30 ? `${(memory / 2 ** 30).toFixed(1)} GB` : `${Math.round(memory / 2 ** 20)} MB`);
+  const size = memory && (memory >= 2 ** 30 ? `${decimal(memory / 2 ** 30, 1, true)} GB` : `${Math.round(memory / 2 ** 20)} MB`);
   return `Pausing stops ${title} until you start it again. Its data and settings stay${size ? `, and it frees about ${size} of memory` : ""}.`;
 }
 

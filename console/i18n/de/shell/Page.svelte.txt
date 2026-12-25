@@ -1,0 +1,17 @@
+I could not draw this page.
+  Diese Seite kann ich nicht zeigen.
+
+The mistake is in the console. Your cell and your data are fine.
+  Der Fehler liegt in der Console. Deine Plattform und deine Daten sind in Ordnung.
+
+showing the page {placeOf(location.pathname)?.label ?? ''}
+  die Seite {placeOf(location.pathname)?.label ?? ''}
+
+This page did not load.
+  Diese Seite hat nicht geladen.
+
+The cell did not send it. Your work is safe; try again in a moment.
+  Sie kam nicht an. Deine Arbeit ist sicher. Versuch es gleich noch einmal.
+
+Try again
+  Noch einmal versuchen

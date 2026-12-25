@@ -1,0 +1,164 @@
+Open to anyone
+  Offen für alle
+
+For people signed in
+  Nur mit Anmeldung
+
+Only in the company's network
+  Nur im Firmennetz
+
+As before
+  Wie bisher
+
+who reaches it
+  Zugriff
+
+what it needs
+  Ausstattung
+
+its settings
+  Einstellungen
+
+where it comes from
+  Herkunft
+
+how it updates
+  Updates
+
+its health check
+  Gesundheitsprüfung
+
+the tools it offers
+  Werkzeuge
+
+its name
+  Name
+
+the assistant
+  Assistent
+
+Not here yet
+  Noch nicht da
+
+Gone, with its data
+  Weg, mit allen Daten
+
+Gone, its data stays
+  Weg, die Daten bleiben
+
+The file is missing
+  Die Datei fehlt
+
+Back beside the original
+  Wieder da, neben dem Original
+
+What it held then
+  Der Stand davor
+
+What it holds now
+  Der Stand jetzt
+
+As on ${when(c.at)}
+  Wie am ${when(c.at)}
+
+As in the backup
+  Wie im Backup
+
+What it held then is in a safety backup
+  Der Stand davor ist zur Sicherheit extra gesichert
+
+What it holds now stays in a safety backup
+  Der Stand jetzt wird zur Sicherheit extra gesichert
+
+The app's files stay as they are
+  Die Dateien der App bleiben, wie sie sind
+
+Starts afresh
+  Startet neu
+
+Settings and data stay as they are
+  Einstellungen und Daten bleiben, wie sie sind
+
+The old password
+  Das alte Passwort
+
+A new one
+  Ein neues
+
+It shows on the app's page, under Sign-in
+  Es steht auf der Seite der App unter Anmeldung
+
+On the network
+  Am Netz
+
+Cut off
+  Vom Netz abgeschnitten
+
+Its data stays as it is
+  Die Daten bleiben, wie sie sind
+
+As it is now
+  Wie jetzt
+
+After the command
+  Nach dem Befehl
+
+After the reach into its data
+  Nach dem Zugriff auf die Daten
+
+As it was
+  Wie vorher
+
+After the call
+  Nach dem Aufruf
+
+An earlier version
+  Eine ältere Version
+
+Changes ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "its settings").filter((x, i, a) => a.indexOf(x) === i))} too
+  Ändert sich auch: ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "Einstellungen").filter((x, i, a) => a.indexOf(x) === i))}
+
+On one machine
+  Auf einem Server
+
+On two machines
+  Auf zwei Servern
+
+Nobody reads along
+  Niemand liest mit
+
+What it asks its AI is shown
+  Fragen an die KI sind zu sehen
+
+Only in the app
+  Nur in der App
+
+Found by whoever may open it
+  Für alle zu finden, die sie öffnen dürfen
+
+For ${list(groupNames(app.groups))}
+  Für ${list(groupNames(app.groups))}
+
+For everyone
+  Für alle
+
+For ${list(groupNames(now))}
+  Für ${list(groupNames(now))}
+
+Less room
+  Weniger Platz
+
+More room
+  Mehr Platz
+
+As it was set
+  Wie bisher eingestellt
+
+Changed
+  Geändert:
+
+[to] Paused
+  Pausiert
+
+[to] Changes
+  Ändert sich:

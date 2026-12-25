@@ -6,6 +6,7 @@
   // what only admins may do shows only to them.
   import { fullName } from "../../lib/api/auth";
   import { api, ApiError, must } from "../../lib/api/client";
+  import { speak } from "../../lib/languages";
   import { visit } from "../../lib/visit";
   import { atMailbox, setMailAddress, type MailAddress as Mail } from "../../lib/mailaddress";
   import type { components } from "../../lib/api/schema";
@@ -101,6 +102,7 @@
     draft = { ...draft, ...change };
     if (change.words) prefs.tech = change.words === "technical";
     await prefs.save(draft);
+    if (change.language) await speak(change.language);
   }
   async function save(change: Partial<Preferences>) {
     const card = cardOf(change), again = () => save(change);
@@ -190,7 +192,7 @@
   <Waiting title="Looking at your settings" />
 {:else}
   <Head title="I adapt to you.">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
   <div class="dwrap of"><Offers {offers} about="Settings" /></div>
 

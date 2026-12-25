@@ -16,7 +16,7 @@
   import { planned } from "../../lib/planned";
   import { SAVING, saveExport } from "../../lib/save";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, dayIn, onDay } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { areas } from "../../lib/weeklog";
   import { ask } from "../../shell/ask.svelte";
@@ -43,7 +43,7 @@
   import Along from "./Along.svelte";
   import OutSheet from "./OutSheet.svelte";
   import AllSheet from "./AllSheet.svelte";
-  import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateLine, lateOf, nightSays, nightsOf, onDay, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
+  import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
   import MoveSheet from "./MoveSheet.svelte";
@@ -238,7 +238,7 @@
     return [
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `No backup gets to ${kindTitle(target)}.`, why: `${causeOf(target, target.recheck?.message)} New backups wait until then.`, yes: "Open the target", open: () => (sheet = "target") },
-      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
+      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
       target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
@@ -249,7 +249,7 @@
     const r = (d.changes ?? []).filter((c) => c.action === "restore").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
     const b = lastBackup(d.backups);
     if (r && (!b || r.createdAt > b.at)) return `${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.`;
-    return b ? `${b.ok ? "Backed up" : "A backup failed"}, ${ago(b.at)}.` : "Nothing backed up yet.";
+    return !b ? "Nothing backed up yet." : b.ok ? `Backed up, ${ago(b.at)}.` : `A backup failed, ${ago(b.at)}.`;
   });
 </script>
 
@@ -299,7 +299,7 @@
       <Section icon="undo" title="Bring something back" statement="An admin does it for you" wide />
     {/if}
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next).replace(/^on /, "on ")}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} caption={tested.length ? "" : "Once a week I bring a copy of each app back in secret and see whether it starts."} need={flops.length > 0}>
+    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Bringing back works"} caption={tested.length ? "" : "Once a week I bring a copy of each app back in secret and see whether it starts."} need={flops.length > 0}>
       {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>
@@ -336,7 +336,7 @@
           apps={d.apps.filter(backedUp).map((a) => ({ title: a.title || a.name, mark: logo(a) }))}
           done={writing ? writing.apps.filter((a) => a.phase === "Completed").length / Math.max(1, writing.apps.length) : undefined}
           says={writing ? `${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}` : "In open formats"}
-          note={ready ? `from ${day(ready.completed ?? ready.started ?? "").replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}` : ""}
+          note={ready ? `from ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}` : ""}
           ready={!!ready}
         />
         {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /><p class="small why">{sentenceOf(plainOf(exp.exports[0].message))}</p></div>{/if}

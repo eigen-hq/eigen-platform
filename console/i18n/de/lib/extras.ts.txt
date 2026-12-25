@@ -1,0 +1,74 @@
+Malware scan
+  Prüfung auf Schadsoftware
+
+Checks files and mail before anyone gets them.
+  Prüft Dateien und Mails, bevor sie jemand bekommt.
+
+Files and mail pass unchecked.
+  Dateien und Mails kommen ungeprüft durch.
+
+Voice input
+  Spracheingabe
+
+Writes down what you say to me.
+  Schreibt auf, was du mir sagst.
+
+You type instead.
+  Du tippst stattdessen.
+
+Read aloud
+  Vorlesen
+
+Reads my answers to you.
+  Liest dir meine Antworten vor.
+
+You read my answers instead.
+  Meine Antworten liest du dann selbst.
+
+It stops within a minute.
+  Geht in der nächsten Minute aus.
+
+It starts within a minute or two.
+  Startet in ein, zwei Minuten.
+
+Waits for memory: it needs ${gib(x.need)}, ${squeezes(x) ? `and with it less than a fifth would stay free` : `and the most free on one machine is ${left(x.free)}`}. ${w.without}
+  Wartet auf Arbeitsspeicher. Nötig sind ${gib(x.need)}, ${squeezes(x) ? "damit bliebe aber weniger als ein Fünftel frei" : `auf einem einzelnen Server sind aber höchstens ${left(x.free)} frei`}. ${w.without}
+
+Switched off. ${w.without}
+  Ausgeschaltet. ${w.without}
+
+Starts by itself with the first mailbox, or the first app that has its files checked.
+  Startet von selbst mit dem ersten Postfach oder der ersten App, die ihre Dateien prüfen lässt.
+
+Is starting${x.why ? `: ${x.why}` : ""}.
+  Startet gerade${x.why ? `: ${x.why}` : ""}.
+
+Does not answer${x.why ? `: ${x.why}` : ""}.
+  Antwortet nicht${x.why ? `: ${x.why}` : ""}.
+
+${w.does} It stays on, also when memory gets tight.
+  ${w.does} Bleibt an, auch wenn der Arbeitsspeicher knapp wird.
+
+${andList(w.map((t, i) => (i ? t.toLowerCase() : t)))} ${w.length === 1 ? "waits" : "wait"} for more memory
+  ${andList(w)} ${w.length === 1 ? "wartet" : "warten"} auf mehr Arbeitsspeicher
+
+${off === 1 ? "One is" : `${off} are`} off
+  ${off === 1 ? "Eins davon ist" : `${off} davon sind`} aus
+
+Not everything is up
+  Gerade läuft nicht alles
+
+There is room for all of it
+  Für alles ist Platz
+
+Voice input is switched off. Once it is on, you speak and I write it down here.
+  Die Spracheingabe ist aus. Ist sie an, sprichst du und ich schreibe hier mit.
+
+Voice input is switched off. An admin can switch it on under Machines. Type your question meanwhile.
+  Die Spracheingabe ist aus. Ein Admin kann sie unter „Server“ einschalten. Tipp deine Frage so lange ein.
+
+Voice input waits for memory: it needs ${gib(x.need)}. It starts by itself once a machine has room. Type your question meanwhile.
+  Die Spracheingabe wartet auf ${gib(x.need)} Arbeitsspeicher. Sie startet von selbst, sobald ein Server Platz hat. Tipp deine Frage so lange ein.
+
+Voice input is starting. Try again in a few minutes, or type meanwhile.
+  Die Spracheingabe startet gerade. Versuch es in ein paar Minuten noch einmal oder tipp so lange.

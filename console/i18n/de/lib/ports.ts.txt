@@ -1,0 +1,11 @@
+[state] Waiting
+  =
+
+the cell opens it next
+  wird als Nächstes geöffnet
+
+opens ${named(opens)}
+  öffnet ${named(opens)}
+
+closes ${named(closes)}
+  schließt ${named(closes)}

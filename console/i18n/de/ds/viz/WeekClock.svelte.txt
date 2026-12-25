@@ -1,0 +1,44 @@
+[unit] change
+  =
+
+[plural] task
+  Aufgabe|Aufgaben
+
+[plural] change
+  Änderung|Änderungen
+
+The week by day and time of day
+  Die Woche nach Tag und Tageszeit
+
+Night
+  Nacht
+
+Morning
+  Morgen
+
+Afternoon
+  Nachmittag
+
+Evening
+  Abend
+
+Planned: {hits} of {plan.length}
+  Geplant: {hits} von {plan.length}
+
+{narrow ? 'Next' : 'Planned'}: {hits} of {plan.length} planned
+  {narrow ? 'Bald' : 'Geplant'}: {hits} von {plan.length}
+
+Next
+  Bald
+
+Planned
+  Geplant
+
+Agents {#if counts}<b>{counts.agents}</b>{/if}
+  Agenten {#if counts}<b>{counts.agents}</b>{/if}
+
+People {#if counts}<b>{counts.people}</b>{/if}
+  Menschen {#if counts}<b>{counts.people}</b>{/if}
+
+Planned <b>{plan.filter((m) => m.hit).length}</b>
+  Geplant <b>{plan.filter((m) => m.hit).length}</b>

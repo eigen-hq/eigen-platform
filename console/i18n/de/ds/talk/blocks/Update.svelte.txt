@@ -1,0 +1,41 @@
+comes ${u.runsAt ? runsIn(u.runsAt) : "in the update window"}
+  kommt ${u.runsAt ? runsIn(u.runsAt) : "im Zeitfenster für Updates"}
+
+postponed${u.postponed?.by ? ` by ${byWhom(u.postponed.by)}` : ""}${u.postponed?.reason ? `, ${u.postponed.reason}` : ""}; comes ${u.runsAt ? runsIn(u.runsAt) : "later"}
+  verschoben${u.postponed?.by ? ` von ${byWhom(u.postponed.by)}` : ""}${u.postponed?.reason ? `, ${u.postponed.reason}` : ""}, kommt ${u.runsAt ? runsIn(u.runsAt) : "später"}
+
+held at its version: it waits for you
+  bleibt bei dieser Version und wartet auf dich
+
+rolled back once: it waits for you
+  wurde schon einmal zurückgenommen und wartet auf dich
+
+update to ${u.to} from an agent's answer in the console
+  Update auf ${u.to} aus der Antwort eines Agenten in der Console
+
+${u.title} takes ${u.to} now, with a backup first.
+  ${u.title} bekommt jetzt ${u.to}, vorher wird gesichert.
+
+postponed from an agent's answer in the console
+  verschoben aus der Antwort eines Agenten in der Console
+
+Moved. ${u.title} takes ${x.to} ${x.runsAt ? runsIn(x.runsAt) : "later"}.
+  Verschoben. ${u.title} bekommt ${x.to} ${x.runsAt ? runsIn(x.runsAt) : "später"}.
+
+Back on plan. ${u.title} takes ${u.to} in the next window.
+  Wieder im Plan. ${u.title} bekommt ${u.to} im nächsten Zeitfenster.
+
+reading the update of {b.subject}
+  das Laden des Updates von {b.subject}
+
+the update of {b.subject}
+  das Update von {b.subject}
+
+${a.runningVersion || a.version} · up to date
+  ${a.runningVersion || a.version}, aktuell
+
+Postpone
+  Verschieben
+
+Back on plan
+  Wieder einplanen

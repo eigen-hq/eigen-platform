@@ -1,0 +1,35 @@
+did not work, back as it was
+  hat nicht geklappt, alles wie vorher
+
+running now
+  wird gerade aktualisiert
+
+Updates along the line of time
+  Updates im Lauf der Zeit
+
+So far
+  Bisher
+
+did not start
+  nicht gestartet
+
+went back
+  wieder zurück
+
+to ${it.version}
+  auf ${it.version}
+
+Waits for {mine ? "you" : "an admin"}
+  Wartet auf {mine ? "dich" : "einen Admin"}
+
+Yes or no?
+  Ja oder nein?
+
+[done] updated
+  aktualisiert
+
+[plan] planned
+  geplant
+
+[stop] updating
+  Update läuft

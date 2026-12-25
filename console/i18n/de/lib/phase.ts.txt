@@ -1,0 +1,56 @@
+Starting
+  Startet
+
+wait
+  =
+
+Rolling back
+  Geht zurück
+
+Needs attention
+  Braucht dich
+
+Anyone
+  Alle
+
+Everyone who reaches the cell's address, on the internet too. Its own sign-in, if it has one, still asks.
+  Wer die Adresse kennt, auch aus dem Internet. Hat die App eine eigene Anmeldung, fragt sie weiter danach.
+
+Only people signed in to the cell
+  Nur wer hier angemeldet ist
+
+The cell's sign-in stands in front, and the groups under Who can open it decide.
+  Davor steht die Anmeldung der Plattform. Wer hineinkommt, entscheiden die Gruppen unter „Wer sie öffnen darf“.
+
+Only from your company's network
+  Nur aus deinem Firmennetz
+
+Devices in your office network and devices in the cell's network; anyone else is turned away. Its sign-in stays.
+  Geräte im Büronetz und Geräte im Netz der Plattform. Alle anderen kommen nicht hinein. Die Anmeldung bleibt.
+
+It opens only from your company's network
+  Öffnen kann man sie nur aus deinem Firmennetz
+
+It opens only for people signed in to the cell
+  Öffnen kann sie nur, wer hier angemeldet ist
+
+It opens for anyone who reaches the cell
+  Öffnen können sie alle, die die Adresse erreichen
+
+[Installing] Installing
+  Wird eingerichtet
+
+[Ready] Running
+  Läuft
+
+[Updating] Updating
+  Wird aktualisiert
+
+[Restoring] Restoring
+  Wird zurückgeholt
+
+[Removing] Removing
+  Wird entfernt
+
+[Paused] Paused
+  Pausiert

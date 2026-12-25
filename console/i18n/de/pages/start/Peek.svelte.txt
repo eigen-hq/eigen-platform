@@ -1,0 +1,8 @@
+Open page ›
+  Seite öffnen ›
+
+Ask about ${title === title.toUpperCase() ? title : title.toLowerCase()} …
+  Frag etwas dazu …
+
+the ${title} sheet on Start
+  die Ansicht „${title}“ auf dem Start

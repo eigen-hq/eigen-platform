@@ -1,0 +1,17 @@
+The microphone is blocked for this page. Allow it in the browser's settings for this site, then tap the microphone again; Safari also asks again after a reload.
+  Das Mikrofon ist für diese Seite gesperrt. Erlaube es in den Einstellungen des Browsers und tippe dann noch einmal auf das Mikrofon. Safari fragt auch nach jedem Neuladen wieder.
+
+No microphone was found.
+  Ich finde kein Mikrofon.
+
+Another program holds the microphone.
+  Ein anderes Programm benutzt gerade das Mikrofon.
+
+The microphone does not start: ${err instanceof Error ? err.message : err}
+  Das Mikrofon startet nicht: ${err instanceof Error ? err.message : err}
+
+Speech input failed: ${err instanceof Error ? err.message : err}
+  Die Spracheingabe hat nicht geklappt: ${err instanceof Error ? err.message : err}
+
+The recording failed.
+  Die Aufnahme hat nicht geklappt.
