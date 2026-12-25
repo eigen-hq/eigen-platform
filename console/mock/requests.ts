@@ -89,9 +89,9 @@ export function requests(c: Cell, now: number): S["Request"][] {
       },
       changedAt: at(20 * HOUR),
     }),
-    base("request-wiki", "A wiki for the team", 9 * DAY, {
+    base("request-wiki", of("bookstack"), 9 * DAY, {
       state: "ready", people: [person("request-wiki", "mira", 9 * DAY, { what: "We keep explaining the same things. One place to write them down.", for: "groups", groups: ["engineering"], state: "ready" })],
-      decision: { outcome: "yes", by: "jonas", at: at(9 * DAY - 3 * HOUR) }, app: { name: "bookstack", title: "BookStack", url: "https://wiki.example.org" }, change: "paperless-access-2d19", changedAt: at(9 * DAY - 4 * HOUR), revision: undefined,
+      decision: { outcome: "yes", by: "jonas", at: at(9 * DAY - 3 * HOUR) }, app: { name: "bookstack", title: of("bookstack"), url: "https://wiki.example.org" }, change: "paperless-access-2d19", changedAt: at(9 * DAY - 4 * HOUR), revision: undefined,
     }),
     base("request-crm", "HubSpot", 16 * DAY, {
       state: "declined", product: "HubSpot", people: [person("request-crm", "mira", 16 * DAY, { what: "Keep track of who we talked to at which customer.", state: "declined" })],
