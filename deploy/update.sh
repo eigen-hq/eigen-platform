@@ -9,8 +9,10 @@
 # release, so nobody who can write that ConfigMap gets more out of it than
 # an update that comes earlier. How it went goes into the same ConfigMap.
 #
-# An update a power cut stopped goes on at the next start of the machine, and
-# one whose way back failed too is tried again every hour.
+# An update always ends, forward or back (E-1052): one a power cut stopped goes
+# on at the next start of the machine, one that was stopped by hand an hour
+# later, and one whose way back failed too is tried again every hour, until
+# that works or a newer release does.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # The update replaces the folder this file is in: read as a whole first.
@@ -21,8 +23,10 @@ source "$here/lib.sh"
 trap 'rm -rf "$CELL_STEP_DIR"' EXIT # ui.sh made it; the installer makes its own
 # UPDATE_ROOT moves the files it works on, for lib_test.sh.
 local dir=${UPDATE_ROOT:-}/opt/cell kept=${UPDATE_ROOT:-}/var/lib/cell run=${UPDATE_ROOT:-}/run
-local last told failed release_re from version asked=""
+local last told failed stuck release_re from version asked=""
 last=$kept/update.json told=$kept/update-told.json failed=$kept/install-failed.json
+# The update whose way back failed too, until a release runs again.
+stuck=$kept/update-stuck.json
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 release_re='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
@@ -35,14 +39,17 @@ for k in sys.argv[2:]: v = v.get(k) if isinstance(v, dict) else None
 print("" if v is None else v)' "$@"; }
 
 # result <state> <version> <from> [error] keeps how the update stands and
-# tells the cell, which may not answer yet: then the next run does.
+# tells the cell, which may not answer yet: then the next run does. A cell
+# that is stuck and could not get a newer release either is still stuck.
 result() {
+  [ "$1" != notLoaded ] || [ ! -f "$stuck" ] || set -- stuck "$(field "$stuck" version)" "$(field "$stuck" from)" "$(field "$stuck" error)"
   python3 -Ic 'import datetime, json, sys
 r = dict(zip(("run", "state", "version", "from", "error"), sys.argv[1:]))
 r["error"] = " ".join(r.get("error", "").split())[:500]
 r["at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 print(json.dumps({k: v for k, v in r.items() if v}))' "$asked" "$@" >"$last.new"
   mv "$last.new" "$last"
+  case $1 in stuck) cp "$last" "$stuck" ;; updated | wentBack) rm -f "$stuck" ;; esac
   tell
 }
 tell() {
@@ -55,8 +62,8 @@ tell() {
 ended() {
   local why
   if [ -d "$dir.old" ]; then
-    # Somebody stopped it on the machine: theirs to go on with.
-    result notLoaded "$1" "$2" "it was stopped on the machine (exit $3)"
+    case $3 in 130 | 143) why="it was stopped on the machine" ;; *) why=$(tail -n 5 "$kept/update.log" | sed 's/^ *error: //') ;; esac
+    result notLoaded "$1" "$2" "$why. It goes on by itself in an hour"
   elif [ "$(runs)" = "$1" ]; then result updated "$1" "$2"
   elif [ -f "$failed" ]; then
     why=$(field "$failed" error message)
@@ -68,18 +75,21 @@ ended() {
 
 # install <version> <from> runs the update to its end, whatever that is.
 install() {
-  local rc=0 free
+  local rc=0 free repo get=$dir/get.sh
   free=$(df -Pk "$kept" | awk 'END {printf "%d", $4 / 1048576}')
-  if [ "$free" -lt "${CELL_UPDATE_DISK:-6}" ]; then
+  # Not in the middle of one: its images are here already, and neither the new
+  # release nor the one before runs as it should.
+  if [ ! -d "$dir.old" ] && [ "$free" -lt "${CELL_UPDATE_DISK:-6}" ]; then
     result notLoaded "$1" "$2" "this machine has only $free GB free on its disk, an update needs 6 GB"
     return
   fi
   rm -f "$failed"
   result running "$1" "$2"
   echo "updating the platform from $2 to $1"
+  # The release before is whole, whatever became of the one that came.
+  [ ! -s "$dir.old/get.sh" ] || get=$dir.old/get.sh
+  cp "$get" "$run/cell-update.get"
   # Never this run's own settings, only the saved ones (get.sh, install.sh).
-  cp "$dir/get.sh" "$run/cell-update.get"
-  local repo
   repo=$(sed -n 's/^CELL_REPO=//p' /etc/cell/install.env 2>/dev/null) || repo=""
   (unset "${!CELL_@}"
     export CELL_VERSION=$1
@@ -111,24 +121,42 @@ sys.exit(not ok)' "$CELL_STEP_DIR/updates" "$CELL_STEP_DIR/window" || return 1
   echo "${url##*/}"
 }
 
-[[ $(runs) =~ $release_re ]] && [ ! -d "$dir/.git" ] || return 0
+[ ! -d "$dir/.git" ] || return 0
 flock -n "$run/cell-install.lock" true || return 0
 from=$(field "$last" from) version=$(field "$last" version) asked=$(field "$last" run)
+# The release before waits only while an update is not done. The same one
+# twice is a run by hand that failed: nothing to go on with.
+if [ -d "$dir.old" ] && [ "$(cat "$dir.old/VERSION" 2>/dev/null)" != "$(runs)" ]; then
+  # When the machine went down in the middle, it goes on now. When somebody
+  # stopped it, or it could not go on, it does after an hour: half an update
+  # is no state to stay in.
+  if [ "$(field "$last" state)" != running ]; then
+    [ -e "$run/cell-update.stopped" ] || touch "$run/cell-update.stopped"
+    [ -n "$(find "$run/cell-update.stopped" -mmin +60)" ] || return 0
+    version=$(runs)
+  fi
+  rm -f "$run/cell-update.stopped"
+  from=$(cat "$dir.old/VERSION" 2>/dev/null) || from=""
+  install "${version:-$from}" "$from"
+  return 0
+fi
+[[ $(runs) =~ $release_re ]] || return 0
 case $(field "$last" state) in
   running)
-    # The machine went down in the middle of it.
-    if [ -d "$dir.old" ]; then install "$version" "$from"; else ended "$version" "$from" 0; fi
+    ended "$version" "$from" 0
     return 0
     ;;
   stuck)
-    [ -z "$(find "$run/cell-update.tried" -mmin -60 2>/dev/null)" ] || return 0
-    touch "$run/cell-update.tried"
-    echo "trying again to bring $(runs) up"
-    if (unset "${!CELL_@}"; "$dir/deploy/install.sh") </dev/null; then
-      if [ "$(runs)" = "$version" ]; then result updated "$version" "$from"
-      else result wentBack "$version" "$from" "$(field "$last" error)"; fi
+    if [ -z "$(find "$run/cell-update.tried" -mmin -60 2>/dev/null)" ]; then
+      touch "$run/cell-update.tried"
+      echo "trying again to bring $(runs) up"
+      if (unset "${!CELL_@}"; "$dir/deploy/install.sh") </dev/null; then
+        if [ "$(runs)" = "$version" ]; then result updated "$version" "$from"
+        else result wentBack "$version" "$from" "$(field "$last" error)"; fi
+        return 0
+      fi
     fi
-    return 0
+    # Still stuck: the release the operator asks for now may be the cure.
     ;;
 esac
 tell

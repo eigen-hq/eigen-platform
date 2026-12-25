@@ -80,6 +80,10 @@ const (
 	PlatformNotLoaded = "notLoaded" // the release never started: no download, no space
 )
 
+// PlatformNoTimer is why an update did not begin on a machine that never
+// answered.
+const PlatformNoTimer = "its timer cell-update does not run"
+
 // PlatformUpdateResult is one update that ran.
 type PlatformUpdateResult struct {
 	Version string    `json:"version"`

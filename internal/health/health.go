@@ -1000,9 +1000,14 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 	return []Result{r}
 }
 
+// platformNotLoaded is how many times in a row an update of the platform may
+// not even begin before a person hears of it: each try is a night.
+const platformNotLoaded = 3
+
 // checkPlatformUpdate warns when an update of the platform failed and going
 // back failed too (E-750): the machine keeps trying, and a person should
-// know before the apps' next night.
+// know before the apps' next night. It warns too when the updates do not even
+// begin any more (E-1052): the cell runs, but no fix reaches it.
 func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 	r := Result{ID: "platform-update", Layer: Platform, Component: "updates", Severity: Warn}
 	u, err := cell.ReadPlatformUpdate(ctx, rd)
@@ -1010,10 +1015,27 @@ func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 		r.Detail = "reading how the platform's update went: " + err.Error()
 		return []Result{r}
 	}
-	if u.Result == nil || u.Result.State != cell.PlatformStuck {
-		return nil
-	}
 	r.Notify = true
+	if u.Result == nil || u.Result.State != cell.PlatformStuck {
+		n := slices.IndexFunc(u.State.History, func(h cell.PlatformUpdateResult) bool { return h.State != cell.PlatformNotLoaded })
+		if n < 0 {
+			n = len(u.State.History)
+		}
+		if n < platformNotLoaded || u.Wish.Hold {
+			return nil
+		}
+		last := u.State.History[0]
+		next := "The first machine has to reach github.com and ghcr.io: sudo journalctl -u cell-update on it says more"
+		switch {
+		case strings.Contains(last.Error, "free on its disk"):
+			next = "Free room on the first machine or give it a larger disk: Machines shows what fills it"
+		case strings.Contains(last.Error, cell.PlatformNoTimer):
+			next = "Switch it on, on the first machine: sudo systemctl enable --now cell-update.timer"
+		}
+		r.Detail = fmt.Sprintf("the platform's update did not even begin, %d times in a row. The last one, to %s: %s. Everything runs on %s as before, and it tries again every night. %s",
+			n, last.Version, strings.TrimSuffix(last.Error, "."), last.From, next)
+		return []Result{r}
+	}
 	r.Detail = "the platform's update to " + u.Result.Version + " failed, and so did going back to " + u.Result.From + ": " + u.Result.Error +
 		". The first machine tries again every hour; sudo journalctl -u cell-update on it says more"
 	return []Result{r}

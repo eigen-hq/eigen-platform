@@ -212,6 +212,8 @@ func Headline(r Result) string {
 		return "The naming service does not take the cell's address"
 	case "names/held":
 		return "Another server holds the cell's name"
+	case "platform-update":
+		return "The platform cannot update itself"
 	case "mail/paused":
 		return "Mail from outside waits at its senders"
 	case "capacity":
@@ -307,6 +309,8 @@ func Matters(id string) string {
 		return "People may not reach the cell or some of its apps."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
+	case "platform-update":
+		return "Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them."
 	case DutyID:
 		return "Everything the platform does by itself goes on: updates, backups, checks and undoing what went wrong. But what needs someone to think waits until somebody comes by."
 	case "capacity":

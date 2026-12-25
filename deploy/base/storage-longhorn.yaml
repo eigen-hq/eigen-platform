@@ -21,6 +21,9 @@ spec:
   version: ${LONGHORN_VERSION}
   targetNamespace: longhorn-system
   createNamespace: true
+  # A failed upgrade is tried again. The default uninstalls the chart and
+  # installs it anew, and with Longhorn go the volumes (E-1052).
+  failurePolicy: retry
   valuesContent: |
     persistence:
       defaultClass: true

@@ -443,6 +443,57 @@ func TestSelfAppliedRollbackKeepsData(t *testing.T) {
 	}
 }
 
+// A rollback whose data is back ends too when the app still does not come
+// up: it lets go of the app, an agent looks, and the platform's own update
+// no longer waits for it.
+func TestRestoredRollbackEnds(t *testing.T) {
+	ctx := context.Background()
+	start := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
+	prev := cellv1.AppSpec{Title: "Shop", Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x/shop"}}}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop", UID: "a1", Generation: 3, Annotations: map[string]string{lockKey: "ChangeRequest/u"}}, Spec: prev}
+	app.Status.ObservedGeneration, app.Status.WorkloadGeneration, app.Status.Version = 3, 3, "1"
+	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", Message: "deployment rolling out: 1 updated, 0 available", ObservedGeneration: 3, LastTransitionTime: metav1.NewTime(start)}}
+	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "u", UID: "c1", Finalizers: []string{changeFinalizer}},
+		Spec: cellv1.ChangeRequestSpec{App: "shop", Action: actionUpdate, Patch: rawJSON(t, map[string]string{"version": "2"})},
+		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Message: "The update of Shop stopped. " + rollingBack, AppUID: "a1", AppliedAt: ptr(metav1.NewTime(start.Add(-time.Hour))), AppliedGeneration: 2, BaseGeneration: 1,
+			PreviousSpec: rawJSON(t, prev), Backup: "u-pre", Restore: "u-rollback", HealthFrom: ptr(metav1.NewTime(start.Add(-time.Hour)))}}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "u-rollback", Labels: map[string]string{labelRun: "c1"}}, Spec: cellv1.RestoreSpec{App: "shop", Backup: "u-pre", Change: "u"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunCompleted, CompletedAt: ptr(metav1.NewTime(start))}}
+	c := fakeClient(k8s.Scheme(), app, cr, rs)
+	look := func(after time.Duration) string {
+		t.Helper()
+		r := &ChangeReconciler{Client: c, Now: func() time.Time { return start.Add(after) }}
+		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+			t.Fatal(err)
+		}
+		if err := errors.Join(c.Get(ctx, client.ObjectKeyFromObject(cr), cr), c.Get(ctx, client.ObjectKeyFromObject(app), app)); err != nil {
+			t.Fatal(err)
+		}
+		waits, err := (&PlatformUpdater{Client: c, Reader: c}).busy(ctx, start.Add(after), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return waits
+	}
+	// The window starts with the data, not with the change that failed.
+	if waits := look(fluxGrace + 4*time.Minute); cr.Status.Phase != cellv1.RunRunning || waits == "" {
+		t.Fatalf("before its time is up: %s, the platform waits for %q", cr.Status.Phase, waits)
+	}
+	if waits := look(fluxGrace + 5*time.Minute); cr.Status.Phase != cellv1.RunFailed || !strings.Contains(cr.Status.Message, "not healthy either") || app.Annotations[lockKey] != "" || waits != "" {
+		t.Fatalf("after it: %s %q, held by %q, the platform waits for %q", cr.Status.Phase, cr.Status.Message, app.Annotations[lockKey], waits)
+	}
+	r := &AppReconciler{Client: c}
+	act, err := r.activity(ctx, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.setPhase(app, false, "still down", act)
+	var tasks cellv1.TaskList
+	if err := errors.Join(r.askAgent(ctx, app, act), c.List(ctx, &tasks)); err != nil || len(tasks.Items) == 0 || !strings.Contains(tasks.Items[0].Spec.Input, "change u: Failed") {
+		t.Errorf("no agent looks (%s): %v %+v", app.Status.Phase, err, tasks.Items)
+	}
+}
+
 // diagnosed waits for the operator's diagnose task for app whose input
 // names cause.
 func diagnosed(t *testing.T, app, cause string) {
