@@ -38,6 +38,16 @@ Result: every word, step and file in it is gone, and nothing brings it back. Wha
 
 You can also ask for it in a new conversation or through your own assistant: "Delete our conversation about my pay slip". It says which one it found and does it once you say yes.
 
+## See who looked at your conversations
+
+Your conversations with the agents are yours. If anyone else opens one, such as an admin or the support you let in, you see it on the conversation: a line at the top says who opened it and when. Reading your own is not someone looking, and neither are the agents.
+
+- Open the conversation on Agents, `https://console.{{domain}}/agents`, or in the corner. The line stands at the top when someone else has looked.
+- Your own assistant can tell you too: "Who has read my conversation about my pay slip?"
+- A private conversation is only for the person it is with, so nobody else reaches it to look.
+
+When you are an admin and open the conversation of someone else, they see that you did. That is on purpose: people get to know who looked at what they wrote, the way data protection law lets them ask (GDPR, Art. 15).
+
 ## If it does not work
 
 - "Something in this conversation still waits for a yes": say yes or no to that first, then delete the conversation.
@@ -47,6 +57,7 @@ You can also ask for it in a new conversation or through your own assistant: "De
 ## Details
 
 - The API behind it is `deleteTask`. Conversations an agent had with other agents for yours go along. An agent or an assistant needs a person's yes to exactly this, never deletes the conversation it is in, and an app cannot do it at all.
+- Who looked comes with the conversation itself (`getTask`), for its person and for admins, newest first, once per reader and day. It is not the audit log and names no reason; it goes with the conversation when that is deleted.
 - The cell looks once an hour for what is over. A year is counted as 366 days, years of the record as calendar years in UTC: on 1 January 2027 everything before 1 January 2024 goes.
 - Three years because a claim lapses three years after the end of the year it arose in (in Germany §§ 195 and 199 of the BGB). An auditor's proof reaches back as far (Guide: Hand proof to an auditor); its zip stays wherever you keep it.
 - Also kept, with little or nothing about people: promises of the agents 7 days after they are settled, forgotten notes 30 days, what somebody changed in the identity's own admin console 120 days, addresses kept out for an attack 30 days, what the malware sensor saw an app do 90 days, the names of outside addresses the apps looked up 35 days, and measurements of apps and machines 30 days. Which machines joined and left stays.
