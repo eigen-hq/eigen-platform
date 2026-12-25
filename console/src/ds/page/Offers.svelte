@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import Fence from "./Fence.svelte";
   // What the agent proposes on a page (E-577): it says what it noticed and
   // why it matters, and one tap has it done. Each proposal is computed by a
   // rule from what the API answers; Yes makes the one call behind it.
@@ -96,7 +97,7 @@
   <div class="offers" class:two={shown.length > 1}>
     {#each shown as o (o.key)}
       {@const s = now[o.key]}
-      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} role="group" aria-label={s?.at === "done" ? s.said : o.say} transition:slide={{ duration: moves() ? 260 : 0 }}>
+      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} role="group" aria-label={s?.at === "done" ? s.said : o.say} transition:slide={{ duration: moves() ? 260 : 0 }}><Fence>
         <Mascot mood={s?.at === "doing" ? "think" : s?.at === "done" ? "happy" : s?.at === "failed" ? "sorry" : "ask"} size={32} ring={!s || s.at === "doing"} />
         <div class="of-t">
           {#if s?.at === "done"}
@@ -121,7 +122,7 @@
             {/if}
           {/if}
         </div>
-      </section>
+      </Fence></section>
     {/each}
   </div>
 {/if}

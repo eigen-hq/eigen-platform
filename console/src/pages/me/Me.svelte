@@ -41,6 +41,7 @@
   import Stuck from "./Stuck.svelte";
   import Support from "./Support.svelte";
   import Yours from "./Yours.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
 
@@ -224,11 +225,11 @@
     <AppKeys wide />
     <Looks />
     {#if role !== "none"}<CellFacts company={d.company?.name} domain={cell} zone={mine?.timeZone} {host} support={d.support} {admin} {oversees} onsupport={() => (sheet = "support")} />{/if}
-    <section class="dsec wide you">
+    <section class="dsec wide you"><Fence>
       <span class="face" data-i={initials(name)}></span>
       <div><b>{name}</b><span>{ROLE[role] ?? "Uses the company's apps"}</span></div>
       <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
-    </section>
+    </Fence></section>
   </div>
 {/if}
 

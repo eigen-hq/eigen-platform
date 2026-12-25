@@ -20,6 +20,7 @@
   import Reads, { byHand } from "./Reads.svelte";
   import Services from "./Services.svelte";
   import { ic } from "./words";
+  import Fence from "../../ds/page/Fence.svelte";
 
   // entries: the source's tree, once the API gave it; used: the files the
   // platform read, from the top of the source. onadd has the packer prepare
@@ -75,7 +76,7 @@
 
 {#snippet face(s: { name: string; image?: string })}<span class="sv"><AppIcon title={s.name} mark={mark(serviceKeys(s))} size={44} /><small>{s.name}</small></span>{/snippet}
 
-<section class="dsec wide" aria-label="What is inside {name}">
+<section class="dsec wide" aria-label="What is inside {name}"><Fence>
   <div class="ch"><span class="ct"><Icon name="apps" /><h2>What is inside</h2></span>{#if services.length}<button class="lk" onclick={() => (open = "services")}>{plural(services.length, "service")} ›</button>{/if}</div>
   {#if inner.length}
     <div class="pic">
@@ -108,7 +109,7 @@
     {/if}
     {#if vars.length}
       <button onclick={() => (open = "reads")}>
-        <span class="tp dots">{#each hands as x (x.key)}{#each x.vars as v (v.name)}<i class="s-{x.key}"></i>{/each}{/each}</span>
+        <span class="tp dots">{#each hands as x (x.key)}{#each x.vars as v}<i class="s-{x.key}"></i>{/each}{/each}</span>
         <b>{plural(vars.length, "setting")}</b>{#if hands[0]?.key === "enter"}<small>{hands[0].vars.length} from you</small>{/if}
       </button>
     {/if}
@@ -120,7 +121,7 @@
     {/if}
     {#if found}
       <button onclick={() => (open = "reach")}>
-        <span class="tp"><Icon name={!personal && found.login === "none" ? "globe" : "lock"} size={20} />{#each ports.slice(0, 3) as p (p.port + (p.protocol ?? ""))}<em>{p.port}</em>{/each}</span>
+        <span class="tp"><Icon name={!personal && found.login === "none" ? "globe" : "lock"} size={20} />{#each ports.slice(0, 3) as p}<em>{p.port}</em>{/each}</span>
         <b>{personal ? "Only you" : gate[0]}</b>{#if ports.length || hosts.length}<small>{[ports.length ? plural(ports.length, "port") : "", hosts.length ? plural(hosts.length, "more name") : ""].filter(Boolean).join(", ")}</small>{/if}
       </button>
     {/if}
@@ -131,7 +132,7 @@
       </button>
     {/if}
   </div>
-</section>
+</Fence></section>
 
 {#if open === "services"}
   <Services {d} {name} {onadd} onclose={() => (open = "")} />
@@ -154,7 +155,7 @@
   <Sheet title="How people reach it" icon="login" onclose={() => (open = "")}>
     <Row icon="globe" title="{name}{domain ? `.${domain}` : ''}" note="Its address" />
     <Row icon="lock" title={personal ? "Only you" : gate[0]} note={personal ? "In a sandbox of its own" : gate[1]} />
-    {#each ports as p (p.port + (p.protocol ?? ""))}<Row icon="net" title="Port {p.port}/{p.protocol ?? 'TCP'}" note={p.description || "An admin opens it"} />{/each}
+    {#each ports as p}<Row icon="net" title="Port {p.port}/{p.protocol ?? 'TCP'}" note={p.description || "An admin opens it"} />{/each}
     {#each hosts as h (h.subdomain)}<Row icon="globe" title="{h.subdomain}{domain ? `.${domain}` : ''}" note={h.kind === "tcp" ? `A TLS stream to port ${h.port}` : "A web address"} />{/each}
     <h3>Building blocks</h3>
     {#each BLOCKS as b (b.key)}
@@ -165,7 +166,7 @@
 {:else if open === "job" && d.purpose}
   <Sheet title="What it is for" icon="know" onclose={() => (open = "")}>
     {#each d.purpose.capabilities as j (j.capability)}<Row icon="check" title={j.title} />{/each}
-    {#each d.purpose.gaps as x (x.what)}<Row icon="info" title="Not on the list of jobs" note={x.what} />{/each}
+    {#each d.purpose.gaps as x}<Row icon="info" title="Not on the list of jobs" note={x.what} />{/each}
     <p class="by">{basis(d.purpose)}</p>
   </Sheet>
 {/if}

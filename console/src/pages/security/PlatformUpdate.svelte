@@ -93,7 +93,7 @@
     {#if it.state !== "byHand"}<button type="button" class="b" onclick={() => (reading = true)}>{next ? "What changes?" : "What is new?"}</button>{/if}
   </div>
   {#if it.history.length}
-    <ul class="hist">{#each it.history.slice(0, 4) as h (h.at)}<li class:bad={h.state !== "updated"}><b>{plain(h.version)}</b><span>{ENDED[h.state]} {day(h.at)}</span></li>{/each}</ul>
+    <ul class="hist">{#each it.history.slice(0, 4) as h}<li class:bad={h.state !== "updated"}><b>{plain(h.version)}</b><span>{ENDED[h.state]} {day(h.at)}</span></li>{/each}</ul>
   {/if}
 </Section>
 

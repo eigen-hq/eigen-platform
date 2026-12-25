@@ -24,7 +24,7 @@
 <div class="tr">
   <ol>
     {#if more > 0}<li class="more"><i></i><span>{more} more {more === 1 ? "step" : "steps"} before</span></li>{/if}
-    {#each last as d (d)}<li class="did"><i><Icon name="check" size={11} /></i><span>{d}</span></li>{/each}
+    {#each last as d}<li class="did"><i><Icon name="check" size={11} /></i><span>{d}</span></li>{/each}
     <li class="now"><i></i>{#key trail.now}<span class="agentv" role="status">{trail.now}</span>{/key}{#if took}<time>{took}</time>{/if}</li>
     {#if until && took}<li class="alone"><i></i><span>You need not wait here. I go on until {dayIn(until)}, also when you sign out.</span></li>{/if}
   </ol>

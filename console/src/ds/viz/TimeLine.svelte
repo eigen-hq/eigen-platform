@@ -102,7 +102,7 @@
   <div class="track">
     <canvas bind:this={cv} aria-hidden="true"></canvas>
     {#each days as t, i (t)}<i class="day" class:big={(days.length - 1 - i) % each === 0} style:left="{X(t)}%"></i>{/each}
-    {#each sorted as p, i (p.at)}<i class="pt {p.tone ?? 'plain'}" class:on={p.at === value} style:left="{X(p.at)}%" style:--p={i / Math.max(1, sorted.length - 1)} title={p.label}></i>{/each}
+    {#each sorted as p, i}<i class="pt {p.tone ?? 'plain'}" class:on={p.at === value} style:left="{X(p.at)}%" style:--p={i / Math.max(1, sorted.length - 1)} title={p.label}></i>{/each}
     <i class="head" style:left="{X(value)}%"></i>
     <input type="range" min={from} max={to} step={MIN} {value} aria-label={label} aria-valuetext={format(value)} oninput={(e) => (value = snap(Number(e.currentTarget.value)))} onkeydown={keys} />
   </div>

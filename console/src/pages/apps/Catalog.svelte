@@ -30,6 +30,7 @@
   import Bring from "./catalog/Bring.svelte";
   import EntrySheet from "./catalog/Entry.svelte";
   import Find from "./catalog/Find.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type Entry = S["CatalogEntry"];
@@ -160,7 +161,7 @@
     <Find {ideas} onpick={(n) => (peek = n)} />
     <Offers {offers} about="Catalog" />
 
-    <section class="dsec wide">
+    <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="apps" /><h2>Picked and tested</h2></span></div>
       <ul class="shelf">
         {#each lies as e, i (e.name)}
@@ -178,7 +179,7 @@
           </li>
         {/each}
       </ul>
-    </section>
+    </Fence></section>
 
     <Section icon="tools" title="New app" statement="Or bring your own" wide><Bring onpick={(w) => (adding = w)} /></Section>
     {#if installs[0]}<Last text="Last here: {headline(installs[0], titleOf(installs[0].app))}, {ended(installs[0]).label.toLowerCase()}, {ago(installs[0].createdAt)}" label="your apps" did={installs} />{/if}

@@ -44,6 +44,7 @@
   import Way from "./names/Way.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { toClipboard } from "../../lib/clipboard";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -228,7 +229,7 @@
 
   {#if decide.length || doing.said.records || late.length || byHand.length || unset.length}
     <Need>
-      {#each decide as r (r.type + r.name)}
+      {#each decide as r}
         <Row icon="net" title="{recordWord(r)}, {r.name}" note={r.state === "change" ? "replaces someone else's entry" : "new"} />
       {/each}
       {#if doing.said.records}<Row icon="check" title="Done" note={doing.said.records}>{#snippet trail()}<button class="b" onclick={() => delete doing.said.records}>Close</button>{/snippet}</Row>{/if}
@@ -269,12 +270,12 @@
     {@const c = certOf(a.host, certList)}
     {@const way = wayOf(a, c)}
     <div class="dwrap top">
-      <section class="dsec">
+      <section class="dsec"><Fence>
         <div class="ch"><span class="ct"><Icon name="globe" /><h2>From the browser to the app</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
         <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
         {#key a.key}<Way {a} cert={c} />{/key}
         <div class="dock">
-          {#each ZONES as z, i (z.title)}
+          {#each ZONES as z, i}
             {@const inside = list.filter((x) => x.zone === i)}
             <div class="z{i}" role="group" aria-label="{z.title}, {z.note}">
               <span class="zl" title={z.note}><Icon name={z.icon} size={14} /><b>{z.title}</b>{inside.length || "none"}</span>
@@ -289,7 +290,7 @@
             </div>
           {/each}
         </div>
-      </section>
+      </Fence></section>
     </div>
   {/if}
 
@@ -305,7 +306,7 @@
       {#if dns.err}<Failure error={dns.err} onretry={() => load()} />{/if}
       {#if dns.v?.records.length}
         <ul class="recs">
-          {#each dns.v.records.filter((r) => r.state !== "spare") as r, i (r.type + r.name)}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
+          {#each dns.v.records.filter((r) => r.state !== "spare") as r, i}<li class={r.state} style:--j={i}><button type="button" onclick={() => (sheet = "records")} title="{r.type} {r.name}"><i aria-hidden="true">{#if r.state === "set"}<Icon name="check" size={12} />{:else if r.state === "add"}<Icon name="plus" size={12} />{:else}!{/if}</i><span>{recordWord(r)}</span>{#if r.state !== "set"}<em>{STATE[r.state]}</em>{/if}</button></li>{/each}
         </ul>
       {/if}
       {#if admin}
@@ -373,7 +374,7 @@
 {:else if sheet === "records" && dns.v}
   <Sheet title="DNS records" icon="net" wide onclose={() => (sheet = "")}>
     <div class="pcard">
-      {#each dns.v.records as r (r.type + r.name)}
+      {#each dns.v.records as r}
         <Row icon={r.state === "set" ? "check" : r.state === "unknown" ? "info" : r.state === "add" ? "plus" : "warn"} title={recordWord(r)} note="{r.type} {r.name} {r.value}{r.error ? ` · ${r.error}` : ''}">
           {#snippet trail()}{#if r.state === "set"}<Ok text="set" />{:else}<span class="zs {r.state === 'change' || r.state === 'hand' ? 'warn' : 'off'}"><i></i>{STATE[r.state]}</span>{/if}{/snippet}
         </Row>

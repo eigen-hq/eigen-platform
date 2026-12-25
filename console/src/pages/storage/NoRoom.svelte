@@ -68,7 +68,7 @@
     {@render later()}
   </div>
   {#if more}<p class="cost">{machineFor(more)}</p>{:else if first && making(first).then}<p class="cost">{making(first).then}</p>{/if}
-  {#each others as w (w.operation + w.target)}
+  {#each others as w}
     {@const p = making(w)}
     {#if w !== first}<p class="cost">Or make room: {#if page(w)}<a class="lk" href={page(w)}>{p.does}</a>{:else}<button type="button" class="lk" disabled={d.busy === w.target} onclick={() => off(w)}>{p.does}</button>{/if}. {p.then}</p>{/if}
     {#if w.target && d.tried[w.target]}<Failure error={d.tried[w.target]!.error} doing="making room" onretry={d.tried[w.target]!.again} />{/if}

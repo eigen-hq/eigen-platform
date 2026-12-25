@@ -22,7 +22,7 @@
   ];
 </script>
 
-{#snippet things(list: Thing[])}<ul>{#each list as [icon, title] (title)}<li><span class="i"><Icon name={icon} size={14} /></span>{title}</li>{/each}</ul>{/snippet}
+{#snippet things(list: Thing[])}<ul>{#each list as [icon, title]}<li><span class="i"><Icon name={icon} size={14} /></span>{title}</li>{/each}</ul>{/snippet}
 
 <Section icon="sec" title="What it may do" statement="As much as you, never more">
   <div class="may">{@render things(does)}</div>

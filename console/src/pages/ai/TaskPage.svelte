@@ -31,6 +31,7 @@
   import { when } from "./team";
   import { cap } from "./words";
   import Work from "./Work.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { name, tasks, apps, changes, title, onagent }: {
     name: string;
@@ -135,7 +136,7 @@
   <Head title={line(t, title(t.app), false)} sub="{asker(t, ago(t.createdAt))}{t.desk && live ? `, and the assistant of ${byWhom(t.desk.by)} is on it` : ''}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live && !t.waits} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a><TaskNumber value={t.name} /></p>
   <div class="dwrap tp">
-    <section class="dsec talk">
+    <section class="dsec talk"><Fence>
       {#if t.withheld}
         {@const them = personName(t.requester.name)}
         <div class="apart">
@@ -145,7 +146,7 @@
           <p class="small">If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.</p>
         </div>
       {:else}{#key name}<Talk task={name} at="page" bind:mood ongone={() => (gone = name)} />{/key}{/if}
-    </section>
+    </Fence></section>
     <aside class="dsec side">
       <button type="button" class="who" onclick={() => who && onagent(who)} disabled={!who}>
         <Mascot {mood} size={44} ring={live && !t.waits} />

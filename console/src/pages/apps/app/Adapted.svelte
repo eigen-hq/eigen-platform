@@ -20,6 +20,7 @@
   import Tech from "../../../ds/page/Tech.svelte";
   import Wires from "../../../ds/viz/Wires.svelte";
   import { toClipboard } from "../../../lib/clipboard";
+  import Fence from "../../../ds/page/Fence.svelte";
 
   type App = components["schemas"]["App"];
   type Follow = (typeof FOLLOWS)[number][0];
@@ -158,7 +159,7 @@
 </script>
 
 {#if a && a.state !== "none"}
-  <section class="dsec wide" class:need={misfits(a.state)} id="changes" aria-label="Your changes. {a.line}">
+  <section class="dsec wide" class:need={misfits(a.state)} id="changes" aria-label="Your changes. {a.line}"><Fence>
     <div class="ch">
       <span class="ct"><Icon name="wrench" /><h2>Your changes</h2></span>
       {#if admin && a.deploy}<a class="lk" href={itemPath("/deploys", a.deploy)}>{a.state === "checking" ? "Follow it ›" : a.state === "asks" || a.state === "failed" ? "See why ›" : "The last run ›"}</a>{/if}
@@ -293,12 +294,12 @@
         ...(a.deploy ? [["Last run", a.deploy] as [string, string]] : []),
       ]}
     />
-  </section>
+  </Fence></section>
 {:else if loadFailed}
-  <section class="dsec wide" id="changes">
+  <section class="dsec wide" id="changes"><Fence>
     <div class="ch"><span class="ct"><Icon name="wrench" /><h2>Your changes</h2></span></div>
     <Failure error={loadFailed} doing="reading how the changes to {title} stand" onretry={load} />
-  </section>
+  </Fence></section>
 {/if}
 
 <style>

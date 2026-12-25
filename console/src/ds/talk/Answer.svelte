@@ -286,7 +286,7 @@
 {#if ans?.sources?.length}
   <!-- Where the web says so (E-945): pages the agent read, by the platform's record. -->
   <ul class="tk-src" aria-label="Read on">
-    {#each ans.sources as x (x.url)}
+    {#each ans.sources as x}
       <li><a href={x.url} target="_blank" rel="noopener noreferrer" title={x.url}><Icon name="globe" size={13} /><span>{x.title}</span>{#if siteOf(x.url) !== x.title}<small>{siteOf(x.url)}</small>{/if}</a></li>
     {/each}
   </ul>
@@ -490,7 +490,7 @@
 <div class="tk-why2">
   {#if ans?.understood && !matters}{@render understood()}{/if}
   {#if saw.length}
-    <ul class="tk-saw" aria-label="What I looked at">{#each saw as x, i (x)}<li style:--i={i}><Icon name="check" size={11} />{x}</li>{/each}</ul>
+    <ul class="tk-saw" aria-label="What I looked at">{#each saw as x, i}<li style:--i={i}><Icon name="check" size={11} />{x}</li>{/each}</ul>
   {/if}
   {#if ans?.findings?.length || scope}
   <ul class="tk-find">

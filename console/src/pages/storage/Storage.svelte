@@ -39,6 +39,7 @@
   import DiskMap from "./DiskMap.svelte";
   import FileRoom from "./FileRoom.svelte";
   import { copies, fileFill, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -200,7 +201,7 @@
 
 {#snippet options()}
   <div class="opc">
-    {#each ways as w (w.title)}
+    {#each ways as w}
       <div class="opc-o">
         <div class="opc-h"><span class="mt neu"><Icon name={w.icon} /></span><span class="nm">{w.title}<small>{w.cost}</small></span></div>
         {#if Number.isFinite(w.days)}
@@ -236,7 +237,7 @@
   <div class="dgrid top">
     <Offers {offers} about="Storage" />
 
-    <section class="dsec wide">
+    <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="cloud" /><h2>{fill ? `${big(fill.size)} of storage` : "Storage"}</h2></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
       <div class="ds-b"><b>Where the room goes</b></div>
       {#if fill}
@@ -250,11 +251,11 @@
           ...machines.map((n): [string, string] => [machineName(n.name), `${big(n.diskUsed!)} of ${big(n.disk)}, ${growth(n)}`]),
         ]}
       />
-    </section>
+    </Fence></section>
 
     <AskBand title="Getting tight?" placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
 
-    <section class="dsec" id="clean">
+    <section class="dsec" id="clean"><Fence>
       <div class="ch"><span class="ct"><Icon name="files" /><h2>Clean up</h2></span></div>
       <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b></div>
       <div class="gone">
@@ -284,7 +285,7 @@
         </div>
       {/each}
       </div>
-    </section>
+    </Fence></section>
 
     <Section icon="up" title="How it grows" statement={!fill ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"}>
       {#if fill}<Forecast pct={fill.pct} until={Number.isFinite(fill.days) && fill.growth > 0 ? (fill.days >= 730 ? "in years" : `in ${lasts(fill.days)}`) : ""} tight={short} label="{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : ', and not growing'}" />{/if}

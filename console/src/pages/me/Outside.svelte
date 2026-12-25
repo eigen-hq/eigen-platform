@@ -16,6 +16,7 @@
   import Looks from "./Looks.svelte";
   import MailAddress from "./MailAddress.svelte";
   import MySignIn from "./MySignIn.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { me, onsignout }: { me: components["schemas"]["Caller"]; onsignout: () => void } = $props();
   let mail = $state<Mail>();
@@ -41,11 +42,11 @@
     {:else if mail}<Row icon="key" title="A new password comes there too" note="Keep it one that only you read.">{#snippet trail()}<button type="button" class="b" onclick={() => (open = true)}>Change it</button>{/snippet}</Row>{/if}
   </Section>
   <Looks />
-  <section class="dsec wide you">
+  <section class="dsec wide you"><Fence>
     <span class="face" data-i={initials(name)}></span>
     <div><b>{name}</b><span>{me.outside?.company ? `Guest of ${me.outside.company}` : "Guest"}</span></div>
     <button type="button" class="b" onclick={onsignout}><Icon name="out" size={14} />Sign out</button>
-  </section>
+  </Fence></section>
 </div>
 
 {#if open && mail}<Sheet title="Where mail reaches you" icon="mail" wide onclose={() => (open = false)}><MailAddress v={mail} admin={false} warned={false} channels={0} onchange={(v) => (mail = v)} /></Sheet>{/if}

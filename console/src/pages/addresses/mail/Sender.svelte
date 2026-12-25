@@ -88,7 +88,7 @@
       <div class="acts"><button class="b p" disabled={!n || !valid || doing.busy === "limit"}>Set its limit</button>{#if own}<button type="button" class="b" disabled={doing.busy === "limit"} onclick={() => limit(0, 0)}>Same as everyone</button>{/if}</div>
     </form>
     {#if doing.tried.limit}<Failure error={doing.tried.limit.error} onretry={doing.tried.limit.again} />{/if}
-    {#if doing.said.limit}<Notice>{doing.said.limit}</Notice>{#each advice as a (a)}<p class="tip">{a}</p>{/each}{/if}
+    {#if doing.said.limit}<Notice>{doing.said.limit}</Notice>{#each advice as a}<p class="tip">{a}</p>{/each}{/if}
   </div>
   {#if address && ask.can}<div class="ap-a"><button type="button" class="b" onclick={() => ask.after(onclose, `What did ${address} send today, and is that usual for it?`, "Mail", true)}><Icon name="chat" size={14} />Is this normal?</button></div>{/if}
 </Sheet>

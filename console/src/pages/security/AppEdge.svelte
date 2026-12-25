@@ -178,8 +178,8 @@
       {#snippet trail()}<button class="b sm" aria-expanded={doors} onclick={() => (doors = !doors)}>{doors ? "Hide" : "Show"}</button>{/snippet}
     </Row>
     {#if doors}
-      {#each a.ports as p (p.port + p.protocol)}<Row icon="net" title="Port {p.port}, {p.protocol}{p.name ? `, ${p.name}` : ''}" />{/each}
-      {#each a.names as n (n)}<Row icon="globe" title={n} />{/each}
+      {#each a.ports as p}<Row icon="net" title="Port {p.port}, {p.protocol}{p.name ? `, ${p.name}` : ''}" />{/each}
+      {#each a.names as n}<Row icon="globe" title={n} />{/each}
     {/if}
   {/if}
   {#if a.domain}<Row icon="globe" title="Your own name" note="{a.domain}{a.aliases?.length ? `, also ${a.aliases.join(', ')}` : ''}" />{/if}
@@ -200,7 +200,7 @@
       <span class="acts"><button class="b sm" onclick={() => (cutting = false)}>Keep it</button><button class="b p sm" disabled={busy} onclick={() => internet(false)}>Cut it off</button></span>
     </div>
   {/if}
-  {#each a.devices ?? [] as dv (dv.address + dv.port)}<Row icon="desktop" title={dv.purpose} note="in your network, {dv.address}{dv.port ? `, port ${dv.port}` : ', every port'}" />{/each}
+  {#each a.devices ?? [] as dv}<Row icon="desktop" title={dv.purpose} note="in your network, {dv.address}{dv.port ? `, port ${dv.port}` : ', every port'}" />{/each}
   {#if a.hosts.length}
     <Hosts hosts={a.hosts} from={b.lookups.from} {busy} onexpect={admin ? expect : undefined} onask={admin ? ask : undefined} />
   {:else}
@@ -210,7 +210,7 @@
 
 <span class="cap2 apc">AI models</span>
 <div class="blk">
-  {#each uses as { p, u } (p.name + u.name)}
+  {#each uses as { p, u }}
     {@const m = p.inside ? undefined : logoMark(providerLogo(p))}
     {@const note = `${u.data} · ${tokens(u.input + u.output)} tokens · ${p.inside ? "in your cell" : money(u.cost, b.models.currency)}`}
     {#if m}
@@ -223,7 +223,7 @@
   {/each}
   {#if admin && a.models.length && targets.length}
     <div class="pline chips" role="group" aria-label="Move its models to">
-      {#each targets as t (t.model)}<button type="button" class:on={target === t.model} aria-pressed={target === t.model} onclick={() => (target = target === t.model ? "" : t.model)}>{t.inside ? `${t.title}, in your cell` : `${t.title}, ${t.provider}`}</button>{/each}
+      {#each targets as t}<button type="button" class:on={target === t.model} aria-pressed={target === t.model} onclick={() => (target = target === t.model ? "" : t.model)}>{t.inside ? `${t.title}, in your cell` : `${t.title}, ${t.provider}`}</button>{/each}
       {#if target}<button class="b p sm" disabled={busy} onclick={move}>Move them</button>{/if}
     </div>
   {/if}

@@ -247,7 +247,7 @@
           {#if k === "dns"}
             <p class="ax-note">Set {records.length > 1 ? "these records" : "this record"} at your domain provider. I go on by myself.</p>
             <div class="recs">
-              {#each records as r (r.type)}
+              {#each records as r}
                 <span class="rt">{r.type}</span>
                 <button class="cv" onclick={() => copy(r.name)} title="Copy">{r.name}<Icon name={copied === r.name ? "check" : "copy"} size={11} /></button>
                 <Icon name="arrow" size={12} />
@@ -323,7 +323,7 @@
 {#if app.downloads.length || app.clients.length}
   <h3 class="ax-h">On people's devices</h3>
   <div class="ax-card">
-    {#each app.downloads as d (d.url)}
+    {#each app.downloads as d}
       <Row icon={platforms[d.platform][0]} title={d.name} note="{platforms[d.platform][1]} · from {site(d.url)}">
         {#snippet trail()}<a class="b" href={d.url} target="_blank" rel="noopener noreferrer">Get it<Icon name="go" size={11} /></a>{/snippet}
       </Row>
@@ -341,7 +341,7 @@
   <h3 class="ax-h">Ports besides the web</h3>
   {#if rows.length}
     <div class="ax-card">
-      {#each rows as r (`${r.state}:${r.name}`)}
+      {#each rows as r}
         <Row icon="net" title={r.description || r.name} note="{r.protocol} {r.port}{r.targetPort && r.targetPort !== r.port ? `, ${r.targetPort} inside` : ''}{!r.closing && (r.state === 'Blocked' || r.state === 'Internal' || (r.state === 'Waiting' && r.message)) ? ` · ${r.message || 'An admin sees why'}` : ''}" off={r.closing}>
           {#snippet trail()}
             {#if r.address && !r.closing}{@const at = `${addr || r.address}:${r.port}`}<button class="lk" onclick={() => copy(at)}>{copied === at ? "Copied" : "Copy"}</button>{/if}

@@ -176,7 +176,7 @@
       </div>
     {:else if !edit}<p class="ax-note">No rules of its own</p>{/if}
     {#if edit && edit.form.dir === "in"}{@render editor()}
-    {:else if s.admin}<span class="ax-chips add">{#each starts as [label, form] (label)}<button type="button" onclick={() => (edit = { at: rules.length, form })}>{label}</button>{/each}</span>{/if}
+    {:else if s.admin}<span class="ax-chips add">{#each starts as [label, form]}<button type="button" onclick={() => (edit = { at: rules.length, form })}>{label}</button>{/each}</span>{/if}
 
     <h3 class="ax-h">Where it goes itself</h3>
     <div class="ax-card">
@@ -188,7 +188,7 @@
     {#if web && !s.attack}<h3 class="ax-h">If it gets too much</h3><Attack {s} />{/if}
     <details class="raw">
       <summary>As the cell holds it</summary>
-      {#each s.rules.lines ?? [] as l (l.target)}<p>{l.text}</p>{#if l.raw?.length}<pre>{l.raw.join("\n")}</pre>{/if}{/each}
+      {#each s.rules.lines ?? [] as l}<p>{l.text}</p>{#if l.raw?.length}<pre>{l.raw.join("\n")}</pre>{/if}{/each}
       <p>{s.rules.order}</p>
     </details>
   {/if}

@@ -34,7 +34,7 @@
   {#each cols as c (c.back)}
     <div class="col" style:left="{X(c.back)}%" title={c.ts.map((t) => `${t.title}: ${t.passed ? "came up" : "did not come up"}`).join("\n")}>
       {#if c.ts.length > top(c.back)}<em>+{c.ts.length - top(c.back)}</em>{/if}
-      {#each c.ts.slice(0, top(c.back)).reverse() as t, i (t.title)}<span class:bad={!t.passed} style:--k={Math.min(c.ts.length, top(c.back)) - i}><AppIcon title={t.title} mark={t.mark} size={size(c.back)} /></span>{/each}
+      {#each c.ts.slice(0, top(c.back)).reverse() as t, i}<span class:bad={!t.passed} style:--k={Math.min(c.ts.length, top(c.back)) - i}><AppIcon title={t.title} mark={t.mark} size={size(c.back)} /></span>{/each}
     </div>
     {#if c.back > 1 && !cols.some((x) => x.back > c.back && x.back - c.back < 3)}<small style:left="{X(c.back)}%">{name(c.back)}</small>{/if}
   {/each}

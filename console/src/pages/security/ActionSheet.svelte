@@ -40,7 +40,7 @@
   {#if a.security}<p class="sec">{a.security}</p>{/if}
   {#if a.parts || (admin && a.undo)}<div class="did"><Changed {a} may={admin} says="What was done" title={(app) => word(`app/${app}`)} {onback} /></div>{/if}
   <div class="pcard">
-    {#each a.targets as t (t)}
+    {#each a.targets as t}
       {@const href = gone.includes(t) ? undefined : targetHref(t)}
       {@const k = t.split("/")[0]}
       <Row icon={k === "app" ? "apps" : k === "user" ? "user" : k === "node" ? "server" : k === "group" ? "team" : "log"} title={word(t)} {href}>

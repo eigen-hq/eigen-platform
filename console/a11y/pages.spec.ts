@@ -1,5 +1,5 @@
 // Every page and what opens over it (E-591), on a desktop and a phone.
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { calm, Found, look, visit } from "@cell/ui/a11y";
 import { PLACES } from "./places";
 
@@ -18,6 +18,8 @@ for (const place of PLACES)
       await page.locator(place.scope!).first().waitFor();
       await calm(page);
     }
+    // Two apps of the made-up cell share a title: no list may break on that (E-1246).
+    await expect(page.getByText(/^I could not draw this/)).toHaveCount(0);
     // On a phone, and zoomed in on a desktop, the sidebar is a menu: one page shows how the keyboard passes it.
     const tab = !place.opener && !place.html && (!phone || place.path === "/");
     await look(page, found, { scope: place.scope, phone, lang: place.html ? "en" : lang, tab, still: !place.opener && !place.html && !phone });

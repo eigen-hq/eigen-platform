@@ -49,7 +49,7 @@
   </div>
 </div>
 {#if turn.gets.length}
-  <ul class="gt">{#each turn.gets.slice(0, 4) as g (g)}<li>{g}</li>{/each}</ul>
+  <ul class="gt">{#each turn.gets.slice(0, 4) as g}<li>{g}</li>{/each}</ul>
 {/if}
 <ol class="pt">
   {#each steps as s, i (i)}

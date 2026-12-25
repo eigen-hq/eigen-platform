@@ -10,6 +10,7 @@
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type Action = components["schemas"]["Action"];
   type App = components["schemas"]["App"];
@@ -63,7 +64,7 @@
 {/snippet}
 
 {#each story as d (d.key)}
-  <section class="dsec day">
+  <section class="dsec day"><Fence>
     <h2>{d.day}</h2>
     <div class="by">
       {#each d.by as p (p.key)}
@@ -85,7 +86,7 @@
         </div>
       {/each}
     </div>
-  </section>
+  </Fence></section>
 {/each}
 
 <style>
