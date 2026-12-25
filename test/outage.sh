@@ -290,7 +290,13 @@ older_updates() {
   log "the update brings a new Longhorn and a new Kubernetes, while someone works"
   local engine
   cp "$work/versions.env" "$root/deploy/versions.env"
-  engines() { kc -n longhorn-system get volumes.longhorn.io --no-headers -o custom-columns='N:.metadata.name,S:.status.state,I:.status.currentImage'; }
+  # A volume no pod ever opened lies on no machine yet, and follows only then:
+  # those of the services that sleep (cell-llm, cell-scan-engine).
+  engines() {
+    local on
+    on=$(kc -n longhorn-system get replicas.longhorn.io --no-headers -o custom-columns='V:.spec.volumeName,N:.spec.nodeID' | awk '$2 != "" && $2 != "<none>" {print $1}')
+    kc -n longhorn-system get volumes.longhorn.io --no-headers -o custom-columns='N:.metadata.name,S:.status.state,I:.status.currentImage' | grep -wF "$on"
+  }
   engines
   cell_install
   back 15 "after the update"
@@ -299,7 +305,7 @@ older_updates() {
   engine=$(kc -n longhorn-system get settings.longhorn.io default-engine-image -o jsonpath='{.value}')
   [[ $engine == *":v$LONGHORN_VERSION" ]] || fail "Longhorn's volumes would run $engine"
   followed() { engines >"$work/engines" && [ -s "$work/engines" ] && ! grep -vF " $engine" "$work/engines"; }
-  within 15 "volumes stay on the Longhorn before: $(engines)" followed
+  within 15 "volumes stay on the Longhorn before" followed
   engines
   back 5 "after its volumes followed"
 }
