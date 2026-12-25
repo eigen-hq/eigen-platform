@@ -335,7 +335,9 @@ function listed<T extends { createdAt: string }>(all: T[], query: URLSearchParam
 }
 
 function taskView({ steps, ...t }: Cell["tasks"][number], alone = false) {
-  return { ...t, stepCount: steps.length, lastStep: steps.at(-1) ?? null, ...(alone ? { steps } : {}) };
+  // Their own conversation goes on without them (E-1211).
+  const alive = alone && t.kind === "ask" && t.requester.name === me.username && (t.phase === "Running" || t.phase === "Pending");
+  return { ...t, stepCount: steps.length, lastStep: steps.at(-1) ?? null, ...(alone ? { steps } : {}), ...(alive ? { goesOnUntil: new Date(Date.now() + 7 * 864e5).toISOString() } : {}) };
 }
 
 // What somebody's agent read for them alone, nobody else reads (E-892).

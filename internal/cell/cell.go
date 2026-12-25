@@ -128,13 +128,16 @@ func AgentOf(account string) (name, uid string, ok bool) {
 	return name, uid, ok && name != "" && uid != "" && account == AgentAccount(name, uid)
 }
 
+// OperatorAccount is who the platform's own news to a task is by.
+const OperatorAccount = "cell-operator"
+
 // Who names an account in a sentence a person reads: an agent by its name,
 // the operator as the platform, anyone else as they sign in.
 func Who(account string) string {
 	if name, _, ok := AgentOf(account); ok {
 		return "the " + strings.ToUpper(name[:1]) + name[1:] + " agent"
 	}
-	if account == "cell-operator" {
+	if account == OperatorAccount {
 		return "the platform"
 	}
 	return account

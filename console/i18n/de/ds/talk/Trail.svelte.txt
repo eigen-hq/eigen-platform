@@ -9,3 +9,6 @@ Stopping
 
 Stop
   Stoppen
+
+You need not wait here. I go on until {dayIn(until)}, also when you sign out.
+  Du musst hier nicht warten. Ich mache bis {dayIn(until)} weiter, auch wenn du dich abmeldest.

@@ -97,7 +97,6 @@ func TestSettingsComeBack(t *testing.T) {
 		secretOf(cell.ModelSettings, map[string]string{"order": "openai", "openai.apiKey": "sk-lost"}),
 		secretOf(cell.MailSettings, map[string]string{"host": "smtp.example.com", "port": "587", "from": "cell@example.com", "password": "mail-lost"}),
 		secretOf("cell-app-keys", map[string]string{"notes.uid-ada": "{}"}),
-		secretOf("cell-signins", map[string]string{"uid-ada": "session"}),
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: cell.GitAccess}, Data: map[string][]byte{"a.token": []byte("git-lost")}},
 		configOf(cell.Company, map[string]string{"name": "Bakery Berg"}),
 		configOf(cell.BackupSettings, map[string]string{cell.RetentionKey: "60"}),
@@ -121,7 +120,7 @@ func TestSettingsComeBack(t *testing.T) {
 		if key != "bucket/settings/20261213T100500Z.json" {
 			t.Errorf("file %s", key)
 		}
-		for _, no := range []string{"cell-signins", "diskSize", "v9", "packer", "uid\""} {
+		for _, no := range []string{"diskSize", "v9", "packer", "uid\""} {
 			if strings.Contains(string(raw), no) {
 				t.Errorf("the copy holds %s", no)
 			}
@@ -318,7 +317,7 @@ func TestSettingsStart(t *testing.T) {
 
 // settingsNotKept are the ones the API writes and no copy holds, with why.
 var settingsNotKept = map[string]string{
-	"secrets/cell-signins":             "ends with the person's session",
+	"configmaps/cell-behalf":           "each API process says its key again",
 	"secrets/cell-switchover":          "of one move, and removed at the old provider with it",
 	"configmaps/cell-switchover":       "of one move",
 	"secrets/cell-mail-revoke":         "what the lost mail server still had to do",

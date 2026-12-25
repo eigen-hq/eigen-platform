@@ -334,6 +334,9 @@ Gives a person the mailbox `<username>@<cell domain>`, without a password yet
 Removes a mailbox with all its mail
   Entfernt ein Postfach mit allen Mails
 
+deletes the mailbox with its mail for good
+  löscht das Postfach mit seinen Mails endgültig
+
 Makes a password for one mail client of the person's mailbox
   Erstellt ein Passwort für ein Mailprogramm, das das Postfach der Person nutzt
 
@@ -351,9 +354,6 @@ Makes a shared mailbox `<name>@<mail domain>`: an address such as contact@ that 
 
 Removes a shared mailbox with all its mail; everyone who read it loses it at once
   Entfernt ein geteiltes Postfach mit allen Mails; alle, die es gelesen haben, verlieren es sofort
-
-deletes the mailbox with its mail for good
-  löscht das Postfach mit seinen Mails endgültig
 
 Lets a person read the shared mailbox and, with `sends`, send as its address, or changes what they may
   Lässt eine Person das geteilte Postfach lesen und mit `sends` auch unter seiner Adresse senden, oder ändert, was sie darf

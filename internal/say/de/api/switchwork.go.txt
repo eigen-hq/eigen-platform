@@ -40,9 +40,6 @@ This is no place in the app
 The copy named a path that does not read.
   Beim Kopieren kam ein Pfad vor, der sich nicht lesen lässt.
 
-Only their own sign-in opens their account in {titleOf}
-  Das Konto in {titleOf} kann nur die Person selbst öffnen
-
 Nobody like this moves now
   Diese Person zieht gerade nicht um
 
@@ -51,9 +48,6 @@ They were left out, or the move is over.
 
 See who comes along.
   Sieh nach, wer mitkommt.
-
-the platform cannot sign in as {username}
-  die Plattform kann sich nicht als {username} anmelden
 
 The app did not share the folder
   Die App hat den Ordner nicht geteilt

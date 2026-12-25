@@ -531,7 +531,7 @@
           </div>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if running(t)}
-          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
+          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} until={t.goesOnUntil} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if t.phase === "Failed" && !t.answer && t.result && !t.stopped}

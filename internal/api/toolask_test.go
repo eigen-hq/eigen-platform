@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -88,7 +89,7 @@ func newAskingApp(t *testing.T) *askingApp {
 	}))
 	t.Cleanup(gw.Close)
 	a.server.AppTools, a.server.Exchange = gw.URL, fakeExchange{}
-	a.signIn("uid-admin-user", "r1")
+	a.lastSaid(time.Now())
 	return a
 }
 

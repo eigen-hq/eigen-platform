@@ -144,6 +144,7 @@ Carla may use one app until the end of February.
 Mira asks on her start page how many days she has left.
 
 - The answer comes from the HR app and is about her, never about anyone else.
+- She need not wait for it: she signs out, and it is there when she comes back.
 
 ### B9 Jonas has an invoice written
 

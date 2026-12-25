@@ -32,7 +32,7 @@ Use its own API: find the operation in the description it serves, then call it.
 Or its CLI.
   Oder nutze die Befehlszeile der App.
 
-// {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | …
+// {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | the move | …
 for {username}, with {~how}
   für {username}: {how}
 
