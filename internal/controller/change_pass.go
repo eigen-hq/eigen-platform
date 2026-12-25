@@ -64,7 +64,7 @@ func (r *ChangeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	}
 	p := &changePass{ChangeReconciler: r, cr: &cr, holder: "ChangeRequest/" + cr.Name, lockUser: "change/" + cr.Name}
 	res, err := steps(ctx, p.leave, p.ended, p.mail, p.load, p.fence, p.begin, p.resume,
-		p.rollbackPoint, p.backUp, p.act, p.snapshot, p.apply, p.check, p.rollBack)
+		p.pull, p.rollbackPoint, p.backUp, p.act, p.snapshot, p.apply, p.check, p.rollBack)
 	if errors.Is(err, errNext) {
 		return ctrl.Result{RequeueAfter: changeWait}, nil
 	}
