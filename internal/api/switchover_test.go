@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -572,6 +573,45 @@ func TestMoveWithoutMail(t *testing.T) {
 	if v := m.stage("copy"); v["here"] == nil || field(v["next"], "operation") != "switchOver" || v["proven"] != true {
 		t.Errorf("here %v, next %v, proven %v", v["here"], v["next"], v["proven"])
 	}
+}
+
+// Microsoft does not answer once while the admin types the code: the code
+// still works there, so it stays.
+func TestMoveKeepsItsCode(t *testing.T) {
+	m := movingOver(t)
+	code := field(m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"}), "move", "connect", "code")
+	old := m.server.switching.provider
+	for name, h := range map[string]http.HandlerFunc{
+		"no answer":   func(http.ResponseWriter, *http.Request) { panic("no answer") },
+		"overwhelmed": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) },
+	} {
+		srv := httptest.NewUnstartedServer(h)
+		srv.Config.ErrorLog = log.New(io.Discard, "", 0)
+		srv.Start()
+		m.server.switching.provider = &switchover.Client{HTTP: &http.Client{Transport: toServer(srv.Listener.Addr().String())}}
+		m.later(5 * time.Second)
+		srv.Close()
+		if v := m.stage("connect"); field(v["connect"], "code") != code || !strings.Contains(fmt.Sprint(v["trouble"]), "tries again by itself") {
+			t.Errorf("%s: code %v, not %v; %v", name, field(v["connect"], "code"), code, v["trouble"])
+		}
+	}
+	m.server.switching.provider = old
+	m.later(5 * time.Second)
+	if v := m.stage("connect"); v["trouble"] != nil {
+		t.Error("it answers again:", v["trouble"])
+	}
+	m.old.Approve()
+	m.later(5 * time.Second)
+	m.stage("look")
+}
+
+// toServer reaches the server at this address whatever host a request names.
+type toServer string
+
+func (a toServer) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.URL.Scheme, r.URL.Host = "http", string(a)
+	return http.DefaultTransport.RoundTrip(r)
 }
 
 // Whoever has an account here already keeps it, and a name somebody else has
