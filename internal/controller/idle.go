@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -137,19 +138,17 @@ func (r *IdleReconciler) sync(ctx context.Context, now time.Time) (ctrl.Result, 
 			}
 		}
 	}
-	flux, err := r.syncFlux(ctx, apps.Items, now)
-	if err != nil {
+	// Neither waits for the other: one that fails says so after both had
+	// their turn.
+	flux, fluxErr := r.syncFlux(ctx, apps.Items, now)
+	mail, mailErr := r.syncMail(ctx, apps.Items, now)
+	if err := errors.Join(fluxErr, mailErr); err != nil {
 		return ctrl.Result{}, err
 	}
-	if flux > 0 {
-		next = shortest(next, flux)
-	}
-	mail, err := r.syncMail(ctx, apps.Items, now)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
-	if mail > 0 {
-		next = shortest(next, mail)
+	for _, again := range []time.Duration{flux, mail} {
+		if again > 0 {
+			next = shortest(next, again)
+		}
 	}
 	return ctrl.Result{RequeueAfter: next}, nil
 }
