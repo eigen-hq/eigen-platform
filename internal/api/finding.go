@@ -260,6 +260,9 @@ const (
 	// the job says so (my laptop) and when it does not.
 	theirOwn    = 1.2
 	notTheirOwn = 0.85
+	// nearBest is how much of the best one's score another needs to be named:
+	// what stood below never was what somebody meant, in 686 jobs.
+	nearBest = 0.3
 )
 
 // found are the operations that do what the words of a job ask for, the best
@@ -312,7 +315,13 @@ func found(ops map[string]*callable, job string, names []string) []*callable {
 	slices.SortFunc(hits, func(a, b *callable) int {
 		return cmp.Or(cmp.Compare(score[b], score[a]), strings.Compare(a.ID, b.ID))
 	})
-	return hits[:min(len(hits), maxFound)]
+	hits = hits[:min(len(hits), maxFound)]
+	for i, hit := range hits {
+		if score[hit] < nearBest*score[hits[0]] {
+			return hits[:i]
+		}
+	}
+	return hits
 }
 
 // tells is how much a part of a job tells: as much as the word itself, or

@@ -13,6 +13,19 @@ spec:
     global:
       checkNewVersion: false
       sendAnonymousUsage: false
+    # Newer than k3s's own (versions.env).
+    image:
+      repository: traefik
+      tag: ${TRAEFIK_VERSION}@${TRAEFIK_DIGEST}
+    # Port 80 only leads to HTTPS, as in ingress-address.yaml: an app's
+    # reach rules stand on 443 alone.
+    ports:
+      web:
+        http:
+          redirections:
+            entryPoint: {to: websecure, scheme: https, permanent: true, priority: 1}
+      websecure:
+        asDefault: true
     metrics:
       prometheus:
         addRoutersLabels: true

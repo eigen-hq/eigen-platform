@@ -82,7 +82,7 @@ data:
       expression:
         - >-
           evt.Meta.http_verb == 'GET' && evt.Meta.http_status startsWith '2'
-          && evt.Meta.traefik_router_name matches '^websecure-cell-system-cell-(console|start|api)-'
+          && evt.Meta.traefik_router_name matches '^(websecure-)?cell-system-cell-(console|start|api)-'
           && evt.Meta.http_path matches '^/v0/[^%?]+([?]|$)'
           && !(evt.Meta.http_path matches '^/v0/(login([?]|$)|first-account|refused/|geo/|health/public|nodes/join|devices/(install|packages|program)|agents/[^/]+/a2a/|apps/[^/]+/documents)')
   # A ban lasts 4 hours and applies itself (E-95): an admin lifts it in

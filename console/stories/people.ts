@@ -276,10 +276,22 @@ export const fill = (namespace: string, percent: number) => pull("fill", { names
 /** What the cell's host offers (cell.Hosting); without it the company runs the cell on its own. */
 export const host = (offers: Record<string, string> = {}) => pull("host", offers);
 
+/** The company has these apps of the catalog, and Anna works in them with her AI. */
+export async function has(browser: Browser, ...names: string[]) {
+  const page = await open(browser, anna);
+  for (const name of names) {
+    if ((await api(page, "GET", `/v0/apps/${name}`)).status() !== 404) continue;
+    const made = await api(page, "POST", "/v0/apps", { catalog: name });
+    expect(made.ok(), await made.text()).toBe(true);
+  }
+  // A new app is known to everything around it within a minute.
+  for (const name of names) await expect.poll(async () => (await api(page, "GET", `/v0/apps/${name}/tools`)).status(), { timeout: 90_000 }).toBe(200);
+}
+
 export type Mail = { at: string; to: string[]; subject: string; text: string; html: string };
 
 /** The mails a person got at their provider, the newest last. */
-export async function mailsTo(who: Person): Promise<Mail[]> {
+export async function mailsTo(who: Pick<Person, "mail">): Promise<Mail[]> {
   const mails = (await (await fetch(`${process.env.WORLD_CONTROL}/mails?to=${encodeURIComponent(who.mail)}`)).json()) as Mail[];
-  return mails.filter((m) => Date.parse(m.at) >= (came.get(who) ?? 0));
+  return mails.filter((m) => Date.parse(m.at) >= (came.get(who as Person) ?? 0));
 }

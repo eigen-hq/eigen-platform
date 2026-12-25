@@ -437,6 +437,8 @@ type Server struct {
 	apiDocs  apiDocs
 	requests requestWork
 	devices  deviceWork
+	// toolOffers keeps what each app offers each person's AI (E-1204).
+	toolOffers offerCache
 	// warning holds the budget warnings under way; lockBudget lets one at
 	// a time check, send and mark.
 	warning sync.WaitGroup
@@ -883,8 +885,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/updates/{name}/notes", RoleViewer, s.getUpdateNotes},
 		{"PUT", "/v0/updates/{name}/postponement", RoleAdmin, s.postponeUpdate},
 		{"DELETE", "/v0/updates/{name}/postponement", RoleAdmin, s.resumeUpdate},
-		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
-		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
+		{"GET", "/v0/apps/{name}/tools", RoleNone, s.listAppTools},
+		{"POST", appToolPath, RoleNone, s.callAppTool},
 		{"GET", "/v0/apps/{name}/api", RoleNone, s.findAppAPI},
 		{"POST", "/v0/apps/{name}/api", RoleNone, s.callAppAPI},
 		{"GET", "/v0/me/app-keys", RoleNone, s.listMyAppKeys},
@@ -1091,7 +1093,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			run.handle = s.agentRun(rt)
 		}
 		// Support's reads are recorded too (E-392).
-		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && rt.path == callPath) {
+		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && (rt.path == callPath || rt.path == appToolPath)) {
 			s.act(run, w, r, c)
 			return
 		}
@@ -1235,10 +1237,18 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		}
 		return notYours(name)
 	}
-	if c.Role == RoleNone {
-		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+	// Whoever reads this, a person or their AI, gets it done all the same:
+	// those who can hear of it.
+	need, yours := rt.role, "yours is "+string(c.Role)
+	if need == RoleAgent {
+		need = RoleAdmin // the next one a person can have
 	}
-	return errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role)
+	if c.Role == RoleNone {
+		yours = "you have none"
+	}
+	return &Error{Status: http.StatusForbidden, Code: "forbidden", Msg: "This is for those who run the IT here",
+		Detail: fmt.Sprintf("It takes the role %s, and %s. Nothing was done.", need, yours),
+		Next:   []Step{{Text: "Hand it to them: say what you want to reach.", Operation: "createTask"}, {Text: "Should you be able to do it yourself? Ask an admin for the role."}}}
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {

@@ -14,17 +14,15 @@ metadata:
 spec:
   title: Eigen Service
   usedFor: Customer service
-  version: '0.6.0'
+  version: '0.7.0'
   digests:
-    '0.6.0': sha256:235eea6207767b0c2f015f6eb3cd620fc1e96a02ce9533a073a5af056f24aedc
+    '0.7.0': sha256:a262fb655dfff87ccba4ef32a7221977c0c1303dda004674ba688a4d7ac7979f
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
     image:
       repository: ghcr.io/eigen-hq/eigen-service
       env:
-        # The program keeps below its limit (resources, below) by itself, also while it reads a big mail.
-        - { name: GOMEMLIMIT, value: 320MiB }
         - { name: APP_URL, value: '{{ .access.url }}' }
         - { name: COMPANY_NAME, value: '{{ .cell.company }}' }
         - { name: COMPANY_LANG, value: '{{ .cell.language }}' }

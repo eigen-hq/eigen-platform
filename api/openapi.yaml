@@ -93,9 +93,9 @@ info:
     tool stays short). `x-reads` marks an operation that only reads though
     it takes a body. `x-asked` is how people ask for an operation where they
     say it in other words than its description, one way after the other:
-    `findOperation` looks there too. `x-brief` says what an AI gets of each
-    entry of a long list (`keep`) and which operation has all of one
-    (`whole`) (E-1201). The record names such calls "via assistant". A token of an agent's
+    `findOperation` looks there too. `x-brief` says what an AI gets of an
+    answer that holds more than it needs, or of each entry of a long list
+    (`keep`), and which operation has all of one (`whole`) (E-1201). The record names such calls "via assistant". A token of an agent's
     account answers 403.
 
     Everything is open to a person's assistant and to agents unless the
@@ -210,8 +210,11 @@ paths:
         person's token: initialize answers who they are and how work goes
         here, tools/list the tools they can use, tools/call the answer of the
         operation behind one, as text; a refusal comes as such (isError) with
-        the way on. Each request stands alone. A JSON-RPC error is an answer
-        with status 200.
+        the way on. While the apps they work in offer few tools, those are
+        theirs too, by the name app_tool, else by their names in readAppTool
+        and callAppTool (E-1204). Each request stands alone. A JSON-RPC error
+        is an answer with status 200, for a request of MCP 2026-07-28 with
+        the status that version names.
       requestBody:
         required: true
         content:
@@ -224,11 +227,16 @@ paths:
           description: The JSON-RPC answer, with a result or an error.
           content: {application/json: {schema: {type: object, required: [jsonrpc, id], properties: {jsonrpc: {type: string}, result: {type: object}, error: {type: object}}}}}
         "202": {description: A notification was taken; it has no answer.}
+        "400": {description: The JSON-RPC error of MCP 2026-07-28., content: {application/json: {schema: {type: object, required: [jsonrpc, error], properties: {jsonrpc: {type: string}, error: {type: object}}}}}}
+        "404": {description: The JSON-RPC error of MCP 2026-07-28., content: {application/json: {schema: {type: object, required: [jsonrpc, error], properties: {jsonrpc: {type: string}, error: {type: object}}}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
   /v0/catalog:
     get:
       operationId: listCatalog
+      x-brief:
+        keep: [name, title, usedFor, description, category, version, perPerson, storage]
+        whole: getCatalogEntry
       x-asked: >-
         which apps are there to install; software on offer; app store; is there an app for this; which
         software can we install; which password manager is there
@@ -6982,6 +6990,9 @@ paths:
   /v0/changes:
     get:
       operationId: listChanges
+      x-brief:
+        keep: [name, app, action, askedFor, whyYou, whoDecides, requester, reason, risk, approval, phase, message, waitsFor, createdAt, finishedAt, mayDecide]
+        whole: getChange
       x-asked: what was changed; which updates ran; failed changes; what is waiting for approval
       x-assistant:
         title: What was changed
@@ -9139,24 +9150,22 @@ paths:
       x-asked: what can be done inside an app; tools of an app
       x-agent: true
       description: >-
-        The tools of the app's MCP endpoint, as the person the task is for sees them
-        (E-143). The task must be one a person opened, and that person must pass the
-        app's login. A long list comes in pages: pass the answer's nextCursor to get the next.
-      parameters:
-        - {name: cursor, in: query, description: "The nextCursor of the page before.", schema: {type: string, maxLength: 1024}}
+        What an AI can do inside one app: each tool of its MCP endpoint in a line, as
+        the person this is for may use them (E-143, E-1204). findOperation says what one
+        takes, callAppTool calls it. A task must be one a person opened.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200":
-          description: The app's answer to tools/list.
+          description: The app's tools.
           content:
             application/json:
               schema:
                 type: object
+                additionalProperties: false
                 required: [tools]
                 properties:
-                  tools: {type: array, items: {type: object}}
-                  nextCursor: {type: string, description: "Set when more tools follow: pass it as cursor."}
+                  tools: {type: array, items: {$ref: "#/components/schemas/AppTool"}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
@@ -9172,10 +9181,20 @@ paths:
         a contact into the crm; make an invoice; add a customer to the crm; book something; look into
         another app for me
       x-agent: true
+      x-assistant:
+        title: Do something with an app's tool
+        outside: true
+        says: >-
+          Does something in one of their apps with that app's own tool, as the person
+          and with their rights there: name is the app, tool one of the names below.
+          Ask findOperation with operation "app tool" first what it takes; a call with
+          the wrong arguments does nothing and says it too. The answer is the app's
+          own. These do something:
       description: >-
-        Calls one tool of the app's MCP endpoint for the person the task is for: the
-        app sees that person and applies their rights in it (E-143), an app with its
-        own sign-in through their key or a token of theirs meant for it (E-535). An
+        Calls one tool of the app's MCP endpoint for the person this is for, whom a
+        task works for too: the app sees that person and applies their rights in it
+        (E-143), an app with its own sign-in through their key or a token of theirs
+        meant for it (E-535). findOperation and listAppTools name the tools. An
         agent calls at once a tool the app marks readOnlyHint or destructiveHint false,
         unless it reaches outside the cell (openWorldHint, or an address in the
         arguments): that is a step of a plan, and runs at once when the person's words
@@ -9541,7 +9560,9 @@ paths:
           colleague") and answers what fits, the best first, with what each
           takes in path, query and body. One that says reads you call with
           readOperation, any other with callOperation; closed says who does it
-          instead. operation answers one by its name. Never say that something
+          instead. operation answers one by its name, or several with commas, with
+          all each takes; so it does for a tool inside an app ("crm addNote"). Never
+          say that something
           cannot be done, or where to click for it, before you looked here.
       description: |
         Finds how to do anything in the cell that has no tool of its own
@@ -9549,12 +9570,15 @@ paths:
         of this API, and callOperation calls it for them. for takes a few
         English words of the job ("stolen laptop", "account for a program")
         and answers the operations that fit, the best first, with what each
-        takes. operation answers one by its name, with all it takes. Without
-        either, areas lists the names of all there are. Never tell a person
-        to do something in the console before you looked here.
+        takes. apps names the tools inside the apps this person works in, such
+        as their CRM or invoices: callAppTool calls those. operation answers
+        one of either kind by its name ("crm addNote"), or several with
+        commas, with all each takes. Without either, areas lists the
+        names of all there are. Never tell a person to do something in the
+        console before you looked here.
       parameters:
         - {name: for, in: query, description: "The job in a few English words.", schema: {type: string, maxLength: 200}}
-        - {name: operation, in: query, description: "The name of one operation.", schema: {type: string, maxLength: 64}}
+        - {name: operation, in: query, description: "The name of one operation, or of a tool of an app (crm addNote); several with commas.", schema: {type: string, maxLength: 400}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11157,6 +11181,9 @@ components:
         Retry-After: {description: Seconds to wait before trying again., schema: {type: integer, minimum: 1}}
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     Change:
+      x-brief:
+        keep: [name, app, action, whyYou, whoDecides, reason, risk, approval, phase, message, waitsFor, mayDecide, revision]
+        whole: getChange
       description: The change was recorded; approval.decision says whether it runs or waits for a yes. Follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
     RuleCall:
@@ -15194,8 +15221,32 @@ components:
       properties:
         total: {type: integer, description: "How many operations there are."}
         found: {type: array, items: {$ref: "#/components/schemas/OperationFound"}}
+        inApps: {type: array, items: {$ref: "#/components/schemas/AppTool"}, description: "The tools of apps that operation named: callAppTool calls them."}
+        apps:
+          type: array
+          description: "What the apps this person works in can do, by the names of their tools: operation answers what one takes (crm addNote)."
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              for: {type: string, description: "What the company uses it for."}
+              reads: {type: string, description: "The tools that only look something up."}
+              does: {type: string, description: "The tools that do something."}
         next: {type: array, items: {type: object, additionalProperties: false, required: [text], properties: {text: {type: string}, operation: {type: string}}}, description: "What else to ask for, and who does what the person's role does not reach."}
         areas: {type: object, additionalProperties: {type: array, items: {type: string}}, description: "The names of all operations this person can use, by area: when nothing was searched for or found."}
+    AppTool:
+      type: object
+      additionalProperties: false
+      required: [name, tool, says]
+      properties:
+        name: {type: string, description: "The app."}
+        tool: {type: string}
+        says: {type: string, description: "What it does, in the app's words."}
+        takes: {type: string, description: "Its arguments as a type: name: string is needed, name?: string can stay out."}
+        reads: {type: boolean, description: "It only looks and changes nothing."}
     OperationFound:
       type: object
       additionalProperties: false

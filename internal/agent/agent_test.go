@@ -235,11 +235,13 @@ func TestDiagnose(t *testing.T) {
 			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "updateApp", Input: map[string]any{"name": "board",
 				"patch": map[string]any{"source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "PORT=8080 moves the app off its port 80"}}}}, nil
 		case 3:
+			// In short (E-1204): what it proposed it knows.
 			var cr struct {
-				Name string `json:"name"`
-				Task string `json:"task"`
+				Name  string `json:"name"`
+				App   string `json:"app"`
+				Patch any    `json:"patch"`
 			}
-			if len(conv.Results) != 1 || json.Unmarshal([]byte(conv.Results[0]), &cr) != nil || cr.Task != "board-diagnose-1" {
+			if len(conv.Results) != 1 || json.Unmarshal([]byte(conv.Results[0][max(strings.Index(conv.Results[0], "{"), 0):]), &cr) != nil || cr.App != "board" || cr.Patch != nil {
 				return agenttest.Turn{}, fmt.Errorf("proposal result %q", conv.Results)
 			}
 			change = cr.Name

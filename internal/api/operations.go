@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -23,6 +24,7 @@ import (
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -174,7 +176,24 @@ func callableOf(id string) (*callable, error) {
 		return op, nil
 	}
 	return nil, &Error{Status: http.StatusNotFound, Code: "no-operation", Msg: fmt.Sprintf("There is no operation %q", id),
-		Next: []Step{{Text: "Look for it with a few English words of the job.", Operation: "findOperation"}}}
+		Next: []Step{{Text: "Look for it with a few English words of the job." + near(ops, id), Operation: "findOperation"}}}
+}
+
+// near names the operations that do what id sounds like.
+func near(ops map[string]*callable, id string) string {
+	if strings.ContainsRune(id, ' ') {
+		return "" // an app and its tool
+	}
+	var names []string
+	for _, op := range found(ops, apart(id), nil) {
+		if len(names) < maxTakes {
+			names = append(names, op.ID)
+		}
+	}
+	if names == nil {
+		return ""
+	}
+	return " These come close: " + strings.Join(names, ", ") + "."
 }
 
 // strs are names to values, which a model may write as numbers.
@@ -1100,17 +1119,34 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	names, err := s.appNames(r.Context())
+	appNames, err := s.appNames(r.Context())
 	if err != nil {
 		return err
 	}
 	out := struct {
-		Total int                 `json:"total"`
-		Found []operationFound    `json:"found"`
-		Next  []Step              `json:"next,omitempty"`
-		Areas map[string][]string `json:"areas,omitempty"`
+		Total  int                 `json:"total"`
+		Found  []operationFound    `json:"found"`
+		InApps []toolFound         `json:"inApps,omitempty"`
+		Apps   []appCan            `json:"apps,omitempty"`
+		Next   []Step              `json:"next,omitempty"`
+		Areas  map[string][]string `json:"areas,omitempty"`
 	}{Total: len(ops), Found: []operationFound{}}
 	theirs, short := true, false
+	job, names := r.URL.Query().Get("for"), []string{}
+	for name := range strings.SplitSeq(r.URL.Query().Get("operation"), ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			names = append(names, name)
+		}
+	}
+	// The tools inside the apps, as the person this is for (E-1204); a task
+	// nobody opened works in none.
+	var offers []appOffer
+	var quiet []string
+	if p, err := s.personOf(r.Context(), c); err == nil && c.Support == "" && (job != "" || len(names) > 0) {
+		if offers, quiet, err = s.offersFor(r.Context(), p); err != nil {
+			return err
+		}
+	}
 	view := func(op *callable, says, takes int) operationFound {
 		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
 			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant != nil, Reads: op.reads() && !op.ForPerson}
@@ -1131,15 +1167,30 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		return f
 	}
-	q := r.URL.Query()
-	if id := q.Get("operation"); id != "" {
-		op, err := callableOf(id)
-		if err != nil {
+	var lost *Error
+	for _, name := range names {
+		named := toolsNamed(offers, name)
+		out.InApps = append(out.InApps, named...)
+		op, err := callableOf(name)
+		if err == nil {
+			out.Found = append(out.Found, view(op, math.MaxInt, 0))
+		}
+		if err == nil || named != nil {
+			continue
+		}
+		if i := slices.IndexFunc(offers, func(o appOffer) bool { return inApp(name, o.app.Name) != "" }); i >= 0 {
+			err = noTool(offers[i].app, inApp(name, offers[i].app.Name), offers[i].appTools)
+		}
+		if !errors.As(err, &lost) {
 			return err
 		}
-		out.Found = append(out.Found, view(op, math.MaxInt, 0))
-	} else {
-		for i, op := range found(ops, q.Get("for"), names) {
+		out.Next = append(out.Next, Step{Text: lost.Msg + ". " + lost.Next[0].Text, Operation: "findOperation"})
+	}
+	if lost != nil && len(out.Found)+len(out.InApps) == 0 {
+		return &Error{Status: lost.Status, Code: lost.Code, Msg: lost.Msg, Next: out.Next}
+	}
+	if len(names) == 0 {
+		for i, op := range found(ops, job, appNames) {
 			if i < maxTakes {
 				out.Found = append(out.Found, view(op, maxSays, maxTaken))
 			} else {
@@ -1152,9 +1203,16 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			// No table knows all words: whoever asks picks from all there is.
 			out.Next = append(out.Next, Step{Text: "Does none of these do it? Ask without words for the names of everything there is.", Operation: "findOperation"})
 		}
+		if len(offers) > 0 && c.Via != ViaAssistant { // an assistant has them already
+			out.Apps = namesOf(offers)
+			out.Next = append(out.Next, Step{Text: `Is it work inside an app? Take its tool from apps by the name, and ask with operation, such as "` + offers[0].app.Name + " " + offers[0].tools[0].name + `", what it takes.`, Operation: "findOperation"})
+		}
 	}
 	if short {
 		out.Next = append(out.Next, Step{Text: "Where … stands, something is left out: ask for that operation by its name for all of it.", Operation: "findOperation"})
+	}
+	if len(quiet) > 0 {
+		out.Next = append(out.Next, Step{Text: cell.AndList(quiet) + " " + map[bool]string{true: "does", false: "do"}[len(quiet) == 1] + " not say now what can be done there: try again in a minute, and hand it over if that does not help.", Operation: handOver})
 	}
 	if !theirs {
 		out.Next = append(out.Next, Step{Text: "What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.", Operation: handOver})

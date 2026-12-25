@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/oschwald/maxminddb-golang/v2"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Countries of visitors (E-547): the country an address is registered in,
@@ -153,6 +155,19 @@ func fetch(ctx context.Context, url string, limit int64) ([]byte, error) {
 // the cell's own pass, and a country the data does not know passes a deny
 // but no allow, as the rules say.
 func (s *Server) geoPass(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	// Only the ingress's forwardAuth asks this, at the cell-api service,
+	// where a country rule is in force; it is the one place the country
+	// data is needed. A visitor who reached it at a public host (api.,
+	// console., start.) would make a cell whose rules name no country
+	// fetch the data all the same, against E-547, so answer no one else.
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if host != strings.TrimPrefix(cell.APIURL, "http://") {
+		return &Error{Status: http.StatusNotFound, Code: "not-found", Msg: "There is nothing at this address",
+			Detail: "This is the cell's own check at the ingress, not a page to open."}
+	}
 	q := r.URL.Query()
 	codes := func(k string) []string {
 		if v := q.Get(k); v != "" {

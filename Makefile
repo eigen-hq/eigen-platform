@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories detection release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories detection edge release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -58,6 +58,9 @@ evals: ## Score the agents on everyday IT tasks with a real model, costs tokens 
 
 detection: ## Replay requests against the cell's detection in Docker: whom it catches (30 s)
 	test/detection.sh
+
+edge: ## Ask the cell's real ingress as a stranger: plain HTTP, an app's rules in every spelling of a path, somebody else's name in a header (Docker, 90 s)
+	$(ENVTEST_ASSETS) test/edge.sh
 
 console-mock: ## Show the console without a cell, on made-up data (http://localhost:5210)
 	cd console && npm ci --no-audit --no-fund && npm run mock

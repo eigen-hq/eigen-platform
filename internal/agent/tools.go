@@ -427,7 +427,7 @@ func (a *Agent) call(ctx context.Context, method, path, task string, in any) (st
 	if err != nil {
 		return "", err
 	}
-	return step + apidoc.Told(path, body, maxResult), nil
+	return step + apidoc.Told(method, path, body, maxResult), nil
 }
 
 // answer makes one API call in task: the line that names its step, and its

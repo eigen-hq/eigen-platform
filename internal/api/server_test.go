@@ -783,7 +783,7 @@ func TestAuthentication(t *testing.T) {
 	if code, body := h.do("GET", "/v0/whoami", "none", nil); code != 200 || field(body, "role") != "none" {
 		t.Errorf("whoami without role: %d %v", code, body)
 	}
-	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "cell-viewers") {
+	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "takes the role viewer") || field(nth(field(body, "next"), 0), "operation") != "createTask" {
 		t.Errorf("no role lists apps: %d %v", code, body)
 	}
 }

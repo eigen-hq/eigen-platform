@@ -41,14 +41,16 @@ type Actions interface {
 // off what waits for them, which changes nothing but their own list (E-532),
 // and a computer that joins with its person's code, whose making is on
 // record, and reports (E-623), and a call of another operation, or one a
-// person finishes, which that operation records itself (E-710).
+// person finishes, which that operation records itself (E-710), and what a
+// person or their assistant does inside an app, as when they work on its pages
+// (E-1204); an agent's call there is on record.
 var unrecorded = map[string]bool{
 	"POST /v0/tasks/{name}/claim": true, "POST /v0/tasks/{name}/finish": true, "POST /v0/tasks/{name}/items": true, "POST /v0/tasks/{name}/progress": true,
 	"POST /v0/agents/{name}/a2a": true, "POST /v0/transcriptions": true, "POST /v0/apps/{name}/documents": true,
 	"POST /v0/malware/check": true, "POST /v0/quarantine": true, "POST /v0/models/offered": true,
 	"POST " + RegistrationPath: true, "POST /v0/sensor/hits": true, "POST /v0/inbox/snooze": true,
 	"POST /v0/devices/join": true, "POST /v0/devices/report": true, "POST /v0/first-account": true,
-	"POST " + callPath: true, "POST " + toolsPath: true, "POST /v0/me/handoffs/{id}": true,
+	"POST " + callPath: true, "POST " + toolsPath: true, "POST " + appToolPath: true, "POST /v0/me/handoffs/{id}": true,
 	"POST /v0/switchover/work": true, "POST /v0/switchover/app": true, "PUT /v0/switchover/google": true,
 }
 
