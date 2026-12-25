@@ -34,7 +34,7 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
         run: |
-          sudo test/footprint.sh "$IMAGE" footprint.json
+          sudo CELL_TEST_MACHINE=throwaway test/footprint.sh "$IMAGE" footprint.json
           python3 -I test/footprint.py --table footprint.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "::group::footprint.json"
           python3 -c 'import json; print("footprint.json", json.dumps(json.load(open("footprint.json"))))'

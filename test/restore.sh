@@ -27,7 +27,7 @@ fail_more() {
 log "a backup target beside the cell"
 if [ "${2:-}" = sftp ]; then
   box_new
-  stored=/srv/box/files/backups/$domain
+  stored=/srv/box/files/backups
 else
   target_new
   stored=$work/target/cell-backups/$domain
