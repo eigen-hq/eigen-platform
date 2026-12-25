@@ -88,13 +88,9 @@ type pace struct{ now, end, last float64 }
 
 // pace reads it from the days. Today is under way and counts as a usual day at
 // least; before three full days it is too early to tell.
-func (s *Server) pace(ctx context.Context, b Budget) (p pace, err error) {
+func (s *Server) pace(ctx context.Context, b Budget, loc *time.Location) (p pace, err error) {
 	if s.Usage == nil {
 		return p, nil
-	}
-	loc, err := cell.Zone(ctx, s.Kube)
-	if err != nil {
-		return p, err
 	}
 	now := s.now().In(loc)
 	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, loc)
@@ -201,7 +197,7 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 	if err != nil {
 		return err
 	}
-	p, err := s.pace(ctx, b)
+	p, err := s.pace(ctx, b, sp.zone)
 	if err != nil {
 		return err
 	}

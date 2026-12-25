@@ -50,7 +50,7 @@ Result: a file that was deleted comes back where it was. A file that is still th
 
 Tip: a note, a card, an order or a contact is usually no file: the app keeps it in its database. When the page says that no file changed, press **Open a copy** there and take the entry from the copy, or bring the database back to a minute.
 
-Note: the list shows what changed up to the app's newest backup. If you changed the file today, after the last backup, the newest backup shows nothing yet: press **Back up now**, wait a minute, and it shows what changed since. Files added since then are not listed: they did not exist then.
+Note: the list shows what changed up to the app's newest backup. If the file went after that, it is not there yet, and the page says up to when it looked: press **Back up now** below the list, and a minute later the page compares again by itself. Files added since then are not listed: they did not exist then.
 
 Note: some apps keep their own list of files, such as a file sync app or a document archive. They show the file only after they next look through their files, by their own schedule or when an admin of the app asks them to.
 
