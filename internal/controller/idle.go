@@ -258,7 +258,7 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 		}
 		return until, r.mailAsleep(ctx, &own, "")
 	case paused:
-		return until, r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10))
+		return until, r.mailAsleep(ctx, &own, strconv.FormatInt(cell.PodMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10))
 	case !marked:
 		return idleGrace, patchService(ctx, r.Client, d.Name, fmt.Sprintf(`{"metadata":{"annotations":{%q:%q}}}`, idleSince, now.UTC().Format(time.RFC3339)))
 	}
@@ -276,7 +276,7 @@ func (r *IdleReconciler) syncMail(ctx context.Context, apps []cellv1.App, now ti
 		return time.Hour, nil // mail may be at stake
 	}
 	ctrl.LoggerFrom(ctx).Info("stopping the mail server: nothing uses it")
-	if err := r.mailAsleep(ctx, &own, strconv.FormatInt(podMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10)); err != nil {
+	if err := r.mailAsleep(ctx, &own, strconv.FormatInt(cell.PodMemory(&corev1.Pod{Spec: d.Spec.Template.Spec}), 10)); err != nil {
 		return 0, err
 	}
 	return 0, patchService(ctx, r.Client, d.Name, `{"spec":{"replicas":0}}`)

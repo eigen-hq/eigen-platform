@@ -19,7 +19,7 @@ Copy it again without line breaks.
 {titleOf}'s answer broke off
   Die Antwort von {titleOf} ist abgebrochen
 
-// {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | the move | …
+// {how}: a look at what waits for them | no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | the move | …
 {username}, with {~how}
   {username} ({how})
 

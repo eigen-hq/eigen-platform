@@ -205,6 +205,12 @@
     }
   }
   const newest = $derived(list[0]?.name);
+  // What went after the newest backup lies in no backup yet, so the comparison cannot know it: said, with the way to see it.
+  const until = $derived.by(() => {
+    const to = b && fc[b.name]?.until;
+    return to && Date.now() - Date.parse(to) > 6e5 ? when(to) : "";
+  });
+  const saving = $derived(!!app && backups.some((x) => x.app === app.name && ["", "Pending", "Running"].includes(x.phase)));
   $effect(() => {
     const name = kind === "file" ? b?.name : undefined;
     void newest; // a newer backup of the app: compare again
@@ -220,6 +226,11 @@
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tf"><Failure error={tried[key]!.error} onretry={tried[key]!.again} /></div>{/if}{/snippet}
+
+{#snippet again(a: App, main: boolean)}
+  <div class="pact"><button class="b" class:p={main} disabled={saving || doing === `again:${a.name}`} onclick={() => backUp(a)}>{saving ? "Backing up …" : "Back up now"}</button></div>
+  {@render failure(`again:${a.name}`)}
+{/snippet}
 
 {#snippet result(r: Run)}
   {@const c = changeOf(r)}
@@ -299,12 +310,16 @@
             <div class="res" role="status"><Mascot mood="think" size={32} ring /><span><b class="agentv">I compare the files of {called(app)} …</b></span></div>
           {:else if v.state === "newest"}
             <p class="q">This is the newest backup. Back {called(app)} up now, then I show what changed.</p>
-            <div class="pact"><button class="b p" disabled={doing === `again:${app.name}`} onclick={() => backUp(app)}>Back up now</button></div>
-            {@render failure(`again:${app.name}`)}
+            {@render again(app, true)}
           {:else if v.state === "failed"}
             <Failure error={quoted("The backups could not be compared.", v.message)} doing={`comparing the backups of ${called(app)}`} onretry={() => readChanges(b.name, true)} />
           {:else if !v.files.length}
-            <p class="q">No file of {called(app)} was deleted or changed since then. Was it earlier? Go back further on the line.</p>
+            {#if until}
+              <p class="q">No file of {called(app)} was deleted or changed between then and the newest backup, {until}. Did it happen after that? Back {called(app)} up now, then I look again. Was it earlier? Go back further on the line.</p>
+              {@render again(app, true)}
+            {:else}
+              <p class="q">No file of {called(app)} was deleted or changed since then. Was it earlier? Go back further on the line.</p>
+            {/if}
             {#if hasDb && copyable(b) && !runOf(`copy:${b.name}`) && asking !== `copy:${b.name}`}
               <Row icon="db" title="Was it an entry, not a file?" note={`What people write in ${called(app)} is no file. Open it as it was ${then}, and take what you miss from there.`}>{#snippet trail()}<button class="b p" onclick={() => (asking = `copy:${b.name}`)}>Open a copy</button>{/snippet}</Row>
             {/if}
@@ -320,6 +335,10 @@
               {/snippet}
             </ChangedFiles>
             {#if v.cut}<p class="q">More changed than shown. Not there? Ask me, or open a copy of the whole app.</p>{/if}
+            {#if until}
+              <p class="q">This is what changed up to the newest backup, {until}. Did it happen after that? Back {called(app)} up now, then it stands here too.</p>
+              {@render again(app, false)}
+            {/if}
             {#each Object.keys(tried).filter((k) => k.startsWith(`file:${b.name}:`)) as k (k)}{@render failure(k)}{/each}
           {/if}
           {#each runs.filter((r) => r.file && r.key.startsWith(`file:${b.name}:`)) as r (r.key)}{@render result(r)}{/each}
