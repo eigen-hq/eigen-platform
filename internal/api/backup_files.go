@@ -19,8 +19,8 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
-// One file back from a night (E-570): what changed in an app's files from
-// a backup to its newest, and one file brought back as a change. File
+// One file or folder back from a night (E-570, E-1032): what changed in an
+// app's files from a backup to its newest, and one brought back as a change. File
 // names are the app's content: admins only.
 
 const (
@@ -239,14 +239,16 @@ func readDiff(r io.Reader, claims []string, mount func(string) string) (out []ch
 	return out, cut, whole, sc.Err()
 }
 
-// filePath checks a file of backup b as listed: under one of its volumes,
-// without .. or the restore's own folder.
+// filePath checks a file of backup b as listed, or a folder on the way to
+// one with a slash at its end: under one of its volumes, without .. or the
+// restore's own folder.
 func filePath(b *cellv1.Backup, p string) error {
-	claim, rel, _ := strings.Cut(p, "/")
-	bad := path.Clean(p) != p || rel == "" || len(p) > 1000 || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 ||
+	name := strings.TrimSuffix(p, "/")
+	claim, rel, _ := strings.Cut(name, "/")
+	bad := path.Clean(name) != name || rel == "" || len(p) > 1000 || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 ||
 		slices.Contains(strings.Split(p, "/"), "..") || strings.HasPrefix(rel, ".cell-restore-")
 	if bad {
-		return errorf(http.StatusBadRequest, "path %q: a file as getBackupChanges lists it, its volume and then its path there, without ..", p)
+		return errorf(http.StatusBadRequest, "path %q: a file as getBackupChanges lists it, its volume and then its path there, or a folder on that way with a / at its end, without ..", p)
 	}
 	if !slices.Contains(b.Status.Claims, claim) {
 		return errorf(http.StatusBadRequest, "path %q: backup %s holds no volume %s; it holds %s", p, b.Name, claim, strings.Join(b.Status.Claims, ", "))

@@ -643,12 +643,14 @@ paths:
       x-agent: true
       description: >-
         Proposes to bring back the data of a backup; the current state is
-        backed up first. With path, only that one file comes back (E-570):
-        under its own name where it was when that is free, else next to the
-        original as "<name> (<day of the backup>)<extension>"; the change's
-        output says where it lies. Nothing is overwritten, so no backup runs
-        before it and it has no undo; an agent's applies itself. A person's is
-        approved by an admin, never a manager.
+        backed up first. With path, only that one file comes back (E-570), or
+        with a / at its end what is missing in that one folder, in place
+        (E-1032). A file comes back under its own name where it was when that
+        is free, else next to the original as
+        "<name> (<day of the backup>)<extension>"; the change's output says
+        where it lies. Nothing is overwritten, so no backup runs before it and
+        it has no undo; an agent's applies itself. A person's is approved by
+        an admin, never a manager.
         An app that keeps an index of its files (Nextcloud, Paperless) shows
         the file after its own next rescan.
       requestBody:
@@ -12430,7 +12432,7 @@ components:
       additionalProperties: false
       properties:
         backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
-        path: {type: string, maxLength: 1000, description: "restoreApp only: bring back this one file of backup, as getBackupChanges lists it (its volume, then its path there), next to the original; the app runs on and nothing is overwritten (E-570). Needs backup."}
+        path: {type: string, maxLength: 1000, description: "restoreApp only: bring back this one file of backup, as getBackupChanges lists it (its volume, then its path there), next to the original; or a folder on that way, with a / at its end: what is missing in it comes back where it was (E-1032). The app runs on and nothing is overwritten (E-570). Needs backup."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
     CopyRequest:
       type: object
@@ -13462,7 +13464,7 @@ components:
         proposed: {type: object, additionalProperties: true, description: "update: the patch as proposed, when the person who approved it (approval.by) edited it before their yes (E-527); patch is what runs."}
         editable: {type: boolean, description: "For one who may decide: the approval may carry an edited patch (E-527). False for anything but an update's own patch: a restart, restore, removal or install, and an update that writes a whole manifest (a deploy's, an undo's), which approveChange refuses with 409 not-editable."}
         restores: {type: string, description: "restore: the backup that comes back; with at, the base backup the database is replayed from."}
-        path: {type: string, description: "restore: the one file of the backup that comes back, its volume then its path there (E-570); not for viewers."}
+        path: {type: string, description: "restore: the one file of the backup that comes back, its volume then its path there (E-570), or a folder with a / at its end (E-1032); not for viewers."}
         at: {type: string, format: date-time, description: "restore: the minute the app's PostgreSQL database goes back to (E-534); only the database comes back, its files stay."}
         deleteData: {type: boolean, description: "remove: the app's data in the cell goes too."}
         removal:

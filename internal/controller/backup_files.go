@@ -17,13 +17,14 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// One file back from a night (E-570). What changed in an app's files from
-// a backup to a newer one is restic diff of their snapshots, in a Job the
-// API asks for on the backup; the API reads its log, which has room where
-// a termination message has not. One file comes back by a change restore
-// with a path: restic restores it into a folder on its own volume, then
-// it moves next to the original, under its own name when that is free.
-// Nothing is overwritten, so the change makes no backup before it.
+// One file or folder back from a night (E-570, E-1032). What changed in an
+// app's files from a backup to a newer one is restic diff of their snapshots,
+// in a Job the API asks for on the backup; the API reads its log, which has
+// room where a termination message has not. One file comes back by a change
+// restore with a path: restic restores it into a folder on its own volume,
+// then it moves next to the original, under its own name when that is free.
+// A folder comes back in place: only what is missing in it. Nothing is
+// overwritten, so the change makes no backup before it.
 
 const (
 	// changesAsk: a request older than this starts no Job; the API asks
@@ -67,6 +68,12 @@ else
   mv "$tmp/$REL" "$dest"
 fi
 printf '%s' "${dest#/data/$CLAIM/}" > /dev/termination-log`
+
+// folderScript brings back what folder $REL of volume $CLAIM has lost since
+// $SNAPSHOT, each file where it was; what is there now stays as it is.
+const folderScript = `restic restore --no-lock "$SNAPSHOT:/data/$CLAIM" --target "/data/$CLAIM" --include "$INCLUDE" --overwrite never >&2
+if [ ! -d "/data/$CLAIM/$REL" ]; then echo "the backup holds no folder $REL" >&2; exit 3; fi
+printf '%s' "$REL" > /dev/termination-log`
 
 // restoreInclude is rel as restic's --include takes it: from the volume's
 // root, its pattern characters escaped, so a file named "Offer [final].pdf"
@@ -118,8 +125,8 @@ func (r *BackupReconciler) listChanges(ctx context.Context, b *cellv1.Backup) (c
 	return ctrl.Result{}, client.IgnoreAlreadyExists(r.Create(ctx, j))
 }
 
-// fileRestore is a change that brings back one file: the app runs on and
-// nothing is overwritten, so it needs no backup before it.
+// fileRestore is a change that brings back one file or folder: the app runs
+// on and nothing is overwritten, so it needs no backup before it.
 func fileRestore(cr *cellv1.ChangeRequest) bool {
 	return cr.Spec.Action == actionRestore && cr.Spec.Path != ""
 }
@@ -128,17 +135,24 @@ func fileRestore(cr *cellv1.ChangeRequest) bool {
 // health check: a file beside the others stops no app, but the change
 // says so when it is not healthy.
 func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
-	what := "A file of backup " + cr.Spec.Backup
+	// A folder's path ends with a slash.
+	claim, rel, _ := strings.Cut(cr.Spec.Path, "/")
+	rel, folder := strings.CutSuffix(rel, "/")
+	one, script, where := "file", fileScript, "next to the original"
+	if folder {
+		one, script, where = "folder", folderScript, "where it was"
+	}
+	what := "A " + one + " of backup " + cr.Spec.Backup
 	if cr.Status.AppliedAt != nil {
 		if appReadyAt(app, app.Generation) {
-			return end(ctx, cellv1.RunSucceeded, "brought back from backup "+cr.Spec.Backup+", next to the original")
+			return end(ctx, cellv1.RunSucceeded, "brought back from backup "+cr.Spec.Backup+", "+where)
 		}
 		if timeout := healthDeadline(app, app.Generation); r.now().Sub(cr.Status.AppliedAt.Time) > timeout {
 			return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " is back, but the app is not healthy after " + cell.Took(timeout),
-				Why: "the file lies next to the others and overwrote nothing, which stops no app", State: "Nothing else changed",
+				Why: "the " + one + " overwrote nothing, which stops no app", State: "Nothing else changed",
 				Next: "Ask an agent why the app does not start"}.String())
 		}
-		return set(ctx, cellv1.RunRunning, "the file is back, checking that everything works", 5*time.Second)
+		return set(ctx, cellv1.RunRunning, "the "+one+" is back, checking that everything works", 5*time.Second)
 	}
 	notRun := func(why string) (ctrl.Result, error) {
 		return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " did not come back", Why: why, State: "Nothing changed", Next: "Try again, or ask an agent"}.String())
@@ -152,7 +166,6 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 	} else if err != nil {
 		return ctrl.Result{}, err
 	}
-	claim, rel, _ := strings.Cut(cr.Spec.Path, "/")
 	if b.Status.VolumesSnapshot == "" || rel == "" {
 		return notRun("the backup holds no files of the app")
 	}
@@ -163,7 +176,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		if b.Status.CompletedAt != nil {
 			stamp = b.Status.CompletedAt.UTC().Format(time.DateOnly)
 		}
-		j := resticJob(app, r.ResticImage, key.Name, fileScript, []string{claim}, false,
+		j := resticJob(app, r.ResticImage, key.Name, script, []string{claim}, false,
 			corev1.EnvVar{Name: "SNAPSHOT", Value: b.Status.VolumesSnapshot}, corev1.EnvVar{Name: "CLAIM", Value: claim},
 			corev1.EnvVar{Name: "REL", Value: rel}, corev1.EnvVar{Name: "INCLUDE", Value: restoreInclude(rel)},
 			corev1.EnvVar{Name: "STAMP", Value: stamp}, corev1.EnvVar{Name: "ID", Value: cr.Name})
@@ -177,7 +190,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		if err := r.Create(ctx, j); err != nil && !apierrors.IsAlreadyExists(err) {
 			return ctrl.Result{}, err
 		}
-		return set(ctx, cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, 3*time.Second)
+		return set(ctx, cellv1.RunRunning, "bringing back a "+one+" from backup "+cr.Spec.Backup, 3*time.Second)
 	} else if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -188,10 +201,10 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		return end(ctx, cellv1.RunFailed, f.String())
 	}
 	if !done {
-		return set(ctx, cellv1.RunRunning, "bringing back a file from backup "+cr.Spec.Backup, 3*time.Second)
+		return set(ctx, cellv1.RunRunning, "bringing back a "+one+" from backup "+cr.Spec.Backup, 3*time.Second)
 	}
 	cr.Status.Backup, cr.Status.AppliedAt = "none", ptr(metav1.NewTime(r.now()))
 	cr.Status.Output = path.Join(claim, strings.TrimSpace(msg))
-	cr.Status.Message = "the file is back, checking that everything works"
+	cr.Status.Message = "the " + one + " is back, checking that everything works"
 	return ctrl.Result{RequeueAfter: time.Second}, r.Status().Update(ctx, cr)
 }

@@ -333,7 +333,9 @@ type ChangeRequestSpec struct {
 	At *metav1.Time `json:"at,omitempty"`
 	// Path (action restore) brings back one file of Backup, as the backup
 	// holds it: its volume, then the path in the volume. It comes back next
-	// to the original and overwrites nothing; the app runs on (E-570).
+	// to the original and overwrites nothing; the app runs on (E-570). With a
+	// / at its end it is a folder: what is missing in it comes back in place
+	// (E-1032).
 	Path string `json:"path,omitempty"`
 	// DeleteData (action remove) also deletes the data the app leaves in
 	// the cell: volumes, database and secrets. Its backups stay.

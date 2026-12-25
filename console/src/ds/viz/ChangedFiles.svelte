@@ -2,7 +2,8 @@
   // What changed in an app's files since a night (E-570), as a file tree:
   // below the folder they share, folders to open, each file with its
   // type's icon, whether it was changed or deleted since, and what one
-  // can do with it on the right.
+  // can do with it on the right. A folder with something missing in it comes
+  // there as one too, with a / at the end of its path (E-1032).
   import type { Snippet } from "svelte";
   import { treeOf, type Node } from "../../lib/files";
   import { fileMark } from "../../lib/logos";
@@ -38,6 +39,14 @@
     return out;
   });
   const ext = (name: string) => (name.includes(".") && !name.startsWith(".") ? name.split(".").pop()!.slice(0, 4).toUpperCase() : "");
+  /** The first file that is gone below a folder. */
+  const gone = (n: Node): Node | undefined => (n.kind === "folder" ? n.children.map(gone).find((x) => x) : byRel.get(n.path)?.change === "deleted" ? n : undefined);
+  function folderOf(n: Node): File | undefined {
+    const one = gone(n), f = one && byRel.get(one.path);
+    if (!f) return undefined;
+    const below = one.path.length - n.path.length - 1;
+    return { path: f.path.slice(0, -below), shown: f.shown.slice(0, -below), change: "deleted" };
+  }
   const count = (n: Node): number => (n.kind === "folder" ? n.children.reduce((s, c) => s + count(c), 0) : 1);
 </script>
 
@@ -46,12 +55,14 @@
     {#each lines as l, i (i)}
       {@const n = l.node}
       {#if n.kind === "folder"}
-        <li role="treeitem" aria-level={l.depth + 1} aria-expanded={open(n, l.depth)} aria-selected="false" style:--d={l.depth}>
+        {@const back = folderOf(n)}
+        <li class="fo" role="treeitem" aria-level={l.depth + 1} aria-expanded={open(n, l.depth)} aria-selected="false" style:--d={l.depth}>
           <button type="button" class="prow ln" onclick={() => toggle(n)}>
             <span class="mt neu"><Icon name="files" /></span>
             <span class="nm">{n.name}<small>{count(n) === 1 ? "1 file" : `${count(n)} files`}</small></span>
             <span class="tr"><span class="chev" class:on={open(n, l.depth)}><Icon name="caret" size={14} /></span></span>
           </button>
+          {#if back}<span class="tr">{@render trail(back)}</span>{/if}
         </li>
       {:else}
         {@const f = byRel.get(n.path)}
@@ -82,6 +93,12 @@
   }
   li {
     padding-left: calc(var(--d) * 24px);
+  }
+  .fo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
   }
   li + li {
     border-top: 1px solid var(--hl);

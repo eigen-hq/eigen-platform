@@ -585,8 +585,8 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	var spec cellv1.ChangeRequestSpec
 	switch {
 	case cr.Spec.Action == "restore" && cr.Spec.Path != "":
-		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "A file brought back has no undo",
-			Detail:   "It came back next to the original and overwrote nothing. If it is not needed, delete it in the app.",
+		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "What came back from a backup beside the rest has no undo",
+			Detail:   "It overwrote nothing. If it is not needed, delete it in the app.",
 			Evidence: "/v0/changes/" + cr.Name}
 	case cr.Spec.Action == "restore":
 		if spec, err = s.undoRestore(r.Context(), cr, app); err != nil {

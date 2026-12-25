@@ -51,7 +51,7 @@ not json`
 	}
 	b := &cellv1.Backup{}
 	b.Name, b.Status.Claims = "b", []string{"data"}
-	for p, ok := range map[string]bool{"data/docs/a.txt": true, "data/../etc/x": false, "data/./a": false, "/data/a": false, "data": false, "other/a": false, "data/.cell-restore-x/a": false} {
+	for p, ok := range map[string]bool{"data/docs/a.txt": true, "data/../etc/x": false, "data/./a": false, "/data/a": false, "data": false, "other/a": false, "data/docs/": true, "data/": false, "data/docs//": false, "data/docs/../": false, "data/.cell-restore-x/a": false} {
 		if err := filePath(b, p); (err == nil) != ok {
 			t.Errorf("filePath(%q): %v", p, err)
 		}

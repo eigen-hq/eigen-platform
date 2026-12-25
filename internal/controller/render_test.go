@@ -795,7 +795,7 @@ func TestCopyResources(t *testing.T) {
 	}
 	// Whatever only reads a repository writes no lock into it: a copy's key
 	// cannot, and one left behind would stand in the way (E-1051).
-	for _, script := range []string{lookupScript, restoreScript, keysDump, diffScript, fileScript, bucketOldestScript, mailFetchScript} {
+	for _, script := range []string{lookupScript, restoreScript, keysDump, diffScript, fileScript, folderScript, bucketOldestScript, mailFetchScript} {
 		for _, call := range resticCall.FindAllString(script, -1) {
 			if !strings.Contains(call, " --no-lock") {
 				t.Errorf("a reading job locks the repository: %s", call)

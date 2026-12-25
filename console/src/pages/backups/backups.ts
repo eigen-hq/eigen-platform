@@ -239,7 +239,7 @@ export function commonFolder(paths: string[]): string {
 export function broughtAs(path: string, output?: string): { name: string; beside: boolean } | undefined {
   if (!output) return undefined;
   const name = output.split("/").pop()!;
-  return { name, beside: output !== path };
+  return { name, beside: output !== path.replace(/\/$/, "") };
 }
 
 /** A list in a sentence: "A", "A and B", "A, B and C". */
