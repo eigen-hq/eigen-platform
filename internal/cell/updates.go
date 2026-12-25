@@ -154,9 +154,14 @@ func at(s []int, i int) int {
 // LabelUpdateTo names the version an update of the operator brings (E-380).
 const LabelUpdateTo = "cell.internal/update-to"
 
-// LabelUpdateForm names the form of the catalog's entry an update of a
-// person's assistant brings (E-944).
+// LabelUpdateForm names what an update brings of the way the catalog's entry
+// runs the app, beside its version (E-944, E-1170).
 const LabelUpdateForm = "cell.internal/update-form"
+
+// LabelNewRights marks the operator's question whether an app may do what its
+// new version could do more (E-1170). It waits for an admin and holds up no
+// update meanwhile.
+const LabelNewRights = "cell.internal/new-rights"
 
 // LastDeploy is the newest deploy of app that none ran again.
 func LastDeploy(app *cellv1.App, deploys []cellv1.Deploy) *cellv1.Deploy {
@@ -266,23 +271,82 @@ func AssistantForm(app, entry *cellv1.App) (map[string]any, string) {
 	return map[string]any{"image": want}, fmt.Sprintf("%x", sha256.Sum256(raw))[:16]
 }
 
-// FormUpdate is the catalog entry of app's own version when app is an
-// assistant that may take its form now, else nil: it runs Ready, nothing
-// else is under way for it, and that form never ran before. One that rolled
-// back or that a person undid does not come back.
+// Form is what entry, the catalog's, brings app beside its version without
+// asking anyone, as the patch of app's spec and its name; nil for nothing
+// (E-1170). A person's assistant takes its form whole (AssistantForm), and
+// an app that came in over Deploy takes none: who set it up there may have
+// wanted it otherwise than the catalog has it.
+func Form(app, entry *cellv1.App, deploys []cellv1.Deploy, changes []cellv1.ChangeRequest) (json.RawMessage, string) {
+	if app.Spec.IsAssistant() {
+		form, name := AssistantForm(app, entry)
+		if form == nil {
+			return nil, ""
+		}
+		raw, _ := json.Marshal(map[string]any{"source": form}) // plain fields: it cannot fail
+		return raw, name
+	}
+	if entry == nil || app.Spec.Source.Image == nil || LastDeploy(app, deploys) != nil {
+		return nil, ""
+	}
+	form, _, err := cellv1.Brings(app, entry, Kept(app, changes))
+	if err != nil || form == nil {
+		return nil, "" // specs the cluster holds: they always read
+	}
+	return form, fmt.Sprintf("%x", sha256.Sum256(form))[:16]
+}
+
+// NewRights is what entry has that would let app do more than it may, as the
+// patch of app's spec an admin says yes to; nil for nothing (E-1170).
+func NewRights(app, entry *cellv1.App, deploys []cellv1.Deploy, changes []cellv1.ChangeRequest) json.RawMessage {
+	if app.Spec.Source.Image == nil || LastDeploy(app, deploys) != nil {
+		return nil
+	}
+	_, asks, err := cellv1.Brings(app, entry, Kept(app, changes))
+	if err != nil {
+		return nil // as in Form
+	}
+	return asks
+}
+
+// Kept are the settings of app that people and agents changed since it was
+// installed: the catalog does not take them back.
+func Kept(app *cellv1.App, changes []cellv1.ChangeRequest) []string {
+	var keys []string
+	for i := range changes {
+		cr := &changes[i]
+		if cr.Spec.App == app.Name && cr.Status.AppUID == string(app.UID) && cr.Spec.Requester.Kind != "Operator" && cr.Labels[LabelUpdateForm] == "" {
+			keys = append(keys, cr.Sets()...)
+		}
+	}
+	return keys
+}
+
+// FormUpdate is the catalog entry of app's own version when app may take
+// what that brings now (Form), else nil: it asks for updates, runs Ready,
+// nothing else is under way for it, and that form never ran before. One that
+// rolled back or that a person undid does not come back.
 func FormUpdate(app *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.App, changes []cellv1.ChangeRequest) *cellv1.App {
-	if !app.Spec.IsAssistant() || !app.Spec.AutoUpdate || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
+	s := app.Spec
+	if !s.AutoUpdate || s.OwnTrial() || s.CopyOf != nil || !app.DeletionTimestamp.IsZero() || app.Status.Phase != cellv1.PhaseReady {
 		return nil
 	}
 	e := CatalogOf(app, deploys, entries)
-	form, name := AssistantForm(app, e)
-	if form == nil || e.Spec.Version != app.Spec.Version || slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool {
-		return cr.Spec.App == app.Name && (!cr.Status.Phase.Ended() ||
+	if e == nil || e.Spec.Version != s.Version {
+		return nil
+	}
+	form, name := Form(app, e, deploys, changes)
+	if form == nil || slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool {
+		return cr.Spec.App == app.Name && (underWay(&cr) ||
 			cr.Labels[LabelUpdateForm] == name && cr.Status.Phase != cellv1.RunFailed)
 	}) {
 		return nil
 	}
 	return e
+}
+
+// underWay tells whether cr holds up the next update of its app.
+func underWay(cr *cellv1.ChangeRequest) bool {
+	return !cr.Status.Phase.Ended() && (cr.Labels[LabelNewRights] == "" || cr.Spec.Approval.Decision != "")
 }
 
 // UpdateDue says whether app may take version now: nothing else under way
@@ -291,7 +355,7 @@ func UpdateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) 
 	for _, cr := range changes {
 		switch {
 		case cr.Spec.App != app.Name:
-		case !cr.Status.Phase.Ended():
+		case underWay(&cr):
 			return false
 		case cr.Status.Phase == cellv1.RunRolledBack && cr.Labels[LabelUpdateTo] == version:
 			return false

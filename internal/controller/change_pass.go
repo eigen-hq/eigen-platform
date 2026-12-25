@@ -616,7 +616,8 @@ func (p *changePass) apply(ctx context.Context) (ctrl.Result, error) {
 		if p.app.Generation != p.cr.Status.BaseGeneration {
 			return p.end(ctx, cellv1.RunFailed, "Someone changed "+p.app.Name+" meanwhile. This was made for how it was before. Make the change again.")
 		}
-		if p.cr.Spec.ByPerson() {
+		// What an update brought from the catalog is nobody's choice (E-1170).
+		if p.cr.Spec.ByPerson() && p.cr.Labels[cell.LabelUpdateForm] == "" {
 			p.app.Choose(spec)
 		}
 		p.app.Spec = spec
