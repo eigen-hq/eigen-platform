@@ -65,9 +65,16 @@ for (const [id, how] of problems) {
         for (const q of open) asked.add(q.id);
         return open.length;
       };
+      let unanswered = false;
       const thinking = async () => {
         // The agent may ask the model again a moment after an answer.
-        for (let quiet = 0; quiet < 3; await wait(500)) quiet = (await mine()) ? 0 : quiet + 1;
+        const until = Date.now() + 5 * 60_000;
+        for (let quiet = 0; quiet < 3; await wait(500)) {
+          quiet = (await mine()) ? 0 : quiet + 1;
+          if (Date.now() < until) continue;
+          unanswered = true;
+          throw new Error("Der Test ist gestört, das liegt nicht an dir. Hör jetzt auf: ./tu aufgeben \"gestört\"");
+        }
       };
       const from = Date.now();
       const end = await hand(
@@ -77,6 +84,7 @@ for (const [id, how] of problems) {
           console.log(`READY ${id} ${dir}/brief.md`);
         },
       );
+      if (unanswered) throw new Error(`nobody answered the model for ${id} in 5 minutes: this run does not count`);
       const { steps, answer } = end;
       let state: true | string = "";
       for (const until = Date.now() + 30_000; state !== true && Date.now() < until; await wait(1000)) state = await how.solved(facts, end).catch((e: Error) => e.message.split("\n")[0]!);

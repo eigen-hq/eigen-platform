@@ -74,6 +74,9 @@ def main():
         if os.listdir(ACTIVE):
             busy = time.time()
         elif time.time() - busy > 5:
+            # The next one to answer saw nothing of this.
+            if os.path.exists(SHOWN):
+                os.remove(SHOWN)
             print("END: all runs are over, nobody asks any more.")
             return
         if waiting := ask("/model/open"):
