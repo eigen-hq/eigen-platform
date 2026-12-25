@@ -64,6 +64,9 @@ spec:
       containers:
         - name: collector
           image: victoriametrics/vlagent:${VICTORIALOGS_VERSION}
+          env:
+            # It sets its own pace of cleaning up, lower than lean.yaml's.
+            - {name: GOGC, value: ""}
           args:
             - -kubernetesCollector
             # Only the apps' logs, which the checks count, the DNS's, which
@@ -151,6 +154,9 @@ spec:
       containers:
         - name: store
           image: victoriametrics/victoria-logs:${VICTORIALOGS_VERSION}
+          env:
+            # It sets its own pace of cleaning up, lower than lean.yaml's.
+            - {name: GOGC, value: ""}
           args:
             - -storageDataPath=/storage
             # A check's watch runs up to 7 days.
@@ -160,6 +166,7 @@ spec:
           ports:
             - name: http
               containerPort: 9428
+          startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /health, port: http}
           volumeMounts:

@@ -17,7 +17,7 @@
 
 <div class="at" role="status">
   {#if mail}
-    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to five minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
+    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to two minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
   {/if}
 </div>
 

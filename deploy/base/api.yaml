@@ -965,8 +965,11 @@ spec:
             # The voice for apps (E-447): only the model gateway reaches it.
             - name: voice
               containerPort: 8081
+          # Asked often, so that it is back a moment after a start (E-1123).
           readinessProbe:
             httpGet: {path: /readyz, port: http}
+            periodSeconds: 2
+            failureThreshold: 15
           livenessProbe:
             httpGet: {path: /healthz, port: http}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)

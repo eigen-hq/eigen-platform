@@ -159,12 +159,14 @@ spec:
               containerPort: 8080
           readinessProbe:
             httpGet: {path: /healthz/ready, port: manage}
-            periodSeconds: 10
-          # The server binds a new listener only when it starts: the first
-          # time the API adds its listeners, this restarts it once. It
-          # probes the apps' port (2525, E-341), the one the setup makes
-          # last, so the restart binds them all. It also ends recovery mode
-          # (E-215), which leaves the mail ports closed.
+            periodSeconds: 2
+            failureThreshold: 15
+          # The server binds a new listener only when it starts: after its
+          # first setup the operator starts it once more (E-1124), and where
+          # that does not happen, this does. It probes the apps' port (2525,
+          # E-341), the one the setup makes last, so the restart binds them
+          # all. It also ends recovery mode (E-215), which leaves the mail
+          # ports closed.
           livenessProbe:
             tcpSocket: {port: apps}
             initialDelaySeconds: 120

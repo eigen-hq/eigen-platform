@@ -20,7 +20,7 @@ Before you start: you need an admin role. Choose one way to send:
 2. At the hosting provider, set the server's reverse DNS (PTR) to `mail.{{domain}}`.
 3. Open Mail, `https://console.{{domain}}/mail`. Under **Address and sending**, **Records of your domain** lists each DNS record your domain needs, with its exact value. Once the server runs, **Records** under **Delivery** shows them.
 4. Add the records at your domain provider: SPF, DKIM and DMARC, and MX if people get mailboxes. Add to an SPF record that exists, never make a second one. Each shows **Set** once DNS answers with it. If your DNS takes dynamic updates, the cell sets them itself (Guide: Let the cell set its DNS records).
-5. Under **Address and sending**, press **Use the cell's own**. The cell checks that it reaches the mail servers of your people's addresses. If its own server does not run yet, it starts now: the first time that takes up to five minutes, a note on the page says so, and you only keep the page open.
+5. Under **Address and sending**, press **Use the cell's own**. The cell checks that it reaches the mail servers of your people's addresses. If its own server does not run yet, it starts now: the first time that takes up to two minutes, a note on the page says so, and you only keep the page open.
 
 Result: **Address and sending** says the mail is sent by the cell's own server, from `cell@{{domain}}`. **Delivery** draws the way of your mail out of the cell and into it, with each check other mail servers make as a station on it.
 

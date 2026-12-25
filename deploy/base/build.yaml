@@ -116,6 +116,7 @@ spec:
           ports:
             - name: registry
               containerPort: 5000
+          startupProbe: {tcpSocket: {port: registry}, periodSeconds: 1, failureThreshold: 90}
           readinessProbe:
             tcpSocket: {port: registry}
           livenessProbe:

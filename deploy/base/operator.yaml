@@ -751,8 +751,11 @@ spec:
           ports:
             - name: health
               containerPort: 8081
+          # Asked often, so that it is back a moment after a start (E-1123).
           readinessProbe:
             httpGet: {path: /readyz, port: health}
+            periodSeconds: 2
+            failureThreshold: 15
           livenessProbe:
             httpGet: {path: /healthz, port: health}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)

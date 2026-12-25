@@ -187,6 +187,7 @@ spec:
           ports:
             - {name: lapi, containerPort: 8080}
             - {name: appsec, containerPort: 7422}
+          startupProbe: {tcpSocket: {port: lapi}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             tcpSocket: {port: lapi}
             periodSeconds: 10

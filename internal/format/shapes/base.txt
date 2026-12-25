@@ -108,6 +108,10 @@ Job/cell-system/cell-format name
 Middleware/cell-system/cell-refused name
 Middleware/kube-system/cell-crowdsec name
 Middleware/kube-system/cell-flood-guard name
+MutatingAdmissionPolicy/-/cell-lean-longhorn name
+MutatingAdmissionPolicy/-/cell-lean-memory name
+MutatingAdmissionPolicyBinding/-/cell-lean-longhorn name
+MutatingAdmissionPolicyBinding/-/cell-lean-memory name
 Namespace/-/cell-build name
 Namespace/-/cell-credentials name
 NetworkPolicy/cell-build/cell-build-daemons name

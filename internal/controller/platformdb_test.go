@@ -189,6 +189,9 @@ func TestPlatformDBKeep(t *testing.T) {
 	if s, _, _ := unstructured.NestedStringMap(u.Object, "spec", "postgresql", "parameters"); s["tcp_keepalives_idle"] != "10" || s["tcp_keepalives_count"] != "3" {
 		t.Errorf("parameters %v", s)
 	}
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "probes", "startup", "periodSeconds"); n != 1 {
+		t.Errorf("while it starts it is asked every %d seconds", n)
+	}
 	// The standby takes over soon after the first machine goes; without one
 	// the database writes its lease a fifth as often.
 	every := func(u *unstructured.Unstructured) int64 {
