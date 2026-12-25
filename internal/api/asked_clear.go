@@ -242,6 +242,107 @@ var (
 	listFollows = regexp.MustCompile(`:[*_]*[ \t]*\r?\n`)
 )
 
+// Words that look like a "no" or a condition and are none (E-1077).
+var (
+	// askNoMore says that nobody has to ask back, which only makes a yes
+	// clearer: "do not ask me again", "ohne Rückfrage".
+	askNoMore = func() *regexp.Regexp {
+		const (
+			more  = `(?:noch ?mal|nochmals|noch einmal|erneut|wieder|mehr|extra|vorher|lange|mich|uns|da|dafür|dazu|deswegen|bitte|again|back|first|me|us|twice|please|about (?:it|this|that)|before(?:hand)?)`
+			again = `(?:` + more + ` )*`
+		)
+		return regexp.MustCompile(` (?:` + strings.Join([]string{
+			`ohne (?:(?:weitere|erneute|nochmalige|vorherige)[nrs]? |` + more + ` )*(?:(?:rück|nach)fragen?|rücksprache|(?:nach|zurück|rück)zufragen|zu fragen)`,
+			`keine? (?:(?:weitere|erneute|nochmalige|zusätzliche)[nr]? )*(?:rück|nach)fragen?(?: (?:nötig|notwendig|erforderlich|mehr|bitte))*`,
+			`frage? ` + again + `nicht ` + again + `(?:nach|zurück)`,
+			`frage? (?:mich|uns) ` + again + `nicht(?: ` + more + `)*`,
+			`(?:du |sie )?(?:musst|brauchst|sollst|müssen|brauchen) (?:du |sie )?` + again + `nicht ` + again + `(?:(?:nach|rück|zurück)fragen|(?:nach|zurück|rück)zufragen|(?:zu )?fragen)`,
+			`nicht ` + again + `(?:(?:nach|rück|zurück)fragen|(?:nach|zurück|rück)zufragen)`,
+			`without (?:asking|(?:checking|confirming) with (?:me|us)|(?:any |a |further |more |another )*(?:questions?|confirmation))(?: ` + more + `)*`,
+			`(?:(?:you )?(?:do not|need not) (?:(?:need|have) to )?|never |no need to )ask(?: ` + more + `)+`,
+			`no (?:further |more |additional )*(?:questions?|confirmation) (?:needed|necessary|required|please)`,
+		}, "|") + `) `)
+	}()
+	// rightNow has "once" and waits for nothing.
+	rightNow = regexp.MustCompile(` (?:at once|once (?:more|again)|just once|once $)`)
+	// yesToIt is a sentence that is only the yes to the request before it:
+	// "Das ist mein Ja zum Neustart."
+	yesToIt = func() *regexp.Regexp {
+		const (
+			yes  = `(?:\p{L}+ )?(?:ja|ok|okay|go|einverständnis|zustimmung|freigabe|erlaubnis|genehmigung|yes|approval|permission|consent|go ahead)`
+			deed = `(?:(?:neu)?start|(?:neu)?starten|update|aktualisierung|aktualisieren|installation|installieren|löschen|entfernen|öffnen|öffnung|änderung|umstellung|umzug|einrichtung|einrichten|sperren|` +
+				`restart|updating|install|installing|removal|removing|deletion|deleting|opening|change|move|switch|setup|do it|do (?:this|that)|it|this|that)`
+		)
+		return regexp.MustCompile(`^ (?:(?:und|and) )?(?:(?:(?:das|dies|hier|this|that|here) (?:ist|is)|du hast|sie haben|you have|you ve got) (?:hiermit |damit |dafür |dazu |auch |schon |already )*(?:mein|meine|unser|unsere|my|our) ` + yes +
+			`|(?:mein|meine|unser|unsere) ` + yes + ` (?:hast du|haben sie))(?: (?:dazu|dafür|hierzu|hierfür|damit|(?:zum|zur|für den|für das|für die|to|to the|for|for the) ` + deed + `))? $`)
+	}()
+)
+
+// heard is p, in the words of spoken, without those that only look like a
+// "no" or a condition.
+func heard(p string) string {
+	for was := ""; p != was; {
+		was = p
+		p = rightNow.ReplaceAllString(askNoMore.ReplaceAllString(p, " "), " ")
+	}
+	return p
+}
+
+// What the agent shall look at or tell them after the deed: "and check
+// whether it runs", "und sag mir Bescheid, wenn es fertig ist". The "whether"
+// in it is no condition of the deed (E-1077).
+var (
+	clauseStart = regexp.MustCompile(`(?i)[,;:()]|\s[-–—]+\s|—|\s(?:und|and|dann|then)\s`)
+	reports     = func() *regexp.Regexp {
+		const (
+			then = `(?:(?:und|and|dann|then|danach|darauf|anschließend|anschliessend|hinterher|nachher|afterwards|after that|bitte|please|auch|also|noch|kurz) )*`
+			some = `(?:\S+ ){0,3}`
+		)
+		return regexp.MustCompile(`^ ` + then + `(?:` + strings.Join([]string{
+			`(?:sage?|melde|berichte?|erzähle?|schreibe?|schicke?|zeige?|teile?) ` + some + `(?:mir|uns|bescheid|dich)`,
+			`gib ` + some + `(?:bescheid|rückmeldung)`,
+			`(?:tell|show|write|send|report|say) ` + some + `(?:me|us|back)`, `(?:let|keep) (?:me|us) (?:know|posted)`,
+			`(?:sieh|schaue?|gucke?|(?:über)?prüfe?|kontrolliere?|checke?|teste?|look|see|check|verify|test|make sure)`,
+		}, "|") + `) `)
+	}()
+	whether = regexp.MustCompile(`^ (?:und |and |oder |or )?(?:ob|wenn|falls|sobald|wie|was|wann|wo|warum|wer|wen|wem|welche[nmrs]?|dass|whether|if|when|once|how|what|why|where|who|which|that|as soon as|in case) `)
+	// asksOf is what such a report is about, as opposed to "make sure that".
+	asksOf = anyOf(`ob wenn falls sobald wie was wann wo warum wer wen wem welche\p{L}* whether if when once how what why where who which`)
+	// steers is what makes more of it than a report: another order in time,
+	// a limit, somebody's word, a doubt.
+	steers = anyOf(`aber but nur only vorher zuvor erst zuerst first before beforehand bevor bis until unless außer ausser except
+		zustimm\p{L}* zugestimmt einverstanden genehmig\p{L}* erlaub\p{L}* freig\p{L}* agree\p{L}* approv\p{L}* allow\p{L}* ok okay recht right fine
+		dagegen bedenken einw\p{L}* widersp\p{L}* object\p{L}* against minds? concern\p{L}* sinnvoll sense sicher safe gefährlich dangerous riskant risky falsch wrong schlecht\p{L}* bad
+		brauch\p{L}* nötig notwendig needs? needed necessary soll\p{L}* should
+		warte\p{L}* wait\p{L}* stopp?\p{L}* halt hold abbrech\p{L}* cancel\p{L}* du you`)
+)
+
+// withoutReport is sentence s without what it asks the agent to look at or to
+// tell at its end, where that is a question; s when it has none.
+func withoutReport(s string) string {
+	type clause struct{ from, at, to int } // from is where what parts it from the one before begins
+	parts := []clause{{}}
+	for _, m := range clauseStart.FindAllStringIndex(s, -1) {
+		parts[len(parts)-1].to = m[0]
+		parts = append(parts, clause{from: m[0], at: m[1]})
+	}
+	parts[len(parts)-1].to = len(s)
+	cut := len(s)
+	for i := len(parts) - 1; i > 0; i-- {
+		switch p := spoken(s[parts[i].at:parts[i].to]); {
+		case thanks.MatchString(strings.TrimSpace(p)) || !steers.MatchString(p) && whether.MatchString(p):
+		case !steers.MatchString(p) && reports.MatchString(p):
+			cut = parts[i].from
+		default:
+			i = 0
+		}
+	}
+	if !asksOf.MatchString(spoken(s[cut:])) {
+		return s
+	}
+	return strings.TrimSpace(s[:cut])
+}
+
 // wordsOf is s in lower case, its words between single spaces.
 func wordsOf(s string) string {
 	return " " + strings.Join(strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }), " ") + " "
@@ -309,9 +410,18 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 				to = j
 			}
 		}
+		// "Restart the wiki. That is my yes": the yes is to the request before it.
+		for from > 0 && (yesToIt.MatchString(spoken(all[from])) || strings.TrimSpace(heard(spoken(all[from]))) == "") {
+			from--
+		}
 		clear = true
 		goes := false
-		for _, s := range all[from : to+1] {
+		for i, s := range all[from : to+1] {
+			// What only the report names is not asked for.
+			if deed := withoutReport(s); deed != s && deed != "" {
+				s = deed + " … "
+				all[from+i] = s
+			}
 			clear = isRequest(rest(s)) && clear
 			goes = goes || deletes.MatchString(spoken(s))
 		}
@@ -339,10 +449,10 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 // isRequest tells whether sentence s asks for what it says, now and without
 // a condition.
 func isRequest(s string) bool {
-	p := spoken(s)
+	p := heard(spoken(s))
 	no := p
 	if rest, why := withoutReason(s); why && deletes.MatchString(spoken(rest)) {
-		no = spoken(rest)
+		no = heard(spoken(rest))
 	}
 	return !saysNo.MatchString(no) && !depends.MatchString(p) &&
 		!strings.Contains(strings.ReplaceAll(p, " as soon as possible ", " "), " as soon as ") &&
@@ -386,7 +496,7 @@ func limits(s string) bool {
 // withdraws tells whether sentence s, written after a request, may take it
 // back or limit it.
 func withdraws(s string) bool {
-	p := spoken(s)
+	p := heard(spoken(s))
 	at := depends.FindStringIndex(p)
 	return saysNo.MatchString(p) || takesBack.MatchString(p) || letsBe.MatchString(p) || at != nil && at[0] == 0
 }

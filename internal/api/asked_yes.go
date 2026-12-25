@@ -179,6 +179,10 @@ func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check
 	if c.Role == RoleAgent || c.Via == ViaApp || agentsTask(ctx) != "" || !saysYes.MatchString(spoken(inOurWords(text))) && !deletes.MatchString(spoken(text)) {
 		return nil, nil
 	}
+	// Whose yes it is in a message with somebody else's words, the agent reads.
+	if wordsOf(withoutPassedOn(text)) != wordsOf(text) {
+		return nil, nil
+	}
 	t, err := s.task(ctx, name)
 	if err != nil {
 		return nil, err
