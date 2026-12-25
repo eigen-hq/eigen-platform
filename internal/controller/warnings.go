@@ -215,11 +215,9 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		// the answer and says so when it is not (E-892).
 		return ctrl.Result{}, mark(ctx, r, t, solved)
 	default:
-		st, err := health.Load(ctx, r.Reader, now)
-		if err != nil {
+		if over, err := r.over(ctx, t, now); err != nil {
 			return ctrl.Result{}, err
-		}
-		if !st.Stale() && !slices.ContainsFunc(st.Findings, func(f health.Finding) bool { return f.Task == t.Name }) {
+		} else if over {
 			return ctrl.Result{}, mark(ctx, r, t, solved)
 		}
 		if age < stillOpen {
@@ -273,13 +271,28 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		return ctrl.Result{}, fmt.Errorf("warning of task %s: %w", t.Name, err)
 	}
 	if warned == "" {
-		// No mail server yet. The console shows it.
-		if age > stillOpen {
-			return ctrl.Result{}, nil
+		// Nowhere to tell it yet, the console shows it: whoever sets a mail
+		// server or a channel while it lasts hears of it.
+		if age <= stillOpen {
+			return again, nil
 		}
-		return again, nil
+		if t.Annotations[cellv1.AnnotationReported] != "" {
+			return ctrl.Result{}, nil // no check shows whether it lasts
+		}
+		if over, err := r.over(ctx, t, now); err != nil {
+			return ctrl.Result{}, err
+		} else if over {
+			return ctrl.Result{}, mark(ctx, r, t, solved)
+		}
+		return ctrl.Result{RequeueAfter: 10 * time.Minute}, nil
 	}
 	return ctrl.Result{}, mark(ctx, r, t, warned)
+}
+
+// over tells whether the warning t was opened for is no finding any more.
+func (r *WarningReconciler) over(ctx context.Context, t *cellv1.Task, now time.Time) (bool, error) {
+	st, err := health.Load(ctx, r.Reader, now)
+	return err == nil && !st.Stale() && !slices.ContainsFunc(st.Findings, func(f health.Finding) bool { return f.Task == t.Name }), err
 }
 
 // looksInto says who looks into what is wrong: the agents, the assistant that
