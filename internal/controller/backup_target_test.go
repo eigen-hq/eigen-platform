@@ -710,7 +710,8 @@ func TestSwitchWaitsForEveryUser(t *testing.T) {
 	gateway := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: backupGateway}}
 	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, req, lock, b, rs, done, cr, gateway).
 		WithStatusSubresource(&cellv1.Backup{}, &cellv1.Restore{}, &cellv1.ChangeRequest{}).Build()
-	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test"}
+	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test",
+		Now: func() time.Time { return time.Date(2026, 11, 25, 10, 5, 0, 0, time.UTC) }}
 	step := func() {
 		t.Helper()
 		if _, err := r.Reconcile(ctx, ctrl.Request{}); err != nil {
