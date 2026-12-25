@@ -790,7 +790,7 @@ func (s *Server) moveGroups(ctx context.Context, src *moveSource, _ *movePreview
 	})
 	for _, g := range groups {
 		if !slices.ContainsFunc(have, func(h keycloak.Group) bool { return h.Name == g.Name }) {
-			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: g.Name, Title: g.Title}); err != nil {
+			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: g.Name, Title: g.Title, App: g.App}); err != nil {
 				return fmt.Errorf("group %s: %w", g.Name, err)
 			}
 		}

@@ -1260,7 +1260,7 @@ paths:
       operationId: getAccess
       x-assistant: true
       x-agent: true
-      description: "Who may use the app: the groups it is open to; empty means everyone who signs in to the cell."
+      description: "Who may use the app: the groups it is open to, and the people it opens to one by one; no groups means everyone who works here."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -1270,13 +1270,19 @@ paths:
     put:
       operationId: setAccess
       x-opens: true
-      description: Gives groups (departments, teams) access to the app and takes it from everyone else; empty lets everyone of the cell open it.
+      description: >-
+        Says who may open the app. `groups` (departments, teams) are the whole list: it takes the app from everyone
+        else, and [] opens it to everyone who works here. `people` gives single people the app, or takes it from
+        them, without a group for them (E-1137): "give Piet the CRM" is {"people": {"add": ["piet"]}}, and the groups
+        stay as they are. An app everyone opens is closed to all but them with "groups": [] beside `people`. Someone
+        from outside gets single apps with setGuestApps instead.
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}
+        content: {application/json: {schema: {$ref: "#/components/schemas/AccessChange"}}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
+        "200": {description: "Only single people came or went: they are in, or out, at once. Who may use the app now.", content: {application/json: {schema: {$ref: "#/components/schemas/Access"}}}}
         "202": {$ref: "#/components/responses/Change"}
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
@@ -4970,7 +4976,11 @@ paths:
     get:
       operationId: listGroups
       x-agent: true
-      description: The groups the cell grants access through; to change them, propose a plan (runPlan). The platform's own groups are not shown and cannot be joined or created. A department holds teams; a team may use its department's apps, and the MCP gateway gives it their tools.
+      description: >-
+        The company's departments, teams and groups; to change them, propose a plan (runPlan). A department holds
+        teams; a team may use its department's apps, and the MCP gateway gives it their tools. Two kinds are none of
+        the company's, and nothing to offer when somebody picks a group (E-1137): `platform` marks the platform's own,
+        the roles and its agents and devices; `app` one that holds the people an app opens to one by one.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -12214,11 +12224,18 @@ components:
         access:
           type: object
           additionalProperties: false
-          required: [app, groups]
-          description: "The app is open to exactly these groups; empty means everyone who signs in to the cell. Read getAccess first and keep the groups that stay."
+          required: [app]
+          description: "Who opens the app: exactly these groups, and [] means everyone who signs in to the cell. Read getAccess first and keep the groups that stay. For single people leave groups out and name them in people, as setAccess does: no group is needed for one person."
           properties:
             app: {type: string}
             groups: {type: array, items: {type: string}}
+            people:
+              type: object
+              additionalProperties: false
+              description: "Who gets the app and who no longer does, one by one, by username."
+              properties:
+                add: {type: array, items: {type: string}}
+                remove: {type: array, items: {type: string}}
         command:
           type: object
           additionalProperties: false
@@ -12299,13 +12316,26 @@ components:
               detail: {type: string, description: "Why it failed."}
               change: {type: string}
               output: {type: string}
+    AccessChange:
+      type: object
+      additionalProperties: false
+      properties:
+        groups: {type: array, items: {type: string}, description: "All groups that open the app from now on. Left out, they stay as they are."}
+        people:
+          type: object
+          additionalProperties: false
+          description: "Single people, by username: who gets the app and who no longer does. Everyone else it opens to one by one stays."
+          properties:
+            add: {type: array, items: {type: string}}
+            remove: {type: array, items: {type: string}}
+        reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
     Access:
       type: object
       additionalProperties: false
       required: [groups]
       properties:
-        groups: {type: array, items: {type: string}}
-        reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
+        groups: {type: array, items: {type: string}, description: "One of them may be the app's own, which holds `people`."}
+        people: {type: array, items: {type: string}, description: "Who opens it one by one, beside the groups: usernames, for an admin."}
         pending: {type: boolean, readOnly: true, description: "Only the cell's admins reach the app until an admin marks its setup done (E-420); groups apply then."}
     Wiring:
       type: object
@@ -14046,6 +14076,8 @@ components:
         members: {type: array, items: {type: string}, description: "Direct members only: a department's list leaves out the people in its teams."}
         kind: {$ref: "#/components/schemas/GroupKind"}
         parent: {type: string, description: "The group whose apps this one may use: a team's department."}
+        platform: {type: boolean, description: "The platform's own: a role in the cell, its agents' accounts or its devices. No group of the company, so none to offer for an app, a budget or a rule."}
+        app: {type: string, description: "The app that opens to these people one by one (E-1137). The platform keeps the group, `setAccess` changes who is in it, and its title is the people's names: show them, never a group."}
     GroupRemoval:
       type: object
       additionalProperties: false

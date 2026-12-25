@@ -318,7 +318,7 @@ export function cell(now: number, domain: string): Cell {
       usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], here: true, tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
-    app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
+    app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance", "paperless-users"], {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
@@ -1988,7 +1988,7 @@ export function cell(now: number, domain: string): Cell {
   const users: S["User"][] = [
     { username: "anna", name: "Anna Weber", email: "anna@example.com", groups: ["cell-admins", "engineering"], active: true, lastLogin: at(2 * HOUR) },
     { username: "jonas", name: "Jonas Keller", email: "jonas@example.com", groups: ["cell-admins", "finance"], active: true, lastLogin: at(DAY) },
-    { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering"], active: true, lastLogin: at(3 * HOUR) },
+    { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering", "paperless-users"], active: true, lastLogin: at(3 * HOUR) },
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
     { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR), leave: { at: new Date(closings().at(-1)!).toISOString(), mailbox: "shared", reader: "mira", by: "jonas" } },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
@@ -2004,7 +2004,10 @@ export function cell(now: number, domain: string): Cell {
     title: name.startsWith("cell-") ? name : name.replace(/^./, (x) => x.toUpperCase()),
     members: users.filter((u) => u.groups.includes(name)).map((u) => u.username),
     kind: name.startsWith("cell-") ? "group" : "department",
+    ...(name.startsWith("cell-") ? { platform: true } : {}),
   }));
+  // Mira opens Paperless beside Finance: one person, no group for them (E-1137).
+  groups.push({ name: "paperless-users", title: "Mira Schulz", members: ["mira"], kind: "group", app: "paperless" });
 
   // One healthy pod per app; Nextcloud runs close to its memory limit,
   // Vaultwarden crashes in a loop, Forgejo has two pods, one with a sidecar.

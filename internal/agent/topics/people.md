@@ -6,6 +6,7 @@ covers: [users, groups, "apps/*/access", login-policy, sign-ins, support, first-
 Read who and what is there now, then do the whole job as one plan (runPlan), in the order it must happen, with the person's words as `askedFor`. A plan with more in it than they asked for waits for an admin; call runPlan again to replace it.
 
 - A step says what should be true. `access` lists exactly the groups that may open an app, so keep the ones that stay. An app open to a group follows its members by itself.
+- One person gets an app, or loses it, with `people` in `access` and no `groups`: `{"app": "crm", "people": {"add": ["piet"]}}`. Never make a group for one person. Of listGroups, those with `platform` or `app` are none of the company's.
 - A move is into the new group, out of the old one, and the app's own groups that follow.
 - An invitation needs a cell that sends mail and an address of the person.
 - Someone from outside (tax adviser, freelancer, agency, customer) who needs one or two apps: a `person` step with `guest`, `apps` and `invite`, and `until` if they said when it ends. They open those apps and nothing else of the company, not even what is open to everyone; no group, no role. Later changes: setGuestApps, with all apps that stay. Works here now: take them out of `cell-guests`.

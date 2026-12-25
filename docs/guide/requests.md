@@ -48,7 +48,7 @@ In the request:
 ## Details
 
 - The plan is worked out by rule: from the catalog, the app's manifest and the free memory and disk. Only when no rule knows what somebody means does Ops look for it, for at most ten minutes; its words stand under **What Ops found**. Ops only looks things up for a request: what staff write cannot make it change anything.
-- **Only** the people who asked get in through a group of the app's own, such as `kaneo-users`, on Access. Add others there.
+- **Only** the people who asked get in one by one: the app's page names them under **People**. Let others in there with **Change access** (Guide: Choose who can open an app).
 - When an earlier app of the same name left data, the request says so. The new app takes that data over.
 - Staff ask with `findSoftware` and `createMyRequest` through their assistant: "I need something to plan our trade fair". They see what they can open already first. One person has at most five requests open at a time and sends at most 20 a day.
 - A request of a person whose account is locked or gone closes by itself. What a yes set up stays.

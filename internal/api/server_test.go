@@ -194,7 +194,7 @@ func (f *fakeIdentity) ListGroups(context.Context) ([]keycloak.Group, error) {
 	defer f.mu.Unlock()
 	var out []keycloak.Group
 	for name, members := range f.groups {
-		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
+		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent, App: f.structure[name].App})
 	}
 	return out, nil
 }

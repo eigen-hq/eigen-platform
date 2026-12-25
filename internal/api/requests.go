@@ -107,7 +107,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		Items     []software    `json:"items"`
 		Audiences []requestFor  `json:"audiences"`
 		Ask       createRequest `json:"ask"`
-	}{Items: []software{}, Audiences: audiencesOf(c), Ask: createRequest{Kind: cellv1.RequestApp}}
+	}{Items: []software{}, Audiences: audiencesOf(c, now.apps), Ask: createRequest{Kind: cellv1.RequestApp}}
 	runs := map[string]bool{}
 	for _, name := range now.names {
 		a := now.apps[name]
@@ -203,10 +203,12 @@ func ofCompany(g string) bool { return !strings.HasPrefix(g, "cell-") }
 func titleOf(a *cellv1.App) string { return cmp.Or(a.Spec.Title, a.Name) }
 
 // audiencesOf are those c may ask for: themselves, groups they are in, all.
-func audiencesOf(c *Caller) []requestFor {
+func audiencesOf(c *Caller, apps map[string]*cellv1.App) []requestFor {
 	out := []requestFor{{For: "me", Title: "Just me"}}
 	for _, g := range c.Groups {
-		if ofCompany(g) {
+		// Who opens one app one by one is no group to ask for.
+		m := ownName.FindStringSubmatch(g)
+		if own := m != nil && apps[m[1]] != nil && slices.Contains(apps[m[1]].Spec.Access.Groups, g); ofCompany(g) && !own {
 			out = append(out, requestFor{For: "groups", Groups: []string{g}, Title: g})
 		}
 	}

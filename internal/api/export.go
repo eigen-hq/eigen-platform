@@ -839,6 +839,8 @@ type exportGroup struct {
 	Members []string `json:"members"`
 	Kind    string   `json:"kind,omitempty"`
 	Parent  string   `json:"parent,omitempty"`
+	// App is the app whose single people it holds (E-1137).
+	App string `json:"app,omitempty"`
 }
 
 func yes(b bool) string {

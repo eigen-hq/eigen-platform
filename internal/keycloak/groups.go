@@ -24,6 +24,9 @@ type Group struct {
 	Kind string
 	// Parent is the group whose apps this one may use: a team's department.
 	Parent string
+	// App is the app that opens to the group's people one by one (E-1137):
+	// the platform keeps such a group itself, it is none of the company's.
+	App string
 }
 
 // Departments and teams. Keycloak nests groups and passes role mappings
@@ -38,6 +41,8 @@ const (
 	kindAttr = "cell-kind"
 	// titleAttr is the group attribute that holds what people call it.
 	titleAttr = "cell-title"
+	// appAttr is the group attribute that holds whose single people it has.
+	appAttr = "cell-app"
 )
 
 // ErrStructure is returned for a department or team that breaks the two
@@ -58,6 +63,13 @@ type kgroup struct {
 func (g kgroup) kind() string {
 	if k := g.Attributes[kindAttr]; len(k) > 0 && (k[0] == KindDepartment || k[0] == KindTeam) {
 		return k[0]
+	}
+	return ""
+}
+
+func (g kgroup) app() string {
+	if a := g.Attributes[appAttr]; len(a) > 0 {
+		return a[0]
 	}
 	return ""
 }
@@ -205,7 +217,7 @@ func (c *Client) ListGroups(ctx context.Context) ([]Group, error) {
 	}
 	groups := make([]Group, 0, len(all))
 	for i, g := range all {
-		out := Group{Name: g.Name, Title: g.title(), Kind: g.kind(), Parent: names[g.ParentID], Members: []string{}}
+		out := Group{Name: g.Name, Title: g.title(), Kind: g.kind(), Parent: names[g.ParentID], App: g.app(), Members: []string{}}
 		for _, u := range members[i] {
 			out.Members = append(out.Members, u.Username)
 		}
@@ -308,10 +320,13 @@ func (c *Client) CreateGroup(ctx context.Context, g Group) (Group, error) {
 	if title != name {
 		attrs[titleAttr] = []string{title}
 	}
+	if g.App != "" {
+		attrs[appAttr] = []string{g.App}
+	}
 	if _, err := c.create(ctx, path, obj); err != nil {
 		return Group{}, err
 	}
-	return Group{Name: name, Title: title, Kind: g.Kind, Parent: g.Parent, Members: []string{}}, nil
+	return Group{Name: name, Title: title, Kind: g.Kind, Parent: g.Parent, App: g.App, Members: []string{}}, nil
 }
 
 // RenameGroup changes what people call a group. Its name stays, so access,

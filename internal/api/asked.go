@@ -452,9 +452,13 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 			}
 			switch {
 			case st.Access != nil:
-				next := app.Spec
-				next.Access.Groups = st.Access.Groups
-				ok = about && q.opens(cellv1.Widens(app.Name, app.Spec, next))
+				ok = about
+				for _, u := range st.Access.People.all() {
+					if ok && err == nil {
+						ok, err = person(u, added[u])
+					}
+				}
+				ok = ok && q.opens(st.Access.widens(app))
 			case st.Tool != nil:
 				m, e := s.markOf(ctx, app, whom{ID: q.By.UID, Username: q.By.Username}, toolCall(st.Tool.Tool, st.Tool.Arguments))
 				// One that only reads or adds, as a mail does, loses nothing

@@ -1192,6 +1192,11 @@ type groupView struct {
 	Members []string `json:"members"`
 	Kind    string   `json:"kind"`
 	Parent  string   `json:"parent,omitempty"`
+	// Platform marks the platform's own, a role or its agents and devices;
+	// App one that holds the people an app opens to one by one (E-1137).
+	// Neither is a group of the company to pick.
+	Platform bool   `json:"platform,omitempty"`
+	App      string `json:"app,omitempty"`
 }
 
 func viewGroup(g keycloak.Group) groupView {
@@ -1204,7 +1209,7 @@ func viewGroup(g keycloak.Group) groupView {
 	if kind == "" {
 		kind = "group"
 	}
-	return groupView{Name: g.Name, Title: cmp.Or(g.Title, g.Name), Members: members, Kind: kind, Parent: g.Parent}
+	return groupView{Name: g.Name, Title: cmp.Or(g.Title, g.Name), Members: members, Kind: kind, Parent: g.Parent, Platform: roleGroup(g.Name), App: g.App}
 }
 
 // groupKind checks a kind and parent from a request: a team has its
@@ -1227,13 +1232,25 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	var users []keycloak.User
+	if slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.App != "" }) {
+		if users, err = s.Identity.ListUsers(r.Context()); err != nil {
+			return identityError(err)
+		}
+	}
 	out := []groupView{}
 	for _, g := range groups {
 		// Who is from outside stands with each person: this is no group to
 		// pick for an app or a budget.
-		if g.Name != GroupGuests {
-			out = append(out, viewGroup(g))
+		if g.Name == GroupGuests {
+			continue
 		}
+		v := viewGroup(g)
+		if g.App != "" && len(v.Members) > 0 {
+			// What an app opens to is these people, wherever it is said.
+			v.Title = strings.Join(calledUsers(v.Members, users), ", ")
+		}
+		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	writeJSON(w, http.StatusOK, out)

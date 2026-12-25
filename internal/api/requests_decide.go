@@ -13,7 +13,6 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -759,18 +758,19 @@ func (d *requestDesk) access(g []*cellv1.Request, app *cellv1.App, keep []string
 		}
 	}
 	for _, x := range d.groups {
-		if ofCompany(x.Name) && (slices.Contains(asked, x.Name) || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(x.Members, n) })) {
+		if x.App == "" && ofCompany(x.Name) && (slices.Contains(asked, x.Name) || slices.ContainsFunc(names, func(n string) bool { return slices.Contains(x.Members, n) })) {
 			theirs = append(theirs, x.Name)
 		}
 	}
 	slices.Sort(theirs)
 	out := []accessChoice{{ID: "people", Says: "Only " + people(names), Recommended: alone}}
 	if app != nil {
-		if x := ownGroup(app.Name, app.Spec.Access.Groups); x != "" {
-			out[0].Opens = d.opensToo(x, app.Name)
+		own := ownGroup(app.Name, app.Spec.Access.Groups, d.groups)
+		if own != nil {
+			out[0].Opens = d.opensToo(own.Name, app.Name)
 		}
 		for _, x := range app.Spec.Access.Groups {
-			if ofCompany(x) && x != ownGroup(app.Name, app.Spec.Access.Groups) && slices.ContainsFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x }) {
+			if ofCompany(x) && (own == nil || x != own.Name) && slices.ContainsFunc(d.groups, func(k keycloak.Group) bool { return k.Name == x }) {
 				out = append(out, accessChoice{ID: "join:" + x, Says: people(names) + " joins " + x, Opens: d.opensToo(x, app.Name)})
 			}
 		}
@@ -806,20 +806,6 @@ func (d *requestDesk) opensToo(group, but string) []string {
 		}
 	}
 	return out
-}
-
-// ownGroup is the one of groups that holds the people who got into app one
-// by one (E-496), <app>-users with a number when the name was taken; empty
-// for none.
-func ownGroup(app string, groups []string) string {
-	for _, x := range groups {
-		rest, ok := strings.CutPrefix(x, app+"-users")
-		n, err := strconv.Atoi(rest) // "-2" reads as a number
-		if ok && (rest == "" || err == nil && n < -1) {
-			return x
-		}
-	}
-	return ""
 }
 
 // --- the decision -----------------------------------------------------------
@@ -1120,41 +1106,27 @@ func (s *Server) whoOpens(ctx context.Context, g []*cellv1.Request, app string, 
 	return nil
 }
 
-// addUsers puts the people of g into app's own group among those that open
-// it, and makes one when there is none. A group of the name somebody else is
-// in, as an earlier app's, is not this app's: the new one gets a number.
+// addUsers puts the people of g into app's own group, and gives its name.
 func (s *Server) addUsers(ctx context.Context, app string, open []string, g []*cellv1.Request) (string, error) {
-	if group := ownGroup(app, open); group != "" {
-		affects(ctx, "group/"+group)
-		return group, s.join(ctx, group, g)
-	}
 	groups, err := s.Identity.ListGroups(ctx)
 	if err != nil {
 		return "", identityError(err)
 	}
-	group, title := app+"-users", app
+	var names []string
+	for _, q := range g {
+		if !slices.Contains(names, q.Spec.Person.Name) {
+			names = append(names, q.Spec.Person.Name)
+		}
+	}
+	title := app
 	if a, err := s.app(ctx, app); err == nil {
 		title = titleOf(a)
 	}
-	title += " users"
-	called := title
-	for n := 2; ; n++ {
-		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == group })
-		if i < 0 {
-			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: group, Title: called}); err != nil {
-				return "", identityError(err)
-			}
-			break
-		}
-		if !slices.ContainsFunc(groups[i].Members, func(m string) bool {
-			return !slices.ContainsFunc(g, func(q *cellv1.Request) bool { return q.Spec.Person.Name == m })
-		}) {
-			break
-		}
-		group, called = fmt.Sprintf("%s-users-%d", app, n), fmt.Sprintf("%s %d", title, n)
+	own, there := ownGroup(app, open, groups), true
+	if own == nil {
+		own, there = freeGroup(app, title, groups, names)
 	}
-	affects(ctx, "group/"+group)
-	return group, s.join(ctx, group, g)
+	return own.Name, s.changeOwnGroup(ctx, own, there, names, nil)
 }
 
 func (s *Server) join(ctx context.Context, group string, g []*cellv1.Request) error {

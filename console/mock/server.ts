@@ -503,6 +503,25 @@ function written(x: Record<string, unknown>, c: Cell, kept: string[] = []) {
 }
 
 // What the API opens to an account without a console role.
+/** Who opens an app (E-1137): the groups its change sets, or who opens it once only single people came or went. */
+function letIn(c: Cell, a: S["App"], q: S["AccessChange"]): string[] | S["Access"] {
+  if (!q.people) return q.groups ?? [];
+  const { add = [], remove = [] } = q.people;
+  for (const n of add) if (!c.users.some((u) => u.username === n)) throw new Refused(404, `Nobody here has this name | "${n}" left, or was renamed. | See who is there (listUsers)`);
+  if (!q.groups && !a.groups.length && add.length)
+    throw new Refused(409, `Everyone who works here opens ${a.title} already`, { code: "open-to-everyone", detail: "So nothing has to change.", next: [{ text: "Is it meant only for them? Close it for everyone else.", operation: "setAccess" }] });
+  let own = c.groups.find((g) => g.app === a.name && a.groups.includes(g.name));
+  if (!own && add.length) c.groups.push((own = { name: `${a.name}-users`, title: "", members: [], kind: "group", app: a.name }));
+  if (!own) return q.groups ?? a.groups;
+  const g = own;
+  g.members = [...new Set([...g.members.filter((m) => !remove.includes(m)), ...add])].sort();
+  for (const u of c.users) u.groups = g.members.includes(u.username) ? [...new Set([...u.groups, g.name])] : u.groups.filter((x) => x !== g.name);
+  g.title = g.members.map((m) => c.users.find((u) => u.username === m)?.name || m).join(", ") || `${a.title} users`;
+  const rest = (q.groups ?? a.groups).filter((x) => x !== g.name);
+  const open = g.members.length || (!q.groups && !rest.length) ? [...rest, g.name] : rest;
+  return [...open].sort().join() === [...a.groups].sort().join() ? { groups: open, people: g.members } : open;
+}
+
 const noRole = `${me.username} is in none of the groups cell-viewers, cell-auditors, cell-managers, cell-admins: ask an admin for access`;
 const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
@@ -1558,7 +1577,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     // falls through: the change is recorded as an update
     case "PUT apps/:name/access":
-      if (key === "PUT apps/:name/access") body.patch = { access: { groups: body.groups } };
+      if (key === "PUT apps/:name/access") {
+        const done = letIn(c, find(c.apps, b!, "app"), body as S["AccessChange"]);
+        if (Array.isArray(done)) body.patch = { access: { groups: done } };
+        else return done;
+      }
     // falls through
     case "PUT apps/:name/setup":
     case "PATCH apps/:name": {

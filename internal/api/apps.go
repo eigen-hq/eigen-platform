@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -553,55 +552,4 @@ func (s *Server) restartApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "restart", Reason: req.Reason, Risk: "low",
 		Checks: req.Checks})
-}
-
-type accessView struct {
-	Groups []string `json:"groups"`
-	Reason string   `json:"reason,omitempty"`
-	// Pending: only the cell's admins reach the app until an admin marks
-	// its setup done; groups apply then (E-420).
-	Pending bool `json:"pending,omitempty"`
-}
-
-func (s *Server) getAccess(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	a, err := s.app(r.Context(), r.PathValue("name"))
-	if err != nil {
-		return err
-	}
-	groups := a.Spec.Access.Groups
-	if groups == nil {
-		groups = []string{}
-	}
-	writeJSON(w, http.StatusOK, accessView{Groups: groups, Pending: a.Spec.Guarded()})
-	return nil
-}
-
-func (s *Server) setAccess(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	app, err := s.app(r.Context(), r.PathValue("name"))
-	if err != nil {
-		return err
-	}
-	var req struct {
-		Groups *[]string `json:"groups"`
-		Reason string    `json:"reason"`
-	}
-	if err := readJSON(r, &req); err != nil {
-		return err
-	}
-	// Only an explicit [] lifts the restriction, never a forgotten field.
-	if req.Groups == nil {
-		return errorf(http.StatusBadRequest, "groups is required ([] lets everyone who can log in use the app)")
-	}
-	patch, err := json.Marshal(map[string]any{"access": map[string]any{"groups": *req.Groups}})
-	if err != nil {
-		return err
-	}
-	if _, err := checkPatch(app, patch); err != nil {
-		return err
-	}
-	if req.Reason == "" {
-		req.Reason = "set who may use the app"
-	}
-	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: "low",
-		Patch: &apiextensionsv1.JSON{Raw: patch}})
 }

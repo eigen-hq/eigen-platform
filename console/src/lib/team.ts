@@ -136,8 +136,8 @@ export function swayWords(apps: App[], on: boolean): string {
   return t.length ? `${on ? " and opens" : " and no longer opens"} ${t.length > 3 ? `${t.length} apps` : t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0]}` : "";
 }
 
-/** The groups that sort people: departments, teams and plain groups, not the roles. */
-export const teamsOf = (groups: Group[]) => groups.filter((g) => !isRoleGroup(g.name));
+/** The groups that sort people: departments, teams and plain groups, not the roles, nor the people an app opens to one by one (E-1137). */
+export const teamsOf = (groups: Group[]) => groups.filter((g) => !isRoleGroup(g.name) && !g.app);
 
 /** Departments first, each followed by its teams, then the rest. */
 export function ordered(groups: Group[]): Group[] {

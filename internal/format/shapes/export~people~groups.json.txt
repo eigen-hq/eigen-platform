@@ -1,3 +1,4 @@
+app string
 kind string
 members array
 members[] string

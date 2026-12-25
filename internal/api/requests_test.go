@@ -228,8 +228,11 @@ func TestRequestToReady(t *testing.T) {
 	if v := h.view(ana); field(v["decision"], "outcome") != "yes" || len(v["people"].([]any)) != 2 || v["waits"] != false {
 		t.Errorf("decided: %v", v)
 	}
-	// Now it is there.
-	if got := h.as("person:ana", "GET", "/v0/me/software?for=Trello", nil, 200); field(field(got, "items").([]any)[0], "state") != "open" {
+	// Now it is there. Who got in one by one is no group to ask for next time.
+	u := h.id.users["ana"]
+	u.Groups = []string{"sales", "kaneo-users"}
+	h.id.users["ana"] = u
+	if got := h.as("person:ana", "GET", "/v0/me/software?for=Trello", nil, 200); field(field(got, "items").([]any)[0], "state") != "open" || len(field(got, "audiences").([]any)) != 3 {
 		t.Errorf("software after: %v", got)
 	}
 }
@@ -715,11 +718,6 @@ func TestRequestInheritsNothing(t *testing.T) {
 	}
 	if name, err := h.server.freeName(context.Background(), now, &cellv1.Deploy{Status: cellv1.DeployStatus{Name: "kaneo"}}); err != nil || name != "kaneo-2" {
 		t.Errorf("a name whose data is still here: %q %v", name, err)
-	}
-	for group, own := range map[string]bool{"board-users": true, "board-users-2": true, "board-users-berlin": false, "board-users2": false, "board": false} {
-		if got := ownGroup("board", []string{group}) != ""; got != own {
-			t.Errorf("%s is board's own: %v", group, got)
-		}
 	}
 }
 

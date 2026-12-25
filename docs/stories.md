@@ -121,11 +121,12 @@ An app updates by itself, and the new version does not start.
 
 ### B6 The books are for Jonas alone
 
-Anna gives an app to Jonas only.
+Anna gives an app to Jonas only. She picks his name; nobody needs a group for one person.
 
 - It is gone from Lea's start page, and the search says it is not open for her.
 - Its address does not open for her.
 - Jonas goes on working in it.
+- Later the office gets it too, as a group, and Jonas keeps it.
 
 ### B7 The tax adviser gets one app, for a while
 

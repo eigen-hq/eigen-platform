@@ -78,9 +78,22 @@ type planPerson struct {
 	Until *time.Time `json:"until,omitempty"`
 }
 
+// planAccess says which groups open an app, or with People and no Groups who
+// comes in or goes one by one (E-1137).
 type planAccess struct {
-	App    string   `json:"app"`
-	Groups []string `json:"groups"`
+	App    string        `json:"app"`
+	Groups []string      `json:"groups,omitzero"`
+	People *memberChange `json:"people,omitempty"`
+}
+
+// widens is what the step opens beyond the single people it names. [] beside
+// people who come in keeps everyone else out: it opens nothing.
+func (a *planAccess) widens(app *cellv1.App) (named, kinds []string) {
+	next := app.Spec
+	if a.People == nil || a.Groups != nil && (len(a.Groups) > 0 || len(a.People.Add) == 0) {
+		next.Access.Groups = a.Groups
+	}
+	return cellv1.Widens(app.Name, app.Spec, next)
 }
 
 type planCommand struct {
@@ -386,14 +399,23 @@ func (s *Server) checkAccessStep(ctx context.Context, c *Caller, a *planAccess, 
 	if err != nil {
 		return "", err
 	}
-	want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
-	for _, g := range want {
+	if a.People != nil {
+		if err := mayLetIn(app, k.users, *a.People, a.Groups == nil); err != nil {
+			return "", err
+		}
+		if len(a.People.Add)+len(a.People.Remove) == 0 {
+			return "", errorf(http.StatusBadRequest, "people: say who comes in (add) or goes (remove)")
+		}
+	}
+	if a.Groups != nil || a.People == nil {
+		a.Groups = orEmpty(slices.Compact(slices.Sorted(slices.Values(a.Groups))))
+	}
+	for _, g := range a.Groups {
 		if !k.hasGroup(g) && !roleGroup(g) {
 			return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", g)
 		}
 	}
-	a.Groups = want
-	return accessSays(a, app.Spec.Access.Groups, k.groups), nil
+	return accessSays(a, app.Spec.Access.Groups, k), nil
 }
 
 func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (string, error) {
@@ -615,15 +637,39 @@ func accountDiffers(p *planPerson, u *keycloak.User) error {
 		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address in People."}}}
 }
 
-func accessSays(a *planAccess, now []string, groups []keycloak.Group) string {
-	was := "now: everyone"
+func accessSays(a *planAccess, now []string, k *planKnows) string {
+	// Its single people by their names, not by the group that holds them.
+	called := func(names []string) []string {
+		out := calledAll(names, k.groups)
+		if own := ownGroup(a.App, names, k.groups); own != nil {
+			out[slices.Index(names, own.Name)] = people(calledUsers(own.Members, k.users))
+		}
+		return out
+	}
+	was := " (now: everyone)"
 	if len(now) > 0 {
-		was = "now: " + strings.Join(calledAll(now, groups), ", ")
+		was = " (now: " + strings.Join(called(now), ", ") + ")"
 	}
-	if len(a.Groups) == 0 {
-		return "Open " + a.App + " to everyone who signs in to the cell (" + was + ")"
+	var come, go_ string
+	if p := a.People; p != nil {
+		come, go_ = people(calledUsers(p.Add, k.users)), people(calledUsers(p.Remove, k.users))
+		switch {
+		case a.Groups == nil && len(p.Add) == 0:
+			return "Close " + a.App + " for " + go_ + was
+		case a.Groups == nil && len(p.Remove) == 0:
+			return "Let " + come + " open " + a.App + was
+		case a.Groups == nil:
+			return "Let " + come + " open " + a.App + ", and no longer " + go_ + was
+		}
 	}
-	return "Open " + a.App + " to " + strings.Join(calledAll(a.Groups, groups), ", ") + " (" + was + ")"
+	to := called(a.Groups)
+	if come != "" && len(a.People.Add) > 0 {
+		to = append(to, come)
+	}
+	if len(to) == 0 {
+		return "Open " + a.App + " to everyone who signs in to the cell" + was
+	}
+	return "Open " + a.App + " to " + strings.Join(to, ", ") + was
 }
 
 // runSteps runs the steps in order as the admin c and stops at the first
@@ -738,15 +784,20 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 		if err != nil {
 			return err
 		}
-		want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
-		if slices.Equal(slices.Sorted(slices.Values(app.Spec.Access.Groups)), want) {
+		if a.People == nil && sameSet(a.Groups, app.Spec.Access.Groups) {
 			r.Outcome = stepUnchanged
 			return nil
 		}
-		why := cmp.Or(st.Why, st.Says)
+		body := map[string]any{"reason": cmp.Or(st.Why, st.Says)}
+		if a.Groups != nil || a.People == nil {
+			body["groups"] = orEmpty(a.Groups)
+		}
+		if a.People != nil {
+			body["people"] = a.People
+		}
 		var ch struct{ Name string }
-		if err := s.as(ctx, c, s.setAccess, map[string]string{"name": app.Name}, map[string]any{"groups": want, "reason": why}, &ch); err != nil {
-			return err
+		if err := s.as(ctx, c, s.setAccess, map[string]string{"name": app.Name}, body, &ch); err != nil || ch.Name == "" {
+			return err // without a change of the app they are in already
 		}
 		r.Outcome, r.Change = stepStarted, ch.Name
 		return s.approveAs(ctx, c, ch.Name)
