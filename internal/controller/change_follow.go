@@ -25,7 +25,7 @@ const (
 	// it went (E-197); nobody else hears of it.
 	followDeploy = "Deploy"
 	// operatorName is who the platform's news is by.
-	operatorName = "cell-operator"
+	operatorName = cell.OperatorAccount
 	// followWait is how often the operator looks again while the task's
 	// agent is at work or a reply waits for it.
 	followWait = 30 * time.Second

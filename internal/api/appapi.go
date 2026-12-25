@@ -170,7 +170,7 @@ func publicHost(req *http.Request, app *cellv1.App) {
 func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall) (*apiAnswer, error) {
 	ans, how, err := s.callAppOnce(ctx, app, p, a)
 	var e *Error
-	if how != madeKeyHow || !errors.As(err, &e) || e.Code != "app-refused-key" {
+	if !strings.HasPrefix(how, madeKeyHow) || !errors.As(err, &e) || e.Code != "app-refused-key" {
 		return ans, err
 	}
 	if err := s.patchAppKeys(ctx, cell.AppKeyName(app.Name, p.ID), nil); err != nil {

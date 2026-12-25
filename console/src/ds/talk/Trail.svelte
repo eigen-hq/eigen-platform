@@ -4,8 +4,9 @@
   // sight; the rest is a count, and all of it is under "How I got there".
   import Icon from "@cell/ui/Icon.svelte";
   import type { Trail } from "../../lib/looking";
+  import { dayIn } from "../../lib/time";
 
-  let { trail, since, stopping = false, onstop }: { trail: Trail; /** When this turn began. */ since: string; stopping?: boolean; onstop?: () => void } = $props();
+  let { trail, since, until, stopping = false, onstop }: { trail: Trail; /** When this turn began. */ since: string; /** Until when it goes on without the person (E-1211). */ until?: string; stopping?: boolean; onstop?: () => void } = $props();
 
   const SHOWN = 3;
   const last = $derived(trail.done.slice(-SHOWN));
@@ -23,8 +24,9 @@
 <div class="tr">
   <ol>
     {#if more > 0}<li class="more"><i></i><span>{more} more {more === 1 ? "step" : "steps"} before</span></li>{/if}
-    {#each last as d (d)}<li class="did"><i><Icon name="check" size={11} /></i><span>{d}</span></li>{/each}
+    {#each last as d}<li class="did"><i><Icon name="check" size={11} /></i><span>{d}</span></li>{/each}
     <li class="now"><i></i>{#key trail.now}<span class="agentv" role="status">{trail.now}</span>{/key}{#if took}<time>{took}</time>{/if}</li>
+    {#if until && took}<li class="alone"><i></i><span>You need not wait here. I go on until {dayIn(until)}, also when you sign out.</span></li>{/if}
   </ol>
   {#if onstop}<button type="button" class="b sm" disabled={stopping} onclick={onstop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
 </div>
@@ -75,6 +77,9 @@
     height: 16px;
     margin-top: 2px;
     color: var(--t2);
+  }
+  .now:not(:last-child)::before {
+    display: none;
   }
   .more i::after {
     content: "";

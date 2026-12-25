@@ -21,9 +21,9 @@
     <li class:bad={d.out.length} style:--j={i}>
       <span class="at">
         {#if d.out.length > 2}
-          <span class="many">{#each d.out.slice(0, 8) as o (o.title)}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={18} /></a>{/each}{#if d.out.length > 8}<small>+{d.out.length - 8}</small>{/if}</span>
+          <span class="many">{#each d.out.slice(0, 8) as o}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={18} /></a>{/each}{#if d.out.length > 8}<small>+{d.out.length - 8}</small>{/if}</span>
           <small>{took(d.out[0]!.s)}</small>
-        {:else}{#each d.out as o (o.title)}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={30} /><small>{took(o.s)}</small></a>{/each}{/if}
+        {:else}{#each d.out as o}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={30} /><small>{took(o.s)}</small></a>{/each}{/if}
       </span>
       <i>{#if i === 0}<u data-at="from"></u>{/if}{#if d.out.length}<u class="stop" data-at="a{i}"></u><u class="go" data-at="b{i}"></u>{/if}{#if i === days.length - 1}<u class="end" data-at="to"></u>{/if}</i>
       <em>{d.label}{#if !d.out.length}<span class="vh">: every app answered</span>{/if}</em>

@@ -26,6 +26,7 @@
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import { titled, WORDS } from "./words";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { onnavigate }: { onnavigate: (href: string) => void } = $props();
   let all = $state<Deploy[] | null>(null);
@@ -112,7 +113,7 @@
   <Head title={head} sub={all.length ? undefined : "Here you watch each one come in."} />
   <div class="dgrid top" class:first={!all.length}>
     {#if moving.length}
-      <section class="dsec wide" aria-label="Where each install is">
+      <section class="dsec wide" aria-label="Where each install is"><Fence>
         <div class="pic">
         <Wires wires={line.map((st, i) => ({ from: st.key, to: line[i + 1]?.key ?? "end", state: line.slice(i + 1).some((x) => x.apps.length) ? "works" : "rest" }))} />
         <ol class="line">
@@ -131,7 +132,7 @@
           <li class="end"><ul></ul><span class="st" data-at="end"><Icon name="globe" size={18} /></span><em>Running</em></li>
         </ol>
         </div>
-      </section>
+      </Fence></section>
     {:else if !all.length}
       <First
         stops={[
@@ -145,7 +146,7 @@
         why="You see each step here while I work. I only come to you when something is yours to decide."
       ><a class="b p" href="/catalog">Find an app</a></First>
     {:else}
-      <section class="dsec wide calm"><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></section>
+      <section class="dsec wide calm"><Fence><Mascot mood="happy" size={64} ring /><b>Shall I set something up?</b><a class="b p" href="/catalog">New app</a></Fence></section>
     {/if}
     <Offers {offers} about="Installs" />
     {#if broke.length}

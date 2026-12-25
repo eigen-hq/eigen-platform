@@ -99,11 +99,11 @@ type fakeIdentity struct {
 	// own are the clients of people's assistants in the cell and who
 	// agreed to each (E-504); a code redeems as the username it names.
 	own map[string]string
-	// switches: the client of a move is there (E-960).
-	switches bool
-	// passwords: who got one the platform signs in with, though they had
-	// an account.
-	passwords []string
+	// known are the accounts the platform may act for while they are not
+	// signed in (E-1211).
+	known []string
+	// passwordSet is when somebody got a new password lately.
+	passwordSet map[string]time.Time
 	// guests are the apps each person from outside was let in to (E-939).
 	guests map[string][]string
 }
@@ -112,33 +112,12 @@ func newFakeIdentity() *fakeIdentity {
 	return &fakeIdentity{users: map[string]keycloak.User{}, groups: map[string][]string{GroupAdmins: {"admin"}}, structure: map[string]keycloak.Group{}, policy: keycloak.LoginPolicy{PasswordMinLength: 12}}
 }
 
-func (f *fakeIdentity) EnsureSwitchClient(context.Context) error {
+func (f *fakeIdentity) KnowPerson(_ context.Context, id string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.switches = true
-	return nil
-}
-
-func (f *fakeIdentity) SwitchPassword(_ context.Context, username, _ string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.passwords = append(f.passwords, username)
-	return nil
-}
-
-func (f *fakeIdentity) SwitchSecret(context.Context) (string, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if !f.switches {
-		return "", keycloak.ErrNotFound
+	if !slices.Contains(f.known, id) {
+		f.known = append(f.known, id)
 	}
-	return "s", nil
-}
-
-func (f *fakeIdentity) RemoveSwitchClient(context.Context) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.switches = false
 	return nil
 }
 
@@ -384,10 +363,20 @@ type harness struct {
 	asked string
 }
 
-// signIn keeps refresh as account id's sign-in for agents ("" drops it).
-func (h *harness) signIn(id, refresh string) {
+// lastSaid makes agentWork a conversation of the admin's own (inPerson), in
+// which they last said something at at; zero for never.
+func (h *harness) lastSaid(at time.Time) {
 	h.t.Helper()
-	if err := h.server.setSignIn(context.Background(), id, refresh); err != nil {
+	h.inPerson()
+	var work cellv1.Task
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: agentWork}, &work); err != nil {
+		h.t.Fatal(err)
+	}
+	work.Status.LastWord = nil
+	if !at.IsZero() {
+		work.Status.LastWord = &cellv1.TaskWord{At: metav1.NewTime(at)}
+	}
+	if err := h.kube.Status().Update(context.Background(), &work); err != nil {
 		h.t.Fatal(err)
 	}
 }
@@ -505,12 +494,11 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 		}
 		return c.Create(ctx, o, opts...)
 	}
-	// The sign-ins kept for agents, which the manifest ships empty (E-620).
-	signIns := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: SignIns}}
 	// What a move from Microsoft or Google keeps, empty as shipped (E-960).
 	moveKeys := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Switchover}}
+	behalf := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Behalf}}
 	moveRuns := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Switchover}}
-	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), signIns, moveKeys, moveRuns)...).WithInterceptorFuncs(nameless(funcs)).
+	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), moveKeys, moveRuns, behalf)...).WithInterceptorFuncs(nameless(funcs)).
 		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}, &cellv1.Export{}, &cellv1.Alert{}).Build()
 	// The admin the harness's agent works for (agentWork).
 	ident := newFakeIdentity()

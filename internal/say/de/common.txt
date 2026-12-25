@@ -34,6 +34,9 @@
 1 person
   1 Person
 
+1 warning
+  1 Warnung
+
 100 characters are the most.
   Höchstens 100 Zeichen sind möglich.
 
@@ -1105,8 +1108,14 @@ warn
 {#n} files collide
   {n} Dateien überschneiden sich
 
+{#n} more
+  =
+
 {#n} people
   {n} Personen
+
+{#n} warnings
+  {n} Warnungen
 
 {#x} MB
   {x} MB
@@ -1176,6 +1185,9 @@ warn
 
 {title} has no web address
   {title} hat keine Webadresse
+
+{username} could not be signed in to {name}
+  Die Anmeldung von {username} bei {name} hat nicht geklappt
 
 // {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
 {~group} was renamed or removed.

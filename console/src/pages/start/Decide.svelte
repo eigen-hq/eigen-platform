@@ -131,7 +131,7 @@
 {#if c.command?.argv?.length && !c.command.trusted}
   <div class="prow"><span class="mt neu"><Icon name="warn" /></span><span class="nm">{who} expects it {EXPECT[c.command.effect]}<small>The platform cannot check that, so it backs {title} up first.</small></span></div>
 {/if}
-{#each all ? gets : gets.slice(0, few) as g (g.text)}
+{#each all ? gets : gets.slice(0, few) as g}
   <div class="prow" class:warn={g.warn}>
     <span class="mt neu"><Icon name={ICON[g.icon]} /></span>
     {#if g.detail}

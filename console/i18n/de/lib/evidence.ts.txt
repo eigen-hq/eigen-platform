@@ -27,3 +27,9 @@ Complete
 
 ${x.gaps.length} to fix
   ${x.gaps.length} zu beheben
+
+nothing broke
+  nichts passiert
+
+nothing to show for this time yet
+  noch nichts für diese Zeit

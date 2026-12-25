@@ -267,12 +267,11 @@ func (s *Server) inSwitch(ctx context.Context, change func(v *switchRun) error, 
 	})
 }
 
-// What Secret cell.Switchover holds: the mover's key, the access at the old
-// provider and the first passwords of the accounts the move made, by id.
+// What Secret cell.Switchover holds: the mover's key and the access at the old
+// provider.
 const (
-	switchKey       = "key"
-	switchAccess    = "access"
-	switchPasswords = "passwords"
+	switchKey    = "key"
+	switchAccess = "access"
 )
 
 func (s *Server) switchSecret(ctx context.Context) (map[string][]byte, error) {
@@ -607,12 +606,6 @@ func (s *Server) copySwitchover(w http.ResponseWriter, r *http.Request, c *Calle
 			return errorf(http.StatusConflict, "All of it does not fit on this server | It needs about %s, and %s are free. | Connect or book another server first (createJoin) | Or leave out who has the most, or a team's files (chooseSwitchover)", health.Bytes(room.Needs), health.Bytes(room.Free))
 		}
 	}
-	if err := s.Identity.EnsureSwitchClient(ctx); err != nil {
-		return identityError(err)
-	}
-	// The admin's own files and calendars need their sign-in, and a team's
-	// files may be kept with them.
-	s.keepSignIn(ctx, c)
 	sec, err := s.switchSecret(ctx)
 	if err != nil {
 		return err
@@ -700,7 +693,6 @@ func (s *Server) switchOver(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return errorf(http.StatusConflict, "One entry at your domain is missing | Without it nobody can tell that %s belongs to this cell, and your mail would land in spam. | Add the entry the page shows where you manage your domain. The platform sees it within a minute or two.", v.Domain)
 		}
 	}
-	s.keepSignIn(ctx, c)
 	if _, err := s.inSwitch(ctx, func(v *switchRun) error {
 		now := s.now().UTC()
 		v.Stage, v.Asked, v.Trouble = switchDay, &now, nil
@@ -774,11 +766,8 @@ func (s *Server) endSwitch(ctx context.Context, v *switchRun, stopped bool) erro
 	if err := s.patchConfig(ctx, cell.Switchover, map[string]any{cell.SwitchoverRuns: nil, cell.SwitchoverRoom: nil}); err != nil {
 		return err
 	}
-	if err := s.upsertSecret(ctx, cell.SystemNamespace, cell.Switchover, map[string][]byte{switchKey: nil, switchAccess: nil, switchPasswords: nil}); err != nil {
+	if err := s.upsertSecret(ctx, cell.SystemNamespace, cell.Switchover, map[string][]byte{switchKey: nil, switchAccess: nil}); err != nil {
 		return err
-	}
-	if err := s.Identity.RemoveSwitchClient(ctx); err != nil {
-		s.log().Error("the sign-in of a move that ended is still there", "error", err)
 	}
 	s.switching.forget()
 	_, err := s.alterSwitch(ctx, v.ID, func(v *switchRun) error {

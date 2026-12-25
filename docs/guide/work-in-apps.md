@@ -20,6 +20,8 @@ Before you start: everyone who works here can ask the agent (Guide: Get help fro
 
 Result: the steps run as you. Ops answers with what the app made or changed (numbers, titles), taken from the app's own answer.
 
+You need not stay for it. What you asked for goes on when you close the browser or sign out, for a week from your last message in the task. To stop it, press **Stop** in the task. A new password or **Sign out everywhere** holds all of them until you write again, and signing out an assistant holds what you asked through it.
+
 Reads run at once, and so do app tools that only add something. Nothing that changes or deletes runs before you approve it, unless you let calls like it run by themselves (below). Once Ops has read an app as you, the task is yours alone: only you reply to it, and nothing of it leaves the cell unless you ask for that or say yes to it.
 
 ## Let a call you approve every week run by itself
@@ -50,7 +52,8 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 
 ## If it does not work
 
-- "No sign-in of ... to act with": the cell keeps your sign-in for the agents from your last message in the task, as long as you stay signed in. Reply to the task, and Ops goes on. A task you opened through your own assistant needs one reply in the console first.
+- "... has to say a word before I go on in ...": your last message in this task is more than a week old, or since then you were signed out everywhere, got a new password or signed out the assistant you wrote through. Reply to the task, and Ops goes on.
+- "From here nothing works in ... for ...": an app or somebody else's agent began this task, or it is about an alarm. Ask for it in a conversation of your own.
 - "... does not take the cell's sign-in": the app wants a key of yours (above).
 - "... does not know you yet", with your name: open the app once, then ask again.
 - "... refused ...'s key": the key was deleted in the app or lacks a right. Make a new one.

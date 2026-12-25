@@ -18,6 +18,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
   import { doneAt, type AppPage } from "./page.svelte";
+  import Fence from "../../../ds/page/Fence.svelte";
 
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
@@ -107,7 +108,7 @@
   {#if which}<small>{which}</small>{/if}
 {/snippet}
 
-<section class="dsec">
+<section class="dsec"><Fence>
   <div class="ch"><span class="ct"><Icon name="map" /><h2>What belongs to it</h2></span>{#if s.sees}<button class="lk" onclick={() => s.show("wiring")}>Everything it works with ›</button>{/if}</div>
   <div class="ds-b"><b>{says}</b></div>
 
@@ -160,7 +161,7 @@
       {/if}
     </div>
   </div>
-</section>
+</Fence></section>
 
 <style>
   .pic {

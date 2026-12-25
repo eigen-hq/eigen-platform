@@ -476,7 +476,7 @@ export const apps: Record<string, Work> = {
     },
   },
   crm: {
-    before: "0.2.0",
+    before: "0.2.1",
     async fill(comes) {
       const ask = await ours(await comes(lea));
       const has = { name: word("Bäckerei Sommer "), company: 0, call: 0, said: word("Will im Mai die Fassade gestrichen haben "), file: 0, sum: sum(dot) };
@@ -495,7 +495,7 @@ export const apps: Record<string, Work> = {
     },
   },
   erp: {
-    before: "0.3.0",
+    before: "0.4.0",
     async fill(comes) {
       const ask = await ours(await comes(anna));
       const bill = pdf(word("Rechnung Baustoffe "));

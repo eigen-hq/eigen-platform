@@ -253,8 +253,11 @@ export async function within<T = Record<string, unknown>>(page: Page, name: stri
 /** What the played model does in one turn: a few tool calls, or its last words; {{left}} in them is what a tool just answered under "left". */
 type Turn = { text?: string; calls?: { tool: string; input: unknown }[]; /** What it used, for a model that costs something. */ tokens?: number };
 /** Tells the played AI provider what its model says once somebody says something, turn by turn. */
-export async function modelSays(when: string, ...turns: Turn[]) {
-  const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify({ when, turns }) });
+export const modelSays = (when: string, ...turns: Turn[]) => cue({ when, turns });
+/** The same, by a model that thinks for so many seconds before each turn. */
+export const modelSaysSlowly = (slow: number, when: string, ...turns: Turn[]) => cue({ when, turns, slow });
+async function cue(what: { when: string; turns: Turn[]; slow?: number }) {
+  const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify(what) });
   if (!answer.ok) throw new Error(await answer.text());
 }
 /** What the tools told the model after somebody said this, all it got to see. */

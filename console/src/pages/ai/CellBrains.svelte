@@ -153,7 +153,7 @@
       {#if note?.text}<Notice>{note.text}</Notice>{/if}
       {#if failed}<Failure error={failed} doing="reading the models in your cell" onretry={load} />{/if}
       {#if !list && !failed}<p class="sh-p">Reading them …</p>{/if}
-      {#each list ?? [] as m (m.name)}
+      {#each list ?? [] as m}
         {@const [word, tone] = how(m)}
         <article class="pcard md">
           <span class="home"><Icon name="home" size={22} /></span>

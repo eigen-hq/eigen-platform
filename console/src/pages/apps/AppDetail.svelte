@@ -39,6 +39,7 @@
   import Version from "./app/Version.svelte";
   import Waits from "./app/Waits.svelte";
   import Ways from "./app/Ways.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let props: PageProps & { name: string } = $props();
   const s = untrack(() => new AppPage(props));
@@ -92,14 +93,14 @@
   <Waits {s} {asks} />
   {#if app.cutOff}
     <div class="dwrap dtop">
-      <section class="dsec" class:need={s.admin}>
+      <section class="dsec" class:need={s.admin}><Fence>
         {#if s.admin}<Cut {app} title={t} check={app.malware} sensed={s.sensed} source={s.source} cut={s.cut} returning={s.returning} backups={!!app.lastBackup} offered={s.newer} onupdate={() => s.show("update")} onkeys={() => s.show("keys")} onbackups={() => s.show("backups")} onnavigate={s.onnavigate} onchange={s.reload.run} />
         {:else}<p class="ax-says">{s.cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : s.cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.</p>{/if}
-      </section>
+      </Fence></section>
     </div>
   {/if}
   {#if app.firstSignIn.pending && (s.admin || s.mine) && app.url && !app.cutOff}
-    <div class="dwrap dtop"><section class="dsec need"><SignIn {s} /></section></div>
+    <div class="dwrap dtop"><section class="dsec need"><Fence><SignIn {s} /></Fence></section></div>
   {/if}
 
   <div class="dwrap dtop"><Picture {s} /></div>
@@ -109,11 +110,11 @@
     {#if ask.brain || !app.trouble}<AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />{/if}
     {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
-      <section class="dsec wide slim">
+      <section class="dsec wide slim"><Fence>
         {#if s.theirs.length}<Row icon="todo" title={s.theirs.length === 1 ? `${s.short(s.theirs[0]!)} waits for a decision` : `${s.theirs.length} changes wait for a decision`} note="For {deciders(s.theirs)}" href={s.theirs.length === 1 ? `/changes/${encodeURIComponent(s.theirs[0]!.name)}` : "/changes"} />{/if}
         {#if !s.admin && s.wrong.length}<Row icon="warn" title="Your admins see this too" note={s.wrong.length > 1 ? `${s.wrong.length} things are not right with it` : "You need to do nothing"} />{/if}
         {#if s.wish && !s.mine && !s.onlineAsked}<Row icon="globe" title="Looked for {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? ` and ${s.wish.hosts.length - 1} more` : ''} on the internet" note="Closed for it; its owner decides" />{/if}
-      </section>
+      </Fence></section>
     {/if}
 
     <!-- Nobody opens a database on its own: the picture says which apps do. -->

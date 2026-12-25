@@ -129,10 +129,10 @@
           {:else}<small>{online || internet ? "Open" : "Closed"}</small>{/if}
         </span>
       </div>
-      {#each devices as r, i (r.name + r.line)}
+      {#each devices as r, i}
         <div class="w" data-at="d{i}"><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{r.problem || portsOf(r.line)}</small></span></span></div>
       {/each}
-      {#each askedDevices as r, i (r.name + r.line)}
+      {#each askedDevices as r, i}
         <div class="w off" data-at="a{i}"><span class="to"><Icon name="lan" size={18} /><span><b>{r.name}</b><small>{portsOf(r.line)}</small></span><a class="lk" href={itemPath("/changes", reachAsked!.name)}>Asked for ›</a></span></div>
       {/each}
     </div>
@@ -145,7 +145,7 @@
     {:else}
       <h3 class="ax-h">The new list</h3>
       <div class="ax-card">
-        {#each reachRows(draft, machineIPs, app.officeNames ?? []) as r (r.name + r.line)}
+        {#each reachRows(draft, machineIPs, app.officeNames ?? []) as r}
           <Row icon={r.office ? "lan" : "globe"} title={r.name} note="{portsOf(r.line)}{isNew(r, outbound) ? ' · new' : ''}{refused && r.entries.some((o) => o.address === refused) ? ' · refused' : ''}">
             {#snippet trail()}<button class="lk" aria-label="Stop reaching {r.name}" onclick={() => (draft = draft!.filter((o) => !r.entries.includes(o)))}>Remove</button>{/snippet}
           </Row>
@@ -154,7 +154,7 @@
       <form class="ax-form gap" onsubmit={addDevice}>
         <span class="ax-fl">A device in your network
           <span class="ax-chips">
-            {#each picks as [label, name, port] (label)}
+            {#each picks as [label, name, port]}
               <button type="button" class:on={dev.port === port && dev.ports === "one"} onclick={() => ((dev.port = port), (dev.protocol = "TCP"), (dev.ports = "one"), dev.purpose || (dev.purpose = name))}>{label}</button>
             {/each}
           </span>

@@ -37,6 +37,23 @@ the key of the app's admin
 {username}'s sign-in
   Anmeldung von {username}
 
+// {word}: the move | …
+a key the app made for them, on {~word}
+  ein Schlüssel, den die App dafür erzeugt hat, {word}
+
+// {how}: …
+// {word}: the move | …
+{~how}, on {~word}
+  {how}, {word}
+
+// {word}: the move | …
+the key of the app's admin, on {~word}
+  Schlüssel des Admins der App, {word}
+
+// {word}: the move | …
+the cell's sign-in, on {~word}
+  Anmeldung der Plattform, {word}
+
 {titleOf}'s rules keep {username} from {path}, so nobody works there for them
   Nach den Regeln von {titleOf} darf {username} nicht auf {path}, deshalb arbeitet dort auch kein Agent für diese Person
 
@@ -73,28 +90,6 @@ Or an admin of the cell asks for it.
 
 this platform exchanges no tokens
   Diese Plattform tauscht keine Tokens aus
-
-the platform holds none of {username}'s now: it keeps one from their last word to a task while they stay signed in, and they gave none yet
-  Von {username} liegt noch keins vor. Die Plattform behält eins, wenn die Person in einer Aufgabe schreibt, solange sie angemeldet bleibt
-
-{username}'s sign-in at the cell has ended (signed out, or 12 hours without use)
-  Die Anmeldung von {username} hier ist beendet (abgemeldet oder 12 Stunden nicht benutzt)
-
-{username} could not be signed in to {name}
-  Die Anmeldung von {username} bei {name} hat nicht geklappt
-
-No sign-in of {username} to act with in {titleOf}
-  Für {titleOf} fehlt eine Anmeldung von {username}
-
-// {why}: this platform exchanges no tokens | …
-{titleOf} has its own sign-in, so it sees a person only through a token or key of theirs, and {~why}.
-  {titleOf} hat eine eigene Anmeldung und erkennt eine Person nur an ihrem Token oder Schlüssel. Daran fehlt es gerade: {why}.
-
-Ask {username} to reply to this task: their reply brings their sign-in back for the agents.
-  Bitte {username} um eine Antwort in dieser Aufgabe. Damit haben die Agenten wieder eine Anmeldung.
-
-{username} gives the platform a key of theirs for {titleOf} once; agents then always work there as them.
-  {username} hinterlegt hier einmal einen eigenen Schlüssel für {titleOf}. Danach arbeiten Agenten dort immer in diesem Namen.
 
 {titleOf} refused the key the cell made for its admin ({#status})
   {titleOf} hat den Schlüssel abgelehnt, den die Plattform für das Admin-Konto erzeugt hat ({status})

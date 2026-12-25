@@ -86,7 +86,7 @@
       <div class="made">
         <b>The key for {k.name}</b>
         <p>I show it only now.</p>
-        {#each [["Key", k.key], ["Address for Anthropic programs", k.anthropicUrl], ["Address for OpenAI-compatible programs", k.openaiUrl]] as [label, value] (label)}
+        {#each [["Key", k.key], ["Address for Anthropic programs", k.anthropicUrl], ["Address for OpenAI-compatible programs", k.openaiUrl]] as [label, value]}
           {#if value}<span class="lb">{label}</span><div class="secret"><code>{value}</code><button class="b" onclick={() => copy(label!, value)}><Icon name="copy" size={14} />{copied === label ? "Copied" : "Copy"}</button></div>{/if}
         {/each}
         <button class="b p" onclick={() => (made = null)}>I have it</button>

@@ -15,6 +15,7 @@
   import type { Mood } from "@cell/ui/mascot";
   import { failed, job, signOf, signs, type Agent, type Day } from "./team";
   import { cap } from "./words";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { agent: a, tasks, now, asks, last, week, title, logo, onopen }: {
     agent: Agent;
@@ -50,7 +51,7 @@
   </a>
 {/snippet}
 
-<section class="dsec tc" class:off={a.paused}>
+<section class="dsec tc" class:off={a.paused}><Fence>
   <div class="hd">
     <button type="button" class="face" onclick={onopen} aria-hidden="true" tabindex="-1"><Mascot {mood} hover="hello" size={72} ring={on && !a.paused} /></button>
     <div>
@@ -58,7 +59,7 @@
       <span class="f"><b><Num text={String(done)} /></b> this week{#if bad}<em title="{bad} not finished">{bad} not finished</em>{/if}</span>
     </div>
   </div>
-  <ul>{#each signs(a) as k (k.word)}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
+  <ul>{#each signs(a) as k}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
   <button type="button" class="bars" onclick={onopen} aria-label="{cap(a.name)}'s week: {plural(done, 'task')} done{bad ? `, ${bad} not finished` : ''}">
     <Piles small label="" days={week.map((x) => ({ when: x.today ? x.label : x.title, note: `${x.done} done${x.bad ? `, ${x.bad} not finished` : ""}`, up: x.done + x.bad, warn: x.bad }))} />
   </button>
@@ -70,7 +71,7 @@
       {#if !asks.length && !now.length}{#if last}{@render strip(last, "last", 0)}{:else}<span class="s rest"><span class="ic"><Icon name="plus" size={16} /></span><b>Nothing done yet</b></span>{/if}{/if}
     {/if}
   </div>
-</section>
+</Fence></section>
 
 <style>
   /* The signs take what is left, so the weeks of the team stand on one line. */

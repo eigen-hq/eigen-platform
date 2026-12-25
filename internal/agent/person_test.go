@@ -2,6 +2,7 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -42,6 +43,13 @@ func TestPersonPrompt(t *testing.T) {
 	} {
 		if s := languagePrompt(c.t); !strings.Contains(s, c.says) || (s == "") != (c.says == "") {
 			t.Errorf("language %q: %q", c.t.Language, s)
+		}
+	}
+	// The platform's news is English to everyone, and no word of theirs.
+	for by, own := range map[string]bool{"cell-operator": false, "anna": true} {
+		text := "Your change board-restart ended: Succeeded."
+		if got := content(message{Role: "user", Name: by, Text: text}, nil); (got == text) != own || !strings.HasSuffix(fmt.Sprint(got), text) {
+			t.Errorf("a message by %s: %q", by, got)
 		}
 	}
 	n := note{ID: "7", Kind: "word", Text: "The cloud is Files.", WriterKind: "person", Writer: "anna", CreatedAt: time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)}

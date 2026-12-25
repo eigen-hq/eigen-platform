@@ -44,6 +44,7 @@
   import Person from "./Person.svelte";
   import RequestView from "./Request.svelte";
   import Secret from "./Secret.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { admin, me, open, onnavigate }: PageProps = $props();
 
@@ -252,10 +253,10 @@
 
   {#if view === "org"}
     <div class="dwrap">
-      <section class="dsec">
+      <section class="dsec"><Fence>
         <OrgChart root={d.company?.name || "Your company"} sub={plural(here.length, "person", "people")} {boxes} onpick={pick} onbox={(k) => !k.startsWith("/") && onnavigate(`/access/${encodeURIComponent(k)}`)} />
         {#if admin}<div class="og-f"><button type="button" class="og-add" onclick={() => (over = { invite: "here" })}><Icon name="plus" size={14} />Invite someone</button><button type="button" class="og-add" onclick={() => (over = { invite: "outside" })}><Icon name="login" size={14} />Let someone in from outside</button></div>{/if}
-      </section>
+      </Fence></section>
     </div>
   {:else}
     <div class="cgrid">

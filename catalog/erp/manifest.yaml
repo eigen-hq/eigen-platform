@@ -18,10 +18,10 @@ spec:
     de:
       usedFor: Rechnungen, Ausgaben und Projekte
       description: Schreibt deine Angebote und Rechnungen, liest, was du bezahlen musst, gleicht das Bankkonto ab und gibt jeden Monat fertig an die Steuerberatung. Du schaust drüber und sagst ja.
-  version: '0.4.0'
+  version: '0.5.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.4.0': sha256:8d936d900c1b397d0e0c7ced293d074c43f2ddc82f3bd664a2ca44f26c68f313
+    '0.5.0': sha256:4f1c1d16639b6cfcc624c358d0191436016d18969adcbd69d2c638c04d985369
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -103,9 +103,8 @@ spec:
       redirectPaths: [/auth/callback]
       backchannelLogout:
         path: /auth/ended
-    # Whoever opens it sees the company's money, wages included, so it starts with the admins. One of
-    # them lets in who keeps the books.
-    groups: [cell-admins]
+    # Everyone who works here hands in what they paid for the company, and sees just that. The company's
+    # money, wages included, is for the admins and whom they name in the app (Settings, Who sees what).
     # For the admin who sets up invoices@ on the page for expenses.
     platformApi: [listMailboxes, createSharedMailbox, setSharedMailboxApp, removeSharedMailboxApp]
     # As the person, once the cell has them: customers from the CRM, hours from the app for working time.

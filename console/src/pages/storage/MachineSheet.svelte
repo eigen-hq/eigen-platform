@@ -105,7 +105,7 @@
   {#each onMachine(health, m.name) as f (f.id)}<Row icon="warn" title={f.confirmed ? "A check failed" : what(f)} note={f.detail ?? f.id} />{/each}
 
   <div class="mts">
-    {#each meters as x (x.label)}
+    {#each meters as x}
       <div class="mt1"><Tank round height={84} pct={x.p ?? 0} bad={(x.p ?? 0) >= 85} label="{x.label}: {x.p === undefined ? '' : `${x.p} %, `}{x.text}"><b>{x.p === undefined ? "–" : `${x.p} %`}</b></Tank><span><b>{x.label}</b><small>{x.text}</small></span></div>
     {/each}
   </div>
@@ -161,7 +161,7 @@
               <Row title={title(a.name)} note={a.to.length ? `goes to ${a.to.map(machineName).join(" or ")}` : "has nowhere to go yet"}>{#snippet lead()}<AppIcon title={title(a.name)} mark={x ? mark(logoKeys(x)) : undefined} size={28} />{/snippet}</Row>
             {/each}
             {#if booked}<Row icon="check" title="Its cost ends" note={`Once it is empty, ${plan?.name ?? "your host"} hears of it, deletes it and stops charging the ${money(booked.price, booked.currency)} a month.`} />{/if}
-            {#each removal.risks as r (r)}<Row icon="warn" title="Note" note={r} />{/each}
+            {#each removal.risks as r}<Row icon="warn" title="Note" note={r} />{/each}
             <div class="pact"><button class="b p" disabled={doing === "remove"} onclick={remove}>Empty it and let it go</button><button class="b" onclick={() => (removal = null)}>Cancel</button></div>
           {/if}
         {:else}

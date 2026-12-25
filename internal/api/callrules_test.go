@@ -61,7 +61,7 @@ func TestLearnedCallRule(t *testing.T) {
 	if err := mem.Append(ctx, string(task.UID), 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"jonas cannot get in"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	setPhase := func(p cellv1.RunPhase) {
 		t.Helper()
 		if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
@@ -176,7 +176,7 @@ func TestLearnedCallRule(t *testing.T) {
 		}
 	}
 	got := changing(*reqs)
-	if len(got) != 5 || got[4].URL.Path != "/api/v1/users/ben/enable" || got[4].Header.Get("Authorization") != "Bearer tasks-token-of:access-of:refresh-of:admin" {
+	if len(got) != 5 || got[4].URL.Path != "/api/v1/users/ben/enable" || got[4].Header.Get("Authorization") != "Bearer tasks-token-for:uid-admin-user" {
 		t.Fatalf("sent: %d calls", len(got))
 	}
 	if cr, err = h.server.change(ctx, name); err != nil || cr.Annotations[cellv1.AnnotationCallOutcome] != `{"status":200}` || cr.Annotations[cellv1.AnnotationCallSent] == "" {
@@ -246,7 +246,7 @@ func TestDeclinedOffer(t *testing.T) {
 	if err := mem.Append(ctx, string(task.UID), 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"ben is locked"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	setPhase := func(p cellv1.RunPhase) {
 		t.Helper()
 		if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {

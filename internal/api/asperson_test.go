@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -27,28 +27,29 @@ import (
 
 // fakeExchange stands for the identity's token exchange: a token for an
 // app names the app and the token it came from.
-type fakeExchange struct{}
+type fakeExchange struct {
+	// ident knows whom the platform may act for; nil for everyone.
+	ident *fakeIdentity
+	// down is an identity that does not answer.
+	down bool
+}
 
 func (fakeExchange) ForApp(_ context.Context, token, app string) (string, error) {
 	return app + "-token-of:" + token, nil
 }
 
-func (fakeExchange) Keep(_ context.Context, token string) (string, error) {
-	return "refresh-of:" + token, nil
-}
-
-func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, error) {
-	if refresh == "away" {
-		return "", "", keycloak.ErrAway
+func (f fakeExchange) ForPerson(_ context.Context, id, app string) (string, error) {
+	if f.down {
+		return "", keycloak.ErrAway
 	}
-	if refresh == "dead" {
-		return "", "", errors.New("Session not active")
+	if f.ident != nil {
+		f.ident.mu.Lock()
+		defer f.ident.mu.Unlock()
+		if !slices.Contains(f.ident.known, id) {
+			return "", errNotThem
+		}
 	}
-	return "access-of:" + refresh, refresh, nil
-}
-
-func (fakeExchange) Switch(_ context.Context, _, username, password, refresh string) (string, string, error) {
-	return "switch-" + username + ":" + password, "again", nil
+	return app + "-token-for:" + id, nil
 }
 
 // An app takes only the tokens the MCP gateway's client got for it, so the
@@ -187,9 +188,9 @@ func TestCallAppAPIAsThePerson(t *testing.T) {
 	}
 }
 
-// An agent reads an app as the person its task works for, with the
-// sign-in kept from their last word; anything else it proposes as a plan
-// step, which runs as the person who approves it (E-535).
+// An agent reads an app as the person its task works for, signed in or not
+// (E-1211); anything else it proposes as a plan step, which runs as the person
+// who approves it (E-535).
 func TestAgentWorksInAppForTheRequester(t *testing.T) {
 	h, reqs, _ := appHarness(t, okJSON)
 	h.agentTask = agentWork
@@ -203,11 +204,11 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 		t.Fatal(err)
 	}
 	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"}); code != 409 || field(body, "code") != "no-sign-in" {
-		t.Fatalf("without a sign-in: %d %v", code, body)
+		t.Fatalf("without a word of theirs: %d %v", code, body)
 	}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/api/v1/tasks"})
-	if code != 200 || (*reqs)[0].Header.Get("Authorization") != "Bearer tasks-token-of:access-of:r1" {
+	if code != 200 || (*reqs)[0].Header.Get("Authorization") != "Bearer tasks-token-for:uid-admin-user" {
 		t.Fatalf("read: %d %v", code, body)
 	}
 	// What it read is the person's: the task becomes theirs alone (E-236).
@@ -221,19 +222,16 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 	if len(*reqs) != 1 {
 		t.Fatalf("%d calls reached the app", len(*reqs))
 	}
-	// One the identity cannot renew now stays for the next call (E-1056).
-	h.signIn("uid-admin-user", "away")
+	// Whoever the identity was never told of is made known to it first.
+	h.server.Exchange = fakeExchange{ident: h.server.Identity.(*fakeIdentity)}
+	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/x"}); code != 200 {
+		t.Errorf("somebody new: %d %v", code, body)
+	}
+	h.server.Exchange = fakeExchange{down: true}
 	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/x"}); code != 503 || field(body, "code") != "unavailable" {
-		t.Errorf("sign-in away: %d %v", code, body)
+		t.Errorf("the identity is away: %d %v", code, body)
 	}
-	if kept, err := h.server.signIn(context.Background(), "uid-admin-user"); err != nil || kept != "away" {
-		t.Errorf("the sign-in kept for agents went with an outage: %q %v", kept, err)
-	}
-	// An ended sign-in is dropped and said so.
-	h.signIn("uid-admin-user", "dead")
-	if code, body := h.do("POST", "/v0/apps/tasks/api", "agent", map[string]any{"method": "GET", "path": "/x"}); code != 409 || !strings.Contains(field(body, "detail").(string), "ended") {
-		t.Errorf("ended sign-in: %d %v", code, body)
-	}
+	h.server.Exchange = fakeExchange{}
 	// The plan: kept for the person, run as them once they approve.
 	plan := map[string]any{"steps": []any{map[string]any{"call": map[string]any{"app": "tasks", "method": "DELETE", "path": "/api/v1/tasks/7"}}}}
 	if code, body := h.do("POST", "/v0/plans", "agent", plan); code != 202 {
@@ -245,7 +243,7 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 		!strings.HasPrefix(field(nth(field(body, "steps"), 0), "output").(string), `200 {"id":7`) {
 		t.Fatalf("run: %d %v", code, body)
 	}
-	if r := (*reqs)[1]; r.Method != "DELETE" || r.Header.Get("Authorization") != "Bearer tasks-token-of:admin" {
+	if r := (*reqs)[2]; r.Method != "DELETE" || r.Header.Get("Authorization") != "Bearer tasks-token-of:admin" {
 		t.Errorf("app got %s auth %q", r.Method, r.Header.Get("Authorization"))
 	}
 }
@@ -510,8 +508,9 @@ func TestCallAppAPIWithAdminKey(t *testing.T) {
 			if got := (*reqs)[0].Header.Get("Authorization"); got != "Bearer umami_k1" {
 				t.Errorf("app got %q", got)
 			}
-			// An agent working for the admin needs no sign-in kept: the key serves.
+			// An agent working for the admin gets it on their word.
 			h.agentTask = agentWork
+			h.lastSaid(h.server.now())
 			var task cellv1.Task
 			if err := h.kube.Get(ctx, client.ObjectKey{Name: agentWork}, &task); err != nil {
 				t.Fatal(err)

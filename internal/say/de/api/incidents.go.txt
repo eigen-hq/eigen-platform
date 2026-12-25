@@ -1,0 +1,58 @@
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
+{titleOf} is down: {~why}.
+  {titleOf} ist ausgefallen: {why}.
+
+The cell is cutting the app off.
+  Die App wird gerade vom Netz abgeschnitten.
+
+// {became}:  An admin allowed the app to do this. |  It belongs to the app's work. |  The app was removed. |  The cell is cutting the app off. | …
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} {~short}, as attackers do.{~became}
+  {title} {short}, wie es auch Angreifer tun.{became}
+
+An agent could not tell whether this is an attack, so an admin decides.
+  Ein Agent konnte nicht sagen, ob das ein Angriff ist. Deshalb entscheidet ein Admin.
+
+The cell cut the app off: it reaches nothing, and nobody reaches it.
+  Die App ist vom Netz abgeschnitten: Sie erreicht nichts, und niemand erreicht sie.
+
+The app was removed; its data is still in the cell.
+  Die App ist entfernt, ihre Daten sind noch hier.
+
+It belongs to the app's work.
+  Das gehört zur Arbeit der App.
+
+The cell cut the app off, and an admin let it run again.
+  Die App war vom Netz abgeschnitten, und ein Admin hat sie wieder laufen lassen.
+
+An admin allowed the app to do this.
+  Ein Admin hat der App das erlaubt.
+
+The app was removed.
+  Die App ist entfernt.
+
+// {what}:  and the bucket | , the database | , with the mailbox | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+Not over yet: {~what}
+  Noch nicht vorbei: {what}
+
+Nothing broke in the period, and nothing put data or people at risk.
+  Im Zeitraum ist nichts ausgefallen, und weder Daten noch Menschen waren in Gefahr.
+
+// {count}: …
+// {count2}: …
+// {count3}: …
+// {count4}: …
+{~count} in the period, each with when it began, when it was over and what the platform did about it: {~count2}, {~count3} and {~count4}.
+  {count} im Zeitraum, jeweils mit Anfang, Ende und dem, was die Plattform getan hat: {count2}, {count3} und {count4}.
+
+Incidents
+  Vorfälle
+
+minutes an app was down
+  Minuten, in denen eine App ausgefallen war
+
+signs of an attack
+  Anzeichen für einen Angriff
+
+not over yet
+  noch nicht vorbei

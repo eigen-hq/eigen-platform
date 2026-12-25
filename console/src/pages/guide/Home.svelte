@@ -15,6 +15,7 @@
   import Wires from "../../ds/viz/Wires.svelte";
   import { AREA, icon } from "./icons";
   import TopicArt from "./TopicArt.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { guide, admin, onsearch }: { guide: Guide; admin: boolean; onsearch: () => void } = $props();
   const path = $derived(startPath(guide));
@@ -61,7 +62,7 @@
 {#if todo}
   <div class="dh"><span class="ct"><Icon name="todo" /><h2>Set up your cell</h2></span><a class="lk" href="/setup">{count ? "Go on with it" : "Start it"} ›</a></div>
   <div class="dwrap">
-    <section class="dsec">
+    <section class="dsec"><Fence>
       <div class="ds-b first">
         <b>{count ? `${Word(count)} of ${Word(path.length).toLowerCase()} steps done` : `${Word(path.length)} steps, once, in this order`}</b>
       </div>
@@ -80,7 +81,7 @@
         {/each}
       </ol>
       </div>
-    </section>
+    </Fence></section>
   </div>
 {/if}
 
@@ -94,14 +95,14 @@
 <div class="dh"><span class="ct"><Icon name="book" /><h2>Every topic</h2></span>{#if admin}<button type="button" class="lk" onclick={onsearch}>Search {guide.sections.length} pages ›</button>{:else}<span class="dh-n">{guide.sections.length} pages</span>{/if}</div>
 <div class="dwrap topics">
   {#each topics as t (t.area)}
-    <section class="dsec topic">
+    <section class="dsec topic"><Fence>
       <TopicArt area={t.area} done={admin ? path.map((p) => !!done[p.section.slug]) : undefined} />
       <h2 lang={WRITTEN}>{t.area}</h2>
       <ul lang={WRITTEN}>
         {#each t.list.slice(0, t.list.length > FEW + 1 ? FEW : FEW + 1) as s (s.slug)}<li><a href="/guide/{s.slug}">{s.title}<Icon name="caret" size={12} /></a></li>{/each}
       </ul>
       {#if t.list.length > FEW + 1}<button type="button" class="lk" aria-label="{t.list.length - FEW} more: {t.area}" onclick={() => (open = t.area)}>{t.list.length - FEW} more ›</button>{/if}
-    </section>
+    </Fence></section>
   {/each}
 </div>
 <div class="dwrap end">

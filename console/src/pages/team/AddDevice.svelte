@@ -77,7 +77,7 @@
     <p class="other"><Mascot mood="think" size={36} /><span>This is {at.other}, and only computers with Linux can join today. Open this page there, or get the file here and carry it over.</span></p>
   {/if}
   {#if !under && !joined}
-    <ul class="deal">{#each DEAL as x (x.title)}<li><span><Icon name={x.icon} size={18} /></span><b>{x.title}</b><small>{x.say}</small></li>{/each}</ul>
+    <ul class="deal">{#each DEAL as x}<li><span><Icon name={x.icon} size={18} /></span><b>{x.title}</b><small>{x.say}</small></li>{/each}</ul>
     <button type="button" class="lk words" onclick={onwords}>All of it, word for word ›</button>
   {/if}
   <ol class="steps">

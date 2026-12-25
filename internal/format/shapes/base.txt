@@ -24,6 +24,7 @@ ConfigMap/cell-build/cell-registry name
 ConfigMap/cell-system/backup-gateway name
 ConfigMap/cell-system/backup-settings name
 ConfigMap/cell-system/cell-assistants name
+ConfigMap/cell-system/cell-behalf name
 ConfigMap/cell-system/cell-budget name
 ConfigMap/cell-system/cell-capabilities name
 ConfigMap/cell-system/cell-crowdsec name
@@ -200,7 +201,6 @@ RuntimeClass/-/cell-sandbox name
 Secret/cell-build/cell-git-access name
 Secret/cell-system/cell-app-keys name
 Secret/cell-system/cell-reputation name
-Secret/cell-system/cell-signins name
 Secret/cell-system/cell-switchover name
 Secret/cell-system/mesh-router-state name
 Service/cell-build/cell-build-daemons name

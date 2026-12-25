@@ -208,7 +208,6 @@ func (w *World) start(m *agent.Model, kind string) error {
 		config(cell.WebAccess, nil),
 		config(cell.Devices, map[string]string{cell.DevicesKey: "true"}),
 		config(health.ConfigMap, map[string]string{health.Key: string(checked)}),
-		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cellapi.SignIns}},
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "cell-1", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}, CreationTimestamp: metav1.NewTime(w.Now.AddDate(0, -4, 0))},
 			Status: corev1.NodeStatus{Capacity: room("8", "32Gi"), Allocatable: room("8", "31Gi"), Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}},
 				NodeInfo: corev1.NodeSystemInfo{OSImage: "Ubuntu 24.04.5 LTS", KubeletVersion: "v1.37.2+k3s1"}}},

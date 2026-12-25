@@ -38,7 +38,7 @@
         {/if}
         {#if open === u.key}
           <div class="w">
-            {#each did(u) as m (m.model + m.operation)}<div><b>{modelTitle(m) === m.model ? pretty(m.model) : modelTitle(m)}</b><small>{usageLine(m)}</small></div>{:else}<small>Nothing since the last restart.</small>{/each}
+            {#each did(u) as m}<div><b>{modelTitle(m) === m.model ? pretty(m.model) : modelTitle(m)}</b><small>{usageLine(m)}</small></div>{:else}<small>Nothing since the last restart.</small>{/each}
             {#if u.href}<a class="lk" href={u.href} onclick={onclose}>{u.who.kind === "app" ? "Open the app" : u.who.kind === "agent" ? "Meet the agents" : u.who.kind === "search" ? "Open Knowledge" : "Everyone's assistants"} ›</a>{/if}
           </div>
         {/if}

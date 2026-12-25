@@ -145,6 +145,7 @@ export function cell(now: number, domain: string): Cell {
   const day = (n: number) => new Date(now + n * DAY).toISOString().slice(0, 10);
   const ready: S["Condition"][] = [{ type: "Ready", status: "True", reason: "Healthy" }];
 
+  const tried = { at: at(4 * DAY), backup: "paperless-nightly-4", passed: true, message: "the copy came up healthy" };
   const app = (name: string, title: string, version: string, source: object, groups: string[] = [], more: Partial<S["App"]> = {}): S["App"] => ({
     name,
     uid: `uid-${name}`,
@@ -320,6 +321,7 @@ export function cell(now: number, domain: string): Cell {
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance", "paperless-users"], {
+      restoreTest: tried,
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
@@ -334,6 +336,12 @@ export function cell(now: number, domain: string): Cell {
       },
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
+    }),
+    // The same app a second time, under the same title and tried out on the
+    // same day: a list that tells two apps apart by their title breaks (E-1246).
+    app("paperless-hr", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
+      restoreTest: tried,
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "5Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" } }, access: { subdomain: "paperless-hr", auth: { mode: "oidc" } } },
     }),
     // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
     // Its pages arrive in Knowledge (E-479); MOCK_KNOWLEDGE shows another
@@ -506,9 +514,9 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.2.1", "crm", { database: undefined, storage: "5Gi" }),
+    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.3.0", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.4.0", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.5.0", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
@@ -1061,7 +1069,12 @@ export function cell(now: number, domain: string): Cell {
       result: "Keep the last 7 nights or the last 14?",
     }),
     // Ops proposes a setting only a person applies, with its password (E-202).
+    // Another admin and support looked at the conversation: its person sees who (E-1080).
     task("ask-mail-setup-k7vb", "ask", "", "WaitingForInput", 6 * MIN, {
+      lookedBy: [
+        { who: "support", at: at(2 * HOUR) },
+        { who: "jonas", at: at(5 * HOUR) },
+      ],
       input: "Set up mail so the apps can send invites. Our server is smtp.mailbox.org.",
       result: "I propose **mailbox.org** as the cell's mail server. Approve it and enter the password of cell@example.com.",
       steps: [
@@ -1280,6 +1293,30 @@ export function cell(now: number, domain: string): Cell {
       changes: ["paperless-nas-7h3c"],
     }),
     // Ops proposes a call of a tool not marked read-only; it goes once (E-203).
+    // An app that asks first shows all that goes out (E-1205, E-1161).
+    task("ask-invoice-linde-w5tc", "ask", "erp", "WaitingForInput", 4 * MIN, {
+      input: "Send Gasthof Linde the invoice for the terrace.",
+      result: "The invoice for the terrace is ready: 571.20 euros, due on 8 January. It goes to the address Gasthof Linde gave for invoices.",
+      steps: [
+        { at: at(4 * MIN), call: "POST /v0/apps/erp/tools/getPartner" },
+        { at: at(3 * MIN), call: "POST /v0/plans" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          summary: "Gasthof Linde gets the invoice for the terrace.",
+          steps: [
+            {
+              tool: { app: "erp", tool: "sendDocument", arguments: { id: 31 } },
+              says: "Eigen ERP: Send invoice 2026-0031 to Gasthof Linde for €571.20 (mail to wirt@linde.example)\n\nInvoice 2026-0031 from Berger Carpentry\n\nDear Ms Linde,\n\nthank you for the order. Attached is our invoice 2026-0031 of 25 December 2026 for the new boards on your terrace.\n\nPlease pay €571.20 by 8 January 2027 to the account on the invoice. The code on it fills in your banking app.\n\nThe wood needs oil once a year, best in spring. If you like, we come by in April and do it for you.\n\nKind regards\nAnna Berger",
+            },
+          ],
+        },
+        credentials: [],
+        step: 2,
+        at: at(3 * MIN),
+      },
+    }),
     task("ask-wiki-edit-r2dn", "ask", "", "WaitingForInput", 9 * MIN, {
       input: "Put the new on-call rota on the wiki page On call.",
       attachments: [
@@ -1681,11 +1718,11 @@ export function cell(now: number, domain: string): Cell {
     // An auditor's question, answered with the proof to download (E-607).
     task("ask-audit-proof-8kd2", "ask", "", "Succeeded", 70 * MIN, {
       input: "Our customer's auditor wants proof of how we control changes, access and backups for the last quarter.",
-      result: "The proof of the quarter is ready to download; nine things are worth fixing first.",
+      result: "The proof of the quarter is ready to download; fourteen things are worth fixing first.",
       answer: {
-        summary: "The quarter's proof is ready: every change with who approved it, the audit log, backups with their restore tests, the access review and the updates. Before you hand it over, fix the failed backup of Memos and turn on a second factor for the two people without one. Download makes the package with a fingerprint the cell keeps.",
+        summary: "The quarter's proof is ready: every change with who approved it, the audit log, backups with their restore tests, what broke and when it was over, the access review and the updates. Before you hand it over, fix the failed backup of Memos and turn on a second factor for the two people without one. Download makes the package with a fingerprint the cell keeps.",
         understood: "Gather the audit evidence of the last 90 days for a customer's auditor.",
-        findings: [{ claim: "Five of six parts are covered; the image vulnerability scan is not part of the platform yet.", status: "confirmed", steps: [1] }],
+        findings: [{ claim: "Three of seven parts are complete: the changes, the audit log and the updates. The other four have something to fix first.", status: "confirmed", steps: [1] }],
         blocks: [{ id: "proof", component: "Proof", subject: at(90 * DAY), title: "The last quarter" }],
       },
       steps: [{ at: at(70 * MIN - 10_000), call: `GET /v0/evidence?since=${encodeURIComponent(at(90 * DAY))}` }],
@@ -2575,6 +2612,10 @@ export function cell(now: number, domain: string): Cell {
     embedders: { openrouter: [["perplexity/pplx-embed-v1-0.6b", 0.004], ["baai/bge-m3", 0.01], ["qwen/qwen3-embedding-8b", 0.01], ["openai/text-embedding-3-small", 0.02], ["mistralai/mistral-embed-2312", 0.1]] },
     knowledgeSearch: { by: "", with: "cell", since: 0 },
     actions: [
+      // What broke, as the cell noticed it (E-1038): without an end while it lasts.
+      { id: "52", actorKind: "operator", actor: "cell-operator", action: "noticeOutage", targets: ["node/m3"], task: "diagnose-cell-1764756000", detail: "Machine m3 has trouble running its apps.", startedAt: at(14 * MIN) },
+      { id: "51", actorKind: "operator", actor: "cell-operator", action: "noticeAttack", targets: ["app/habits"], task: "habits-reverse-shell-6b0d2f1a-1797041520", detail: "Habits handed a command line to a connection. The cell cut the app off: it reaches nothing, and nobody reaches it.", startedAt: at(47 * MIN) },
+      { id: "50", actorKind: "operator", actor: "cell-operator", action: "noticeProblem", targets: ["app/bookstack"], task: "bookstack-diagnose-9b33d1e0", detail: "BookStack restarts again and again.", outcome: "succeeded", startedAt: at(7 * HOUR), endedAt: at(5 * HOUR) },
       // A change made in the identity's own console, imported and mailed (E-264).
       { id: "19", actorKind: "person", actor: "admin", action: "grantIdentityRights", targets: ["user/jonas"], detail: "realm-admin, in the identity's own admin console", outcome: "succeeded", startedAt: at(12 * MIN), endedAt: at(12 * MIN), security: "Rights to administer the identity granted to jonas by a person" },
       // A security event and the mail that told the admins (E-261).

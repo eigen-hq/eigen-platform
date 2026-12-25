@@ -136,11 +136,25 @@ type usage struct {
 	Output int64  `json:"outputTokens"`
 }
 
+// platformSays goes before the platform's news, which comes in English as a
+// person's message does: a model answered it in English to a person who had
+// written German (E-1212).
+const platformSays = "The platform writes this, not a person. What they read from you stays in the language you two have been using.\n\n"
+
+// fromPlatform is msg's text, marked where the platform wrote it.
+func fromPlatform(msg message) string {
+	if msg.Role == "user" && msg.Name == platform.OperatorAccount {
+		return platformSays + msg.Text
+	}
+	return msg.Text
+}
+
 // content is what the model reads of msg: its text, then each file a
 // person sent under its name (E-209), in the parts the gateway translates
 // for every provider. A file in sent went with an earlier message of the
 // request: it goes once, so a task's files stay within its bounds.
 func content(msg message, sent map[string]bool) any {
+	msg.Text = fromPlatform(msg)
 	if len(msg.Files) == 0 {
 		return msg.Text
 	}
