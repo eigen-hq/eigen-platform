@@ -72,8 +72,10 @@ story("A2", async ({ must, as, skip }) => {
 
 story("A4", async ({ must, as, skip }) => {
   const page = await as(anna);
-  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; providers: unknown[] };
-  skip((await ai()).configured, "the AI has its key already");
+  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; pending?: boolean; providers: unknown[] };
+  // Pending: it has one, and the gateway is just taking it in, as after a restart.
+  const has = await ai();
+  skip(has.configured || !!has.pending, "the AI has its key already");
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
   const connect = async (key: string) => {
