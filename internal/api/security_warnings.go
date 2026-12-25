@@ -207,17 +207,15 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var to []string
+	var admins []keycloak.User
 	if m != nil {
 		users, err := s.Identity.ListUsers(ctx)
 		if err != nil {
 			return err
 		}
-		for _, u := range users {
-			if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) {
-				to = append(to, u.Email)
-			}
-		}
+		admins = slices.DeleteFunc(users, func(u keycloak.User) bool {
+			return !u.Active || u.Email == "" || !slices.Contains(u.Groups, GroupAdmins)
+		})
 	}
 	send := s.Send
 	if send == nil {
@@ -262,7 +260,13 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 		body = cell.LocalTimes(body, loc)
 		// Told before it is recorded (E-82): a record that fails tells
 		// again, a mail that fails is tried again.
-		var went []string
+		var went, to []string
+		for _, u := range admins {
+			// A new admin hears it from their invite, not from a warning of themselves.
+			if a.Action != "createUser" || !slices.Contains(a.Targets, "user/"+u.Username) {
+				to = append(to, u.Email)
+			}
+		}
 		if len(to) > 0 {
 			if err := send(ctx, *m, to, subject, body); err != nil {
 				errs = append(errs, fmt.Errorf("action %d: %w", a.ID, err))

@@ -56,8 +56,15 @@ func TestSecurityWarnings(t *testing.T) {
 		!strings.Contains(sent[0], "task people-1") || !strings.Contains(sent[1], "|Did you know? The second step to sign in was reset for bob by a person|") {
 		t.Fatalf("mails: %q", sent)
 	}
+	// Who becomes an admin with their account has their invite, and hears no warning of themselves.
+	h.server.Identity.(*fakeIdentity).users["cleo"] = keycloak.User{Username: "cleo", Email: "cleo@example.org", Groups: []string{cell.AdminGroup}, Active: true}
+	record("f", store.ByPerson, "createUser", "", store.Succeeded, time.Second, "user/cleo", "group/"+GroupAdmins)
+	if err := h.server.warnSecurity(ctx); err != nil || len(sent) != 3 || !strings.HasPrefix(sent[2], "ann@example.org|Did you know? cleo is a new admin, added by a person|") {
+		t.Fatalf("a new admin: %v %q", err, sent)
+	}
+	delete(h.server.Identity.(*fakeIdentity).users, "cleo")
 	list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10})
-	if err != nil || len(list) != 2 || list[0].Action != "warnAdmins" || !strings.HasPrefix(list[0].Detail, "mailed 1 admins: ") {
+	if err != nil || len(list) != 3 || list[0].Action != "warnAdmins" || !strings.HasPrefix(list[0].Detail, "mailed 1 admins: ") {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
 	code, body := h.do("GET", "/v0/actions", "admin", nil)
