@@ -1069,7 +1069,12 @@ export function cell(now: number, domain: string): Cell {
       result: "Keep the last 7 nights or the last 14?",
     }),
     // Ops proposes a setting only a person applies, with its password (E-202).
+    // Another admin and support looked at the conversation: its person sees who (E-1080).
     task("ask-mail-setup-k7vb", "ask", "", "WaitingForInput", 6 * MIN, {
+      lookedBy: [
+        { who: "support", at: at(2 * HOUR) },
+        { who: "jonas", at: at(5 * HOUR) },
+      ],
       input: "Set up mail so the apps can send invites. Our server is smtp.mailbox.org.",
       result: "I propose **mailbox.org** as the cell's mail server. Approve it and enter the password of cell@example.com.",
       steps: [
