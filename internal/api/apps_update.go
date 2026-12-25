@@ -316,6 +316,9 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	if err := s.checkAppTools(ctx, app, spec); err != nil {
 		return nil, err
 	}
+	if err := s.accessFits(ctx, app, spec.Access.Groups); err != nil {
+		return nil, err
+	}
 	// Said before the change instead of stopping the app with it (E-1171).
 	next := app.DeepCopy()
 	next.Spec = *spec
