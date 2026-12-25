@@ -1,0 +1,5 @@
+${usd(p.input ?? 0)} USD in, ${usd(p.output ?? 0)} USD out per million tokens
+  ${usd(p.input ?? 0)} USD fürs Lesen und ${usd(p.output ?? 0)} USD fürs Schreiben je Million Tokens
+
+${Math.round((1 - p.output / than.output) * 100)}% cheaper
+  ${Math.round((1 - p.output / than.output) * 100)} Prozent günstiger

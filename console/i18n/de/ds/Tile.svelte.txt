@@ -1,0 +1,2 @@
+{title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Open the details
+  {title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Details öffnen

@@ -1,0 +1,17 @@
+Reached, public address
+  Erreichbar von außen
+
+inside
+  von innen
+
+Response time
+  Antwortzeit
+
+Requests per minute
+  Aufrufe pro Minute
+
+[label] errors
+  Fehler
+
+Answer time at the ingress
+  Antwortzeit am Ingress

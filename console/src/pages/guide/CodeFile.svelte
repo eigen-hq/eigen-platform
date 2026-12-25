@@ -3,6 +3,7 @@
   // console's ink and accent, and one button that copies it whole.
   import { languageOf } from "../../lib/files";
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { text, path }: { text: string; path: string } = $props();
   let html = $state("");
@@ -20,7 +21,7 @@
   let copied = $state(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text);
+      await toClipboard(text);
       copied = true;
       setTimeout(() => (copied = false), 1600);
     } catch (e) {

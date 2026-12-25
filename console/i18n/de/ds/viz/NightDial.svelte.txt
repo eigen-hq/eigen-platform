@@ -1,0 +1,2 @@
+<b>{String(start).padStart(2, "0")}:00</b>for {hours} {hours === 1 ? "hour" : "hours"}
+  <b>{String(start).padStart(2, "0")}:00</b>{hours} {hours === 1 ? "Stunde" : "Stunden"} lang

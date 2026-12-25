@@ -818,8 +818,9 @@ func TestRestoreGivesWayToMove(t *testing.T) {
 	// A restore that waits in its stop for a job of the app that needs the
 	// lost volume gives way too, before it touched data.
 	stopping := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "restore-wren-2", Finalizers: []string{restoreFinalizer}},
-		Spec:   cellv1.RestoreSpec{App: "wren"},
-		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStop, AppUID: "wren-uid"}}
+		Spec: cellv1.RestoreSpec{App: "wren"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStop, AppUID: "wren-uid",
+			Resolved: &cellv1.ResolvedBackup{Backup: "wren-daily"}}}
 	if err := c.Create(ctx, stopping); err != nil {
 		t.Fatal(err)
 	}
@@ -834,10 +835,16 @@ func TestRestoreGivesWayToMove(t *testing.T) {
 	if err := c.Status().Update(ctx, &paused); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Create(ctx, &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "import"}, Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{
+	imports := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "import", UID: "import-uid"}, Spec: batchv1.JobSpec{Template: corev1.PodTemplateSpec{
 		Spec: corev1.PodSpec{Volumes: []corev1.Volume{{Name: "d", VolumeSource: corev1.VolumeSource{
-			PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "files"}}}}}}}}); err != nil {
-		t.Fatal(err)
+			PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{ClaimName: "files"}}}}}}}}
+	// It ran when the machine went; one that never started would just go.
+	ran := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "import-1", Labels: map[string]string{"batch.kubernetes.io/controller-uid": "import-uid"}},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
+	for _, o := range []client.Object{imports, ran} {
+		if err := c.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
 	}
 	rs = stopping
 	want = "volumes: files were lost with m2, which is declared gone; the app moves off it from its backup"

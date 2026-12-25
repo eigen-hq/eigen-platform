@@ -1,0 +1,2 @@
+A code for the phone's camera: it opens {text}
+  Ein Code für die Handykamera. Er öffnet {text}

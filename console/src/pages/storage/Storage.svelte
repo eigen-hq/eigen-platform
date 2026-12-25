@@ -235,7 +235,7 @@
     <Offers {offers} about="Storage" />
 
     <section class="dsec wide">
-      <div class="ch"><span class="ct"><Icon name="cloud" /><span>{fill ? `${big(fill.size)} of storage` : "Storage"}</span></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
+      <div class="ch"><span class="ct"><Icon name="cloud" /><h2>{fill ? `${big(fill.size)} of storage` : "Storage"}</h2></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
       <div class="ds-b"><b>Where the room goes</b></div>
       {#if fill}
         <DiskMap {fill} apps={d.apps} {taking} {left} {short} onopen={open} />
@@ -253,11 +253,11 @@
     <AskBand title="Getting tight?" placeholder="What would you like to know?" about="Storage" suggest={["What takes the most room?", "Can something be cleaned up?", "When do we need more room?"]} />
 
     <section class="dsec" id="clean">
-      <div class="ch"><span class="ct"><Icon name="files" /><span>Clean up</span></span></div>
+      <div class="ch"><span class="ct"><Icon name="files" /><h2>Clean up</h2></span></div>
       <div class="ds-b"><b>{canGo ? `${big(canGo)} can go right away` : "Nothing to clean up"}</b></div>
       <div class="gone">
       {#each spare as a (a.name)}
-        <div class="gt" class:ask={asking === a.name}>
+        <div class="gt" class:ask={asking === a.name} role="group" aria-label="{a.title || a.name}, a copy from a backup">
           <span class="gi"><AppIcon title={a.title || a.name} mark={logo(a)} size={32} /><Icon name="copy" size={14} /></span>
           <b>{takes(a) ? big(takes(a)) : "A copy"}</b><small>{a.title || a.name}, a copy from a backup</small>
           {#if asking === a.name}
@@ -270,7 +270,7 @@
       {/each}
       {#each left as l, i (i)}
         {@const key = `left:${l.app}`}
-        <div class="gt" class:ask={asking === key} title="Left by an app that was removed">
+        <div class="gt" class:ask={asking === key} role="group" aria-label="What {l.app} left" title="Left by an app that was removed">
           <span class="gi"><AppIcon title={l.app} mark={mark([l.app])} size={32} state="sleep" />{#if l.backup}<Icon name="backup" size={14} />{/if}</span>
           <b>{big(l.size)}</b><small>{l.app}, removed</small><small class:warn={!l.backup}>{l.backup ? "in a backup" : "in no backup"}</small>
           {#if asking === key}

@@ -33,6 +33,18 @@ export function day(iso: string, now = Date.now()): string {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...year });
 }
 
+/** The same day inside a sentence: "today", "yesterday", "Fri, 27 Nov". */
+export function dayIn(iso: string, now = Date.now()): string {
+  const d = new Date(iso).toDateString();
+  return d === new Date(now).toDateString() ? "today" : d === dayBefore(now) ? "yesterday" : day(iso, now);
+}
+
+/** And as when something was or will be: "today", "yesterday", "on Fri, 27 Nov". */
+export function onDay(iso: string, now = Date.now()): string {
+  const d = day(iso, now), said = dayIn(iso, now);
+  return said === d ? `on ${d}` : said;
+}
+
 /** A moment ahead as people name it: "today 18:00", "tomorrow 18:00", "Fri 26 Dec 18:00", with the year when it is another year. */
 export function whenAt(t: string | number, now = Date.now()): string {
   const d = new Date(t);

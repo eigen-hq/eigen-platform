@@ -1,0 +1,65 @@
+Where I reach you
+  Wo ich dich erreiche
+
+No warning can reach you
+  Dich erreicht keine Warnung
+
+Only in here so far
+  Bisher nur hier drin
+
+In your mailbox here
+  In deinem Postfach hier
+
+By mail
+  Per Mail
+
+In your channels, not by mail
+  In deinen Kanälen, nicht per Mail
+
+By mail and in ${list.length === 1 ? "one more place" : `${list.length} more places`}
+  Per Mail und an ${list.length === 1 ? "einem weiteren Ort" : `${list.length} weiteren Orten`}
+
+By mail only
+  Nur per Mail
+
+Channels ›
+  Kanäle ›
+
+Change where I write you
+  Ändern, wohin ich dir schreibe
+
+Change
+  Ändern
+
+At night
+  Nachts
+
+Add your mail address ›
+  Mailadresse hinzufügen ›
+
+{list.length - 2} more ›
+  {list.length - 2} weitere ›
+
+Add a second way ›
+  Zweiten Weg hinzufügen ›
+
+saving how an emergency reaches you
+  das Speichern, wie dich ein Notfall erreicht
+
+Mail goes to
+  Mail geht an
+
+Apps know you as
+  Apps kennen dich als
+
+Emergencies
+  Notfälle
+
+the cell's channels only, while it has one
+  nur die Kanäle der Plattform, solange es einen gibt
+
+mail and the cell's channels
+  Mail und die Kanäle der Plattform
+
+In your quiet hours, an emergency also comes by mail
+  In deinen Ruhezeiten kommt ein Notfall auch per Mail

@@ -13,7 +13,7 @@
   import { Doing } from "../../lib/doing.svelte";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, day, dayIn } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -42,6 +42,7 @@
   import OwnName from "./names/OwnName.svelte";
   import Way from "./names/Way.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -175,7 +176,7 @@
   let copied = $state("");
   const copy = (v: string) =>
     doing.act("copy", async () => {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = v;
       setTimeout(() => (copied = ""), 1600);
       return "";
@@ -267,7 +268,7 @@
     {@const way = wayOf(a, c)}
     <div class="dwrap top">
       <section class="dsec">
-        <div class="ch"><span class="ct"><Icon name="globe" /><span>From the browser to the app</span></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
+        <div class="ch"><span class="ct"><Icon name="globe" /><h2>From the browser to the app</h2></span><button type="button" class="lk" onclick={() => (sheet = "all")}>All addresses ›</button></div>
         <div class="top2"><p class="host">{way.host}</p><button type="button" class="b" onclick={() => (open = a.key)}>Details</button></div>
         {#key a.key}<Way {a} cert={c} />{/key}
         <div class="dock">
@@ -307,7 +308,7 @@
       {/if}
       {#if admin}
         {#each dns.v?.zones ?? [] as z (z.zone)}
-          <Row icon="key" title={z.zone} note="I hold its key since {day(z.connected).replace(/^(Today|Yesterday)/, (c) => c.toLowerCase())}">
+          <Row icon="key" title={z.zone} note="I hold its key since {dayIn(z.connected)}">
             {#snippet trail()}<button class="b" onclick={() => (forgetting = forgetting === z.zone ? "" : z.zone)}>Forget the key</button>{/snippet}
           </Row>
           {#if forgetting === z.zone}

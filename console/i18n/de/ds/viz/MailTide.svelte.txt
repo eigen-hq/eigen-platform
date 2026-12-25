@@ -1,0 +1,29 @@
+${x.received === undefined ? "" : `${x.received} in, ${x.spam ?? 0} caught as spam, `}${x.sent} out, ${x.bounced} came back
+  ${x.received === undefined ? "" : `${x.received} rein, ${x.spam ?? 0} als Spam abgefangen, `}${x.sent} raus, ${x.bounced} zurückgekommen
+
+not counted that day
+  nicht gezählt
+
+mail came in
+  Mail kam rein
+
+mails came in
+  Mails kamen rein
+
+{d.spam} more caught as spam
+  {d.spam} {d.spam === 1 ? "weitere war" : "weitere waren"} Spam
+
+mail went out
+  Mail ging raus
+
+mails went out
+  Mails gingen raus
+
+{d.bounced} came back
+  {d.bounced} {d.bounced === 1 ? "kam" : "kamen"} zurück
+
+every one was taken
+  {d.sent === 1 ? "sie wurde angenommen" : "alle wurden angenommen"}
+
+Mail of the last {days.length} days, in and out
+  Mails der letzten {days.length} Tage, rein und raus

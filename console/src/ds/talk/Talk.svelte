@@ -6,7 +6,7 @@
   // the agent keeps what was said (E-99) and reads a message sent while it
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
-  import { byWhom, personName } from "../../lib/who";
+  import { byWhom, personName, Whom } from "../../lib/who";
   import { setContext, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -25,6 +25,7 @@
   import Files from "../../lib/ui/Files.svelte";
   import type { Bound } from "../../lib/item";
   import Prose from "../../lib/ui/Prose.svelte";
+  import Seg from "../page/Seg.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
@@ -365,7 +366,7 @@
 {#snippet q(raw: string, by = "", files: { id: string; name: string; mediaType: string }[] = [], next = false)}
   {@const x = spoken(raw)}
   <div class="tk-q" class:next>
-    {#if by && by !== me()}<small>{byWhom(by)}</small>{/if}
+    {#if by && by !== me()}<small>{Whom(by)}</small>{/if}
     {x.text}
     {#if x.tech}<details><summary>With the technical text</summary><pre class="mono">{x.tech}</pre></details>{/if}
     {#if files.length}<Files {task} files={files.map((x) => ({ ...x, mediaType: x.mediaType as S["TaskAttachment"]["mediaType"] }))} />{/if}
@@ -513,11 +514,7 @@
       {#if opt}
         <div class="tk-opt">
           {#if !task}
-            <span class="seg2" role="radiogroup" aria-label="How thoroughly">
-              {#each [["low", "Quick"], ["medium", "Normal"], ["high", "Thorough"]] as [v, label] (v)}
-                <span role="radio" tabindex="0" aria-checked={depth === v} class:on={depth === v} onclick={() => (depth = v as typeof depth)} onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (depth = v as typeof depth)}>{label}</span>
-              {/each}
-            </span>
+            <Seg label="How thoroughly" options={[["low", "Quick"], ["medium", "Normal"], ["high", "Thorough"]]} bind:value={depth} />
             {#if fast || (models?.length ?? 0) > 1}
               <select class="tk-sel" aria-label="Model for this task" bind:value={model}>
                 <option value="">Usual model</option>

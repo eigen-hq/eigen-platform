@@ -1,0 +1,92 @@
+Done. I write to ${n.address} from now on.
+  Erledigt. Ab jetzt schreibe ich an ${n.address}.
+
+Done. I have no mail address of yours any more.
+  Erledigt. Ich habe keine Mailadresse mehr von dir.
+
+writing to your mailbox
+  der Wechsel zu deinem Postfach
+
+taking your address out
+  das Entfernen deiner Adresse
+
+going back
+  das Zurücknehmen
+
+I write to ${n.address} again.
+  Ich schreibe wieder an ${n.address}.
+
+changing your address
+  das Ändern deiner Adresse
+
+checking the code
+  das Prüfen des Codes
+
+Your mailbox here
+  Dein Postfach hier
+
+Mail goes here
+  Mail geht hierhin
+
+Write me here
+  Schreib mir hier
+
+A mailbox of your own here
+  Ein eigenes Postfach hier
+
+Then private mail stays private
+  Dann bleibt Privates privat
+
+Make one ›
+  Anlegen ›
+
+Take it out
+  Entfernen
+
+{warned ? (channels ? "Then warnings reach you in your channels only." : "Then no warning reaches you outside the console.") : "Then I can only answer you in here."}{v.assistant ? " Your assistant sleeps until you give me another one." : ""} If you forget your password, an admin hands you a new one.
+  {warned ? (channels ? "Dann erreichen dich Warnungen nur noch in deinen Kanälen." : "Dann erreicht dich außerhalb der Console keine Warnung.") : "Dann kann ich dir nur noch hier antworten."}{v.assistant ? " Dein Assistent schläft, bis du mir eine neue Adresse gibst." : ""} Wenn du dein Passwort vergisst, gibt dir ein Admin ein neues.
+
+I sent you a code
+  Ich habe dir einen Code geschickt
+
+It is in the inbox of ${waiting.address}
+  Er liegt im Posteingang von ${waiting.address}
+
+A new one is on its way.
+  Ein neuer ist unterwegs.
+
+sending a new code
+  das Senden eines neuen Codes
+
+Nothing there? Send a new code
+  Nichts da? Neuen Code senden
+
+Another address
+  Andere Adresse
+
+Send me a code
+  Code senden
+
+Use it
+  Verwenden
+
+Add your mail address
+  Mailadresse hinzufügen
+
+What changes with it
+  Was sich damit ändert
+
+<b>Your sign-in stays</b>Name and password as before
+  <b>Deine Anmeldung bleibt</b>Name und Passwort wie bisher
+
+<b>Your apps come along</b>They know the new address at your next sign-in
+  <b>Deine Apps ziehen mit</b>Sie kennen die neue Adresse ab deiner nächsten Anmeldung
+
+Password forgotten?
+  Passwort vergessen?
+
+An admin hands you a new one
+  Ein Admin gibt dir ein neues
+
+The sign-in page sends you a link here
+  Die Anmeldeseite schickt dir einen Link hierhin

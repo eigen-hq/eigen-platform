@@ -161,7 +161,7 @@
     <Offers {offers} about="Catalog" />
 
     <section class="dsec wide">
-      <div class="ch"><span class="ct"><Icon name="apps" /><span>Picked and tested</span></span></div>
+      <div class="ch"><span class="ct"><Icon name="apps" /><h2>Picked and tested</h2></span></div>
       <ul class="shelf">
         {#each lies as e, i (e.name)}
           {@const st = stateOf(e)}

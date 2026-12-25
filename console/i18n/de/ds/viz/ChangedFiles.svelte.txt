@@ -1,0 +1,14 @@
+Files changed or deleted since that night
+  Dateien, die seit dieser Nacht geändert oder gelöscht wurden
+
+1 file
+  1 Datei
+
+${count(n)} files
+  ${count(n)} Dateien
+
+deleted since
+  seitdem gelöscht
+
+changed since
+  seitdem geändert

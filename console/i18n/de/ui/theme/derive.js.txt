@@ -1,0 +1,44 @@
+oklch(${v[0].toFixed(3)} ${v[1].toFixed(3)} ${v[2]})
+  =
+
+oklch(${v[0].toFixed(3)} ${v[1].toFixed(3)} ${v[2].toFixed(1)}${al < 1 ? " / " + al : ""})
+  =
+
+oklch(${ink[0].toFixed(3)} ${ink[1].toFixed(3)} ${ink[2]} / ${x.toFixed(3)})
+  =
+
+'${s("font")} Variable', '${s("font")}', system-ui, sans-serif
+  =
+
+in oklch
+  =
+
+oklch(${ink[0].toFixed(3)} ${ink[1].toFixed(3)} ${ink[2]} / ${x.toFixed(4)})
+  =
+
+Text on cards
+  Text auf Karten
+
+Gray text on cards
+  Grauer Text auf Karten
+
+Gray text on the page
+  Grauer Text auf der Seite
+
+Sidebar text
+  Text in der Seitenleiste
+
+Main button text
+  Text im Hauptknopf
+
+Accent on cards
+  Akzent auf Karten
+
+Green on cards
+  Grün auf Karten
+
+Yellow on cards
+  Gelb auf Karten
+
+Red on cards
+  Rot auf Karten

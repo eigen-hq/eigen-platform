@@ -6,7 +6,7 @@
   import { Whom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { ended, headline, type Change } from "../../lib/change";
+  import { ended, headline, isUpdate, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
@@ -17,7 +17,7 @@
   import { byDay, clock24 } from "../../lib/time";
   import { isNote, marks, notesOf, planned, type Note, type Plan } from "../../lib/planned";
   import { word, Word } from "../../lib/soul";
-  import { AREAS, areas, atNight, byAgent, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
+  import { AREAS, areas, atNight, byAgent, lower, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -63,7 +63,9 @@
   // Counts the reloads; the page of one request reads it anew with each.
   let loads = $state(0);
 
-  type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
+  // cell-mail is the own mail server, whose store a restore brings back (E-276).
+  const MAIL: readonly [string, string] = ["cell-mail", "Mailboxes"];
+  type Part = [key: string, /** What a person misses when it did not load. */ what: string, on: boolean, load: () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   async function load(from = api) {
     try {
       // Everything starts at once; the list shows as soon as it and the apps are in, the rest joins.
@@ -72,21 +74,20 @@
       const held = inbox.load().then(() => true, () => false);
       const asking = admin ? from.GET("/v0/requests") : undefined;
       const parts: Part[] = [
-        ["tasks", admin, () => from.GET("/v0/tasks")],
-        ["requests", admin, () => asking!],
-        ["catalog", true, () => from.GET("/v0/catalog")],
+        ["tasks", "what the agents worked on", admin, () => from.GET("/v0/tasks")],
+        ["requests", "what staff asked for", admin, () => asking!],
+        ["catalog", "the catalog", true, () => from.GET("/v0/catalog")],
         // What is planned (E-567): the update window, the machines, and who was locked out (admins and auditors read the action record).
-        ["window", true, () => from.GET("/v0/update-settings")],
-        ["updates", true, () => from.GET("/v0/updates")],
-        ["nodes", true, () => from.GET("/v0/nodes")],
-        ["actions", admin || role === "auditor", () => from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
+        ["window", "when updates run", true, () => from.GET("/v0/update-settings")],
+        ["updates", "the next updates", true, () => from.GET("/v0/updates")],
+        ["nodes", "the machines", true, () => from.GET("/v0/nodes")],
+        ["actions", "who was locked out", admin || role === "auditor", () => from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
       ];
-      const asked = Promise.allSettled(parts.map(([, on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
+      const asked = Promise.allSettled(parts.map(([, , on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
       // The head counts what staff asked for too, and not what is put off: it waits for both rather than say a number it takes back.
       const [c, a, r] = await Promise.all([cp, ap, asking?.catch(() => undefined), inbox.read ? undefined : held]);
       requests = r?.data ?? requests;
-      // cell-mail is the own mail server, whose store a restore brings back (E-276).
-      titles = new Map([["cell-mail", "Mailboxes"], ...a.map((x) => [x.name, x.title || x.name] as const)]);
+      titles = new Map([MAIL, ...a.map((x) => [x.name, x.title || x.name] as const)]);
       changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       apps = a;
       failed = null;
@@ -95,14 +96,14 @@
       const v: Record<string, unknown> = {};
       got.forEach((r, i) => {
         if (r.status === "fulfilled") v[parts[i]![0]] = r.value;
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![0]);
+        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![1]);
       });
       catalog = (v.catalog as components["schemas"]["CatalogEntry"][] | undefined) ?? [];
       win = v.window as components["schemas"]["UpdateSettings"] | undefined;
       pending = (v.updates as components["schemas"]["PendingUpdate"][] | undefined) ?? [];
       nodes = (v.nodes as components["schemas"]["Node"][] | undefined) ?? [];
       actions = (v.actions as { actions: components["schemas"]["Action"][] } | undefined)?.actions ?? [];
-      titles = new Map([["cell-mail", "Mailboxes"], ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
+      titles = new Map([MAIL, ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
       tasks = (v.tasks as Task[] | undefined) ?? [];
       requests = (v.requests as Req[] | undefined) ?? [];
       if (!(await held)) lost.push("what is put off");
@@ -162,7 +163,7 @@
     };
   });
   // Planned updates and the like that all do the same harmless thing: one yes for all (each names its app as seen, E-247).
-  const bulk = $derived(mine.filter((c) => !off.has(`change:${c.name}`) && c.action === "update" && c.risk !== "high" && /^Update /.test(headline(c, "x"))));
+  const bulk = $derived(mine.filter((c) => !off.has(`change:${c.name}`) && c.risk !== "high" && isUpdate(c)));
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     return [
       bulk.length > 1 && {
@@ -214,7 +215,7 @@
   const showPlan = $derived(picked === "" || picked === "plan");
   const lede = $derived.by(() => {
     const what = whoView === "ag" ? "What agents changed" : whoView === "pp" ? "What people changed" : "What changed";
-    if (area) return `${AREAS.find(([k]) => k === area)![1]}: ${what.toLowerCase()}`;
+    if (area) return `${AREAS.find(([k]) => k === area)![1]}: ${lower(what)}`;
     if (whoView === "all" && night.all && night.night * 2 > night.all) return "The agents work at night, you by day";
     return what;
   });
@@ -302,7 +303,7 @@
   {@const o = oops(c, changes ?? [], tasks, title(c.app))}
   {@const s = said[c.name]}
   {@const st = status(c)}
-  <div class="prow" class:sorry={!!o}>
+  <div class="prow" class:sorry={!!o} role="group" aria-label={o ? o.says : named(c, title(c.app))}>
     {@render lead(c, !!o)}
     <a class="nm" href="/changes/{encodeURIComponent(c.name)}">
       {o ? o.says : named(c, title(c.app))}
@@ -339,7 +340,7 @@
 
 {#snippet day_(g: { key: string; day: string; items: Entry[] })}
   {@const all = opened.includes(g.key) || g.items.length <= SHOWN + 1}
-  <div class="lg-d">{g.day}</div>
+  <h3 class="lg-d">{g.day}</h3>
   {#each all ? g.items : g.items.slice(0, SHOWN) as c (c.name)}{#if isNote(c)}{@render note(c)}{:else}{@render row(c)}{/if}{/each}
   {#if !all}
     {@const rest = g.items.slice(SHOWN)}
@@ -375,7 +376,7 @@
   {#if changes}
     <div class="dgrid of"><Offers {offers} about="Changes" /></div>
     <div class="dh">
-      <span class="ct"><Icon name="log" /><span>This week</span></span>
+      <span class="ct"><Icon name="log" /><h2>This week</h2></span>
       <span class="dh-r">
         <Seg bind:value={whoView} options={[["all", "All"], ["ag", "Agents"], ["pp", "People"]]} label="Who made it" />
         <button class="b" onclick={exportCsv}>Export as a record</button>
@@ -393,7 +394,7 @@
         <div class="rail">
           {#if showPlan && shownPlans.length}
             {@const few = picked === "plan" || full7 || filtering ? shownPlans : shownPlans.slice(0, PLANS)}
-            <div class="lg-d">Planned</div>
+            <h3 class="lg-d">Planned</h3>
             {#each few as p (p.key)}{@render plan_(p)}{/each}
             {#if few.length < shownPlans.length}<div class="pline0 more"><button class="lk" onclick={() => (picked = "plan")}>{shownPlans.length - few.length} more planned</button></div>{/if}
           {/if}

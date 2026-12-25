@@ -1,0 +1,8 @@
+an admin
+  Admin
+
+a manager
+  Leitung
+
+an auditor
+  Prüfung

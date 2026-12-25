@@ -22,7 +22,7 @@ export const PROVIDERS: { id: Provider; title: string; logo: string; files: stri
 export const providerOf = (id: Provider) => PROVIDERS.find((p) => p.id === id)!;
 
 export const many = (n: number) => n.toLocaleString("en");
-const counted = (n: number, one: string, more = `${one}s`) => `${many(n)} ${n === 1 ? one : more}`;
+const counted = (n: number, one: string, more: string) => `${many(n)} ${n === 1 ? one : more}`;
 
 /** The four stops of the way, and where the move is on it. */
 export const STOPS = ["Let me in", "Choose", "Copy", "Switch"] as const;
@@ -50,10 +50,10 @@ export function kindsOf(m: Move, mail: boolean): Kind[] {
   out.push(
     !mail && !over
       ? { key: "mail", icon: "mail", title: "Mail", note: "stays where it is", state: "waits" }
-      : { key: "mail", icon: "mail", title: counted(mails, "mail"), note: on || over ? `${many(t.mailsHere)} here` : bytes(t.mailBytes), state: runs },
+      : { key: "mail", icon: "mail", title: counted(mails, "mail", "mails"), note: on || over ? `${many(t.mailsHere)} here` : bytes(t.mailBytes), state: runs },
   );
-  out.push({ key: "dates", icon: "clock", title: "Calendars, contacts", note: t.events || t.contacts ? `${counted(t.events, "appointment")}, ${counted(t.contacts, "contact")}` : "everyone's", state: runs });
-  if (t.fileBytes) out.push({ key: "files", icon: "files", title: `${bytes(t.fileBytes)} of files`, note: !m.app && !over ? "wait for an app" : on || over ? `${counted(t.filesHere, "file")} here` : `from ${providerOf(m.provider).files}`, state: !m.app && !over ? "waits" : runs });
+  out.push({ key: "dates", icon: "clock", title: "Calendars, contacts", note: t.events || t.contacts ? `${counted(t.events, "appointment", "appointments")}, ${counted(t.contacts, "contact", "contacts")}` : "everyone's", state: runs });
+  if (t.fileBytes) out.push({ key: "files", icon: "files", title: `${bytes(t.fileBytes)} of files`, note: !m.app && !over ? "wait for an app" : on || over ? `${counted(t.filesHere, "file", "files")} here` : `from ${providerOf(m.provider).files}`, state: !m.app && !over ? "waits" : runs });
   return out;
 }
 
@@ -66,7 +66,7 @@ const KIND: Record<Person["kind"], string> = { person: "", shared: "shared mailb
 
 /** What one brings along, in a line: "4,180 mails, 2.1 GB of files". */
 export function brings(p: Person): string {
-  const parts = [KIND[p.kind], p.mails ? counted(p.mails, "mail") : "", p.fileBytes ? `${bytes(p.fileBytes)} of files` : "", p.kind === "group" && p.members?.length ? counted(p.members.length, "member") : ""].filter(Boolean);
+  const parts = [KIND[p.kind], p.mails ? counted(p.mails, "mail", "mails") : "", p.fileBytes ? `${bytes(p.fileBytes)} of files` : "", p.kind === "group" && p.members?.length ? counted(p.members.length, "member", "members") : ""].filter(Boolean);
   return parts.join(", ") || "nothing there yet";
 }
 
@@ -75,7 +75,7 @@ export function progress(p: Person): string {
   if (p.says) return p.says;
   if (p.state === "waiting") return "Waits its turn";
   const mails = p.mail && (p.mails || p.mail.here) ? `${many(p.mail.here)}${p.state === "here" ? "" : ` of ${many(Math.max(p.mails, p.mail.here))}`} ${p.mails === 1 && p.mail.here === 1 ? "mail" : "mails"}` : "";
-  const files = p.files && (p.files.here || p.fileBytes) ? counted(p.files.here, "file") : "";
+  const files = p.files && (p.files.here || p.fileBytes) ? counted(p.files.here, "file", "files") : "";
   return [mails, files].filter(Boolean).join(", ") || (p.kind === "group" ? "The list is here" : p.state === "here" ? "Here" : "On the way");
 }
 
@@ -88,9 +88,9 @@ export function partsOf(p: Pick<Person, "mail" | "files" | "dates">): Piece[] {
     const left = x.left ?? [];
     out.push({ key, icon, title, note: x.state === "failed" ? "does not come over yet" : x.at || x.here ? done : "not begun yet", left, more: Math.max(0, (x.leftOver ?? 0) - left.length), failed: x.state === "failed" });
   };
-  add("mail", "mail", "Mail", p.mail, `${counted(p.mail?.here ?? 0, "mail")} here`);
-  add("dates", "clock", "Calendar and contacts", p.dates ?? (p.mail?.events || p.mail?.contacts ? { ...p.mail, state: "done", left: [], leftOver: 0 } : undefined), `${counted((p.dates ?? p.mail)?.events ?? 0, "appointment")}, ${counted((p.dates ?? p.mail)?.contacts ?? 0, "contact")}`);
-  add("files", "files", "Files", p.files, `${counted(p.files?.here ?? 0, "file")} here`);
+  add("mail", "mail", "Mail", p.mail, `${counted(p.mail?.here ?? 0, "mail", "mails")} here`);
+  add("dates", "clock", "Calendar and contacts", p.dates ?? (p.mail?.events || p.mail?.contacts ? { ...p.mail, state: "done", left: [], leftOver: 0 } : undefined), `${counted((p.dates ?? p.mail)?.events ?? 0, "appointment", "appointments")}, ${counted((p.dates ?? p.mail)?.contacts ?? 0, "contact", "contacts")}`);
+  add("files", "files", "Files", p.files, `${counted(p.files?.here ?? 0, "file", "files")} here`);
   return out;
 }
 

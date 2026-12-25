@@ -52,6 +52,9 @@ func PlainCause(msg string) (why, raw string) {
 		}
 		return "its program does not answer", rest
 	case "database":
+		if strings.HasPrefix(rest, DatabaseFull) {
+			return "its database" + strings.TrimPrefix(rest, "it"), ""
+		}
 		return "its database did not start", rest
 	case "cache":
 		return "its cache did not start", rest

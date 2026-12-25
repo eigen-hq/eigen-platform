@@ -1,0 +1,89 @@
+by name
+  persönlich
+
+${firstName(u)} is from outside: this opens ${title(g.app)} alone.
+  ${firstName(u)} ist von außen und bekommt nur ${title(g.app)}.
+
+join ${x}
+  in ${x} aufnehmen
+
+${firstName(u)} gets ${x}'s other apps too.
+  ${firstName(u)} bekommt damit auch die anderen Apps von ${x}.
+
+all of ${x.title}
+  für alle in ${x.title}
+
+Everyone in ${x.title} opens ${title(g.app)} then.
+  Dann können alle in ${x.title} ${title(g.app)} öffnen.
+
+${firstName(u)} opens ${title(a)} now.
+  ${firstName(u)} kann ${title(a)} jetzt öffnen.
+
+${title(a)} is closed for ${firstName(u)}.
+  ${firstName(u)} kann ${title(a)} nicht mehr öffnen.
+
+${firstName(u)} is in ${groupName(w.group)} now and opens ${title(a)} from the next sign-in.
+  ${firstName(u)} gehört jetzt zu ${groupName(w.group)} und kann ${title(a)} ab der nächsten Anmeldung öffnen.
+
+Taken back: ${firstName(u)} left ${groupName(w.group)} again.
+  Zurückgenommen: ${firstName(u)} gehört nicht mehr zu ${groupName(w.group)}.
+
+${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console
+  ${on ? "geöffnet" : "geschlossen"} für ${groupName(group)}, aus der Antwort eines Agenten in der Console
+
+${groupName(group)} opens ${title(a)} now, from their next sign-in.
+  ${title(a)} ist jetzt für ${groupName(group)} offen, ab der nächsten Anmeldung.
+
+${title(a)} is closed for ${groupName(group)} from their next sign-in.
+  ${title(a)} ist ab der nächsten Anmeldung für ${groupName(group)} geschlossen.
+
+reading who opens {b.subject}
+  das Laden der Zugriffe auf {b.subject}
+
+who opens {b.subject}
+  das Ändern des Zugriffs auf {b.subject}
+
+{b.person} is no longer in the cell.
+  {b.person} gibt es hier nicht mehr.
+
+opens ${title(a)}${u.guest ? ", from outside" : everyone ? ", as everyone does" : mine.length ? ` through ${groupNames(mine).join(", ")}` : ""}
+  darf ${title(a)} öffnen${u.guest ? ", von außen" : everyone ? ", wie alle" : mine.length ? `, über ${groupNames(mine).join(", ")}` : ""}
+
+does not open ${title(a)} yet
+  darf ${title(a)} noch nicht öffnen
+
+This account gets in on its page under Team.
+  Dieses Konto bekommt Zugriff auf seiner Seite unter Team.
+
+An admin gives access.
+  Zugriff gibt ein Admin.
+
+Nobody from outside gets in to it now.
+  Gerade kommt niemand von außen hinein.
+
+Only the cell's admins open it now.
+  Gerade dürfen nur Admins sie öffnen.
+
+Who may open it
+  Wer sie öffnen darf
+
+How {firstName(u)} gets in
+  Wie {firstName(u)} Zugriff bekommt
+
+Give access
+  Zugriff geben
+
+The group {b.group} is gone.
+  Die Gruppe {b.group} gibt es nicht mehr.
+
+${grp.title} opens it, as everyone does
+  offen für ${grp.title}, wie für alle
+
+${grp.title} opens it through ${groupName(grp.parent ?? "")}
+  offen für ${grp.title}, über ${groupName(grp.parent ?? "")}
+
+${grp.title} opens it
+  offen für ${grp.title}
+
+${grp.title} has no access
+  kein Zugriff für ${grp.title}

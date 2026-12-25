@@ -39,7 +39,7 @@
     };
   });
 
-  const kind = (t = "") => (t.startsWith("image/") ? "Image" : t === "application/pdf" ? "PDF" : /zip$/.test(t) ? "Archive" : "Text");
+  const label = (t = "") => (t.startsWith("image/") ? "Image" : t === "application/pdf" ? "PDF" : /zip$/.test(t) ? "Archive" : "Text");
 </script>
 
 <ul class="files" class:thread={!!task}>
@@ -68,7 +68,7 @@
   </span>
   <span class="text">
     <span class="name">{f.name}</span>
-    <span class="meta">{error ? (task ? "Not readable" : "Not sent") : f.busy ? "Uploading" : [kind(f.mediaType), f.size !== undefined ? fileSize(f.size) : ""].filter(Boolean).join(" · ")}</span>
+    <span class="meta">{error ? (task ? "Not readable" : "Not sent") : f.busy ? "Uploading" : [label(f.mediaType), f.size !== undefined ? fileSize(f.size) : ""].filter(Boolean).join(" · ")}</span>
   </span>
 {/snippet}
 

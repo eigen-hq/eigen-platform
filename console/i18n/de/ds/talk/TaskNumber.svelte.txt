@@ -1,0 +1,8 @@
+Copy the task's number, {value}
+  Nummer der Aufgabe kopieren, {value}
+
+It did not copy: select it instead
+  Das Kopieren ging nicht. Markier die Nummer stattdessen
+
+Copy the task's number
+  Nummer der Aufgabe kopieren

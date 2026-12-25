@@ -8,6 +8,7 @@
   import { textOf } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../../lib/clipboard";
 
   let {
     app,
@@ -120,7 +121,7 @@
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(shown.join("\n"));
+      await toClipboard(shown.join("\n"));
       copied = "Copied";
     } catch (e) {
       copied = `Not copied: ${e instanceof Error ? e.message : String(e)}`;
@@ -181,7 +182,7 @@
     width: 150px;
     height: 30px;
     padding: 0 12px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--ink);

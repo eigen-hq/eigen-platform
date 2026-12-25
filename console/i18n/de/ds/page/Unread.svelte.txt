@@ -1,0 +1,11 @@
+reading ${what}
+  ${what && "das Laden dieser Seite"}
+
+This is from a moment ago: I could not read {what} again just now. <button>Try again</button>
+  Das ist der Stand von vorhin. Gerade konnte ich {what.match(/^(was|wer|wie|wo|ob) /) ? `nicht neu laden, ${what}` : `${what} nicht neu laden`}. <button>Noch einmal versuchen</button>
+
+I could not read {what}.
+  {what.match(/^(was|wer|wie|wo|ob) /) ? `Ich konnte nicht laden, ${what}` : `Ich konnte ${what} nicht laden`}.
+
+Nothing is lost. Only this page has nothing to show yet.
+  Verloren ist nichts. Nur diese Seite kann noch nichts zeigen.

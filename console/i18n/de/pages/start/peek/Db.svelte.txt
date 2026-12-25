@@ -1,0 +1,32 @@
+${w > 0 ? "+" : "−"}${sizeOf(Math.abs(w))} a week
+  ${w > 0 ? "+" : "−"}${sizeOf(Math.abs(w))} pro Woche
+
+in {plural(dbs.length, "database")}, one per app
+  in {plural(dbs.length, "Datenbank", "Datenbanken")}, eine je App
+
+Back to the minute
+  Auf die Minute zurückholbar
+
+every one
+  alle
+
+${timed} of ${dbs.length}
+  ${timed} von ${dbs.length}
+
+Growth
+  Wachstum
+
+steady
+  kaum
+
+${grows > 0 ? "+" : "−"}${sizeOf(Math.abs(grows))} a week
+  ${grows > 0 ? "+" : "−"}${sizeOf(Math.abs(grows))} pro Woche
+
+unknown
+  unbekannt
+
+{plural(rest.length, "more", "more")}, together {sizeOf(together)}
+  {rest.length === 1 ? "eine weitere mit" : `${rest.length} weitere, zusammen`} {sizeOf(together)}
+
+[growth] steady
+  wächst kaum

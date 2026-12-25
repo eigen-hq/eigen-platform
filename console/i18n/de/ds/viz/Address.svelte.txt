@@ -1,0 +1,2 @@
+{first}{more ? ` and ${more} more ${more === 1 ? "address" : "addresses"}` : ''}, encrypted
+  {first}{more ? ` und ${more} weitere ${more === 1 ? "Adresse" : "Adressen"}` : ''}, verschlüsselt

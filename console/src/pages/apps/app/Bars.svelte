@@ -10,7 +10,7 @@
   const name = (i: number, weekday: "short" | "long" = "short") => (i === days.length - 1 ? "Today" : new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days.length - 1 - i)).toLocaleDateString("en", { weekday }));
   const off = (i: number) => (down[i] ? `, ${took(down[i])} without answers` : "");
   const hills = $derived(days.map((n, i) => ({ when: name(i), note: `${n.toLocaleString("en")}${off(i)}`, up: n })));
-  const said = $derived(outageLine(down, days.map((_, i) => (i === days.length - 1 ? "today" : name(i, "long")))));
+  const said = $derived(outageLine(down, days.map((_, i) => name(i, "long"))));
 </script>
 
 <div class="busy">

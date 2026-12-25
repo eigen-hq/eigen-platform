@@ -79,7 +79,7 @@
       await back();
       close(o);
     } catch (error) {
-      now[o.key] = { at: "failed", error, doing: "Undo", again: () => undo(o, back) };
+      now[o.key] = { at: "failed", error, doing: "undo", again: () => undo(o, back) };
     }
   }
   function close(o: Offer) {
@@ -92,11 +92,11 @@
   <div class="offers" class:two={shown.length > 1}>
     {#each shown as o (o.key)}
       {@const s = now[o.key]}
-      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} aria-live="polite" transition:slide={{ duration: moves() ? 260 : 0 }}>
+      <section class="dsec offer" class:doing={s?.at === "doing"} class:did={s?.at === "done"} role="group" aria-label={o.say} aria-live="polite" transition:slide={{ duration: moves() ? 260 : 0 }}>
         <Mascot mood={s?.at === "doing" ? "think" : s?.at === "done" ? "happy" : s?.at === "failed" ? "sorry" : "ask"} size={32} ring={!s || s.at === "doing"} />
         <div class="of-t">
           {#if s?.at === "done"}
-            <b>{s.said}</b>
+            <h2>{s.said}</h2>
             <div class="of-b">
               {#if s.href}<a class="b p" href={s.href}>{s.label ?? "Show me"}</a>{/if}
               {#if s.undo}<button class="b" onclick={() => undo(o, s.undo!)}><Icon name="undo" size={14} />Undo</button>{/if}
@@ -106,7 +106,7 @@
             <Failure error={s.error} doing={s.doing} onretry={s.again} />
             <div class="of-b"><button class="b q" onclick={() => close(o)}>Close</button></div>
           {:else}
-            <b>{o.say}</b>
+            <h2>{o.say}</h2>
             <p>{s?.at === "doing" ? "I am on it …" : o.why}</p>
             {#if !s}
               <div class="of-b">
@@ -138,7 +138,7 @@
     gap: var(--s4);
     align-items: start;
   }
-  .of-t b {
+  .of-t h2 {
     display: block;
     padding-top: 3px;
     font-size: var(--t-lead);

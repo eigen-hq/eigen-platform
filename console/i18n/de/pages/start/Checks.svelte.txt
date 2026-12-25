@@ -1,0 +1,53 @@
+Response time below
+  Antwortzeit unter
+
+ms
+  =
+
+Memory below
+  Arbeitsspeicher unter
+
+MB
+  =
+
+Processor below
+  Prozessor unter
+
+cores
+  Kernen
+
+No restarts
+  Keine Neustarts
+
+Log line gone
+  Logzeile ist weg
+
+Check {i + 1}
+  Prüfung {i + 1}
+
+Words of the line, as the app writes them
+  Wörter der Zeile, wie die App sie schreibt
+
+Text of the log line of check {i + 1}
+  Text der Logzeile von Prüfung {i + 1}
+
+Limit of check {i + 1} in {kinds[r.kind].unit}
+  Grenze von Prüfung {i + 1} in {kinds[r.kind].unit}
+
+for
+  für
+
+Minutes of check {i + 1}
+  Minuten von Prüfung {i + 1}
+
+min
+  Min.
+
+Remove check {i + 1}
+  Prüfung {i + 1} entfernen
+
+Add a check
+  Prüfung hinzufügen
+
+Each check needs a limit above zero (a response time below 10 s) or the words of its log line, and 1 minute to 1 week.
+  Jede Prüfung braucht eine Grenze über null (die Antwortzeit unter 10 s) oder die Wörter ihrer Logzeile. Sie läuft 1 Minute bis 1 Woche.

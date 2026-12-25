@@ -8,7 +8,6 @@
   import { downloadEvidence, headOf, ICONS, labelFor, lead, ownPeriod, periodWords, shortPrint, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
   import { Word } from "../../lib/layers";
   import { newest, STALE } from "@cell/ui/newest";
-  import { day } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -65,7 +64,7 @@
   const gaps = $derived((got?.sections ?? []).flatMap((x) => x.gaps.map((g) => ({ ...g, part: x }))));
   let all = $state(false);
   const FEW = 5;
-  const words = $derived(got ? periodWords(got, day) : "");
+  const words = $derived(got ? periodWords(got) : "");
 
   let making = $state(false);
   let made = $state<{ file: string; fingerprint: string } | null>(null);
@@ -98,7 +97,7 @@
   <div class="dwrap dtop">
     <section class="dsec proof" aria-busy={reading}>
       <div class="ch">
-        <span class="ct"><Icon name="shield" /><span>What you can prove</span></span>
+        <span class="ct"><Icon name="shield" /><h2>What you can prove</h2></span>
         <Seg bind:value={span} options={SPANS} label="Period" />
       </div>
       {#if span === "own"}
@@ -190,7 +189,7 @@
     font: inherit;
     color: var(--ink);
     background: var(--bg-page);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-sm);
     padding: 4px 8px;
   }

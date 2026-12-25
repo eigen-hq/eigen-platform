@@ -1,0 +1,74 @@
+Is everything running?
+  Läuft alles?
+
+Something is wrong with the mail
+  Mit der Mail stimmt etwas nicht
+
+We need a tool for invoices
+  Wir brauchen etwas für Rechnungen
+
+Someone new starts on Monday
+  Am Montag fängt jemand Neues an
+
+Something does not work
+  Etwas geht nicht
+
+I need a tool for invoices
+  Ich brauche etwas für Rechnungen
+
+I clicked on a strange link
+  Ich habe auf einen seltsamen Link geklickt
+
+My computer is gone
+  Mein Computer ist weg
+
+Before you ask: I noticed something. {sentence(idea.text)}
+  Bevor du fragst: Mir ist etwas aufgefallen. {sentence(idea.text)}
+
+Your admins can read what we write here, but not where I opened something only you may read, like a mail.
+  Deine Admins können lesen, was wir hier schreiben. Habe ich etwas geöffnet, das nur du lesen darfst, zum Beispiel eine Mail, bleibt das unter uns.
+
+Conversation with the agent
+  Gespräch mit dem Agenten
+
+Back to the conversation
+  Zurück zum Gespräch
+
+Back
+  Zurück
+
+Earlier conversations
+  Frühere Gespräche
+
+One moment
+  Einen Moment
+
+Hello{name ? ` ${name}` : ""}.
+  Hallo{name ? ` ${name}` : ""}.
+
+Open as a page
+  Als Seite öffnen
+
+New conversation
+  Neues Gespräch
+
+Close the conversation
+  Gespräch schließen
+
+reading your conversations
+  das Laden deiner Gespräche
+
+Everything the agents did ›
+  Alles, was die Agenten gemacht haben ›
+
+Ask me anything about your IT, or give me a task. It does not have to be exact.
+  Frag mich alles zu deiner IT oder gib mir eine Aufgabe. Du musst es nicht genau sagen.
+
+I noticed something
+  Mir ist etwas aufgefallen
+
+Ask me
+  Frag mich
+
+The agent noticed something
+  Dem Agenten ist etwas aufgefallen

@@ -61,7 +61,8 @@ const stop = (t: string) => (/[.!?…]$/.test(t) ? t : `${t}.`);
  * "Details:" the upstream's own text. */
 export function parse(text: string): Problem {
   const [said = "", raw] = text.split(/ Details: (.*)$/s);
-  const cut = said.search(/[.?!] (?=[A-Z])/);
+  // Not after a number: "on 4. December" is German for a day.
+  const cut = said.search(/(?<!\d)[.?!] (?=\p{Lu})/u);
   return cut < 0 ? { error: said, code: "", raw } : { error: said.slice(0, cut + 1), detail: said.slice(cut + 2), code: "", raw };
 }
 
@@ -72,8 +73,9 @@ export function inWords(result?: string): string {
   return TECH.test(error) || /\{"|\b(GET|POST|PUT|PATCH|DELETE) \//.test(error) ? "It stopped over a technical problem." : [error, detail].filter(Boolean).join(" ");
 }
 
-const isRetry = (t: string) => /^(please )?(try|export|run it|start it) again\b/i.test(t);
-const isAsk = (t: string) => /\bask (the )?(ops|an agent)\b|\bops agent\b/i.test(t);
+// What the API and the console say comes in the reader's language (E-1130), so both are read here.
+const isRetry = (t: string) => /^(please )?(try|export|run it|start it) again\b|^(versuch|probier)e? es (gleich |bitte )?(noch einmal|wieder)\b/i.test(t);
+const isAsk = (t: string) => /\bask (the )?(ops|an agent)\b|\bops agent\b|\bfrage? (agent )?ops\b|\bfrage? einen agenten\b/i.test(t);
 
 /** The person's reading of a problem. doing names what was tried ("downloading the export"); can says which buttons stand beside it. */
 export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boolean } = {}): Said {
@@ -96,7 +98,7 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
     raw = [why, raw].filter(Boolean).join("\n");
     why = undefined;
   }
-  if (why && (can.retry || can.ask)) why = why.replace(/\s*(?:(?:Try|Export|Back up) again|Ask Ops)(?:,? or ask Ops)?\.?$/i, "").trim() || undefined;
+  if (why && (can.retry || can.ask)) why = why.replace(/\s*(?:(?:Try|Export|Back up) again|Versuch es noch einmal|Ask Ops|Frag Ops)(?:,? (?:or ask|oder frag) Ops)?\.?$/i, "").trim() || undefined;
   const all = p.next ?? [];
   const ways = all
     // The buttons say these already.
@@ -109,6 +111,6 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
   ways.forEach((w, i) => ways.findIndex((x) => x.href === w.href) < i && ([w.href, w.label] = [undefined, undefined]));
   const broke = BROKE.has(p.code) || !p.code;
   // A no stays a no, unless it says that trying again helps.
-  const again = broke || !all.length || all.some((s) => /\b(again|wait)\b/i.test(s.text));
+  const again = broke || !all.length || all.some((s) => /\b(again|wait|noch einmal|warte)\b/i.test(s.text));
   return { title: upper(title), why: why && stop(upper(why)), broke, again, ways, raw: raw || undefined };
 }

@@ -1,0 +1,110 @@
+${a.behind} ${a.behind === 1 ? "version" : "versions"} behind
+  ${a.behind} ${a.behind === 1 ? "Version" : "Versionen"} zurück
+
+New commits
+  Neue Commits
+
+Under way
+  In Arbeit
+
+Needs a look
+  Braucht einen Blick
+
+Codeberg
+  =
+
+Bitbucket
+  =
+
+On GitHub: Settings, Developer settings, Fine-grained tokens. Pick this repository alone and give it Contents, read-only.
+  Bei GitHub: Settings, Developer settings, Fine-grained tokens. Wähl nur dieses Repository aus und gib ihm „Contents“ mit „Read-only“.
+
+On GitLab: the project's Settings, Access tokens, with the role Reporter and the scope read_repository.
+  Bei GitLab: im Projekt unter Settings, Access tokens, mit der Rolle Reporter und dem Scope read_repository.
+
+On Forgejo or Gitea: your Settings, Applications, a token that may only read repositories.
+  Bei Forgejo oder Gitea: in deinen Einstellungen unter „Anwendungen“ ein Token, das nur Repositorys lesen darf.
+
+At its host, make an access token that may only read this repository.
+  Erstell dort, wo das Repository liegt, ein Zugriffstoken, das nur dieses Repository lesen darf.
+
+Put together
+  Zusammenführen
+
+Git could not
+  hat Git nicht geschafft
+
+by Git, through ${fit.steps} earlier ${fit.steps === 1 ? "version" : "versions"}
+  mit Git, über ${fit.steps === 1 ? "eine frühere Version" : `${fit.steps} frühere Versionen`}
+
+by Git
+  mit Git
+
+Built
+  Bauen
+
+the build stopped
+  hat nicht geklappt
+
+and its packages checked
+  und die Pakete prüfen
+
+Tried
+  Ausprobieren
+
+it did not run
+  lief nicht
+
+not this time: ${t.message}
+  dieses Mal nicht: ${t.message}
+
+on a copy with your data
+  an einer Kopie mit deinen Daten
+
+1 file collides
+  1 Datei überschneidet sich
+
+${n} files collide
+  ${n} Dateien überschneiden sich
+
+no shared history
+  kein gemeinsamer Ursprung
+
+does not build
+  lässt sich nicht bauen
+
+does not run
+  läuft nicht
+
+they fit
+  passt zusammen
+
+[says] looking
+  wird geprüft
+
+not looked at yet
+  noch nicht geprüft
+
+One side changed it, the other deleted it
+  Die eine Seite hat sie geändert, die andere gelöscht
+
+One side moved it, the other changed it
+  Die eine Seite hat sie verschoben, die andere geändert
+
+Both added it, with different contents
+  Beide haben sie hinzugefügt, mit verschiedenem Inhalt
+
+Both changed it, and it is no text
+  Beide haben sie geändert, und sie enthält keinen Text
+
+Both changed the same place
+  Beide haben dieselbe Stelle geändert
+
+Hold
+  Nichts
+
+New versions
+  Neue Versionen
+
+Also my commits
+  Auch Commits

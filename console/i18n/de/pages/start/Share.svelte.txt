@@ -1,0 +1,86 @@
+${f.name} has more than ${MAX.toLocaleString("en")} bytes: put it where the team keeps documents and link it.
+  ${f.name} ist länger als ${MAX.toLocaleString("de-DE")} Byte. Leg die Datei dort ab, wo dein Team Dokumente aufbewahrt, und verlinke sie hier.
+
+Change what you shared
+  Deinen Eintrag ändern
+
+Share something
+  Etwas teilen
+
+A text, a link to where the rest lives, or both. You alone change or delete it.
+  Ein Text, ein Link dorthin, wo der Rest liegt, oder beides. Nur du kannst es ändern oder löschen.
+
+saving the change to what you shared
+  das Speichern deiner Änderung
+
+sharing it
+  das Teilen
+
+Title
+  Titel
+
+e.g. How we restore a deleted file
+  z. B. So holen wir eine gelöschte Datei zurück
+
+At most 200 characters; this has {titleLength}.
+  Höchstens 200 Zeichen, hier sind es {titleLength}.
+
+About
+  Thema
+
+The whole cell
+  Allgemein
+
+I could not list your apps just now. It works without one too.
+  Deine Apps konnte ich gerade nicht laden. Es geht auch ohne.
+
+Text
+  Text
+
+Load a text file
+  Textdatei laden
+
+Steps, rules, the decision and why. Markdown stays as it is.
+  Schritte, Regeln, eine Entscheidung und ihr Grund. Markdown bleibt, wie es ist.
+
+{size.toLocaleString("en")} of {MAX.toLocaleString("en")} bytes; link a longer document below
+  {size.toLocaleString("de-DE")} von {MAX.toLocaleString("de-DE")} Byte, ein längeres Dokument verlinkst du unten
+
+Link
+  Link
+
+At most 2,048 bytes; this has {refBytes.toLocaleString("en")}.
+  Höchstens 2.048 Byte, hier sind es {refBytes.toLocaleString("de-DE")}.
+
+Review by
+  Prüfen bis
+
+Optional. From that day the entry shows as due for a look, to you and its readers.
+  Kein Muss. Ab diesem Tag steht am Eintrag, dass ihn jemand prüfen sollte. Das sehen du und alle, die ihn lesen.
+
+Who reads it besides you
+  Wer es außer dir liest
+
+Everyone in the cell
+  Alle hier
+
+and its teams
+  mit allen Teams darin
+
+People
+  Einzelne Personen
+
+Usernames, comma separated
+  Benutzernamen, mit Komma getrennt
+
+Their assistants read it too.
+  Ihre Assistenten lesen es auch.
+
+Nobody: only you read it.
+  Niemand, nur du liest es.
+
+Agents read it if it is for everyone or cell-admins, or while they work for someone who reads it; their task's transcript is open to every admin.
+  Agenten lesen es, wenn es für alle oder für die Admins ist, oder während sie für eine Person arbeiten, die es liest. Das Gespräch zu ihrer Aufgabe können alle Admins lesen.
+
+Share
+  Teilen

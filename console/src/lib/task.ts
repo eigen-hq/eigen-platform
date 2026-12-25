@@ -61,8 +61,8 @@ export const tellers = (by: string) => {
   return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
 };
 
-/** One line for a task. */
-export function task(t: Task, title: string): string {
+/** One line for a task; about: a question about an app says which. */
+export function task(t: Task, title: string, about = true): string {
   // What it says stays between its person and the agent (E-892).
   if (t.withheld) return `A private conversation with ${personName(t.requester.name)}`;
   switch (t.kind) {
@@ -85,7 +85,7 @@ export function task(t: Task, title: string): string {
     case "ask": {
       const q = said(t.input ?? "").text.split("\n")[0] ?? "";
       const short = q.length > 90 ? `${q.slice(0, 89)}…` : q;
-      return t.app ? `About ${title}: ${short}` : short || "A question about the cell";
+      return t.app && about ? `About ${title}: ${short}` : short || "A question about the cell";
     }
   }
 }

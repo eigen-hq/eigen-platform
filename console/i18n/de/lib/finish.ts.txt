@@ -1,0 +1,344 @@
+Let the cell read a private repository
+  Der Plattform Zugriff auf ein privates Repository geben
+
+Give it access
+  Zugriff geben
+
+Give an app the keys it needs
+  Einer App die nötigen Zugangsdaten geben
+
+Keep them
+  Speichern
+
+Give a new app the keys it needs
+  Einer neuen App die nötigen Zugangsdaten geben
+
+Connect a list of known attackers
+  Eine Liste bekannter Angreifer verbinden
+
+Connect it
+  Verbinden
+
+Create an account
+  Ein Konto anlegen
+
+Create the account
+  Konto anlegen
+
+Make a new password for a script
+  Ein neues Passwort für ein Skript anlegen
+
+Make the password
+  Passwort anlegen
+
+Invite someone to the cell
+  Jemanden einladen
+
+Make the invite
+  Einladung erstellen
+
+Make a password someone else may know useless
+  Ein bekannt gewordenes Passwort ersetzen
+
+Give them a new one
+  Neues Passwort anlegen
+
+Make a password for a mail program
+  Ein Passwort für ein Mailprogramm anlegen
+
+Add your computer
+  Deinen Computer hinzufügen
+
+Show me the command
+  Zeig mir den Befehl
+
+Put the audit evidence together
+  Die Nachweise für eine Prüfung zusammenstellen
+
+Connect the mail server the cell sends with
+  Den Mailserver für die Mails der Plattform verbinden
+
+Let the cell set its own addresses
+  Die Plattform ihre Adressen selbst eintragen lassen
+
+Send warnings to a chat
+  Warnungen in einen Chat schicken
+
+Connect an AI provider
+  Einen KI-Anbieter verbinden
+
+Make a key for the cell's AI
+  Einen Schlüssel für die KI der Plattform anlegen
+
+Make the key
+  Schlüssel anlegen
+
+Make a login to an app's database
+  Einen Zugang zur Datenbank einer App anlegen
+
+Make the login
+  Zugang anlegen
+
+Let people sign in to a service with their cell account
+  Einen Dienst mit der Anmeldung der Plattform verbinden
+
+Register it
+  Dienst verbinden
+
+Get into an app for the first time
+  Zum ersten Mal in eine App kommen
+
+Finish the setting the agent prepared
+  Die vom Agenten vorbereitete Einstellung abschließen
+
+Approve it
+  Freigeben
+
+Add a machine
+  Einen Server hinzufügen
+
+Connect the place your backups go to
+  Den Ort für deine Backups verbinden
+
+Connect a second place for your backups
+  Einen zweiten Ort für deine Backups verbinden
+
+Take the cell's address along to a new server
+  Die Adresse der Plattform auf einen neuen Server mitnehmen
+
+Download names.env
+  names.env herunterladen
+
+Keep the page that brings a lost cell back
+  Das Notfallblatt herunterladen und gut aufheben
+
+Download everything the cell holds
+  Alle Daten der Plattform herunterladen
+
+Download a file that was held back
+  Eine zurückgehaltene Datei herunterladen
+
+Download a file from a conversation
+  Eine Datei aus einem Gespräch herunterladen
+
+Invite everyone who moved in
+  Nach dem Einzug alle einladen
+
+Invite them
+  Alle einladen
+
+Let your agents work in an app as you
+  Deine Agenten in einer App in deinem Namen arbeiten lassen
+
+Keep the key
+  Schlüssel speichern
+
+Connect an agent of another system
+  Einen Agenten aus einem anderen System verbinden
+
+Connect the tools of another system
+  Die Werkzeuge eines anderen Systems verbinden
+
+Connect them
+  Verbinden
+
+Finish it
+  Abschließen
+
+Go ahead
+  Ja, ausführen
+
+Algorithm
+  Algorithmus
+
+Arch
+  Prozessor
+
+Base URL
+  Adresse der API
+
+By
+  Von
+
+Client secret
+  Client-Secret
+
+Command
+  Befehl
+
+Context
+  Zusammenhang
+
+Created
+  Angelegt
+
+Description
+  Beschreibung
+
+Email
+  Mailadresse
+
+Engine
+  Art der Datenbank
+
+Error
+  Fehler
+
+Everyone
+  Für alle
+
+Fast
+  Schnelles Modell
+
+From
+  Von
+
+Guest
+  Gast
+
+Key name
+  Name des Schlüssels
+
+Kind
+  Art
+
+Label
+  Bezeichnung
+
+Link
+  =
+
+Machine
+  Für ein Skript
+
+Message
+  Meldung
+
+Model
+  Modell
+
+Monthly
+  Budget im Monat
+
+Own
+  Eigener Mailserver
+
+Owner
+  Gehört
+
+Prefix
+  Ordner
+
+Private network
+  Im eigenen Netz
+
+Problem
+  =
+
+Public
+  Aus dem Internet erreichbar
+
+Read only
+  Nur lesen
+
+Reason
+  Grund
+
+Region
+  =
+
+Scheme
+  Verfahren
+
+Share
+  Freigabe
+
+Since
+  Ab
+
+Source
+  Quelle
+
+Step
+  Schritt
+
+Tenant
+  Mandant (Tenant)
+
+Title
+  Titel
+
+Type
+  Art
+
+User
+  Benutzername
+
+Username
+  Benutzername
+
+Vendor
+  Software
+
+Way
+  Weg
+
+Write
+  Darf schreiben
+
+Zone
+  Domain
+
+Access key ID
+  Zugriffsschlüssel-ID
+
+API key
+  API-Schlüssel
+
+Address for Anthropic clients
+  Adresse für Anthropic-Clients
+
+Address for OpenAI clients
+  Adresse für OpenAI-Clients
+
+Client ID
+  Client-ID
+
+Goes to
+  Geht an
+
+Works until
+  Gilt bis
+
+Issuer
+  Aussteller (Issuer)
+
+Private key
+  Privater Schlüssel
+
+Leads back to
+  Führt zurück zu
+
+The list's key
+  Schlüssel der Liste
+
+[said] yes
+  ja
+
+[said] no
+  nein
+
+[PLAIN] Address
+  Adresse
+
+[PLAIN] App
+  =
+
+[PLAIN] Database
+  Datenbank
+
+[PLAIN] Password
+  Passwort
+
+[PLAIN] Token
+  =

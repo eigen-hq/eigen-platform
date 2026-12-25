@@ -1,0 +1,74 @@
+${out.company || "Your host"} opened ${n === 1 ? "one app" : `${n} apps`} for you${last ? `, until ${last}` : ""}.
+  ${out.company || "Dein Kontakt"} hat ${n === 1 ? "eine App" : `${n} Apps`} für dich geöffnet${last ? `, bis zum ${last}` : ""}.
+
+${n === 1 ? "One app is here for you. You are signed in to it" : `${n} apps are here for you. You are signed in to all of them`} already.
+  ${n === 1 ? "Hier ist eine App für dich. Du bist dort schon angemeldet" : `Hier sind ${n} Apps für dich. Du bist überall schon angemeldet`}.
+
+Your apps are on their way.
+  Deine Apps sind unterwegs.
+
+Good evening
+  Guten Abend
+
+Good morning
+  Guten Morgen
+
+Hello
+  Hallo
+
+Fetching your apps
+  Ich hole deine Apps
+
+Open
+  Öffnen
+
+No app is open to you right now
+  Gerade ist keine App für dich offen
+
+Someone lets you in, the app shows up here, you open it.
+  Jemand lässt dich herein, die App erscheint hier, du öffnest sie.
+
+{out.invitedBy || `Your contact at ${out.company || 'the company'}`} can let you in to one. It shows up here by itself.
+  {out.invitedBy || `Dein Kontakt bei ${out.company || 'der Firma'}`} kann dir eine öffnen. Sie erscheint hier von selbst.
+
+${out.invitedBy?.split(/\s+/)[0] || "Your contact"} lets you in
+  ${out.invitedBy?.split(/\s+/)[0] || "Dein Kontakt"} lässt dich herein
+
+It shows up here
+  Sie erscheint hier
+
+You open it, signed in already
+  Du öffnest sie und bist schon angemeldet
+
+Nothing to open yet
+  Noch gibt es nichts zu öffnen
+
+An admin adds an app, it shows up here, you open it.
+  Ein Admin fügt eine App hinzu, sie erscheint hier, du öffnest sie.
+
+Your admins are still setting up the first apps. Each one shows up here by itself as soon as you can use it.
+  Deine Admins richten gerade die ersten Apps ein. Jede erscheint hier von selbst, sobald du sie nutzen kannst.
+
+An admin adds an app
+  Ein Admin fügt eine App hinzu
+
+Something is missing, or does not work?
+  Fehlt etwas oder klappt etwas nicht?
+
+Ask {out.invitedBy ? `${out.invitedBy}, who invited you` : `your contact at ${out.company || 'the company'}`}. They can open more for you{last ? ' or move the end' : ''}.
+  Frag {out.invitedBy || `deinen Kontakt bei ${out.company || 'der Firma'}`}. Wer dich eingeladen hat, kann dir auch weitere Apps öffnen{last ? ' oder deinen Zugang verlängern' : ''}.
+
+Something does not work, or you need something?
+  Klappt etwas nicht oder brauchst du etwas?
+
+Tell me in your own words. I look after it, and I bring in a person when it takes one.
+  Sag es mir in deinen Worten. Ich kümmere mich darum und hole einen Menschen dazu, wenn es einen braucht.
+
+Ask me
+  Frag mich
+
+What your company knows
+  Was deine Firma weiß
+
+Search what others wrote down, or share something yourself.
+  Such in dem, was andere aufgeschrieben haben, oder teile selbst etwas.

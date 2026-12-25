@@ -16,6 +16,7 @@
   import { waits } from "../../backups/shared";
   import Way from "./Way.svelte";
   import Notice from "../../../lib/ui/Notice.svelte";
+  import { toClipboard } from "../../../lib/clipboard";
 
   type S = components["schemas"];
   let { apps, dns, cell, onchanged, onclose }: { apps: S["App"][]; dns?: S["DNS"]; cell: string; onchanged: () => Promise<unknown>; onclose: () => void } = $props();
@@ -56,7 +57,7 @@
   let copied = $state("");
   const copy = (v: string) =>
     doing.act("copy", async () => {
-      await navigator.clipboard.writeText(v);
+      await toClipboard(v);
       copied = v;
       setTimeout(() => (copied = ""), 1600);
       return "";
@@ -80,9 +81,9 @@
 
 <Sheet title="A name of your own" icon="globe" mid {onclose}>
   <h3 class="sh-h"><i class="n">1</i>Which app?</h3>
-  <div class="apps" role="radiogroup" aria-label="Which app">
+  <div class="apps" role="group" aria-label="Which app">
     {#each asked ? list.filter((x) => x.key === chosen) : list as x (x.key)}
-      <button type="button" role="radio" aria-checked={chosen === x.key} class:on={chosen === x.key} disabled={!!asked} onclick={() => (chosen = x.key)}><AppIcon title={x.what} mark={mark(logoKeys(x.app!))} size={36} /><span>{x.what}</span></button>
+      <button type="button" aria-pressed={chosen === x.key} class:on={chosen === x.key} disabled={!!asked} onclick={() => (chosen = x.key)}><AppIcon title={x.what} mark={mark(logoKeys(x.app!))} size={36} /><span>{x.what}</span></button>
     {:else}<p class="sh-p">No app has an address yet.</p>{/each}
   </div>
 

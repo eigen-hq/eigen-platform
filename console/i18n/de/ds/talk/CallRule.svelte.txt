@@ -1,0 +1,29 @@
+Any name or number in place of ${list(parts.filter((p) => open.includes(p.place)).map((p) => p.value))}; the rest exactly as here.
+  Egal, was an der Stelle von ${list(parts.filter((p) => open.includes(p.place)).map((p) => p.value))} steht, solange es ein Name oder eine Zahl ist. Der Rest bleibt genau so.
+
+Exactly this call again. Press a part to let it differ.
+  Nur genau dieser Aufruf noch einmal. Tipp auf einen Teil, der anders sein darf.
+
+{covers.length ? "From now on, let calls like these run in" : "From now on, let calls like this run in"} {title} without asking{#if covers.length} <span>this step and {covers.length > 1 ? "steps" : "step"} {list(covers.map(String))}</span>{/if}
+  {covers.length ? "Solche Aufrufe" : "Einen solchen Aufruf"} in {title} ab jetzt ohne Nachfrage ausführen{#if covers.length} <span>dieser Schritt und {covers.length > 1 ? "die Schritte" : "Schritt"} {list(covers.map(String))}</span>{/if}
+
+Parts that may differ
+  Teile, die anders sein dürfen
+
+any value in place of ${p.value}
+  egal was statt ${p.value}
+
+${p.value}, stays
+  ${p.value}, bleibt so
+
+any
+  beliebig
+
+{title} is backed up before each run; the change log lists every one.
+  Vorher wird {title} jedes Mal gesichert, und jeder Aufruf steht unter Änderungen.
+
+Never another call: no other method, address or field, no link or mail address, nothing that deletes.
+  Nie etwas anderes: keine andere Methode, keine andere Adresse, kein anderes Feld, kein Link, keine Mailadresse und nichts, was löscht.
+
+You vouch such calls give nobody more rights and move no money: the platform cannot see that in a call.
+  Du bestätigst, dass solche Aufrufe niemandem mehr Rechte geben und kein Geld bewegen. Die Plattform sieht das einem Aufruf nicht an.

@@ -1,0 +1,32 @@
+The agents may spend ${money(g, to)} a month from now on.
+  Die Agenten dürfen ab jetzt ${money(g, to)} im Monat ausgeben.
+
+The agents' spend has no bound now.
+  Die Ausgaben der Agenten haben jetzt keine Grenze.
+
+reading the AI budget
+  das Laden des KI-Budgets
+
+the AI budget
+  das Ändern des KI-Budgets
+
+The AI budget is gone.
+  Das KI-Budget gibt es nicht mehr.
+
+Budget a month
+  Budget im Monat
+
+none
+  keins
+
+Spend this month against the budget
+  Ausgaben diesen Monat im Vergleich zum Budget
+
+So far {money(g, m.now)}{#if m.end !== undefined}, at this pace about {money(g, m.end)} by the month's end{/if}. {#if v && m.end !== undefined}{m.end > v ? "That would go past the budget." : `About ${money(g, v - m.end)} would be left.`}{/if}
+  Bisher {money(g, m.now)}{#if m.end !== undefined}, in diesem Tempo etwa {money(g, m.end)} bis Monatsende{/if}. {#if v && m.end !== undefined}{m.end > v ? "Das wäre über dem Budget." : `Etwa ${money(g, v - m.end)} blieben übrig.`}{/if}
+
+Apply
+  Übernehmen
+
+[value] none
+  keins

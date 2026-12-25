@@ -2,6 +2,7 @@
 // uploads as soon as it is picked; the message then names their IDs.
 import { api, must } from "./api/client.ts";
 import type { components } from "./api/schema";
+import { decimal } from "./text.ts";
 
 type Attachment = components["schemas"]["TaskAttachment"];
 
@@ -23,4 +24,4 @@ export async function fileURL(task: string, id: string) {
   return URL.createObjectURL(must(r));
 }
 
-export const fileSize = (b: number) => (b < 1024 ? `${b} B` : b < 1 << 20 ? `${Math.round(b / 1024)} KB` : `${(b / (1 << 20)).toFixed(1)} MB`);
+export const fileSize = (b: number) => (b < 1024 ? `${b} B` : b < 1 << 20 ? `${Math.round(b / 1024)} KB` : `${decimal(b / (1 << 20), 1, true)} MB`);

@@ -86,7 +86,7 @@
   <Waiting title="Looking at {s.name}" />
 {:else}
   <Head title={s.sentence} sub={s.sub} acting={s.acting} dot={s.dot} about={t} />
-  {#if s.missed.length || s.missedSlow.length}<p class="missed">I could not read everything just now ({[...s.missed, ...s.missedSlow].join(", ")}). <button class="lk" onclick={() => (s.reload.run(), s.slow())}>Try again</button></p>{/if}
+  {#if s.missed.length || s.missedSlow.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={() => (s.reload.run(), s.slow())}>Try again</button></p>{/if}
 
   <Waits {s} {asks} />
   {#if app.cutOff}

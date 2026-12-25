@@ -1,0 +1,11 @@
+Your knowledge as a space. Arrow keys turn it, plus and minus go closer and away. The list below holds the same entries.
+  Dein Wissen als Raum. Die Pfeiltasten drehen ihn, Plus und Minus bringen dich näher heran und weiter weg. Die Liste darunter enthält dieselben Einträge.
+
+Closer
+  Näher heran
+
+Further away
+  Weiter weg
+
+Turn
+  Drehen

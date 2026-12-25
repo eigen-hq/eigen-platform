@@ -1,0 +1,41 @@
+About you
+  Über dich
+
+Something about me
+  Etwas über mich
+
+I decide on costs, Jonas on technology.
+  Über Kosten entscheide ich, über Technik Jonas.
+
+Your words
+  Deine Wörter
+
+A word of ours
+  Ein Wort von uns
+
+The cloud means Files.
+  Mit „Cloud“ meinen wir Nextcloud.
+
+Your rules
+  Deine Regeln
+
+A rule
+  Eine Regel
+
+Invoices always go to Lea.
+  Rechnungen gehen immer an Lea.
+
+reading what I remember about you
+  das Laden meiner Notizen über dich
+
+One note
+  Eine Notiz
+
+${Word(live)} notes
+  ${Word(live)} Notizen
+
+Nothing yet
+  Noch nichts
+
+${list.length - FOLD} more ›
+  ${list.length - FOLD} weitere ›

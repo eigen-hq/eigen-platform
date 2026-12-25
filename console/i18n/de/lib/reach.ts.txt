@@ -1,0 +1,59 @@
+UDP ${o.port}
+  =
+
+every port, ping included
+  alle Ports, auch Ping
+
+port ${ps[0]}
+  Port ${ps[0]}
+
+ports ${ps.slice(0, -1).join(", ")} and ${ps.at(-1)}
+  Ports ${ps.slice(0, -1).join(", ")} und ${ps.at(-1)}
+
+Every port and protocol, ping included
+  Alle Ports und Protokolle, auch Ping
+
+Servers on the internet
+  Server im Internet
+
+Any public address on the internet, never your company's network
+  Jede öffentliche Adresse im Internet, nie dein Firmennetz
+
+${a}, looked up in your network's DNS every half minute
+  ${a}, jede halbe Minute im DNS deines Netzes nachgeschlagen
+
+Now at
+  Gerade unter
+
+Range
+  Bereich
+
+${a}: ${r.count.toLocaleString("en")} addresses, ${r.first} to ${r.last}
+  ${a}: ${r.count.toLocaleString("de-DE")} Adressen, ${r.first} bis ${r.last}
+
+${a}: every device in that IPv6 network
+  ${a}: jedes Gerät in diesem IPv6-Netz
+
+${a}, one device
+  ${a}, ein Gerät
+
+Stays closed
+  Bleibt zu
+
+The cell's own ${inside.length === 1 ? "machine" : "machines"} ${inside.join(", ")} and its internal network
+  ${inside.length === 1 ? "Der Server" : "Die Server"} der Plattform (${inside.join(", ")}) und ihr internes Netz
+
+The cell's own machines and its internal network
+  Die Server der Plattform und ihr internes Netz
+
+port ${o.port}
+  Port ${o.port}
+
+lets it reach ${named(added)}
+  öffnet den Weg zu ${named(added)}
+
+stops it reaching ${named(dropped)}
+  schließt den Weg zu ${named(dropped)}
+
+[detail] Address
+  Adresse

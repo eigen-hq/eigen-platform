@@ -10,7 +10,7 @@
   import { onMachine, plannedLine, what } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
-  import { machineName, plural } from "../../lib/text";
+  import { machineName, plural, decimal } from "../../lib/text";
   import { ago, clock24 } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -86,7 +86,7 @@
 
   const standing = $derived(m.gone ? "Declared gone." : m.leaving ? "It is being emptied." : m.planned ? plannedLine(m.planned) : !m.ready ? `It stopped answering ${ago(m.since)}.` : `Running since ${ago(m.since)}, without a break.`);
   const meters = $derived([
-    { label: "Processor", p: pct(m.cpuUsed, m.cpu), text: m.cpuUsed === undefined ? "not measured" : `${+m.cpuUsed.toFixed(1)} of ${m.cpu} cores` },
+    { label: "Processor", p: pct(m.cpuUsed, m.cpu), text: m.cpuUsed === undefined ? "not measured" : `${decimal(m.cpuUsed)} of ${m.cpu} cores` },
     { label: "Memory", p: pct(m.memoryUsed, m.memory), text: m.memoryUsed === undefined ? "not measured" : `${big(m.memoryUsed)} of ${big(m.memory)}` },
     { label: "Disk", p: pct(m.diskUsed, m.disk), text: m.diskUsed === undefined ? big(m.disk) : `${big(m.diskUsed)} of ${big(m.disk)}` },
   ]);

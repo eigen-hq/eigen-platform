@@ -1,0 +1,86 @@
+Set where backups go
+  Ort für Backups festlegen
+
+Set the mail server
+  Mailserver einstellen
+
+Move the mail domain
+  Mail-Domain umziehen
+
+Let the cell set its DNS records
+  DNS-Einträge der Plattform überlassen
+
+Change DNS records
+  DNS-Einträge ändern
+
+Set the model provider
+  KI-Anbieter einrichten
+
+Run a model in the cell
+  Eigenes KI-Modell einrichten
+
+Call a tool outside the cell
+  Ein Werkzeug von außen nutzen
+
+Prepare an app to install
+  Eine App zum Installieren vorbereiten
+
+Let support in for a while
+  Den Support für eine Weile hereinlassen
+
+Carry out a plan
+  Einen Plan abarbeiten
+
+Give your key for an app
+  Deinen Schlüssel für eine App hinterlegen
+
+Change how the cell protects itself
+  Den Schutz der Plattform ändern
+
+Give a sender a limit of its own
+  Einem Absender eine eigene Grenze geben
+
+Change a place apps' rules name
+  Einen Ort aus den Zugangsregeln ändern
+
+Group
+  Gruppe
+
+Members
+  Mitglieder
+
+[stepKind] Person
+  =
+
+[stepKind] Access
+  Zugriff
+
+In the app
+  In der App
+
+In the cell
+  Auf der Plattform
+
+body:
+  =
+
+Access key ID
+  Zugriffsschlüssel-ID
+
+[password] Password
+  Passwort
+
+Private key
+  Privater Schlüssel
+
+API key
+  API-Schlüssel
+
+The key's secret
+  Geheimnis des Schlüssels
+
+The list's key
+  Schlüssel der Liste
+
+back to the cell's domain
+  zurück zur Domain der Plattform

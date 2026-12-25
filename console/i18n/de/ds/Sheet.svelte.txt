@@ -1,0 +1,14 @@
+In the guide
+  In der Anleitung
+
+Open page
+  Seite öffnen
+
+Ask about this …
+  Frag etwas dazu …
+
+Ask the agent about {title}
+  Den Agenten zu „{title}“ fragen
+
+Send
+  Senden

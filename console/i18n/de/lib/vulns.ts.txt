@@ -1,0 +1,65 @@
+Not scanned yet
+  Noch nicht geprüft
+
+I scan what ${title} runs within minutes of it running.
+  Ein paar Minuten nach dem Start prüfe ich, was in ${title} läuft.
+
+Could not be scanned
+  Ließ sich nicht prüfen
+
+${plural(fix, "serious hole")} with a fix
+  ${plural(fix, "ernste Lücke|ernste Lücken")} mit Lösung
+
+Version ${check.update} waits for your yes. It may carry the fixes; it backs up first and goes back by itself if it fails.
+  Version ${check.update} wartet auf dein Ja und bringt die Lösungen wahrscheinlich mit. Vorher kommt ein Backup. Klappt das Update nicht, geht die App von selbst auf die alte Version zurück.
+
+Version ${check.update} comes in the update window by itself. The next scan shows whether they are gone.
+  Version ${check.update} kommt im Zeitfenster für Updates von selbst. Die nächste Prüfung zeigt, ob ${fix === 1 ? "die Lücke weg ist" : "die Lücken weg sind"}.
+
+${plural(fix, "serious hole")}, fix not shipped yet
+  ${plural(fix, "ernste Lücke|ernste Lücken")}, Lösung noch nicht in der App
+
+A newer package fixes ${fix === 1 ? "it" : "them"}, but no version of ${title} carries it yet. I scan again every night.
+  Ein neueres Paket schließt sie, aber noch keine Version von ${title} bringt es mit. Ich prüfe jede Nacht neu.
+
+${plural(all, "serious hole")}, no fix yet
+  ${plural(all, "ernste Lücke|ernste Lücken")}, noch ohne Lösung
+
+Nobody has published a fix. I scan again every night.
+  Bisher hat niemand eine Lösung veröffentlicht. Ich prüfe jede Nacht neu.
+
+${plural(unread, "image")} not scanned
+  ${plural(unread, "Image|Images")} nicht geprüft
+
+The others have ${plural(total(check.counts), "minor hole")}, none critical or high.
+  In den anderen ${total(check.counts) === 1 ? "steckt" : "stecken"} nur ${plural(total(check.counts), "kleinere Lücke|kleinere Lücken")}, nichts Ernstes.
+
+The others have no known hole.
+  In den anderen ist keine Lücke bekannt.
+
+No serious holes known
+  Keine ernsten Lücken bekannt
+
+${plural(total(check.counts), "minor one")} known, none critical or high.
+  ${plural(total(check.counts), "kleinere Lücke|kleinere Lücken")} bekannt, nichts Ernstes.
+
+Nothing known at all.
+  Es ist überhaupt keine Lücke bekannt.
+
+[critical] critical
+  kritisch
+
+[high] high
+  hoch
+
+[medium] medium
+  mittel
+
+[low] low
+  niedrig
+
+[unknown] unknown
+  unbekannt
+
+[countsSaid] none
+  keine

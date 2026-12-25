@@ -197,6 +197,45 @@ func TestPlatformUpdater(t *testing.T) {
 		t.Errorf("a machine that does not answer: %+v, %+v", u.State.History[0], u.Wish)
 	}
 
+	// A part of it could not be downloaded: that is no word on the release, so
+	// it comes again another night, and not every night (E-1052).
+	set(cell.PlatformUpdates, "wish", "")
+	for i := range platformTries {
+		if r := until(2 * 24 * time.Hour); r == nil || r.Version != "v0.6.2" {
+			t.Fatalf("try %d after a download that failed: %+v", i+1, r)
+		}
+		ends(cell.PlatformWentBack, "Certificates and databases: CloudNativePG did not start: 0 of 1 services are ready. Why: cnpg-0 is not ready (ImagePullBackOff, 0 restarts)")
+		if r := until(6 * time.Hour); r != nil {
+			t.Fatalf("again in the same night: %+v", r)
+		}
+	}
+	if r := until(4 * 24 * time.Hour); r != nil || read().State.WentBack["v0.6.2"] == "" {
+		t.Fatalf("it never gives up: %+v, %+v", r, read().State.WentBack)
+	}
+	// Going back failed too: the next release may be the cure, though the cell
+	// is not well. The machine that could not have it says that it is stuck
+	// still, and gets it another night.
+	ill := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-health"},
+		Data: map[string]string{"status.json": `{"state":"degraded","checked":"2036-01-01T00:00:00Z"}`}}
+	if err := c.Update(ctx, ill); err != nil {
+		t.Fatal(err)
+	}
+	set(cell.PlatformUpdates, "result", js(cell.PlatformUpdateResult{Version: "v0.6.2", From: "v0.6.1", State: cell.PlatformStuck, Error: "no space", At: now}))
+	latest = "v0.6.3"
+	if r := until(4 * 24 * time.Hour); r == nil || r.Version != "v0.6.3" {
+		t.Fatalf("the cure: %+v, %+v", r, read().State)
+	}
+	now = now.Add(5 * time.Minute)
+	set(cell.PlatformUpdates, "result", js(cell.PlatformUpdateResult{Version: "v0.6.2", From: "v0.6.1", State: cell.PlatformStuck, Error: "no space", At: now}))
+	if r := until(6 * time.Hour); r != nil {
+		t.Fatalf("again in the same night: %+v", r)
+	}
+	if r := until(24 * time.Hour); r == nil || r.Version != "v0.6.3" {
+		t.Fatalf("another night: %+v", r)
+	}
+	ends(cell.PlatformUpdated, "")
+	well()
+
 	// Own production takes what the others do not see yet.
 	set(cell.PlatformUpdates, "wish", "")
 	set("cell-config", "updates", "early")

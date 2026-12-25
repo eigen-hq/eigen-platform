@@ -47,7 +47,7 @@
 {#snippet row(x: Task)}
   <a class="tr" href="/agents/{encodeURIComponent(x.name)}">
     <i class="m" class:bad={waits(x)} class:warn={failed(x)} class:live={busy(x)}></i>
-    <span class="tx"><b class:agentv={busy(x)}>{line(x, title(x.app)).replace(/^About [^:]+: /, "")}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.withheld ? "Only they read what we wrote" : x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
+    <span class="tx"><b class:agentv={busy(x)}>{line(x, title(x.app), false)}</b><small>{busy(x) ? taskState(x, asksAgent(x, all)).label : says(x) || (x.withheld ? "Only they read what we wrote" : x.stopped?.why ? cap(x.stopped.why) : x.stopped ? `Stopped by ${byWhom(x.stopped.by)}` : "No answer")}</small></span>
     <span class="by"><time class:bad={waits(x)} class:warn={failed(x)}>{waits(x) ? (x.phase === "WaitingForInput" ? "Asks you" : "Needs you") : x.stopped ? "Stopped" : failed(x) ? "Could not finish" : ago(when(x))}</time><small>{cap(agentName(x) ?? "An agent")}</small></span>
   </a>
 {/snippet}
@@ -77,7 +77,7 @@
   {#if list.length > SHOWN && !shelf}<p class="small more"><button type="button" class="lk" onclick={() => (every = !every)}>{every ? "Show fewer" : `${list.length - SHOWN} more`}</button></p>{/if}
   {#if shelf}
     <div class="rows">
-      <div class="lg-d">{shelf.title}</div>
+      <h3 class="lg-d">{shelf.title}</h3>
       {#each shelf.tasks.slice(0, rows) as x (x.name)}{@render row(x)}{/each}
       {#if shelf.tasks.length > rows}<p class="small more"><button type="button" class="lk" onclick={() => (rows += 20)}>{shelf.tasks.length - rows} more</button></p>{/if}
       {#if shelf.app}<p class="small more"><a class="lk" href="/apps/{encodeURIComponent(shelf.app)}">Open {shelf.title} ›</a></p>{/if}
@@ -99,6 +99,7 @@
     border-radius: var(--r-pill);
     background: var(--bg-page);
     color: var(--mute);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .find:focus-within {
     box-shadow: inset 0 0 0 1.5px var(--ink);

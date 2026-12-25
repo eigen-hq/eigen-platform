@@ -160,7 +160,7 @@
     box-shadow: 0 0 0 2px var(--warn);
   }
   .extra:not(.on) .sw1 {
-    box-shadow: 0 0 0 2px var(--hl3);
+    box-shadow: 0 0 0 2px var(--edge);
   }
   .st {
     display: grid;
@@ -241,7 +241,7 @@
   .nums input {
     height: 26px;
     padding: 0 8px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-sm, 8px);
     background: var(--surface);
     color: var(--ink);

@@ -79,11 +79,9 @@ export { waits } from "../../../lib/decide";
 const role = () => signedIn()?.role ?? "none";
 export const isAdmin = () => role() === "admin";
 
-/** The role that makes a lock or a new password worth a second question: "an admin", "a manager", "an auditor"; "" for anyone else. */
-export function weighty(u: User): string {
-  const r = roleOf(u);
-  return r && r.role !== "viewer" ? `${r.role === "manager" ? "a" : "an"} ${r.label.toLowerCase()}` : "";
-}
+const WEIGHTY: Record<string, string> = { admin: "an admin", manager: "a manager", auditor: "an auditor" };
+/** The role that makes a lock or a new password worth a second question; "" for anyone else. */
+export const weighty = (u: User): string => WEIGHTY[roleOf(u)?.role ?? ""] ?? "";
 
 /** The person looking: a block never locks or resets their own account. */
 export const me = () => signedIn()?.username ?? "";

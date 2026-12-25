@@ -14,12 +14,12 @@ export type Agent = S["Agent"];
 export const isRoleGroup = (g: string) => g.startsWith("cell-");
 export const AGENTS = "cell-agents";
 
-/** The console roles, by the group that gives each, most rights first. */
+/** The console roles, by the group that gives each, most rights first; all: what everyone who has it is called. */
 export const ROLES = [
-  { group: "cell-admins", role: "admin", label: "Admin", says: "runs the cell: this console with every to-do" },
-  { group: "cell-managers", role: "manager", label: "Manager", says: "decides updates, restarts and restores of their departments' apps" },
-  { group: "cell-auditors", role: "auditor", label: "Auditor", says: "reads the cell and its record, changes nothing" },
-  { group: "cell-viewers", role: "viewer", label: "Viewer", says: "reads the state of the apps" },
+  { group: "cell-admins", role: "admin", label: "Admin", all: "Admins", says: "runs the cell: this console with every to-do" },
+  { group: "cell-managers", role: "manager", label: "Manager", all: "Managers", says: "decides updates, restarts and restores of their departments' apps" },
+  { group: "cell-auditors", role: "auditor", label: "Auditor", all: "Auditors", says: "reads the cell and its record, changes nothing" },
+  { group: "cell-viewers", role: "viewer", label: "Viewer", all: "Viewers", says: "reads the state of the apps" },
 ] as const;
 export type Role = (typeof ROLES)[number];
 

@@ -13,7 +13,7 @@ type Finding = S["CellHealth"]["findings"][number];
 export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
 
 export const pct = (used: number | undefined, size: number) => (used === undefined || !size ? undefined : Math.round((100 * used) / size));
-/** Past this share of its disk the storage places no new data on a machine (Longhorn's line, health.roomFull). */
+/** Past this share of its disk a machine takes no new app and gives none more room (the cell's line, health.roomFull). */
 const STORAGE_LINE = 0.75;
 
 /** The platform warns of the machine's disk (E-612): from 65 %, or sooner when it will pass the storage's line within two days. */
@@ -25,7 +25,7 @@ export function diskSay(n: Node): string {
   const left = STORAGE_LINE * n.disk - used + (n.diskImages ?? 0);
   const days = n.diskGrowth && left > 0 ? Math.floor(left / n.diskGrowth) : undefined;
   const when = left <= 0 ? "it is past that now" : days === undefined ? "" : days < 1 ? "it gets there today at its pace" : `it gets there in about ${plural(days, "day")} at its pace`;
-  return `${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % no new data fits there${when ? `, and ${when}` : ""}.`;
+  return `${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % it takes no new app and gives none more room${when ? `, and ${when}` : ""}.`;
 }
 
 /** Away, unless planned work explains it. */

@@ -40,7 +40,7 @@ const keepRetry = 30 * time.Minute
 // writes the list; the backup job forgets the lists before the newest. It
 // reports whether the backup's snapshot is there to be kept. The list
 // starts with an empty line: restic saves no file from an empty stdin.
-const keepScript = `restic snapshots --retry-lock 10m --json --host "$APP.keeps" > /tmp/keeps.json
+const keepScript = resticOpen + `restic snapshots --retry-lock 10m --json --host "$APP.keeps" > /tmp/keeps.json
 : > /tmp/old
 if grep -q '"id"' /tmp/keeps.json; then restic dump --retry-lock 10m --host "$APP.keeps" latest /keeps > /tmp/old; fi
 {

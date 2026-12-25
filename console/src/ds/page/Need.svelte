@@ -9,7 +9,7 @@
 
 <div class="dwrap dtop">
   <section class="dsec need">
-    <div class="ch"><span class="ct"><Icon name="todo" /><span>{title}</span></span></div>
+    <div class="ch"><span class="ct"><Icon name="todo" /><h2>{title}</h2></span></div>
     <div class="dn-b">{@render children()}</div>
   </section>
 </div>

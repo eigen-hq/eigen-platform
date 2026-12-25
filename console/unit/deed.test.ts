@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deed, deedLine } from "../src/lib/deed.ts";
+import { deed, deedLine, toDo } from "../src/lib/deed.ts";
 
 const a = (action: string, targets: string[], outcome?: "succeeded" | "failed" | "rolledBack" | "accepted") => ({ action, targets, outcome });
 const NAMES: Record<string, string> = { "app/nextcloud": "Nextcloud", "app/wiki": "Wiki", "app/crm": "CRM", "app/chat": "Chat", "user/tom": "Tom Brandt", "group/cell-admins": "Admins" };
@@ -24,9 +24,18 @@ test("the same thing done several times is one", () => {
   assert.equal(deed(back("wiki", "crm", "nextcloud", "chat"), word), "backed up Wiki, CRM and 2 more");
 });
 
-test("an operation without a sentence is told from its name", () => {
-  assert.equal(deed(a("setDNSZone", ["cell"]), word), "set the DNS zone");
-  assert.equal(deed(a("setAppBandwidth", ["app/wiki"]), word), "set the app bandwidth of Wiki");
-  assert.equal(deed(a("postponeUpdate", ["app/wiki"]), word), "postponed the update of Wiki");
+test("what only has a number is not named, and what is missing falls away", () => {
+  assert.equal(deed(a("updateNote", ["note/12"]), word), "corrected a note");
+  assert.equal(deed(a("setMyAppKey", ["app-key/wiki"]), word), "left their own key for Wiki");
+  assert.equal(deed(a("removeSharedMailboxPerson", ["shared-mailboxe/contact", "people/tom"]), word), "took the shared mailbox contact away from Tom Brandt");
+  assert.equal(deed(a("createTask", ["cell"]), word), "gave the agents a task");
+  assert.equal(deed(a("createBackups", ["cell"]), word), "backed up every app");
+  assert.equal(deed(a("setUnderAttack", ["cell"]), word), "switched the protection of the cell against attacks");
+  assert.equal(toDo("setReachRules", ["app/wiki"], word), "Change who reaches Wiki");
+});
+
+test("an operation without words is told from its name", () => {
+  assert.equal(deed(a("paintWall", ["app/wiki"]), word), "painted the wall of Wiki");
+  assert.equal(deed(a("tidyApp", ["app/wiki"]), word), "tidied Wiki");
   assert.equal(deed(a("POST /v0/x", []), word), "called POST /v0/x");
 });

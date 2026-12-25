@@ -12,7 +12,7 @@ import { what, type Finding } from "../lib/finding.ts";
 import { isDown, isUp, lastBackup } from "../lib/home.ts";
 import { misfits } from "../lib/adapted.ts";
 import type { Layer } from "../lib/layers.ts";
-import { heldFrom, heldLately, heldName, MALWARE, scans, turning } from "../lib/malware.ts";
+import { heldFrom, heldLately, heldName, MALWARE, scans, turning, are } from "../lib/malware.ts";
 import type { Mark } from "../lib/logos.ts";
 import { sizeOf } from "../lib/room.ts";
 import { plural } from "../lib/text.ts";
@@ -396,7 +396,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   const scanner: Wait[] = admin && q && (noRoom || q.scanner.old || held.length)
     ? [{
         key: "malware", lead: { icon: "shield" }, head: "Malware protection",
-        question: noRoom ? `${scans(q.scanner)} ${scans(q.scanner) === "Mail" ? "is" : "are"} not checked for malware` : q.scanner.old ? "The malware scanner does not know the newest malware" : held.length === 1 ? `${heldName(held[0]!)} is in quarantine` : `${held.length} files with malware are in quarantine`,
+        question: noRoom ? `${scans(q.scanner)} ${are(q.scanner)} not checked for malware` : q.scanner.old ? "The malware scanner does not know the newest malware" : held.length === 1 ? `${heldName(held[0]!)} is in quarantine` : `${held.length} files with malware are in quarantine`,
         sub: noRoom ? "No machine has the room for the scanner. Add one, start it anyway, or go without it." : q.scanner.old ? "Its signatures do not renew. See why, and have Ops repair it." : `${heldFrom(held[0]!)}. Nobody got it.`,
         href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do",
       }]

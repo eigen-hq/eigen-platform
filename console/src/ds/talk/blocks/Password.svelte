@@ -33,7 +33,7 @@
     });
 </script>
 
-<Frame {r} {act} doing="a new password for {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading a new password for {b.subject}" doing="a new password for {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children({ u })}
     {#if !u}
       <p class="none">{b.subject} is no longer in the cell.</p>

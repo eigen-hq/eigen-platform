@@ -125,10 +125,28 @@ spec:
               cd - >/dev/null
             fi
             export NEXT_PRIVATE_DIRECT_DATABASE_URL="$NEXT_PRIVATE_DATABASE_URL"
-            npx prisma migrate deploy --schema ../../packages/prisma/schema.prisma
-            npx prisma db execute --schema ../../packages/prisma/schema.prisma --file /cell/admins.sql
+            # Not with npx, nor with upstream's start.sh, which does no more than
+            # this: npx starts a shell for each, which the cell's sensor reports
+            # (E-1191).
+            export NODE_OPTIONS="--require /cell/prisma.js"
+            prisma() { node ../../node_modules/prisma/build/index.js "$@" --schema ../../packages/prisma/schema.prisma; }
+            prisma migrate deploy
+            prisma db execute --file /cell/admins.sql
             [ -n "$NEXT_PRIVATE_SMTP_FROM_NAME" ] || export NEXT_PRIVATE_SMTP_FROM_NAME=Documenso
-            exec sh start.sh
+            export HOSTNAME=0.0.0.0
+            exec node build/server/main.js
+        # Prisma asks a shell twice at each start which machine and which OpenSSL
+        # this is. The cell's sensor reports such shells (E-1191), so node answers.
+        - path: /cell/prisma.js
+          content: |
+            const child = require("node:child_process");
+            const { exec } = child;
+            const known = { "uname -m": () => require("node:os").machine(), "ldconfig -p": () => require("node:fs").readdirSync("/usr/lib").find((f) => /^libssl\.so\.[1-9]/.test(f)) };
+            child.exec = Object.assign(function (command, ...rest) {
+              const answer = Object.entries(known).find(([ask]) => String(command).startsWith(ask))?.[1]();
+              if (!answer) return exec.call(this, command, ...rest);
+              process.nextTick(rest.at(-1), null, { stdout: answer, stderr: "" });
+            }, exec);
         - path: /cell/admins.sql
           content: |
             -- The first sign-in writes the token of the cell's account; its

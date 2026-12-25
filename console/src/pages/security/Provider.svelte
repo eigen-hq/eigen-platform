@@ -24,7 +24,7 @@
     <span><b>{tokens(provider.input)}</b>tokens in</span><span><b>{tokens(provider.output)}</b>tokens out</span><span><b>{provider.inside ? "free" : money(provider.cost, b.models.currency)}</b>{provider.unpriced.length ? "this month, partly a guess" : "this month"}</span><span><b>{provider.inside ? "Your cell" : provider.country ? providerPlace(provider).replace("Based in ", "") : "Unknown"}</b>{provider.inside ? "nothing leaves" : provider.country ? "based in" : "country, ask them"}</span>
   </div>
   {#each groups as g (g.label)}
-    <div class="lg-d">{g.label}</div>
+    <h3 class="lg-d">{g.label}</h3>
     {#each g.users as u (u.kind + u.name)}
       {@const an = appOfUse(u)}
       {#if an}

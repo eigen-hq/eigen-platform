@@ -170,13 +170,12 @@ awk '$4 == "SOA" { found = 1 } END { exit !found }' /work/zone.txt ||
 // answers with both addresses until it tells it again the next day.
 const namesUploadScript = `set -eu
 cd /work
-` + namesCells + `restic cat config >/dev/null 2>&1 || restic init >/dev/null
-fail() { tail -c 1000 err > /dev/termination-log; exit 1; }
+` + namesCells + resticOpen + `fail() { tail -c 1000 err > /dev/termination-log; exit 1; }
 cells zone.txt > have.txt
 n=$(wc -l < have.txt)
-restic snapshots --host cell-names --latest 1 --json > snaps 2>err || fail
+restic snapshots --no-lock --host cell-names --latest 1 --json > snaps 2>err || fail
 if grep -q '"id"' snaps; then
-  restic dump --host cell-names latest /zone.txt > copy.txt 2>err || fail
+  restic dump --no-lock --host cell-names latest /zone.txt > copy.txt 2>err || fail
   cells copy.txt | awk -v z="$ZONE." '
     { c = substr($1, 1, length($1) - length(z) - 1); sub(/.*[.]/, "", c) }
     FILENAME == "have.txt" { have[c]; next }

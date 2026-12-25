@@ -1,0 +1,26 @@
+Image
+  Bild
+
+PDF
+  =
+
+Archive
+  Archiv
+
+Text
+  Text
+
+Open {f.name}
+  {f.name} öffnen
+
+Remove {f.name}
+  {f.name} entfernen
+
+Not readable
+  Nicht lesbar
+
+Not sent
+  Nicht gesendet
+
+Uploading
+  Wird hochgeladen

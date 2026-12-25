@@ -46,9 +46,12 @@ export const blind = (c: Check | undefined) => !!c?.images?.length && c.images.e
 /** The apps to act on first: an update that waits for a person, then the most serious. */
 export const ACT_ORDER: Record<Act, number> = { update: 0, window: 1, wait: 2, none: 3 };
 
+/** How serious a hole is, in words. */
+export const SEVERITY: Record<Sev, string> = { critical: "critical", high: "high", medium: "medium", low: "low", unknown: "unknown" };
+
 /** "2 critical, 70 high". */
 export function countsSaid(c: Counts | undefined, from: Sev[] = ["critical", "high"]): string {
-  const parts = from.filter((s) => count(c, s)).map((s) => `${count(c, s).toLocaleString("en")} ${s}`);
+  const parts = from.filter((s) => count(c, s)).map((s) => `${count(c, s).toLocaleString("en")} ${SEVERITY[s]}`);
   return parts.length ? parts.join(", ") : "none";
 }
 

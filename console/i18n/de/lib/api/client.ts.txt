@@ -1,0 +1,32 @@
+The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}
+  Die Plattform nimmt deine Anmeldung nicht an. Du bist angemeldet, aber dein Konto ist hier noch nicht bekannt. Frag einen Admin. Details: ${body.error ?? "HTTP 401"}
+
+Bearer ${token}
+  =
+
+The cell does not answer
+  Die Plattform antwortet nicht
+
+Either your internet is down, or the cell itself is. Nothing you did caused it.
+  Entweder ist dein Internet gerade weg oder die Plattform. An dir liegt es nicht.
+
+Open another website: if that does not work either, it is your internet.
+  Öffne eine andere Website. Geht die auch nicht, liegt es an deinem Internet.
+
+If it does, the machine the cell runs on may be off or stuck: restart it at its provider.
+  Geht sie, ist vielleicht der Server aus, auf dem alles läuft, oder er hängt. Starte ihn beim Hosting-Anbieter neu.
+
+The platform did not answer
+  Die Plattform hat nicht geantwortet
+
+It may be starting up after an update. Your apps run on meanwhile.
+  Vielleicht startet sie gerade nach einem Update. Deine Apps laufen inzwischen weiter.
+
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+HTTP ${r.response.status} without a body the API writes
+  HTTP ${r.response.status}, ohne Inhalt von der API
+
+The API kept the setting as a proposal instead of applying it.
+  Die Einstellung ist nur als Vorschlag gespeichert. Sie gilt noch nicht.

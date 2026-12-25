@@ -37,7 +37,7 @@ The machine is too small for everything Anna wants.
 Anna connects an AI provider, first with a wrong key, then with the right one.
 
 - The wrong key is refused, with the reason in plain words, and nothing is saved.
-- The right one is tried with a real question.
+- The right one is tried with a real question. (not yet)
 - It gets a spending limit by itself.
 
 ### A5 The backups get a place
@@ -101,14 +101,14 @@ Anna tells the agent who starts on Monday, with name, address and team.
 Lea forgot her password, and Jonas lost his phone.
 
 - Lea helps herself from the sign-in page.
-- Anna gives Jonas a new start in one press.
+- Anna gives Jonas a new start from his sheet.
 - Each gets one link, and it works once.
 
 ### B4 An app is down
 
 Lea opens an app that does not run.
 
-- She reads in plain words that it is down and that it is being looked after.
+- She reads in plain words that it is down and that it is being looked after. (not yet)
 - The cell starts it again by itself.
 - Anna reads what happened, not a log.
 
@@ -163,7 +163,7 @@ Tom's last day is the 31st.
 
 - On that day his account, his apps and his assistants close.
 - What he owned goes to someone who stays, and so does his mail.
-- It can be undone for 30 days.
+- It can be undone for 20 days.
 
 ### C2 A folder was deleted three weeks ago
 
@@ -218,8 +218,9 @@ Lea's laptop is gone, and she has her phone.
 
 ### D1 Nobody sees what is not theirs
 
-- Lea opens no page of the console and none of its data.
+- The console shows Lea nothing of the company's IT and gives her none of its data.
 - She sees no app, mail or conversation of someone else, in no page, search or tool.
+- Whoever is not signed in is told nothing at all.
 
 ### D2 Nothing final without a yes
 

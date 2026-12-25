@@ -1,0 +1,23 @@
+Connect yours ›
+  Assistenten verbinden ›
+
+{friends.length - shown.length} more ›
+  {friends.length - shown.length} weitere ›
+
+In your name
+  In deinem Namen
+
+Your rights, never more
+  Nur mit deinen Rechten
+
+${a.title}, with your own key
+  ${a.title}, mit deinem eigenen Schlüssel
+
+more
+  weitere
+
+No app is open to you yet.
+  Noch steht dir keine App offen.
+
+Looking at your apps …
+  Ich sehe nach deinen Apps …

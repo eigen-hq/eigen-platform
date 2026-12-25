@@ -1,0 +1,344 @@
+Chat apps
+  Chat-Apps
+
+Code editors
+  Code-Editoren
+
+Sign in with your cell account and agree once.
+  Melde dich mit demselben Konto an wie hier und stimme einmal zu.
+
+ChatGPT
+  =
+
+On chatgpt.com, in Business, Enterprise and Edu workspaces
+  Auf chatgpt.com, in Workspaces mit Business, Enterprise oder Edu
+
+Add the cell as a plugin.
+  Füge die Plattform als Plugin hinzu.
+
+On chatgpt.com, open **Plugins**, click **+** and choose **Add custom MCP server**. Name it `cell` and enter this address under **Connection**:
+  Öffne auf chatgpt.com **Plugins**, klicke auf **+** und wähle **Add custom MCP server**. Nenne ihn `cell` und trage diese Adresse unter **Connection** ein:
+
+[label] address
+  Adresse
+
+Sign in.
+  Melde dich an.
+
+Choose OAuth as the authentication, tick the acknowledgement and click **Create as a plugin**. Install the plugin: ChatGPT opens the cell's sign-in page. ${signIn} In a new chat, mention \`@cell\` to use it.
+  Wähle OAuth als Authentifizierung, setze den Haken zur Bestätigung und klicke auf **Create as a plugin**. Installiere das Plugin: ChatGPT öffnet dann die Anmeldeseite deiner Plattform. ${signIn} In einem neuen Chat holst du die Plattform mit \`@cell\` dazu.
+
+You see no **Add custom MCP server**: in a Business workspace only admins and owners create such plugins, and in Enterprise and Edu an admin grants the permission **Create plugins with MCPs**. ChatGPT Pro uses only the read tools of a custom server, and the phone app cannot add one.
+  Fehlt **Add custom MCP server**? In einem Business-Workspace legen nur Admins und Owner solche Plugins an. In Enterprise und Edu vergibt ein Admin das Recht **Create plugins with MCPs**. ChatGPT Pro nutzt von einem eigenen Server nur die Werkzeuge, die lesen, und in der Handy-App lässt sich keiner hinzufügen.
+
+Claude
+  =
+
+On claude.ai, the desktop app and your phone
+  Auf claude.ai, in der Desktop-App und auf dem Handy
+
+Add a custom connector.
+  Füge einen eigenen Connector hinzu.
+
+In Claude, open **Settings**, then **Connectors**, and add a custom connector with this address:
+  Öffne in Claude **Settings**, dann **Connectors**, und füge einen eigenen Connector mit dieser Adresse hinzu:
+
+Click **Connect**: Claude opens the cell's sign-in page. ${signIn} Claude's apps on your computer and phone use it too.
+  Klicke auf **Connect**: Claude öffnet die Anmeldeseite deiner Plattform. ${signIn} Die Claude-Apps auf deinem Computer und Handy nutzen die Verbindung mit.
+
+On a Team or Enterprise plan an owner adds the connector once under **Organization settings**, **Connectors** (**Add**, **Custom**, **Web**); then each person connects it. A Free account holds one custom connector.
+  Mit einem Team- oder Enterprise-Tarif fügt ein Owner den Connector einmal hinzu, unter **Organization settings**, **Connectors** (**Add**, **Custom**, **Web**). Danach verbinden ihn alle einzeln mit ihrem Konto. Mit einem Free-Konto geht genau ein eigener Connector.
+
+Mistral Vibe
+  =
+
+Le Chat
+  =
+
+On chat.mistral.ai, formerly Le Chat; an admin adds it
+  Auf chat.mistral.ai (früher Le Chat), eingerichtet von einem Admin
+
+On chat.mistral.ai, open **Connectors**, click **+ Add Connector** and open the **Custom MCP Connector** tab. Name it `cell` and enter this address as the server URL:
+  Öffne auf chat.mistral.ai **Connectors**, klicke auf **+ Add Connector** und wechsle zum Tab **Custom MCP Connector**. Nenne ihn `cell` und trage diese Adresse als Server-URL ein:
+
+Click **Connect**: Vibe finds the cell's sign-in by itself and opens it. ${signIn}
+  Klicke auf **Connect**: Vibe findet die Anmeldung deiner Plattform von selbst und öffnet sie. ${signIn}
+
+Only an admin adds a custom connector. On the Free, Pro and Student plans the account's owner is its admin.
+  Einen eigenen Connector fügt nur ein Admin hinzu. Bei Free, Pro und Student ist das die Person, der das Konto gehört.
+
+Perplexity
+  =
+
+On perplexity.ai, for you or your organization
+  Auf perplexity.ai, für dich oder deine Organisation
+
+In Perplexity, open **Plugins** in the sidebar, click **Add custom**, then **Add MCP connector**, and choose **Remote**. Name it `cell` and enter this address as the MCP server URL:
+  Öffne in Perplexity **Plugins** in der Seitenleiste, klicke auf **Add custom**, dann auf **Add MCP connector**, und wähle **Remote**. Nenne ihn `cell` und trage diese Adresse als MCP-Server-URL ein:
+
+Under **Advanced** keep OAuth as the authentication and Streamable HTTP as the transport, tick the acknowledgement and add it. Perplexity opens the cell's sign-in page. ${signIn}
+  Lass unter **Advanced** OAuth als Authentifizierung und Streamable HTTP als Transport stehen, setze den Haken zur Bestätigung und füge ihn hinzu. Perplexity öffnet die Anmeldeseite deiner Plattform. ${signIn}
+
+In an organization, an admin first turns on **Allow members to add custom connectors** under **Organization settings**, **Connectors**: it is off at first.
+  In einer Organisation schaltet zuerst ein Admin **Allow members to add custom connectors** ein, unter **Organization settings**, **Connectors**. Am Anfang ist es aus.
+
+Langdock
+  =
+
+On app.langdock.com: chats, agents and Langdock Code
+  Auf app.langdock.com: Chats, Agenten und Langdock Code
+
+Add the cell as a remote MCP server.
+  Füge die Plattform als Remote-MCP-Server hinzu.
+
+In Langdock, open **Plugins** in the sidebar, click **Create** and choose **Connect remote MCP**. Enter this address as the **Server URL**:
+  Öffne in Langdock **Plugins** in der Seitenleiste, klicke auf **Create** und wähle **Connect remote MCP**. Trage diese Adresse als **Server URL** ein:
+
+Choose **OAuth 2.0 (CIMD)** as the **Authentication method** and click **Create and connect**: Langdock opens the cell's sign-in page. ${signIn} Then click **List Server Features**, tick the tools you want and save.
+  Wähle **OAuth 2.0 (CIMD)** als **Authentication method** und klicke auf **Create and connect**: Langdock öffnet die Anmeldeseite deiner Plattform. ${signIn} Klicke dann auf **List Server Features**, hake die Werkzeuge an, die du willst, und speichere.
+
+Use it in a chat or in Langdock Code.
+  Nutze die Plattform im Chat oder in Langdock Code.
+
+Mention the cell with `@`, or just ask. Langdock Code uses the same connection, so there is nothing more to set up for it.
+  Hol sie mit `@` dazu oder frag einfach. Langdock Code nutzt dieselbe Verbindung, dort musst du nichts weiter einrichten.
+
+Only Editors and Admins add an integration (the permission **Create integrations**); a member asks an admin. Each colleague then connects with their own account. If Langdock refuses **CIMD**, choose **OAuth 2.0 (Dynamic Client Registration)** instead.
+  Eine Integration fügen nur Editors und Admins hinzu, sie haben das Recht **Create integrations**. Wer es nicht hat, fragt einen Admin. Danach verbinden sich alle mit ihrem eigenen Konto. Lehnt Langdock **CIMD** ab, nimm stattdessen **OAuth 2.0 (Dynamic Client Registration)**.
+
+Devin Desktop
+  =
+
+Windsurf
+  =
+
+The desktop app, formerly Windsurf
+  Die Desktop-App, früher Windsurf
+
+Add the cell to your MCP servers.
+  Trage die Plattform bei deinen MCP-Servern ein.
+
+Open the file `~/.config/devin/mcp_config.json` (on Windows `%APPDATA%\devin\mcp_config.json`) and put the cell in it, next to the servers it lists:
+  Öffne die Datei `~/.config/devin/mcp_config.json` (unter Windows `%APPDATA%\devin\mcp_config.json`) und trage die Plattform dort ein, neben den Servern, die schon drinstehen:
+
+Open **Customize** in the agent sidebar and click **MCPs**. When \`cell\` shows **Needs authentication**, click **Authenticate**: your browser opens the cell's sign-in page. ${signIn}
+  Öffne **Customize** in der Seitenleiste des Agenten und klicke auf **MCPs**. Steht bei \`cell\` **Needs authentication**, klicke auf **Authenticate**: Dein Browser öffnet die Anmeldeseite deiner Plattform. ${signIn}
+
+Grok Build
+  =
+
+Cursor
+  =
+
+The desktop app, formerly Cursor
+  Die Desktop-App, früher Cursor
+
+Add the cell.
+  Füge die Plattform hinzu.
+
+Click the button: Grok Build opens and asks you to install the server `cell`.
+  Klicke auf den Knopf: Grok Build öffnet sich und fragt, ob du den Server `cell` installieren willst.
+
+Add to Grok Build
+  Zu Grok Build hinzufügen
+
+When Grok Build first uses the server, your browser opens the cell's sign-in page. ${signIn} The server shows under **Customize**.
+  Nutzt Grok Build den Server zum ersten Mal, öffnet dein Browser die Anmeldeseite deiner Plattform. ${signIn} Den Server findest du unter **Customize**.
+
+VS Code
+  =
+
+Visual Studio Code with GitHub Copilot
+  Visual Studio Code mit GitHub Copilot
+
+Click the button: VS Code opens the server `cell` for you to review and install.
+  Klicke auf den Knopf: VS Code zeigt dir den Server `cell`. Sieh ihn dir an und installiere ihn.
+
+[name] cell
+  =
+
+Install in VS Code
+  In VS Code installieren
+
+Or add it to a workspace by hand
+  Oder von Hand in einem Workspace eintragen
+
+When the server starts, VS Code asks to sign in: allow it, and your browser opens the cell's sign-in page. ${signIn} Use it in Copilot Chat in agent mode.
+  Startet der Server, fragt VS Code nach der Anmeldung. Erlaube sie, dann öffnet dein Browser die Anmeldeseite deiner Plattform. ${signIn} Im Copilot Chat nutzt du den Server im Agent-Modus.
+
+Zed
+  =
+
+The editor
+  Der Editor
+
+In Zed, open **Settings**, then **AI** and **MCP Servers**, click **Add Server**, then **Add Remote Server**, and enter this address:
+  Öffne in Zed **Settings**, dann **AI** und **MCP Servers**, klicke auf **Add Server**, dann auf **Add Remote Server**, und trage diese Adresse ein:
+
+Zed finds the cell's sign-in by itself and opens it in your browser. ${signIn}
+  Zed findet die Anmeldung deiner Plattform von selbst und öffnet sie im Browser. ${signIn}
+
+Claude Code
+  =
+
+In a terminal on your computer
+  Im Terminal auf deinem Computer
+
+Add the cell to Claude Code.
+  Füge die Plattform zu Claude Code hinzu.
+
+In a terminal on your computer:
+  In einem Terminal auf deinem Computer:
+
+claude mcp add --transport http cell ${url}
+  =
+
+[label] command
+  Befehl
+
+Start Claude Code and type \`/mcp\`, choose \`cell\` and sign in. Your browser opens the cell's sign-in page. ${signIn}
+  Starte Claude Code, tippe \`/mcp\`, wähle \`cell\` und melde dich an. Dein Browser öffnet die Anmeldeseite deiner Plattform. ${signIn}
+
+Codex
+  =
+
+OpenAI's coding agent, in a terminal
+  Der Coding-Agent von OpenAI, im Terminal
+
+Add the cell to Codex.
+  Füge die Plattform zu Codex hinzu.
+
+codex mcp add cell --url ${url}
+  =
+
+[mcp_servers.cell]\nurl = "${url}"\n
+  =
+
+Codex opens the cell's sign-in page right after adding it. ${signIn} To sign in again later: \`codex mcp login cell\`
+  Codex öffnet gleich danach die Anmeldeseite deiner Plattform. ${signIn} So meldest du dich später neu an: \`codex mcp login cell\`
+
+Gemini CLI
+  =
+
+Google's agent, in a terminal
+  Der Agent von Google, im Terminal
+
+Add the cell to Gemini CLI.
+  Füge die Plattform zu Gemini CLI hinzu.
+
+gemini mcp add --transport http --scope user cell ${url}
+  =
+
+Start Gemini CLI and type \`/mcp auth cell\`: your browser opens the cell's sign-in page. ${signIn}
+  Starte Gemini CLI und tippe \`/mcp auth cell\`: Dein Browser öffnet die Anmeldeseite deiner Plattform. ${signIn}
+
+It needs a browser on the same computer: over SSH it cannot sign in.
+  Es braucht einen Browser auf demselben Computer. Über SSH klappt die Anmeldung nicht.
+
+GitHub Copilot CLI
+  =
+
+GitHub Copilot, in a terminal
+  GitHub Copilot im Terminal
+
+Add the cell to Copilot CLI.
+  Füge die Plattform zu Copilot CLI hinzu.
+
+copilot mcp add --transport http cell ${url}
+  =
+
+Start Copilot CLI and type \`/mcp auth cell\`: your browser opens the cell's sign-in page. ${signIn}
+  Starte Copilot CLI und tippe \`/mcp auth cell\`: Dein Browser öffnet die Anmeldeseite deiner Plattform. ${signIn}
+
+opencode
+  =
+
+The open source agent, in a terminal
+  Der Open-Source-Agent, im Terminal
+
+Add the cell to opencode.json.
+  Trage die Plattform in opencode.json ein.
+
+In your project's `opencode.json`, put the cell under its MCP servers:
+  Trage die Plattform in der `opencode.json` deines Projekts bei den MCP-Servern ein:
+
+In a terminal: \`opencode mcp auth cell\`. Your browser opens the cell's sign-in page. ${signIn}
+  Im Terminal: \`opencode mcp auth cell\`. Dein Browser öffnet die Anmeldeseite deiner Plattform. ${signIn}
+
+Another MCP client
+  Anderer MCP-Client
+
+Any client that signs in through the browser
+  Jeder Client, der sich über den Browser anmeldet
+
+Add the cell as an MCP server.
+  Füge die Plattform als MCP-Server hinzu.
+
+Over HTTP (streamable HTTP), with this address:
+  Über HTTP (Streamable HTTP), mit dieser Adresse:
+
+Sign in in the browser.
+  Melde dich im Browser an.
+
+The client finds the cell's sign-in and registers by itself (OAuth dynamic client registration). A web app's sign-in page names it by its address, such as \`app.example.com\`; one on your computer by its own name. ${signIn}
+  Der Client findet die Anmeldung deiner Plattform und registriert sich selbst (OAuth Dynamic Client Registration). Auf der Anmeldeseite steht eine Web-App mit ihrer Adresse, etwa \`app.example.com\`, ein Programm auf deinem Computer mit seinem Namen. ${signIn}
+
+A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
+  Fragt ein Client nach Client-ID und Secret, statt sich selbst zu registrieren, kann er sich noch nicht anmelden.
+
+Gemini app
+  Gemini-App
+
+Google lets only personal Google accounts in the US add a custom connector to the Gemini app; work and school accounts cannot. Gemini CLI connects: it is under Command line.
+  Eigene Connectors lässt Google in der Gemini-App nur mit privaten Google-Konten in den USA zu, nicht mit Konten von Firma oder Schule. Gemini CLI geht: Du findest es unter „Befehlszeile“.
+
+JetBrains AI Assistant
+  =
+
+AI Assistant does not sign in to an MCP server through the browser yet; JetBrains tracks it as LLM-25012. Until then, run Claude Code, Codex, Gemini CLI or GitHub Copilot CLI in the IDE's terminal.
+  AI Assistant kann sich noch nicht über den Browser bei einem MCP-Server anmelden. JetBrains führt das als LLM-25012. Nimm bis dahin Claude Code, Codex, Gemini CLI oder GitHub Copilot CLI im Terminal der IDE.
+
+Microsoft 365 Copilot
+  =
+
+Microsoft 365 Copilot takes an MCP server only as an agent your Microsoft 365 admin deploys, and its sign-in needs a client secret that the cell gives no assistant. GitHub Copilot connects: VS Code under Code editors, or GitHub Copilot CLI.
+  Microsoft 365 Copilot nimmt einen MCP-Server nur als Agenten, den dein Microsoft-365-Admin bereitstellt. Seine Anmeldung braucht ein Client-Secret, und das gibt die Plattform keinem Assistenten. GitHub Copilot geht: VS Code unter „Code-Editoren“ oder GitHub Copilot CLI.
+
+${list[0]}, ${list[1]} and ${list[2]}
+  ${list[0]}, ${list[1]} und ${list[2]}
+
+${list[0]}, ${list[1]} and ${list.length - 2} more
+  ${list[0]}, ${list[1]} und ${list.length - 2} weitere
+
+Let your assistant work in your name.
+  Lass deinen Assistenten in deinem Namen arbeiten.
+
+Your assistant is starting.
+  Dein Assistent startet.
+
+Your assistant works in your name.
+  Dein Assistent arbeitet in deinem Namen.
+
+Your assistant is paused.
+  Dein Assistent macht Pause.
+
+Your assistant is stopped.
+  Dein Assistent ist angehalten.
+
+Your assistant cannot reach you.
+  Dein Assistent kann dich nicht erreichen.
+
+Your assistant is signed out.
+  Dein Assistent ist abgemeldet.
+
+Your assistant does not start.
+  Dein Assistent startet nicht.
+
+Your assistant is being removed.
+  Dein Assistent wird entfernt.
+
+your own
+  dein eigener
+
+${names(all)} ${all.length === 1 ? "works" : "work"} in your name.
+  ${names(all)} ${all.length === 1 ? "arbeitet" : "arbeiten"} in deinem Namen.

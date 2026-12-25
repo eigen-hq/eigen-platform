@@ -1,0 +1,2 @@
+Open {p.label}
+  {p.label} öffnen

@@ -122,7 +122,7 @@
   const road = $derived({
     past: items.filter((i) => i.kind === "done" || i.kind === "failed").slice(-5),
     running: items.filter((i) => i.kind === "run"),
-    nights: slots.filter((s) => s.when === "next" || s.when === "later").map((s) => ({ key: s.key, label: s.label, note: s.when === "next" ? (shown?.there.replace(/ to .*/, "") ? `from ${shown.there.replace(/ to .*/, "")}` : "") : "moved", dark: !!shown?.night, items: s.items })),
+    nights: slots.filter((s) => s.when === "next" || s.when === "later").map((s) => ({ key: s.key, label: s.label, note: s.when === "next" ? (shown?.from ? `from ${shown.from}` : "") : "moved", dark: !!shown?.night, items: s.items })),
     waits: items.filter((i) => i.kind === "wait" && i.change),
     held: items.filter((i) => i.kind === "wait" && i.behind),
   });
@@ -246,7 +246,7 @@
       </Row>
       {#if done[c.name]}{@render said(c.name)}{:else}
         {@render failure(c.name)}
-        <div class="pact in">
+        <div class="pact in" role="group" aria-label={headline(c, title(c.app))}>
           <button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
           <button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
           <button type="button" class="b q" onclick={() => readNotes(c.app, versionOf(c))}><Icon name="log" size={14} />What changes?</button>
@@ -260,7 +260,7 @@
 {#if loaded}
   <div class="dwrap top">
     <section class="dsec">
-      <div class="ch"><span class="ct"><Icon name="up" /><span>This week</span></span></div>
+      <div class="ch"><span class="ct"><Icon name="up" /><h2>This week</h2></span></div>
       {#if lost.changes}
         <div class="ds-b"><b>I could not read the updates</b></div>
         <Failure error={lost.changes} onretry={() => load()} />
@@ -325,7 +325,7 @@
   <UpdateTrack app={a} from={b?.from ?? (i.kind === "done" ? undefined : apps?.find((x) => x.name === i.app)?.runningVersion)} to={i.version} at={stage(i)} />
   {#if done[i.id]}{@render said(i.id)}{/if}
   {@render failure(i.id)}
-  <div class="pact">
+  <div class="pact" role="group" aria-label={a.title}>
     {#if c}
       {#if admin && i.kind === "done" && !done[i.id]}<button type="button" class="b" disabled={busy === c.name} onclick={() => undo(c)}><Icon name="undo" size={14} />Take it back</button>
       {:else if i.kind === "wait" && c.mayDecide && !done[i.id]}<button type="button" class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button><button type="button" class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>{/if}

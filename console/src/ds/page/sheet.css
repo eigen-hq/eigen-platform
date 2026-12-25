@@ -24,7 +24,7 @@
 /* A form in a sheet: labels over fields, a short hint under each. */
 .frm{display:grid;gap:12px}
 .frm label,.frm .fl{display:grid;gap:4px;font-size:var(--t-cap);color:var(--mute);min-width:0}
-.frm :is(input:not([type=checkbox]):not([type=radio]),select,textarea){height:36px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg-page);color:var(--ink);font:inherit;font-size:var(--t-sm);min-width:0;width:100%}
+.frm :is(input:not([type=checkbox]):not([type=radio]),select,textarea){height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:var(--r-md);background:var(--bg-page);color:var(--ink);font:inherit;font-size:var(--t-sm);min-width:0;width:100%}
 .frm textarea{height:auto;padding:8px 12px;line-height:1.45;resize:vertical}
 .frm small{font-size:var(--t-cap);color:var(--mute);line-height:1.35}
 .frm small.bad,.frm .bad{color:var(--bad)}

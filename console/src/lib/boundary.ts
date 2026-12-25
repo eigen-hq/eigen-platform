@@ -1,7 +1,7 @@
 // Who gets in and what leaves the cell (E-511): the picture's items and
 // lines, and the words for each, from the one read getBoundary.
 import type { components } from "./api/schema";
-import { plural } from "./text.ts";
+import { plural, decimal } from "./text.ts";
 import type { IconName } from "./ui/icons";
 import { groupName, groupNames } from "./groupname.ts";
 
@@ -31,11 +31,11 @@ const appId = (name: string) => `app:${name}`;
 const providerId = (p: Pick<BProvider, "name">) =>
   `out:provider:${p.name}`;
 
-/** The country a code names, in English. */
-function countryName(code?: string): string {
+/** The country a code names, in the language of the page. */
+export function countryName(code?: string): string {
   if (!code) return "";
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames("en", { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -202,7 +202,7 @@ export function money(
 /** Tokens, short. */
 export function tokens(n: number): string {
   return n >= 1e6
-    ? `${(n / 1e6).toFixed(1)}M`
+    ? `${decimal(n / 1e6, 1, true)}M`
     : n >= 1e3
       ? `${Math.round(n / 1e3)}k`
       : String(n);

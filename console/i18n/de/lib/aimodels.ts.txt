@@ -1,0 +1,50 @@
+the cell's model, ${models.model}
+  das Modell der Plattform, ${models.model}
+
+the cell's model
+  das Modell der Plattform
+
+the cell's fast model, ${fastModel(models)}
+  das schnelle Modell der Plattform, ${fastModel(models)}
+
+the cell's fast model
+  das schnelle Modell der Plattform
+
+${target}, which the cell runs itself
+  ${target}, läuft auf der Plattform selbst
+
+${target.slice(slash + 1)} from ${target.slice(0, slash)}
+  ${target.slice(slash + 1)} von ${target.slice(0, slash)}
+
+${target} from ${hosted.name}
+  ${target} von ${hosted.name}
+
+The cell's speech model
+  Spracherkennung der Plattform
+
+The cell's voice
+  Stimme der Plattform
+
+1 call
+  1 Aufruf
+
+${n(u.requests)} calls
+  ${n(u.requests)} Aufrufe
+
+1 recording written down
+  1 Aufnahme aufgeschrieben
+
+${n(u.requests)} recordings written down
+  ${n(u.requests)} Aufnahmen aufgeschrieben
+
+1 text read aloud
+  1 Text vorgelesen
+
+${n(u.requests)} texts read aloud
+  ${n(u.requests)} Texte vorgelesen
+
+${n(u.inputTokens)} tokens embedded, ${calls}
+  ${n(u.inputTokens)} Token eingelesen, ${calls}
+
+${n(u.inputTokens)} in, ${n(u.outputTokens)} out, ${calls}
+  ${n(u.inputTokens)} rein, ${n(u.outputTokens)} raus, ${calls}

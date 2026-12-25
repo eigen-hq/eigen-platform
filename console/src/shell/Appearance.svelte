@@ -11,6 +11,8 @@
   import { loadFont } from "@cell/ui/fonts";
   import { theme, type Mode } from "@cell/ui/theme";
   import Notice from "../lib/ui/Notice.svelte";
+  import { toClipboard } from "../lib/clipboard";
+  import { decimal } from "../lib/text";
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -32,7 +34,7 @@
   async function copy() {
     failed = "";
     try {
-      await navigator.clipboard.writeText(theme.export());
+      await toClipboard(theme.export());
       said = "Copied. Send it to someone, they paste it here.";
     } catch {
       raw = true;
@@ -63,18 +65,18 @@
 
   <section>
     <h3>Light or dark</h3>
-    <div class="modes" role="radiogroup" aria-label="Light or dark">
+    <div class="modes" role="group" aria-label="Light or dark">
       {#each modes as [m, label, icon] (m)}
-        <button role="radio" aria-checked={theme.mode === m} class:on={theme.mode === m} onclick={() => theme.setMode(m)}><Icon name={icon} size={18} />{label}</button>
+        <button aria-pressed={theme.mode === m} class:on={theme.mode === m} onclick={() => theme.setMode(m)}><Icon name={icon} size={18} />{label}</button>
       {/each}
     </div>
   </section>
 
   <section>
     <h3>How lively</h3>
-    <div class="levels" role="radiogroup" aria-label="How lively">
+    <div class="levels" role="group" aria-label="How lively">
       {#each LEVELS as l (l.level)}
-        <button role="radio" aria-checked={theme.level === l.level} class:on={theme.level === l.level} onclick={() => theme.setLevel(l.level)}>
+        <button aria-pressed={theme.level === l.level} class:on={theme.level === l.level} onclick={() => theme.setLevel(l.level)}>
           <span class="glow" style="--k:{[0, 0.5, 1][l.level]}" aria-hidden="true"></span>
           <b>{l.name}</b><small>{l.says}</small>
         </button>
@@ -84,9 +86,9 @@
 
   <section>
     <h3>Look</h3>
-    <div class="looks" role="radiogroup" aria-label="Look">
+    <div class="looks" role="group" aria-label="Look">
       {#each previews as p (p.name)}
-        <button role="radio" aria-checked={theme.preset === p.name} class:on={theme.preset === p.name} onclick={() => theme.pick(p.name)}>
+        <button aria-pressed={theme.preset === p.name} class:on={theme.preset === p.name} onclick={() => theme.pick(p.name)}>
           <span class="mini" style={style(p.vars)} aria-hidden="true">
             <i class="bar"></i><i class="page"><i class="card"><i class="line"></i><i class="grad"></i></i><i class="link"></i></i>
           </span>
@@ -104,7 +106,7 @@
     {#if fine}
       <p class="checks" class:bad={hard.length}>
         {#if hard.length}<Icon name="warn" size={14} />{hard.length === 1 ? "One pair is" : `${hard.length} pairs are`} hard to read:
-          {hard.map((c) => `${c.what.toLowerCase()} (${c.ratio.toFixed(1)}:1, needs ${c.needs})`).join(", ")}.
+          {hard.map((c) => `${c.what.toLowerCase()} (${decimal(c.ratio)}:1, needs ${decimal(c.needs)})`).join(", ")}.
         {:else}<Icon name="check" size={14} />All text stays readable (WCAG contrast).{/if}
       </p>
       {#each GROUPS as g (g.name)}
@@ -122,9 +124,9 @@
                 </div>
               {:else if "options" in k}
                 <div class="knob"><span class="lbl">{k.label}</span>
-                  <div class="seg" role="radiogroup" aria-label={k.label}>
+                  <div class="seg" role="group" aria-label={k.label}>
                     {#each k.options as [v, t] (v)}
-                      <button role="radio" aria-checked={String(value(k)) === String(v)} class:on={String(value(k)) === String(v)} onclick={() => theme.set(k.key, v)}>{t}</button>
+                      <button aria-pressed={String(value(k)) === String(v)} class:on={String(value(k)) === String(v)} onclick={() => theme.set(k.key, v)}>{t}</button>
                     {/each}
                   </div>
                 </div>

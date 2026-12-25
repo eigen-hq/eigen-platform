@@ -1,0 +1,45 @@
+just now
+  gerade eben
+
+${Math.round(s / 60)} min ago
+  vor ${Math.round(s / 60) === 1 ? "einer Minute" : `${Math.round(s / 60)} Minuten`}
+
+${Math.round(s / 3600)} h ago
+  vor ${Math.round(s / 3600) === 1 ? "einer Stunde" : `${Math.round(s / 3600)} Stunden`}
+
+today ${clock(d)}
+  heute ${clock(d)}
+
+yesterday ${clock(d)}
+  gestern ${clock(d)}
+
+Today
+  Heute
+
+Yesterday
+  Gestern
+
+on ${d}
+  am ${d}
+
+${day} ${two(t.getHours())}:${two(t.getMinutes())} (${day === `${y}-${mo}-${d}` ? "" : `${y}-${mo}-${d} `}${h}:${mi} UTC)
+  =
+
+[dayIn] today
+  heute
+
+[dayIn] yesterday
+  gestern
+
+// Written out: a short month ends with a full stop, and most of these end a sentence.
+[month] short
+  long
+
+[ago] never
+  nie
+
+[on] today
+  heute
+
+[on] tomorrow
+  morgen

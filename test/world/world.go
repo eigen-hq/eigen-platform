@@ -13,6 +13,7 @@ package world
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -20,12 +21,14 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -90,6 +93,10 @@ type World struct {
 	mu sync.Mutex
 	// levers are what tests have broken or held, by "namespace/workload".
 	levers map[string]string
+
+	// runs is which build of each program runs, by its name.
+	runs   map[string]string
+	renews sync.Mutex
 }
 
 // Up builds a cell from this checkout and returns once the installer is done.
@@ -130,6 +137,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 	if err := errors.Join(<-built, kubeErr); err != nil {
 		return w, err
 	}
+	w.runs = w.sums()
 	if err := w.network(ctx); err != nil {
 		return w, err
 	}
@@ -195,7 +203,8 @@ func (w *World) build(ctx context.Context) error {
 	errs := make([]error, 3)
 	wg.Go(func() {
 		for _, args := range [][]string{append([]string{"-o", image + "/"}, mains...), {"-o", filepath.Join(w.dir, "inside"), "./test/world/inside"}} {
-			cmd := exec.CommandContext(ctx, "go", append([]string{"build", "-trimpath"}, args...)...)
+			// Without the commit in it, a program differs only when its code does (Renew).
+			cmd := exec.CommandContext(ctx, "go", append([]string{"build", "-trimpath", "-buildvcs=false"}, args...)...)
 			cmd.Dir, cmd.Env = w.root, append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+w.arch)
 			if out, err := cmd.CombinedOutput(); err != nil {
 				errs[0] = fmt.Errorf("go build: %w\n%s", err, out)
@@ -218,6 +227,87 @@ func (w *World) build(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// Renew brings into a world that is up what changed in this checkout since:
+// it builds the platform again and starts what runs another program now.
+func (w *World) Renew(ctx context.Context) error {
+	w.renews.Lock()
+	defer w.renews.Unlock()
+	was := w.runs
+	if err := w.build(ctx); err != nil {
+		return err
+	}
+	now := w.sums()
+	if was["inside"] != now["inside"] {
+		return errors.New("the part of the world in the cell's network changed: end the world and start it again")
+	}
+	w.runs = now
+	ids, err := docker(ctx, "ps", "-q", "--filter", "label="+label, "--filter", "ancestor="+w.base)
+	if err != nil {
+		return err
+	}
+	// What runs an old program, by its pod, and how often it had started.
+	old := map[string]int32{}
+	starts := func(pod string) (n int32, well bool) {
+		var all corev1.PodList
+		if w.seen.List(ctx, &all) != nil {
+			return 0, false
+		}
+		for i := range all.Items {
+			if p := &all.Items[i]; p.Name == pod && len(p.Status.ContainerStatuses) > 0 {
+				return p.Status.ContainerStatuses[0].RestartCount, ready(p)
+			}
+		}
+		return 0, true // it is gone, and nobody waits for it
+	}
+	for _, id := range strings.Fields(ids) {
+		out, err := docker(ctx, "inspect", "-f", "{{.Path}} {{.Name}}", id)
+		if err != nil {
+			return err
+		}
+		program, name, _ := strings.Cut(out, " ")
+		if program = strings.TrimPrefix(program, "/"); was[program] == now[program] {
+			continue
+		}
+		pod := strings.TrimPrefix(name, "/"+label+"-")
+		old[pod], _ = starts(pod)
+		if _, err := docker(ctx, "kill", id); err != nil {
+			return err
+		}
+	}
+	back := len(old) == 0
+	for end := time.Now().Add(time.Minute); !back; sleep(ctx, 200*time.Millisecond) {
+		for pod, before := range old {
+			if n, well := starts(pod); well && n != before {
+				delete(old, pod)
+			}
+		}
+		// The ingress hears a moment later that they are back.
+		back = len(old) == 0 && w.answers(ctx, "https://console."+Domain+"/")
+		if !back && (time.Now().After(end) || ctx.Err() != nil) {
+			return fmt.Errorf("with the new program the console does not come up again; still missing: %v", slices.Collect(maps.Keys(old)))
+		}
+	}
+	return nil
+}
+
+// sums tells the world's programs apart, by their names.
+func (w *World) sums() map[string]string {
+	out := map[string]string{}
+	files, _ := filepath.Glob(filepath.Join(w.dir, "image", "*"))
+	for _, at := range append(files, filepath.Join(w.dir, "inside")) {
+		f, err := os.Open(at)
+		if err != nil {
+			continue
+		}
+		h := sha256.New()
+		if _, err := io.Copy(h, f); err == nil {
+			out[filepath.Base(at)] = string(h.Sum(nil))
+		}
+		_ = f.Close()
+	}
+	return out
+}
+
 // console builds the console's pages, unless they are newer than everything
 // they are made from.
 func (w *World) console(ctx context.Context) error {
@@ -234,7 +324,7 @@ func (w *World) console(ctx context.Context) error {
 			return nil
 		}
 		fresh := true
-		for _, from := range []string{"src", "public", "index.html", "package-lock.json", "vite.config.ts", "../api/openapi.yaml"} {
+		for _, from := range []string{"src", "i18n", "public", "index.html", "package-lock.json", "vite.config.ts", "../api/openapi.yaml"} {
 			if errors.Is(filepath.WalkDir(filepath.Join(dir, from), look), newer) {
 				fresh = false
 			}
@@ -243,7 +333,7 @@ func (w *World) console(ctx context.Context) error {
 			return nil
 		}
 	}
-	script := "[ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; npm run gen && npx vite build"
+	script := "[ -d node_modules ] && [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; npm run gen && node i18n/build.ts"
 	cmd := exec.CommandContext(ctx, "bash", "-ec", script)
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -324,7 +414,7 @@ func (w *World) connect(ctx context.Context, at string) error {
 
 // network starts the part of the world inside the cell's network.
 func (w *World) network(ctx context.Context) error {
-	crt, key, err := w.ca.issue([]string{"*.example", "smtp.provider.example", "*.provider.example"})
+	crt, key, err := w.ca.issue([]string{"*.example", "*.provider.example", "api.openai.com"})
 	if err != nil {
 		return err
 	}
@@ -415,6 +505,11 @@ func (w *World) image(name string) (string, []string) {
 	case strings.Contains(name, "/keycloak:"):
 		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/opt/keycloak/conf/truststores/world.pem:ro"}
 	case strings.Contains(name, "/cell-mail:"):
+		return name, trust
+	case strings.Contains(name, "/agentgateway:"):
+		if w.onlyIPv4 {
+			trust = append(trust, "-e", "IPV6_ENABLED=false")
+		}
 		return name, trust
 	}
 	return name, nil

@@ -1,0 +1,2 @@
+{plural(model.nodes.length, "piece")} of knowledge and how they hang together
+  {model.nodes.length === 1 ? 'Ein Eintrag im Wissen' : `${model.nodes.length} Einträge im Wissen und wie sie zusammenhängen`}

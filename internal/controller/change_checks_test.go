@@ -291,6 +291,34 @@ func TestChangeChecksPass(t *testing.T) {
 	}
 }
 
+// The operator's own update goes back when the app crashes a few minutes
+// after its first healthy probe, and never because the store did not answer:
+// that opens no task and warns nobody, once for every app of the night (E-1052).
+func TestOwnUpdateIsWatched(t *testing.T) {
+	start := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
+	from := start.Add(checkSettle)
+	f := from.Unix()
+	rig := func() *checkRig {
+		cr, app := checkedUpdate(t, start, updateWatch)
+		cr.Spec.Approval.By = cellv1.PolicyUpdates
+		g := newCheckRig(t, cr, app)
+		g.at(start)
+		return g
+	}
+	g := rig()
+	g.store.set(5, 0)
+	g.store.series = []startSeries{{"probe-0", "probe", append(running(f-600, f+225), running(f+240, f+600)...)}}
+	if got := g.at(from.Add(5 * time.Minute)); got.Status.Restore == "" ||
+		!strings.HasPrefix(got.Status.Message, "The update of probe failed while it was checked: the app stopped and started again by itself. "+rollingBack) {
+		t.Errorf("a crash four minutes in: %q %q", got.Status.Restore, got.Status.Message)
+	}
+	g = rig()
+	got := g.at(from.Add(10*time.Minute + checkGiveUp))
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Message != "app healthy with the change" || got.Status.Checks[0].State != "Ended" || len(g.tasks()) != 0 {
+		t.Errorf("a store without an answer: %s %q %+v %+v", got.Status.Phase, got.Status.Message, got.Status.Checks, g.tasks())
+	}
+}
+
 // A check that fails while the change holds the app rolls the update back.
 func TestChangeCheckFailureRollsBack(t *testing.T) {
 	start := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)

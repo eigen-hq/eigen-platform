@@ -16,6 +16,7 @@
   import Step from "../../ds/page/Step.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import { here, titleOf, type Code, type Device } from "./devices";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { code = $bindable(), joined, onclose, onshow, onwords }: { code: Code | null; /** The computer that came in with this code. */ joined?: Device; onclose: () => void; onshow: (id: string) => void; /** Everything it tells and does, word for word. */ onwords: () => void } = $props();
 
@@ -52,13 +53,13 @@
       busy = false;
     }
   }
-  let copied = $state("");
+  let copied = $state<"" | "yes" | "no">("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code!.command);
-      copied = "Copied";
+      await toClipboard(code!.command);
+      copied = "yes";
     } catch {
-      copied = "Copy failed";
+      copied = "no";
     }
     setTimeout(() => (copied = ""), 1600);
   }
@@ -90,7 +91,7 @@
     </Step>
     <Step n={2} title={line ? "Run this line in its terminal" : "Open it and press Install"} note={under && !joined ? (line ? "It asks for the computer's own password, then sets itself up." : "It is in Downloads, named cell-device. The computer asks for its own password.") : ""} state={joined ? "done" : under ? "now" : "later"}>
       {#if under && !joined}
-        {#if line}<div class="code"><code>{code!.command}</code><button class="b" onclick={copy}><Icon name={copied === "Copied" ? "check" : "copy"} />{copied || "Copy"}</button></div>
+        {#if line}<div class="code"><code>{code!.command}</code><button class="b" onclick={copy}><Icon name={copied === "yes" ? "check" : "copy"} />{copied === "yes" ? "Copied" : copied === "no" ? "Copy failed" : "Copy"}</button></div>
         {:else}<p class="alt"><a class="lk" href={file} download>Download it again</a><button type="button" class="lk" onclick={() => begin("line")}>Rather use a terminal</button></p>{/if}
       {/if}
     </Step>

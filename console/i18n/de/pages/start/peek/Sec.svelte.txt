@@ -1,0 +1,20 @@
+tonight
+  heute Nacht
+
+tomorrow
+  morgen
+
+reading the next updates
+  das Laden der nächsten Updates
+
+Next update
+  Nächstes Update
+
+When
+  Wann
+
+wait for a place for copies
+  warten auf einen Ort für Kopien
+
+nothing waiting
+  es wartet keins

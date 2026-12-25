@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A retired archive goes once no record or unfinished restore names it and
@@ -64,8 +65,27 @@ func TestPruneArchives(t *testing.T) {
 		t.Errorf("gone before its purge ended: %v", names())
 	}
 
-	// The purge ends: the archive leaves the list.
+	// A purge that failed did not delete it: the archive stays on the list
+	// and is purged again once the Job's TTL took it (E-1051).
 	job := &jobs.Items[0]
+	job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue, Message: "the target is away"}}
+	if err := c.Status().Update(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	prune()
+	if len(app.Status.Archives) != 5 {
+		t.Errorf("given up after a failed purge: %v", names())
+	}
+	if err := c.Delete(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	prune()
+	if err := c.List(ctx, &jobs, client.InNamespace("app-crm")); err != nil || len(jobs.Items) != 1 {
+		t.Fatalf("not purged again: %v %d jobs", err, len(jobs.Items))
+	}
+
+	// The purge ends: the archive leaves the list.
+	job = &jobs.Items[0]
 	job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobComplete, Status: corev1.ConditionTrue}}
 	if err := c.Status().Update(ctx, job); err != nil {
 		t.Fatal(err)
@@ -98,5 +118,19 @@ func TestPruneArchives(t *testing.T) {
 	prune()
 	if n := len(app.Status.Archives); app.Status.Archives[n-1].Name != "crypt-20261205t000000" || !app.Status.Archives[n-1].Since.Time.Equal(now) {
 		t.Errorf("new archive: %v", names())
+	}
+
+	// Paused (E-1050): the last one stays and says so, once.
+	was := names()
+	cluster.Object["spec"] = map[string]any{}
+	for _, at := range []string{"2026-12-05T11:00:00Z", "2026-12-05T11:30:00Z"} {
+		cluster.SetAnnotations(map[string]string{cell.ArchivePaused: at})
+		if err := c.Update(ctx, cluster); err != nil {
+			t.Fatal(err)
+		}
+		prune()
+	}
+	if p := app.Status.Archives[len(was)-1].Paused; !slices.Equal(names(), was) || p == nil || !p.Time.Equal(now.Add(-time.Hour)) {
+		t.Errorf("a paused archive: %v, %v", names(), p)
 	}
 }

@@ -1,0 +1,5 @@
+${rest.title}, ${rest.text}: open
+  ${rest.title}, ${rest.text}: öffnen
+
+${p.item.title}, ${p.item.text}${p.item.more ? `, ${p.item.more}` : ""}: open
+  ${p.item.title}, ${p.item.text}${p.item.more ? `, ${p.item.more}` : ""}: öffnen

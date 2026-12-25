@@ -9,6 +9,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { made, title, ondone }: { made: components["schemas"]["DatabaseClientMade"]; title: string; ondone: () => void } = $props();
 
@@ -26,7 +27,7 @@
   let copied = $state("");
   async function copy(text: string, what: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      await toClipboard(text);
       copied = what;
     } catch {
       copied = `${what}-failed`; // the value stays selectable

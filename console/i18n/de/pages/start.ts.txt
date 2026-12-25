@@ -1,0 +1,452 @@
+${running} running
+  ${running} ${running === 1 ? "läuft" : "laufen"}
+
+${n("sleep")} paused
+  ${n("sleep")} pausiert
+
+${n("upd")} updating
+  ${n("upd")} beim Update
+
+${n("new")} being set up
+  ${n("new")} in Einrichtung
+
+${n("work")} being repaired
+  ${n("work")} in Reparatur
+
+${n("need")} ${n("need") === 1 ? "needs" : "need"} you
+  ${n("need")} ${n("need") === 1 ? "braucht" : "brauchen"} dich
+
+Apps
+  Apps
+
+[unit] app
+  App
+
+[unit] apps
+  Apps
+
+None yet
+  Noch keine
+
+Needs you
+  Braucht dich
+
+Agent repairing
+  Agent repariert
+
+Agent setting up
+  Agent richtet ein
+
+What is wrong with ${a.title || a.name}?
+  Was ist mit ${a.title || a.name} los?
+
+Why is ${a.title || a.name} paused?
+  Warum ist ${a.title || a.name} pausiert?
+
+Which apps does hardly anyone use?
+  Welche Apps nutzt kaum jemand?
+
+We need a tool for invoices
+  Wir brauchen etwas für Rechnungen
+
+Today
+  Heute
+
+Yesterday
+  Gestern
+
+${k} days ago
+  Vor ${k} Tagen
+
+backed up
+  gesichert
+
+backed up, after a second try
+  gesichert, im zweiten Anlauf
+
+backed up, except ${missing.length > 2 ? `${missing.length} apps` : missing.join(" and ")}
+  gesichert, außer ${missing.length > 2 ? `${missing.length} Apps` : missing.join(" und ")}
+
+no backup
+  kein Backup
+
+Never
+  Nie
+
+Backups
+  Backups
+
+No place yet
+  Noch kein Ort
+
+Tonight
+  Heute Nacht
+
+choose where the copies go
+  wähl, wohin die Kopien gehen
+
+the first backup
+  das erste Backup
+
+last backup; ${plural(none.length, "app")} not yet
+  letztes Backup, ${plural(none.length, "App", "Apps")} noch nicht
+
+last backup, complete
+  letztes Backup, vollständig
+
+the last backup failed
+  das letzte Backup hat nicht geklappt
+
+Bring back a file from yesterday
+  Hol eine Datei von gestern zurück
+
+Where are the copies kept?
+  Wo liegen die Kopien?
+
+Security
+  Sicherheit
+
+Protected
+  Geschützt
+
+Gaps open
+  Lücken offen
+
+${done} of ${layers.length} layers complete${done + open < layers.length ? `, ${layers.length - done - open} on the way` : ""}
+  ${done} von ${layers.length} Schichten fertig${done + open < layers.length ? `, ${layers.length - done - open} auf dem Weg` : ""}
+
+What was blocked today?
+  Was wurde heute abgewehrt?
+
+Team
+  Team
+
+with access
+  mit Zugriff
+
+[plural] agent
+  Agent|Agenten
+
+Who has not signed in for a while?
+  Wer hat sich lange nicht angemeldet?
+
+Someone new starts on Monday
+  Am Montag fängt jemand Neues an
+
+lasts a long time
+  reicht noch lange
+
+full in about ${plural(Math.max(1, Math.round(days)), "day")}
+  in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll
+
+lasts about ${Math.round(days / 7)} weeks
+  reicht etwa ${Math.round(days / 7)} Wochen
+
+lasts about ${Math.round(days / 30)} months
+  reicht etwa ${Math.round(days / 30)} Monate
+
+lasts years
+  reicht Jahre
+
+used; ${plural(problems.length, "problem")} under the apps
+  belegt, ${plural(problems.length, "Problem", "Probleme")} unter den Apps
+
+used; memory or processors run short
+  belegt, Arbeitsspeicher oder Rechenleistung wird knapp
+
+used, ${lasts}
+  belegt, ${lasts}
+
+[title] Storage
+  Speicher
+
+of the memory in use; ${plural(problems.length, "problem")} under the apps
+  des Arbeitsspeichers belegt, ${plural(problems.length, "Problem", "Probleme")} unter den Apps
+
+of the memory in use
+  des Arbeitsspeichers belegt
+
+too little room for what should run
+  zu wenig Platz für alles, was laufen soll
+
+${pct} percent used
+  ${pct} Prozent belegt
+
+What did the checks find?
+  Was haben die Prüfungen gefunden?
+
+What takes the most room?
+  Was braucht am meisten Platz?
+
+What would more storage cost?
+  Was würde mehr Speicher kosten?
+
+AI
+  KI
+
+of ${money(budget)} for the agents
+  von ${money(budget)} für die Agenten
+
+in ${month}, no budget set
+  im ${month}, kein Budget gesetzt
+
+Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}
+  Ausgaben im ${month}: bisher ${money(sum)}${budget ? `, Budget ${money(budget)}` : ""}
+
+What does most of it go to?
+  Wofür geht das meiste weg?
+
+Can I change the budget?
+  Kann ich das Budget ändern?
+
+mail waits at its senders
+  Mails warten beim Absender
+
+mail arrives
+  Mails kommen an
+
+mail not proven yet
+  Mailempfang noch ungeprüft
+
+mail goes out
+  Mails gehen raus
+
+no mail yet
+  noch keine Mail
+
+Addresses and mail
+  Adressen und Mail
+
+${open.length} waiting
+  ${open.length} ${open.length === 1 ? "wartet" : "warten"}
+
+Encrypted
+  Geschützt
+
+[plural] address
+  Adresse
+
+addresses
+  Adressen
+
+no address yet
+  noch keine Adresse
+
+Set up a new address
+  Richte eine neue Adresse ein
+
+Why is one only reachable in the office?
+  Warum ist eine nur im Büro erreichbar?
+
+Does our mail arrive?
+  Kommen unsere Mails an?
+
+[title] Databases
+  Datenbanken
+
+in ${plural(d.databases.length, "database")}
+  in ${plural(d.databases.length, "Datenbank", "Datenbanken")}
+
+size unknown
+  Größe unbekannt
+
+${plural(d.databases.length, "database")} by size
+  ${plural(d.databases.length, "Datenbank", "Datenbanken")} nach Größe
+
+Bring ${sorted[0]?.title || sorted[0]?.app || "a database"} back to yesterday 5 pm
+  Hol ${sorted[0]?.title || sorted[0]?.app || "eine Datenbank"} auf den Stand von gestern 17 Uhr zurück
+
+What grows fastest?
+  Was wächst am schnellsten?
+
+Read a command's help in ${title}
+  In ${title} die Hilfe zu einem Befehl lesen
+
+Run a command in ${title}${c.command?.user ? ` as ${c.command.user}` : ""}
+  In ${title} einen Befehl ausführen${c.command?.user ? ` als ${c.command.user}` : ""}
+
+Reach ${title}'s data directly
+  Direkt auf die Daten von ${title} zugreifen
+
+Use a tool of ${title} by a rule
+  Nach einer Regel ein Werkzeug von ${title} nutzen
+
+Call ${title}'s API by a rule
+  Nach einer Regel die API von ${title} aufrufen
+
+Bring back one file of ${title}
+  Eine Datei von ${title} zurückholen
+
+[title] Changes
+  Änderungen
+
+this week
+  diese Woche
+
+nothing changed
+  nichts geändert
+
+${week.filter(byAgent).length} of them by agents
+  ${week.filter(byAgent).length} davon von Agenten
+
+all by people
+  alle von Menschen
+
+${plural(week.length, "change")} this week, ${week.filter(byAgent).length} by agents
+  ${plural(week.length, "Änderung", "Änderungen")} diese Woche, ${week.filter(byAgent).length} von Agenten
+
+What did you do last night?
+  Was hast du letzte Nacht gemacht?
+
+Take back the last change
+  Nimm die letzte Änderung zurück
+
+Map
+  Karte
+
+How it all fits together
+  Wie alles zusammenhängt
+
+${plural(d.apps.length, "app")}, ${SERVICES.length} services
+  ${plural(d.apps.length, "App", "Apps")}, ${SERVICES.length} Dienste
+
+Knowledge
+  Wissen
+
+What your apps know
+  Was deine Apps wissen
+
+entry
+  Eintrag
+
+entries
+  Einträge
+
+[plural] link
+  Verbindung|Verbindungen
+
+Cut off from the network
+  Vom Netz abgeschnitten
+
+${t(a.name)} brought a malicious package.
+  ${t(a.name)} hat ein schädliches Paket mitgebracht.
+
+It runs, but reaches nothing until the package is gone.
+  Es läuft, erreicht aber nichts, bis das Paket weg ist.
+
+See what to do
+  Ansehen, was zu tun ist
+
+Your changes need a look
+  Deine Änderungen brauchen einen Blick
+
+Your changes to ${t(a.name)} need a look
+  Deine Änderungen an ${t(a.name)} brauchen einen Blick
+
+${a.adapted!.keeper} looks after them.
+  ${a.adapted!.keeper} kümmert sich darum.
+
+Name the version
+  Version nennen
+
+See the task
+  Aufgabe ansehen
+
+Malware protection
+  Schutz vor Schadsoftware
+
+${scans(q.scanner)} ${are(q.scanner)} not checked for malware
+  ${scans(q.scanner)} werden nicht auf Schadsoftware geprüft
+
+The malware scanner does not know the newest malware
+  Der Scanner kennt die neueste Schadsoftware nicht
+
+${heldName(held[0]!)} is in quarantine
+  ${heldName(held[0]!)} ist in Quarantäne
+
+${held.length} files with malware are in quarantine
+  ${held.length} Dateien mit Schadsoftware sind in Quarantäne
+
+No machine has the room for the scanner. Add one, start it anyway, or go without it.
+  Kein Server hat Platz für den Scanner. Füg einen hinzu, starte ihn trotzdem oder verzichte darauf.
+
+Its signatures do not renew. See why, and have Ops repair it.
+  Seine Signaturen erneuern sich nicht. Sieh nach, warum, und lass es Ops reparieren.
+
+${heldFrom(held[0]!)}. Nobody got it.
+  ${heldFrom(held[0]!)}. Niemand hat sie bekommen.
+
+Machines and storage
+  Server und Speicher
+
+The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}
+  Der Speicher ist in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll
+
+Then apps can save nothing new. I know what helps.
+  Dann können Apps nichts Neues mehr speichern. Ich weiß, was hilft.
+
+See what helps
+  Ansehen, was hilft
+
+Your move from ${m.title}
+  Dein Umzug von ${m.title}
+
+Go on
+  Weiter
+
+Your cell's setup
+  Deine Einrichtung
+
+Answer it
+  Antworten
+
+For an emergency
+  Für den Notfall
+
+I did ${word(mine)} ${mine === 1 ? "thing" : "things"}
+  habe ich ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt
+
+people made ${word(people)} ${people === 1 ? "change" : "changes"}
+  haben Menschen ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`} gemacht
+
+, and
+  und
+
+Since you were last here, ${ago(last, now)}, ${did}.
+  Seit deinem letzten Besuch ${ago(last, now)} ${did}.
+
+${Word(needed)} needed a person's yes.
+  ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} das Ja eines Menschen.
+
+None of it needed you.
+  Nichts davon brauchte dich.
+
+One was my mistake.
+  Eine war mein Fehler.
+
+${Word(wrong)} were my mistakes.
+  ${Word(wrong)} waren meine Fehler.
+
+${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.
+  ${wrong === 1 ? "Eine Sache" : `${Word(wrong)} Sachen`} solltest du zuerst wissen: ${wrong === 1 ? "Das war mein Fehler" : "Das waren meine Fehler"}.
+
+Quiet days. Here is what I did, and what people changed.
+  Ruhige Tage. Das habe ich gemacht, und das haben Menschen geändert.
+
+Quiet days. Here is what I did.
+  Ruhige Tage. Das habe ich gemacht.
+
+My mistake: ${undoneBy.get(c.name)} undid it.
+  Mein Fehler: ${undoneBy.get(c.name)} hat es zurückgenommen.
+
+My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.
+  Mein Fehler: Es hat nicht geklappt${c.phase === "RolledBack" ? ", deshalb ist alles wieder, wie es war" : ""}.
+
+My mistakes
+  Meine Fehler
+
+What people changed
+  Was Menschen geändert haben
+
+What I did
+  Was ich gemacht habe

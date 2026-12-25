@@ -1,0 +1,113 @@
+Slack
+  =
+
+Microsoft Teams
+  =
+
+Discord
+  =
+
+Google Chat
+  =
+
+Telegram
+  =
+
+Matrix
+  =
+
+Mattermost
+  =
+
+Zulip
+  =
+
+Gotify
+  =
+
+Pushover
+  =
+
+Pushbullet
+  =
+
+Signal
+  =
+
+Opsgenie
+  =
+
+Webhook
+  =
+
+Slack, Discord, Google Chat, Teams, ntfy.sh
+  =
+
+the webhook URL the service gives, as it is
+  die Webhook-Adresse, die der Dienst nennt, unverändert
+
+Any other webhook
+  Jeder andere Webhook
+
+its https URL: it gets the title and message as JSON
+  seine https-Adresse: Titel und Text kommen dort als JSON an
+
+ntfy, own server
+  ntfy, eigener Server
+
+The test message reached ${c.name}. Warnings go there too now.
+  Die Testnachricht ist bei ${c.name} angekommen. Warnungen gehen jetzt auch dorthin.
+
+The test message reached ${name}.
+  Die Testnachricht ist bei ${name} angekommen.
+
+${name} gets no warnings any more.
+  ${name} bekommt keine Warnungen mehr.
+
+Your mail
+  Deine Mail
+
+no address yet
+  noch keine Adresse
+
+Change
+  Ändern
+
+Keep
+  Behalten
+
+Send a test
+  Test senden
+
+reaching {c.name}
+  die Nachricht an {c.name}
+
+saving the channel
+  das Speichern des Kanals
+
+[placeholder] ops-chat
+  =
+
+Webhook or service URL
+  Webhook oder Adresse des Dienstes
+
+Kept as a secret, never shown again.
+  Bleibt geheim und wird nie wieder angezeigt.
+
+Where the address comes from
+  Woher die Adresse kommt
+
+Sending a test …
+  Test wird gesendet …
+
+Send a test and save
+  Testen und speichern
+
+Add a channel<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty or any webhook</small>
+  Kanal hinzufügen<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty oder jeder Webhook</small>
+
+reading the channels
+  das Laden der Kanäle
+
+Remove {c.name}
+  {c.name} entfernen

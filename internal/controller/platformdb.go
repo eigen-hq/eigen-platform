@@ -162,6 +162,9 @@ func (p *PlatformDB) stepOf(ctx context.Context, rd client.Reader, db platformDa
 	if err := p.keep(ctx, db, cluster, t, machines); err != nil {
 		return err
 	}
+	if err := growClaims(ctx, rd, p, cluster); err != nil {
+		return err
+	}
 	if t == nil {
 		return nil
 	}
@@ -213,13 +216,18 @@ func accountsFrom(ctx context.Context, rd client.Reader) (from string, there boo
 }
 
 // keep patches in what the cluster lacks: archiving once the cell has a
-// target, the instances its machines allow, placement, memory and image.
-// The rest stays as created.
+// target, after a pause once that answers again, the instances its machines
+// allow, placement, settings, memory and image. The rest stays as created.
 func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *unstructured.Unstructured, t *backupTarget, machines int) error {
 	want := db.spec(machines)
-	spec := map[string]any{}
+	spec, meta := map[string]any{}, map[string]any{}
 	if t != nil && serverName(cluster) == "" {
-		spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
+		if ok, err := mayArchive(ctx, apiReader(p.Reader, p), cluster); err != nil {
+			return err
+		} else if ok {
+			spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
+			meta["annotations"] = map[string]any{cell.ArchivePaused: nil}
+		}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
 	for _, k := range []string{"instances", "resources", "imageName", "smartShutdownTimeout", "priorityClassName", "primaryLease"} {
@@ -249,7 +257,7 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 	if len(spec) == 0 {
 		return nil
 	}
-	raw, err := json.Marshal(map[string]any{"spec": spec})
+	raw, err := json.Marshal(map[string]any{"metadata": meta, "spec": spec})
 	if err != nil {
 		return err
 	}
@@ -474,7 +482,13 @@ func platformSpec(machines int) map[string]any {
 		// for room (E-601).
 		"priorityClassName": "system-cluster-critical",
 		"postgresql": map[string]any{
-			"parameters":  map[string]any{"shared_buffers": "64MB"},
+			"parameters": map[string]any{
+				"shared_buffers": "64MB",
+				// An API pod whose machine died says no goodbye, and what
+				// it locked (store.Lock) stays locked while its connection
+				// counts: 25 seconds instead of two hours.
+				"tcp_keepalives_idle": "10", "tcp_keepalives_interval": "5", "tcp_keepalives_count": "3",
+			},
 			"synchronous": sync,
 			"extensions":  []any{map[string]any{"name": "pgvector", "image": map[string]any{"reference": VectorImage}}},
 		},

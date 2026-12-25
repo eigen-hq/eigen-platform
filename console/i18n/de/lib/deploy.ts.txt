@@ -1,0 +1,357 @@
+${names.slice(0, -1).join(", ")} and ${names.at(-1)}
+  ${names.slice(0, -1).join(", ")} und ${names.at(-1)}
+
+Run the Compose service ${s.name}${s.image ? ` (${s.image})` : ""}${helpers.length ? ` with ${andList(helpers.map((h) => h.name))}` : ""} in the app as well: it was left out. If the cell cannot run it, say why.
+  =
+
+The cell's database
+  Datenbank der Plattform
+
+Its data sits in a database the cell runs, backed up with the app.
+  Die Daten liegen in einer Datenbank, die hier läuft, und werden mit der App gesichert.
+
+The cell's cache
+  Cache der Plattform
+
+A Redis-compatible cache of its own.
+  Ein eigener Cache, kompatibel mit Redis.
+
+The cell's storage
+  Speicher der Plattform
+
+A bucket of its own, backed up with the app.
+  Ein eigener Bucket, der mit der App gesichert wird.
+
+The cell's mail server
+  Mailserver der Plattform
+
+Sends its mail from an address of its own.
+  Verschickt die Mails der App von einer eigenen Adresse.
+
+The cell's TURN server
+  TURN-Server der Plattform
+
+Carries its calls through firewalls.
+  Bringt Anrufe durch Firewalls.
+
+The cell's malware scanner
+  Scanner für Schadsoftware
+
+Checks the files people give it.
+  Prüft die Dateien, die in die App kommen.
+
+The cell's models
+  KI-Modelle der Plattform
+
+AI models through the cell's gateway, with a key of its own.
+  KI-Modelle über das Gateway der Plattform, mit eigenem Schlüssel.
+
+The cell's sign-in
+  Anmeldung der Plattform
+
+People sign in with their account of the cell.
+  Alle melden sich mit dem Konto an, das sie hier haben.
+
+The cell's entrance
+  Eingang der Plattform
+
+Its web address and HTTPS.
+  Webadresse und HTTPS.
+
+Waits for its start
+  Startbereit
+
+Preparing
+  Wird vorbereitet
+
+Trying it on a copy
+  Wird ausprobiert
+
+Ready to install
+  Kann installiert werden
+
+Waits for memory
+  Wartet auf Arbeitsspeicher
+
+Waits for its image
+  Wartet auf das Image
+
+Does not fit
+  Passt nicht
+
+Building
+  Wird gebaut
+
+Ready to update
+  Kann aktualisiert werden
+
+[again] none
+  =
+
+[again] files
+  =
+
+[again] text
+  =
+
+[again] read
+  =
+
+in ${i.path}
+  =
+
+// What was given stands alone and after "Quelle: ", so it has no article.
+an image
+  Image
+
+uploaded files
+  hochgeladene Dateien
+
+a Compose file
+  Compose-Datei
+
+a manifest
+  Manifest
+
+${i.catalog} from the catalog
+  ${i.catalog} aus dem Katalog
+
+personal app ${i.app}
+  persönliche App ${i.app}
+
+The platform kept a proposal of ${x.operation} instead of making the deploy.
+  Die Plattform hat daraus nur einen Vorschlag gemacht (${x.operation}). Eingerichtet wird noch nichts.
+
+${f.name} is no .zip, .tar.gz or .tgz archive.
+  ${f.name} ist kein Archiv im Format .zip, .tar.gz oder .tgz.
+
+${f.name} is larger than 100 MB.
+  ${f.name} ist größer als 100 MB.
+
+The internet
+  Internet
+
+Websites and services outside the cell. Off, the app finds nothing out there.
+  Websites und Dienste außerhalb der Plattform. Ist es aus, kommt die App dort nicht hin.
+
+A database of its own: PostgreSQL, MariaDB or MySQL.
+  Eine eigene Datenbank: PostgreSQL, MariaDB oder MySQL.
+
+An S3 bucket of its own; its name goes to S3_BUCKET, its key to AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+  Ein eigener S3-Bucket. Sein Name steht in S3_BUCKET, sein Schlüssel in AWS_ACCESS_KEY_ID und AWS_SECRET_ACCESS_KEY.
+
+Calls
+  Anrufe
+
+The cell's TURN server, so audio and video get through firewalls.
+  Der TURN-Server der Plattform, damit Ton und Bild durch Firewalls kommen.
+
+Only you open this app: it has nobody to call.
+  Diese App öffnest nur du. Da gibt es niemanden anzurufen.
+
+Malware check
+  Prüfung auf Schadsoftware
+
+The cell's scanner, which the app asks about each file people give it (ClamAV's protocol).
+  Der Scanner der Plattform. Die App fragt ihn bei jeder Datei, die sie bekommt (Protokoll von ClamAV).
+
+The cell's models through an OpenAI-compatible API, with a key of its own.
+  Die Modelle der Plattform über eine OpenAI-kompatible API, mit eigenem Schlüssel.
+
+Encryption on its ports
+  Verschlüsselung an den Ports
+
+A certificate for its names, for apps that encrypt their own connections (mail, chat, databases); renewed by itself.
+  Ein Zertifikat für die Namen der App, wenn sie ihre Verbindungen selbst verschlüsselt (Mail, Chat, Datenbanken). Es erneuert sich von selbst.
+
+Personal apps open no ports of their own.
+  Persönliche Apps öffnen keine eigenen Ports.
+
+The cell's login in front
+  Davor steht die Anmeldung der Plattform
+
+The app signs in with cell accounts
+  Die App meldet alle mit ihrem Konto der Plattform an
+
+${b.title}: a variable name has letters, digits and _ only.
+  ${b.title}: Der Name einer Variablen besteht nur aus Buchstaben, Ziffern und _.
+
+A port is a number from 1 to 65535.
+  Ein Port ist eine Zahl von 1 bis 65535.
+
+A port is listed twice.
+  Ein Port steht doppelt da.
+
+A name starts with a letter and has lowercase letters, digits and dashes; its port is a number.
+  Ein Name beginnt mit einem Buchstaben und besteht aus Kleinbuchstaben, Ziffern und Bindestrichen. Sein Port ist eine Zahl.
+
+A TLS stream needs the port it goes to.
+  Ein TLS-Stream braucht den Port, zu dem er geht.
+
+A name is listed twice.
+  Ein Name steht doppelt da.
+
+A folder starts with / and has a size above 0 GiB.
+  Ein Ordner beginnt mit / und ist größer als 0 GiB.
+
+A folder is listed twice.
+  Ein Ordner steht doppelt da.
+
+A setting's name has letters, digits and _ only, not first a digit.
+  Der Name einer Einstellung besteht nur aus Buchstaben, Ziffern und _ und beginnt nicht mit einer Ziffer.
+
+${s.name} looks like a secret: make it one, so nobody reads it back.
+  ${s.name} sieht nach einem Geheimnis aus. Mach eins daraus, dann kann es niemand mehr auslesen.
+
+A setting is listed twice.
+  Eine Einstellung steht doppelt da.
+
+A secret's name has letters, digits and _ only, not first a digit.
+  Der Name eines Geheimnisses besteht nur aus Buchstaben, Ziffern und _ und beginnt nicht mit einer Ziffer.
+
+A secret is listed twice.
+  Ein Geheimnis steht doppelt da.
+
+${Number(t.size)}Gi
+  =
+
+Behind the cell's login
+  Hinter der Anmeldung der Plattform
+
+Signs people in with cell accounts
+  Meldet alle mit ihrem Konto der Plattform an
+
+Open to anyone with the address
+  Offen für alle, die die Adresse kennen
+
+Port ${x.port}/${x.protocol ?? "TCP"}
+  =
+
+an admin opens it
+  ein Admin öffnet ihn
+
+Name ${x.subdomain}
+  =
+
+a TLS stream
+  ein TLS-Stream
+
+a web address
+  eine Webadresse
+
+${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GiB kept
+  ${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GiB, dauerhaft
+
+1 setting
+  1 Einstellung
+
+${set.length} settings
+  ${set.length} Einstellungen
+
+1 secret you enter after the start
+  1 Geheimnis, das du nach dem Start einträgst
+
+${sec.length} secrets you enter after the start
+  ${sec.length} Geheimnisse, die du nach dem Start einträgst
+
+Fetch
+  Holen
+
+The platform fetches what was given: it clones the repository, pulls the image or unpacks the files, and keeps a copy in the cell.
+  Die Plattform holt, was angegeben wurde: Sie klont das Repository, lädt das Image oder entpackt die Dateien und behält eine Kopie.
+
+Understand
+  Verstehen
+
+Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. Every package it brings is compared with the known malicious ones. No AI is involved; the setup it proposes waits for a start.
+  Feste Regeln lesen die Dateien: Dienste aus Compose, Dockerfiles, Beispieleinstellungen und was die App braucht. Jedes Paket darin wird mit den bekannten schädlichen verglichen. KI ist nicht im Spiel. Die vorgeschlagene Einrichtung wartet dann auf den Start.
+
+Prepare
+  Vorbereiten
+
+The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe.
+  Agent Packer schreibt das Manifest der App. Er richtet sich nach dem, was die Regeln gefunden haben, und nach der gewählten Einrichtung. Die Images aus den Dockerfiles baut die Plattform.
+
+[title] Try
+  Ausprobieren
+
+The new version with your changes runs on a copy of the app, with the data of its last backup. Nobody sees the copy, it reaches nothing outside, and it goes away again.
+  Die neue Version mit deinen Änderungen läuft in einer Kopie der App, mit den Daten aus dem letzten Backup. Niemand sieht die Kopie, sie erreicht nichts außerhalb, und danach verschwindet sie wieder.
+
+A person looks at what the app gets and installs it, entering credentials only they know. The platform takes a snapshot first and can roll it back.
+  Jemand sieht sich an, was die App bekommt, trägt die nötigen Zugangsdaten ein und installiert sie. Vorher macht die Plattform einen Schnappschuss und kann alles zurücknehmen.
+
+[title] Check
+  Prüfen
+
+The platform checks that the app starts, answers at its address and stays healthy.
+  Die Plattform prüft, ob die App startet, unter ihrer Adresse antwortet und stabil läuft.
+
+[title] Running
+  Läuft
+
+The app runs in the cell. The platform backs it up, updates it and repairs it from here on.
+  Die App läuft. Ab jetzt sichert, aktualisiert und repariert die Plattform sie von selbst.
+
+Put together
+  Zusammenführen
+
+The cell fetches your copy and its project, and Git puts your changes on the project's version. Where both changed the same place, it stops here and the app stays as it is.
+  Die Plattform holt deine Kopie und das Projekt, und Git setzt deine Änderungen auf die Version des Projekts. Haben beide dieselbe Stelle geändert, geht es hier nicht weiter, und die App bleibt, wie sie ist.
+
+[title] Build
+  Bauen
+
+The cell builds the result from the recipe in the repository and compares every package in it with the known malicious ones.
+  Die Plattform baut das Ergebnis nach dem Rezept im Repository und vergleicht jedes Paket darin mit den bekannten schädlichen.
+
+[title] Update
+  Update
+
+The app takes the new version: when you say so, or by itself where its update rules allow it. The platform takes a snapshot first and rolls back on its own if it does not start.
+  Die App bekommt die neue Version, sobald du Ja sagst, oder von selbst, wo ihre Update-Regeln es erlauben. Vorher macht die Plattform einen Schnappschuss. Startet die App danach nicht, nimmt die Plattform das Update von selbst zurück.
+
+Your changes do not fit
+  Deine Änderungen passen nicht dazu
+
+The two share no history
+  Die beiden haben keinen gemeinsamen Ursprung
+
+With your changes it does not build
+  Mit deinen Änderungen lässt sie sich nicht bauen
+
+With your changes it does not run
+  Mit deinen Änderungen läuft sie nicht
+
+The sources could not be put together
+  Die Quellen ließen sich nicht zusammenführen
+
+${phase?.title ?? "It"} failed
+  ${phase && phase.key !== "run" ? `Das ${phase.title}` : "Das"} hat nicht geklappt
+
+[now] read
+  =
+
+[Queued] Queued
+  Kommt gleich dran
+
+[Reading] Reading
+  Wird gelesen
+
+[Start] Installing
+  Wird installiert
+
+[Ready] Running
+  Läuft
+
+[Failed] Failed
+  Nicht geklappt
+
+[Cancelled] Cancelled
+  Abgebrochen
+
+[Start] Updating
+  Wird aktualisiert
+
+[LOGINS] Open
+  Offen

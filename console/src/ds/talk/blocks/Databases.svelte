@@ -14,7 +14,7 @@
   const r = new Reading(async () => must(await api.GET("/v0/databases")).sort((x, y) => (y.size ?? 0) - (x.size ?? 0)), () => onhide());
 </script>
 
-<Frame {r} doing="the databases" gone="The databases are gone.">
+<Frame {r} reading="reading the databases" gone="The databases are gone.">
   {#snippet children(dbs)}
     {#if !dbs.length}
       <p class="none">No app has a database yet.</p>

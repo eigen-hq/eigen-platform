@@ -7,6 +7,7 @@
   import { appState } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
+  import { lower } from "../../../lib/weeklog";
   import AppIcon, { type AppState } from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
   import Frame from "./Frame.svelte";
@@ -39,12 +40,12 @@
     a.phase === "Installing" ? "new" : a.phase === "Updating" || a.phase === "RollingBack" || a.phase === "Restoring" ? "upd" : appState(a).tone === "bad" ? "need" : "";
 </script>
 
-<Frame {r} {act} doing="the app {b.subject}" gone="{b.subject} is no longer in the cell or its catalog.">
+<Frame {r} {act} reading="reading the app {b.subject}" doing="the app {b.subject}" gone="{b.subject} is no longer in the cell or its catalog.">
   {#snippet children(g)}
     {#if g.app}
       {@const a = g.app}
       {@const st = appState(a)}
-      <Row title={a.title || a.name} note="{a.runningVersion || a.version} · {st.label.toLowerCase()}" href={itemPath("/apps", a.name)}>
+      <Row title={a.title || a.name} note="{a.runningVersion || a.version} · {lower(st.label)}" href={itemPath("/apps", a.name)}>
         {#snippet lead()}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} state={badge(a)} size={32} />{/snippet}
       </Row>
     {:else if g.entry}

@@ -15,6 +15,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
+  import { decimal } from "../../lib/text";
 
   type Search = components["schemas"]["KnowledgeSearch"];
   type Way = "cell" | "provider" | "off";
@@ -41,7 +42,7 @@
   // by itself: an admin may say that it stays.
   const changed = $derived(by !== search.with || (by === "off" && !search.by));
   const host = $derived(chosen?.host ?? "");
-  const dollars = (v: number) => (v < 0.01 ? "less than one US cent" : `about $${v.toFixed(2)}`);
+  const dollars = (v: number) => (v < 0.01 ? "less than one US cent" : `about $${decimal(v, 2, true)}`);
 
   let busy = $state(false);
   let failed = $state<unknown>("");

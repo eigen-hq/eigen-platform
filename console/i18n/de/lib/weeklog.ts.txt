@@ -1,0 +1,26 @@
+All areas
+  Alle Bereiche
+
+My mistake: I tried to ${lower(h)}, and it ${c.phase === "Failed" ? "failed" : c.phase === "RolledBack" ? "did not work" : "did not help"}
+  Mein Fehler: „${h}“ ${c.phase === "Failed" ? "ist nicht fertig geworden" : c.phase === "RolledBack" ? "hat nicht geklappt" : "hat nicht geholfen"}
+
+The app was not healthy after it, so the platform put it back as it was.
+  Die App lief danach nicht richtig, deshalb ist alles wieder, wie es war.
+
+It did not run to its end.
+  Es ist nicht bis zum Ende gelaufen.
+
+It applied, but what it was for is still there.
+  Es ist gelaufen, aber das Problem ist noch da.
+
+Then I tried to ${lower(headline(follow, title))} instead, and that worked.
+  Danach habe ich es so versucht: „${headline(follow, title)}“. Das hat geklappt.
+
+Now I propose to ${lower(headline(follow, title))} instead${follow.phase === "WaitingForApproval" ? "; it waits for your OK" : ""}.
+  Jetzt schlage ich stattdessen vor: „${headline(follow, title)}“${follow.phase === "WaitingForApproval" ? ". Das wartet auf dein Ja" : ""}.
+
+[AREAS] Access
+  Zugriff
+
+[AREAS] Storage
+  Speicher

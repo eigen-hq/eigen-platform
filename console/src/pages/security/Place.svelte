@@ -26,6 +26,8 @@
 
   const doing = new Doing(() => onchanged());
   let closing = $state("");
+  // The apps closed from here: undo opens them again.
+  let closed = $state<Record<string, boolean>>({});
   const weekday = (i: number) => new Date(Date.parse(b.lookups.from) + i * 864e5).toLocaleDateString("en", { weekday: "short" });
   const logo = $derived(mark(hostLogo(p.host)));
   const total = $derived(p.lookups + p.refused);
@@ -39,6 +41,7 @@
     doing.act(a.name, async () => {
       const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } }));
       closing = "";
+      closed[a.name] = !on && !waits(c);
       return waits(c) ? "Asked for. Someone says yes under Changes." : on ? `${a.title} reaches the internet again.` : `Closed. ${a.title} reaches nothing outside.`;
     });
   const words = (a: BApp, close: string) => failureAsk([`This is about a place on the internet that the app ${a.name} looked up. Its name:`], p.host, close);
@@ -69,7 +72,7 @@
           <button class="b" onclick={() => (closing = "")}>Keep it</button>
         </div>
       {:else if said}
-        <Notice>{said} {#if said.startsWith("Closed")}<button class="lk" disabled={doing.busy === a.name} onclick={() => internet(a, true)}>Undo</button>{/if}</Notice>
+        <Notice>{said} {#if closed[a.name]}<button class="lk" disabled={doing.busy === a.name} onclick={() => internet(a, true)}>Undo</button>{/if}</Notice>
       {:else if admin}
         <div class="do">
           <button class="b" class:p={h.new} disabled={doing.busy === a.name} onclick={() => expect(a, !h.expected)}>{h.expected ? "Not expected" : "It's expected"}</button>

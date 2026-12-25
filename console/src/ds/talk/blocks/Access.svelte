@@ -85,7 +85,7 @@
   }
 </script>
 
-<Frame {r} {act} doing="who opens {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading who opens {b.subject}" doing="who opens {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {#if b.person}

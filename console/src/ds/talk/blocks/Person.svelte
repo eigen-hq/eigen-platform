@@ -33,7 +33,7 @@
     });
 </script>
 
-<Frame {r} {act} doing="{b.subject}'s account" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading {b.subject}'s account" doing="{b.subject}'s account" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const u = g.user}
     {#if !u}

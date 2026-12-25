@@ -1,0 +1,170 @@
+You did not agree, so nothing changed.
+  Du hast nicht zugestimmt, deshalb hat sich nichts geändert.
+
+The sign-in did not finish (${q.get("error_description") || error}). Try again.
+  Die Anmeldung kam nicht zu Ende (${q.get("error_description") || error}). Versuch es noch einmal.
+
+signing in your assistant
+  die Anmeldung deines Assistenten
+
+opening the sign-in
+  das Öffnen der Anmeldung
+
+renaming it
+  das Umbenennen
+
+removing it
+  das Entfernen
+
+reading your mail address
+  das Laden deiner Mailadresse
+
+saving its limit
+  das Speichern der Grenze
+
+saving its quiet hours
+  das Speichern der Ruhezeiten
+
+One that answers your mail
+  Einer, der deine Mails beantwortet
+
+It starts
+  Er startet
+
+It works for you
+  Er arbeitet für dich
+
+Stopped by an admin
+  Von einem Admin angehalten
+
+It cannot reach you
+  Er kann dich nicht erreichen
+
+It is signed out
+  Er ist abgemeldet
+
+It does not start
+  Er startet nicht
+
+It is being removed
+  Er wird entfernt
+
+Remind me every month
+  Erinnere mich jeden Monat
+
+Remind me every month, a week before the VAT deadline, and prepare the numbers from our accounting app.
+  Erinnere mich jeden Monat eine Woche vor der Umsatzsteuer-Voranmeldung und bereite die Zahlen aus unserer Buchhaltung vor.
+
+A weekly summary
+  Ein Wochenrückblick
+
+Every Monday morning, tell me what changed last week in the apps I use.
+  Sag mir jeden Montagmorgen, was sich letzte Woche in den Apps geändert hat, die ich nutze.
+
+My day
+  Mein Tag
+
+What is on my plate today? Look at my mail and my tasks.
+  Was steht heute an? Schau in meine Mails und meine Aufgaben.
+
+Say where you read mail
+  Sag mir, wo du Mails liest
+
+reading your assistant
+  das Laden deines Assistenten
+
+Looking at your assistant …
+  Ich sehe nach deinem Assistenten …
+
+Up to {fmt(mine.maxLimit)} a month
+  Bis zu {fmt(mine.maxLimit)} im Monat
+
+{mine.quietFrom} to {mine.quietTo}
+  {mine.quietFrom} bis {mine.quietTo} Uhr
+
+{mine.memory} of memory
+  {mine.memory} Arbeitsspeicher
+
+What an admin changes ›
+  Was ein Admin ändert ›
+
+Opening the sign-in …
+  Anmeldung wird geöffnet …
+
+Switch on my assistant
+  Meinen Assistenten einschalten
+
+Sign it in and start it again
+  Anmelden und neu starten
+
+Sign it in again
+  Wieder anmelden
+
+What to do
+  Was zu tun ist
+
+Write to it
+  Schreib ihm
+
+An example
+  Ein Beispiel
+
+Remind me of the VAT every month.
+  Erinnere mich jeden Monat an die Umsatzsteuer.
+
+Done, always on the 3rd.
+  Erledigt, immer am 3.
+
+<small>On the 3rd, 08:00</small>Two receipts are missing. Shall I ask?
+  <small>Am 3., 08:00 Uhr</small>Zwei Belege fehlen. Soll ich nachfragen?
+
+, switched on ${ago(mine.since)}
+  , eingeschaltet ${ago(mine.since)}
+
+Rename
+  Umbenennen
+
+What you call it
+  Wie du ihn nennst
+
+{" "}of {fmt(mine.limit)} this month
+  {" "}von {fmt(mine.limit)} diesen Monat
+
+{fmt(mine.spent)} of {fmt(mine.limit)} spent this month
+  {fmt(mine.spent)} von {fmt(mine.limit)} diesen Monat ausgegeben
+
+At most a month{#if mine.maxLimit > mine.limit}<small>up to {fmt(mine.maxLimit)}</small>{/if}
+  Höchstens im Monat{#if mine.maxLimit > mine.limit}<small>bis zu {fmt(mine.maxLimit)}</small>{/if}
+
+Spend at most a month
+  Höchstens im Monat ausgeben
+
+No quiet hours
+  Keine Ruhezeiten
+
+Quiet from ${hh(from)} until ${hh(until)}
+  Ruhig von ${hh(from)} bis ${hh(until)} Uhr
+
+Morning brief at {hh(until)}, Monday to Friday
+  Morgens um {hh(until)} Uhr ein Überblick, Montag bis Freitag
+
+Quiet from 20:00 until 07:00 ›
+  Ruhig von 20:00 bis 07:00 Uhr ›
+
+Remove your assistant and its memory?
+  Deinen Assistenten und sein Gedächtnis entfernen?
+
+What it learned, its schedules and every mail in it go for good.
+  Alles, was er gelernt hat, seine Zeitpläne und jede Mail darin sind dann endgültig weg.
+
+Yes, remove it and its memory
+  Ja, mit Gedächtnis entfernen
+
+starting it again
+  das Einschalten
+
+pausing it
+  das Pausieren
+
+Where I write you
+  Wohin ich dir schreibe

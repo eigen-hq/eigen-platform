@@ -2,12 +2,13 @@
   // The number of a task (E-790): quiet, beside what the conversation is
   // about, and one tap copies it. Search and the Agents page find the task by it.
   import Icon from "@cell/ui/Icon.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { value }: { value: string } = $props();
   let state = $state<"" | "copied" | "kept">("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(value);
+      await toClipboard(value);
       state = "copied";
     } catch {
       state = "kept"; // the number stays selectable
@@ -17,7 +18,7 @@
 </script>
 
 <button type="button" class="num" onclick={copy} aria-label="Copy the task's number, {value}" title={state === "kept" ? "It did not copy: select it instead" : "Copy the task's number"}>
-  <span class="mono">{value}</span><Icon name={state === "copied" ? "check" : "copy"} size={12} /><span class="vh" role="status">{state === "copied" ? "Copied" : ""}</span>
+  <span class="mono">{value}</span><Icon name={state === "copied" ? "check" : "copy"} size={12} />
 </button>
 
 <style>

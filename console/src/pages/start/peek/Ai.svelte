@@ -23,8 +23,8 @@
     const sum = new Map<string, number>();
     for (const x of s.models) {
       const w = who(x.account);
-      const key = w.kind === "agent" ? "Agents" : w.kind === "app" ? title(w.name) : w.kind === "search" ? "Search" : w.kind === "assistant" ? "Assistants" : "Other";
-      sum.set(key, (sum.get(key) ?? 0) + x.spent);
+      const label = w.kind === "agent" ? "Agents" : w.kind === "app" ? title(w.name) : w.kind === "search" ? "Search" : w.kind === "assistant" ? "Assistants" : "Other";
+      sum.set(label, (sum.get(label) ?? 0) + x.spent);
     }
     const all = [...sum].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
     const top = all.slice(0, 3);

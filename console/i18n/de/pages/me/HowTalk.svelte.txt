@@ -1,0 +1,89 @@
+Passwords was down briefly. It runs again.
+  =
+
+Passwords could not be reached for two minutes. I restarted it, and it runs again. You need not do anything.
+  =
+
+Passwords could not be reached today from 9:12 to 9:14: the app had run out of memory. I gave it more, restarted it and then checked that signing in works. You need not do anything.
+  =
+
+Vaultwarden: OOM, limit raised to 512 MB, restarted.
+  =
+
+Vaultwarden was killed twice (OOM at 256 MB). Limit set to 512 MB, restarted, sign-in checked.
+  =
+
+Vaultwarden was killed by the kernel at 9:12 and 9:13 (OOM, limit 256 MB). Since the update to 1.32.5 it holds more in memory. I set the limit to 512 MB, restarted the container and checked the sign-in.
+  =
+
+Passwörter war kurz nicht erreichbar. Es läuft wieder.
+  =
+
+Passwörter war zwei Minuten lang nicht erreichbar. Ich habe es neu gestartet, jetzt läuft es wieder. Du musst nichts tun.
+  =
+
+Passwörter war heute von 9:12 bis 9:14 Uhr nicht erreichbar, weil der App der Arbeitsspeicher ausging. Ich habe ihr mehr gegeben, sie neu gestartet und geprüft, dass das Anmelden klappt. Du musst nichts tun.
+  =
+
+Vaultwarden: OOM, Limit auf 512 MB erhöht, neu gestartet.
+  =
+
+Vaultwarden wurde zweimal beendet (OOM bei 256 MB). Limit auf 512 MB gesetzt, neu gestartet, Anmeldung geprüft.
+  =
+
+Vaultwarden wurde um 9:12 und 9:13 Uhr vom Kernel beendet (OOM, Limit 256 MB). Seit dem Update auf 1.32.5 hält es mehr im Speicher. Ich habe das Limit auf 512 MB gesetzt, den Container neu gestartet und die Anmeldung geprüft.
+  =
+
+Hello
+  =
+
+Hallo
+  =
+
+Speicher
+  =
+
+Short
+  Kurz
+
+Normal
+  Normal
+
+In detail
+  Ausführlich
+
+Plain
+  Einfach
+
+Technical
+  Technisch
+
+Normal length
+  Normale Länge
+
+reading how I talk to you
+  das Lesen, wie ich mit dir rede
+
+{LENGTH[draft.length]}, in {draft.words} {LANGUAGE[speaks]}
+  {LENGTH[draft.length]}, {draft.words === "plain" ? "einfach" : "technisch"}, auf {LANGUAGE[speaks]}
+
+Length of the answers
+  Länge der Antworten
+
+Words of the answers
+  Wörter der Antworten
+
+512 MB
+  =
+
+Language
+  Sprache
+
+saving how I talk to you
+  das Speichern, wie ich mit dir rede
+
+An example
+  Ein Beispiel
+
+I write to you like this, in mails and answers. The sign-in, these pages and your apps speak the same language.
+  So schreibe ich dir, in Mails und Antworten. Die Anmeldung, diese Seiten und deine Apps sprechen dieselbe Sprache.

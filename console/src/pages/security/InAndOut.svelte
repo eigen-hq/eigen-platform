@@ -7,7 +7,7 @@
   import { api, must } from "../../lib/api/client";
   import { visit } from "../../lib/visit";
   import type { components } from "../../lib/api/schema";
-  import { appOfUse, audience, counted, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerPlace, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
+  import { appOfUse, audience, counted, countryName, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
   import { headline, obj } from "../../lib/change";
   import { doors, headOf, iconOf, idleOut, open as openToAll, outside, shortHost, skipped } from "../../lib/inout";
   import { Word } from "../../lib/layers";
@@ -218,7 +218,7 @@
 
   <div class="dwrap top">
     <section class="dsec">
-      <div class="ch"><span class="ct"><Icon name="home" /><span>Your cell's edge</span></span><span class="cap2">{reachWords[b.reach]}</span></div>
+      <div class="ch"><span class="ct"><Icon name="home" /><h2>Your cell's edge</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
       <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
       {#if lit}
         <div class="strip">
@@ -244,7 +244,7 @@
         {@const m = p.inside ? undefined : mark(providerLogo(p))}
         <button type="button" class="prow sr" onclick={() => (shown = `out:provider:${p.name}`)}>
           {#if m}<AppIcon title={providerTitle(p)} mark={m} size={32} />{:else}{@render icon(p.inside ? "server" : "spark")}{/if}
-          <span class="nm">{providerTitle(p)}<small>{[p.inside ? "in your cell" : p.country ? providerPlace(p).replace("Based in ", "") : "", `${tokens(p.input + p.output)} tokens`].filter(Boolean).join(", ")}</small><Bar pct={((p.input + p.output) / toks) * 100} label="" /></span>
+          <span class="nm">{providerTitle(p)}<small>{[p.inside ? "in your cell" : p.country ? countryName(p.country) : "", `${tokens(p.input + p.output)} tokens`].filter(Boolean).join(", ")}</small><Bar pct={((p.input + p.output) / toks) * 100} label="" /></span>
           <span class="tr">{#if !p.inside && !p.country && p.name}<span class="nw">Country?</span>{/if}<time>{p.inside ? "free" : money(p.cost, b.models.currency)}</time></span>
         </button>
       {:else}
@@ -291,11 +291,11 @@
   {:else if shown === "out:internet" && net}
     <Sheet title="The internet" icon="net" wide onclose={close}>
       {#each net.apps as a (a.name)}
-        <div class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · cut off"}</div>
+        <h3 class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · cut off"}</h3>
         <Hosts hosts={a.hosts} from={b.lookups.from} />
       {/each}
       {#each b.platform.filter((p) => p.hosts.length) as part (part.part)}
-        <div class="lg-d">{PART[part.part] ?? part.part} · the platform itself</div>
+        <h3 class="lg-d">{PART[part.part] ?? part.part} · the platform itself</h3>
         <Hosts hosts={part.hosts} from={b.lookups.from} />
       {/each}
       <p class="small">An app that connects by address alone is not seen.</p>

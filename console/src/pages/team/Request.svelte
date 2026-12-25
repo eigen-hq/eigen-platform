@@ -87,10 +87,10 @@
 
   // Whom each way in lets in, as faces; the word beside them says it short.
   const staff = $derived(peopleOf(all).filter((u) => u.active && !u.machine && !u.guest));
-  function way(a: { id: string; says: string }): { name: string; icon: IconName; people: string[] } {
+  function way(a: { id: string; says: string }): { name: string; short?: string; icon: IconName; people: string[] } {
     const [k, g = ""] = a.id.split(/:(.*)/s);
     if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };
-    if (k === "people") return { name: `Only ${who}`, icon: "user", people: askers.map(nameFor) };
+    if (k === "people") return { name: `Only ${who}`, short: who, icon: "user", people: askers.map(nameFor) };
     if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${g}`, icon: "user", people: askers.map(nameFor) };
     if (k === "group") return { name: groupName(g), icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
     return { name: a.says, icon: "user", people: [] };
@@ -98,7 +98,7 @@
   const ways = $derived((plan?.access ?? []).filter((a) => picked.includes(a.id)));
   const inside = $derived([...new Set(ways.flatMap((a) => way(a).people))]);
   const also = $derived([...new Set(ways.flatMap((a) => a.opens ?? []))]);
-  const gotIn = $derived(ways.length === 1 ? way(ways[0]!).name : ways.length ? ways.filter((a) => a.id !== "people" || !ways.some((x) => x.id.startsWith("join:"))).map((a) => way(a).name.replace(/^Only /, "")).join(", ") : plan?.access.length ? "Nobody yet" : who);
+  const gotIn = $derived(ways.length === 1 ? way(ways[0]!).name : ways.length ? ways.filter((a) => a.id !== "people" || !ways.some((x) => x.id.startsWith("join:"))).map(way).map((w) => w.short ?? w.name).join(", ") : plan?.access.length ? "Nobody yet" : who);
 
   let busy = $state(false);
   let wrong = $state<{ error: unknown; again: () => void } | null>(null);
@@ -189,7 +189,7 @@
     const d = r.decision;
     if (r.state === "declined") return [asked, { icon: "x", title: "Declined", note: d ? ago(d.at) : "" }];
     if (r.state === "withdrawn") return [asked, { icon: "undo", title: "Taken back", note: ago(r.changedAt) }];
-    if (open(r)) return [asked, { icon: "todo", title: standing(r).label.replace(/ for .*/, " for an answer"), note: "", now: true }];
+    if (open(r)) return [asked, { icon: "todo", title: r.state === "question" && !r.preparing ? "Waits for an answer" : standing(r).label, note: "", now: true }];
     const going = r.state === "approved" || r.state === "setup";
     return [asked, { icon: "check", title: "Approved", note: d ? ago(d.at) : "" }, { icon: "tools", title: going ? "Setting up" : "Set up", note: "", now: going }, ...(going ? [] : [{ icon: "apps" as const, title: "Ready", note: ago(r.changedAt) }])];
   });
@@ -538,7 +538,7 @@
     min-width: 0;
     padding: 8px 14px;
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--bg-page);
     color: var(--ink);
     font: inherit;

@@ -1,0 +1,29 @@
+Search
+  Suche
+
+Assistants
+  Assistenten
+
+Other
+  Anderes
+
+Others
+  Übrige
+
+of ${money(budget)} for the agents in ${name}
+  von ${money(budget)} für die Agenten im ${name}
+
+in ${name}, no budget set
+  im ${name}, kein Budget gesetzt
+
+Spend in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${budget ? `, budget ${money(budget)}` : ""}
+  Ausgaben im ${name}: bisher ${money(m.now)}${m.end !== undefined ? `, bei diesem Tempo am Ende etwa ${money(m.end)}` : ""}${budget ? `, Budget ${money(budget)}` : ""}
+
+At this pace
+  Bei diesem Tempo
+
+Last month
+  Letzter Monat
+
+Price guessed
+  Preis geschätzt

@@ -1,0 +1,32 @@
+${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} apps${m.gate.people ? ` · ${plural(m.gate.people, "person", "people")}` : ""}${m.gate.agents && !m.tall ? ` · ${plural(m.gate.agents, "agent")}` : ""}
+  ${"\u2003\u2003"}${m.tall ? "" : "ein Konto für "}${m.gate.web - m.gate.open} von ${m.gate.web} Apps${m.gate.people ? `, ${plural(m.gate.people, "Person|Personen")}` : ""}${m.gate.agents && !m.tall ? `, ${plural(m.gate.agents, "Agent|Agenten")}` : ""}
+
+Map of the cell: the world, the sign-in, {m.apps.length} apps and the services they share
+  Karte der Plattform: die Welt, die Anmeldung, {m.apps.length} {m.apps.length === 1 ? 'App' : 'Apps'} und die Dienste, die sie teilen
+
+Your cell
+  Deine Plattform
+
+Sign-in {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} open without it` : ''}
+  Anmeldung: {gate}{m.gate.open && !m.tall ? ` ${m.gate.open} ohne Anmeldung offen` : ''}
+
+, needs you
+  , braucht dich
+
+, being repaired
+  , wird gerade repariert
+
+, updating
+  , bekommt gerade ein Update
+
+, being set up
+  , wird gerade eingerichtet
+
+, paused
+  , pausiert
+
+{m.gate.open} open without it
+  {m.gate.open} ohne Anmeldung offen
+
+down
+  ausgefallen

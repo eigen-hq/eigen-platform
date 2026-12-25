@@ -11,6 +11,7 @@
   import Vessel from "../../../ds/viz/Vessel.svelte";
   import { fillOf, partsOf, tight } from "../../storage/storage";
   import type { Data } from "../../start";
+  import { decimal } from "../../../lib/text";
 
   let { d, title }: { d: Data; title: (app: string) => string } = $props();
 
@@ -66,5 +67,5 @@
 <div class="wf">
   {#if fill}<div class="st" class:bad={tight(fill)}><span>Lasts</span><b>{Number.isFinite(fill.days) ? lasts(fill.days) : "a long time"}</b></div>{/if}
   <div class="st" class:bad={!c.enough}><span>Memory</span><b>{memory} % taken</b></div>
-  <div class="st"><span>Processors</span><b>{+c.cpu.reserved.toFixed(1)} of {c.cpu.size} cores</b></div>
+  <div class="st"><span>Processors</span><b>{decimal(c.cpu.reserved)} of {c.cpu.size} cores</b></div>
 </div>

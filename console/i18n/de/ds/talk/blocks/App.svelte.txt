@@ -1,0 +1,26 @@
+set up from an agent's answer in the console
+  eingerichtet aus der Antwort eines Agenten in der Console
+
+${e.title || e.name} installs by itself once there is room.
+  ${e.title || e.name} wird von selbst installiert, sobald Platz ist.
+
+${e.title || e.name} is being set up. It is ready in a few minutes, with sign-in and backups.
+  ${e.title || e.name} wird eingerichtet. In ein paar Minuten ist alles bereit, mit Anmeldung und Backups.
+
+reading the app {b.subject}
+  das Laden der App {b.subject}
+
+the app {b.subject}
+  die Einrichtung von {b.subject}
+
+{b.subject} is no longer in the cell or its catalog.
+  {b.subject} gibt es hier und im Katalog nicht mehr.
+
+from the catalog, not set up yet
+  aus dem Katalog, noch nicht eingerichtet
+
+Let it wait
+  Warten lassen
+
+Set up
+  Einrichten

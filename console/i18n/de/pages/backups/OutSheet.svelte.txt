@@ -1,0 +1,128 @@
+starting the export
+  der Start des Exports
+
+taking mail again
+  das Annehmen der Mails
+
+getting the name
+  das Herunterladen von names.env
+
+${m} min
+  =
+
+${m % 60} min
+  =
+
+To a new server
+  Neuer Server
+
+Leave for good
+  Endgültig gehen
+
+Where the cell goes
+  Wohin die Plattform geht
+
+working out the plan
+  das Erstellen des Plans
+
+A new server
+  Ein neuer Server
+
+Takes along
+  Kommt mit
+
+mailbox
+  Postfach
+
+[plural] mailboxes
+  Postfächer
+
+People wait
+  Wartezeit
+
+The final export
+  Der letzte Export
+
+about ${hours(plan.quiet)}
+  etwa ${hours(plan.quiet)}
+
+export, install, bring in
+  exportieren, installieren, hereinholen
+
+then it ends
+  danach ist Schluss
+
+the export measures it
+  das misst der Export
+
+ends
+  endet
+
+yours to keep
+  bleibt deine
+
+moves with the name
+  zieht mit dem Namen um
+
+stays; DNS changes
+  bleibt, nur das DNS ändert sich
+
+People notice
+  Das merken alle
+
+At risk
+  Risiken
+
+Steps
+  Schritte
+
+This cell
+  Diese Plattform
+
+Your DNS provider
+  Dein DNS-Anbieter
+
+The new server
+  Der neue Server
+
+Your host
+  Dein Hosting
+
+Each machine
+  Jeder Server
+
+· about {hours(s.minutes)}
+  (etwa {hours(s.minutes)})
+
+Choose a place of your own
+  Eigenen Ort wählen
+
+Download names.env
+  names.env herunterladen
+
+Whoever has this file decides where {plan.domain} leads. Give it only to whoever installs the new cell.
+  Wer diese Datei hat, entscheidet, wohin {plan.domain} führt. Gib sie nur der Person, die die neue Plattform installiert.
+
+Exporting …
+  Export läuft …
+
+Export again
+  Noch einmal exportieren
+
+Export now
+  Jetzt exportieren
+
+Take mail again
+  Mails wieder annehmen
+
+In this order
+  In dieser Reihenfolge
+
+Each machine ends with its proof: what went, and that nothing is left.
+  Jeder Server endet mit seinem Nachweis: was gelöscht wurde und dass nichts übrig ist.
+
+Open {plan.plan.name}
+  {plan.plan.name} öffnen
+
+What does not move<small>{plural(plan.left.length, "thing")}, each with what to do</small>
+  Was nicht mitkommt<small>{plural(plan.left.length, "Sache|Sachen")}, jeweils mit dem, was zu tun ist</small>

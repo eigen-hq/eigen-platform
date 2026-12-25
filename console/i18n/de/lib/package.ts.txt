@@ -1,0 +1,8 @@
+Starts with a letter; lowercase letters, digits and dashes, up to 40.
+  Beginnt mit einem Buchstaben: nur Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen.
+
+An app with this name is installed.
+  Eine App mit diesem Namen gibt es schon.
+
+The file is longer than 65,536 characters.
+  Die Datei ist länger als 65.536 Zeichen.

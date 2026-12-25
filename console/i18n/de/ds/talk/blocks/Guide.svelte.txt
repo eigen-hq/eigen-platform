@@ -1,0 +1,5 @@
+[note] step
+  Schritt
+
+${size.minutes} min read
+  ${size.minutes} Min. Lesezeit

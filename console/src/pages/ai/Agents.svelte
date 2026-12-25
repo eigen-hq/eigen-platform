@@ -235,7 +235,7 @@
   <TaskPage name={open} {tasks} apps={d.apps ?? []} changes={d.changes ?? []} {title} onagent={(n) => (editing = n)} />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot ?? ""} about="Agents">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
 
   {#if waiting.length}
@@ -253,7 +253,7 @@
   {/if}
   <div class="dwrap of"><Offers {offers} about="Agents" max={1} /></div>
 
-  <div class="dh"><span class="ct"><Icon name="robot" /><span>Your team</span></span></div>
+  <div class="dh"><span class="ct"><Icon name="robot" /><h2>Your team</h2></span></div>
   <div class="dwrap tm" class:two={team.length === 2 || team.length === 4} class:one={team.length === 1}>
     {#each team as c (c.a.name)}
       <TeamCard agent={c.a} {tasks} now={c.now} asks={c.asks} last={c.last} week={c.week} {title} logo={appMark} onopen={() => (editing = c.a.name)} />

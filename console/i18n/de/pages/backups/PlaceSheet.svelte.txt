@@ -1,0 +1,104 @@
+{placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.
+  {placeTitle(place)} ist entfernt: Dorthin geht keine Kopie mehr. Was dort liegt, bleibt unter {place.where}. Lösche es dort, sobald du es nicht mehr brauchst.
+
+first copy soon
+  erste Kopie folgt
+
+[note] failed${c.ended ? ` ${when(c.ended)}` : ""}
+  nicht geklappt${c.ended ? `, ${when(c.ended)}` : ""}
+
+first copy on its way
+  erste Kopie ist unterwegs
+
+up to ${when(c.holds ?? c.copied ?? c.started)}
+  Stand von ${when(c.holds ?? c.copied ?? c.started)}
+
+The backups themselves are safe in {target.where}. I try again within the hour.
+  Die Backups selbst liegen sicher am Ziel ({target.where}). In der nächsten Stunde versuche ich es noch einmal.
+
+The last copy to ${placeTitle(place)} failed.
+  Die letzte Kopie bei ${placeTitle(place)} hat nicht geklappt.
+
+the copy of the backups to ${placeTitle(place)}
+  die Kopie der Backups bei ${placeTitle(place)}
+
+Last copy
+  Letzte Kopie
+
+Holds
+  Enthält
+
+not measured yet
+  noch nicht gemessen
+
+Added
+  Hinzugefügt
+
+by ${byWhom(place.by)}
+  von ${byWhom(place.by)}
+
+Set aside
+  Beiseitegelegt
+
+${place.root}.removed: what a copy would delete waits there through the retention
+  ${place.root}.removed: Was eine Kopie löschen würde, wartet dort, bis die Aufbewahrung endet
+
+removing the place
+  das Entfernen des Orts
+
+No copy goes to {placeTitle(place)} any more. What it holds stays there.
+  Dann geht keine Kopie mehr zu {placeTitle(place)}. Was dort liegt, bleibt.
+
+Remove this place
+  Diesen Ort entfernen
+
+{placeTitle(added)} passed its check and is added. The first copy starts now.
+  {placeTitle(added)} hat die Prüfung bestanden und ist dabei. Die erste Kopie startet jetzt.
+
+Checking {check.target} with a small file. This takes two minutes at most.
+  Ich prüfe {check.target} mit einer kleinen Datei. Das dauert höchstens zwei Minuten.
+
+The new place
+  Der neue Ort
+
+another provider or city is best
+  am besten ein anderer Anbieter oder eine andere Stadt
+
+adding a place for the backups
+  das Hinzufügen eines Orts für Backups
+
+What do you call it?
+  Wie nennst du ihn?
+
+Office NAS, Second provider
+  Büro-NAS, zweiter Anbieter
+
+Hetzner Object Storage
+  =
+
+Another service
+  Anderer Dienst
+
+Endpoint
+  Endpunkt
+
+Region, optional
+  =
+
+[placeholder] us-east-1
+  =
+
+It is on our own network, on purpose: plain http to a private address
+  Er steht in unserem eigenen Netz, mit Absicht: unverschlüsselt über http an eine private Adresse
+
+[placeholder] cell-copies
+  =
+
+Access key
+  Zugriffsschlüssel
+
+Asking …
+  Einen Moment …
+
+Check and add
+  Prüfen und hinzufügen

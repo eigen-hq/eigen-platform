@@ -128,7 +128,7 @@ func whoIs(ns string) string {
 // evictedFor reads the kubelet's own message of a pod it stopped for room:
 // which resource ran short and, when it names one, the container that
 // used the most past its request. Only the kubelet writes a pod's status.
-var evictedFor = regexp.MustCompile(`^The node was low on resource: (memory|ephemeral-storage)\.(?: Threshold quantity: \S+, available: \S+\.)?(?: Container ([a-z0-9][-a-z0-9]{0,62}) was using ([0-9.]+[a-zA-Z]{0,2}), request is ([0-9.]+[a-zA-Z]{0,2}),)?`)
+var evictedFor = regexp.MustCompile(`^The node was low on resource: (memory|ephemeral-storage|inodes)\.(?: Threshold quantity: \S+, available: \S+\.)?(?: Container ([a-z0-9][-a-z0-9]{0,62}) was using ([0-9.]+[a-zA-Z]{0,2}), request is ([0-9.]+[a-zA-Z]{0,2}),)?`)
 
 // checkEvicted warns of pods the kubelet stopped because their machine ran
 // short of memory or disk, one warning per namespace.
@@ -145,7 +145,7 @@ func checkEvicted(pods []corev1.Pod, now time.Time) []Result {
 		}
 		short, what := "memory or disk", ""
 		if m := evictedFor.FindStringSubmatch(p.Status.Message); m != nil {
-			short = map[string]string{"memory": "memory", "ephemeral-storage": "disk"}[m[1]]
+			short = map[string]string{"memory": "memory", "ephemeral-storage": "disk", "inodes": "room for more files on its disk"}[m[1]]
 			used, err1 := resource.ParseQuantity(m[3])
 			asked, err2 := resource.ParseQuantity(m[4])
 			if m[2] != "" && err1 == nil && err2 == nil {

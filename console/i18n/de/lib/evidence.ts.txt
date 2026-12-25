@@ -1,0 +1,29 @@
+30 days
+  30 Tage
+
+Quarter
+  Quartal
+
+Year
+  Jahr
+
+Other
+  Selbst wählen
+
+Your proof is ready, with ${gaps === 1 ? "one thing" : `${Word(gaps).toLowerCase()} things`} to fix.
+  Deine Nachweise sind fertig, ${gaps === 1 ? "eine Sache ist" : `${Word(gaps).toLowerCase()} Sachen sind`} noch zu beheben.
+
+Your proof is ready.
+  Deine Nachweise sind fertig.
+
+${Word(done)} of ${Word(s.sections.length).toLowerCase()} parts ${done === 1 ? "is" : "are"} complete${missing.length ? `. Not recorded yet: ${missing.join(", ")}` : ""}.
+  ${done === 0 ? "Keiner" : done === 1 ? "Einer" : Word(done)} von ${Word(s.sections.length).toLowerCase()} Teilen ${done < 2 ? "ist" : "sind"} vollständig${missing.length ? `. Noch nicht aufgezeichnet: ${missing.join(", ")}` : ""}.
+
+${day(s.since)} to ${dayIn(s.until)}
+  ${day(s.since)} bis ${dayIn(s.until)}
+
+Complete
+  Vollständig
+
+${x.gaps.length} to fix
+  ${x.gaps.length} zu beheben

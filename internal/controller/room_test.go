@@ -86,7 +86,7 @@ func TestRoomKeeper(t *testing.T) {
 	if err != nil || !ok || next.Needs.Volumes[0].Size.String() != "15Gi" || next.Needs.Volumes[1].Size.String() != "1Gi" || next.Needs.Database.Size.String() != "2Gi" {
 		t.Errorf("wiki gets %+v, %v", next.Needs, err)
 	}
-	if want := "Wiki was running out of room, so it got more before it stopped: its files (data) filled 87 % of 10 GB and have 15 GB now, its database filled 90 % of 1 GB and has 2 GB now."; !strings.HasPrefix(cr.Spec.Reason, want) {
+	if want := "Wiki was running out of room, so it got more: its files (data) filled 87 % of 10 GB and have 15 GB now, its database filled 90 % of 1 GB and has 2 GB now."; !strings.HasPrefix(cr.Spec.Reason, want) {
 		t.Errorf("reason: %s", cr.Spec.Reason)
 	}
 	if why := byPolicy(cr, false, wiki, now); why != "" {

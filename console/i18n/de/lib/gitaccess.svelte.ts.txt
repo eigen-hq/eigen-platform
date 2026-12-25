@@ -1,0 +1,17 @@
+[way] token
+  =
+
+[way] key
+  =
+
+ssh://git@${this.at.host}/${this.at.path}.git
+  =
+
+${this.at.host} does not answer: ${a.why}
+  ${this.at.host} antwortet nicht: ${a.why}
+
+Not yet: the host does not let this key in. Add it to the repository, then check again.
+  Noch nicht: Dort wird der Schlüssel nicht angenommen. Trag ihn beim Repository ein und prüf dann noch einmal.
+
+The host does not let this token in, or there is no repository at the link. Check the link and that the token may read this repository.
+  Mit diesem Token komme ich nicht hinein, oder unter dem Link liegt kein Repository. Prüf den Link und ob das Token dieses Repository lesen darf.

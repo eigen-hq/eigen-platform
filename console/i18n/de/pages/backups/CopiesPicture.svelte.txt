@@ -1,0 +1,20 @@
+Your cell
+  Deine Plattform
+
+${a.title}, kept twice, on two machines
+  ${a.title}, Daten doppelt auf zwei Servern
+
+: not backed up
+  : nicht gesichert
+
+, kept twice, on two machines
+  , Daten doppelt auf zwei Servern
+
+Choose a place
+  Ort wählen
+
+so a lost machine does not take the data with it
+  damit die Daten bleiben, wenn ein Server verloren geht
+
+An admin chooses one
+  Ein Admin wählt einen

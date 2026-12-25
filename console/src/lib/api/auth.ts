@@ -3,6 +3,7 @@
 // so they end with the tab. While a page is open its token is renewed in
 // place (E-588); a page that cannot renew it logs in anew, which the identity
 // answers without asking while its own session lasts.
+import { LANG } from "../languages.ts";
 import type { components } from "./schema";
 
 type Login = components["schemas"]["Login"];
@@ -197,7 +198,7 @@ async function toIdentity(newcomer?: { username: string; password: string }, cha
     const url = new URL(l.authorizationEndpoint);
     url.search = new URLSearchParams({
       response_type: "code", client_id: l.clientId, redirect_uri: l.redirectUri, scope: l.scope,
-      state: pending.state, code_challenge: challenge, code_challenge_method: "S256",
+      state: pending.state, code_challenge: challenge, code_challenge_method: "S256", ui_locales: LANG,
       ...(newcomer ? { login_hint: newcomer.username } : {}),
       ...(change ? { kc_action: ACTION[change] } : {}),
     }).toString();

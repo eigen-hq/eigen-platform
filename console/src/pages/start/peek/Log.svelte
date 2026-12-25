@@ -6,6 +6,7 @@
   import { looked } from "../../../lib/home";
   import { plain } from "../../../lib/prose";
   import { ago, clock24 } from "../../../lib/time";
+  import { lower } from "../../../lib/weeklog";
   import { personName } from "../../../lib/who";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { named, type Data } from "../../start";
@@ -21,7 +22,7 @@
   const note = (c: Change) => {
     const e = ended(c);
     if (c.phase === "WaitingForApproval") return "waits for an OK";
-    return [agent(c) ? "" : personName(c.requester.name), e.tone === "ok" ? "" : e.label.toLowerCase()].filter(Boolean).join(" · ") || (c.reason.length < 60 ? plain(c.reason) : "done");
+    return [agent(c) ? "" : personName(c.requester.name), e.tone === "ok" ? "" : lower(e.label)].filter(Boolean).join(" · ") || (c.reason.length < 60 ? plain(c.reason) : "done");
   };
 </script>
 
@@ -42,7 +43,7 @@
     {#each seen as l (l.task.name)}
       <a href="/agents/{encodeURIComponent(l.task.name)}">
         <span class="lead"><Mascot mood={l.state === "solved" ? "happy" : l.state === "failed" ? "sorry" : "think"} size={28} ring /></span>
-        <span class="tx">{l.text}<small>{l.state === "solved" ? "solved" : l.state === "failed" ? "did not finish" : "still there"}</small></span>
+        <span class="tx">{l.text}<small>{#if l.state === "solved"}solved{:else if l.state === "failed"}did not finish{:else}still there{/if}</small></span>
         <time datetime={l.at}>{ago(l.at)}</time>
       </a>
     {/each}

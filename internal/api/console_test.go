@@ -70,6 +70,30 @@ func TestConsole(t *testing.T) {
 			t.Errorf("console %s: %d %q %v", path, resp.StatusCode, body, resp.Header)
 		}
 	}
+	// In the person's language, once the build made it (E-1130): what they
+	// chose, before that what their browser reads.
+	h.server.Console.Files.(fstest.MapFS)["index.de.html"] = &fstest.MapFile{Data: []byte("<!doctype html>Konsole")}
+	tag := ""
+	for _, c := range []struct{ cookie, reads, want string }{{"", "de-AT,de;q=0.9,en;q=0.5", "Konsole"}, {"en", "de", "console"}, {"de", "en", "Konsole"}, {"fr", "fr, en;q=0.8", "console"}, {"de", "", "Konsole"}} {
+		req, _ := http.NewRequest("GET", h.srv.URL+"/apps", nil)
+		req.Host = "console.x"
+		req.Header.Set("Accept-Language", c.reads)
+		if c.cookie != "" {
+			req.AddCookie(&http.Cookie{Name: "cell_lang", Value: c.cookie})
+		}
+		req.Header.Set("If-None-Match", tag)
+		resp, err := h.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		// The browser has the page of the one before, in the other language.
+		if resp.StatusCode != 200 || string(data) != "<!doctype html>"+c.want || resp.Header.Get("Vary") != "Cookie, Accept-Language" || resp.Header.Get("ETag") == tag {
+			t.Errorf("%+v: %d %q %v", c, resp.StatusCode, data, resp.Header)
+		}
+		tag = resp.Header.Get("ETag")
+	}
 	if resp, body := get("console.x", "/assets/app-1a2b.js", ""); body != "app()" || !strings.Contains(resp.Header.Get("Cache-Control"), "immutable") {
 		t.Errorf("asset: %q %v", body, resp.Header)
 	}

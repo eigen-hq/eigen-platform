@@ -4,7 +4,7 @@
 import type { components } from "./api/schema";
 
 export type Handoff = components["schemas"]["Handoff"];
-export type Fact = { label: string; value: string };
+export type Fact = { name: string; label: string; value: string };
 
 // Each job in plain words: what it does, and its button. Any other says what
 // the platform's contract says.
@@ -50,7 +50,23 @@ export const jobOf = (h: Pick<Handoff, "operation" | "says" | "enter">): { title
 /** What the browser keeps as a file, though it comes as the text `file` of an answer: its name. */
 export const FILES: Record<string, string> = { moveOutName: "names.env" };
 
+// Fields whose name says it all, as labelOf reads it from the name: written
+// out, so that every language has its own word for them.
+const PLAIN = [
+  ["address", "Address"], ["admin", "Admin"], ["agents", "Agents"], ["algorithm", "Algorithm"], ["app", "App"], ["apps", "Apps"], ["arch", "Arch"],
+  ["baseUrl", "Base URL"], ["bucket", "Bucket"], ["by", "By"], ["clientSecret", "Client secret"], ["command", "Command"], ["context", "Context"],
+  ["created", "Created"], ["database", "Database"], ["description", "Description"], ["domain", "Domain"], ["email", "Email"], ["engine", "Engine"],
+  ["error", "Error"], ["everyone", "Everyone"], ["fast", "Fast"], ["folder", "Folder"], ["from", "From"], ["groups", "Groups"], ["guest", "Guest"],
+  ["key", "Key"], ["keyName", "Key name"], ["kind", "Kind"], ["label", "Label"], ["link", "Link"], ["login", "Login"], ["machine", "Machine"],
+  ["message", "Message"], ["model", "Model"], ["monthly", "Monthly"], ["own", "Own"], ["owner", "Owner"], ["password", "Password"], ["port", "Port"],
+  ["prefix", "Prefix"], ["privateNetwork", "Private network"], ["problem", "Problem"], ["provider", "Provider"], ["public", "Public"],
+  ["readOnly", "Read only"], ["reason", "Reason"], ["region", "Region"], ["scheme", "Scheme"], ["secret", "Secret"], ["server", "Server"],
+  ["share", "Share"], ["since", "Since"], ["source", "Source"], ["state", "State"], ["step", "Step"], ["tenant", "Tenant"], ["title", "Title"],
+  ["token", "Token"], ["type", "Type"], ["until", "Until"], ["user", "User"], ["username", "Username"], ["value", "Value"], ["vendor", "Vendor"],
+  ["version", "Version"], ["way", "Way"], ["where", "Where"], ["write", "Write"], ["zone", "Zone"],
+] as const;
 const LABELS: Record<string, string> = {
+  ...Object.fromEntries(PLAIN),
   accessKey: "Access key ID",
   apiKey: "API key",
   anthropicUrl: "Address for Anthropic clients",
@@ -95,10 +111,10 @@ function said(v: unknown): string {
 /** An object as facts to read, one line each; what is empty stays out. */
 export function factsOf(v: unknown, at = ""): Fact[] {
   if (v === null || v === undefined || v === "") return [];
-  if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.length ? [{ label: labelOf(at), value: v.map(said).join(", ") }] : [];
+  if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.length ? [{ name: at, label: labelOf(at), value: v.map(said).join(", ") }] : [];
   if (typeof v === "object") return Object.entries(v).flatMap(([k, x]) => factsOf(x, Array.isArray(v) ? at : k));
-  return [{ label: labelOf(at), value: said(v) }];
+  return [{ name: at, label: labelOf(at), value: said(v) }];
 }
 
-/** What of an answer only the person reads: it starts hidden. */
-export const hidden = (label: string) => /password|secret|token|key$|command|link/i.test(label) && label !== "Access key ID";
+/** What of an answer only the person reads, by its field: it starts hidden. */
+export const hidden = (name: string) => /password|secret|token|key$|command|link/i.test(name) && name !== "accessKey";

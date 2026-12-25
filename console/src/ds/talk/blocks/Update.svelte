@@ -48,7 +48,7 @@
     });
 </script>
 
-<Frame {r} {act} doing="the update of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading the update of {b.subject}" doing="the update of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {@const u = g.u}

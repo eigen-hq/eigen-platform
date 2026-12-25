@@ -1,0 +1,56 @@
+Any assistant
+  Für jeden Assistenten
+
+Pick yours for its steps
+  Wähle deinen aus, dann stehen hier seine Schritte
+
+Give it this address.
+  Gib ihm diese Adresse.
+
+Under connectors, plugins or MCP servers:
+  Meist unter Connectors, Plugins oder MCP-Servern:
+
+[label] address
+  Adresse
+
+Sign in.
+  Melde dich an.
+
+With your cell account. Agree once.
+  Mit demselben Konto wie hier. Einmal zustimmen genügt.
+
+Which apps run on the cell, and are they healthy?
+  Welche Apps laufen auf der Plattform, und geht es allen gut?
+
+What happened on the cell this week?
+  Was ist diese Woche auf der Plattform passiert?
+
+Cannot connect to the cell yet
+  Lässt sich noch nicht verbinden
+
+Its own guide ›
+  Offizielle Anleitung ›
+
+Or add it by hand
+  Oder von Hand eintragen
+
+It works in your name.
+  Er arbeitet in deinem Namen.
+
+Try it.
+  Probier ihn aus.
+
+Ask it
+  Frag ihn zum Beispiel:
+
+{it.name} signed in {ago(it.since)}.
+  Angemeldet: {it.name}, {ago(it.since)}
+
+Waiting for it to sign in …
+  Ich warte, bis er sich anmeldet …
+
+{c.name} does not offer it?
+  {c.name} bietet das nicht an?
+
+It does not connect? ›
+  Klappt das Verbinden nicht? ›

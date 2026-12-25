@@ -1,0 +1,272 @@
+Plus Jakarta Sans
+  =
+
+Inter
+  =
+
+Red Hat Display
+  =
+
+Nunito
+  =
+
+Figtree
+  =
+
+DM Sans
+  =
+
+Manrope
+  =
+
+Outfit
+  =
+
+Quicksand
+  =
+
+Lexend
+  =
+
+Rubik
+  =
+
+Grays
+  Grautöne
+
+Hue of the grays
+  Farbton der Grautöne
+
+Warmth of the grays
+  Wärme der Grautöne
+
+Page lightness
+  Helligkeit der Seite
+
+Cards: step from the page
+  Karten: Abstufung zur Seite
+
+Sidebar lightness
+  Helligkeit der Seitenleiste
+
+Text lightness
+  Helligkeit des Textes
+
+Gray text lightness
+  Helligkeit von grauem Text
+
+Line lightness
+  Helligkeit der Linien
+
+Accent
+  Akzent
+
+Hue
+  Farbton
+
+Colorfulness
+  Farbkraft
+
+Lightness
+  Helligkeit
+
+Where the accent goes
+  Wo der Akzent steht
+
+Links only
+  Nur Links
+
+Links and charts
+  Links und Diagramme
+
+Charts only
+  Nur Diagramme
+
+Nowhere
+  Nirgends
+
+States
+  Zustände
+
+Yellow: hue
+  Gelb: Farbton
+
+Tinted surfaces
+  Getönte Flächen
+
+Yellow text
+  Gelber Text
+
+As yellow
+  Reines Gelb
+
+Darkened
+  Abgedunkelt
+
+Liveliness
+  Lebendigkeit
+
+Light behind the headline
+  Licht hinter der Überschrift
+
+Color in pictures at rest
+  Farbe in ruhenden Bildern
+
+Glow around the agent
+  Lichtschein um den Agenten
+
+Light under the pointer
+  Licht unter dem Zeiger
+
+Gradient
+  Verlauf
+
+Colors
+  Farben
+
+Website
+  =
+
+Around the accent
+  Rund um den Akzent
+
+Two hues
+  Zwei Farbtöne
+
+Accent, light to dark
+  Akzent, hell bis dunkel
+
+Equal lightness (same contrast)
+  Gleiche Helligkeit (gleicher Kontrast)
+
+Blend in
+  Gemischt in
+
+OKLCH (clean)
+  OKLCH (sauber)
+
+Hue 1
+  Farbton 1
+
+Hue 2
+  Farbton 2
+
+Speed (0 stands still)
+  Tempo (0 steht still)
+
+Agent text shimmers
+  Text der Agenten schimmert
+
+Agent notes: tinted surface
+  Notizen der Agenten: getönte Fläche
+
+Agent in the corner: ring
+  Agent in der Ecke: Ring
+
+Gradient means the agent
+  Verlauf steht für den Agenten
+
+Wherever it acts
+  Überall, wo er handelt
+
+Its notes only
+  Nur bei seinen Notizen
+
+App icons
+  App-Symbole
+
+Brand color of the icons
+  Markenfarbe der Symbole
+
+Gray icons: lightness
+  Graue Symbole: Helligkeit
+
+Dark
+  Dunkel
+
+Type and shape
+  Schrift und Form
+
+Typeface
+  Schriftart
+
+Base size
+  Schriftgröße
+
+px
+  =
+
+Heading weight
+  Stärke der Überschriften
+
+Line height
+  Zeilenabstand
+
+Card corners
+  Rundung der Karten
+
+Spacing unit
+  Grundabstand
+
+Buttons
+  Knöpfe
+
+Main button
+  Hauptknopf
+
+Black
+  Schwarz
+
+Calm
+  Ruhig
+
+Still. Only the agent's work moves.
+  Alles ruht. Nur die Arbeit des Agenten bewegt sich.
+
+Lively
+  Lebendig
+
+Soft light behind the headline, color in the pictures, light under the pointer.
+  Sanftes Licht hinter der Überschrift, Farbe in den Bildern, Licht unter dem Zeiger.
+
+Vivid
+  Kräftig
+
+Light under the whole page, and all of it stronger.
+  Licht unter der ganzen Seite und alles noch stärker.
+
+Black and white carry everything; color is a signal.
+  Schwarz und Weiß tragen alles, Farbe ist ein Signal.
+
+The colors of the website, as they are.
+  Die Farben der Website, wie sie sind.
+
+Softer icons and states.
+  Symbole und Zustände in sanfteren Farben.
+
+Warm grays, a two-tone gradient.
+  Warme Grautöne, ein Verlauf aus zwei Farben.
+
+Blue grays, the gradient around the accent.
+  Blaue Grautöne, der Verlauf rund um den Akzent.
+
+Darker gray text, clearer lines.
+  Dunklerer grauer Text, klarere Linien.
+
+No color but the states.
+  Farbe nur bei Zuständen.
+
+Eigen
+  =
+
+[onOff] On
+  An
+
+[onOff] Off
+  Aus
+
+[options] Off
+  Aus
+
+[options] On
+  An
