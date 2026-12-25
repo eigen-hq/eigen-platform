@@ -116,6 +116,15 @@ func TestSecurityWarnings(t *testing.T) {
 		!strings.Contains(all, "The second step to sign in was reset for ann by a person") {
 		t.Fatalf("mails of the identity's changes: %q", sent)
 	}
+
+	// A new admin is not asked about themselves before their invitation came.
+	sent = nil
+	users := h.server.Identity.(*fakeIdentity).users
+	users["cem"] = keycloak.User{Username: "cem", Email: "cem@example.org", Groups: []string{cell.AdminGroup}, Active: true}
+	record("n", store.ByPerson, "createUser", "", store.Succeeded, time.Second, "user/cem", "group/"+GroupAdmins)
+	if err := h.server.warnSecurity(ctx); err != nil || len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? cem is a new admin") {
+		t.Fatalf("a new admin: %q %v", sent, err)
+	}
 }
 
 // awayIdentity is an identity that names nobody.

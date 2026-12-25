@@ -150,12 +150,21 @@ func (s *Server) importIdentityChanges(ctx context.Context, since time.Time) err
 // warnKey is the key of the mail that told the admins of action id.
 func warnKey(id int64) string { return "warned/" + strconv.FormatInt(id, 10) + "/" }
 
-// warned are the addresses of the admins a security event goes to.
-func (s *Server) warned(ctx context.Context) ([]string, error) {
+// warned are the addresses of the admins a security event goes to: all but
+// those it made admins just now, unless there is nobody else. Their first mail
+// from the cell is the invitation, not the question whether they know
+// themselves.
+func (s *Server) warned(ctx context.Context, made ...string) ([]string, error) {
 	admins, err := notify.Admins(ctx, s.Kube, s.Identity.ListUsers)
-	var to []string
+	var to, others []string
 	for _, a := range admins {
 		to = append(to, a.Email)
+		if !slices.Contains(made, "user/"+a.Username) {
+			others = append(others, a.Email)
+		}
+	}
+	if len(others) > 0 {
+		to = others
 	}
 	return to, err
 }
@@ -192,9 +201,13 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	to, unknown := s.warned(ctx)
 	var errs []error
 	for _, a := range due {
+		var made []string
+		if a.Action == "createUser" {
+			made = a.Targets
+		}
+		to, unknown := s.warned(ctx, made...)
 		what := securityEvent(a)
 		who := cmp.Or(a.Actor, "someone")
 		switch a.ActorKind {
