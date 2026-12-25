@@ -62,11 +62,17 @@ type fakeIdentity struct {
 	access  map[string][]string
 	deleted []string
 	down    bool // Delete fails: the identity service is unreachable
+	away    bool // it does not answer at all
 }
+
+var errAway = fmt.Errorf("identity: %w: connection refused", keycloak.ErrAway)
 
 func (f *fakeIdentity) EnsureAccess(_ context.Context, slug string, groups []string, owner, _ string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	if _, ok := f.oidc[slug]; !ok {
 		return fmt.Errorf("application %q: %w", slug, keycloak.ErrNotFound)
 	}
@@ -87,6 +93,9 @@ func (f *fakeIdentity) ScopeAccess(context.Context, string) error { return nil }
 func (f *fakeIdentity) EnsureOIDC(_ context.Context, o keycloak.OIDC) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	f.oidc[o.Slug] = o
 	return nil
 }
@@ -94,6 +103,9 @@ func (f *fakeIdentity) EnsureOIDC(_ context.Context, o keycloak.OIDC) error {
 func (f *fakeIdentity) Delete(_ context.Context, slug string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.away {
+		return errAway
+	}
 	if f.down {
 		return errors.New("identity service down")
 	}

@@ -1,7 +1,9 @@
 package keycloak
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -9,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -230,5 +233,80 @@ func TestLocalPart(t *testing.T) {
 		if got := LocalPart(name, "ll"); got != want {
 			t.Errorf("%q: %q, want %q", name, got, want)
 		}
+	}
+}
+
+// Who asks hears whether the identity is away or refused (E-1056), and the
+// API of every change to who may do what.
+func TestAway(t *testing.T) {
+	status, told := http.StatusOK, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/token") {
+			_, _ = w.Write([]byte(`{"access_token":"t","expires_in":300}`))
+			return
+		}
+		w.WriteHeader(status)
+	}))
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), OnAccounts: func() { told++ }}
+	for _, x := range []struct {
+		method, path string
+		tells        bool
+	}{{"GET", "users/u1", false}, {"PUT", "users/u1", true}, {"DELETE", "users/u1/groups/g1", true}, {"DELETE", "groups/g1", true},
+		{"PUT", "clients/c1", false}, {"DELETE", "clients/c1", true}} {
+		told = 0
+		if err := c.do(t.Context(), x.method, x.path, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		if told > 0 != x.tells {
+			t.Errorf("%s %s: told %d times", x.method, x.path, told)
+		}
+	}
+	for code, away := range map[int]bool{404: false, 409: false, 500: true, 503: true} {
+		status = code
+		if err := c.do(t.Context(), "GET", "users/u1", nil, nil); err == nil || errors.Is(err, ErrAway) != away {
+			t.Errorf("HTTP %d: %v, away %v", code, err, away)
+		}
+	}
+	srv.Close()
+	if err := c.do(t.Context(), "GET", "users/u1", nil, nil); !errors.Is(err, ErrAway) {
+		t.Errorf("no connection: %v", err)
+	}
+	if _, err := (&Client{BaseURL: srv.URL, HTTP: srv.Client()}).ListUsers(t.Context()); !errors.Is(err, ErrAway) {
+		t.Errorf("no connection for the platform's token: %v", err)
+	}
+}
+
+// A token that takes long holds up nobody longer than they wait themselves,
+// and everyone gets the one asked for.
+func TestTokenTogether(t *testing.T) {
+	var asked atomic.Int32
+	come := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/token") {
+			asked.Add(1)
+			<-come
+			_, _ = w.Write([]byte(`{"access_token":"t","expires_in":300}`))
+		}
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	patient := make(chan error, 2)
+	for range cap(patient) {
+		go func() { patient <- c.do(t.Context(), "GET", "users/u1", nil, nil) }()
+	}
+	soon, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if err := c.do(soon, "GET", "users/u1", nil, nil); !errors.Is(err, ErrAway) || time.Since(start) > 5*time.Second {
+		t.Errorf("someone in a hurry: %v after %s", err, time.Since(start))
+	}
+	close(come)
+	for range cap(patient) {
+		if err := <-patient; err != nil {
+			t.Error(err)
+		}
+	}
+	if n := asked.Load(); n != 1 {
+		t.Errorf("%d tokens asked for, want 1", n)
 	}
 }

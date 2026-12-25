@@ -75,6 +75,34 @@ test("a stream that opens only at the second try has the page read again", async
   assert.equal(e.kind, "ChangeRequest");
 });
 
+test("a stream that went silent is opened again, also when it does not listen", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = () => new Promise((r) => setImmediate(r));
+  const opened: AbortSignal[] = [], states: string[] = [];
+  let push!: (s: string) => void;
+  const stop = follow(
+    async (signal) => (opened.push(signal), { data: new ReadableStream<Uint8Array>({ start: (c) => void (push = (s) => c.enqueue(new TextEncoder().encode(s))) }), response: new Response() }),
+    () => {},
+    (up, why) => states.push(up ? "up" : why!),
+  );
+  await settle();
+  // A heartbeat keeps it; a minute without one ends it.
+  t.mock.timers.tick(59_000);
+  push(": keepalive\n\n");
+  await settle();
+  t.mock.timers.tick(59_000);
+  await settle();
+  assert.equal(opened.length, 1);
+  t.mock.timers.tick(1_000);
+  await settle();
+  assert.deepEqual([opened[0]!.aborted, states], [true, ["up", "The stream ended; reconnecting."]]);
+  t.mock.timers.tick(1_000);
+  await settle();
+  assert.deepEqual([opened.length, opened[1]!.aborted, states.at(-1)], [2, false, "up"]);
+  stop();
+  assert.equal(opened[1]!.aborted, true);
+});
+
 test("a refused stream is reported, not read", async () => {
   let why = "";
   const stop = follow(async () => ({ data: null, response: new Response(null, { status: 503 }) }), () => assert.fail("no events"), (_, w) => (why = w ?? ""));

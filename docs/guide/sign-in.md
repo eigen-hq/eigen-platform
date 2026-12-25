@@ -49,6 +49,8 @@ A second factor is a 6-digit code from an authenticator app on the person's phon
 
 A sign-in ends after 12 hours without use, and after 7 days at the most. Then people sign in again. Apps keep their own sessions, which can last longer than the cell's.
 
+While the sign-in itself restarts, such as during an update of the cell, nobody is signed out. The console says so and goes on by itself, usually within two minutes. What you wrote to the agent, or were about to share under Knowledge, waits in that browser tab until you send it, close it or sign out, also when the page loads again. Only someone who wants to sign in just then has to wait.
+
 ## Who sees what
 
 Signing in only proves who someone is. What they may do in the console comes from their role (Guide: Who may do what). Which apps they may open comes from their groups (Guide: Sort people into groups).
@@ -68,6 +70,6 @@ It counts sign-ins, not use: a person who stays signed in, or an app that keeps 
 ## Details
 
 - Opening `https://console.{{domain}}` sends people to the sign-in page when they are not signed in, and back to the page they came from after.
-- Session times are as the cell ships. Access tokens last 5 minutes and are renewed behind the scenes. After a lock, a role change or a group change, the API takes up to 30 seconds to notice.
+- Session times are as the cell ships. Access tokens last 5 minutes and are renewed behind the scenes. After a lock, a role change or a group change, the API takes up to 30 seconds to notice; one made at the sign-in itself, moments before it goes away, up to 5 minutes.
 - An app may keep its own session after a sign-out. **Sign out everywhere**, by an admin, ends the cell's sessions (Guide: Remove a person, or bring them back).
 - The sign-in rules are for people. A script's machine account signs in with an app password and no second factor; agents and apps sign in with tokens of their own.

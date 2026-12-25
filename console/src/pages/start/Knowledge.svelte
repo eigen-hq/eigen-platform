@@ -8,6 +8,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { andList } from "../../lib/deploy";
+  import { boxOf, recall } from "../../lib/draft";
   import { groupNames } from "../../lib/groupname";
   import { graphOf, groupOf, hubId, layout, type KKind } from "../../lib/kg3";
   import { logoKeys, mark as logo } from "../../lib/logos";
@@ -202,7 +203,8 @@
     if (open !== connecting?.id) untrack(() => (connecting = null));
   });
 
-  let form = $state<{ entry?: Entry } | null>(null);
+  // What someone was writing opens again with its words (E-1056).
+  let form = $state<{ entry?: Entry } | null>(untrack(() => (recall(boxOf(me.username, "share", "")) ? {} : null)));
   async function saved(e: Entry) {
     const fresh = !form?.entry;
     form = null;

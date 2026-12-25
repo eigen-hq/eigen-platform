@@ -72,7 +72,7 @@ func (r *AppReconciler) teamsOf(ctx context.Context, app string, groups []string
 
 // withTeams asks the identity for the teams of groups.
 func (r *AppReconciler) withTeams(ctx context.Context, groups []string) ([]string, error) {
-	parents, err := r.Teams.GroupParents(ctx)
+	parents, err := r.teams.or(r.Teams.GroupParents(ctx))
 	if err != nil {
 		return nil, err
 	}

@@ -16,6 +16,8 @@ type Upkeep interface {
 	PruneQuarantine(ctx context.Context) error
 	// Forget lets go of what is kept longer than its time (E-1057).
 	Forget(ctx context.Context) error
+	// EndCutOff ends the records of what a pod that went was doing.
+	EndCutOff(ctx context.Context) error
 }
 
 // repeated is one look over the cell, made again and again: it finds what is to
@@ -82,6 +84,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
 		{what: "whether the cell still looks after itself", every: time.Minute, run: s.watchChecks()},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
+		{what: "ending what was cut off", every: time.Minute, waits: true, run: db.EndCutOff},
 		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
 		{what: "metering DNS lookups", every: time.Minute, memory: true, run: func(ctx context.Context) (err error) {
@@ -109,16 +112,11 @@ func (s *Server) passes(db Upkeep) []repeated {
 
 // repeat makes a pass until ctx ends.
 func (s *Server) repeat(ctx context.Context, p repeated) {
-	cell.Every(ctx, func(ctx context.Context) time.Duration {
-		if err := p.run(p.in(ctx)); err != nil && ctx.Err() == nil {
-			level := slog.LevelError
-			if p.waits {
-				level = slog.LevelWarn
-			}
-			s.log().Log(ctx, level, p.what, "error", err)
-		}
-		return p.every
-	})
+	level := slog.LevelError
+	if p.waits {
+		level = slog.LevelWarn
+	}
+	cell.Every(p.in(ctx), p.run, func() time.Duration { return p.every }, func(err error) { s.log().Log(ctx, level, p.what, "error", err) })
 }
 
 // once does what a release does once after it starts, and tries again until it
@@ -137,7 +135,7 @@ func (s *Server) once(ctx context.Context, what string, f func(context.Context) 
 // be starting).
 func Retry(ctx context.Context, log *slog.Logger, what string, f func() error) error {
 	for {
-		err := f()
+		err := cell.Try(ctx, func(context.Context) error { return f() })
 		if err == nil {
 			return nil
 		}

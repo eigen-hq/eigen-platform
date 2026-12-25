@@ -27,6 +27,7 @@ func (noUpkeep) RelinkContext(context.Context) error    { return nil }
 func (noUpkeep) PruneAttachments(context.Context) error { return nil }
 func (noUpkeep) PruneQuarantine(context.Context) error  { return nil }
 func (noUpkeep) Forget(context.Context) error           { return nil }
+func (noUpkeep) EndCutOff(context.Context) error        { return nil }
 
 // How often a minute the passes may ask the cluster and the stores of logs and
 // metrics while nothing happens in the cell. Both only fall.
