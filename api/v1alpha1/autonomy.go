@@ -62,6 +62,32 @@ func (s ChangeRequestSpec) WhyPerson(app *App) string {
 	return "only a person starts it"
 }
 
+// Delicate tells whether a person's yes to change s of app (nil while it is
+// not installed) takes more than a sign-in from days ago (E-1142): it opens the
+// app or lets it reach further, runs something in it, or leaves it without its
+// backups. The API holds an install to the catalog and looks after what deletes
+// the app's data.
+func (s ChangeRequestSpec) Delicate(app *App) bool {
+	switch {
+	case s.Command != nil:
+		return !s.Command.Reads()
+	case s.Replace != nil, s.Manifest != nil, s.ForAdmin(app) != "":
+		return true
+	case app == nil:
+		return false
+	}
+	next, writes, err := s.Next(app)
+	if !writes {
+		return false
+	}
+	cur, e := app.Spec.plain()
+	if err != nil || e != nil {
+		return true // what cannot be read may do anything
+	}
+	named, kinds := Widens(s.App, cur, next)
+	return len(named)+len(kinds) > 0 || standing(cur, next) != ""
+}
+
 // whyInstall reads an install; the API holds it to the catalog.
 func (s ChangeRequestSpec) whyInstall(asked bool) string {
 	var spec AppSpec

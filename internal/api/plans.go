@@ -195,6 +195,18 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		return s.keepProposal(w, r, "runPlan", raw, nil)
 	}
+	within, err := s.planWithin(ctx, &p)
+	if err != nil {
+		return err
+	}
+	if err := s.recent(ctx, c, within); err != nil {
+		return err
+	}
+	if within > 0 {
+		// It counts for all of its steps, however long the ones before take.
+		as := *c
+		as.SignedIn, c = time.Time{}, &as
+	}
 	if begins, ok := ctx.Value(begunKey{}).(func() error); ok {
 		if err := begins(); err != nil {
 			return err

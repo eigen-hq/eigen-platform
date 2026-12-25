@@ -89,6 +89,9 @@ type Caller struct {
 	// SignedIn is when they last typed their password (auth_time); a renewal
 	// of the token keeps it (E-1141). Zero for an account that has none.
 	SignedIn time.Time `json:"-"`
+	// Session is the browser session they signed in to, which an app's token
+	// for them names too; empty without one.
+	Session string `json:"-"`
 	// Token is the bearer token of the request, which the platform
 	// exchanges for one of an app when it acts there as the caller (E-535).
 	Token string `json:"-"`
@@ -1098,6 +1101,14 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					s.refuse(rt, w, r, c, err)
 					return
 				}
+			}
+			within, err := routeWithin(rt)
+			if err == nil {
+				err = s.recent(r.Context(), c, within)
+			}
+			if err != nil {
+				s.fail(w, r, err)
+				return
 			}
 			if c.Role == RoleAgent {
 				ctx, err := s.withAgent(r.Context(), c)

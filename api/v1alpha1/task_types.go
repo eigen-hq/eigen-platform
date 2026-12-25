@@ -196,6 +196,11 @@ type TaskStatus struct {
 	// +kubebuilder:validation:MaxItems=10
 	// +kubebuilder:validation:items:MaxLength=16384
 	Said []string `json:"said,omitempty"`
+	// SaidAfter is how many seconds after they had signed in the person wrote
+	// each of Said, 0 where that says nothing: words from an old sign-in are no
+	// yes to what gives rights or cannot be undone (E-1142).
+	// +kubebuilder:validation:MaxItems=10
+	SaidAfter []int64 `json:"saidAfter,omitempty"`
 	// LastWord is when its person last said something in the task or agreed
 	// to what it proposed: for a while from then on its agent works in apps
 	// as them, also when they have signed out (E-1211).

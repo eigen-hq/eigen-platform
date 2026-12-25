@@ -1247,6 +1247,16 @@ spec:
                   type: string
                 maxItems: 10
                 type: array
+              saidAfter:
+                description: |-
+                  SaidAfter is how many seconds after they had signed in the person wrote
+                  each of Said, 0 where that says nothing: words from an old sign-in are no
+                  yes to what gives rights or cannot be undone (E-1142).
+                items:
+                  format: int64
+                  type: integer
+                maxItems: 10
+                type: array
               saidBy:
                 description: |-
                   SaidBy is the admin who wrote Said in a task the platform opened: from

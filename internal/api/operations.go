@@ -784,6 +784,9 @@ func (s *Server) perform(ctx context.Context, c *Caller, op *callable, p planOpe
 	if err := s.roleMay(r, c, rt); err != nil {
 		return nil, err
 	}
+	if err := s.recent(ctx, c, op.within()); err != nil {
+		return nil, err
+	}
 	affects(ctx, pathTargets(op.Path, r)...)
 	rec := httptest.NewRecorder()
 	if err := rt.handle(rec, r, c); err != nil {

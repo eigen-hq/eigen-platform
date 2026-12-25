@@ -262,6 +262,10 @@ func wordOf(c *Caller, now time.Time) *cellv1.TaskWord {
 // person opened a task with.
 var openedWithAnnotation = cellv1.GroupVersion.Group + "/opened-with"
 
+// openedAfterAnnotation is how many seconds after they had signed in a person
+// opened a task, where that says something (Task.Status.SaidAfter).
+var openedAfterAnnotation = cellv1.GroupVersion.Group + "/opened-after"
+
 // lastWord is what the person of account id last said in task name or, where
 // an agent opened it, in the one it came from: they gave it, wrote in it, or
 // agreed to its plan. It is nil unless the task is a conversation of theirs

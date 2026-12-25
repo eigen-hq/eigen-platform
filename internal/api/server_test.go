@@ -363,6 +363,8 @@ type harness struct {
 	call, attempt string
 	// asked are the words of the person the agent quotes (E-690).
 	asked string
+	// asSignedIn is who a token is before signedIn says since when.
+	asSignedIn func(context.Context, string) (*Caller, error)
 }
 
 // lastSaid makes agentWork a conversation of the admin's own (inPerson), in

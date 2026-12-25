@@ -213,6 +213,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := appTakesIn(c, &req); err != nil {
 		return err
 	}
+	if err := s.recent(r.Context(), c, adminWithin(req.Groups...)); err != nil {
+		return err
+	}
 	if req.Name == "" {
 		return errorf(http.StatusBadRequest, "The name is missing | An account needs the name of who or what it is for. | Say the name, such as Anna Weber.")
 	}
@@ -1451,7 +1454,7 @@ func moved(asked, in, notIn []string) []string {
 
 // changeGroupMembers adds and removes single members. It never sends the
 // whole list, so two admins editing one group cannot undo each other.
-func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req struct {
 		Add    []string `json:"add"`
 		Remove []string `json:"remove"`
@@ -1465,6 +1468,11 @@ func (s *Server) changeGroupMembers(w http.ResponseWriter, r *http.Request, _ *C
 	for _, u := range req.Add {
 		if slices.Contains(req.Remove, u) {
 			return errorf(http.StatusBadRequest, "%s is on both lists | They cannot come in and go at once. | Take them off one of the two.", u)
+		}
+	}
+	if len(req.Add) > 0 {
+		if err := s.recent(r.Context(), c, adminWithin(r.PathValue("name"))); err != nil {
+			return err
 		}
 	}
 	for _, u := range append(slices.Clone(req.Add), req.Remove...) {

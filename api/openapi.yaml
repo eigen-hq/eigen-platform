@@ -120,6 +120,16 @@ info:
     `x-opens` marks what gives rights or reach: an agent's call of it runs
     by a person's request only when their words name whom it is for.
 
+    Somebody can stay signed in for weeks. What the last four marks name
+    takes a sign-in from the same day, and what cannot be undone, costs money
+    or makes somebody an admin one from the last hour (E-1142). Else it
+    answers 401 `sign-in-again`, and `WWW-Authenticate` holds the `max_age`
+    the person signs in with (RFC 9470); then the same call goes through. A
+    change of an app is held to what it does. `x-fresh` says where the marks
+    do not tell: true for what lets a lot out or changes how somebody signs
+    in, false for what needs none or looks at what it holds itself. Agents
+    and a person's assistant are not asked: they wait for the person's yes.
+
     An app calls for the person signed in to it what its manifest names in
     `access.platformApi`: the assistants' tools and the operations marked
     `x-app` (E-445, E-986).
@@ -2296,6 +2306,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: createProcessingRecord
+      x-fresh: false # a report of what they can read anyway
       x-asked: >-
         the authority wants our record of processing; print the gdpr record; download the record of processing
         activities
@@ -2385,6 +2396,7 @@ paths:
   /v0/breaches/register:
     post:
       operationId: createBreachRegister
+      x-fresh: false # a report of what they can read anyway
       x-asked: list of all data breaches for the auditor; register of data protection incidents; gdpr article 33(5)
       x-for-person: true
       description: |
@@ -2452,6 +2464,7 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string}}
     post:
       operationId: createBreachReport
+      x-fresh: false # a report of what they can read anyway
       x-asked: write the report to the data protection authority; fill in the breach notification form
       x-for-person: true
       description: |
@@ -3842,6 +3855,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     patch:
       operationId: updateUser
+      x-fresh: true # a new password goes to the address
       x-asked: >-
         change someone's name; new surname after marriage; change someone's mail address; someone got
         married
@@ -4513,6 +4527,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: createEvidence
+      x-fresh: false # a report of what they can read anyway
       x-asked: >-
         report for the auditor; gdpr report; iso 27001; proof of access rights and backups; compliance
         report
@@ -5752,6 +5767,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     post:
       operationId: grantSupport
+      x-fresh: true # somebody from outside reads along
       x-asked: >-
         let support look at it; someone from outside helps with a problem; remote support; hosting company
         needs access to help us
@@ -5944,6 +5960,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
       operationId: newAdminPassword
+      x-fresh: true # it opens the app as its admin
       x-asked: lost the admin password of an app; app admin cannot sign in
       description: "Makes a new password for the app's admin (E-635), for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/{name}/first-sign-in, never in the change itself. No backup and no rollback: the old password stops working once the command ran, and stays when it failed. For an admin or the owner of a personal app; agents, assistants and support never. 409 while the manifest names no command: an agent finds the app's way in its docs."
       responses:
@@ -6074,6 +6091,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     delete:
       operationId: deleteTask
+      x-fresh: false # their own talk, on which nothing else hangs
       x-asked: delete this conversation; delete what I asked the agent; erase our chat; nobody should read this conversation any more
       x-needs-yes: "deletes the conversation for good"
       description: |
@@ -6211,6 +6229,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
       operationId: approveProposal
+      x-fresh: false # what it does decides, step by step
       x-asked: say yes to the agent's plan
       x-assistant:
         title: Agree to what an agent proposes
@@ -7129,6 +7148,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMyMailAddress
+      x-fresh: true # a new password goes to it
       x-asked: >-
         write to my other address; change my own mail address; send my notifications to my private address
       description: >-
@@ -8797,6 +8817,7 @@ paths:
       - {name: folder, in: path, required: true, schema: {type: string}}
     get:
       operationId: downloadExport
+      x-fresh: true # all of the company in one file
       x-asked: download the export as a zip
       x-for-person: true
       description: |
@@ -8816,6 +8837,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: startExportDownload
+      x-fresh: true # all of the company in one file
       x-closed: "the browser's own step to save a file; downloadExport gives the person a link"
       description: |
         Lets the browser of who asks fetch the export itself, so it shows
@@ -10330,6 +10352,7 @@ paths:
         "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
     post:
       operationId: switchOnAssistant
+      x-fresh: true # it acts for them from then on
       x-asked: I want an own assistant; switch my assistant on; my own personal ai helper
       description: >-
         Switches the caller's assistant on, or signs it in again (E-504): answers the
@@ -11464,6 +11487,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     delete:
       operationId: deleteContextEntry
+      x-fresh: false # their own entry, on which nothing else hangs
       x-asked: delete a knowledge entry
       x-needs-yes: "deletes the entry for good"
       description: Deletes an entry for good. Only its owner; 404 for anyone else.

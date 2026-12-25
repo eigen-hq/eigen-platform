@@ -490,6 +490,17 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 			return err
 		}
 	}
+	op, err := callableOf(p.Operation)
+	if err != nil {
+		return err
+	}
+	within := op.within() // a plan looks at its steps itself (planFor)
+	if len(req.Trust) > 0 {
+		within = stricter(within, today)
+	}
+	if err := s.recent(ctx, c, within); err != nil {
+		return err
+	}
 	// Checked before anything of the plan runs.
 	trusted, err := s.trustingSteps(ctx, c, p, req.Trust)
 	if err != nil {
