@@ -416,14 +416,36 @@ func TestMailWarnings(t *testing.T) {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: mailcheck.ReportConfigMap},
 			Data: map[string]string{mailcheck.ReportKey: string(raw)}}
 	}
-	refused := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Data: map[string][]byte{"admins": []byte("[]"),
-		cell.RefusedKey("ben@example.org"): []byte(`{"address":"ben@example.org","answer":"550 unknown user"}`)}}
-	if rs := checkAdminMail(context.Background(), fake.NewClientBuilder().WithObjects(refused).Build()); len(rs) != 1 || !rs[0].Notify ||
+	// What keeps warnings from people: an address the server refuses, and a way
+	// that takes nothing for a day (E-1054).
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	missed := func(ago time.Duration, said string, left ...string) []byte {
+		u := cell.Undelivered{At: now.Add(-ago), Left: left, Said: map[string]string{}}
+		for _, way := range left {
+			u.Said[way] = said
+		}
+		raw, _ := json.Marshal(u)
+		return raw
+	}
+	ways := func(data map[string][]byte) []Result {
+		return checkWays(context.Background(), fake.NewClientBuilder().WithObjects(&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Warnings}, Data: data}).Build(), now)
+	}
+	if rs := ways(map[string][]byte{"admins": []byte("[]"), cell.RefusedKey("ben@example.org"): []byte(`{"address":"ben@example.org","answer":"550 unknown user"}`),
+		// The server only took none of the addresses.
+		"later-1": missed(48*time.Hour, "", cell.ByMail)}); len(rs) != 1 || !rs[0].Notify ||
 		!strings.HasPrefix(rs[0].Detail, "the mail server takes no mail for ben@example.org. Correct the address under Team") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"550 unknown user") {
 		t.Errorf("a refused admin: %+v", rs)
 	}
-	refused.Data = nil
-	if rs := checkAdminMail(context.Background(), fake.NewClientBuilder().WithObjects(refused).Build()); rs != nil {
+	if rs := ways(map[string][]byte{"later-1": missed(25*time.Hour, "it answered 500", cell.ToChannel+"ops-chat"), "later-2": missed(23*time.Hour, "it answered 502", cell.ToChannel+"ops-chat", cell.ByMail)}); len(rs) != 1 ||
+		!rs[0].Notify || Headline(rs[0]) != "The channel ops-chat takes no messages from the cell" || Matters(rs[0].ID) == "" ||
+		!strings.HasPrefix(rs[0].Detail, "Nothing got through since 2026-12-04 11:00 UTC, with 2 warnings waiting. Open Settings") || !strings.HasSuffix(rs[0].Detail, cell.CauseDetails+"it answered 502") {
+		t.Errorf("a dead channel: %+v", rs)
+	}
+	if rs := ways(map[string][]byte{"later-1": missed(25*time.Hour, "connection refused", cell.ByMail, cell.ByMail+" ann@example.org")}); len(rs) != 1 ||
+		Headline(rs[0]) != "The mail server takes no mail from the cell" || Matters(rs[0].ID) == "" || !strings.Contains(rs[0].Detail, "with 1 warning waiting. Open Mail") {
+		t.Errorf("a dead mail server: %+v", rs)
+	}
+	if rs := ways(nil); rs != nil {
 		t.Errorf("nobody refused: %+v", rs)
 	}
 	if rs := checkMail(context.Background(), fake.NewClientBuilder().Build()); rs != nil {
@@ -452,7 +474,6 @@ func TestMailWarnings(t *testing.T) {
 		t.Errorf("policy: %+v", x)
 	}
 	// SpamCop did not answer today: yesterday's listing stays open.
-	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	prev := Status{Checked: now.Add(-time.Minute), Findings: []Finding{{Result: Result{ID: "mail/blocklist/bl.spamcop.net", Severity: Warn}, Since: now.Add(-24 * time.Hour), Warned: "mailed"}}}
 	st := Track(prev, rs, now)
 	if !slices.ContainsFunc(st.Findings, func(f Finding) bool { return f.ID == "mail/blocklist/bl.spamcop.net" && f.Warned == "mailed" }) {
@@ -538,37 +559,51 @@ func TestStoreHangs(t *testing.T) {
 	pod := limited("app-n", "n-1", "app", "1Gi", corev1.ContainerStatus{Name: "app"})
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(disk, &pod, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"},
 		Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}).Build()
-	synctest.Test(t, func(t *testing.T) {
-		now := time.Now()
-		asked := 0
-		hangs := func(ctx context.Context, _ string) ([]cell.Series, error) {
-			asked++
-			ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-			defer cancel()
-			<-ctx.Done()
-			return nil, &url.Error{Op: "Get", URL: "http://metrics/a-long-question", Err: ctx.Err()}
-		}
-		rs := Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "longhorn"}, now, hangs)
-		if took := time.Since(now); took > storeTime || asked != 2 {
-			t.Errorf("the checks waited %s for %d questions", took, asked)
-		}
-		r := byID(rs, "metrics")
-		if !r.Notify || r.Grace != storeGrace || r.Detail != "The store that keeps what the cell measures does not answer. Details: context deadline exceeded" {
-			t.Errorf("the store's own warning: %+v", r)
-		}
-		open := Status{Checked: now}
-		for _, id := range []string{"memory/app-n", "volume/app-n", "pressure/m1", "disk/m1", "vulns/n"} {
-			open.Findings = append(open.Findings, Finding{Result: Result{ID: id, Severity: Warn}, Since: now.Add(-time.Hour), Warned: "mailed"})
-		}
-		var kept []string
-		for _, f := range Track(open, rs, now.Add(time.Minute)).Findings {
-			if f.Warned == "mailed" {
-				kept = append(kept, f.ID)
+	hangs := func(ctx context.Context) error {
+		ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		defer cancel()
+		<-ctx.Done()
+		return &url.Error{Op: "Get", URL: "http://metrics/a-long-question", Err: ctx.Err()}
+	}
+	// It answers, but the time is up before the last question: no all-clear either.
+	slow := func(context.Context) error { time.Sleep(10 * time.Second); return nil }
+	for _, tc := range []struct {
+		name   string
+		does   func(context.Context) error
+		asked  int
+		detail string
+	}{
+		{"hangs", hangs, 2, "does not answer. Details: context deadline exceeded"},
+		{"is slow", slow, 3, "answers too slowly. Details: not all answers came within 30 seconds"},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			now := time.Now()
+			asked := 0
+			rs := Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "longhorn"}, now, func(ctx context.Context, _ string) ([]cell.Series, error) {
+				asked++
+				return nil, tc.does(ctx)
+			})
+			if took := time.Since(now); took > storeTime || asked != tc.asked {
+				t.Errorf("%s: the checks waited %s for %d questions", tc.name, took, asked)
 			}
-		}
-		slices.Sort(kept)
-		if got := strings.Join(kept, " "); got != "disk/m1 memory/app-n pressure/m1 volume/app-n" {
-			t.Errorf("kept: %s", got)
-		}
-	})
+			r := byID(rs, "metrics")
+			if !r.Notify || r.Grace != storeGrace || r.Detail != "The store that keeps what the cell measures "+tc.detail {
+				t.Errorf("%s: the store's own warning: %+v", tc.name, r)
+			}
+			open := Status{Checked: now}
+			for _, id := range []string{"memory/app-n", "volume/app-n", "pressure/m1", "disk/m1", "vulns/n"} {
+				open.Findings = append(open.Findings, Finding{Result: Result{ID: id, Severity: Warn}, Since: now.Add(-time.Hour), Warned: "mailed"})
+			}
+			var kept []string
+			for _, f := range Track(open, rs, now.Add(time.Minute)).Findings {
+				if f.Warned == "mailed" {
+					kept = append(kept, f.ID)
+				}
+			}
+			slices.Sort(kept)
+			if got := strings.Join(kept, " "); got != "disk/m1 memory/app-n pressure/m1 volume/app-n" {
+				t.Errorf("%s: kept: %s", tc.name, got)
+			}
+		})
+	}
 }

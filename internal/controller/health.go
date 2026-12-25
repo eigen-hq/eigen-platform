@@ -491,7 +491,7 @@ func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now tim
 func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
 	var worse, lasts []int
 	for i, f := range st.Findings {
-		if f.GotWorse() {
+		if f.GotWorse(now) {
 			worse = append(worse, i)
 		} else if f.Remind(now) {
 			lasts = append(lasts, i)
@@ -523,7 +523,7 @@ func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.
 			f.Component = called(ctx, h.Client, f.Component)
 		}
 		what, means, head := health.Headline(f.Result), health.Matters(f.ID), "Still there: "
-		if f.GotWorse() {
+		if f.GotWorse(now) {
 			means, head = health.Worse(f.Result), "It got worse: "
 		}
 		subject = cmp.Or(subject, head+what)

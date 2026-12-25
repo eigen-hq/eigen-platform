@@ -108,7 +108,7 @@ var areas = []area{
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
-	{"mail", []string{"mail", "admin-mail"}},
+	{"mail and the warning channels", []string{"mail", "admin-mail", "mail-server", "channel"}},
 	{"addresses", []string{"dns-records", "names-address", "names"}},
 	{"malware and known vulnerabilities", []string{"malware", "malware-index", "malware-scanner", "malware-signatures", "vulns", "vuln-db"}},
 }
@@ -223,6 +223,8 @@ func Headline(r Result) string {
 		return "Mail from outside waits at its senders"
 	case "admin-mail":
 		return "An admin gets no mail from the cell"
+	case "mail-server":
+		return "The mail server takes no mail from the cell"
 	case "capacity":
 		return "The cell is too full"
 	case "malware-index":
@@ -280,6 +282,8 @@ func Headline(r Result) string {
 		return "Machine " + rest + " waits for a restart"
 	case "models":
 		return "The AI provider " + rest + " refuses the cell"
+	case "channel":
+		return "The channel " + rest + " takes no messages from the cell"
 	case "cert":
 		_, name, _ := strings.Cut(rest, "/")
 		return "Certificate " + name + " is not renewed"
@@ -345,6 +349,8 @@ func Matters(id string) string {
 		return "Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap."
 	case "admin-mail":
 		return "If something breaks, this person does not hear of it. The other admins and the channels do."
+	case "mail-server":
+		return "If something breaks, nobody hears of it by mail, only in a channel, if you have one. Invitations do not arrive either."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
 	case "platform-update":
@@ -355,6 +361,8 @@ func Matters(id string) string {
 		return "Everything runs. If it gets tighter, apps get slow, and new ones have no room."
 	}
 	switch kind {
+	case "channel":
+		return "If something breaks, whoever relies on this channel does not hear of it. Mail and the other channels still tell you."
 	case "models":
 		return "What the agents work on waits for it, or the next provider answers, if there is one. Nothing is lost."
 	case "oom":

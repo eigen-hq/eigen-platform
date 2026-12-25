@@ -29,6 +29,7 @@ const names: Record<string, string> = {
   "names/held": "Another server holds the cell's name",
   "platform-update": "The platform cannot update itself",
   "admin-mail": "An admin gets no mail from the cell",
+  "mail-server": "The mail server takes no mail from the cell",
   "mail/paused": "Mail from outside waits at its senders",
   "files/room": "The room for files is nearly used up",
   "backup/mail": "The mailboxes have no working backup",
@@ -76,6 +77,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
   if (kind === "vulns") return `${who} has serious holes, and an update waits`;
   if (kind === "mail") return "The cell's mail is at risk";
+  if (kind === "channel" && name) return `The channel ${name} takes no messages from the cell`;
   if (kind === "models" && name) return `The AI provider ${name} refuses the cell`;
   if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
   return names[f.id] ?? f.id;

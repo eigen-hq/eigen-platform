@@ -165,7 +165,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
-	out = append(out, checkAdminMail(ctx, rd)...)
+	out = append(out, checkWays(ctx, rd, now)...)
 	out = append(out, checkMailPause(ctx, rd, now)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
 	out = append(out, checkFiles(ctx, rd)...)
@@ -1226,14 +1226,16 @@ type Finding struct {
 	// it went out, or why none did (E-82).
 	Warned string `json:"warned,omitempty"`
 	// Told is the level people were told of, and Again when they were last
-	// told that it lasts (E-1054).
+	// told that it lasts (E-1054). Worse is since when its level is higher.
 	Told  int       `json:"told,omitempty"`
 	Again time.Time `json:"again,omitzero"`
+	Worse time.Time `json:"worse,omitzero"`
 }
 
-// GotWorse: people were told of it when it was not as bad yet.
-func (f Finding) GotWorse() bool {
-	return f.Level > f.Told && f.Warned != "" && f.Planned == ""
+// GotWorse: people were told of it when it was not as bad yet, and that
+// lasted its grace, as its first warning had to.
+func (f Finding) GotWorse(now time.Time) bool {
+	return f.Level > f.Told && !f.Worse.IsZero() && now.Sub(f.Worse) >= f.Grace && f.Warned != "" && f.Planned == ""
 }
 
 // RemindAfter is how long people are left alone with what lasts.
@@ -1303,6 +1305,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if !checked[f.ID] && slices.ContainsFunc(results, func(r Result) bool {
 			return slices.ContainsFunc(r.Keep, func(p string) bool { return strings.HasPrefix(f.ID, p) })
 		}) {
+			f.Worse = time.Time{} // nobody looked, so whether it lasts counts anew
 			st.Findings = append(st.Findings, f)
 		}
 	}
@@ -1319,6 +1322,11 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		}
 		if t, ok := since[sinceKey(r)]; ok {
 			f.Since = t
+		}
+		if f.Level > f.Told {
+			if f.Worse = was.Worse; f.Worse.IsZero() {
+				f.Worse = now
+			}
 		}
 		f.Confirmed = r.Severity == Fail && r.Planned == "" && now.Sub(f.Since) >= r.Grace && (r.Seen.IsZero() || r.Seen.Sub(f.Since) >= r.Grace)
 		switch {
