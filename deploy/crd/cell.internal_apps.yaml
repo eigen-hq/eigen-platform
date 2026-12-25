@@ -1139,6 +1139,14 @@ spec:
                     description: Path of the endpoint, e.g. /mcp.
                     pattern: ^/[A-Za-z0-9._~/-]*$
                     type: string
+                  waiting:
+                    description: |-
+                      Waiting names the tool that lists what waits for the person who asks,
+                      as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+                      reads: the platform calls it as each of the app's people and shows
+                      them in one place what waits in all their apps.
+                    pattern: ^[A-Za-z0-9_.-]{1,128}$
+                    type: string
                 required:
                 - path
                 type: object
