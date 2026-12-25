@@ -1707,18 +1707,29 @@ func TestEventStreamEnds(t *testing.T) {
 	h := newHarness(t)
 	defer func(d time.Duration) { followFor = d }(followFor)
 	followFor = 200 * time.Millisecond
-	events := h.stream("viewer")
-	deadline := time.After(5 * time.Second)
-	for {
-		select {
-		case _, ok := <-events:
-			if !ok {
-				return
+	ends := func(why string) {
+		t.Helper()
+		events := h.stream("viewer")
+		deadline := time.After(5 * time.Second)
+		for {
+			select {
+			case _, ok := <-events:
+				if !ok {
+					return
+				}
+			case <-deadline:
+				t.Fatal("the event stream outlives " + why)
 			}
-		case <-deadline:
-			t.Fatal("the event stream outlives its login check")
 		}
 	}
+	ends("its login check")
+	// So it does when its pod is to stop: the client goes on with the pod that
+	// takes over, and the old one is not kept for it (E-1242).
+	followFor = time.Minute
+	ending, stop := context.WithCancel(context.Background())
+	h.server.Ending = ending
+	time.AfterFunc(200*time.Millisecond, stop)
+	ends("its pod")
 }
 
 // stream follows the event stream as token; the channel closes when the

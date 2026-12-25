@@ -324,9 +324,11 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	}
 	ctx := r.Context()
 	if follow {
-		var cancel context.CancelFunc
+		var cancel, left context.CancelFunc
 		ctx, cancel = context.WithDeadline(ctx, followEnd(c).Add(-closeTime))
 		defer cancel()
+		ctx, left = s.following(ctx)
+		defer left()
 	}
 	stream, err := s.Pods.Pods(ns).GetLogs(pod.Name, opts).Stream(ctx)
 	if err != nil {
@@ -425,6 +427,18 @@ func followEnd(c *Caller) time.Time {
 		start = c.Checked
 	}
 	return start.Add(followFor)
+}
+
+// following is ctx for an answer that shows what comes for as long as somebody
+// looks. It ends when this pod is to stop: the reader connects again, to the
+// pod that takes over, and the old one is not kept for it (E-1242).
+func (s *Server) following(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(ctx)
+	if s.Ending == nil {
+		return ctx, cancel
+	}
+	stays := context.AfterFunc(s.Ending, cancel)
+	return ctx, func() { stays(); cancel() }
 }
 
 // closeTime is the end of followFor kept for a clean close: the log stops

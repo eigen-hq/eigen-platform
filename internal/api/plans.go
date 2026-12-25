@@ -195,6 +195,11 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		return s.keepProposal(w, r, "runPlan", raw, nil)
 	}
+	if begins, ok := ctx.Value(begunKey{}).(func() error); ok {
+		if err := begins(); err != nil {
+			return err
+		}
+	}
 	writeJSON(w, http.StatusOK, s.runSteps(ctx, c, p))
 	return nil
 }

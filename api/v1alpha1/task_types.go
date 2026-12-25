@@ -722,8 +722,9 @@ type TaskProposal struct {
 	// ApprovingUntil bounds a person's approval that runs now: the platform
 	// tells the task no news before it ends.
 	ApprovingUntil *metav1.Time `json:"approvingUntil,omitempty"`
-	// Sent is when the approved request went out of the cell (E-203): it
-	// does not go again, and a reply ends the proposal.
+	// Sent is when the approved request went out of the cell (E-203), or the
+	// approved plan began (E-1242): it is not done again, and a reply ends the
+	// proposal.
 	Sent *metav1.Time `json:"sent,omitempty"`
 	// Outcome is what the sent call answered, or how it failed, when the
 	// agent did not hear of it: a person passes it on in a reply.

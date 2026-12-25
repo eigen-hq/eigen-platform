@@ -15579,8 +15579,8 @@ components:
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}
         at: {type: string, format: date-time}
-        sent: {type: string, format: date-time, description: "When the approved call went out of the cell (E-203). It does not go again; the agent did not hear of it, and a person's reply tells it."}
-        outcome: {type: string, description: "What the sent call answered, or how it failed, for the person who tells the agent."}
+        sent: {type: string, format: date-time, description: "When the approved call went out of the cell (E-203) or the approved plan began (E-1242). It is not done again; the agent did not hear of it, and a person's reply tells it."}
+        outcome: {type: string, description: "What came of it, or how it failed, for the person who tells the agent. Absent with sent: it still runs, or a crash cut it off."}
         ended: {type: string, description: "Why the platform withdrew it by itself, such as the app it is about was removed: it stays to read, and approving it is refused."}
         whoDecides: {type: string, description: "Who may say yes to it and where, told an agent as it proposes."}
     TaskProposalApproval:

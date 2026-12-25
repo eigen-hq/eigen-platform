@@ -26,6 +26,13 @@ spec:
             entryPoint: {to: websecure, scheme: https, permanent: true, priority: 1}
       websecure:
         asDefault: true
+        # Long uploads, and time for what runs at a stop (E-1242), as in
+        # ingress-address.yaml.
+        transport:
+          respondingTimeouts: {readTimeout: 6h}
+          lifeCycle: {requestAcceptGraceTimeout: 5s, graceTimeOut: 5m}
+    deployment:
+      terminationGracePeriodSeconds: 320
     metrics:
       prometheus:
         addRoutersLabels: true

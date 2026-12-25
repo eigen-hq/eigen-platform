@@ -207,9 +207,6 @@ If it stays like this, let the Ops agent look into it.
 It came back from the backup of a cell that was lost, so it no longer goes on.
   Das kam aus dem Backup einer verlorenen Plattform zurück und geht deshalb nicht weiter.
 
-It cannot be called back.
-  Zurückholen lässt es sich nicht mehr.
-
 It does not run again
   Das wird nicht wiederholt
 
@@ -481,9 +478,6 @@ Support
 Take them off one of the two.
   Streich die Person von einer der beiden.
 
-Tell the agent if something should be different.
-  Sag dem Agenten, wenn etwas anders sein soll.
-
 That is no address
   Das ist keine Adresse
 
@@ -718,9 +712,6 @@ This version does not exist there
 
 This was decided already
   Das ist schon entschieden
-
-This went out already
-  Das ist schon rausgegangen
 
 To grow, move it to a new server: Backups, Take it along.
   Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Alles mitnehmen“.
