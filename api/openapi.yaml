@@ -10345,7 +10345,7 @@ components:
                   set: {type: boolean}
                   unknown: {type: boolean, description: DNS did not answer.}
                   when: {type: string, enum: [now, day]}
-            proven: {type: boolean, description: The entry before the switch is there.}
+            proven: {type: boolean, description: "The entry before the switch is there, or no mail comes along that needs it."}
             copying: {type: string, format: date-time}
             here: {type: string, format: date-time, description: When everything was here first.}
             switched: {type: string, format: date-time}
