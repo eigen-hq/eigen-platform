@@ -14,6 +14,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // asksWaits lets each app name the tool that lists what waits in it.
@@ -116,6 +117,58 @@ func TestWhatWaitsInApps(t *testing.T) {
 	}
 	if titles, _, _ := h.inboxOf("admin"); !slices.Equal(titles, []string{"Answer Mrs Koch"}) {
 		t.Errorf("after the yes: %v", titles)
+	}
+}
+
+// Whoever writes to people in the morning hears what waits for them while they
+// are not here (E-1214), with a token that opens nothing else, and only for
+// people who work here.
+func TestWhatWaitsForSomebodyWhoIsNotHere(t *testing.T) {
+	h, played := inApps(t, "crm", "service")
+	h.asksWaits("crm")
+	played.waits = map[string]map[string]string{"crm": {"admin-user": `{"tasks":[{"uid":"proposal/12","title":"Send the offer to Berger",
+		"cell.internal:actions":[{"title":"Send it","tool":"acceptProposal","arguments":{"id":12}}]}]}`}}
+	ctx := context.Background()
+	ident := h.server.Identity.(*fakeIdentity)
+	anna := whom{ID: ident.users["admin-user"].UID, Username: "admin-user"}
+	items, quiet, err := h.server.waitsInApps(ctx, anna, "")
+	if err != nil || len(quiet) != 0 || len(items) != 1 || items[0].Title != "Send the offer to Berger" || len(items[0].Actions) != 0 {
+		t.Fatalf("what waits: %+v %v %v", items, quiet, err)
+	}
+	for i, token := range played.with {
+		if token != "Bearer crm/waiting-token-for:"+anna.ID {
+			t.Errorf("%s with %q", played.asked[i], token)
+		}
+	}
+	// Back here, they get the buttons with it.
+	if _, items, _ := h.inboxOf("admin"); len(field(items["Send the offer to Berger"], "actions").([]any)) != 1 {
+		t.Errorf("on their start page: %v", items)
+	}
+	// An agent of theirs asks on their word, as in any app, or not at all.
+	inTask := context.WithValue(ctx, proposalTaskKey{}, agentWork)
+	for _, last := range []time.Duration{time.Minute, 30 * 24 * time.Hour} {
+		h.server.waits, played.with = waitsCache{}, nil
+		h.lastSaid(h.server.now().Add(-last))
+		holds := last < keycloak.LongestSession
+		items, quiet, err := h.server.waitsInApps(inTask, anna, "")
+		if err != nil || (len(quiet) == 0) != holds || (len(items) == 1) != holds || slices.ContainsFunc(played.with, func(s string) bool { return strings.Contains(s, "/waiting-") }) {
+			t.Errorf("for an agent, %s after their last word: %+v %v %v, with %v", last, items, quiet, err, played.with)
+		}
+	}
+	for name, change := range map[string]func(*keycloak.User){
+		"locked":       func(u *keycloak.User) { u.Active = false },
+		"a machine":    func(u *keycloak.User) { u.Machine = true },
+		"from outside": func(u *keycloak.User) { u.Groups = []string{GroupGuests} },
+	} {
+		h.server.waits = waitsCache{}
+		was, before := ident.users["admin-user"], len(played.asked)
+		u := was
+		change(&u)
+		ident.users["admin-user"] = u
+		if items, _, err := h.server.waitsInApps(ctx, anna, ""); err != nil || len(items) != 0 || len(played.asked) != before {
+			t.Errorf("%s: %+v %v, asked %v", name, items, err, played.asked[before:])
+		}
+		ident.users["admin-user"] = was
 	}
 }
 

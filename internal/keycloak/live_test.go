@@ -440,13 +440,21 @@ func TestLive(t *testing.T) {
 	// The gateway turns their token into one of the app a tool belongs to:
 	// for that app alone, with the person's groups, by which an app knows
 	// what they may do there (E-1070).
-	must(c.ActInApps(ctx, []string{app}))
+	must(c.ActInApps(ctx, []string{app}, []string{app}))
 	of := exchange(t, base, GatewayClient, "not a secret", token, app)
 	if aud, _ := of["aud"].(string); aud != app || of["azp"] != GatewayClient || of["sub"] != pu.ID {
 		t.Fatalf("the token for %s: %v", app, of)
 	}
 	if got, _ := of["groups"].([]any); !slices.Contains(got, any(team)) {
 		t.Fatalf("the token for %s names no group of %s: %v", app, p, of["groups"])
+	}
+	// One for what waits in it names the app nowhere (E-1214).
+	if of := exchange(t, base, GatewayClient, "not a secret", token, WaitingOf(app)); of["aud"] != WaitingOf(app) || of["sub"] != pu.ID {
+		t.Fatalf("the token for what waits in %s: %v", app, of)
+	}
+	must(c.ActInApps(ctx, []string{app}, nil))
+	if id, err := c.clientID(ctx, WaitingOf(app)); err != nil || id != "" {
+		t.Fatalf("an app that no longer says what waits still has %q: %v", id, err)
 	}
 	must(c.SignOutAssistant(ctx, p, assistant))
 	if as := theirs(); len(as) > 0 {
