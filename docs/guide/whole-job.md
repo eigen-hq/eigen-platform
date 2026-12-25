@@ -22,7 +22,7 @@ Before you start: you need an admin role, and the agents need a model (Guide: Ch
 
 Ops reads who is in which group, who may open which app, and what each app lets the platform do inside it. When you named every app, group and person in it, it does the whole job at once.
 
-When it had to add something, or a step deletes, it asks first, with one card, **Carry out a plan**: every step in order and in plain words, such as "Create Finance as a department" or "Open CRM to Finance (now: Sales)". A step nothing can take back says what it means, such as "Nothing brings it back, and mail to it bounces from then on." Press **Yes, do it** to go ahead, or **No** to drop it. To change it, reply in your own words ("Finance should not get the CRM"), and Ops shows you a new one.
+When it had to add something, or a step deletes, it asks first, with one card: every step in order and in plain words, such as "Create Finance as a department" or "Open CRM to Finance (now: Sales)". A step nothing can take back says what it means, such as "Nothing brings it back, and mail to it bounces from then on." Press **Yes, do it** to go ahead, or **No** to drop it. To change it, reply in your own words ("Finance should not get the CRM"), and Ops shows you a new one.
 
 The same card stands on your start page with every step on it, also on the phone. When there are more than four, press **Look and decide** and read them all first.
 

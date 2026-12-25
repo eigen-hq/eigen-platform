@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -472,21 +473,27 @@ func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1
 	return o
 }
 
-// callSays is a call in words for a person: a long body or long
-// arguments cut, as the step shows them whole (E-614: a plan stays within
-// 16 KiB).
-func callSays(app *cellv1.App, c cellv1.AppCall) string {
-	title, sent := titleOf(app), c.Body
-	if c.Tool != "" {
-		sent = c.Arguments
-	}
-	in := json.NewDecoder(strings.NewReader(sent))
+// sentInWords is a body or arguments as a person reads them, a long one cut.
+func sentInWords(raw string) string {
+	sent := raw
+	in := json.NewDecoder(strings.NewReader(raw))
 	in.UseNumber()
 	if v := any(nil); in.Decode(&v) == nil {
 		sent = spelled(v)
 	}
 	if r := []rune(sent); len(r) > maxSaysBody {
 		sent = string(r[:maxSaysBody]) + "..."
+	}
+	return sent
+}
+
+// callSays is a call in words for a person: a long body or long
+// arguments cut, as the step shows them whole (E-614: a plan stays within
+// 16 KiB).
+func callSays(app *cellv1.App, c cellv1.AppCall) string {
+	title, sent := titleOf(app), sentInWords(c.Body)
+	if c.Tool != "" {
+		sent = sentInWords(c.Arguments)
 	}
 	switch {
 	case c.Tool != "" && sent != "":
@@ -500,14 +507,50 @@ func callSays(app *cellv1.App, c cellv1.AppCall) string {
 }
 
 // toolSays is a call of an app's tool in words for the person who says yes to
-// it: what the app itself asks, else the call with what the app says the tool
-// does.
+// it: what the app itself asks, else a line with what it is about, and below
+// an empty one all that goes in and what the app says the tool does (E-1216).
 func toolSays(app *cellv1.App, t *appTool, c cellv1.AppCall, asks string) string {
+	title := titleOf(app)
 	if asks != "" {
-		return titleOf(app) + ": " + asks
+		return title + ": " + asks
+	}
+	name := t.title
+	if name == "" {
+		name = readableName(t.name)
+		name = strings.ToUpper(name[:1]) + name[1:] // a tool's name is plain ASCII
+	}
+	line := fmt.Sprintf("In %s: %s", title, name)
+	if about := calledIn(c.Arguments); about != "" {
+		line = fmt.Sprintf("In %s: %s, %s", title, name, strconv.Quote(about))
 	}
 	quote := modeltext.Start(firstSentence(t.what()), 300)
-	return callSays(app, c) + ". What that does, in the app's words: " + quote
+	if sent := sentInWords(c.Arguments); sent != "" {
+		return line + "\n\n" + "It gets: " + sent + ". What that does, in the app's words: " + quote
+	}
+	return line + "\n\n" + "What that does, in the app's words: " + quote
+}
+
+// calledIn is what the thing in a call's arguments is called, where one of
+// them says so; "" where only numbers do.
+func calledIn(arguments string) string {
+	var args map[string]any
+	if json.Unmarshal([]byte(arguments), &args) != nil {
+		return ""
+	}
+	short := func(v any) string {
+		s, _ := v.(string)
+		if s = strings.Join(strings.Fields(s), " "); len([]rune(s)) > 80 {
+			return ""
+		}
+		return s
+	}
+	for _, k := range []string{"title", "name", "subject", "summary", "customer", "company", "person", "to"} {
+		in, _ := args[k].(map[string]any)
+		if s := cmp.Or(short(args[k]), short(in["title"]), short(in["name"])); s != "" {
+			return s
+		}
+	}
+	return ""
 }
 
 // maxSaysBody is how much of a call's body or arguments its words show.
