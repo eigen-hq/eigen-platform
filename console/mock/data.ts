@@ -1045,6 +1045,26 @@ export function cell(now: number, domain: string): Cell {
         { at: at(5 * HOUR - 9 * MIN), call: "PATCH /v0/apps/bookstack" },
       ],
     }),
+    // The one of a week before: Jonas took up one thing, and what followed is between him and the agent (E-1039).
+    task("round-20261214", "round", "", "Succeeded", 7 * DAY + 5 * HOUR, {
+      requester: { kind: "Human", name: "jonas" },
+      private: true,
+      finishedAt: at(7 * DAY + 3 * HOUR),
+      letter: {
+        at: at(7 * DAY + 5 * HOUR - 11 * MIN),
+        answer: {
+          summary: "Your apps run, and nobody got in who should not. Two things would make next week easier.",
+          findings: [{ claim: "The certificate of your shop would have run out on Friday. I renewed it.", status: "confirmed" }],
+          options: [
+            { title: "Ask the bank for the new statement format by mail", why: "From February on it sends no other, and Kasse reads it already.", recommended: true },
+            { title: "Pause Kanboard", why: "Nobody opened it for ten weeks. It keeps everything and starts again within a minute." },
+          ],
+        },
+        taken: [1],
+      },
+      result: "I wrote to the bank.",
+      answer: { summary: "I wrote to Ms Wagner at the bank from your mailbox. She answers within two days." },
+    }),
     task("diagnose-cell-1764756000", "diagnose", "", "Running", 4 * MIN, {
       requester: { kind: "Operator", name: "cell-operator" },
       input: "Cause: the cell is degraded since 2026-12-03T10:00:00Z: m3: app-paperless/paperless-7d9f4 does not stop\n\nThe findings of the cell's health checks then (cellHealth has them as they are now):\nfail runtime/m3 (machine, m3 since 2026-12-03T09:50:00Z): app-paperless/paperless-7d9f4 does not stop",
@@ -1861,6 +1881,15 @@ export function cell(now: number, domain: string): Cell {
 
   const text = (t: string) => [{ mediaType: "text/plain" as const, text: t }];
   const items: Cell["items"] = {
+    "round-20261221": (
+      [
+        { type: "message", role: "user", parts: text("Task round-20261221: your round through the whole cell. This is the first round in this cell.") },
+        { type: "function_call", callId: "w1", name: "listChanges", arguments: "{}" },
+        { type: "function_call_output", callId: "w1", output: "[step 4] [14 changes]" },
+        { type: "function_call", callId: "w2", name: "answer", arguments: JSON.stringify({ summary: "Your apps run, and every one of them has a backup from last night. One thing will not wait: **the disk of machine m3 is full in about three weeks**, as Paperless-ngx grows by 2 GB a week." }) },
+        { type: "function_call_output", callId: "w2", output: "Recorded." },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(5 * HOUR - (seq + 1) * 2 * MIN), item })),
     "ask-wiki-lea-c5tn": [
       { seq: 0, at: at(3 * HOUR), item: { type: "message", role: "user", parts: [{ mediaType: "text/plain", text: "Someone who works here asks about wiki." }] } },
       { seq: 1, at: at(3 * HOUR - MIN), item: { type: "function_call", callId: "l1", name: "answer", arguments: JSON.stringify({ summary: "I passed it on, and someone is looking into it right now. I write to you here and by mail as soon as I know more." }) } },

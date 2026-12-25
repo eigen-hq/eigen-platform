@@ -86,6 +86,62 @@ status.lastWord object
 status.lastWord.at string required
 status.lastWord.via string
 status.lastWord.with string
+status.letter object
+status.letter.answer object required
+status.letter.answer.affected array
+status.letter.answer.affected[] string
+status.letter.answer.blocks array
+status.letter.answer.blocks[] object
+status.letter.answer.blocks[].at string
+status.letter.answer.blocks[].call string
+status.letter.answer.blocks[].component string enum=Access|Address|App|AppState|Budget|Change|Changes|Containers|Copies|Database|Databases|Events|Guide|LogExcerpt|MailServer|Password|People|Person|Proof|Restore|Storage|Update|UsageChart required
+status.letter.answer.blocks[].container string
+status.letter.answer.blocks[].figure string enum=cpu|memory
+status.letter.answer.blocks[].find string
+status.letter.answer.blocks[].group string
+status.letter.answer.blocks[].id string required
+status.letter.answer.blocks[].person string
+status.letter.answer.blocks[].step integer
+status.letter.answer.blocks[].subject string
+status.letter.answer.blocks[].title string
+status.letter.answer.findings array
+status.letter.answer.findings[] object
+status.letter.answer.findings[].claim string required
+status.letter.answer.findings[].quote string
+status.letter.answer.findings[].status string enum=confirmed|ruledOut|suspected required
+status.letter.answer.findings[].steps array
+status.letter.answer.findings[].steps[] integer
+status.letter.answer.followUps array
+status.letter.answer.followUps[] string
+status.letter.answer.healthy array
+status.letter.answer.healthy[] object
+status.letter.answer.healthy[].steps array
+status.letter.answer.healthy[].steps[] integer
+status.letter.answer.healthy[].what string required
+status.letter.answer.options array
+status.letter.answer.options[] object
+status.letter.answer.options[].change string
+status.letter.answer.options[].done string
+status.letter.answer.options[].effort string
+status.letter.answer.options[].recommended boolean
+status.letter.answer.options[].risk string enum=high|low|medium
+status.letter.answer.options[].title string required
+status.letter.answer.options[].why string
+status.letter.answer.receipt object
+status.letter.answer.receipt.change string required
+status.letter.answer.receipt.outcome string enum=didNotWork|unclear|worked required
+status.letter.answer.sources array
+status.letter.answer.sources[] object
+status.letter.answer.sources[].title string required
+status.letter.answer.sources[].url string required
+status.letter.answer.summary string required
+status.letter.answer.unchecked array
+status.letter.answer.unchecked[] string
+status.letter.answer.understood string
+status.letter.at string required
+status.letter.run integer required
+status.letter.taken array
+status.letter.taken[] integer
 status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
 status.private boolean
 status.proposal object

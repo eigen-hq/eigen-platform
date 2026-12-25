@@ -44,6 +44,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/machine?memory=8Gi&disk=40Gi` | makes the machine that large; without a size it is the usual one again (32 GiB, 480 GiB) |
 | `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`) |
 | `POST $WORLD_CONTROL/update` | the operator's nightly round of updates, now (in a story `tonightsUpdates`) |
+| `POST $WORLD_CONTROL/monday` | the agents' weekly round through the cell, now (in a story `mondayMorning`) |
 | `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
 | `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there |

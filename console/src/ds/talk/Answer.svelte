@@ -6,16 +6,15 @@
   // step it took are one click deeper.
   import { tick } from "svelte";
   import { api, must, signedIn } from "../../lib/api/client";
-  import { ended, goes, headline, type Change } from "../../lib/change";
   import { looked } from "../../lib/looking";
   import type { Step } from "../../lib/thread";
   import { copyable, pageName } from "../../lib/guide";
   import { LANG } from "../../lib/languages";
-  import { inline, plain, type Known } from "../../lib/prose";
+  import { inline, plain } from "../../lib/prose";
   import { prefs } from "../../lib/prefs.svelte";
   import { rightDoes, type Right } from "../../lib/rights";
   import { itemPath } from "../../lib/route";
-  import { findingState, looseChanges, optionKey, receiptWord } from "../../lib/task";
+  import { findingState, looseChanges, receiptWord } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { localTimes, stamp } from "../../lib/time";
   import { personName } from "../../lib/who";
@@ -24,12 +23,14 @@
   import ModelRoom from "../../lib/ui/ModelRoom.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
+  import Advice from "./Advice.svelte";
   import Asked from "./Asked.svelte";
   import Blocks from "./Blocks.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
+  import ProposedChange from "./ProposedChange.svelte";
   import { credentialLabel, onlyStep, proposalName, shownValue, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
@@ -71,11 +72,6 @@
   const theirs = asks(signedIn()?.role ?? "none");
   const t = $derived(f.t!);
   const ans = $derived(running(t) ? null : t.answer);
-  const byName = $derived(new Map(f.apps.map((a) => [a.name, a])));
-  const known = $derived<Known[]>([
-    ...f.apps.map((a) => ({ text: f.title(a.name), kind: "app" as const, name: a.name })),
-    ...(onlyOwn() ? [] : f.changes).map((c) => ({ text: c.name, kind: "change" as const, name: c.name })),
-  ]);
   // A sentence after a colon: "I took it as: you want", but an acronym keeps its case. In German it may start with a noun: it stays as written.
   const lowerFirst = (s: string) => (LANG === "en" && /^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
 
@@ -99,7 +95,6 @@
   const how = $derived(!!ans?.findings?.length || scope > 0 || !!t.steps?.length || saw.length > 0);
   // What it took the task for stands with the answer where something follows
   // from it: a choice, a change, a yes. For a plain question it is one tap away.
-  const told = $derived((ans?.findings ?? []).filter((x) => x.status !== "ruledOut"));
   const matters = $derived(!!ans?.options?.length || !!t.proposal || looseChanges(t).length > 0 || t.rights.some((r) => r.state === "open") || t.todos.some((d) => d.state === "open"));
 
   // One thing decided at a time per key, with its failure in its place.
@@ -117,16 +112,6 @@
       busy = "";
     }
   }
-
-  // A change the agent proposed: yes or no right here, the details on its page.
-  const decide = (c: Change, yes: boolean) =>
-    act(`change/${c.name}`, async () =>
-      must(
-        await (yes
-          ? api.POST("/v0/changes/{name}/approve", { params: { path: { name: c.name } }, body: { revision: c.revision ?? "" } })
-          : api.POST("/v0/changes/{name}/reject", { params: { path: { name: c.name } } })),
-      ),
-    );
 
   // A setting the agent proposed (E-202): approved with the credentials it
   // needs, which go only to the setting, or rejected with a reply. So also a
@@ -215,29 +200,6 @@
   {#each inline(text, []) as x, i (i)}{#if x.t === "code"}{#if copyable(x.v)}<CopyValue value={x.v} />{:else}<code class="mono">{x.v}</code>{/if}{:else if x.t === "bold"}<strong>{#each x.parts as p, j (j)}{"v" in p ? p.v : ""}{/each}</strong>{:else}{x.v}{/if}{/each}
 {/snippet}
 
-{#snippet changeRow(n: string)}
-  {@const c = f.changes.find((x) => x.name === n) ?? null}
-  {#if c?.mayDecide && !closed}
-    <div class="tk-card">
-      <div class="tk-ch"><Icon name="todo" size={15} /><b>{headline(c, f.title(c.app))}</b></div>
-      {#if c.removal}<p class="mn">{goes(c)}</p>{/if}
-      <div class="btns">
-        <button type="button" class="b sm p" disabled={!!busy} onclick={() => decide(c, true)}>{busy === `change/${c.name}` ? "One moment" : "Yes, do it"}</button>
-        <button type="button" class="b sm" disabled={!!busy} onclick={() => decide(c, false)}>No</button>
-        {#if !onlyOwn()}<a class="b sm q" href={itemPath("/changes", n)}>Details</a>{/if}
-      </div>
-      {@render failure(`change/${c.name}`)}
-    </div>
-  {:else}
-    {@const e = c ? ended(c) : null}
-    <svelte:element this={onlyOwn() ? "div" : "a"} class="tk-row" href={onlyOwn() ? undefined : itemPath("/changes", n)}>
-      <Icon name={e?.tone === "ok" ? "check" : e?.tone === "bad" ? "warn" : "log"} size={15} />
-      <span>{c ? headline(c, f.title(c.app)) : n}</span>
-      {#if e}<small>{e.label}</small>{:else if c?.phase === "WaitingForApproval"}<small>waits for an admin</small>{/if}
-    </svelte:element>
-  {/if}
-{/snippet}
-
 {#snippet offer(p: Proposal, st: PlanStep, i: number)}
   {#if st.offer && admin && !closed && !p.sent && !p.ended}
     {@const k = `${p.step}/${i + 1}`}
@@ -262,7 +224,7 @@
 {#snippet understood()}
   <p class="tk-u">
     <span>I took it as:</span>
-    <Prose inline text={lowerFirst(ans?.understood ?? "")} {known} apps={byName} steps={steps.length} onstep={toStep} />
+    <Prose inline text={lowerFirst(ans?.understood ?? "")} known={f.known} apps={f.byName} steps={steps.length} onstep={toStep} />
     {#if !closed}<button type="button" class="lk" onclick={() => onabout(`You understood: "${plain(ans?.understood ?? "")}". I mean: `)}>Not quite?</button>{/if}
   </p>
 {/snippet}
@@ -293,34 +255,7 @@
   </ul>
 {/if}
 
-{#if t.kind === "round" && told.length}
-  <!-- A letter says what was found and repaired, not only what to decide (E-891). -->
-  <ul class="tk-told">{#each told as x, i (i)}<li><Icon name="check" size={13} /><span><Prose inline text={x.claim} {known} apps={byName} steps={steps.length} onstep={toStep} /></span></li>{/each}</ul>
-{/if}
-
-{#if ans?.options?.length}
-  <div class="tk-opts">
-    {#each ans.options as o, i (optionKey(o, i))}
-      <div class="tk-o" class:rec={o.recommended}>
-        <div class="ot">
-          <b><Prose inline text={o.title} {known} apps={byName} steps={steps.length} onstep={toStep} /></b>
-          {#if o.recommended && ans.options.length > 1}<span class="pick">My pick</span>{/if}
-        </div>
-        {#if o.why}<p class="why"><Prose inline text={o.why} {known} apps={byName} steps={steps.length} onstep={toStep} /></p>{/if}
-        {#if o.effort || o.done || o.risk}
-          <p class="cost">{[o.effort, o.done && `done when ${o.done.charAt(0).toLowerCase()}${o.done.slice(1)}`, o.risk && `${o.risk} risk`].filter(Boolean).join(" · ")}</p>
-        {/if}
-        {#if o.change}
-          {@render changeRow(o.change)}
-        {:else if !closed}
-          {@const go = `Go with option ${i + 1}: ${o.title}`}
-          <div class="btns"><button type="button" class="b sm" class:p={o.recommended} disabled={!!busy} onclick={() => act(go, () => onreply(go))}>{busy === go ? "Sending" : "Go with this"}</button></div>
-          {@render failure(go)}
-        {/if}
-      </div>
-    {/each}
-  </div>
-{/if}
+{#if ans}<Advice {f} a={ans} letter={t.kind === "round" && !t.letter} {closed} steps={steps.length} onstep={toStep} {onreply} />{/if}
 
 {#if t.proposal}
   {@const p = t.proposal}
@@ -470,7 +405,7 @@
 {#if loose.length && !running(t)}
   <div class="tk-list">
     <span class="cap2">{ans?.options?.length ? "Other changes I proposed" : "Changes I proposed"}</span>
-    {#each loose as n (n)}{@render changeRow(n)}{/each}
+    {#each loose as n (n)}<ProposedChange {f} name={n} {closed} />{/each}
   </div>
 {/if}
 
@@ -501,7 +436,7 @@
       <li class={x.status}>
         <span class="st">{findingState[x.status]}</span>
         <span class="cl">
-          <Prose inline text={x.claim} {known} apps={byName} steps={steps.length} onstep={toStep} />
+          <Prose inline text={x.claim} known={f.known} apps={f.byName} steps={steps.length} onstep={toStep} />
           {#if x.quote}<q class="mono">{x.quote}</q>{/if}
           {#each x.steps ?? [] as n, j (j)}<button type="button" class="stp mono" onclick={() => toStep(n)}>step {n}</button>{/each}
           {#if !closed}<button type="button" class="lk" onclick={() => onabout(`About "${plain(x.claim)}": `)}>Ask about this</button>{/if}
@@ -509,16 +444,16 @@
       </li>
     {/each}
     {#each ans?.affected ?? [] as w, i (i)}
-      <li class="affected"><span class="st">Affected</span><span class="cl"><Prose inline text={w} {known} apps={byName} /></span></li>
+      <li class="affected"><span class="st">Affected</span><span class="cl"><Prose inline text={w} known={f.known} apps={f.byName} /></span></li>
     {/each}
     {#each ans?.healthy ?? [] as h, i (i)}
       <li class="healthy">
         <span class="st">Works</span>
-        <span class="cl"><Prose inline text={h.what} {known} apps={byName} />{#each h.steps ?? [] as n, j (j)}<button type="button" class="stp mono" onclick={() => toStep(n)}>step {n}</button>{/each}</span>
+        <span class="cl"><Prose inline text={h.what} known={f.known} apps={f.byName} />{#each h.steps ?? [] as n, j (j)}<button type="button" class="stp mono" onclick={() => toStep(n)}>step {n}</button>{/each}</span>
       </li>
     {/each}
     {#each ans?.unchecked ?? [] as w, i (i)}
-      <li class="unchecked"><span class="st">Not checked</span><span class="cl"><Prose inline text={w} {known} apps={byName} /></span></li>
+      <li class="unchecked"><span class="st">Not checked</span><span class="cl"><Prose inline text={w} known={f.known} apps={f.byName} /></span></li>
     {/each}
   </ul>
   {/if}

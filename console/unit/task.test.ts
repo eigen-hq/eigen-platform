@@ -62,6 +62,16 @@ test("an option's change shows with the option; the other changes below, once ea
   } as unknown as Task;
   assert.deepEqual(looseChanges(t), ["a", "c"]);
   assert.deepEqual(looseChanges({ ...t, answer: null }), ["a", "b", "c"]);
+  // A letter keeps its own after somebody wrote back (E-1039).
+  assert.deepEqual(looseChanges({ ...t, letter: { at: "", answer: { summary: "s", options: [{ title: "Move it", change: "a" }] } } } as Task), ["c"]);
+});
+
+test("a letter is done once it is written, also while the agent answers it or that stays between two (E-1039)", () => {
+  const t = { kind: "round", phase: "Running", requester: { name: "jonas" } } as unknown as Task;
+  const letter = { at: "", answer: { summary: "All is well." } } as Task["letter"];
+  assert.equal(task(t, ""), "I am looking after everything");
+  assert.equal(task({ ...t, withheld: true }, ""), "A private conversation with jonas");
+  for (const later of [{}, { phase: "Failed" }, { withheld: true }] as Partial<Task>[]) assert.equal(task({ ...t, ...later, letter }, ""), "I looked after everything");
 });
 
 test("a stopped task is no failure of the agent", () => {
