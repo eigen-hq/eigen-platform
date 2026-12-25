@@ -205,9 +205,6 @@ They go after 120 days.
 When
   Wann
 
-Where
-  Wo
-
 From the address
   Von der Adresse
 

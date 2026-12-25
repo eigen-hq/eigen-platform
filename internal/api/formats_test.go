@@ -32,6 +32,7 @@ func TestFormats(t *testing.T) {
 		"ConfigMap/cell-mail-guard/held":       guard.Held,
 		"ConfigMap/cell-mail-guard/counts":     guard.Counts,
 		"ConfigMap/cell-places/places.json":    []cell.Place{},
+		"ConfigMap/cell-processing/*":          saidProcessing{},
 		"ConfigMap/cell-protection/senders":    cell.Protection{}.Senders,
 		"ConfigMap/cell-protection/reputation": cell.Protection{}.Reputation,
 		"ConfigMap/cell-sensor/*":              cell.Allowance{},

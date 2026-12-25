@@ -99,6 +99,7 @@ var keptSettings = []keptSetting{
 	{kind: "ConfigMap", name: cell.OwnAppsPolicy},
 	{kind: "ConfigMap", name: cell.PlacesConfig},
 	{kind: "ConfigMap", name: cell.PlatformUpdates, keys: []string{"wish"}},
+	{kind: "ConfigMap", name: cell.Processing},
 	{kind: "ConfigMap", name: cell.ProtectionConfig},
 	{kind: "ConfigMap", name: cell.Rounds},
 	{kind: "ConfigMap", name: cell.Scan},

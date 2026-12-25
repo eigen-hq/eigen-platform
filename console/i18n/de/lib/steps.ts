@@ -62,6 +62,7 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
   listBans: "wer gesperrt ist",
   listPlaces: "wo deine Daten liegen",
   getEvidence: "die Nachweise",
+  getProcessing: "was über Menschen gespeichert ist",
   listDevices: "die Computer der Firma",
   listMyDevices: "deine Computer",
   findDeviceApps: "Apps für die Computer",

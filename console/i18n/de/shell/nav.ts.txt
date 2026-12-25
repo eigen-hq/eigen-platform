@@ -94,6 +94,12 @@ Evidence
 audit auditor proof compliance soc iso certification download
   audit prüfung prüfer beleg compliance soc iso zertifizierung herunterladen
 
+Data protection
+  Datenschutz
+
+gdpr dsgvo privacy record of processing contracts officer authority personal data
+  dsgvo gdpr datenschutz verzeichnis verarbeitungen verträge avv auftragsverarbeitung datenschutzbeauftragter aufsicht personenbezogene daten
+
 Machines and storage
   Server und Speicher
 

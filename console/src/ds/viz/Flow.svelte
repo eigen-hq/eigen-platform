@@ -47,7 +47,9 @@
   }
   // Labels keep apart, though their bars may be thin: each at least LABEL
   // below the one above, then pulled back up from the bottom.
-  const LABEL = 18;
+  // More names than that room holds make the picture taller.
+  const rows = $derived(Math.max(5, left.length, right.length));
+  const LABEL = $derived(rows > 5 ? 100 / rows : 18);
   function labels(nodes: FlowNode[], spans: Map<string, Span>): Map<string, number> {
     const y = nodes.map((n) => (spans.get(n.id)!.a + spans.get(n.id)!.b) / 2);
     for (let i = 0; i < y.length; i++) y[i] = Math.max(y[i]!, LABEL / 2, i ? y[i - 1]! + LABEL : 0);
@@ -164,7 +166,7 @@
   </div>
 {/snippet}
 
-<div class="sk" role="group" aria-label={label}>
+<div class="sk" role="group" aria-label={label} style:height={rows > 5 ? `${rows * 50}px` : undefined}>
   {@render column(left, "from")}
   <div class="sk-s"><canvas bind:this={cv} style:--out="{OUT}px" aria-hidden="true"></canvas></div>
   {@render column(right, "to")}
