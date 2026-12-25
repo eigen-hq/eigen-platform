@@ -2,10 +2,12 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	corev1ac "k8s.io/client-go/applyconfigurations/core/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -92,7 +94,10 @@ func (r *GatewayReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl
 	}
 	// Every app with its own sign-in, MCP or not: the API reaches the others'
 	// own API (E-535).
-	if err := r.Identity.ActInApps(ctx, own); err != nil {
+	if err := r.Identity.ActInApps(ctx, own); errors.Is(err, keycloak.ErrAway) {
+		// It starts: asked again soon, not ever later as after an error.
+		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+	} else if err != nil {
 		return ctrl.Result{}, fmt.Errorf("the tokens for apps: %w", err)
 	}
 	if err := r.Identity.TrustPlatform(ctx, behalfKeys); err != nil {
