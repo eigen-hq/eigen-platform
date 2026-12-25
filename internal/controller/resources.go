@@ -666,8 +666,11 @@ func database(app *cellv1.App, archive string) *unstructured.Unstructured {
 	spec := map[string]any{
 		"instances":    int64(1),
 		"primaryLease": primaryLease(1),
-		"storage":      map[string]any{"size": size},
-		"affinity":     map[string]any{"nodeAffinity": nodeAffinity(app)},
+		// It stops at once: an app's pooled connections never end by
+		// themselves, and until they do nobody gets a new one (E-1023).
+		"smartShutdownTimeout": int64(0),
+		"storage":              map[string]any{"size": size},
+		"affinity":             map[string]any{"nodeAffinity": nodeAffinity(app)},
 		"bootstrap": map[string]any{"initdb": map[string]any{
 			"database": dbName(app), "owner": dbName(app),
 			"secret": map[string]any{"name": dbCredentials},
