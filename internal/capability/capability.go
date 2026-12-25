@@ -26,6 +26,9 @@ type Capability struct {
 	Says string `json:"says"`
 	// Cell is what the cell does of it by itself, without an app.
 	Cell string `json:"cell,omitempty"`
+	// With is the job whose apps see to this one too while no app is made
+	// for it alone: pictures lie with the files.
+	With string `json:"-"`
 	// words are what people call it, in English and German, and the
 	// products they know for it.
 	words []string
@@ -154,7 +157,7 @@ var List = []Capability{
 	{ID: "ai-quality", Group: "data", Title: "AI quality", Says: "See what an AI did for each answer, score the answers and compare versions.",
 		words: []string{"ai observability", "llm observability", "llm traces", "ai traces", "evals", "llm evals", "ai evals", "prompt management", "langfuse", "langsmith", "opik", "phoenix", "helicone", "langwatch"}},
 
-	{ID: "photos", Group: "media", Title: "Photos and videos", Says: "Keep pictures and videos, sort them and show them.",
+	{ID: "photos", Group: "media", Title: "Photos and videos", Says: "Keep pictures and videos, sort them and show them.", With: "file-storage",
 		words: []string{"photo", "pictures", "images", "video library", "gallery", "google photos", "immich", "photoprism", "jellyfin", "plex", "peertube",
 			"photos", "videos", "foto", "fotos", "bilder"}},
 	{ID: "design", Group: "media", Title: "Design", Says: "Draw screens, graphics and print.",
