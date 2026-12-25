@@ -37,7 +37,7 @@ test("Answering what waits", async ({ page, context, baseURL }, info) => {
   // A change and a request wait for a yes, nothing else (mock/state.ts).
   await context.addCookies([{ name: "mock-state", value: "need", url: baseURL! }]);
   await visit(page, { name: "Start", path: "/" });
-  const yes = page.locator(".ctodos").getByRole("button", { name: "Yes", exact: true });
+  const yes = page.locator(".ctodos").getByRole("button", { name: "Yes, do it" });
   if (await tabTo(page, yes)) {
     await page.keyboard.press("Enter");
     await page.locator(".ctodos").getByText("Done", { exact: true }).waitFor();

@@ -109,9 +109,6 @@ Only {personName(t.requester.name)} decides this: the task read what only they r
 Applying
   Wird angewendet
 
-Yes, apply it
-  Ja, anwenden
-
 Decide once I have answered.
   Entscheide, sobald ich geantwortet habe.
 
