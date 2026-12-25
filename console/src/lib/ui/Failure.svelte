@@ -69,6 +69,15 @@
   let asking = $state(false);
   let askFailed = $state(false);
   let help = $state<{ task: string; Talk: Component<Record<string, unknown>> } | null>(null);
+
+  // Nobody has to press anything for a cell that only was away for a moment.
+  const looks = $derived(error instanceof ApiError && error.away && !!onretry && !help);
+  $effect(() => {
+    if (!looks) return;
+    const t = setInterval(() => fetch("/v0/login").then((r) => r.ok && onretry?.(), () => {}), 5_000);
+    return () => clearInterval(t);
+  });
+
   async function ask() {
     asking = true;
     askFailed = false;
@@ -95,6 +104,7 @@
 <Message title={s.title} {mood} broke={s.broke} {busy} mended={!!help} role="alert">
   {#snippet says()}
     {#if s.why}<p>{s.why}</p>{/if}
+    {#if looks}<p>I keep looking, and this page goes on by itself once it answers.</p>{/if}
     {#if stuck && !busy}<p>{canAsk ? "I tried it again and it is still the same. Let me find out why." : "It is still the same after another try."}</p>{/if}
   {/snippet}
   {#snippet way()}

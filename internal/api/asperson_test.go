@@ -89,7 +89,7 @@ func appHarness(t *testing.T, answer func(w http.ResponseWriter, r *http.Request
 	h := newHarness(t, tasks, wiki)
 	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"admin-user", "tasks"}: true, {"admin-user", "wiki"}: true}
 	h.server.Exchange = fakeExchange{}
-	if err := h.kube.Create(context.Background(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
+	if err := h.kube.Create(context.Background(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: cell.AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
 		t.Fatal(err)
 	}
 	var mu sync.Mutex
@@ -281,6 +281,19 @@ func TestFindAppAPI(t *testing.T) {
 	if field(top, "method") != "PATCH" || field(top, "path") != "/api/v1/repos/{owner}/{repo}/issues/{index}" || field(top, "body", "state") != "string" {
 		t.Errorf("top: %v", top)
 	}
+	// What an operation is about counts more than what it mentions.
+	about := func(summary, path string) apiOp {
+		return apiOp{Summary: summary, Path: path, text: strings.ToLower(summary + " " + path)}
+	}
+	create, comment := about("Create task", "/task/{project}"), about("Create comment", "/task/{task}/comment")
+	if words := []string{"create", "tasks"}; create.fits(words) <= comment.fits(words) || comment.fits(words) == 0 || comment.fits([]string{"invoice"}) != 0 {
+		t.Errorf("create tasks: %d for making one, %d for a comment", create.fits(words), comment.fits(words))
+	}
+	many := apiOp{Params: slices.Repeat([]apiParam{{Name: "filter"}}, maxParams+1)}
+	many.Params[maxParams] = apiParam{Name: "id", Required: true}
+	if s := many.short(); len(s.Params) != maxParams || s.Params[0].Name != "id" || !slices.Equal(s.More, []string{"filter"}) || len(many.Params) != maxParams+1 {
+		t.Errorf("many parameters: %+v", s)
+	}
 	// The description is read once and kept; it asked for no sign-in.
 	n := len(*reqs)
 	if code, body := h.do("GET", "/v0/apps/tasks/api", "admin", nil); code != 200 || field(nth(field(body, "tags"), 0), "tag") != "issue" {
@@ -370,7 +383,7 @@ func TestAgentProposesAppKey(t *testing.T) {
 	if err := mem.Append(ctx, "u-work", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
+	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: cell.AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
 		t.Fatal(err)
 	}
 	h.agentTask = "work"
@@ -396,7 +409,7 @@ func TestAgentProposesAppKey(t *testing.T) {
 		t.Fatalf("approve: %d %v", code, body)
 	}
 	k, err := h.server.appKey(ctx, "tasks", "uid-admin-user")
-	if err != nil || k == nil || k.Key != "tk_secret" || k.header() != "Bearer tk_secret" {
+	if err != nil || k == nil || k.Key != "tk_secret" || appKeyHeader(k) != "Bearer tk_secret" {
 		t.Errorf("kept %+v %v", k, err)
 	}
 }

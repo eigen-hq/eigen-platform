@@ -1293,6 +1293,10 @@ export function cell(now: number, domain: string): Cell {
       changes: ["paperless-nas-7h3c"],
     }),
     // Ops proposes a call of a tool not marked read-only; it goes once (E-203).
+    task("ask-jonas-moves-h4td", "ask", "", "Succeeded", 26 * HOUR, {
+      input: "Jonas moves from Engineering to Finance.",
+      result: "Jonas is in Finance now and no longer in Engineering. He opens Paperless from his next sign-in on.",
+    }),
     // An app that asks first shows all that goes out (E-1205, E-1161).
     task("ask-invoice-linde-w5tc", "ask", "erp", "WaitingForInput", 4 * MIN, {
       input: "Send Gasthof Linde the invoice for the terrace.",
@@ -2021,6 +2025,16 @@ export function cell(now: number, domain: string): Cell {
         { type: "function_call_output", callId: "p4", output: "Asked. The task waits for the reply." },
       ] satisfies S["TranscriptItem"][]
     ).map((item, seq) => ({ seq, at: at(40 * MIN - seq * 25_000), item })),
+    "ask-jonas-moves-h4td": (
+      [
+        { type: "message", role: "user", name: "anna", parts: text("Jonas moves from Engineering to Finance.") },
+        { type: "function_call", callId: "j1", name: "callOperation", arguments: '{"operation":"changeGroupMembers","path":{"name":"finance"},"body":{"add":["jonas"]}}' },
+        { type: "function_call_output", callId: "j1", output: '[step 1] {"steps":[{"outcome":"done","says":"Puts Jonas Keller into Finance"}],"undo":"45"}' },
+        { type: "function_call", callId: "j2", name: "callOperation", arguments: '{"operation":"changeGroupMembers","path":{"name":"engineering"},"body":{"remove":["jonas"]}}' },
+        { type: "function_call_output", callId: "j2", output: '[step 2] {"steps":[{"outcome":"done","says":"Takes Jonas Keller out of Engineering"}],"undo":"46"}' },
+        { type: "message", role: "assistant", parts: text("Jonas is in Finance now and no longer in Engineering. He opens Paperless from his next sign-in on.") },
+      ] satisfies S["TranscriptItem"][]
+    ).map((item, seq) => ({ seq, at: at(26 * HOUR - seq * 12_000), item })),
     // A follow-up the agent works on now.
     "ask-m3-disk-p9wn": (
       [
@@ -2629,6 +2643,15 @@ export function cell(now: number, domain: string): Cell {
       // What her own assistant did in her name (E-141): the record marks it.
       { id: "43", actorKind: "person", actor: "anna", action: "createTask", targets: ["app/paperless"], detail: "via assistant", outcome: "succeeded", startedAt: at(2 * HOUR), endedAt: at(2 * HOUR) },
       { id: "42", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/paperless-egress-9c1d", "app/paperless"], detail: "via assistant: not open to an assistant", outcome: "failed", startedAt: at(2 * HOUR - MIN), endedAt: at(2 * HOUR - MIN) },
+      // An agent that took a call for each step: one go all the same (E-1040).
+      ...([["45", "changeGroupMembers", "joinGroup", "finance"], ["46", "changeGroupMembers", "leaveGroup", "engineering"]] as const).map(([id, operation, did, group], i): S["Action"] => ({
+        id, actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "callOperation", targets: [`operation/${operation}`, `group/${group}`, "user/jonas"], task: "ask-jonas-moves-h4td",
+        parts: [{ action: did, targets: [`group/${group}`, "user/jonas"] }], run: 1, undo: "open", outcome: "succeeded", startedAt: at(26 * HOUR - (i + 1) * 20_000), endedAt: at(26 * HOUR - (i + 1) * 20_000),
+      })),
+      ...([["47", "createUser", [{ action: "createUser", targets: ["user/mira"] }, { action: "inviteUser", targets: ["user/mira"] }]], ["48", "changeGroupMembers", [{ action: "joinGroup", targets: ["group/engineering", "user/mira"] }]]] as const).map(([id, operation, parts], i): S["Action"] => ({
+        id, actorKind: "agent", actor: "cell-agent-ops.4f1c7a02-93de-4b1c-8d0f-1f7c55b0a9e3", action: "callOperation", targets: [`operation/${operation}`, ...new Set(parts.flatMap((p) => p.targets))], task: "ask-mira-starts-8c2v",
+        parts: parts.map((p) => ({ action: p.action, targets: [...p.targets] })), run: 1, undo: "open", outcome: "succeeded", startedAt: at(6 * DAY - (i + 1) * 20_000), endedAt: at(6 * DAY - (i + 1) * 20_000),
+      })),
       { id: "41", actorKind: "person", actor: "anna", action: "createDeploy", targets: ["deploy/campaign-board"], detail: "via assistant", outcome: "succeeded", startedAt: at(4 * DAY), endedAt: at(4 * DAY) },
       { id: "4", actorKind: "person", actor: "anna", action: "approveChange", targets: ["change/nextcloud-update-3f8a", "app/nextcloud"], outcome: "succeeded", startedAt: at(3 * HOUR), endedAt: at(3 * HOUR) },
       { id: "3", actorKind: "operator", actor: "cell-operator", action: "backup", targets: ["app/nextcloud"], outcome: "succeeded", startedAt: at(9 * HOUR), endedAt: at(9 * HOUR - 4 * MIN) },

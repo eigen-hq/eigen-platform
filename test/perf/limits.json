@@ -92,7 +92,7 @@
       "all": {"why": "On an API as fast as since E-585, a page says its headline after 0.2 to 0.55 s and is back after 0.05 s. Reading a route twice is always a bug. The kB are the code and styles a browser loads for it: the frame, about 250 kB, and the page itself.", "max": {"open": 1500, "back": 300, "same": 1}},
       "each": {
         "Start page": {"max": {"kB": 280, "requests": 31}, "why": "A request per tile, plus the frame."},
-        "Apps page": {"max": {"kB": 257, "requests": 39}, "why": "One request per app for its figures, plus the lists. The page of one app comes when one is opened (E-991)."},
+        "Apps page": {"max": {"kB": 257, "requests": 40}, "why": "One request per app for its figures, 22 of them, plus the lists. The page of one app comes when one is opened (E-991)."},
         "Changes page": {"max": {"kB": 262, "requests": 19}, "why": "What it reads now, and two more."},
         "Security page": {"max": {"kB": 254, "requests": 23}, "why": "What it reads now, and two more."},
         "Team page": {"max": {"kB": 284, "requests": 20}, "why": "What it reads now, and two more."},
@@ -113,7 +113,7 @@
       "title": "Console, its built files",
       "all": {"why": "", "max": {}},
       "each": {
-        "JavaScript": {"max": {"kB": 1050}, "why": "All pages together, which nobody waits for: what a page loads before it shows is under Console, opening a page. Measured 1,004 kB in brotli."},
+        "JavaScript": {"max": {"kB": 1100}, "why": "All pages together in one language, which nobody waits for: what a page loads before it shows is under Console, opening a page. Measured 1,053 kB in brotli."},
         "Styles": {"max": {"kB": 155}, "why": "All pages together, each loads its own. Measured 147 kB in brotli."}
       }
     },

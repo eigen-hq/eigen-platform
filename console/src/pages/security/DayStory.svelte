@@ -4,7 +4,7 @@
   import type { components } from "../../lib/api/schema";
   import { failed as notDone, incident } from "../../lib/audit";
   import { grouped } from "../../lib/auditview";
-  import { deed, deedLine } from "../../lib/deed";
+  import { breath, byParts, deed, deedLine } from "../../lib/deed";
   import { logoKeys, mark } from "../../lib/logos";
   import { byDay, clock24 } from "../../lib/time";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -32,7 +32,7 @@
     onopen: (a: Action) => void;
   } = $props();
 
-  // What each one did on a day: the same thing on several counts as one.
+  // What each one did on a day: the same thing on several counts as one, and so does all an agent did in one go, the first first.
   const story = $derived(
     byDay(actions, (a) => a.startedAt).map((d) => ({
       ...d,
@@ -40,7 +40,7 @@
         key,
         list,
         when: [...new Set([clock24(list.at(-1)!.startedAt), clock24(list[0]!.startedAt)])].join(" to "),
-        deeds: grouped(list, (a) => `${a.action}|${a.outcome}|${!!a.security}`).map(([k, l]) => ({ key: k, list: l })),
+        deeds: grouped(list, breath).map(([key, l]) => ({ key, go: byParts(l[0]!), list: byParts(l[0]!) ? l.toReversed() : l })),
       })),
     })),
   );
@@ -75,8 +75,8 @@
             <p>
               <b>{p.key.startsWith("node/") ? word(p.key).replace(/^m/, "M") : nameOf(p.key)}</b>{" "}{#each p.deeds as x, i (x.key)}
                 {@const id = `${d.key}/${p.key}/${x.key}`}
-                {@const many = x.list.length > 1}
-                {i ? (i === p.deeds.length - 1 ? " and " : ", ") : ""}<a href="#{x.list[0]!.id}" class:bad={notDone(x.list[0]!)} class:on={many && spread === id} aria-expanded={many ? spread === id : undefined} onclick={(e) => (e.preventDefault(), many ? (spread = spread === id ? "" : id) : onopen(x.list[0]!))}>{@render told(deed(x.list, word, i > 0 && !notDone(p.deeds[i - 1]!.list[0]!)), x.list)}</a>{#if x.list[0]!.security}{" "}<em>security</em>{:else if x.list[0]!.outcome === "accepted"}{" "}<em class="q">waits for a yes</em>{:else if incident(x.list[0]!) && !x.list[0]!.endedAt}{" "}<em class="q">not over yet</em>{/if}{/each}.
+                {@const many = x.list.length > 1 && !x.go}
+                {i ? (i === p.deeds.length - 1 ? " and " : ", ") : ""}<a href="#{x.list[0]!.id}" class:bad={notDone(x.list[0]!)} class:on={many && spread === id} aria-expanded={many ? spread === id : undefined} onclick={(e) => (e.preventDefault(), many ? (spread = spread === id ? "" : id) : onopen(x.list[0]!))}>{@render told(deed(x.list, word, i > 0 && !notDone(p.deeds[i - 1]!.list[0]!)), x.list)}</a>{#if x.list.some((a) => a.security)}{" "}<em>security</em>{:else if x.list[0]!.outcome === "accepted"}{" "}<em class="q">waits for a yes</em>{:else if incident(x.list[0]!) && !x.list[0]!.endedAt}{" "}<em class="q">not over yet</em>{/if}{/each}.
             </p>
             {#if wide}
               <div class="more">{#each wide.list as a (a.id)}<button type="button" onclick={() => onopen(a)}><span>{@render told(deedLine(a, word), [a])}</span><time>{clock24(a.startedAt)}</time></button>{/each}</div>

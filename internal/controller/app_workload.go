@@ -83,10 +83,8 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 	}
 	// What it sends out at most (E-541): the CNI's bandwidth plugin shapes
 	// the traffic of each pod, a chart's too.
-	if mbit, err := r.bandwidth(ctx, app); err != nil {
-		return false, "", err
-	} else if mbit > 0 {
-		restart[egressBandwidth] = fmt.Sprintf("%dM", mbit)
+	if of := app.Status.FromCell; of != nil && of.Bandwidth > 0 {
+		restart[egressBandwidth] = fmt.Sprintf("%dM", of.Bandwidth)
 	}
 	if src.Image != nil {
 		img, err := cell.Render(*src.Image, data)
@@ -262,6 +260,9 @@ func (r *AppReconciler) probe(ctx context.Context, url, host string) error {
 	}
 	req.Host = host
 	req.Header.Set("X-Forwarded-Proto", "https")
+	// Asked anew each time: a connection kept from the last check still leads
+	// to what the pod replaced, and says the new one is well.
+	req.Close = true
 	hc := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := hc.Do(req)
 	if err != nil {

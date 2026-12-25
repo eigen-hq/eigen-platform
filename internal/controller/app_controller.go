@@ -449,6 +449,10 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 			return ctrl.Result{}, err
 		}
 	}
+	if act.phase != "" {
+		// Its pods start anew anyway.
+		app.Status.FromCell = nil
+	}
 	healthy, msg, err := r.install(ctx, &app, target)
 	if err != nil {
 		msg = err.Error()

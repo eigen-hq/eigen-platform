@@ -103,6 +103,10 @@ spec:
             # check (the cell updates the app), no news feed.
             occ config:system:set updatechecker --value=false --type=boolean
             occ app:disable nextcloud_announcements
+            # The first visit shows the files, not an advertisement for
+            # Nextcloud over an empty dashboard. A start page set by hand stays.
+            occ app:disable firstrunwizard
+            occ config:system:get defaultapp >/dev/null || occ config:system:set defaultapp --value=files
             if [ -s /etc/cell/ca.crt ]; then
               occ security:certificates:import /etc/cell/ca.crt
             fi

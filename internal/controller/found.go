@@ -55,12 +55,13 @@ var foundName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 
 // findScript prints, for each app, a line "app <name>", then "snapshots
 // <json>" or "error <what restic said>", then "manifest <base64>" when the
-// newest backup holds its app.yaml.
+// newest backup holds its app.yaml. restic takes the first folder for the
+// bucket and refuses a short name there, so no app's name stands first.
 const findScript = `set -u
 export RESTIC_CACHE_DIR=/tmp/cache HOME=/tmp
 for a in $APPS; do
   echo "app $a"
-  export RESTIC_REPOSITORY="s3:$GATEWAY/$a/volumes"
+  export RESTIC_REPOSITORY="s3:$GATEWAY/cell-apps/$a/volumes"
   if restic snapshots --no-lock --json --host "$a" > /tmp/snaps 2> /tmp/err; then
     printf 'snapshots %s\n' "$(tr -d '\n' < /tmp/snaps)"
     if restic dump --no-lock --host "$a" latest /data/.cell/app.yaml > /tmp/app.yaml 2> /dev/null; then

@@ -66,6 +66,14 @@ spec:
                     maxItems: 100
                     type: array
                     x-kubernetes-list-type: set
+                  apiDocs:
+                    description: |-
+                      APIDocs is the app's own path of the description of its API (OpenAPI
+                      or Swagger), when it is at none of the usual places: agents and
+                      assistants find there what they can do in the app.
+                    maxLength: 200
+                    pattern: ^/[^\s#@]*$
+                    type: string
                   appTools:
                     description: |-
                       AppTools are the other apps of the cell whose tools the app uses for
@@ -154,6 +162,44 @@ spec:
                         - proxy
                         - none
                         type: string
+                      personKey:
+                        description: |-
+                          PersonKey: the app's API takes only keys it makes itself, and this is
+                          how one is made for a person (E-1196). The platform has it made the
+                          first time an agent or an assistant works in the app for them, and
+                          calls the app's API with it, so nobody makes a key by hand.
+                        properties:
+                          command:
+                            description: |-
+                              Command makes the key, without a shell. It reads three lines from its
+                              input: the person's username, address and name at the cell. The last
+                              line it prints is the key; one that prints nothing does not know the
+                              person yet, who opens the app once first.
+                            items:
+                              maxLength: 8000
+                              type: string
+                            maxItems: 20
+                            minItems: 1
+                            type: array
+                          container:
+                            description: 'Container the command runs in; default:
+                              the app''s own (app).'
+                            maxLength: 63
+                            type: string
+                          scheme:
+                            default: Bearer
+                            description: |-
+                              Scheme of the Authorization header the app reads the key from; Basic
+                              takes a name and a password with a colon between.
+                            enum:
+                            - Bearer
+                            - Token
+                            - token
+                            - Basic
+                            type: string
+                        required:
+                        - command
+                        type: object
                       redirectPaths:
                         description: |-
                           RedirectPaths are the OIDC callback paths of the app (mode oidc),
@@ -190,6 +236,9 @@ spec:
                       rule: self.mode == oldSelf.mode
                     - message: backchannelLogout needs the app's own login (auth oidc)
                       rule: '!has(self.backchannelLogout) || self.mode == ''oidc'''
+                    - message: 'personKey needs the app''s own login (auth oidc):
+                        the app must know the person'
+                      rule: '!has(self.personKey) || self.mode == ''oidc'''
                   clients:
                     description: |-
                       Clients are the app's own clients on people's devices (E-331): a
@@ -3428,6 +3477,21 @@ spec:
                 description: ExpiryWarned is the expiresAt the owner was warned of.
                 format: date-time
                 type: string
+              fromCell:
+                description: |-
+                  FromCell is what of the settings for the whole cell its pods run with:
+                  what people set since then waits for the night (E-1247).
+                properties:
+                  bandwidth:
+                    description: Bandwidth is what it sends out at most, in Mbit/s,
+                      0 for no cap.
+                    format: int32
+                    type: integer
+                  company:
+                    type: string
+                  language:
+                    type: string
+                type: object
               hosts:
                 description: Hosts says where each host of access.hosts is served,
                   once it is.

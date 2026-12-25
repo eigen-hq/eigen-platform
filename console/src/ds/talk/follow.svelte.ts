@@ -7,6 +7,7 @@
 import { api, must, signedIn } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
+import { goes } from "../../lib/deed";
 import { follow, hear, quiet, settled, type RunEvent } from "../../lib/live";
 import { coalesce, newest, STALE } from "@cell/ui/newest";
 import { withItsChanges } from "../../lib/older.svelte";
@@ -100,10 +101,12 @@ export class Followed {
     }
   }
 
-  /** What was done in a turn: after it started and before the next one did. */
-  didIn(from: string, to?: string): Action[] {
-    const at = (a: Action) => Date.parse(a.startedAt);
-    return this.did.filter((a) => at(a) >= Date.parse(from) && !(to && at(a) >= Date.parse(to)));
+  /** What was done in a turn, go by go: one belongs to the turn its last step was in. */
+  didIn(from: string, to?: string): Action[][] {
+    return goes(this.did).filter((g) => {
+      const last = Date.parse(g.at(-1)!.startedAt);
+      return last >= Date.parse(from) && !(to && last >= Date.parse(to));
+    });
   }
 
   /** Follows the task until the returned function is called. */

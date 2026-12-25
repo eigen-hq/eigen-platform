@@ -449,7 +449,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 		from := now.Add(checkSettle + time.Minute - time.Nanosecond).Truncate(time.Minute)
 		cr.Status.CheckedFrom = ptr(metav1.NewTime(from))
 		cr.Status.Checks = make([]cellv1.CheckResult, len(cr.Spec.Checks))
-		return set(ctx, cellv1.RunRunning, healthy+"; checks start at "+from.UTC().Format(time.RFC3339), from.Sub(now))
+		return set(ctx, cellv1.RunRunning, healthy+"; checks start at "+from.UTC().Format(cell.Stamp), from.Sub(now))
 	}
 	window := time.Duration(0)
 	for _, c := range cr.Spec.Checks {
@@ -489,7 +489,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 	}
 	msg := "checking " + strings.Join(open, ", ")
 	if len(open) == 0 {
-		msg = "checking until " + cr.Status.CheckedFrom.Add(window).UTC().Format(time.RFC3339)
+		msg = "checking until " + cr.Status.CheckedFrom.Add(window).UTC().Format(cell.Stamp)
 	}
 	// Done once the window and its grace are over and a longer check had a
 	// last pass up to the cutoff.
@@ -518,7 +518,7 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 				msg += "; watching " + watched
 			}
 			if later != nil {
-				msg += "; unhealthy since " + later.UTC().Format(time.RFC3339) + ", after the checks"
+				msg += "; unhealthy since " + later.UTC().Format(cell.Stamp) + ", after the checks"
 			}
 			return end(ctx, cellv1.RunSucceeded, msg)
 		}
@@ -530,25 +530,26 @@ func (r *ChangeReconciler) verify(ctx context.Context, cr *cellv1.ChangeRequest,
 	return set(ctx, cellv1.RunRunning, msg, checkGap)
 }
 
-// checksSummary says how the decided checks went: "checks 2 passed, 1
-// inconclusive", or nothing.
+// checksSummary says how the decided checks went: "2 of 3 checks passed; 1 of
+// 3 checks gave no result", or nothing.
 func checksSummary(cr *cellv1.ChangeRequest) string {
-	count := map[string]int{}
+	passed, open := 0, 0
 	for _, res := range cr.Status.Checks {
-		if res.State != "" {
-			count[res.State]++
+		switch res.State {
+		case checkPassed:
+			passed++
+		case checkInconclusive:
+			open++
 		}
 	}
 	var parts []string
-	for _, s := range []string{checkPassed, checkInconclusive} {
-		if count[s] > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", count[s], strings.ToLower(s)))
-		}
+	if passed > 0 {
+		parts = append(parts, fmt.Sprintf("%d of %d checks passed", passed, len(cr.Status.Checks)))
 	}
-	if len(parts) == 0 {
-		return ""
+	if open > 0 {
+		parts = append(parts, fmt.Sprintf("%d of %d checks gave no result", open, len(cr.Status.Checks)))
 	}
-	return "checks " + strings.Join(parts, ", ")
+	return strings.Join(parts, "; ")
 }
 
 // watching names the checks still open.

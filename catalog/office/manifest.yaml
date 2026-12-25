@@ -21,11 +21,11 @@ spec:
     de:
       usedFor: Office
       description: Dateien, Chat, Aufgaben, Notizen, Kalender, Anrufe und Mail für das ganze Team, mit Agenten, die überall mithelfen.
-  version: '0.1.5'
+  version: '0.1.17'
   # Digest of the multi-arch index of the image for this version, verified
-  # 2026-12-13 (amd64 and arm64). A new version needs a new entry.
+  # 2026-12-25 (amd64 and arm64). A new version needs a new entry.
   digests:
-    '0.1.5': sha256:c38d177510835b174f49ed2d81c717693f65179e1af7a841d5d36543c111e974
+    '0.1.17': sha256:8d550d8a7ae77f9e823bdbeb05466fe59bff815ac7e5284959730fab3b8e2eda
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -90,10 +90,19 @@ spec:
         # Models through the cell's gateway, with the office's own key and limit.
         - name: AI_GATEWAY_OPENAI_URL
           value: '{{ .models.openaiUrl }}'
-        # The gateway's name for the entry `default` of needs.models (`office/default`): an admin
-        # points it at another model without touching the office.
+        # The gateway's names for the entries of needs.models (`office/default`), one per role:
+        # an admin points each at a model on the office's page of the platform, without touching
+        # the office. Review, comments, agents and chats; building a presentation; quick work.
         - name: AI_GATEWAY_MODEL
           value: '{{ .models.names.default }}'
+        - name: AI_GATEWAY_CREATE_MODEL
+          value: '{{ .models.names.create }}'
+        - name: AI_GATEWAY_QUICK_MODEL
+          value: '{{ .models.names.fast }}'
+        # The cell's speech to text (needs.speech), at the same address with the same key
+        # (`.speech.url` is `.models.openaiUrl`): recordings and speaking to the AI.
+        - name: AI_GATEWAY_SPEECH_MODEL
+          value: '{{ .speech.transcriptionModel }}'
         - name: AI_GATEWAY_KEY
           valueFrom:
             secretKeyRef:
@@ -107,7 +116,17 @@ spec:
             secretKeyRef:
               name: '{{ .turn.secretName }}'
               key: secret
-      # The server Chrome draws slides and PDFs (RENDER_WORKERS pages).
+        # People's own mailboxes on the cell's mail server (needs.mailboxes).
+        - name: CELL_MAIL_IMAP_HOST
+          value: '{{ .mailboxes.imapHost }}'
+        - name: CELL_MAIL_IMAP_PORT
+          value: '{{ .mailboxes.imapPort }}'
+        - name: CELL_MAIL_SMTP_HOST
+          value: '{{ .mailboxes.smtpHost }}'
+        - name: CELL_MAIL_SMTP_PORT
+          value: '{{ .mailboxes.smtpPort }}'
+        - name: CELL_MAIL_DOMAIN
+          value: '{{ .mailboxes.domain }}'
       resources:
         requests: { cpu: 500m, memory: 1Gi }
         limits: { memory: 4Gi }
@@ -124,31 +143,32 @@ spec:
     secrets:
       - scim
     mail: true
-    # One model for agent and quick work alike, the cell's usual one (Office reads one today).
+    mailboxes: true
+    # A model per role (eigen-platform#411), each the cell's usual one until an admin picks
+    # another on the office's page: `default` for review, comments, agents and chats (also what
+    # answers any other name), `create` for building a presentation, `fast` for quick work
+    # (sorting mail, summaries, the voice mode's orders) - best a fast, cheap one.
     models:
       - name: default
+      - name: create
+      - name: fast
+    # Speech to text from the cell's speech model (eigen-platform#412). Its voice (text to
+    # speech) Office does not use: an agent speaks only in calls, which need live words.
+    speech: true
     turn: true
-    optional: [mail, turn]
+    optional: [mail, turn, mailboxes]
     # Keys of other services, entered by an admin in the console; each arrives as the env variable
-    # of its name. Unsplash wins over Pexels when both are set.
+    # of its name.
     credentials:
-      - name: UNSPLASH_ACCESS_KEY
-        description: Access key of an Unsplash app, for stock photos in Slider and Writer.
-        optional: true
-        without: No stock photos
-      - name: PEXELS_API_KEY
-        description: Pexels API key, for stock photos when no Unsplash key is set.
-        optional: true
-        without: No stock photos
       - name: BFL_API_KEY
         description: Black Forest Labs API key, for generating pictures with the AI.
         optional: true
         without: No generated pictures
-    # Sender reaches people's mailboxes at other providers (IMAP, SMTP submission).
+    # Post reaches people's mailboxes at other providers (IMAP, SMTP submission).
     outbound:
-      - { port: 993, purpose: IMAP of people's mail providers }
-      - { port: 465, purpose: SMTP of people's mail providers }
-      - { port: 587, purpose: SMTP submission of people's mail providers }
+      - { port: 993, purpose: Mail (IMAP) }
+      - { port: 465, purpose: Mail (SMTP) }
+      - { port: 587, purpose: Mail (SMTP) }
   firstSignIn:
     way: cell
   provisioning:

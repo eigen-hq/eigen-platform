@@ -130,10 +130,10 @@ func TestWorkGoesOnForSomebodyWhoIsNotHere(t *testing.T) {
 					}
 				case "key":
 					var kept corev1.Secret
-					if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: AppKeys}, &kept); err != nil {
+					if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.AppKeys}, &kept); err != nil {
 						t.Fatal(err)
 					}
-					kept.Data = map[string][]byte{appKeyName("tasks", "uid-admin-user"): []byte(`{"scheme":"Bearer","key":"k"}`)}
+					kept.Data = map[string][]byte{cell.AppKeyName("tasks", "uid-admin-user"): []byte(`{"scheme":"Bearer","key":"k"}`)}
 					if err := h.kube.Update(context.Background(), &kept); err != nil {
 						t.Fatal(err)
 					}

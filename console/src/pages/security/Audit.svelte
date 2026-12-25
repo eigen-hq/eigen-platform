@@ -319,7 +319,7 @@
 </div>
 
 {#if open}
-  {#key open.id}<ActionSheet a={open} {admin} person={person(open)} word={inWords} onback={() => tookBack(open!)} onclose={() => (open = null)} />{/key}
+  {#key open.id}<ActionSheet a={open} near={rows ?? []} {admin} person={person(open)} word={inWords} onback={() => tookBack(open!)} onclose={() => (open = null)} />{/key}
 {/if}
 
 <style>

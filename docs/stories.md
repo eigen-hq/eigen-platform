@@ -96,6 +96,7 @@ Anna tells the agent who starts on Monday, with name, address and team.
 
 - Account, group and invite are done without another yes: she named all of it.
 - She can undo it.
+- From the audit log it goes back as a whole too, however many steps the agent took.
 
 ### B3 Someone cannot sign in
 

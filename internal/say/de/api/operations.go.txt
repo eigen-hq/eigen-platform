@@ -30,9 +30,6 @@ path
 query
   =
 
-body
-  =
-
 // {in}: body | path | query
 it takes no {name} in {~in}{meant}
   {name} gibt es im Teil {in} nicht{meant}

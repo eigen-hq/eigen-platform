@@ -4,10 +4,11 @@
 // the ingress, the databases and every right are real. Only the machine is
 // played: it runs the containers the platform itself is made of, what copies
 // and brings back an app's files, and the company's own products, and says of
-// every other that it is up. How large it is and how full, a test decides.
+// every other that it is up, unless a test wants that one for real (Real).
+// How large it is and how full, a test decides.
 //
 // What it cannot show is what needs a real machine: images that do not
-// start, network policies, a disk that fails, an app's database in a backup.
+// start, network policies, a disk that fails.
 // test/restore.sh and test/update.sh have one.
 package world
 
@@ -37,10 +38,13 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
 )
 
@@ -101,6 +105,8 @@ type World struct {
 	mu sync.Mutex
 	// levers are what tests have broken or held, by "namespace/workload".
 	levers map[string]string
+	// real are the namespaces of the apps that run for real (Real).
+	real map[string]bool
 	// memory and disk are the machine's, and written is what a test wrote into
 	// a claim's volume, by "namespace/claim" (storage.go).
 	memory, disk int64
@@ -120,7 +126,7 @@ type World struct {
 // It takes away what an earlier world left behind; one that is still up is
 // waited for. Down ends it, also after an error.
 func Up(ctx context.Context, root string) (*World, error) {
-	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), levers: map[string]string{}, memory: usualMemory, disk: usualDisk, written: map[string]int64{}}
+	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), levers: map[string]string{}, real: map[string]bool{}, memory: usualMemory, disk: usualDisk, written: map[string]int64{}}
 	ctx, w.stop = context.WithCancel(ctx)
 	if err := w.alone(ctx); err != nil {
 		return w, err
@@ -134,7 +140,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 	if err := os.MkdirAll(w.dir, 0o755); err != nil {
 		return w, err
 	}
-	for _, old := range []string{"pods", "claims", "logs", "people"} {
+	for _, old := range []string{"pods", "claims", "logs", "people", "archive"} {
 		if err := w.remove(old); err != nil {
 			return w, err
 		}
@@ -166,7 +172,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 		return w, fmt.Errorf("the machine: %w", err)
 	}
 	w.doing.Go(func() { m.run(ctx) })
-	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca}).run(ctx) })
+	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca, cleared: map[types.UID]bool{}}).run(ctx) })
 	if err := w.install(ctx); err != nil {
 		return w, err
 	}
@@ -205,6 +211,21 @@ func (w *World) remove(names ...string) error {
 		return err
 	}
 	defer func() { _ = own.Close() }()
+	err = own.RemoveAll(at)
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	// An app writes as whoever its image says, which only root could delete.
+	// A container that sees this folder alone hands it over; what deletes
+	// stays the line above.
+	if is, err := own.Lstat(at); err != nil || !is.IsDir() {
+		return errors.Join(fmt.Errorf("%s is no folder of the world", at), err)
+	}
+	mine := fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
+	if _, err := docker(context.Background(), "run", "--rm", "--label", label, "--network", "none", "-v", filepath.Join(w.dir, at)+":/theirs",
+		"busybox:"+w.version("BUSYBOX_VERSION"), "sh", "-c", `chown -hR "$1" /theirs && chmod -R u+rwX /theirs`, "sh", mine); err != nil {
+		return err
+	}
 	return own.RemoveAll(at)
 }
 
@@ -426,12 +447,16 @@ func (w *World) buildConsole(ctx context.Context) error {
 
 // startPage fetches the start page of the release the Dockerfile pins.
 func (w *World) startPage(ctx context.Context, sum, url string) error {
-	mark := filepath.Join(w.dir, "image", "start", ".sha256")
-	if have, err := os.ReadFile(mark); err == nil && string(have) == sum {
+	to := filepath.Join(w.dir, "image", "start")
+	if have, err := os.ReadFile(filepath.Join(to, ".sha256")); err == nil && string(have) == sum {
 		return nil
 	}
-	if err := w.remove("image", "start"); err != nil {
-		return err
+	// The directory itself stays: it is mounted.
+	old, _ := os.ReadDir(to)
+	for _, f := range old {
+		if err := w.remove("image", "start", f.Name()); err != nil {
+			return err
+		}
 	}
 	script := `f=$(mktemp); curl -fsSL --retry 3 -o "$f" "$1"
 [ "$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1)" = "$2" ] || { echo "$1 is not the pinned file" >&2; exit 1; }
@@ -478,6 +503,11 @@ func (w *World) kubernetes(ctx context.Context) error {
 	return fmt.Errorf("k3s does not come up: %w\n%s", last, logs(ctx, label+"-k3s", 20))
 }
 
+// access is how this computer reaches the cell's Kubernetes, as its owner.
+func (w *World) access() (*rest.Config, error) {
+	return clientcmd.BuildConfigFromFlags("", filepath.Join(w.dir, "kubeconfig"))
+}
+
 // connect writes the two kubeconfigs, for this computer and for the network,
 // and asks whether Kubernetes answers.
 func (w *World) connect(ctx context.Context, at string) error {
@@ -490,11 +520,14 @@ func (w *World) connect(ctx context.Context, at string) error {
 			return err
 		}
 	}
-	cfg, err := clientcmd.BuildConfigFromFlags("", filepath.Join(w.dir, "kubeconfig"))
+	cfg, err := w.access()
 	if err != nil {
 		return err
 	}
 	cfg.QPS, cfg.Burst = 500, 1000
+	if err := cellv1.AddToScheme(scheme.Scheme); err != nil {
+		return err
+	}
 	if w.kube, err = client.New(cfg, client.Options{}); err != nil {
 		return err
 	}
@@ -626,6 +659,9 @@ func (w *World) image(name string, trusts bool) (string, []string) {
 			trust = append(trust, "-e", "IPV6_ENABLED=false")
 		}
 		return name, trust
+	case strings.HasPrefix(name, "nextcloud:"):
+		// Brings a list of its own and copies it from here at every version.
+		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/usr/src/nextcloud/resources/config/ca-bundle.crt:ro"}
 	}
 	return name, nil
 }

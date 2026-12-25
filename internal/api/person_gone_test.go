@@ -69,8 +69,8 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 		}
 
 		h.server.Actions = &store.Memory{}
-		if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: AppKeys},
-			Data: map[string][]byte{appKeyName("notes", "uid-ben"): []byte("{}"), appKeyName("notes", "uid-anna"): []byte("{}")}}); err != nil {
+		if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.AppKeys},
+			Data: map[string][]byte{cell.AppKeyName("notes", "uid-ben"): []byte("{}"), cell.AppKeyName("notes", "uid-anna"): []byte("{}")}}); err != nil {
 			t.Fatal(err)
 		}
 
@@ -80,7 +80,7 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 			t.Fatalf("%s: the account is still there", how)
 		}
 		var left corev1.Secret
-		if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: AppKeys}, &left); err != nil || len(left.Data) != 1 {
+		if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.AppKeys}, &left); err != nil || len(left.Data) != 1 {
 			t.Errorf("%s: %d keys for apps left, want anna's (%v)", how, len(left.Data), err)
 		}
 		if notes, err := mem.Notes(ctx, []store.Scope{store.PersonScope("uid-ben")}, true); err != nil || len(notes) != 0 {

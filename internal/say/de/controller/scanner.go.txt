@@ -7,7 +7,7 @@ no machine has the memory it needs
 no machine can run it: {message}
   auf keinem Server kann er laufen: {message}
 
-// {e}: ERROR:  | signatures
+// {e}: ERROR: 
 it cannot download its signatures: {~e}
   er kann seine Signaturen nicht herunterladen: {e}
 
@@ -22,6 +22,3 @@ its image cannot be downloaded
 
 it ran out of memory and starts again
   der Arbeitsspeicher hat nicht gereicht, der Neustart läuft
-
-signatures
-  =

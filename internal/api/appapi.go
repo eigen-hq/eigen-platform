@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
@@ -162,24 +164,39 @@ func publicHost(req *http.Request, app *cellv1.App) {
 }
 
 // callApp sends a call to app as p and reads its answer. An app that
-// refuses the person's sign-in fails the call with what to do instead.
+// refuses the person's sign-in fails the call with what to do instead; one
+// that refuses a key it made itself (it came back from a backup, or was
+// installed anew) makes another, and the call goes once more.
 func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall) (*apiAnswer, error) {
-	if err := a.check(); err != nil {
+	ans, how, err := s.callAppOnce(ctx, app, p, a)
+	var e *Error
+	if !strings.HasPrefix(how, madeKeyHow) || !errors.As(err, &e) || e.Code != "app-refused-key" {
+		return ans, err
+	}
+	if err := s.patchAppKeys(ctx, cell.AppKeyName(app.Name, p.ID), nil); err != nil {
 		return nil, err
+	}
+	ans, _, err = s.callAppOnce(ctx, app, p, a)
+	return ans, err
+}
+
+func (s *Server) callAppOnce(ctx context.Context, app *cellv1.App, p whom, a apiCall) (ans *apiAnswer, how string, err error) {
+	if err := a.check(); err != nil {
+		return nil, how, err
 	}
 	base, err := s.appBase(app)
 	if err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	if !reads(a.Method) {
 		defer s.waits.forget(app.Name) // as useTool
 	}
 	u, err := url.Parse(base + a.Path)
 	if err != nil {
-		return nil, errorf(http.StatusBadRequest, "path %q: %v", a.Path, err)
+		return nil, how, errorf(http.StatusBadRequest, "path %q: %v", a.Path, err)
 	}
 	if b, _ := url.Parse(base); b == nil || u.Host != b.Host {
-		return nil, errorf(http.StatusBadRequest, "path %q leaves the app", a.Path)
+		return nil, how, errorf(http.StatusBadRequest, "path %q leaves the app", a.Path)
 	}
 	var body io.Reader
 	contentType := "application/json"
@@ -193,7 +210,7 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	}
 	req, err := http.NewRequestWithContext(ctx, a.Method, u.String(), body)
 	if err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	req.Header.Set("Accept", "application/json, */*;q=0.5")
 	if body != nil && contentType != "" {
@@ -203,26 +220,27 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 		req.Header.Set(k, v)
 	}
 	publicHost(req, app)
-	how, err := s.asPerson(ctx, req, app, p, u.Path)
+	how, err = s.asPerson(ctx, req, app, p, u.Path)
 	if err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	if err := s.readsAs(ctx, app); err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	res, err := appAPIClient.Do(req)
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
+		return nil, how, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
 	}
 	defer func() { _ = res.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(res.Body, maxAppAnswer+1))
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s's answer broke off", titleOf(app))
+		return nil, how, upstream(http.StatusBadGateway, err, "%s's answer broke off", titleOf(app))
 	}
 	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
-		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
+		return nil, how, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
-	ans := &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
+	ans = &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
+	data = withoutKey(data, req.Header.Get("Authorization"))
 	if len(data) > maxAppAnswer {
 		data, ans.Cut = data[:maxAppAnswer], true
 	}
@@ -233,7 +251,23 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 			ans.Body, _ = json.Marshal(strings.ToValidUTF8(string(data), ""))
 		}
 	}
-	return ans, nil
+	return ans, how, nil
+}
+
+// withoutKey is what an app answered without the key it was asked with, which
+// some show in a person's own profile (Paperless): no model gets to read it.
+func withoutKey(data []byte, authorization string) []byte {
+	scheme, key, _ := strings.Cut(authorization, " ")
+	if raw, err := base64.StdEncoding.DecodeString(key); err == nil && strings.EqualFold(scheme, "Basic") {
+		key = string(raw)
+	}
+	if _, secret, ok := strings.Cut(key, ":"); ok {
+		key = secret
+	}
+	if len(key) < 8 {
+		return data
+	}
+	return bytes.ReplaceAll(data, []byte(key), []byte("(kept from you)"))
 }
 
 // callAppAPI calls the app's own API as the person (E-535).
@@ -324,6 +358,9 @@ type apiOp struct {
 	Path    string     `json:"path"`
 	Summary string     `json:"summary,omitempty"`
 	Params  []apiParam `json:"params,omitempty"`
+	// More names the parameters past the first ones: some lists take a
+	// hundred filters, which say what they are by their names.
+	More []string `json:"moreParams,omitempty"`
 	// Body names the fields of a JSON body and their types; * marks a
 	// required one.
 	Body map[string]string `json:"body,omitempty"`
@@ -383,6 +420,9 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	out := apiFound{Doc: d.doc, Title: d.title, Operations: len(d.ops), Found: []apiOp{}}
 	words := strings.Fields(strings.ToLower(r.URL.Query().Get("find")))
+	if telling := slices.DeleteFunc(slices.Clone(words), func(w string) bool { return len(w) < 3 }); len(telling) > 0 {
+		words = telling // "a", "of", "to" are in everything
+	}
 	if len(words) == 0 {
 		counts := map[string]int{}
 		for _, op := range d.ops {
@@ -404,23 +444,64 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	var hits []scored
 	for _, op := range d.ops {
-		n := 0
-		for _, w := range words {
-			if strings.Contains(op.text, w) {
-				n++
-			}
-		}
-		if n > 0 {
+		if n := op.fits(words); n > 0 {
 			hits = append(hits, scored{op, n})
 		}
 	}
-	slices.SortStableFunc(hits, func(a, b scored) int { return b.score - a.score })
+	slices.SortStableFunc(hits, func(a, b scored) int {
+		return cmp.Or(b.score-a.score, len(a.op.Summary)-len(b.op.Summary), len(a.op.Path)-len(b.op.Path))
+	})
 	for _, h := range hits[:min(len(hits), 15)] {
-		out.Found = append(out.Found, h.op)
+		out.Found = append(out.Found, h.op.short())
 	}
 	actionDetail(ctx, fmt.Sprintf("searched %s of %s for %q: %d of %d", d.doc, app.Name, strings.Join(words, " "), len(out.Found), len(d.ops)))
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// maxParams is how many parameters of an operation are answered in full.
+const maxParams = 15
+
+// short is op with its first parameters in full, those it needs before the
+// others, and the rest by name.
+func (op apiOp) short() apiOp {
+	if len(op.Params) <= maxParams {
+		return op
+	}
+	all := slices.Clone(op.Params)
+	slices.SortStableFunc(all, func(a, b apiParam) int {
+		switch {
+		case a.Required == b.Required:
+			return 0
+		case a.Required:
+			return -1
+		}
+		return 1
+	})
+	op.Params = all[:maxParams]
+	for _, p := range all[maxParams:] {
+		op.More = append(op.More, p.Name)
+	}
+	return op
+}
+
+// fits is how well op does what the words of a job say, 0 for not at all: a
+// word anywhere in it counts, one in its summary more, so that "create task"
+// finds Create task before Create task comment.
+func (op apiOp) fits(words []string) int {
+	named := strings.FieldsFunc(strings.ToLower(op.Summary), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	one := func(w string) string { return strings.TrimSuffix(w, "s") }
+	n := 0
+	for _, w := range words {
+		if !strings.Contains(op.text, one(w)) {
+			continue
+		}
+		n += 2
+		if slices.ContainsFunc(named, func(s string) bool { return one(s) == one(w) }) {
+			n++
+		}
+	}
+	return n
 }
 
 // apiDoc reads the API description app serves at doc, or at the first of
@@ -444,6 +525,9 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 	tried := []string{doc}
 	if doc == "" {
 		tried = docPaths
+		if own := app.Spec.Access.APIDocs; own != "" {
+			tried = []string{own}
+		}
 	}
 	for _, path := range tried {
 		ans, err := s.readDoc(ctx, app, p, path)

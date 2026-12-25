@@ -1030,6 +1030,21 @@ if [ "$role" = server ]; then
   put /etc/systemd/system/cell-conn-guard.service "$(printf '[Unit]\nDescription=Caps the connections one source may hold to the cell'"'"'s ingress\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft -f /etc/cell/conn-guard.nft\n\n[Install]\nWantedBy=multi-user.target\n')"
   nft -f /etc/cell/conn-guard.nft
 fi
+# A service with nothing behind it, because it starts, restarts or is off,
+# says so at once (E-1235). Kubernetes means to refuse such a call, but the
+# rules that guard the pods let it through before that, and it leaves for the
+# internet, where nobody answers: whoever asked hung until it gave up, also
+# after the service was back. What is still on its way to a service's own
+# address here found no pod to go to.
+service_guard() {
+  printf 'table inet cell_services\ndelete table inet cell_services\ntable inet cell_services {\n  chain forward {\n    type filter hook forward priority filter - 10; policy accept;\n'
+  printf '    iifname "cni0" %s meta l4proto tcp reject with tcp reset\n    iifname "cni0" %s reject\n' "ip daddr 10.43.0.0/16"{,} "ip6 daddr fd43::/112"{,}
+  printf '  }\n}'
+}
+mkdir -p /etc/cell
+put /etc/cell/service-guard.nft "$(service_guard)"
+put /etc/systemd/system/cell-service-guard.service "$(printf '[Unit]\nDescription=Refuses calls to services of the cell that nothing serves\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft -f /etc/cell/service-guard.nft\n\n[Install]\nWantedBy=multi-user.target\n')"
+nft -f /etc/cell/service-guard.nft
 # Pods never swap (E-611). The kubelet's NoSwap caps the containers it
 # starts, not a sandbox's own process, and gVisor's sentry holds a sandboxed
 # app's memory there: the pods' slice as a whole gets no swap, from the
@@ -1040,7 +1055,7 @@ put /etc/systemd/system/kubepods.slice.d/50-cell-noswap.conf "$(printf '[Slice]\
 ! systemctl is-active -q kubepods.slice || systemctl set-property --runtime kubepods.slice MemorySwapMax=0
 [ "$role" != server ] || systemctl enable -q cell-relay-guard.service
 [ "$role" != server ] || systemctl enable -q cell-conn-guard.service
-systemctl enable -q cell-apparmor.service
+systemctl enable -q cell-apparmor.service cell-service-guard.service
 [ -z "$node_ip6" ] || systemctl enable -q cell-ipv6.service
 systemctl enable --now -q cell-planned.service
 # On the server install.sh turns it on once the release passed its checks:
