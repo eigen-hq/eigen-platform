@@ -64,6 +64,7 @@ func TestToldAgain(t *testing.T) {
 		name          string
 		id            string
 		level, told   int
+		since         time.Duration // it is worse
 		warned        string
 		again         time.Time
 		quiet         bool
@@ -80,16 +81,17 @@ func TestToldAgain(t *testing.T) {
 		{name: "nothing is lost by waiting", id: "memory/app-a", warned: mailed(30)},
 		{name: "a disk that only fills up", id: "disk/m1", warned: mailed(30)},
 		{name: "a disk past its line", id: "disk/m1", level: 1, told: 1, warned: mailed(30), remind: true},
-		{name: "worse", id: "disk/m1", level: 2, told: 1, warned: mailed(1), worse: true},
-		{name: "worse before the first mail", id: "disk/m1", level: 1, warned: ""},
+		{name: "worse", id: "disk/m1", level: 2, told: 1, since: diskGrace, warned: mailed(1), worse: true},
+		{name: "worse for a moment, as an update brings its images", id: "disk/m1", level: 2, told: 1, since: diskGrace - time.Minute, warned: mailed(1)},
+		{name: "worse before the first mail", id: "disk/m1", level: 1, since: diskGrace, warned: ""},
 		{name: "better again", id: "disk/m1", level: 1, told: 2, warned: mailed(1)},
 	} {
-		f := Finding{Result: Result{ID: tc.id, Severity: Warn, Level: tc.level, Notify: !tc.quiet}, Since: days(40), Told: tc.told, Warned: tc.warned, Again: tc.again}
+		f := Finding{Result: Result{ID: tc.id, Severity: Warn, Level: tc.level, Notify: !tc.quiet, Grace: diskGrace}, Worse: now.Add(-tc.since), Since: days(40), Told: tc.told, Warned: tc.warned, Again: tc.again}
 		if tc.name == "worse before the first mail" {
 			f.Since = days(0)
 		}
-		if f.GotWorse() != tc.worse || f.Remind(now) != tc.remind {
-			t.Errorf("%s: worse %v, remind %v", tc.name, f.GotWorse(), f.Remind(now))
+		if f.GotWorse(now) != tc.worse || f.Remind(now) != tc.remind {
+			t.Errorf("%s: worse %v, remind %v", tc.name, f.GotWorse(now), f.Remind(now))
 		}
 	}
 	// What people were told of outlives a check and a restart.
@@ -97,6 +99,23 @@ func TestToldAgain(t *testing.T) {
 	st := Track(Status{Checked: now, Findings: []Finding{{Result: r, Since: days(9), Told: 1, Again: days(2)}}}, []Result{r}, now.Add(time.Minute))
 	if f := st.Findings[0]; f.Told != 1 || !f.Again.Equal(days(2)) || !f.Since.Equal(days(9)) {
 		t.Errorf("after a check: %+v", f)
+	}
+	// How long it is worse counts from the check that found it so, and anew
+	// once it was better or nobody could look.
+	r.Grace, r.Level = diskGrace, 2
+	st.Findings[0].Warned = mailed(9)
+	away := Result{ID: "disks", Severity: Warn, Keep: []string{"disk/"}}
+	better := r
+	better.Level = 1
+	for i, step := range []struct {
+		seen  Result
+		worse bool
+	}{{r, false}, {r, true}, {better, false}, {r, false}, {away, false}, {r, false}, {r, true}} {
+		at := now.Add(time.Duration(i+1) * diskGrace)
+		st = Track(st, []Result{step.seen}, at)
+		if f := st.Findings[0]; f.ID != r.ID || f.GotWorse(at) != step.worse {
+			t.Errorf("step %d: %+v", i, f)
+		}
 	}
 }
 

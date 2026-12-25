@@ -37,7 +37,7 @@ func (s *Server) cellHealth(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if forViewer(c) || app != "" {
 		for i := range st.Findings {
 			f := &st.Findings[i]
-			f.Detail, f.Task, f.Warned, f.Told, f.Again = "", "", "", 0, time.Time{}
+			f.Detail, f.Task, f.Warned, f.Told, f.Again, f.Worse = "", "", "", 0, time.Time{}, time.Time{}
 		}
 	}
 	writeJSON(w, http.StatusOK, struct {
