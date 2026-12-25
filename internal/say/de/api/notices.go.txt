@@ -97,8 +97,11 @@ One more thing is on your page.
 {#n} more things are on your page.
   {n} weitere Dinge stehen auf deiner Seite.
 
-This mail comes once in the morning, and only when there is something new. On your start page, under your initials, you turn it off or have your phone tell you instead.
-  Diese Mail kommt morgens einmal und nur, wenn es etwas Neues gibt. Auf deiner Startseite schaltest du sie unter deinen Initialen ab oder lässt dir stattdessen aufs Handy Bescheid geben.
+It comes once in the morning, and only when there is something new. You turn it off on your own page, under your initials.
+  Sie kommt einmal am Morgen, und nur, wenn es etwas Neues gibt. Auf deiner eigenen Seite, hinter deinen Initialen, schaltest du sie aus.
+
+It comes once in the morning, and only when there is something new. Rather on your phone? Open {at} there. You turn it off on your own page, under your initials.
+  Sie kommt einmal am Morgen, und nur, wenn es etwas Neues gibt. Lieber aufs Handy? Öffne dort {at}. Auf deiner eigenen Seite, hinter deinen Initialen, schaltest du sie aus.
 
 {appTitle}, overdue: {title}
   {appTitle}, überfällig: {title}

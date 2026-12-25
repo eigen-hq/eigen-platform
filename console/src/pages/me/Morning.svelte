@@ -38,7 +38,7 @@
       {:else}<p>Your account has no mail address. Connect your phone, or tell me where to write.</p>{/if}
       <Switch {on} label="Tell me in the morning what waits for me" onflip={() => save({ morning: on ? "off" : "on" })} />
     </div>
-    {#if notices.connectAt}<a class="lk" href={notices.connectAt} target="_blank" rel="noreferrer">{phones.length ? "My phones and browsers" : "Tell me on my phone"} ›</a>{/if}
+    {#if notices.connectAt}<a class="lk" href={phones.length ? new URL("/me", notices.connectAt).href : notices.connectAt} target="_blank" rel="noreferrer">{phones.length ? "My phones and browsers" : "Tell me on my phone"} ›</a>{/if}
     {#if way === "none"}<button class="lk" onclick={onmail}>Add my mail address ›</button>{/if}
     <Result {result} doing="saving how I tell you what waits" />
   </Section>

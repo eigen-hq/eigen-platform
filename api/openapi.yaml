@@ -15971,7 +15971,7 @@ components:
         key: {type: string, description: "What a browser connects to (applicationServerKey of the Push API)."}
         morning: {type: string, enum: [browsers, mail, nothing, "off"], description: "How the next word in the morning comes: on the browsers below, by mail, not at all while no way leads to them, or not at all because they want none."}
         hour: {type: integer, minimum: 0, maximum: 23, description: "The hour it comes, in the cell's time zone: seven, or the first after their quiet hours."}
-        connectAt: {type: string, description: "The page on which a phone is connected, opened on the phone; left out on a cell without one."}
+        connectAt: {type: string, description: "The page on which a phone is connected, opened on the phone; on a computer it shows a code to scan with it. Left out on a cell without one."}
         browsers: {type: array, items: {$ref: "#/components/schemas/NoticeBrowser"}}
     NoticeBrowser:
       type: object

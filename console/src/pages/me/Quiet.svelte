@@ -39,7 +39,7 @@
         <li><Icon name="mail" size={15} />Waits until {hh(until)}</li>
         <li class="now"><Icon name="bell" size={15} />Emergencies ring</li>
       </ul>
-    {:else if calm.length}<p class="say">Only admins get warnings today.</p>{/if}
+    {:else if calm.length}<p class="say">Until {hh(until)} I keep still, on your phone too.</p>{/if}
     {#if calm.length}<button class="lk" onclick={() => save({ quietFrom: 0, quietUntil: 0 })}>Always reach me ›</button>
     {:else}<button class="lk" onclick={() => save({ quietFrom: 18, quietUntil: 8 })}>Quiet from 18:00 until 08:00 ›</button>{/if}
     <Result {result} doing="saving your quiet hours" />

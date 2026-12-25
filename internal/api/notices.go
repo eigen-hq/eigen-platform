@@ -75,7 +75,8 @@ type noticesView struct {
 	Morning string `json:"morning"`
 	// Hour is when it comes, where the cell is.
 	Hour int `json:"hour"`
-	// ConnectAt is the page on which a phone is connected, opened on it.
+	// ConnectAt is the page on which a phone is connected, opened on it; on a
+	// computer it shows a code to scan.
 	ConnectAt string              `json:"connectAt,omitempty"`
 	Browsers  []noticeBrowserView `json:"browsers"`
 }
@@ -121,7 +122,7 @@ func (s *Server) getMyNotices(w http.ResponseWriter, r *http.Request, c *Caller)
 		return err
 	}
 	wants := preferencesOf(u)
-	v := noticesView{Hour: morningOf(wants), ConnectAt: s.startLink("/me"), Browsers: []noticeBrowserView{}}
+	v := noticesView{Hour: morningOf(wants), ConnectAt: s.phoneLink(), Browsers: []noticeBrowserView{}}
 	if v.Key, err = k.Public(); err != nil {
 		return err
 	}
@@ -325,6 +326,15 @@ func (s *Server) toBrowsers(ctx context.Context, k *webpush.Key, to []store.Noti
 
 // waitingPage is where the start page lists all that waits.
 const waitingPage = "/waiting"
+
+// phoneLink is where somebody has their phone tell them, opened on it; "" on a
+// cell without a start page, which alone can.
+func (s *Server) phoneLink() string {
+	if s.start() == nil {
+		return ""
+	}
+	return s.startLink("/phone")
+}
 
 // startLink is a page of the start page, or the console on a cell without one.
 func (s *Server) startLink(page string) string {
@@ -667,8 +677,11 @@ func (s *Server) morningLetter(items []inboxItem, now time.Time) cell.Letter {
 	case n > 1:
 		more = fmt.Sprintf("%d more things are on your page.", n)
 	}
-	l.Say = []string{strings.Join(lines, "\n"), more,
-		"This mail comes once in the morning, and only when there is something new. On your start page, under your initials, you turn it off or have your phone tell you instead."}
+	l.Say = []string{strings.Join(lines, "\n"), more}
+	l.About = "It comes once in the morning, and only when there is something new. You turn it off on your own page, under your initials."
+	if at := s.phoneLink(); at != "" {
+		l.About = fmt.Sprintf("It comes once in the morning, and only when there is something new. Rather on your phone? Open %s there. You turn it off on your own page, under your initials.", at)
+	}
 	return l
 }
 

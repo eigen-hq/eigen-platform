@@ -164,7 +164,7 @@ func TestConnectAPhone(t *testing.T) {
 	h.keepsNotices()
 	phones := playPhones(t)
 	code, body := h.do("GET", "/v0/me/notices", "admin", nil)
-	if code != 200 || len(field(body, "key").(string)) != 87 || field(body, "morning") != "nothing" || field(body, "hour") != 7.0 || field(body, "connectAt") != "https://start.cell.example/me" || len(field(body, "browsers").([]any)) != 0 {
+	if code != 200 || len(field(body, "key").(string)) != 87 || field(body, "morning") != "nothing" || field(body, "hour") != 7.0 || field(body, "connectAt") != "https://start.cell.example/phone" || len(field(body, "browsers").([]any)) != 0 {
 		t.Fatalf("before: %d %v", code, body)
 	}
 	key := field(body, "key")
@@ -353,7 +353,7 @@ func TestTheWordInTheMorning(t *testing.T) {
 	if phones.last.Badge != "2" || phones.last.Navigate != "https://start.cell.example/waiting" {
 		t.Errorf("the number on the icon and the page: %+v", phones.last)
 	}
-	if !strings.Contains(letter, "- Eigen CRM: Sign the contract") || !strings.Contains(letter, "https://start.cell.example/waiting") || !strings.Contains(letter, "Diese Mail kommt morgens einmal") {
+	if !strings.Contains(letter, "- Eigen CRM: Sign the contract") || !strings.Contains(letter, "https://start.cell.example/waiting") || !strings.Contains(letter, "Zu dieser Mail: Sie kommt einmal am Morgen, und nur, wenn es etwas Neues gibt. Lieber aufs Handy? Öffne dort https://start.cell.example/phone.") {
 		t.Errorf("the mail says\n%s", letter)
 	}
 	expect("five minutes later", at(29, 7, 5))
