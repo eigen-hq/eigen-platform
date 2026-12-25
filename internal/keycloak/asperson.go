@@ -9,19 +9,15 @@ import (
 )
 
 // The platform acts in an app as a person (E-535): it exchanges the
-// person's token (RFC 8693) for one meant for that app alone, and keeps a
-// refresh token of their sign-in so an agent working for them later can do
-// the same. Its own client is the requester; the person's token names it in
-// aud, which the API requires of every token anyway.
+// person's token (RFC 8693) for one meant for that app alone (behalf.go is
+// for when they are not here). Its own client is the requester; the person's
+// token names it in aud, which the API requires of every token anyway.
 
 const (
 	// AppsScope is the optional client scope of the platform's client that
 	// adds the MCP gateway's client to aud, whose tokens apps take.
 	// Optional, so the platform's own tokens never carry it.
 	AppsScope = "cell-apps"
-	// refreshAttr lets a standard token exchange answer with a refresh
-	// token bound to the person's session: it ends when they sign out.
-	refreshAttr = "standard.token.exchange.enableRefreshRequestedTokenType"
 	// appAudience starts the name of the mapper of AppsScope that adds a
 	// client.
 	appAudience = "app "
@@ -58,7 +54,7 @@ func (c *Client) ActInApps(ctx context.Context, apps []string) error {
 		return err
 	}
 	if err := c.ensureClient(ctx, map[string]any{"clientId": PlatformClient,
-		"attributes": map[string]string{exchangeAttr: "true", refreshAttr: "SAME_SESSION"}}); err != nil {
+		"attributes": map[string]string{exchangeAttr: "true"}}); err != nil {
 		return err
 	}
 	sid, err := c.ensureScope(ctx, AppsScope, map[string]string{"include.in.token.scope": "true", "display.on.consent.screen": "false"})

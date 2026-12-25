@@ -67,6 +67,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		metered  = map[string]time.Time{}
 		booked   bookingRounds
 		looked   time.Time
+		ended    = map[string]bool{}
 		written  = map[string]string{}
 		adopted  bool
 	)
@@ -79,13 +80,14 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "the hosting profile or the first invite", every: 15 * time.Second, run: s.keepHosting},
 		{what: "the machines booked at the host", every: 15 * time.Second, run: func(ctx context.Context) error { return s.keepBookings(ctx, &booked) }},
 		{what: "recording the operator's runs", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.recordRuns(ctx, recorded) }},
+		{what: "recording what breaks", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.recordIncidents(ctx, ended) }},
 		{what: "keeping the tasks in the platform database", every: 30 * time.Second, memory: true, run: func(ctx context.Context) error { return s.keepHeaders(ctx, written, &adopted) }},
 		{what: "security warnings", every: 30 * time.Second, run: s.warnSecurity},
 		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
 		{what: "whether the cell still looks after itself", every: time.Minute, run: s.watchChecks()},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
 		{what: "ending what was cut off", every: time.Minute, waits: true, run: db.EndCutOff},
-		{what: "metering keys", every: time.Minute, run: s.keyMeter()},
+		{what: "metering keys", every: time.Minute, memory: true, run: s.keyMeter()},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
 		{what: "metering DNS lookups", every: time.Minute, memory: true, run: func(ctx context.Context) (err error) {
 			looked, err = s.meterLookups(ctx, looked)
@@ -95,7 +97,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "protection", every: time.Minute, run: s.protectionKeeper()},
 		{what: "leaves on their date", every: time.Minute, run: s.runLeaves},
 		{what: "telling the cell's host which release runs", every: time.Minute, waits: true, run: s.hostNews()},
-		{what: "sweeping what apps wrote into the context index", every: time.Minute, run: s.sweepAppEntries},
+		{what: "sweeping what apps wrote into the context index", every: time.Minute, memory: true, run: s.sweepAppEntries},
 		{what: "closing the link for the first person", every: time.Minute, run: s.endFirstLink},
 		{what: "setting postmaster and abuse", every: time.Minute, waits: true, run: s.syncAdminMail},
 		{what: "addresses for people without one", every: time.Minute, waits: true, run: s.giveAddresses},

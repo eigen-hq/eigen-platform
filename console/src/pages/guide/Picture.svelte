@@ -92,7 +92,7 @@
         <span role="columnheader"></span>
         {#each roles as r (r)}<span role="columnheader">{r}</span>{/each}
       </div>
-      {#each can as c (c.what)}
+      {#each can as c}
         <div class="mrow" role="row">
           <span role="rowheader">{c.what}</span>
           {#each roles as r, i (r)}

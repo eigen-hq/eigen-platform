@@ -63,7 +63,10 @@ type inboxItem struct {
 	// Does are the steps of what waits, when it takes several: nobody says
 	// yes to a list they have not seen.
 	Does []inboxStep `json:"does,omitempty"`
-	App  string      `json:"app,omitempty"`
+	// Text is all an app shows before the yes, word for word, such as the
+	// mail that goes out (E-1205); its first line is the title.
+	Text string `json:"text,omitempty"`
+	App  string `json:"app,omitempty"`
 	// AppTitle, UID, Priority, Due and URL are those of what waits in an app
 	// (E-1210): UID is the app's own name for it, URL its page there.
 	AppTitle string     `json:"appTitle,omitempty"`
@@ -88,10 +91,12 @@ type inboxItem struct {
 	deploy string
 }
 
-// inboxStep is one thing a yes does: what, and what follows from it for good.
+// inboxStep is one thing a yes does: what, what follows from it for good, and
+// all the app shows about it.
 type inboxStep struct {
 	Says  string `json:"says" said:"platform"`
 	Means string `json:"means,omitempty" said:"platform"`
+	Text  string `json:"text,omitempty"`
 }
 
 type inboxView struct {
@@ -605,13 +610,15 @@ func (it *inboxItem) proposalSays(p *cellv1.TaskProposal) {
 		_ = json.Unmarshal([]byte(p.Values), &plan)
 	}
 	for i := range plan.Steps {
-		plan.Steps[i].Says = strings.ReplaceAll(plan.Steps[i].Says, "`", "")
+		st := &plan.Steps[i]
+		st.Says, st.Text, _ = strings.Cut(st.Says, "\n\n")
+		st.Says = strings.ReplaceAll(st.Says, "`", "")
 	}
 	switch n := len(plan.Steps); {
 	case n == 0 || plan.Steps[0].Says == "":
 		it.Title = cmp.Or(proposalTitles[p.Operation], p.Operation)
 	case n == 1:
-		it.Title, it.Means = begin(plan.Steps[0].Says, 200), plan.Steps[0].Means
+		it.Title, it.Means, it.Text = begin(plan.Steps[0].Says, 200), plan.Steps[0].Means, plan.Steps[0].Text
 	default:
 		it.Title, it.Does = begin(plan.Steps[0].Says, 160)+", and "+count(n-1, "more step", "more steps"), plan.Steps
 	}

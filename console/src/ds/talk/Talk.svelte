@@ -185,6 +185,23 @@
   const words = (x: From) => spoken(x.first ? (t?.input ?? "") : x.text);
   const byPerson = $derived(!!t && t.kind === "ask" && t.requester.kind === "Human");
 
+  // Who else looked at this conversation (E-1080), one line for its person.
+  const seen = $derived.by(() => {
+    const list = t?.lookedBy ?? [];
+    if (!list.length) return "";
+    const once: string[] = [];
+    for (const r of list) if (!once.includes(r.who)) once.push(r.who);
+    const names = once.map((w) => {
+      const n = personName(w);
+      return n.charAt(0).toUpperCase() + n.slice(1);
+    });
+    const last = dayMonth(list[0]!.at);
+    if (names.length === 1) return `${names[0]} opened this conversation on ${last}.`;
+    const rest = names.length - 2;
+    if (rest <= 0) return `${names[0]} and ${names[1]} opened this conversation, last on ${last}.`;
+    return `${names[0]}, ${names[1]} and ${rest === 1 ? "one other" : `${rest} others`} opened this conversation, last on ${last}.`;
+  });
+
   // The box: words, how thoroughly, which model, files, voice.
   // What is written stays with its conversation until it is sent, also while
   // the box is closed or the page loads again (E-1056).
@@ -482,6 +499,7 @@
   ondrop={(e) => ((over = false), carries(e) && (e.preventDefault(), add(e.dataTransfer!.files)))}
 >
   <div class="tk-th">
+    {#if seen}<p class="tk-n"><Icon name="eye" size={13} /><span>{seen}</span></p>{/if}
     {#if before && !task && !pending}{@render before()}{/if}
     {#if deleted && !task && !pending}<div class="tk-a"><span class="tx">Our conversation is deleted, every word and file of it. What can I do for you now?</span></div>
     {:else if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
@@ -531,7 +549,7 @@
           </div>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if running(t)}
-          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
+          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} until={t.goesOnUntil} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if t.phase === "Failed" && !t.answer && t.result && !t.stopped}
@@ -624,7 +642,7 @@
     <div class="tk-off">{#if face || at === "dock"}<Mascot mood="neutral" size={28} />{/if}<p>{!ask.duty ? "I can help here as soon as I have an AI model to think with." : ask.duty === signedIn()?.username ? "Your own assistant does my work here. Ask it in its own window: it sees everything I would." : `The assistant of ${ask.duty} does my work here. To ask me on this page too, I need an AI of my own.`}</p><a class="b p" href={ask.duty && ask.duty === signedIn()?.username ? "/assistant" : "/ai"}>{!ask.duty ? "Give me one" : ask.duty === signedIn()?.username ? "Your assistant" : "Give me one"}</a></div>
   {:else}
   {#if ideas.length}
-    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i (s)}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
+    <div class="tk-sug" class:next={!!task} role="group" aria-label={task ? "What you may want next" : "What people often ask here"}>{#each ideas as s, i}<button type="button" style:--i={i} onclick={() => send(s)}>{s}</button>{/each}</div>
   {/if}
 
   {#if after && !task && !pending}{@render after()}{/if}

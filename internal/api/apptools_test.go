@@ -65,9 +65,9 @@ func toolsHarness(t *testing.T, access bool) (*harness, *[]*http.Request, *[]map
 	}))
 	t.Cleanup(gw.Close)
 	h.server.AppTools = gw.URL
-	// The admin gave the agent work, so their sign-in is kept (E-535).
+	// The admin gave the agent work, so it works as them (E-1211).
 	h.server.Exchange = fakeExchange{}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	return h, &reqs, &bodies
 }
 
@@ -94,7 +94,7 @@ func TestAppToolsActForTheRequester(t *testing.T) {
 		t.Fatalf("%d requests reached the gateway, want 5", len(*reqs))
 	}
 	r := (*reqs)[4]
-	if r.URL.Path != "/apps/notes/mcp" || r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "Bearer notes-token-of:access-of:r1" {
+	if r.URL.Path != "/apps/notes/mcp" || r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "Bearer notes-token-for:uid-admin-user" {
 		t.Errorf("gateway got %s user %q auth %q", r.URL.Path, r.Header.Get(cell.UserHeader), r.Header.Get("Authorization"))
 	}
 	params, _ := (*bodies)[4]["params"].(map[string]any)
@@ -122,7 +122,7 @@ func TestAppToolsActForTheRequester(t *testing.T) {
 	}
 	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 10})
 	slices.SortFunc(all, func(a, b store.Action) int { return strings.Compare(a.Targets[1], b.Targets[1]) })
-	if len(all) != 3 || all[1].Action != "callAppTool" || all[1].Detail != "for admin-user, with admin-user's sign-in" || all[1].Outcome != store.Succeeded ||
+	if len(all) != 3 || all[1].Action != "callAppTool" || !strings.HasPrefix(all[1].Detail, "for admin-user, with admin-user's word of ") || all[1].Outcome != store.Succeeded ||
 		!slices.Equal(all[1].Targets, []string{"app/notes", "tool/whoami"}) || all[0].Outcome != store.Failed || all[2].Outcome != store.Failed {
 		t.Errorf("recorded %+v", all)
 	}
@@ -211,15 +211,15 @@ func TestAppToolsRefused(t *testing.T) {
 
 // An app with its own login that refuses the person's token from the
 // identity takes only its own keys: the agent learns why and what the
-// person can do (E-535). Without a kept sign-in nothing reaches the app.
+// person can do (E-535). Without a word of theirs nothing reaches the app.
 func TestAppToolsTokenCheckingApp(t *testing.T) {
 	h, reqs, _ := toolsHarness(t, true)
-	h.signIn("uid-admin-user", "")
+	h.lastSaid(time.Time{})
 	code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil)
 	if code != 409 || field(body, "code") != "no-sign-in" || len(*reqs) != 0 {
-		t.Errorf("no sign-in: %d %v, %d requests", code, body, len(*reqs))
+		t.Errorf("no word of theirs: %d %v, %d requests", code, body, len(*reqs))
 	}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))

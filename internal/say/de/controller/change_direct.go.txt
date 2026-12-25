@@ -4,6 +4,9 @@ the app has no database of its own now
 {path} is on none of the app's volumes now
   {path} liegt auf keinem Volume der App mehr
 
+This does not say what should open. Ask for the change again.
+  Hier steht nicht, was geöffnet werden soll. Frag die Änderung noch einmal an.
+
 // {directWhat}: …
 Direct access to {name} ({~directWhat})
   Der direkte Zugriff auf {name} ({directWhat})

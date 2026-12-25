@@ -105,13 +105,13 @@
   </div>
   {#if usedBy.length}
     <h3 class="ax-h">Breaks without {title}</h3>
-    <div class="ax-card">{#each usedBy as l (l.from + l.via)}{@render wire(l, l.from, byWays)}{/each}</div>
+    <div class="ax-card">{#each usedBy as l}{@render wire(l, l.from, byWays)}{/each}</div>
   {/if}
   {#if uses.length}
     <h3 class="ax-h">{title} uses</h3>
-    <div class="ax-card">{#each uses as l (l.to + l.via)}{@render wire(l, l.to, toWays)}{/each}</div>
+    <div class="ax-card">{#each uses as l}{@render wire(l, l.to, toWays)}{/each}</div>
   {/if}
-  {#each view.problems as p (p)}<p class="ax-note bad">{p}</p>{/each}
+  {#each view.problems as p}<p class="ax-note bad">{p}</p>{/each}
   <Tech
     cells={distinct([
       ["Measured", `${exact(view.since)} to ${exact(view.at)}`],

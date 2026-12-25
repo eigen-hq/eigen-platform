@@ -1,11 +1,8 @@
 App {name} listed no tools
   Die App {name} hat keine Werkzeuge genannt
 
-{name} is missing
-  {name} fehlt
-
-there is no {name}{meant}
-  {name} gibt es nicht{meant}
+initialize
+  =
 
 // {takes}: any | object | …
 Call it again with arguments as it takes them: {~takes}
@@ -17,6 +14,6 @@ Where … stands, something is left out: ask with operation "{name} {name2}" for
 {name} of {titleOf} takes other arguments
   {name} von {titleOf} nimmt andere Argumente
 
-// {wrong}: …
+// {wrong}: this is no JSON | …
 Nothing was done: {~wrong}.
   Getan wurde nichts: {wrong}.

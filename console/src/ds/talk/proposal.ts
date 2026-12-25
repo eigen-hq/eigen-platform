@@ -52,15 +52,19 @@ export const onlyStep = (p: Proposal) => {
   const steps = planSteps(p);
   return steps.length === 1 && steps[0]!.says ? steps[0]! : undefined;
 };
-/** What a step does, its moments in the person's own time; one that something can take back may hold a command, which stays to the letter. */
-export const stepSays = (st: { says?: string; means?: string }) => (st.means ? localTimes(st.says ?? "") : (st.says ?? ""));
+// An app that asks first says what it does in a line, and below an empty one all it shows before the yes (E-1205, E-1161).
+const line = (says = "") => says.split("\n\n", 1)[0]!;
+/** What a step does, in a line, its moments in the person's own time; one that something can take back may hold a command, which stays to the letter. */
+export const stepSays = (st: { says?: string; means?: string }) => (st.means ? localTimes(line(st.says)) : line(st.says));
+/** All an app shows before a yes to its step, word for word, such as the mail that goes out. */
+export const stepText = (st: { says?: string }) => (st.says ?? "").slice(line(st.says).length).trim();
 /** What a proposal does, in a line. */
-export const proposalSays = (p: Proposal) => onlyStep(p)?.says ?? proposalTitle[p.operation];
+export const proposalSays = (p: Proposal) => line(onlyStep(p)?.says) || proposalTitle[p.operation];
 export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
 
 /** What of a task waits for a person, each by its title: a plan by its steps. */
 export const waiting = (t: Task): string[] => [
-  ...(t.proposal && proposed(t) && !t.proposal.sent ? [planSteps(t.proposal).flatMap((x) => x.says ?? []).join(", ") || proposalTitle[t.proposal.operation]] : []),
+  ...(t.proposal && proposed(t) && !t.proposal.sent ? [planSteps(t.proposal).flatMap((x) => line(x.says) || []).join(", ") || proposalTitle[t.proposal.operation]] : []),
   ...t.rights.filter((r) => r.state === "open").map((r) => r.what),
   ...t.todos.filter((d) => d.state === "open").map((d) => d.title),
 ];

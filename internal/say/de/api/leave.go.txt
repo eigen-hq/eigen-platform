@@ -78,6 +78,9 @@ Choose someone else to read it.
 cancel the leave of
   deinen eigenen Abschied absagen
 
+{name} leaves on {@at}: the platform closes their access then
+  {name} geht am {at}. Dann schließt die Plattform den Zugang
+
 their access is closed
   der Zugriff ist beendet
 

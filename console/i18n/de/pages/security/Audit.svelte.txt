@@ -10,6 +10,9 @@ the week from ${at(a)}
 [KINDS] People
   Menschen
 
+Incidents
+  Vorfälle
+
 ${person(stuck[1][0]!)} ${deed(stuck[1], inWords)}, and it did not go through.
   ${person(stuck[1][0]!)} ${deed(stuck[1], inWords)}. Das hat nicht geklappt.
 
@@ -70,8 +73,8 @@ Name a person, an app or a day.
 What did the agents do today?
   Was haben die Agenten heute gemacht?
 
-What did not go through this week?
-  Was hat diese Woche nicht geklappt?
+What broke this month?
+  Was ist diesen Monat ausgefallen?
 
 Who changed admin rights this month?
   Wer hat diesen Monat Admin-Rechte geändert?

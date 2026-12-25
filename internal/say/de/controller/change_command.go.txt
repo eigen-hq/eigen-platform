@@ -29,6 +29,10 @@ Backup {~backup} holds the data from right before it: restore it if the command 
 What it made before it failed stays
   Was er bis dahin angelegt hat, bleibt
 
+// {says}: …
+ran {~says}
+  ausgeführt: {says}
+
 it did not end within {@limit}
   nach {limit} war es noch nicht fertig
 
@@ -86,6 +90,10 @@ The app keeps what the call left
 
 {name} took it; checking that everything works
   {name} hat den Aufruf angenommen, die Plattform prüft noch, ob alles läuft
+
+// {backup}: none
+{app} answered {#status} and stayed healthy; backup {~backup} holds it from right before the call
+  {app} hat mit {status} geantwortet und läuft weiter. In Backup {backup} liegt der Stand direkt vor dem Aufruf
 
 of the tool {tool}
   des Werkzeugs {tool}

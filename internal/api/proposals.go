@@ -94,6 +94,14 @@ var proposable = map[string]settingProposal{
 // do its part even if it fails, so it never goes twice.
 type sentKey struct{}
 
+// begunKey holds, for an approval, what a plan calls right before its first
+// step (E-1242): it ends the proposal like sentKey, because an approval that a
+// crash cuts off would do again what its first steps did in an app.
+type begunKey struct{}
+
+// cutOff is what the agent hears of an approval that began and did not end.
+const cutOff = "it began, and the platform stopped before it was through. Nobody knows how far it got: look at what is done before you do any of it again, then finish the rest"
+
 // backupRequestKey carries the UID of the backup target request that
 // setBackupTarget created to the approval that ran it: the operator names
 // the request its check answers by it, and the API may not read requests.
@@ -442,8 +450,6 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err := onlyRequester(ctx, c, t); err != nil {
 		return err
 	}
-	// The agent goes on with the approver's sign-in (E-535).
-	s.keepSignIn(ctx, c)
 	p := t.Status.Proposal
 	if p == nil {
 		return errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)
@@ -458,7 +464,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	if p.Sent != nil {
-		return errorf(http.StatusConflict, "This went out already | It is not sent twice. | Tell the agent if something is missing. | raw: step %d", p.Step)
+		return ranAlready(p)
 	}
 	// An assistant approves for its person; what only they enter, they enter
 	// themselves, with a link (E-710).
@@ -544,6 +550,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 			return err
 		}
 		q.ApprovingUntil = &until
+		if c.ID == t.Person().ID && c.Via != ViaApp {
+			t.Status.LastWord = wordOf(c, s.now()) // a yes is a word (E-1211)
+		}
 		return nil
 	}); err != nil {
 		return err
@@ -555,26 +564,33 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	}()
 	// What leaves the cell is marked sent first, in the task: not even a
 	// restart of the API sends it twice, though the agent then hears nothing.
-	name, sent := t.Name, false
-	out := func() error {
-		if err := s.onProposal(context.WithoutCancel(r.Context()), name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
+	name, sent, begun := t.Name, false, false
+	mark := func() error {
+		if sent || begun {
+			return nil // by this approval itself
+		}
+		return s.onProposal(context.WithoutCancel(r.Context()), name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
 			// A child may have marked it while the call waited (E-236): then
 			// only its person's yes counts, who sees what goes out.
 			if err := onlyRequester(ctx, c, t); err != nil {
 				return err
 			}
 			if q.Sent != nil {
-				return errorf(http.StatusConflict, "This went out already | It cannot be called back. | Tell the agent if something should be different. | raw: step %d of task %s", p.Step, t.Name)
+				return ranAlready(q)
 			}
 			q.Sent = &metav1.Time{Time: s.now()}
 			return nil
-		}); err != nil {
+		})
+	}
+	marks := func(as *bool) func() error {
+		return func() error {
+			err := mark()
+			*as = *as || err == nil
 			return err
 		}
-		sent = true
-		return nil
 	}
-	ctx = context.WithValue(context.WithValue(ctx, backupRequestKey{}, new(types.UID)), sentKey{}, out)
+	ctx = context.WithValue(context.WithValue(ctx, backupRequestKey{}, new(types.UID)), sentKey{}, marks(&sent))
+	ctx = context.WithValue(ctx, begunKey{}, marks(&begun))
 	// A change the proposal starts is the task's: the agent hears how it
 	// ends and writes the receipt (E-109, E-531).
 	ctx = context.WithValue(ctx, proposalTaskKey{}, t.Name)
@@ -632,8 +648,8 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err == nil {
 		t, err = s.replyClaimed(ctx, c, t.Name, text, nil, s.approvedCheck(stopped, applied, p), false)
 	}
-	if err != nil && sent {
-		// What went out is the outcome; the task keeps it on the sent
+	if err != nil && (sent || begun) {
+		// What went out or ran is the outcome; the task keeps it on the
 		// proposal, and a person tells the agent.
 		var refused *Error
 		why := "its reply failed"
@@ -657,6 +673,15 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	writeJSON(w, http.StatusOK, viewTask(t))
 	return nil
+}
+
+// ranAlready refuses another yes to proposal p, which went out or began: what
+// it does is not done twice.
+func ranAlready(p *cellv1.TaskProposal) error {
+	if p.Operation == "runPlan" {
+		return errorf(http.StatusConflict, "This began already | Some of it may be done, and nothing is done twice. | Write to the agent: it looks at what is done and finishes the rest. | raw: step %d", p.Step)
+	}
+	return errorf(http.StatusConflict, "This went out already | It is not sent twice. | Tell the agent if something is missing. | raw: step %d", p.Step)
 }
 
 // askedWith is the approval's request for an operation: the path names the

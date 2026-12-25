@@ -7,16 +7,26 @@ import { byWhom, Whom } from "./who.ts";
 
 type Action = components["schemas"]["Action"];
 type Page = components["schemas"]["ActionPage"];
-export type Filter = "all" | "person" | "agent" | "operator" | "machine" | "failed" | "security";
+export type Filter = "all" | "person" | "agent" | "operator" | "machine" | "failed" | "incident" | "security";
 
-export const fits = (a: Action, f: Filter) =>
-  f === "all"
-    ? true
-    : f === "failed"
-      ? a.outcome === "failed" || a.outcome === "rolledBack"
-      : f === "security"
-        ? !!a.security || a.action === "warnAdmins"
-        : a.actorKind === f;
+export const failed = (a: Action) => a.outcome === "failed" || a.outcome === "rolledBack";
+/** Something that broke or was at risk, as the platform noticed it (E-1038): nobody did it, and it has no end while it lasts. */
+export const incident = (a: Pick<Action, "action">) => /^notice(Attack|Outage|Problem)$/.test(a.action);
+
+export function fits(a: Action, f: Filter): boolean {
+  switch (f) {
+    case "all":
+      return true;
+    case "failed":
+      return failed(a);
+    case "incident":
+      return incident(a);
+    case "security":
+      return !!a.security || a.action === "warnAdmins" || a.action === "noticeAttack";
+    default:
+      return a.actorKind === f;
+  }
+}
 
 /** The CSV of every action since a time that fits the filter, and its file name. */
 export async function auditCsv(read: (since: string, before?: string) => Promise<Page>, since: string, filter: Filter, now = new Date()) {
@@ -41,7 +51,6 @@ export const said = (action: string) =>
 export const who = (a: Action) => byWhom(a.actor, a.actorKind);
 /** The same on its own or at a start. */
 export const Who = (a: Action) => Whom(a.actor, a.actorKind);
-export const failed = (a: Action) => a.outcome === "failed" || a.outcome === "rolledBack";
 
 /** The markers of actions on a chart (E-311): an agent's in its color, a failed one as needing a look. */
 export const marksOf = (actions: Action[] | undefined) =>

@@ -1,20 +1,20 @@
 ---
 title: "Choose your language"
-summary: "The sign-in page, the invites, the mails about your password and the agents speak German or English, each person's own."
+summary: "The console, the sign-in page, mails and the agents speak German or English, each person's own."
 area: Get started
 order: 9
 icon: globe
 page: /me
 ---
 
-The sign-in page, the invites, the mails about passwords, the agents and your assistant in the cell speak German or English, to each person in their own. You need not set anything: the first time someone comes by, the platform takes the language of their browser and keeps it on their account.
+The console, the sign-in page, every mail, the agents and your assistant in the cell speak German or English, to each person in their own. You need not set anything: the first time someone comes by, the platform takes the language of their browser and keeps it on their account.
 
 ## Choose another one
 
 1. Open Settings, `https://console.{{domain}}/me`.
 2. Under **How I talk to you**, press **English** or **Deutsch**.
 
-Result: the example beside it reads in that language, and so do the agents' next answers. The sign-in page, the mails about your password and the apps that ask for your language follow.
+Result: the console turns to that language, and so do the agents' next answers. The sign-in page, your mails and the apps that ask for your language follow.
 
 On the sign-in page, the other language stands at the foot. Pressing it changes the page, and with your next sign-in your account too: whoever reads the sign-in page in German wants the rest in German.
 
@@ -31,8 +31,9 @@ Result: the next invite speaks it. Apps that ask for the company's language, suc
 
 ## Good to know
 
-- The console's own pages are in English for now, and so are the warnings mailed to admins.
 - Names, messages, titles and what people wrote stay as they are. Nothing of yours is translated.
+- A warning comes to each admin in their own language, and in a channel in the company's.
+- What you print or hand over from here is in English for now: the emergency sheet, the audit package and this guide. Ask an agent about it, and it answers in your language.
 
 ## Details
 

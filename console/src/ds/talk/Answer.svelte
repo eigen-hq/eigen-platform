@@ -24,12 +24,13 @@
   import ModelRoom from "../../lib/ui/ModelRoom.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
+  import Asked from "./Asked.svelte";
   import Blocks from "./Blocks.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
-  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, stepSays, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -286,7 +287,7 @@
 {#if ans?.sources?.length}
   <!-- Where the web says so (E-945): pages the agent read, by the platform's record. -->
   <ul class="tk-src" aria-label="Read on">
-    {#each ans.sources as x (x.url)}
+    {#each ans.sources as x}
       <li><a href={x.url} target="_blank" rel="noopener noreferrer" title={x.url}><Icon name="globe" size={13} /><span>{x.title}</span>{#if siteOf(x.url) !== x.title}<small>{siteOf(x.url)}</small>{/if}</a></li>
     {/each}
   </ul>
@@ -337,12 +338,14 @@
       {#if typeof p.values.summary === "string" && p.values.summary}<p class="why">{@render words(p.values.summary)}</p>{/if}
       {#if one}
         {#if one.why}<p class="why">{@render words(one.why)}</p>{/if}
+        {#if stepText(one)}<Asked text={stepText(one)} />{/if}
         {@render offer(p, one, 0)}
       {:else}
         <ol class="tk-plan">
           {#each planSteps(p) as st, i (i)}
             <li>
               <span>{@render words(stepSays(st))}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
+              {#if stepText(st)}<Asked text={stepText(st)} />{/if}
               {@render offer(p, st, i)}
             </li>
           {/each}
@@ -378,7 +381,7 @@
       <p class="cap">{p.credentials.includes("privateKey") ? "One of them is enough. " : ""}What you enter goes only to the setting. I never see it.</p>
     {/if}
     {#if p.sent}
-      <p class="cap">The call went out and does not go again. I hear what came back with your next reply.</p>
+      <p class="cap">{p.operation === "runPlan" ? "This has begun, and nothing of it is done twice. Did it stop on the way? Write to me: I look at what is done and finish the rest." : "The call went out and does not go again. I hear what came back with your next reply."}</p>
       {#if p.outcome}<dl class="tk-dl"><div><dt>outcome</dt><dd class="mono">{p.outcome}</dd></div></dl>{/if}
     {:else if p.ended}
       <p class="cap">I took this back: {p.ended}. Nothing is left to decide.</p>
@@ -490,7 +493,7 @@
 <div class="tk-why2">
   {#if ans?.understood && !matters}{@render understood()}{/if}
   {#if saw.length}
-    <ul class="tk-saw" aria-label="What I looked at">{#each saw as x, i (x)}<li style:--i={i}><Icon name="check" size={11} />{x}</li>{/each}</ul>
+    <ul class="tk-saw" aria-label="What I looked at">{#each saw as x, i}<li style:--i={i}><Icon name="check" size={11} />{x}</li>{/each}</ul>
   {/if}
   {#if ans?.findings?.length || scope}
   <ul class="tk-find">

@@ -104,7 +104,7 @@
   {#if jobs || purpose.gaps.length}
     <div class="jobs">
       {#each purpose.capabilities as j, i (j.capability)}<span class="jb" style:--j={i}><Icon name="check" size={14} />{j.title}</span>{/each}
-      {#each purpose.gaps as g, i (g.what)}<span class="jb gap" style:--j={jobs + i} title="No job of the list covers this">{g.what}</span>{/each}
+      {#each purpose.gaps as g, i}<span class="jb gap" style:--j={jobs + i} title="No job of the list covers this">{g.what}</span>{/each}
     </div>
   {/if}
   {#if files.length}<Tech cells={distinct(files)} />{/if}

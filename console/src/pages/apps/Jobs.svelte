@@ -32,6 +32,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import type { PageProps } from "../page";
   import Purpose from "./app/Purpose.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   let { onnavigate }: PageProps = $props();
@@ -158,7 +159,7 @@
 
   <div class="dgrid top">
     {#if map.overlaps.length}
-      <section class="dsec wide" aria-label="More than one app for the same job">
+      <section class="dsec wide" aria-label="More than one app for the same job"><Fence>
         <div class="ch"><span class="ct"><Icon name="apps" /><h2>More than one app for the same job</h2></span></div>
         <div class="duels">
           {#each map.overlaps as o (o.capabilities.join())}
@@ -183,11 +184,11 @@
             </div>
           {/each}
         </div>
-      </section>
+      </Fence></section>
     {/if}
     <Offers {offers} about="What your apps do" />
 
-    <section class="dsec wide" aria-label="Every job">
+    <section class="dsec wide" aria-label="Every job"><Fence>
       <div class="ch"><span class="ct"><Icon name="todo" /><h2>Every job</h2></span><a class="lk" href="/guide/app-map">In the guide ›</a></div>
       <div class="cov"><span class="num">{covered}</span><span class="bar" role="img" aria-label="{covered} of {map.capabilities.length} jobs have an app">{#each map.capabilities as c, i (c.id)}<i class:on={i < covered} style:--c={theme.ramp((i / map.capabilities.length) * 0.45)}></i>{/each}</span><small>of {map.capabilities.length}</small></div>
       <div class="board">
@@ -211,16 +212,16 @@
           </div>
         {/each}
       </div>
-    </section>
+    </Fence></section>
 
     {#if unsaid.length || gaps.length}
-      <section class="dsec wide" aria-label="Not on the board">
+      <section class="dsec wide" aria-label="Not on the board"><Fence>
         <div class="ch"><span class="ct"><Icon name="info" /><h2>Not on the board</h2></span></div>
         <div class="lost">
           {#each unsaid as a (a.app)}<button type="button" onclick={() => edit(a.app)}>{@render tile(a.app, a.title, 44)}<span><b>{a.title}</b><small>Say what it is for</small></span></button>{/each}
           {#each gaps as { a, g, i } (`${a.app}/${i}`)}<button type="button" onclick={() => edit(a.app)} title="The list has no job for this">{@render tile(a.app, a.title, 44)}<span><b>{a.title}</b><small>also {g.what}</small></span></button>{/each}
         </div>
-      </section>
+      </Fence></section>
     {/if}
     <AskBand title={map.apps.length ? "Not sure which to keep?" : "Not sure what you need?"} sub="" placeholder="What do you want to know?" about="What your apps do" suggest={[...map.overlaps.slice(0, 1).map((o) => `Which app should we use for ${jobTitle(o.capabilities[0]!).toLowerCase()}?`), "Do we have an app for invoices?"]} />
   </div>
@@ -237,7 +238,7 @@
       <div class="who" class:keep={o?.keep === a.app}>
         <a href={itemPath("/apps", a.app)}>{@render tile(a.app, a.title, 52)}<span><b id="duel-{a.app}">{a.title}</b>{@render folk(a)}</span></a>
         {#if o}<em>{o.keep === a.app ? "Keep" : x ? advice[x.advice].label : ""}</em>{/if}
-        {#if o && (x?.why.length || o.keep === a.app)}<ul>{#each x?.why ?? o.why as w (w)}<li>{w}</li>{/each}</ul>{/if}
+        {#if o && (x?.why.length || o.keep === a.app)}<ul>{#each x?.why ?? o.why as w}<li>{w}</li>{/each}</ul>{/if}
         <span class="bs"><small>{basis(a)}</small><button type="button" class="lk" onclick={() => edit(a.app)}>Not right?</button></span>
       </div>
     {/each}

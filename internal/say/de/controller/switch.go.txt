@@ -1,3 +1,6 @@
+it or its new source is a Helm chart, which cannot change places with an image
+  die App oder ihre neue Quelle ist ein Helm-Chart, und Chart und Image lassen sich nicht gegeneinander tauschen
+
 // {engine}: postgres
 // {engine2}: postgres
 its data is in {~engine}, and the new source works with {~engine2}

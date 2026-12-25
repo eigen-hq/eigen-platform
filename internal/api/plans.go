@@ -195,6 +195,11 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		return s.keepProposal(w, r, "runPlan", raw, nil)
 	}
+	if begins, ok := ctx.Value(begunKey{}).(func() error); ok {
+		if err := begins(); err != nil {
+			return err
+		}
+	}
 	writeJSON(w, http.StatusOK, s.runSteps(ctx, c, p))
 	return nil
 }
@@ -467,10 +472,10 @@ func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep, aft
 		switch {
 		case err == nil:
 			t.Tool = tool.name
-			if err := tool.fits(app, t.Arguments); err != nil {
+			if t.Arguments, err = tool.fits(app, t.Arguments); err != nil {
 				return "", err
 			}
-			call.Tool = tool.name
+			call = toolCall(tool.name, t.Arguments)
 			if c.Role == RoleAgent {
 				st.Offer = s.offer(ctx, c, app, call, tool.mark)
 			}

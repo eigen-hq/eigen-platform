@@ -23,9 +23,9 @@
   <div class="nums">
     <span><b>{tokens(provider.input)}</b>tokens in</span><span><b>{tokens(provider.output)}</b>tokens out</span><span><b>{provider.inside ? "free" : money(provider.cost, b.models.currency)}</b>{provider.unpriced.length ? "this month, partly a guess" : "this month"}</span><span><b>{provider.inside ? "Your cell" : provider.country ? countryName(provider.country) : "Unknown"}</b>{provider.inside ? "nothing leaves" : provider.country ? "based in" : "country, ask them"}</span>
   </div>
-  {#each groups as g (g.label)}
+  {#each groups as g}
     <h3 class="lg-d">{g.label}</h3>
-    {#each g.users as u (u.kind + u.name)}
+    {#each g.users as u}
       {@const an = appOfUse(u)}
       {#if an}
         <button type="button" class="prow sr" onclick={() => onapp(an)}>

@@ -12,7 +12,7 @@
   let open = $state("");
 </script>
 
-{#each sorted as g (g.text)}
+{#each sorted as g}
   <div class="gt" class:warn={g.warn}>
     <Row title={g.text} note={g.warn ? "Reaches past the sign-in" : ""}>
       {#snippet lead()}<span class="mt neu"><Icon name={ic(g.icon)} /></span>{/snippet}

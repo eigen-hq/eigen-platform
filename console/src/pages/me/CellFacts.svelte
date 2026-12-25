@@ -31,7 +31,7 @@
 <Section icon="home" title="The cell you work in" wide statement={company ? `${company}'s cell` : domain} caption={company ? domain : ""}>
   {#snippet link()}{#if oversees}<a class="lk" href="/access">Who may do what ›</a>{/if}{/snippet}
   <div class="facts">
-    {#each facts as f (f.what)}
+    {#each facts as f}
       {#snippet body()}<span class="i" class:warn={f.warn}>{#if f.icon}<Icon name={f.icon} size={24} />{:else}<Clock {now} {zone} />{/if}</span><b>{f.is}</b><small>{f.what}</small>{/snippet}
       {#if f.open}<button type="button" onclick={f.open}>{@render body()}</button>
       {:else if f.href}<a href={f.href} target={f.out ? "_blank" : undefined} rel={f.out ? "noopener" : undefined}>{@render body()}</a>

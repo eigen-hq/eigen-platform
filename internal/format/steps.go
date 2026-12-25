@@ -10,4 +10,6 @@ package format
 //	{Drop("App", "spec.legacy"), Default("Deploy", "spec.source.kind", "git")},
 //	{Value("App", "spec.access.reach", "internal", "company")},
 //	{Drop(Base, "Deployment/cell-system/cell-old")},
-var steps = [][]Change{}
+var steps = [][]Change{
+	{Drop(Base, "Secret/cell-system/cell-signins")}, // E-1211: nobody's sign-in is kept any more
+}

@@ -112,7 +112,7 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 	t.Cleanup(gw.Close)
 	h.server.AppTools = gw.URL
 	h.server.Exchange = fakeExchange{}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	return h, p
 }
 
@@ -220,6 +220,17 @@ func TestAssistantInManyApps(t *testing.T) {
 	before := len(played.asked)
 	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "crm", "tool": "createDeal", "arguments": map[string]any{"titel": "Tables"}}); !refused || !strings.Contains(says, "there is no titel (did you mean title?)") || !strings.Contains(says, "title?: null | string") || len(played.asked) != before {
 		t.Errorf("wrong arguments: %s", says)
+	}
+	// At every depth, each at its place; what can mean only one thing is put
+	// right on the way there.
+	wrong := map[string]any{"customer": "Müller", "lines": []any{map[string]any{"titel": "Painting", "price": "1.200"}}}
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "erp", "tool": "createDocument", "arguments": wrong}); !refused || !strings.Contains(says, "customer is text, not an object") ||
+		!strings.Contains(says, "there is no lines[0].titel (did you mean lines[0].title?)") || !strings.Contains(says, "lines[0].price is text, not a number") || len(played.asked) != before {
+		t.Errorf("wrong arguments in a line: %s", says)
+	}
+	near := map[string]any{"customer": `{"name":"Müller"}`, "lines": map[string]any{"title": "Painting", "price": "480", "unit": nil}, "note": nil}
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "erp", "tool": "createDocument", "arguments": near}); refused || !strings.Contains(says, `{"customer":{"name":"Müller"},"lines":[{"price":480,"title":"Painting"}]}`) {
+		t.Errorf("nearly right: %s", says)
 	}
 	if says, refused := h.useTool("none", "callAppTool", map[string]any{"app": "crm", "tool": "createDeal"}); !refused || !strings.Contains(says, "Call it again with name") {
 		t.Errorf("a wrong name for one it needs: %s", says)

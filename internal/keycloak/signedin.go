@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"time"
 
@@ -82,9 +81,6 @@ func (c *Client) catchUp(ctx context.Context) error {
 		}
 		c.known.upTo = now
 		for _, e := range news {
-			if e.ClientID == SwitchClient {
-				continue // the platform itself, not the person (E-960)
-			}
 			at := time.UnixMilli(e.Time).UTC()
 			later(c.known.last, e.UserID, at)
 			if v, ok := c.known.apps[e.ClientID]; ok {
@@ -148,7 +144,6 @@ func (c *Client) lastLogin(ctx context.Context, userID, clientID string) (*time.
 		q.Set("client", clientID)
 	}
 	es, err := c.logins(ctx, q)
-	es = slices.DeleteFunc(es, func(e login) bool { return e.ClientID == SwitchClient })
 	if err != nil || len(es) == 0 {
 		return nil, err
 	}

@@ -43,6 +43,7 @@
   import PlaceSheet from "./Place.svelte";
   import Provider from "./Provider.svelte";
   import type { PageProps } from "../page";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { admin }: PageProps = $props();
 
@@ -219,7 +220,7 @@
   {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
 
   <div class="dwrap top">
-    <section class="dsec">
+    <section class="dsec"><Fence>
       <div class="ch"><span class="ct"><Icon name="home" /><h2>Your cell's edge</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
       <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
       {#if lit}
@@ -229,7 +230,7 @@
           <button class="b" onclick={() => (shown = picked)}>Details</button>
         </div>
       {/if}
-    </section>
+    </Fence></section>
   </div>
 
   <div class="dgrid">
@@ -259,7 +260,7 @@
       {#if all.length}
         {@const most = Math.max(...all.map((p) => p.lookups + p.refused), 1)}
         <div class="bub">
-          {#each all.slice(0, 28) as p, i (p.host)}
+          {#each all.slice(0, 28) as p, i}
             {@const m = mark(hostLogo(p.host))}
             {@const size = 34 + Math.sqrt((p.lookups + p.refused) / most) * 50}
             <button type="button" class:new={p.fresh} title="{p.host}, {times(p.lookups + p.refused)}" aria-label="{p.host}, {times(p.lookups + p.refused)}{p.fresh ? ', new' : ''}" style:--s="{size}px" style:--j={i} onclick={() => (shown = `out:host:${p.host}`)}>{#if m}<AppIcon title={p.host} mark={m} size={Math.round(size * 0.56)} />{:else}<b>{p.host.replace(/^www\./, "").slice(0, 1).toUpperCase()}</b>{/if}</button>

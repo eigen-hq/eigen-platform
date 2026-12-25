@@ -390,6 +390,9 @@ var migrations = []string{
 	// What an action did, thing by thing, each with the call that takes it
 	// back, and the action that did take it back (E-1033).
 	`alter table actions add column parts jsonb, add column undone_by bigint`,
+	// Who looked at somebody else's conversation, once per reader and day (E-1080).
+	`create table talk_reads (task text not null, reader text not null, name text not null,
+		day date not null, at timestamptz not null default now(), primary key (task, reader, day))`,
 	// The browsers people connected to hear what waits for them, and what
 	// each of them knows of it already (E-1140).
 	`create table notice_browsers (
@@ -928,6 +931,8 @@ type Memory struct {
 	sizes   []DatabaseSize
 	// promises are what agents promised (E-555).
 	promises []Promise
+	// reads are who looked at somebody else's conversation (E-1080).
+	reads []TalkRead
 	// devices are people's computers (E-623).
 	devices memDevices
 	// browsers hear what waits for their people, heard is what those know

@@ -12,7 +12,7 @@
 
 <ol aria-label="How far the install is">
   <Wires wires={[1, 2].map((i) => ({ from: `${i - 1}`, to: `${i}`, state: i <= at ? "works" : "rest" }))} />
-  {#each STEPS as s, i (s.title)}
+  {#each STEPS as s, i}
     <li class:done={i < at || at === 2} class:now={i === at && at < 2} aria-current={i === at ? "step" : undefined}><span data-at={`${i}`}><Icon name={i < at || at === 2 ? "check" : s.icon} size={18} /></span><b>{s.title}</b></li>
   {/each}
 </ol>

@@ -25,7 +25,7 @@
 <div class="tls" style:--min="{min}px">
   {#each items as t, i (t.id)}
     <button type="button" class:warn={t.warn} class:dim={!lit(t.id)} style:--j={i} title={t.full ?? t.label} onclick={() => onpick(t.id)} onpointerenter={() => onpoint?.(t.id)} onpointerleave={() => onpoint?.("")} onfocus={() => onpoint?.(t.id)} onblur={() => onpoint?.("")}>
-      <span class="o">{#if t.people}<svg class="ring" viewBox="0 0 56 56" aria-hidden="true">{#each around(t.people) as p, k (k)}<circle class:v={p.on} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.on ? 2.6 : 1.9} style:fill={p.on && theme.level ? theme.ramp(p.k * 0.45) : undefined} />{/each}</svg>{/if}{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
+      <span class="o">{#if t.people}<svg class="ring" viewBox="0 0 56 56" aria-hidden="true">{#each around(t.people) as p, k}<circle class:v={p.on} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.on ? 2.6 : 1.9} style:fill={p.on && theme.level ? theme.ramp(p.k * 0.45) : undefined} />{/each}</svg>{/if}{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
       <b>{t.label.replace(/\./g, "\u200b.")}</b>{#if t.sub}<small>{t.sub}</small>{/if}
     </button>
   {/each}

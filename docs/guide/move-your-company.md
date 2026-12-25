@@ -41,7 +41,6 @@ Passwords, messages in Teams or Google Chat, forms and sites, bookable rooms, an
 - Microsoft does not take the code: open **Microsoft does not take the code?** and sign in with the link instead. If your company allows neither: Guide: Make the access for a move by hand.
 - "This account may not let the cell in": sign in with a global administrator.
 - Someone's line says that something does not come over yet: the cell tries again every few minutes. Open the line to see what it is. You can also leave this person out and switch without them.
-- Someone had an account here before: their files and appointments come once they sign in here, since only they can open their account.
 - All of it does not fit: press **Get more room**, or leave out who has the most.
 - You want out: **Stop the move**. Nothing has changed at the old place. Who and what is here already stays here.
 

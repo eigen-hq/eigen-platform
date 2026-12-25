@@ -184,7 +184,7 @@
         {/if}
         <text class="lab" x={tx} y="-3">{short(w.title, m.tall ? Math.floor((wide - 50) / 7.2) : wide > 150 ? 22 : 13)}</text>{" "}
         {#if (w.who?.length ?? 0) > 1}
-          {#each w.who!.slice(0, 5) as p, i (p.title)}{@render logo(mark(p.logo), -50 + i * 19, 2, 16, p.title)}{/each}
+          {#each w.who!.slice(0, 5) as p, i}{@render logo(mark(p.logo), -50 + i * 19, 2, 16, p.title)}{/each}
         {:else}<text class="sub" x={tx} y="13">{facts(w.sub, m.tall ? room + 1 : wide > 150 ? 26 : 15)}</text>{/if}
       </g>
       {/if}

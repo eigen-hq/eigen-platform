@@ -4,7 +4,7 @@ import { put, type Put } from "./put.ts";
 import { read, type Words } from "./words.ts";
 
 /** The languages besides English: how each writes dates and numbers, and whether all its words are there. Until then only CELL_LANG shows it, and what is missing fails nothing. */
-export const LANGUAGES: Record<string, { locale: string; ready: boolean }> = { de: { locale: "de-DE", ready: false } };
+export const LANGUAGES: Record<string, { locale: string; ready: boolean }> = { de: { locale: "de-DE", ready: true } };
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const UI = "node_modules/@cell/ui/dist/src/";

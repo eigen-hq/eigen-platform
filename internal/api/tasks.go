@@ -430,10 +430,22 @@ type taskView struct {
 	// ended long ago (E-1057) and no longer runs; ReadOnlyWhy says which.
 	ReadOnly    bool   `json:"readOnly,omitempty"`
 	ReadOnlyWhy string `json:"readOnlyWhy,omitempty" said:"platform"`
+	// GoesOnUntil is until when its agent works on in apps for the person who
+	// reads it, also when they sign out (E-1211), on a single running task.
+	GoesOnUntil *time.Time `json:"goesOnUntil,omitempty"`
 	// Reaches are the agent's tools that reach something in a conversation
 	// with someone who is no admin (E-892), only for its agent on a single
 	// task.
 	Reaches []string `json:"reaches,omitempty"`
+	// LookedBy is who else looked at this conversation, newest first, for its
+	// person and for admins (E-1080): a person sees who read what they wrote.
+	LookedBy []lookView `json:"lookedBy,omitempty"`
+}
+
+// lookView is one person who looked at a conversation that is not their own.
+type lookView struct {
+	Who string    `json:"who"`
+	At  time.Time `json:"at"`
 }
 
 // waitsView is what a task waits for: For says it in words, Until when it is
@@ -655,6 +667,36 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 	return nil
 }
 
+// looked records that c read a conversation that is not their own, and fills
+// v.LookedBy for its person and for admins (E-1080). A person reading their
+// own, an agent, and a reader who got nothing (withheld) are nobody looking.
+func (s *Server) looked(ctx context.Context, c *Caller, t *cellv1.Task, v *taskView) error {
+	ts, err := s.transcripts()
+	if err != nil {
+		return err
+	}
+	p, uid := t.Person(), string(t.UID)
+	if c.Role != RoleAgent && c.ID != "" && p.Kind == "Human" && p.ID != "" && c.ID != p.ID && !v.Withheld && uid != "" {
+		if err := ts.NoteRead(ctx, uid, c.ID, c.Username, s.now()); err != nil {
+			return err
+		}
+	}
+	if c.ID != p.ID && c.Role != RoleAdmin || uid == "" {
+		return nil
+	}
+	reads, err := ts.ReadsOf(ctx, []string{uid})
+	if err != nil {
+		return err
+	}
+	v.LookedBy = []lookView{}
+	for _, read := range reads {
+		if read.Reader != c.ID { // not the one reading now
+			v.LookedBy = append(v.LookedBy, lookView{Who: read.Name, At: read.At})
+		}
+	}
+	return nil
+}
+
 func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	t, readOnly, err := s.taskToRead(r.Context(), r.PathValue("name"))
 	if err != nil {
@@ -681,6 +723,19 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		v.LastStep = &v.Steps[len(v.Steps)-1]
 	}
 	if v.Ratings, err = s.myRatings(r.Context(), c, t); err != nil {
+		return err
+	}
+	if !t.Status.Phase.Ended() && c.Role != RoleAgent && readOnly == "" {
+		word, err := s.lastWord(r.Context(), t.Name, c.ID)
+		if err != nil {
+			return err
+		}
+		if word != nil {
+			until := wordUntil(word)
+			v.GoesOnUntil = &until
+		}
+	}
+	if err := s.looked(r.Context(), c, t, &v); err != nil {
 		return err
 	}
 	if c.Role == RoleAgent && inTheirHands(t) {
@@ -764,8 +819,6 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	// Before the agent starts: it works in apps with this sign-in (E-535).
-	s.keepSignIn(r.Context(), c)
 	t, err := s.newTask(r.Context(), c, req, "")
 	if err != nil {
 		return err
@@ -873,6 +926,9 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 	}
 	if c.Via != "" {
 		metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedAnnotation, c.Via)
+		if c.Client != "" {
+			metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedWithAnnotation, c.Client)
+		}
 	}
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
@@ -1800,13 +1856,11 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 			if p := t.Status.Proposed(); p == nil || p.Step != *req.Proposal {
 				return errorf(http.StatusConflict, "This proposal is gone | The agent changed its plan meanwhile. | Look at it again. | raw: task %s, step %d", t.Name, *req.Proposal)
 			} else if p.Sent != nil {
-				return errorf(http.StatusConflict, "This went out already | It cannot be called back. | Tell the agent if something should be different. | raw: step %d", p.Step)
+				return ranAlready(p)
 			}
 			return nil
 		}
 	}
-	// A reply brings the person's sign-in back for the agent (E-535).
-	s.keepSignIn(r.Context(), c)
 	t, err := s.reply(r.Context(), c, r.PathValue("name"), req.Text, req.Attachments, check)
 	if err != nil {
 		return err
@@ -1932,7 +1986,8 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		// Without a transcript, such as after a cell came back from a backup,
 		// the agent starts over from the question (E-99). What a sent call
 		// came back with has no place then.
-		if p := t.Status.Proposal; len(items) == 0 && !queue && p != nil && p.Sent != nil {
+		approves := ctx.Value(begunKey{}) != nil
+		if p := t.Status.Proposal; !approves && len(items) == 0 && !queue && p != nil && p.Sent != nil {
 			return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 		}
 		files, err := s.files(ctx, c, key, ids)
@@ -1940,9 +1995,10 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			return err
 		}
 		// A sent call whose answer the agent did not hear of gets it now,
-		// ahead of the reply that ends its proposal (E-203).
-		if p := t.Status.Proposal; !queue && p != nil && p.Sent != nil && p.Outcome != "" && c.Role != RoleAgent {
-			if err := s.callResult(ctx, t, fmt.Sprintf("approved-%d", p.Step), p, p.Outcome); err != nil {
+		// ahead of the reply that ends its proposal (E-203). One without an
+		// answer was cut off (E-1242); an approval that ends brings its own.
+		if p := t.Status.Proposal; !approves && !queue && p != nil && p.Sent != nil && c.Role != RoleAgent {
+			if err := s.callResult(ctx, t, fmt.Sprintf("approved-%d", p.Step), p, cmp.Or(p.Outcome, cutOff)); err != nil {
 				return err
 			}
 		}
@@ -1967,7 +2023,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		}
 		r := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: via, At: metav1.NewTime(s.now()), Text: text, Attachments: files}
 		if words {
-			keepSaid(ctx, t, c, text)
+			keepSaid(ctx, t, c, text, s.now())
 		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)

@@ -38,7 +38,7 @@
   <div class="kl">
     <div class="hero"><b>{money(m.now)}</b><span>{budget ? `of ${money(budget)} for the agents in ${name}` : `in ${name}, no budget set`}</span></div>
     {#if by.length}
-      <div class="leg">{#each by as [n, v], i (n)}<span><i><u style:--s={Math.sqrt(v / most)} style:--c={theme.ramp(i * 0.1)}></u></i>{n}<em>{money(v)}</em></span>{/each}</div>
+      <div class="leg">{#each by as [n, v], i}<span><i><u style:--s={Math.sqrt(v / most)} style:--c={theme.ramp(i * 0.1)}></u></i>{n}<em>{money(v)}</em></span>{/each}</div>
     {/if}
   </div>
   <div class="kr">

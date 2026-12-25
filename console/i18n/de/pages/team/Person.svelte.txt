@@ -31,8 +31,8 @@ ${first} had no second factor.${later(r.mailRevoking)}
 ${plural(r.removed, "device")} removed.${later(r.mailRevoking)}
   ${r.removed === 1 ? "Ein Gerät" : `${r.removed} Geräte`} entfernt.${later(r.mailRevoking)}
 
-${first} is signed out (${plural(r.ended, "session")}). Apps keep theirs until they run out.
-  ${first} ist abgemeldet (${plural(r.ended, "Anmeldung|Anmeldungen")}). In den Apps gilt die Anmeldung noch, bis sie abläuft.
+${first} is signed out (${plural(r.ended, "session")}). What agents do for them in apps waits until they write again. Apps keep their own sessions until they run out.
+  ${first} ist abgemeldet (${plural(r.ended, "Anmeldung|Anmeldungen")}). Was Agenten für ${first} in Apps tun, ruht bis zur nächsten Nachricht von ${first}. In den Apps selbst gilt die Anmeldung noch, bis sie abläuft.
 
 ${first} is locked.${later(r.mailRevoking)}
   ${first} ist gesperrt.${later(r.mailRevoking)}

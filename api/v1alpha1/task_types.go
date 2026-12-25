@@ -192,6 +192,10 @@ type TaskStatus struct {
 	// +kubebuilder:validation:MaxItems=10
 	// +kubebuilder:validation:items:MaxLength=16384
 	Said []string `json:"said,omitempty"`
+	// LastWord is when its person last said something in the task or agreed
+	// to what it proposed: for a while from then on its agent works in apps
+	// as them, also when they have signed out (E-1211).
+	LastWord *TaskWord `json:"lastWord,omitempty"`
 	// SaidTo is what the agent had said before the last of Said, when it
 	// offered to do something: a yes to it asks for that (E-900, E-934).
 	SaidTo string `json:"saidTo,omitempty"`
@@ -668,6 +672,16 @@ func (t *Task) Person() Requester {
 	return t.Spec.Requester
 }
 
+// TaskWord is a word of a person's, and how it came.
+type TaskWord struct {
+	At metav1.Time `json:"at"`
+	// Via is "assistant" or "a2a" when an assistant or an outside agent they
+	// signed in brought it, and With is its client at the identity; both
+	// empty when they wrote it themselves.
+	Via  string `json:"via,omitempty"`
+	With string `json:"with,omitempty"`
+}
+
 type TaskReply struct {
 	By string `json:"by"`
 	// ByID is the account id of the person who sent it: a private task
@@ -708,8 +722,9 @@ type TaskProposal struct {
 	// ApprovingUntil bounds a person's approval that runs now: the platform
 	// tells the task no news before it ends.
 	ApprovingUntil *metav1.Time `json:"approvingUntil,omitempty"`
-	// Sent is when the approved request went out of the cell (E-203): it
-	// does not go again, and a reply ends the proposal.
+	// Sent is when the approved request went out of the cell (E-203), or the
+	// approved plan began (E-1242): it is not done again, and a reply ends the
+	// proposal.
 	Sent *metav1.Time `json:"sent,omitempty"`
 	// Outcome is what the sent call answered, or how it failed, when the
 	// agent did not hear of it: a person passes it on in a reply.

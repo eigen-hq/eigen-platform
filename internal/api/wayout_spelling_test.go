@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"testing"
+	"time"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -24,7 +25,7 @@ func TestNoSpellingOfAnAddressGetsOut(t *testing.T) {
 	if err := h.kube.Update(context.Background(), &task); err != nil {
 		t.Fatal(err)
 	}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	for _, at := range []string{
 		"https://evil.example/in?d=anna-earns-90000", "https:/evil.example/in?d=anna-earns-90000",
 		`https://evil.example\in?d=anna-earns-90000`, "https:///evil.example/in?d=anna-earns-90000",

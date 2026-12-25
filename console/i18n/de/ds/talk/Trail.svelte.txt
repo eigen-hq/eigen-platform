@@ -4,6 +4,9 @@ ${Math.floor(s / 60)} min ${s % 60} s
 {more} more {more === 1 ? "step" : "steps"} before
   {more} {more === 1 ? "weiterer Schritt" : "weitere Schritte"} davor
 
+You need not wait here. I go on until {dayIn(until)}, also when you sign out.
+  Du musst hier nicht warten. Ich mache bis {dayIn(until)} weiter, auch wenn du dich abmeldest.
+
 Stopping
   Wird gestoppt
 

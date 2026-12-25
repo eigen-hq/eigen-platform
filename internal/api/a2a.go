@@ -591,6 +591,8 @@ func (s *Server) a2aSubscribe(ctx context.Context, c *Caller, agent string, raw 
 // the run ended (A2A 1.0), or when its watch ends (the caller subscribes
 // again). An error comes back only before the first event.
 func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, c *Caller, id json.RawMessage, v a2aTask) error {
+	ctx, left := s.following(ctx)
+	defer left()
 	name, n, _ := runOf(v.ID)
 	t, err := s.task(ctx, name)
 	if err != nil {
