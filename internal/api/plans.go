@@ -472,10 +472,10 @@ func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep, aft
 		switch {
 		case err == nil:
 			t.Tool = tool.name
-			if err := tool.fits(app, t.Arguments); err != nil {
+			if t.Arguments, err = tool.fits(app, t.Arguments); err != nil {
 				return "", err
 			}
-			call.Tool = tool.name
+			call = toolCall(tool.name, t.Arguments)
 			if c.Role == RoleAgent {
 				st.Offer = s.offer(ctx, c, app, call, tool.mark)
 			}

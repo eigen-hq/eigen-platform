@@ -5,7 +5,7 @@
 import type { components } from "../src/lib/api/schema";
 import { headline } from "../src/lib/change.ts";
 import { agentName, type Task } from "../src/lib/task.ts";
-import { planSteps, type Proposal } from "../src/ds/talk/proposal.ts";
+import { planSteps, stepSays, stepText, type Proposal } from "../src/ds/talk/proposal.ts";
 import type { Cell } from "./data.ts";
 import { requests } from "./requests.ts";
 
@@ -23,11 +23,11 @@ const PROPOSES: Record<string, string> = {
 };
 
 // As the API (E-1035): a plan of one step is that step, one of several says each.
-function proposes(p: Proposal): Pick<Item, "title" | "means" | "does"> {
-  const steps = planSteps(p).map((s) => ({ says: (s.says ?? "").replaceAll("`", ""), ...(s.means && { means: s.means }) }));
+function proposes(p: Proposal): Pick<Item, "title" | "means" | "does" | "text"> {
+  const steps = planSteps(p).map((s) => ({ says: stepSays({ says: s.says }).replaceAll("`", ""), ...(s.means && { means: s.means }), ...(stepText(s) && { text: stepText(s) }) }));
   const [first, ...more] = steps;
   if (!first) return { title: PROPOSES[p.operation] ?? p.operation };
-  return more.length ? { title: `${first.says}, and ${more.length} more ${more.length === 1 ? "step" : "steps"}`, does: steps } : { title: first.says, means: first.means };
+  return more.length ? { title: `${first.says}, and ${more.length} more ${more.length === 1 ? "step" : "steps"}`, does: steps } : { title: first.says, means: first.means, text: first.text };
 }
 
 function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Alert"][]): Item[] {

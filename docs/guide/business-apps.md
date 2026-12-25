@@ -57,7 +57,9 @@ What comes back every month or year, such as rent, insurance and software, is li
 
 With Eigen HR in the cell, the hours people book on a project arrive by themselves once they are confirmed, and become an invoice. It takes customers' addresses the same way from a CRM installed under the name `crm`. Both happen as the person who uses it, and there is nothing to set. To stop it, take the link away (Guide: Let one app use another app's data).
 
-Whoever opens it sees the company's money, wages included. That is why only the cell's admins can open it at first. Open it to the people who keep the books (Guide: Choose who can open an app).
+Everyone who works here can open it to get back what they paid for the company. They take a photo of the receipt, or say what they paid when there was none; kilometres in their own car and days on the road are worked out for them. They see their own papers and what comes back to them, and nothing else.
+
+The company's money, wages included, is for the cell's admins and the people who keep the books. Name those in its settings, on the tab Who sees what. If you installed it before version 0.5, only the admins can open it until you open it to everyone (Guide: Choose who can open an app).
 
 ## Stock, orders and the books: ERPNext
 

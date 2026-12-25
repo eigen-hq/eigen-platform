@@ -1,11 +1,32 @@
+One incident, not over yet.
+  Ein Vorfall, und er dauert noch an.
+
+One incident, and it is over.
+  Ein Vorfall, und er ist vorbei.
+
+${Word(n)} incidents, and all are over.
+  ${Word(n)} Vorfälle, und alle sind vorbei.
+
+${Word(n)} incidents, none of them over yet.
+  ${Word(n)} Vorfälle, und alle dauern noch an.
+
+${Word(n)} incidents, ${word(open)} of them not over yet.
+  ${Word(n)} Vorfälle, ${open === 1 ? "einer davon dauert" : `${word(open)} davon dauern`} noch an.
+
+incident
+  Vorfall|Vorfälle
+
+action
+  Aktion|Aktionen
+
 the last ${days} days
   den letzten ${days} Tagen
 
 Nothing changed yet.
   Noch hat sich nichts geändert.
 
-Not in ${span}.
-  Nicht in ${span}.
+Not in ${span}.${broke}
+  Nicht in ${span}.${broke}
 
 ${Word(bad)} of ${more ? "more than " : ""}${plural(n, "action")} did not go through.
   ${n === 1 && !more ? "Die eine Aktion hat" : `${bad === 1 ? "Eine" : Word(bad)} von ${more ? "mehr als " : ""}${plural(n, "Aktion|Aktionen")} ${bad === 1 ? "hat" : "haben"}`} nicht geklappt.
@@ -22,8 +43,8 @@ Both actions went through.
 All ${n} actions went through.
   Alle ${n} Aktionen haben geklappt.
 
-In ${span}.${sec ? ` ${Word(sec)} touched security.` : ""}
-  In ${span}.${sec ? ` ${sec === 1 ? "Eine betraf" : `${Word(sec)} betrafen`} die Sicherheit.` : ""}
+In ${span}.${sec ? ` ${Word(sec)} touched security.` : ""}${broke}
+  In ${span}.${sec ? ` ${sec === 1 ? "Eine betraf" : `${Word(sec)} betrafen`} die Sicherheit.` : ""}${broke}
 
 the cell's settings
   die Einstellungen der Plattform

@@ -49,7 +49,7 @@
 <body>
 <main>
   <h1>Audit evidence{{if .Company}} of {{.Company}}{{end}}</h1>
-  <p class="lead">How changes, access, backups and updates of the company's IT were controlled from {{day .Since}} to {{day .Until}}, as the platform that runs it recorded by itself. Nobody wrote or edited these records by hand.</p>
+  <p class="lead">How changes, access, backups and updates of the company's IT were controlled, and what broke, from {{day .Since}} to {{day .Until}}, as the platform that runs it recorded by itself. Nobody wrote or edited these records by hand.</p>
   <div class="meta">
     <span>Period <b>{{at .Since}}</b> to <b>{{at .Until}}</b></span>
     <span>Made <b>{{at .GeneratedAt}}</b>{{if .GeneratedBy}} by <b>{{.GeneratedBy}}</b>{{end}}</span>
@@ -101,6 +101,13 @@
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>restore-tests.csv</code>.</p>{{end}}{{end}}
     <p class="more">Each app shows its last restore test, also one that ran before the audit log began to keep every test.</p>
     {{end}}
+
+    {{if eq .Key "incidents"}}{{with $.Incidents}}
+    <h3>What happened, oldest first</h3>
+    <table><tr><th scope="col">Began</th><th scope="col">Over</th><th scope="col">What</th><th scope="col">Kind</th></tr>
+    {{range first rows .}}<tr><td>{{at .Began}}</td><td>{{if .Ended}}{{at .Ended}}{{else}}<span class="bad">not yet</span>{{end}}</td><td>{{.What}}</td><td>{{.Kind}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">And {{.}} more in <code>incidents.csv</code>.</p>{{end}}
+    {{end}}{{end}}
 
     {{if eq .Key "access"}}
     <p class="more">Sign-in rules now: second factor {{if $.LoginPolicy.SecondFactorRequired}}required{{else}}<span class="bad">not required</span>{{end}}, passwords at least {{$.LoginPolicy.PasswordMinLength}} characters.</p>
