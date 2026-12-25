@@ -414,6 +414,10 @@ func (n *network) forward(c net.Conn, at netip.AddrPort) {
 		return
 	}
 	pod := to[rand.IntN(len(to))]
+	if !real.Contains(pod.Addr()) && pod.Port() == clamd {
+		scanner(c)
+		return
+	}
 	if !real.Contains(pod.Addr()) {
 		n.played.ch <- &played{Conn: c, at: net.TCPAddrFromAddrPort(pod)}
 		return

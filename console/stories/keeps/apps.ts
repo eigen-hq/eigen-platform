@@ -11,6 +11,8 @@ export type Comes = (who?: Person) => Promise<Page>;
 export type Work = {
   /** The version the company has before the update. */
   before: string;
+  /** What it fetches from the internet at its first start, which this cell does not have: folders of its volume, and the archives that go in there. */
+  fetches?: { image: string; volume: string; into: string; from: string[] };
   /** Puts something into the app, a file among it, and says what. */
   fill(comes: Comes): Promise<unknown>;
   /** Finds it again. */
@@ -69,6 +71,24 @@ async function vault(comes: Comes) {
     await page.addLocatorHandler(later, () => later.click());
   await page.locator("#newItemDropdown").click({ trial: true });
   return page;
+}
+
+/** Nextcloud's files as its own page talks to them. */
+async function files(page: Page) {
+  await page.waitForURL(/\/apps\//);
+  const requesttoken = (await page.locator("head").getAttribute("data-requesttoken"))!;
+  const me = (await page.locator("head").getAttribute("data-user"))!;
+  return async (method: string, path: string, body?: Buffer | object) => {
+    const sent = body && (Buffer.isBuffer(body) ? [...body] : JSON.stringify(body));
+    const [status, got] = await page.evaluate(async ([method, path, requesttoken, sent]) => {
+      const headers = { requesttoken, "OCS-APIRequest": "true", Accept: "application/json", ...(typeof sent === "string" && { "Content-Type": "application/json" }) };
+      const r = await fetch(path, { method, headers, body: Array.isArray(sent) ? new Uint8Array(sent) : sent });
+      return [r.status, [...new Uint8Array(await r.arrayBuffer())]] as const;
+    }, [method, path.replace("{me}", me), requesttoken, sent] as const);
+    const answer = Buffer.from(got);
+    expect(status, `${method} ${path}: ${answer.toString().slice(0, 500)}`).toBeLessThan(300);
+    return answer;
+  };
 }
 
 /** The smallest picture there is. */
@@ -247,6 +267,31 @@ export const apps: Record<string, Work> = {
         await page.getByText("Fundament gießen").first().click();
         await expect(page.getByText(has.note)).toBeVisible();
         expect(sum(await (await page.request.get(new URL(has.picture, page.url()).href)).body()), "the picture in the task").toBe(has.file);
+      }
+    },
+  },
+  nextcloud: {
+    before: "34.0.5",
+    fetches: {
+      image: "nextcloud:34.0.6-apache",
+      volume: "data",
+      into: "custom_apps",
+      from: ["user_oidc/releases/download/v8.13.0/user_oidc-v8.13.0.tar.gz", "files_antivirus/releases/download/v6.5.1/files_antivirus-v6.5.1.tar.gz"].map((f) => `https://github.com/nextcloud-releases/${f}`),
+    },
+    async fill(comes) {
+      await files(await comes(anna)); // somebody can only be given a file once Nextcloud knows them
+      const ask = await files(await comes(lea));
+      const paper = pdf(word("Statik "));
+      const has = { folder: word("Baustelle-"), file: sum(paper) };
+      await ask("MKCOL", `/remote.php/dav/files/{me}/${has.folder}`);
+      await ask("PUT", `/remote.php/dav/files/{me}/${has.folder}/Statik.pdf`, paper);
+      await ask("POST", "/ocs/v2.php/apps/files_sharing/api/v1/shares", { path: `/${has.folder}`, shareType: 0, shareWith: anna.id, permissions: 1 });
+      return has;
+    },
+    async see(comes, has: { folder: string; file: string }) {
+      for (const who of [lea, anna]) {
+        const ask = await files(await comes(who));
+        expect(sum(await ask("GET", `/remote.php/dav/files/{me}/${has.folder}/Statik.pdf`)), `what ${who.name} gets`).toBe(has.file);
       }
     },
   },

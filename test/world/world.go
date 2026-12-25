@@ -629,6 +629,9 @@ func (w *World) image(name string, trusts bool) (string, []string) {
 			trust = append(trust, "-e", "IPV6_ENABLED=false")
 		}
 		return name, trust
+	case strings.HasPrefix(name, "nextcloud:"):
+		// Brings a list of its own and copies it from here at every version.
+		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/usr/src/nextcloud/resources/config/ca-bundle.crt:ro"}
 	}
 	return name, nil
 }

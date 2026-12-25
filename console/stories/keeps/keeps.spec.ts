@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { anna, app as at, ask, expect, lea, open, phaseOf, removeApp, runsForReal, tonightsUpdates } from "../people.ts";
 import { test } from "../story.ts";
-import { apps } from "./apps.ts";
+import { apps, type Work } from "./apps.ts";
 
 // Named here, since what this test deletes may only ever be in the world: never
 // in the cell another setting on this computer points to.
@@ -43,12 +43,19 @@ function fetchImages({ spec }: App) {
   }
 }
 
+/** Lays what the app fetches at its first start into its volume, as soon as it is there. */
+function lay(name: string, { image, volume, into, from }: NonNullable<Work["fetches"]>) {
+  const to = new URL(`../../../bin/world/claims/app-${name}/${volume}`, import.meta.url).pathname;
+  for (const url of from)
+    execFileSync("docker", ["run", "--rm", "-i", "--entrypoint", "sh", "-v", `${to}:/to`, image, "-c", `until [ -d /to/${into} ]; do sleep 1; done; tar xz -C /to/${into}`], { input: execFileSync("curl", ["-fsSL", url], { maxBuffer: 1 << 28 }) });
+}
+
 const wanted = process.env.APP?.split(" ").filter(Boolean) ?? Object.keys(apps);
 for (const name of wanted) {
   test(`${name} keeps what people put into it`, async ({ browser }) => {
     test.setTimeout(45 * 60_000);
     const slow = { timeout: 15 * 60_000, intervals: [2000] };
-    const { before, fill, see } = apps[name]!;
+    const { before, fetches, fill, see } = apps[name]!;
     const now = entry(name), old = entry(name, before);
     const boss = await open(browser, anna);
     const ready = () => expect.poll(() => phaseOf(boss, name), slow).toBe("Ready");
@@ -71,6 +78,7 @@ for (const name of wanted) {
       await test.step(`people work in ${before}`, async () => {
         fetchImages(old);
         kubectl(["create", "-f", "-"], JSON.stringify(old));
+        if (fetches) lay(name, fetches);
         await ready();
         has = await fill(comes);
         await see(comes, has);

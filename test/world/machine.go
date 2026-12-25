@@ -72,7 +72,7 @@ func workload(p *corev1.Pod) string {
 var runsForReal = map[string][]string{
 	"kube-system": {"coredns", "kube-dns", "traefik", "helm-install-traefik", "helm-install-traefik-crd", "helm-install-gateway-api-crd"},
 	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-s3", "cell-metrics", "cell-logs", "cell-models", "cell-mcp", "cell-agent-ops", "cell-agent-packer",
-		"backup-gateway"},
+		"backup-gateway", "cell-scan"},
 }
 
 // realImages are the images that run as real containers wherever they are:
