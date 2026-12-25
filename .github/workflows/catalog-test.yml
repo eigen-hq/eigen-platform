@@ -1,0 +1,58 @@
+# Do the catalog's apps keep what people put into them (E-1195): the real app
+# in a played cell, an update from the version before, a backup, all of it
+# gone, brought back. Weekly on main, by hand for one app, and with a small
+# one on a pull request that changes the test itself.
+name: catalog-test
+on:
+  schedule:
+    - cron: '23 3 * * 0'
+  pull_request:
+    paths: [console/stories/keeps/keeps.spec.ts, .github/workflows/catalog-test.yml]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'An app of the catalog, such as paperless; empty takes them all'
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: catalog-test-${{ github.ref }}-${{ inputs.app }}
+  cancel-in-progress: true
+jobs:
+  apps:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: apps
+        env:
+          APP: ${{ github.event_name == 'pull_request' && 'vaultwarden' || inputs.app }}
+        run: |
+          every=$(sed -n '/^export const apps/,$s/^  "\{0,1\}\([a-z-]*\)"\{0,1\}: {$/\1/p' console/stories/keeps/apps.ts)
+          echo "apps=$(printf '%s\n' ${APP:-$every} | jq -Rnc '[inputs]')" | tee -a "$GITHUB_OUTPUT"
+  keeps:
+    needs: apps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      # What one app loses must not hide what another does.
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Room for the images
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/powershell /usr/local/share/boost
+      - name: The browser
+        run: cd console && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: ${{ matrix.app }} keeps what people put into it
+        env:
+          APP: ${{ matrix.app }}
+        run: make catalog-test
+      - name: What the cell said
+        if: failure()
+        run: tail -n 60 bin/world/logs/* 2>/dev/null || true
