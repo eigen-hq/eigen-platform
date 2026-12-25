@@ -478,7 +478,8 @@ func (a *Agent) models(ctx context.Context, running string, long bool) (modelsSt
 // resume takes up again the tasks of this agent that are still running
 // between two polls (E-184): an earlier run of the agent left them, or the
 // answer to a claim got lost. A run the API does not give back fails; the
-// transcript keeps what was said, and a reply goes on from there.
+// transcript keeps what was said, and a reply goes on from there. One whose
+// claim goes wrong otherwise waits for the next poll and holds up no other.
 func (a *Agent) resume(ctx context.Context, done chan<- struct{}) error {
 	// Read before the list. Only Run claims, as resume does, so no task
 	// is claimed in between.
@@ -515,14 +516,19 @@ func (a *Agent) resume(ctx context.Context, done chan<- struct{}) error {
 		a.isMine(r, true)
 		t, err := a.claim(ctx, r.Name, r.Attempt)
 		if errors.Is(err, errTaken) {
-			err = a.finish(withAttempt(ctx, r.Attempt), r.Name, failed(platform.Failure{What: "The agent stopped before it finished", Why: "it restarted or lost the platform's answer, and could not take the task up again",
-				Next: "Reply to let it go on, or ask again", Raw: err.Error()}.String()))
+			end := failed(platform.Failure{What: "The agent stopped before it finished", Why: "it restarted or lost the platform's answer, and could not take the task up again",
+				Next: "Reply to let it go on, or ask again", Raw: err.Error()}.String())
+			if err = a.send(withAttempt(ctx, r.Attempt), finishPath(r.Name), end, http.StatusOK, 3); err != nil {
+				a.mu.Lock()
+				a.mark(r.Name, r.Attempt, r.Attempt)
+				a.mu.Unlock()
+			}
 		} else if err == nil {
 			n++
 			a.spawn(ctx, t, done)
 		}
 		if err != nil {
-			return err
+			a.Log.Error("a running task is taken up again later", "task", r.Name, "error", err)
 		}
 	}
 	return nil
@@ -581,7 +587,8 @@ func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 			continue
 		}
 		if err != nil {
-			return n, err
+			a.Log.Error("a pending task is taken later", "task", p.Name, "error", err)
+			continue
 		}
 		t.waited = p.Waits != nil
 		n++
@@ -823,8 +830,10 @@ func (a *Agent) lost(ctx context.Context, name string) bool {
 // to keep the answer; a task it cannot end stays running, and resume takes
 // it up again.
 func (a *Agent) finish(ctx context.Context, name string, ans answer) error {
-	return a.send(ctx, "/v0/tasks/"+url.PathEscape(name)+"/finish", ans, http.StatusOK, 0)
+	return a.send(ctx, finishPath(name), ans, http.StatusOK, 0)
 }
+
+func finishPath(name string) string { return "/v0/tasks/" + url.PathEscape(name) + "/finish" }
 
 // circleNote and stockNote are the harness's own words to a model that works
 // on: they carry no name, so nobody takes them for a person's (E-890).

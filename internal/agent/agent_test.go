@@ -2056,20 +2056,32 @@ func TestResumeAfterAnEmptyLook(t *testing.T) {
 
 // A claim to take a run up again that the API answers with 503 is tried
 // again at the same attempt, and not at all once another process took the
-// run up (E-184).
+// run up (E-184). It holds up no other task (E-1055).
 func TestResumeAfterBusyClaim(t *testing.T) {
 	tk := askTask("Which version runs?")
 	tk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, From: new(int32)}
+	// The two others are on their own: one that runs, one that waits. The
+	// claim of a new one goes wrong too, and holds up neither.
+	var others []client.Object
+	for i, name := range []string{"runs", "stuck", "waits"} {
+		o := tk.DeepCopy()
+		o.Name, o.UID, o.CreationTimestamp = name, types.UID("uid-"+name), metav1.NewTime(time.Unix(int64(i), 0))
+		if name != "runs" {
+			o.Status = cellv1.TaskStatus{}
+		}
+		others = append(others, o)
+	}
 	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
 		return agenttest.Turn{Text: "1.0"}, nil
-	}, tk)
+	}, append(others, tk, &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"},
+		Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"*"}, Tools: []string{"*"}, MaxTasks: 5}})...)
 	target, err := url.Parse(c.agent.API.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var claims atomic.Int32
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/claim") {
+		if strings.HasSuffix(r.URL.Path, tk.Name+"/claim") || strings.HasSuffix(r.URL.Path, "stuck/claim") {
 			claims.Add(1)
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
@@ -2078,9 +2090,19 @@ func TestResumeAfterBusyClaim(t *testing.T) {
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
-	if err := c.agent.resume(context.Background(), nil); err == nil || c.agent.mine[tk.Name] != [2]int{0, 0} {
+	if err := c.agent.resume(context.Background(), nil); err != nil || c.agent.mine[tk.Name] != [2]int{0, 0} {
 		t.Fatalf("busy claim: %v, known %v", err, c.agent.mine)
 	}
+	if _, err := c.agent.start(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	c.agent.wg.Wait()
+	for name, want := range map[string]cellv1.RunPhase{"runs": cellv1.RunSucceeded, "waits": cellv1.RunSucceeded, "stuck": ""} {
+		if got, _ := c.task(t, name); got.Status.Phase != want {
+			t.Errorf("task %s beside busy claims: %+v", name, got.Status)
+		}
+	}
+	claims.Store(1)
 	got, _ := c.task(t, tk.Name)
 	got.Status.Attempts = 1
 	if err := c.kube.Status().Update(context.Background(), got); err != nil {
@@ -2118,13 +2140,12 @@ func TestResumeAfterDroppedClaim(t *testing.T) {
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
-	if err := c.agent.resume(context.Background(), nil); err == nil {
-		t.Fatal("dropped claim: no error")
+	for range 2 {
+		if err := c.agent.resume(context.Background(), nil); err != nil {
+			t.Fatal(err)
+		}
+		c.agent.wg.Wait()
 	}
-	if err := c.agent.resume(context.Background(), nil); err != nil {
-		t.Fatal(err)
-	}
-	c.agent.wg.Wait()
 	if got, _ := c.task(t, tk.Name); got.Status.Phase != cellv1.RunSucceeded || got.Status.Attempts != 1 {
 		t.Errorf("task %+v", got.Status)
 	}
