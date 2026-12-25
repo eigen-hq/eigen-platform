@@ -265,6 +265,25 @@ snapshotter() {
     kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/$1?ref=$EXTERNAL_SNAPSHOTTER_COMMIT"
 }
 
+# without_group <API group> takes the kinds of a group out of the manifests on
+# stdin.
+without_group() { group=$1 perl -0777 -ne 'print join "---\n", grep { !/^  group: \Q$ENV{group}\E$/m } split /^---\n/m'; }
+
+# drop_kinds <kind.group>... takes kinds away that a cell got with a part of
+# the platform and that nothing uses: Kubernetes holds the form and the rules
+# of every kind in memory for as long as it is there, about 3 MB each (E-1223).
+# One with anything of its kind in the cell stays, and so do the others: they
+# belong together.
+drop_kinds() {
+  local kinds used
+  kinds=$(kubectl get crd "$@" --ignore-not-found -o name) || return
+  [ -n "$kinds" ] || return 0
+  kinds=$(sed 's|.*/||' <<<"$kinds")
+  used=$(kubectl get "$(paste -sd , - <<<"$kinds")" -A -o name) || return
+  # shellcheck disable=SC2086  # one word per kind
+  [ -n "$used" ] || kubectl delete crd $kinds --wait=false >/dev/null
+}
+
 # longhorn_kept keeps the Longhorn that runs when this release names an older
 # one, as the release before does when an update went back: Longhorn refuses
 # that way, and its volumes may be in the newer one's form already (E-1052).

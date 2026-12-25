@@ -143,7 +143,7 @@ later() { if [ -n "$new_cell" ]; then waits+=("$(printf '%q ' "$@")"); else "$@"
 # What Longhorn is made of. It takes longest to come up, so on a new cell it
 # starts first.
 storage_parts() {
-  snapshotter client/config/crd | kubectl apply -f - >/dev/null
+  snapshotter client/config/crd | without_group groupsnapshot.storage.k8s.io | kubectl apply -f - >/dev/null
   # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
   snapshotter deploy/kubernetes/snapshot-controller |
     pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
