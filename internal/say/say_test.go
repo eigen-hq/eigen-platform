@@ -55,6 +55,11 @@ func TestIn(t *testing.T) {
 		Entry{Key: "It is there since {@day}", Text: "Es ist seit dem {day} da"},
 		Entry{Key: "Open {title}", Text: "{title} öffnen"},
 		Entry{Key: "Look at {title}", Text: "Sieh dir an: {title}"},
+		Entry{Key: "It connects to {~parts}.", Text: "Es verbindet sich mit {parts}."},
+		Entry{Key: "Did you know?", Text: "Wusstest du das?"},
+		Entry{Key: "{username} has {#n} apps", Text: "{username} hat {n} Apps"},
+		Entry{Key: "Guest Wi-Fi of this house", Text: "Gäste-WLAN dieses Hauses"},
+		Entry{Key: "Holes that are {/~levels} count", Text: "{levels|critical, high or medium=Mindestens mittelschwere Lücken|{levels}} zählen"},
 	)
 	for in, want := range map[string]string{
 		"Files is gone":        "Files ist weg",
@@ -100,6 +105,7 @@ func TestIn(t *testing.T) {
 		"nobody may open it.":                                          "Niemand darf es öffnen.",
 		// Where one ends and the next begins, its own words tell.
 		"Anna von der Lee never signed in since 3 days, and the account is open.": "Anna von der Lee war seit 3 Tagen nie angemeldet, und das Konto ist offen.",
+		"Ben never signed in since 1 January 2026, and the account is open.":      "Ben war seit 1. Januar 2026 nie angemeldet, und das Konto ist offen.",
 		"Anna Lee approved it.":      "Anna Lee hat Ja gesagt.",
 		"Anna Lee thought about it.": "Anna Lee thought about it.",
 		// A name that touches a word brings its space.
@@ -120,6 +126,19 @@ func TestIn(t *testing.T) {
 		"Calendar: it ran out of memory":          "Calendar: ihr ging der Arbeitsspeicher aus",
 		"Team chat: it ran out of memory":         "Team chat: ihr ging der Arbeitsspeicher aus",
 		"It says Calendar, mail and the key too.": "Es nennt auch Calendar, die Mail und der Schlüssel.",
+		// The last thing in a sentence may be long, whatever ends it.
+		"It connects to the mail: 1 app.": "Es verbindet sich mit die Mail: 1 App.",
+		// A name in small letters starts a sentence too.
+		"Did you know? ada has 3 apps":               "Wusstest du das? ada hat 3 Apps",
+		"Files is gone. ada has 3 apps. It is there": "Files ist weg. ada hat 3 Apps. It is there",
+		"Files is gone. ada has 3 apps":              "Files ist weg. ada hat 3 Apps",
+		// What stands in brackets is mostly a name or a number.
+		"It ran out of memory (exit 137).":              "Ihr ging der Arbeitsspeicher aus (exit 137).",
+		"It ran out of memory (signed in)":              "Ihr ging der Arbeitsspeicher aus (angemeldet)",
+		"Food (it ran out of memory)":                   "Food (it ran out of memory)",
+		"Guest Wi-Fi of this house: on":                 "Gäste-WLAN dieses Hauses: an",
+		"Files: off":                                    "Files: off",
+		"Holes that are critical, high or medium count": "Mindestens mittelschwere Lücken zählen",
 	} {
 		if got := In("xx", in); got != want {
 			t.Errorf("%q\n got %q\nwant %q", in, got, want)

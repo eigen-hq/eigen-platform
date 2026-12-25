@@ -15,9 +15,11 @@ type grammar struct {
 	lasts func(value, before string) (string, bool)
 	// day says a date, if it is one.
 	day func(value string) (string, bool)
+	// switched is "on" and "off" behind what was switched.
+	switched map[string]string
 }
 
-var german = grammar{and: "und", or: "oder", lasts: germanDuration, day: germanDay}
+var german = grammar{and: "und", or: "oder", lasts: germanDuration, day: germanDay, switched: map[string]string{"on": "an", "off": "aus"}}
 
 var (
 	oneDuration = `(\d+) (second|minute|hour|day|week|month|year)s?`

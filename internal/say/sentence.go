@@ -282,7 +282,7 @@ func (s *sentence) best(t *table, text string) ([]string, bool) {
 				continue
 			}
 			if p.kind == ours && s.knows(t, p.name, values[i]) {
-				n++
+				n += len(wordsOf(values[i]))
 			}
 			i++
 		}
@@ -324,10 +324,10 @@ func (s *sentence) loose(t *table, values []string) bool {
 		}
 		v := values[i]
 		i++
-		if p.kind == ours && at == len(s.pieces)-1 {
+		if p.kind == ours && (at == len(s.pieces)-1 || at == len(s.pieces)-2 && s.pieces[at+1].text == ".") {
 			continue
 		}
-		if strings.Contains(v, ": ") || strings.Contains(v, "\n") || len(sentences(v)) > 1 {
+		if more.MatchString(v) {
 			return true
 		}
 		// "from Sales or from Berlin" is no list of two names.
@@ -341,6 +341,9 @@ func (s *sentence) loose(t *table, values []string) bool {
 	}
 	return false
 }
+
+// more is where a text goes on after a name.
+var more = regexp.MustCompile(`: |\n|[.?!] `)
 
 var between = regexp.MustCompile(`, | and\x{2060}? | or\x{2060}? `)
 
@@ -577,6 +580,13 @@ const Joined = "\u2060"
 // list says "a, b and c". Parts that are the platform's are said one by one,
 // each in the way the translation has for it.
 func (t *table) list(v held, n node) string {
+	for _, c := range n.cases {
+		if !c.other && c.when == v.value {
+			var b strings.Builder
+			write(&b, t, c.say, nil)
+			return b.String()
+		}
+	}
 	and, says := " and", t.and
 	if strings.HasPrefix(v.kind, either) {
 		and, says = " or", t.or

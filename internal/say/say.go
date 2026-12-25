@@ -91,14 +91,24 @@ func (t *table) say(text string, words int) (string, bool) {
 		return known.text, known.all
 	}
 	out, all := t.compose(text, words)
+	if len(text) > keeps {
+		return out, all // its parts are kept
+	}
 	t.mu.Lock()
-	if len(t.kept) > 5000 {
+	if len(t.kept) >= keptMost {
 		clear(t.kept)
 	}
 	t.kept[at] = answer{out, all}
 	t.mu.Unlock()
 	return out, all
 }
+
+// A page asks for the same texts again and again. What is kept of them stays
+// below two megabytes: so many, none longer than keeps.
+const (
+	keptMost = 4000
+	keeps    = 400
+)
 
 // item is what a line of a list starts with.
 var item = regexp.MustCompile(`^\s*(- |\d+\. )|^\s+`)
@@ -145,6 +155,9 @@ func (t *table) apart(text string, words int) (string, bool) {
 	if len(parts) > 1 {
 		return t.run(parts, words)
 	}
+	if out, ok := t.small(text, words); ok {
+		return out, true
+	}
 	// "The update of Files: the app did not start."
 	for at := strings.Index(text, ": "); at > 0; {
 		head, headAll := text[:at], false
@@ -154,6 +167,9 @@ func (t *table) apart(text string, words int) (string, bool) {
 			}
 		}
 		tail, tailAll := t.say(text[at+2:], words)
+		if on := t.switched[tail]; headAll && on != "" {
+			tail, tailAll = on, true
+		}
 		if headAll || tailAll && strings.Count(text[at+2:], " ") > 1 {
 			return head + ": " + tail, headAll && tailAll
 		}
@@ -163,6 +179,9 @@ func (t *table) apart(text string, words int) (string, bool) {
 		}
 		at += 2 + next
 	}
+	if out, all, ok := t.noted(text, words); ok {
+		return out, all
+	}
 	if out, ok := t.joined(text, words); ok {
 		return out, true
 	}
@@ -170,6 +189,50 @@ func (t *table) apart(text string, words int) (string, bool) {
 		return t.each(text, "; ", words)
 	}
 	return text, !strings.ContainsFunc(text, unicode.IsLetter)
+}
+
+// small says two sentences of which the second starts with a name in small
+// letters: "It is locked. ada cannot sign in."
+func (t *table) small(text string, words int) (string, bool) {
+	for at := strings.Index(text, ". "); at > 0; {
+		if head, all := t.say(text[:at+1], words); all {
+			if tail, all := t.say(text[at+2:], words); all {
+				return head + " " + tail, true
+			}
+		}
+		next := strings.Index(text[at+2:], ". ")
+		if next < 0 {
+			break
+		}
+		at += 2 + next
+	}
+	return "", false
+}
+
+// noted says a sentence with something in brackets behind it, which stays as
+// it is unless all of it is the platform's: "Locks a person out (name ada)."
+func (t *table) noted(text string, words int) (out string, all, ok bool) {
+	stem, stop := strings.CutSuffix(text, ".")
+	in, ok := strings.CutSuffix(stem, ")")
+	for at := strings.Index(in, " ("); ok && at > 0; {
+		if head, known, _ := t.look(in[:at], words); known && !likeName(in[:at]) {
+			note, all := t.say(in[at+2:], words)
+			if !all {
+				note = in[at+2:]
+			}
+			out := head + " (" + note + ")"
+			if stop {
+				out += "."
+			}
+			return out, all, true
+		}
+		next := strings.Index(in[at+2:], " (")
+		if next < 0 {
+			break
+		}
+		at += 2 + next
+	}
+	return "", false, false
 }
 
 // joined says what the code put together with an "and" or an "or", if it knows
@@ -245,7 +308,7 @@ func sentences(text string) []string {
 		if next == '(' {
 			next, _ = utf8.DecodeRuneInString(text[i+2+n:])
 		}
-		if unicode.IsUpper(next) || unicode.IsDigit(next) || strings.ContainsRune(`"“„`, next) {
+		if text[i] != '.' || unicode.IsUpper(next) || unicode.IsDigit(next) || strings.ContainsRune(`"“„`, next) {
 			out, from = append(out, text[from:i+1]), i+2
 		}
 	}
