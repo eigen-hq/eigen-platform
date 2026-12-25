@@ -27,7 +27,7 @@
   const msg = (e: unknown) => {
     const t = e instanceof Error ? e.message : String(e);
     // The refusal people meet most, in their words.
-    return /answered 40[13]\b/.test(t) ? "The provider does not take this key. Copy it there once more, or make a new one." : t;
+    return /\b(answered|mit) 40[13]\b/.test(t) ? "The provider does not take this key. Copy it there once more, or make a new one." : t;
   };
   // svelte-ignore state_referenced_locally
   const known = !!provider;

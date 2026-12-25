@@ -1,6 +1,9 @@
 Nothing changed: the record of what happens cannot be written right now
   Nichts wurde geändert: Das Protokoll lässt sich gerade nicht schreiben
 
+via assistant
+  über den Assistenten
+
 // {via}: app | assistant
 via {~via}
   {via|app=über eine App|assistant=über den Assistenten|via {via}}

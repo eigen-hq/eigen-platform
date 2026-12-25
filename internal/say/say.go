@@ -435,7 +435,7 @@ func (t *round) look(text string, words int) (out string, ok, loose bool) {
 		}
 	}
 	for _, w := range ways {
-		if s := t.whole[w.text]; s != nil && s.words >= words {
+		if s := t.whole[w.text]; s != nil && (s.words >= words || s.note && s.words > 1) {
 			return w.as(s.said(t, nil)), true, false
 		}
 	}

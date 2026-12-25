@@ -10,6 +10,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { SPOKEN } from "../../lib/spoken";
 
   let { admin }: { admin: boolean } = $props();
 
@@ -66,7 +67,7 @@
       if (!("username" in a)) throw new Error("This waits for an admin now. You find it under Changes.");
       // The invite's outcome, first letter up: "an invite went to ..." or why none did.
       const invite = a.invite ? ` ${a.invite.charAt(0).toUpperCase()}${a.invite.slice(1)}.` : "";
-      said = { text: `${a.name || a.username} is in until ${until(a.until)}, then locked again by itself.${invite}`, bad: !!a.invite && !a.invite.startsWith("an invite went") };
+      said = { text: `${a.name || a.username} is in until ${until(a.until)}, then locked again by itself.${invite}`, bad: !!a.invite && !SPOKEN.inviteWent.test(a.invite) };
       form = null;
       await load();
     } catch (err) {

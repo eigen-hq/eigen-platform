@@ -17,6 +17,7 @@
   import Access from "./Access.svelte";
   import Choice from "./Choice.svelte";
   import Todo from "./Todo.svelte";
+  import { SPOKEN } from "../../lib/spoken";
 
   let {
     d,
@@ -43,7 +44,7 @@
   // read is the one to give access to.
   let closed = $state("");
   let closedWhy = $state<string>();
-  const asksAccess = $derived(phase.key === "read" && d.input.kind === "git" && /may not read/.test(d.summary));
+  const asksAccess = $derived(phase.key === "read" && d.input.kind === "git" && SPOKEN.mayNotRead.test(d.summary));
   async function look() {
     closed = "";
     for (const url of [d.input.url, d.adapts?.project]) {

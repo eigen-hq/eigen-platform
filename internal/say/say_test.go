@@ -176,11 +176,12 @@ func TestIn(t *testing.T) {
 		"the mail":                                     "the mail",
 		strings.Repeat("Try again in a minute. ", 200): strings.Repeat("Try again in a minute. ", 200),
 		// What the platform notes in small letters, and what it names, it knows.
-		"restart wiki":                              "wiki neu starten",
-		"restart it when you can":                   "restart it when you can",
-		"Undo of wiki-update-a":                     "Rücknahme von wiki-update-a",
-		"Undo of Files":                             "Undo of Files",
-		"open it to nobody":                         "open it to nobody",
+		"restart wiki":            "wiki neu starten",
+		"restart it when you can": "restart it when you can",
+		"signed in":               "angemeldet",
+		"Undo of wiki-update-a":   "Rücknahme von wiki-update-a",
+		"Undo of Files":           "Undo of Files",
+		"open it to nobody":       "open it to nobody",
 		"open Files to anyone who reaches the cell": "Files für alle öffnen, die hierherkommen",
 	} {
 		if got := Whole("xx", in); got != want {

@@ -20,8 +20,8 @@ type sentence struct {
 	// with hardly any, such as "{from} to {to}", which many a text looks like.
 	words, letters int
 	slight         bool
-	// note is one that starts small and is no part of a longer one, such as
-	// "restart {name}": the platform's own word on what it did.
+	// note is one that starts small and with a word that says something, such
+	// as "restart {name}": the platform's own word on what it did.
 	note bool
 }
 
@@ -193,7 +193,7 @@ func newSentence(key, text string) (*sentence, error) {
 	}
 	s.slight = s.words < slightest
 	if first := s.pieces[0]; first.name == "" && startsWith(first.text, unicode.IsLower) {
-		s.note = slices.ContainsFunc(wordsOf(s.own()), func(w string) bool { return !little.MatchString(w) })
+		s.note = !little.MatchString(firstWord(first.text))
 	}
 	uses := arguments(s.to)
 	var wrong []error
@@ -265,17 +265,6 @@ func named(v string) bool {
 
 // little are words that say nothing by themselves.
 var little = regexp.MustCompile(`(?i)^(a|an|and|are|as|at|by|for|from|in|is|it|of|on|or|out|since|the|to|until|was|were|with)$`)
-
-// own are the words of a sentence without its arguments.
-func (s *sentence) own() string {
-	var b strings.Builder
-	for _, p := range s.pieces {
-		if p.name == "" {
-			b.WriteString(p.text + " ")
-		}
-	}
-	return b.String()
-}
 
 // enough tells whether a sentence says so many words that it is the
 // platform's also where others write: words it knows in an argument and the
