@@ -13,6 +13,7 @@ import (
 	"net"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -639,19 +640,36 @@ func TestImageAppLifecycle(t *testing.T) {
 		}
 		return nil
 	})
-	// The company's name and language reach the app once somebody says them.
+	// The company's name and language reach the app in the night after
+	// somebody says them: people work in it now (E-1247).
+	night := configOf(cell.Updates, map[string]string{"start": strconv.Itoa((time.Now().UTC().Hour() + 12) % 24), "hours": "1"})
 	about := configOf(cell.Company, map[string]string{"name": "Mueller Bau", "language": "de"})
-	if err := k8s.Create(ctx, about); err != nil {
+	for _, cm := range []*corev1.ConfigMap{night, about} {
+		if err := k8s.Create(ctx, cm); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = k8s.Delete(ctx, cm) })
+	}
+	var runs appsv1.Deployment
+	for range 15 {
+		time.Sleep(200 * time.Millisecond)
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "notes"}, &runs); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(fmt.Sprint(runs.Spec.Template), "Mueller Bau") {
+			t.Fatal("the company's name restarts an app in the middle of the day")
+		}
+	}
+	night.Data = map[string]string{"start": "0", "hours": "24"}
+	if err := k8s.Update(ctx, night); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = k8s.Delete(ctx, about) })
 	eventually(t, func() error {
-		var d appsv1.Deployment
-		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "notes"}, &d); err != nil {
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "notes"}, &runs); err != nil {
 			return err
 		}
 		said := map[string]string{}
-		for _, e := range d.Spec.Template.Spec.Containers[0].Env {
+		for _, e := range runs.Spec.Template.Spec.Containers[0].Env {
 			said[e.Name] = e.Value
 		}
 		if said["COMPANY"] != "Mueller Bau" || said["COMPANY_LANG"] != "de" {

@@ -3428,6 +3428,21 @@ spec:
                 description: ExpiryWarned is the expiresAt the owner was warned of.
                 format: date-time
                 type: string
+              fromCell:
+                description: |-
+                  FromCell is what of the settings for the whole cell its pods run with:
+                  what people set since then waits for the night (E-1247).
+                properties:
+                  bandwidth:
+                    description: Bandwidth is what it sends out at most, in Mbit/s,
+                      0 for no cap.
+                    format: int32
+                    type: integer
+                  company:
+                    type: string
+                  language:
+                    type: string
+                type: object
               hosts:
                 description: Hosts says where each host of access.hosts is served,
                   once it is.
