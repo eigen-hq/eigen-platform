@@ -270,8 +270,8 @@ func (a *around) databases(ctx context.Context) error {
 				return err
 			}
 			volumes = append(volumes, corev1.Volume{Name: "server", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: name + "-server"}}},
-				corev1.Volume{Name: "archive", VolumeSource: corev1.VolumeSource{HostPath: &corev1.HostPathVolumeSource{Path: a.w.archive()}}})
-			mounts = append(mounts, corev1.VolumeMount{Name: "server", MountPath: "/server", ReadOnly: true}, corev1.VolumeMount{Name: "archive", MountPath: "/archive", ReadOnly: true})
+				corev1.Volume{Name: archiveVolume})
+			mounts = append(mounts, corev1.VolumeMount{Name: "server", MountPath: "/server", ReadOnly: true}, corev1.VolumeMount{Name: archiveVolume, MountPath: "/archive", ReadOnly: true})
 		}
 		extensions, _, _ := unstructured.NestedSlice(c.Object, "spec", "postgresql", "extensions")
 		for _, e := range extensions {

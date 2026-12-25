@@ -4,10 +4,11 @@
 // the ingress, the databases and every right are real. Only the machine is
 // played: it runs the containers the platform itself is made of, what copies
 // and brings back an app's files, and the company's own products, and says of
-// every other that it is up. How large it is and how full, a test decides.
+// every other that it is up, unless a test wants that one for real (Real).
+// How large it is and how full, a test decides.
 //
 // What it cannot show is what needs a real machine: images that do not
-// start, network policies, a disk that fails, an app's database in a backup.
+// start, network policies, a disk that fails.
 // test/restore.sh and test/update.sh have one.
 package world
 
@@ -37,10 +38,13 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
 )
 
@@ -450,6 +454,11 @@ func (w *World) kubernetes(ctx context.Context) error {
 	return fmt.Errorf("k3s does not come up: %w\n%s", last, logs(ctx, label+"-k3s", 20))
 }
 
+// access is how this computer reaches the cell's Kubernetes, as its owner.
+func (w *World) access() (*rest.Config, error) {
+	return clientcmd.BuildConfigFromFlags("", filepath.Join(w.dir, "kubeconfig"))
+}
+
 // connect writes the two kubeconfigs, for this computer and for the network,
 // and asks whether Kubernetes answers.
 func (w *World) connect(ctx context.Context, at string) error {
@@ -462,11 +471,14 @@ func (w *World) connect(ctx context.Context, at string) error {
 			return err
 		}
 	}
-	cfg, err := clientcmd.BuildConfigFromFlags("", filepath.Join(w.dir, "kubeconfig"))
+	cfg, err := w.access()
 	if err != nil {
 		return err
 	}
 	cfg.QPS, cfg.Burst = 500, 1000
+	if err := cellv1.AddToScheme(scheme.Scheme); err != nil {
+		return err
+	}
 	if w.kube, err = client.New(cfg, client.Options{}); err != nil {
 		return err
 	}

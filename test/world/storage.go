@@ -418,6 +418,11 @@ func (a *around) copies(ctx context.Context) error {
 	return nil
 }
 
+// archiveVolume is the volume a database has the copies in, all databases'
+// alike. No pod may ask for a folder of the machine (Pod Security), so the
+// world knows it by its name.
+const archiveVolume = "world-archive"
+
 // archive is where the copies of databases lie.
 func (w *World) archive() string { return filepath.Join(w.dir, "archive") }
 

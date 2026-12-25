@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories detection release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -126,6 +126,9 @@ smoke: tools console/node_modules ## Does it work at all: a new cell, its first 
 
 stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace)
 	$(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
+
+catalog-test: tools console/node_modules ## Do the catalog's apps keep what people put into them: the real app, an update, a backup, all gone, brought back (APP=paperless takes one; docs/testing.md)
+	$(call STORIES,--project keeps)
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status

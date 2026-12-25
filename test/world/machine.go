@@ -85,11 +85,11 @@ func realImage(name string) bool {
 }
 
 // runsReal is whether a pod runs as real containers: also every one of an app
-// a test asked for (Real), but for what looks into the archive of a database,
-// which is the world's (copies).
+// a test asked for (Real), but for what only looks into the archive of a
+// database, which is the world's (copies), and what only fetches an image.
 func (w *World) runsReal(p *corev1.Pod) bool {
 	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
-		w.isReal(p.Namespace) && !slices.ContainsFunc(p.Spec.Containers, func(c corev1.Container) bool { return c.Name == "barman" }) ||
+		w.isReal(p.Namespace) && !slices.ContainsFunc(p.Spec.Containers, func(c corev1.Container) bool { return c.Name == "barman" || c.Name == "pull" }) ||
 		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return !realImage(c.Image) })
 }
 
@@ -865,9 +865,9 @@ func (m *machine) volume(p *corev1.Pod, dir, name string) string {
 		if v.Name == name && v.PersistentVolumeClaim != nil {
 			return filepath.Join(m.w.dir, "claims", p.Namespace, v.PersistentVolumeClaim.ClaimName)
 		}
-		if v.Name == name && v.HostPath != nil && strings.HasPrefix(v.HostPath.Path, m.w.dir) {
-			return v.HostPath.Path // the world's own (databases)
-		}
+	}
+	if name == archiveVolume {
+		return m.w.archive()
 	}
 	return filepath.Join(dir, "volumes", name)
 }

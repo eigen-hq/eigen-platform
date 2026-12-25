@@ -29,5 +29,6 @@ export default defineConfig({
     { name: "first day", testMatch: "first-day.story.ts" },
     { name: "smoke", testMatch: "smoke.spec.ts", dependencies: ["first day"] },
     { name: "stories", testMatch: "*.story.ts", testIgnore: "first-day.story.ts", dependencies: ["first day"] },
+    { name: "keeps", testMatch: "keeps/*.spec.ts", dependencies: ["first day"] },
   ],
 });

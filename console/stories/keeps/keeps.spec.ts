@@ -1,0 +1,103 @@
+// What a company puts into an app of the catalog is still there after an
+// update and comes back from a backup (docs/testing.md, "What an app keeps").
+// The app is the real one here, with its real database: somebody works in the
+// version before, the cell updates it and backs it up, all of it goes, and the
+// cell brings it back from the backup alone.
+import { execFileSync } from "node:child_process";
+import { anna, app as at, ask, expect, lea, open, phaseOf, removeApp, runsForReal, tonightsUpdates } from "../people.ts";
+import { test } from "../story.ts";
+import { apps } from "./apps.ts";
+
+const kubectl = (args: string[], input?: string) => execFileSync("../bin/kubectl", args, { input, encoding: "utf8", cwd: new URL("../..", import.meta.url).pathname });
+
+type App = {
+  metadata: { name: string };
+  spec: { title: string; version: string; digests?: Record<string, string>; access: { subdomain: string }; source: { image?: { repository: string; tag?: string; containers?: { repository?: string; tag?: string }[] } } };
+};
+
+/** An entry of the catalog, in the version it has there or in another one. */
+function entry(name: string, version?: string): App {
+  const made = JSON.parse(kubectl(["create", "--dry-run=client", "-o", "json", "-f", `../catalog/${name}/manifest.yaml`])) as App;
+  if (!version) return made;
+  made.spec.version = version;
+  delete made.spec.digests;
+  // What comes in several images names each by its digest beside the version.
+  for (const c of made.spec.source.image?.containers ?? []) if (c.tag?.includes(".app.version")) c.tag = c.tag.replace(/@.*$/, "");
+  return made;
+}
+
+/** Fetches its images before the cell waits for them. */
+function fetchImages({ spec }: App) {
+  const image = spec.source.image!;
+  for (const { repository = image.repository, tag } of [image, ...(image.containers ?? [])]) {
+    const name = `${repository}:${(tag ?? spec.version).replace(/{{ *\.app\.version *}}/, spec.version)}`;
+    const pinned = repository === image.repository && spec.digests?.[spec.version] ? `${name}@${spec.digests[spec.version]}` : name;
+    try {
+      execFileSync("docker", ["image", "inspect", pinned], { stdio: "ignore" });
+    } catch {
+      execFileSync("docker", ["pull", "-q", pinned], { stdio: "ignore" });
+    }
+  }
+}
+
+const wanted = process.env.APP?.split(" ").filter(Boolean) ?? Object.keys(apps);
+for (const name of wanted) {
+  test(`${name} keeps what people put into it`, async ({ browser }) => {
+    test.setTimeout(45 * 60_000);
+    const slow = { timeout: 15 * 60_000, intervals: [2000] };
+    const { before, fill, see } = apps[name]!;
+    const now = entry(name), old = entry(name, before);
+    const boss = await open(browser, anna);
+    const ready = () => expect.poll(() => phaseOf(boss, name), slow).toBe("Ready");
+    const through = async (change: { name: string }) => {
+      await expect.poll(async () => (await ask<{ phase: string }>(boss, "GET", `/v0/changes/${change.name}`)).phase, slow).toMatch(/Succeeded|Failed|RolledBack|Rejected/);
+      const how = await ask<{ phase: string; message?: string }>(boss, "GET", `/v0/changes/${change.name}`);
+      expect(how.phase, how.message).toBe("Succeeded");
+    };
+    /** Somebody comes to the app anew, over the cell's sign-in. */
+    const comes = async (who = lea) => {
+      const page = await open(browser, who);
+      await page.goto(at(now.spec.access.subdomain));
+      return page;
+    };
+
+    if (await phaseOf(boss, name)) await removeApp(boss, name); // left by a run with KEEP
+    await runsForReal(`app-${name}`);
+    let has: unknown;
+    try {
+      await test.step(`people work in ${before}`, async () => {
+        fetchImages(old);
+        kubectl(["create", "-f", "-"], JSON.stringify(old));
+        await ready();
+        has = await fill(comes);
+        await see(comes, has);
+      });
+      await test.step(`the cell updates it to ${now.spec.version}`, async () => {
+        fetchImages(now);
+        await tonightsUpdates();
+        const change = (await ask<{ name: string; app: string; action: string }[]>(boss, "GET", "/v0/changes")).find((c) => c.app === name && c.action === "update");
+        expect(change, "the cell takes the newer version by itself").toBeTruthy();
+        await through(change!);
+        await see(comes, has);
+      });
+      await test.step("it is backed up, and all of it goes", async () => {
+        const { backups } = await ask<{ backups: { name: string }[] }>(boss, "POST", "/v0/backups", { apps: [name] });
+        await expect.poll(async () => (await ask<{ name: string; phase: string }[]>(boss, "GET", "/v0/backups")).find((b) => b.name === backups[0]!.name)?.phase, slow).toBe("Completed");
+        await removeApp(boss, name);
+        await expect.poll(() => kubectl(["get", "namespace", `app-${name}`, "--ignore-not-found", "-o", "name"]), slow).toBe("");
+      });
+      await test.step("the cell brings it back from the backup alone", async () => {
+        await ask(boss, "POST", "/v0/move-in/backups");
+        await expect.poll(async () => (await ask<{ looking: boolean; apps: { name: string }[] }>(boss, "GET", "/v0/move-in/backups")).apps.map((a) => a.name), slow).toContain(name);
+        await ask(boss, "POST", "/v0/move-in", { backups: true });
+        await expect.poll(() => phaseOf(boss, name), slow).toBe("Ready");
+        await see(comes, has);
+      });
+      await test.step("people go on working in it", async () => {
+        await see(comes, await fill(comes));
+      });
+    } finally {
+      if (!process.env.KEEP && (await phaseOf(boss, name))) await removeApp(boss, name);
+    }
+  });
+}
