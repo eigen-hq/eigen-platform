@@ -425,6 +425,13 @@ func (s *TaskStatus) Approving(now time.Time) bool {
 	return p != nil && p.ApprovingUntil != nil && now.Before(p.ApprovingUntil.Time)
 }
 
+// Rests tells whether no agent is at work on the task: its run ended, or
+// waits for something that may pass (E-1055). What it proposed is decided
+// then.
+func (s *TaskStatus) Rests() bool {
+	return s.Phase == RunSucceeded || s.Phase == RunFailed || s.Phase == RunWaitingForInput || s.Phase == RunPending && s.Waits != nil
+}
+
 // MaxQueued is the most messages a task queues (status.queued MaxItems).
 const MaxQueued = 8
 
@@ -434,6 +441,11 @@ const MaxQueued = 8
 func (s *TaskStatus) GoOn(r *TaskReply) {
 	if r != nil {
 		s.Queued = append(s.Queued, *r)
+	}
+	// A run that had to wait before it read its reply (E-1055) leaves it to
+	// this one.
+	if w := s.Waits; w != nil && s.Phase == RunPending && s.Reply != nil && s.From != nil && *s.From == w.At {
+		s.Queued = append([]TaskReply{*s.Reply}, s.Queued...)
 	}
 	s.EndRun()
 	next := s.Queued[0]

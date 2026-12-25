@@ -948,6 +948,8 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return errorf(http.StatusConflict, "I cannot pick this up where it stopped | Nothing was kept of how far it got. | Ask again in a new conversation. | raw: task %s", t.Name)
 	case !resume && t.Status.Phase != "" && t.Status.Phase != cellv1.RunPending:
 		return errorf(http.StatusConflict, "task %s is %s", t.Name, t.Status.Phase)
+	case !resume && t.Status.Approving(s.now()):
+		return errorf(http.StatusConflict, "Somebody is saying yes to what you proposed | The conversation goes on with what came of it. | Take it up again in a minute. | raw: proposal of task %s", t.Name)
 	}
 	// A reply goes to the agent that holds the conversation (E-99), a task
 	// a caller addressed to its agent (E-145).
@@ -1822,12 +1824,15 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			}
 		}
 		// A person's message while the agent works waits for its next model
-		// call (E-218); a proposal is rejected, and an agent answers, only
-		// once the agent has asked.
+		// call (E-218); a proposal is decided once the agent does not work on
+		// the task, and an agent answers only once it has asked.
 		queue := false
 		switch t.Status.Phase {
 		case cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunWaitingForInput:
 		case cellv1.RunRunning, cellv1.RunPending, "":
+			if check != nil && c.Role != RoleAgent && t.Status.Proposal != nil && t.Status.Rests() && len(t.Status.Queued) < cellv1.MaxQueued-1 {
+				break
+			}
 			if c.Role == RoleAgent || check != nil {
 				return errorf(http.StatusConflict, "The agent is still at work | It cannot take a message right now. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 			}
