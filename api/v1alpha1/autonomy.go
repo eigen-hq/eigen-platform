@@ -126,7 +126,7 @@ func standing(cur, next AppSpec) string {
 	switch {
 	case cur.Owner != next.Owner || !same(cur.CopyOf, next.CopyOf) || !same(cur.Assistant, next.Assistant):
 		return "it changes whose app it is"
-	case AddsCommandRules(&cur, &next) || SetsReset(&cur, &next) || !same(cur.SafeConfig, next.SafeConfig):
+	case AddsCommandRules(&cur, &next) || SetsReset(&cur, &next) || setsSetup(&cur, &next) || !same(cur.SafeConfig, next.SafeConfig):
 		return "it changes what runs in the app without anyone deciding"
 	case !same(cur.Backup, next.Backup):
 		return "it changes how long the app's backups are kept"
@@ -203,24 +203,56 @@ func settled(cur, next AppSpec) AppSpec {
 // pace, and next where it brings a command: that runs in the app like any
 // other (E-531), again and again, so somebody must ask for it.
 func probesBut(cur, next *Probes) *Probes {
-	commands := func(p *Probes) (out [][]string) {
-		if p == nil {
-			return nil
-		}
-		for _, x := range []*Probe{p.Start, p.Ready, p.Live} {
-			if x != nil && len(x.Command) > 0 {
-				out = append(out, x.Command)
-			}
-		}
-		return out
-	}
-	had := commands(cur)
-	if slices.ContainsFunc(commands(next), func(c []string) bool {
-		return !slices.ContainsFunc(had, func(h []string) bool { return slices.Equal(h, c) })
-	}) {
+	if anew(cur.commands(), next.commands()) {
 		return next
 	}
 	return cur
+}
+
+func (p *Probes) commands() (all [][]string) {
+	if p == nil {
+		return nil
+	}
+	for _, x := range []*Probe{p.Start, p.Ready, p.Live} {
+		if x != nil {
+			all = append(all, x.Command)
+		}
+	}
+	return all
+}
+
+// anew tells whether has holds a command that had does not.
+func anew(had, has [][]string) bool {
+	return slices.ContainsFunc(has, func(c []string) bool {
+		return len(c) > 0 && !slices.ContainsFunc(had, func(h []string) bool { return slices.Equal(h, c) })
+	})
+}
+
+// addsCommands tells whether next starts a container with a command, or
+// checks one with it, that cur does not have.
+func addsCommands(cur, next *AppSpec) bool {
+	all := func(i *ImageSource) [][]string {
+		if i == nil {
+			return nil
+		}
+		out := append(i.Probes.commands(), slices.Concat(i.Command, i.Args))
+		for _, c := range i.Containers {
+			out = append(append(out, c.Probes.commands()...), slices.Concat(c.Command, c.Args))
+		}
+		return out
+	}
+	return anew(all(cur.Source.Image), all(next.Source.Image))
+}
+
+// setsSetup tells whether next makes the app's first admin with a command cur
+// does not have: the operator runs it by itself.
+func setsSetup(cur, next *AppSpec) bool {
+	var f FirstSignIn
+	if cur.FirstSignIn != nil {
+		f = *cur.FirstSignIn
+	}
+	n := next.FirstSignIn
+	return n != nil && len(n.Command) > 0 && (!slices.Equal(n.Command, f.Command) || n.Container != f.Container)
 }
 
 // sameRoom is a chart's values next with the memory and processor they give
@@ -556,9 +588,26 @@ func inWords(keys []string) string {
 	return strings.Join(says, "")
 }
 
-// ToEveryone is the kind of Widens for an app whose last group goes: it is
-// open to everyone in the cell then.
-const ToEveryone = "it opens the app to everyone"
+// The kinds of Widens: what a change opens that has no name of its own.
+const (
+	// ToEveryone is for an app whose last group goes: it is open to everyone
+	// in the cell then.
+	ToEveryone    = "it opens the app to everyone"
+	ToMorePlaces  = "it lets people reach the app from more places"
+	ToComeIn      = "it opens another way in from the internet"
+	ToInternet    = "it lets the app reach the internet"
+	ToMail        = "it lets the app read people's mail"
+	ToTraces      = "it reads what people and agents write to each other"
+	ToModelTraces = "it shows others what people write to the app's AI"
+	ToSearch      = "everything in the app becomes findable for all who may open it"
+	// ToSearchShared is ToSearch for an app that says what everyone sees in
+	// it (E-1194).
+	ToSearchShared = "what everyone sees in the app becomes findable for all who may open it"
+	ToPlatform     = "it lets the app use the platform in people's names"
+	ToSignIn       = "it changes how people sign in"
+	ToCommand      = "it runs another command in the app"
+	ToSettings     = "it changes settings the app does not name safe"
+)
 
 // WholeImage is image ref with the registry people leave out: anyone may take
 // a free name such as marketing/team at Docker's. One of Docker's own, such as
@@ -616,6 +665,7 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 			}
 		}
 	}
+	before := len(named)
 	// An image or a chart counts by all of its name: anyone may call theirs
 	// evil.example/x/notes.
 	if i, c := next.Source.Image, cur.Source.Image; i != nil {
@@ -634,36 +684,44 @@ func Widens(app string, cur, next AppSpec) (named, kinds []string) {
 			add(&named, h.Repo)
 		}
 	}
+	another := len(named) > before
 	if WidensReach(&cur, &next) {
-		add(&kinds, "it lets people reach the app from more places")
+		add(&kinds, ToMorePlaces)
 	}
 	if OpensPorts(app, cur.Access, next.Access) || AddsSFU(&cur, &next) || next.Needs.BucketPublic && !cur.Needs.BucketPublic {
-		add(&kinds, "it opens another way in from the internet")
+		add(&kinds, ToComeIn)
 	}
 	if next.Needs.Internet != nil && *next.Needs.Internet && (cur.Needs.Internet == nil || !*cur.Needs.Internet) {
-		add(&kinds, "it lets the app reach the internet")
+		add(&kinds, ToInternet)
 	}
 	if AddsMailboxes(&cur, &next) {
-		add(&kinds, "it lets the app read people's mail")
+		add(&kinds, ToMail)
+	}
+	if AddsTraces(&cur, &next) {
+		add(&kinds, ToTraces)
 	}
 	if AddsModelTraces(&cur, &next) {
-		add(&kinds, "it shows others what people write to the app's AI")
+		add(&kinds, ToModelTraces)
 	}
 	if ReadsMore(&cur, &next) {
-		what := "everything in the app"
 		if len(next.Knowledge.Shared) > 0 {
-			what = "what everyone sees in the app"
+			add(&kinds, ToSearchShared)
+		} else {
+			add(&kinds, ToSearch)
 		}
-		add(&kinds, what+" becomes findable for all who may open it")
 	}
 	if GrantsPlatformAPI(cur.Access, next.Access) {
-		add(&kinds, "it lets the app use the platform in people's names")
+		add(&kinds, ToPlatform)
 	}
 	if cur.Access.Auth.Mode != "" && cur.Access.Auth.Mode != next.Access.Auth.Mode {
-		add(&kinds, "it changes how people sign in")
+		add(&kinds, ToSignIn)
 	}
-	if left := changedKeys(cur, settled(cur, next)); slices.ContainsFunc(left, func(k string) bool { return strings.HasPrefix(k, "source.") }) && len(named) == 0 {
-		add(&kinds, "it changes settings the app does not name safe")
+	switch {
+	case another: // brings its own command and settings
+	case addsCommands(&cur, &next):
+		add(&kinds, ToCommand)
+	case len(named) == 0 && slices.ContainsFunc(changedKeys(cur, settled(cur, next)), func(k string) bool { return strings.HasPrefix(k, "source.") }):
+		add(&kinds, ToSettings)
 	}
 	return named, kinds
 }

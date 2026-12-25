@@ -167,7 +167,7 @@ func Opens(app string, cur, next AppSpec) bool {
 	n := *next.DeepCopy()
 	n.Source = cur.Source
 	named, kinds := Widens(app, cur, n)
-	return len(named)+len(kinds) > 0 || AddsTraces(&cur, &n) || AddsCommandRules(&cur, &n) || SetsReset(&cur, &n)
+	return len(named)+len(kinds) > 0 || AddsCommandRules(&cur, &n) || SetsReset(&cur, &n)
 }
 
 // BeyondCatalog says why next is more than an update from the catalog does

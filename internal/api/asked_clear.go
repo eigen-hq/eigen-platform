@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // Whether a person's words are a yes (E-691). The rule reads only what they
@@ -58,6 +60,32 @@ var (
 	// toAll names all people of the cell.
 	toAll = anyOf(`everyone everybody anyone anybody all whole entire company staff employees
 		alle allen jede\p{L}* ganze\p{L}* firma unternehmen belegschaft mitarbeite\p{L}*`)
+	// saysKind has the words of a request that wants what a change opens
+	// without a name of its own (E-690), as toAll has them for everyone: who
+	// asks to restart an app has not asked that it reads people's mail.
+	saysKind = map[string]*regexp.Regexp{
+		cellv1.ToMorePlaces: anyOf(`internet web public\p{L}* reach\p{L}* anywhere everywhere outside home travel\p{L}* abroad worldwide vpn
+			places? offices? locations? countr\p{L}* network from
+			überall ueberall unterwegs öffentlich\p{L}* oeffentlich\p{L}* erreich\p{L}* draußen draussen außen aussen außerhalb ausserhalb
+			extern\p{L}* zuhause hause weltweit netz\p{L}* orte?n? büros? standort\p{L}* land länder\p{L}*`),
+		cellv1.ToComeIn: anyOf(`internet public\p{L}* publish\p{L}* ports? outside external\p{L}* share[sd]? sharing links? website
+			videos? audio calls? meetings? conferenc\p{L}*
+			öffentlich\p{L}* oeffentlich\p{L}* veröffentlich\p{L}* veroeffentlich\p{L}* draußen draussen außen aussen extern\p{L}*
+			teilen freigeb\p{L}* anruf\p{L}* telefon\p{L}* besprechung\p{L}* konferenz\p{L}* videokonferenz\p{L}*`),
+		cellv1.ToInternet: anyOf(`internet web online outside external\p{L}* draußen draussen außen aussen extern\p{L}* netz`),
+		cellv1.ToMail:     anyOf(`e?mail\p{L}* inbox\p{L}* postf\p{L}* posteing\p{L}*`),
+		cellv1.ToTraces:   traced, cellv1.ToModelTraces: traced,
+		cellv1.ToSearch: searched, cellv1.ToSearchShared: searched,
+		cellv1.ToPlatform: anyOf(`platform\p{L}* api cell behalf plattform\p{L}* zelle`),
+		cellv1.ToSignIn: regexp.MustCompile(` (?:sign\p{L}*|log ?ins?|log in|passwords?|sso|accounts?|authenticat\p{L}*|` +
+			`anmeld\p{L}*|(?:ein|aus)log\p{L}*|passw(?:o|ö|oe)rt\p{L}*|kennw(?:o|ö|oe)rt\p{L}*|kont(?:o|os|en)) `),
+		cellv1.ToCommand: regexp.MustCompile(` (?:commands?|arguments?|entrypoint|parameters?|flags?|options?|startup|probes?|health ?checks?|` +
+			`(?:start)?befehl\p{L}*|optionen|schalter|gesundheitsprüfung\p{L}*) `),
+	}
+	searched = anyOf(`search\p{L}* findable knowledge index\p{L}*
+		such(?:e|b)\p{L}* durchsuch\p{L}* auffindbar\p{L}* wissen\p{L}*`)
+	traced = anyOf(`traces? tracing ai models? prompts? conversations? agents? records? recordings? quality
+		ki modell\p{L}* gespräch\p{L}* qualität aufzeichn\p{L}* protokoll\p{L}* unterhaltung\p{L}*`)
 	// deletes asks for something to go. Only there "we don't use it any
 	// more" is why, and no "no" (unused).
 	deletes = anyOf(`delete remove uninstall erase wipe

@@ -262,15 +262,18 @@ func (q request) about(app, title string) bool {
 // opens tells whether the request covers what a change opens: it names
 // each group, person, address or app, in a sentence that takes nothing
 // away, and at most one thing without a name of its own, such as the
-// internet. Everyone has a word of its own: a request for one group is none
-// for all (E-795).
+// internet, by a word for it. Everyone has a word of its own: a request for
+// one group is none for all (E-795).
 func (q request) opens(named, kinds []string) bool {
-	all := append(sentences(q.Words), sentences(q.Seen)...)
-	if slices.Contains(kinds, cellv1.ToEveryone) && !toAll.MatchString(spoken(q.Words)) {
+	all := slices.DeleteFunc(append(sentences(q.Words), sentences(q.Seen)...), func(s string) bool { return closes.MatchString(spoken(s)) })
+	if len(kinds) > 1 || slices.Contains(kinds, cellv1.ToEveryone) && !toAll.MatchString(spoken(q.Words)) {
 		return false
 	}
-	return len(kinds) <= 1 && !slices.ContainsFunc(named, func(n string) bool {
-		return !slices.ContainsFunc(all, func(s string) bool { return q.namesIn(s, n) && !closes.MatchString(spoken(s)) })
+	return !slices.ContainsFunc(kinds, func(k string) bool {
+		says := saysKind[k]
+		return says != nil && !slices.ContainsFunc(all, func(s string) bool { return says.MatchString(spoken(s)) })
+	}) && !slices.ContainsFunc(named, func(n string) bool {
+		return !slices.ContainsFunc(all, func(s string) bool { return q.namesIn(s, n) })
 	})
 }
 
