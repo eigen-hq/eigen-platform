@@ -58,6 +58,15 @@ one account for ${m.gate.web - m.gate.open} of ${plural(m.gate.web, "app")}
 ${x.title} is open without it
   ${x.title} ist ohne Anmeldung offen
 
+[login] Access
+  Zugriff
+
+[db] Databases
+  Datenbanken
+
+[files] Storage
+  Speicher
+
 ${o.title} opens without the sign-in.
   ${o.title} lässt sich ohne Anmeldung öffnen.
 
@@ -159,15 +168,6 @@ What do companies like ours start with?
 
 [calls] calls
   spricht mit
-
-[login] Access
-  Zugriff
-
-[db] Databases
-  Datenbanken
-
-[files] Storage
-  Speicher
 
 [ai] AI
   KI

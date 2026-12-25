@@ -21,6 +21,7 @@
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";
   import { ago } from "../../lib/time";
+  import { lower } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -197,7 +198,7 @@
       })
       .sort((x, y) => (y.u.memory ?? 0) - (x.u.memory ?? 0))[0];
     const twice = map?.overlaps[0];
-    const job = twice && map?.capabilities.find((c) => c.id === twice.capabilities[0])?.title.toLowerCase();
+    const job = twice && map?.capabilities.find((c) => c.id === twice.capabilities[0])?.title;
     return [
       idle && {
         key: `pause/${idle.a.name}`,
@@ -211,7 +212,7 @@
       },
       twice && {
         key: `twice/${twice.keep}/${twice.others.map((o) => o.app).join("+")}`,
-        say: `I would keep ${titleOf(twice.keep)} for ${job ?? "this job"}.`,
+        say: `I would keep ${titleOf(twice.keep)} for ${job?.toLowerCase() ?? "this job"}.`,
         why: `${andList(twice.others.map((o) => titleOf(o.app)))} ${twice.others.length === 1 ? "does" : "do"} the same.`,
         yes: "See why",
         href: "/jobs",
@@ -313,7 +314,7 @@
       </div>
       {#if view === "list" && apps.length}
         <Table apps={found} {tasks} use={useOf} {week} />
-        {#if admin}<p class="more"><a class="lk" href="/catalog">New app ›</a><button type="button" class="lk" onclick={() => (adding = true)}>Your own app ›</button>{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{d.start?.name ?? d.proposedName ?? d.name}: {deployState(d).label.toLowerCase()} ›</a>{/each}</p>{/if}
+        {#if admin}<p class="more"><a class="lk" href="/catalog">New app ›</a><button type="button" class="lk" onclick={() => (adding = true)}>Your own app ›</button>{#each arriving as d (d.name)}<a class="lk" href="/deploys/{encodeURIComponent(d.name)}">{d.start?.name ?? d.proposedName ?? d.name}: {lower(deployState(d).label)} ›</a>{/each}</p>{/if}
       {:else}
         <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} onown={() => (adding = true)} />
       {/if}

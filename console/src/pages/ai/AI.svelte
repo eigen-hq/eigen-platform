@@ -109,6 +109,8 @@
   const first = $derived(d?.spend.thisMonth[0]?.day);
   const name = $derived(dayOf(first, { month: "long" }));
   const lastName = $derived(dayOf(d?.spend.lastMonth[0]?.day, { month: "long" }));
+  // A day of the month, counted from 0: "1 Dec". September stays as short as the others.
+  const dateOf = (i: number) => (first ? new Date(Date.parse(first) + (i + 0.5) * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }).replace(/(?<=Sep)t$/, "") : "");
   // The month after: the length of this one past its first day.
   const nextName = $derived(first && m ? dayOf(new Date(Date.parse(first) + (m.length + 0.5) * 864e5).toISOString(), { month: "long" }) : "next month");
 
@@ -323,8 +325,8 @@
               budget: `The agents pause at ${money(shown)}`,
               end: m.end !== undefined ? `≈ ${money(m.end)}` : "",
               last: `${lastName} ${money(m.last.at(-1) ?? 0)}`,
-              first: `1 ${dayOf(first, { month: "short" })}`,
-              final: `${m.length} ${dayOf(first, { month: "short" })}`,
+              first: dateOf(0),
+              final: dateOf(m.length - 1),
             }}
             label={`${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.`}
           />

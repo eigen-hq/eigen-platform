@@ -123,7 +123,7 @@
     const a = apps?.find((x) => x.name === app);
     return mark(a ? logoKeys(a) : [app]);
   };
-  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? title(n) : k === "user" ? fullName(n) : k === "group" ? ROLES.find((r) => r.group === n)?.label.replace(/$/, "s") : undefined));
+  const inWords = (t: string) => targetWord(t, (k, n) => (k === "app" ? title(n) : k === "user" ? fullName(n) : k === "group" ? ROLES.find((r) => r.group === n)?.all : undefined));
   const fullName = (u: string) => users?.find((x) => x.username === u)?.name || u;
   const page = (u: string) => `/team/${encodeURIComponent(u)}`;
 

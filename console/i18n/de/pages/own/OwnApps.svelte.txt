@@ -1,6 +1,9 @@
 removed by its owner on Your own apps
   von der Person entfernt, der die App gehört
 
+${a.title} is gone, and its data too.
+  ${a.title} ist weg, die Daten auch.
+
 Your network
   Firmennetz
 

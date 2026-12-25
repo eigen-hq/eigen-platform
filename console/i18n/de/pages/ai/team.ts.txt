@@ -37,9 +37,6 @@ Alarms
 take round tasks
   sehe regelmäßig nach dem Rechten
 
-[round] round
-  Rundgang
-
 Questions
   Fragen
 
@@ -144,3 +141,6 @@ The cell itself
 
 [about] server
   =
+
+[round] round
+  Rundgang

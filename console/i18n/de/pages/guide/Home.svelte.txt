@@ -1,3 +1,9 @@
+The pages are in English for now, but ask me in your language and I answer in it.
+  Die Seiten gibt es vorerst nur auf Englisch, fragen kannst du mich aber auf Deutsch.
+
+The pages are in English for now.
+  Die Seiten gibt es vorerst nur auf Englisch.
+
 Just ask me
   Frag mich einfach
 
@@ -43,6 +49,9 @@ Search {guide.sections.length} pages ›
 {guide.sections.length} pages
   {guide.sections.length} Seiten
 
+{t.list.length - FEW} more: {t.area}
+  {t.list.length - FEW} weitere: {t.area}
+
 {t.list.length - FEW} more ›
   {t.list.length - FEW} weitere ›
 
@@ -51,9 +60,3 @@ Your own assistant reads this guide too.
 
 Your assistant ›
   Dein Assistent ›
-
-The pages are in English for now, but ask me in your language and I answer in it.
-  Die Seiten gibt es vorerst nur auf Englisch, fragen kannst du mich aber auf Deutsch.
-
-The pages are in English for now.
-  Die Seiten gibt es vorerst nur auf Englisch.

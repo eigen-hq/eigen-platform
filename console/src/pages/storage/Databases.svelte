@@ -10,7 +10,7 @@
   import { logoKeys, mark } from "../../lib/logos";
     import { sizeOf as big } from "../../lib/room";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, day, dayIn } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -82,7 +82,7 @@
     if (back) return { title: `${named(back)}'s database comes back.`, sub: `I am bringing it back to ${when(back.at!)} and check that the app starts.`, acting: true, dot: undefined };
     if (!dbs.length) return { title: "No database to look after yet.", sub: "An app that needs one brings it along.", acting: false, dot: undefined };
     return timed.length
-      ? { title: "Your data goes back to any minute.", sub: `${timed.length === dbs.length ? (dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`) : `${timed.length} of ${dbs.length} databases`}${earliest ? `, every minute since ${day(earliest).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}` : ""}.`, acting: false, dot: "" as const }
+      ? { title: "Your data goes back to any minute.", sub: `${timed.length === dbs.length ? (dbs.length === 1 ? "The one database" : `All ${dbs.length} databases`) : `${timed.length} of ${dbs.length} databases`}${earliest ? `, every minute since ${dayIn(earliest)}` : ""}.`, acting: false, dot: "" as const }
       : { title: "Your data comes back with its backup.", sub: `${plural(dbs.length, "database")}, each in its app's backup every night.`, acting: false, dot: "" as const };
   });
   $effect(() => dots.set("/databases", back ? "warn" : undefined));

@@ -37,6 +37,9 @@ size not read
 ${rest.length} smaller
   ${rest.length} kleinere
 
+${c.name} no longer gets in.
+  ${c.name} kommt nicht mehr hinein.
+
 A tool may change ${named(wide)}'s data from the whole internet.
   Ein Programm darf von überall im Internet die Daten von ${named(wide)} ändern.
 
@@ -174,6 +177,9 @@ ${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its"
 
 No outside tool has a login
   Kein Programm von außen hat Zugang
+
+{c.name} in {named(c)}
+  =
 
 From the cell's network
   Aus dem Firmennetz

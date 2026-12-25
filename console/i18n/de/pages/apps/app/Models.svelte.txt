@@ -67,6 +67,9 @@ It calls them under names of its own, with a key of its own.
 A change of its models is on its way
   Eine Änderung der Modelle ist unterwegs
 
+{aiModels.length ? " and " : ""}speech
+  {aiModels.length ? ", dazu " : ""}Diktieren und Vorlesen
+
 Your AI limit
   Deine Grenze für KI
 
@@ -138,6 +141,3 @@ Switch
 
 reading what {title} used of the models
   das Laden der KI-Nutzung von {title}
-
-{aiModels.length ? " and " : ""}speech
-  {aiModels.length ? ", dazu " : ""}Diktieren und Vorlesen

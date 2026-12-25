@@ -127,6 +127,12 @@ Looking at your changes
 I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden. Es fehlt: {missed.join(", ")}. <button>Noch einmal versuchen</button>
 
+[options] People
+  Menschen
+
+Who made it
+  Wer es geändert hat
+
 Export as a record
   Als Nachweis exportieren
 
@@ -210,9 +216,3 @@ What went wrong this week?
 
 [csv] reason
   Grund
-
-[options] People
-  Menschen
-
-Who made it
-  Wer es geändert hat

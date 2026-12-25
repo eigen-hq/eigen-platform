@@ -7,8 +7,8 @@ it gets there today at its pace
 it gets there in about ${plural(days, "day")} at its pace
   in diesem Tempo ist das in etwa ${plural(days, "Tag|Tagen")} so weit
 
-${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % no new data fits there${when ? `, and ${when}` : ""}.
-  Seine Platte ist zu ${pct(n.diskUsed, n.disk)} % belegt. Ab ${STORAGE_LINE * 100} % passen keine neuen Daten mehr darauf${when ? `, und ${when}` : ""}.
+${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % it takes no new app and gives none more room${when ? `, and ${when}` : ""}.
+  Die Platte ist zu ${pct(n.diskUsed, n.disk)} % voll. Ab ${STORAGE_LINE * 100} % nimmt er keine neue App an und gibt keiner mehr Platz${when ? `, und ${when}` : ""}.
 
 Mostly under a quarter busy
   Meist zu weniger als einem Viertel ausgelastet

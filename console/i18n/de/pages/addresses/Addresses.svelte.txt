@@ -109,6 +109,9 @@ not renewed
 Done. I noted what stood there before.
   Was vorher dort stand, habe ich notiert.
 
+I noted what stood there before.
+  Was vorher dort stand, habe ich notiert.
+
 I forgot the key for ${zone}.
   Den Schlüssel für ${zone} habe ich gelöscht.
 

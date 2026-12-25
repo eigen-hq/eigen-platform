@@ -5,6 +5,7 @@
   // here, so nothing has to be (E-935).
   import type { components } from "../../lib/api/schema";
   import { modelLogo } from "../../lib/aimodels";
+  import { LANG } from "../../lib/languages";
   import { mark } from "../../lib/logos";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -57,7 +58,7 @@
     convert(prices, currency, to, rates);
     currency = to;
   }
-  const titleOf = (c: string) => new Intl.DisplayNames("en", { type: "currency" }).of(c) ?? c;
+  const titleOf = (c: string) => new Intl.DisplayNames(LANG, { type: "currency" }).of(c) ?? c;
 </script>
 
 <section class="pr">
@@ -73,8 +74,8 @@
           <legend class="vh">{pretty(m)}</legend>
           <AppIcon title={pretty(m)} mark={mark(modelLogo(bare(m)))} size={32} />
           <span class="n"><b>{pretty(m)}</b><small>{unknown.includes(m) ? "a guess, your provider's page has the price" : filled.includes(m) ? "from the price list" : m === first ? "answers first" : m}</small></span>
-          <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder={`≈ ${Number(about.input.toPrecision(2))}`} /></label>
-          <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder={`≈ ${Number(about.output.toPrecision(2))}`} /></label>
+          <label>What it reads<input type="number" min="0" step="0.001" bind:value={p.input} required={p.output != null} placeholder={`≈ ${about.input.toLocaleString("en", { maximumSignificantDigits: 2, useGrouping: false })}`} /></label>
+          <label>What it writes<input type="number" min="0" step="0.001" bind:value={p.output} required={p.input != null} placeholder={`≈ ${about.output.toLocaleString("en", { maximumSignificantDigits: 2, useGrouping: false })}`} /></label>
         </fieldset>
       {/each}
       <div class="two end">

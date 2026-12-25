@@ -94,9 +94,6 @@ Its models
 Choose the one that thinks.
   Wähl das Modell, das nachdenkt.
 
-[pretty] model
-  Modell
-
 Thinking
   Nachdenken
 
@@ -132,3 +129,6 @@ See its models
 
 Use these models
   Diese Modelle nehmen
+
+[pretty] model
+  Modell

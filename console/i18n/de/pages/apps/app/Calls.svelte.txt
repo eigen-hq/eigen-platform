@@ -1,3 +1,6 @@
+[open] Open
+  Offen
+
 {s.title} has a call server of its own, which the cell runs, updates and repairs.
   {s.title} hat einen eigenen Server für Anrufe. Die Plattform betreibt, aktualisiert und repariert ihn.
 
@@ -55,6 +58,9 @@ For networks that let no UDP through
 ${x.name === "sfu-udp" ? "UDP" : "TCP"} ${(x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort) ?? ""}, open
   ${x.name === "sfu-udp" ? "UDP" : "TCP"} ${(x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort) ?? ""}, offen
 
+, inside the cell
+  , nur innerhalb der Plattform
+
 Secret cell-sfu in app-${app.name}, keys apiKey and apiSecret
   Secret cell-sfu in app-${app.name}, Schlüssel apiKey und apiSecret
 
@@ -72,9 +78,3 @@ Relayed through the cell when people are on different networks
 
 [to] tokens
   Tokens
-
-[open] Open
-  Offen
-
-, inside the cell
-  , nur innerhalb der Plattform

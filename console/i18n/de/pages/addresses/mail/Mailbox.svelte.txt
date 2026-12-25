@@ -4,6 +4,9 @@ In use
 Person gone
   Person nicht mehr da
 
+{box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {dayIn(box.created)}
+  {box.used ? `${bytes(box.used)} Mails` : "noch keine Mails"}, angelegt {dayIn(box.created).replace(/^(?=\w+\.)/, "am ")}
+
 No mail password until an admin unlocks them.
   Ein neues Mail-Passwort geht erst, wenn ein Admin die Person entsperrt.
 
@@ -66,6 +69,3 @@ its mail goes with it
 
 it is empty
   es ist leer
-
-{box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {dayIn(box.created)}
-  {box.used ? `${bytes(box.used)} Mails` : "noch keine Mails"}, angelegt {dayIn(box.created).replace(/^(?=\w+\.)/, "am ")}

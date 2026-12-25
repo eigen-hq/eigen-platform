@@ -5,7 +5,7 @@
   import type { components } from "../../../lib/api/schema";
   import { bytes } from "../../../lib/change";
   import { Doing } from "../../../lib/doing.svelte";
-  import { day } from "../../../lib/time";
+  import { day, dayIn } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
@@ -75,7 +75,7 @@
   <div class="ap-h">
     <div class="ap-s">
       <span class="ap-n">{box.description || box.name}</span>
-      <span class="ap-z"><span class="zs {box.person === 'active' ? '' : 'off'}"><i></i>{box.person === "active" ? "In use" : box.person === "locked" ? "Locked" : "Person gone"}</span><span>{box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {day(box.created).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}</span></span>
+      <span class="ap-z"><span class="zs {box.person === 'active' ? '' : 'off'}"><i></i>{box.person === "active" ? "In use" : box.person === "locked" ? "Locked" : "Person gone"}</span><span>{box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {dayIn(box.created)}</span></span>
     </div>
   </div>
   {#if box.person !== "active"}<p class="sh-p">{box.person === "locked" ? "No mail password until an admin unlocks them." : "Their mail stays until you remove the mailbox."}</p>{/if}

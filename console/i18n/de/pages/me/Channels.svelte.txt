@@ -64,6 +64,9 @@ The test message reached ${name}.
 ${name} gets no warnings any more.
   ${name} bekommt keine Warnungen mehr.
 
+reading the channels
+  das Laden der Kanäle
+
 Your mail
   Deine Mail
 
@@ -78,6 +81,9 @@ Keep
 
 Send a test
   Test senden
+
+Remove {c.name}
+  {c.name} entfernen
 
 reaching {c.name}
   die Nachricht an {c.name}
@@ -105,9 +111,3 @@ Send a test and save
 
 Add a channel<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty or any webhook</small>
   Kanal hinzufügen<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty oder jeder Webhook</small>
-
-reading the channels
-  das Laden der Kanäle
-
-Remove {c.name}
-  {c.name} entfernen

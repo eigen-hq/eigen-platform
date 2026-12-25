@@ -19,12 +19,6 @@ ${all.length} people
 ${g.name} is here already
   ${g.name} ist schon hier
 
-Copied.
-  Kopiert.
-
-Select it instead.
-  Kopieren ging nicht. Markiere es stattdessen von Hand.
-
 Before the others come:
   Bevor die anderen kommen:
 

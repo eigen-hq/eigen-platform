@@ -13,8 +13,8 @@ ${read(sel)} at ${moment(sel.at)}
 limit
   Grenze
 
-[$derived] peak
-  Spitze
-
 [$derived] lowest
   mindestens
+
+[$derived] peak
+  Spitze

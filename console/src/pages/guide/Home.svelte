@@ -4,7 +4,9 @@
   // its topic, each topic with its picture.
   import { startPath, type Guide } from "../../lib/guide";
   import { readState } from "../../lib/guidestate";
+  import { LANG } from "../../lib/languages";
   import { Word } from "../../lib/soul";
+  import { ask } from "../../shell/ask.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -38,9 +40,11 @@
   // Shown once every step is known, so a cell that is set up does not flash it.
   const todo = $derived(admin && path.length > 0 && count < path.length && path.every((p) => done[p.section.slug] !== undefined));
   const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+  // The pages themselves are written in English. A console in another language says so, and offers the agent only where one can answer.
+  const foreign = $derived(LANG === "en" ? "" : ask.can && ask.brain ? "The pages are in English for now, but ask me in your language and I answer in it." : "The pages are in English for now.");
 </script>
 
-<Head title="What do you want to do?" />
+<Head title="What do you want to do?" sub={foreign} dot="none" />
 
 {#if admin}
   <div class="dwrap top">

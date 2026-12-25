@@ -22,6 +22,9 @@ Login certificate
 Certificate of every address
   Zertifikat für alle Adressen
 
+[storage] Storage
+  Speicher
+
 Volumes
   Datenträger
 
@@ -61,6 +64,9 @@ The naming service does not take the cell's address
 Another server holds the cell's name
   Ein anderer Server belegt den Namen der Plattform
 
+The platform cannot update itself
+  Die Plattform kann sich nicht selbst aktualisieren
+
 Mail from outside waits at its senders
   Mails von außen warten beim Absender
 
@@ -70,8 +76,14 @@ The room for files is nearly used up
 The mailboxes have no working backup
   Die Postfächer haben kein funktionierendes Backup
 
+Copies of the mailboxes are damaged at the backup target
+  Kopien der Postfächer sind am Ziel der Backups beschädigt
+
 The naming service's addresses have no working backup
   Die Adressen des Namensdienstes haben kein funktionierendes Backup
+
+Changes in some apps do not reach the backup target
+  Änderungen in einigen Apps kommen nicht am Ziel der Backups an
 
 the platform
   die Plattform
@@ -94,6 +106,9 @@ Containers on ${machineName(name)}
 Disk of ${machineName(name)} fills up
   Die Platte von ${machineName(name)} wird voll
 
+System's disk of ${machineName(name)} fills up
+  Die Systemplatte von ${machineName(name)} wird voll
+
 Services of ${part(name)}
   Dienste für ${part(name)}
 
@@ -115,6 +130,12 @@ ${who} was stopped: its machine ran short
 ${machineName(name)} is short of memory
   ${machineName(name)} hat zu wenig Arbeitsspeicher
 
+${machineName(name)} does not update its system by itself
+  ${machineName(name)} aktualisiert sein System nicht von selbst
+
+${machineName(name)} waits for a restart
+  ${machineName(name)} wartet auf einen Neustart
+
 Certificate ${f.id.split("/")[2] ?? ""} not renewed
   Zertifikat ${f.id.split("/")[2] ?? ""} nicht erneuert
 
@@ -123,6 +144,9 @@ The copy of the backups to ${f.id.slice("backup/place-".length)} is behind
 
 ${who} has no working backup
   ${who} hat kein funktionierendes Backup
+
+${who}'s backup could not be tried out for weeks
+  Das Backup von ${who} ließ sich seit Wochen nicht ausprobieren
 
 ${who}'s backup did not come back as a working app
   ${who} kam im Probelauf aus dem Backup nicht zum Laufen
@@ -141,9 +165,6 @@ The cell's mail is at risk
 
 Backup target failed its check
   Das Ziel der Backups hat die Prüfung nicht bestanden
-
-[storage] Storage
-  Speicher
 
 [cert-manager] certificates
   die Zertifikatsverwaltung

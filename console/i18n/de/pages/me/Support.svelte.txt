@@ -31,6 +31,12 @@ ${a.name || a.username} is in until ${until(a.until)}, then locked again by itse
 ${a.name || a.username} is locked again and signed out.
   ${a.name || a.username} ist wieder gesperrt und abgemeldet.
 
+reading the support accounts
+  das Laden der Konten für die Hilfe
+
+changing support's access
+  das Ändern des Zugangs für die Hilfe
+
 Let {form.name} in
   {form.name} hereinlassen
 
@@ -63,9 +69,3 @@ Change
 
 Nobody yet. Add them under Team, in the group cell-support.
   Noch niemand. Füge den Support unter Team hinzu, in der Gruppe cell-support.
-
-reading the support accounts
-  das Laden der Konten für die Hilfe
-
-changing support's access
-  das Ändern des Zugangs für die Hilfe

@@ -16,12 +16,6 @@ ${personName(t.requester.name)} asked ${at}
 ${Whom(t.requester.name, t.requester.kind)} asked for it ${at}
   ${Whom(t.requester.name, t.requester.kind)} hat darum gebeten (${at})
 
-[confirmed] sure
-  sicher
-
-[suspected] likely
-  wahrscheinlich
-
 ruled out
   ausgeschlossen
 
@@ -153,3 +147,9 @@ What they did for ${title(t.app)}
 
 What they did like this
   Was sie Ähnliches getan haben
+
+[confirmed] sure
+  sicher
+
+[suspected] likely
+  wahrscheinlich

@@ -175,17 +175,20 @@ ${big(canGo)} can go right away
 Nothing to clean up
   Es gibt nichts aufzuräumen
 
-A copy
-  Eine Kopie
-
 {a.title || a.name}, a copy from a backup
   {a.title || a.name}, eine Kopie aus einem Backup
+
+A copy
+  Eine Kopie
 
 The copy and what was changed in it go. The backup stays.
   Die Kopie wird gelöscht, auch alles, was darin geändert wurde. Das Backup bleibt.
 
 Remove the copy
   Kopie entfernen
+
+What {l.app} left
+  Was von {l.app} übrig ist
 
 Left by an app that was removed
   Übrig von einer entfernten App

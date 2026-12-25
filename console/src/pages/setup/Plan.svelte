@@ -51,7 +51,7 @@
 <p class="over">{plan.guess ? "Something to begin with." : "Here is what I would set up."}</p>
 <h1 bind:this={title} tabindex="-1">{plan.guess ? "This is where most companies start." : `This fits ${on.called || "you"}.`}</h1>
 {#if plan.guess && on.about.trim()}<p class="why">I could not tell from this what you need, so I begin with what nearly every company uses. Say a little more, or add what you miss.</p>
-{:else if on.about.trim() && words.length}<p class="why said">“{#each understood(on.about.trim(), words) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}”</p>{/if}
+{:else if on.about.trim() && words.length}<p class="why said"><q>{#each understood(on.about.trim(), words) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</q></p>{/if}
 
 <ul class="apps">
   {#each on.list as a, i (a.name)}

@@ -61,6 +61,9 @@ The agents used ${money(m.now)} of ${money(monthly)}.
 ${money(m.now)} for AI in ${name}.
   ${money(m.now)} für KI im ${name}.
 
+Saved
+  Gespeichert
+
 The budget is used up
   Das Budget ist aufgebraucht
 
@@ -241,9 +244,6 @@ Each one's limit ›
 Budget of all agents per month
   Budget aller Agenten pro Monat
 
-Saved
-  Gespeichert
-
 Apply
   Übernehmen
 
@@ -334,6 +334,9 @@ ${Word(r.length)} outside ${r.length === 1 ? "agent works" : "agents work"} with
 Your agents work alone
   Deine Agenten arbeiten allein
 
+{r.length ? "Open" : "Add"} outside agents
+  Agenten von außen {r.length ? "öffnen" : "hinzufügen"}
+
 say, a supplier's order desk
   etwa die Bestellannahme eines Lieferanten
 
@@ -348,6 +351,9 @@ ${Word(t.length)} ${t.length === 1 ? "system lends its" : "systems lend their"} 
 
 Only the cell's own tools
   Nur die eigenen Werkzeuge
+
+{t.length ? "Open" : "Add"} outside tools
+  Werkzeuge von außen {t.length ? "öffnen" : "hinzufügen"}
 
 say, your ticket desk
   etwa dein Ticketsystem

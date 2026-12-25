@@ -10,6 +10,15 @@ its storage
 its keys
   Schlüssel
 
+[Pending] Pending
+  Wartet
+
+[Running] Running
+  Läuft
+
+[Completed] Completed
+  Fertig
+
 Holds ${b.holds.map((h) => PART[h]).join(", ")}
   Enthält ${b.holds.map((h) => PART[h]).join(", ")}
 
@@ -57,12 +66,3 @@ It belongs to one person.
 
 The first comes tonight.
   Das erste kommt heute Nacht.
-
-[Pending] Pending
-  Wartet
-
-[Running] Running
-  Läuft
-
-[Completed] Completed
-  Fertig

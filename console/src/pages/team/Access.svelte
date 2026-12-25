@@ -6,6 +6,7 @@
   // reads it all and changes nothing.
   import { api, must } from "../../lib/api/client";
   import { csv, download } from "../../lib/csv";
+  import { slugOf } from "../../lib/groupname";
   import { prefs } from "../../lib/prefs.svelte";
   import { visit } from "../../lib/visit";
   import { appsOf, companyApps, firstName, guestsOf, initials, nameOf, ordered, reach, staffOf, ROLES } from "../../lib/team";
@@ -73,6 +74,8 @@
   const all = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && !a.groups.length).length);
   const some = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && a.groups.length).length);
 
+  // The title over the board names its file too.
+  const WHO = "Who can use what";
   // Every group, everyone from outside and every agent with every app, for whoever needs it as a table.
   function exportList() {
     const SAY = { everyone: "everyone", direct: "yes", parent: "through its department" } as const;
@@ -81,7 +84,7 @@
       ...guestsOf(d!.users).map((u) => { const may = new Set(appsOf(u, d!.apps, d!.groups).map((a) => a.name)); return [`${nameOf(u)} (from outside)`, ...apps.map((a) => (a.open ? "everyone" : may.has(a.name) ? "yes" : ""))]; }),
       ...(d!.agents ?? []).map((ag) => [`Agent ${ag.name}`, ...apps.map((a) => (ag.apps.includes("*") || ag.apps.includes(a.name) ? "yes" : ""))]),
     ];
-    download("who-can-use-what.csv", csv([["", ...apps.map((a) => a.title || a.name)], ...rows]));
+    download(`${slugOf(WHO)}.csv`, csv([["", ...apps.map((a) => a.title || a.name)], ...rows]));
   }
 
   // An app to start the board with in hand, when a proposal says so.
@@ -124,7 +127,7 @@
   {#if lost.length}<p class="dwrap missed">I could not read {lostWords(lost)} just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   <div class="dh">
-    <span class="ct"><Icon name="team" /><h2>Who can use what</h2></span>
+    <span class="ct"><Icon name="team" /><h2>{WHO}</h2></span>
     {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
   </div>
   <div class="dwrap">
@@ -153,7 +156,7 @@
 {:else if d && open}
   {@const g = d.groups.find((x) => x.name === open)}
   {#if g}
-    <Sheet title={ROLES.find((r) => r.group === g.name)?.label.concat("s") ?? g.title} icon="team" onclose={() => show()}>
+    <Sheet title={ROLES.find((r) => r.group === g.name)?.all ?? g.title} icon="team" onclose={() => show()}>
       <GroupSheet {g} {d} {admin} me={me.username} onchanged={() => load()} onopen={show} onremoved={removed} />
     </Sheet>
   {/if}

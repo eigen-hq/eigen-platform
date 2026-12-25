@@ -486,7 +486,7 @@ export type Phase = {
   agent?: boolean;
 };
 
-const PHASES: Pick<Phase, "key" | "title" | "does" | "agent">[] = [
+export const PHASES: Pick<Phase, "key" | "title" | "does" | "agent">[] = [
   { key: "read", title: "Fetch", does: "The platform fetches what was given: it clones the repository, pulls the image or unpacks the files, and keeps a copy in the cell." },
   { key: "understand", title: "Understand", does: "Rules read the files: Compose services, Dockerfiles, example settings and what the app needs. Every package it brings is compared with the known malicious ones. No AI is involved; the setup it proposes waits for a start." },
   { key: "prepare", title: "Prepare", agent: true, does: "The packer agent writes the app's manifest from what the rules found and the setup chosen, and the cell builds the images the Dockerfiles describe." },

@@ -49,6 +49,9 @@ The agent is thinking
 I could not take this on.
   Das konnte ich nicht annehmen.
 
+handing the question to the agent
+  die Übergabe deiner Frage an den Agenten
+
 Reading what you wrote
   Ich lese, was du geschrieben hast
 
@@ -60,6 +63,9 @@ stopping the agent
 
 I could not finish this.
   Das habe ich nicht geschafft.
+
+answering
+  die Antwort
 
 I left no answer.
   Ich habe keine Antwort hinterlassen.
@@ -199,8 +205,14 @@ Talk to a person
 About {bound.about.title}
   Zu {bound.about.title}
 
+Not about {bound.about.title}
+  Nicht zu {bound.about.title}
+
 : not sent
   : nicht gesendet
+
+Remove {x.file.name}
+  {x.file.name} entfernen
 
 Message to the agent
   Nachricht an den Agenten
@@ -228,15 +240,3 @@ using voice input
 
 See Machines ›
   Server ansehen ›
-
-handing the question to the agent
-  die Übergabe deiner Frage an den Agenten
-
-answering
-  die Antwort
-
-Not about {bound.about.title}
-  Nicht zu {bound.about.title}
-
-Remove {x.file.name}
-  {x.file.name} entfernen

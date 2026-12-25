@@ -10,6 +10,7 @@
   import { isNew, reachChange, reachRows, type Outbound } from "../../../lib/reach";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
+  import { inside } from "../../../lib/text";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Row from "../../../ds/page/Row.svelte";
@@ -64,7 +65,7 @@
     return Array.isArray(list) ? reachRows(list.map(obj) as Outbound[], machineIPs, app.officeNames ?? []).filter((r) => r.office && isNew(r, outbound)) : [];
   });
   // "192.168.1.20, port 445": the ports; the address is one click deeper.
-  const portsOf = (line: string) => line.replace(/^.*?, (?=(ports? |every port))/, "").replace(/^./, (x) => x.toUpperCase());
+  const portsOf = (line: string) => line.replace(/^[^ ,]+( \([^)]*\))?, /, "").replace(/^./, (x) => x.toUpperCase());
 
   // The editor holds a draft of the whole list, proposed as one change.
   let draft = $state<Outbound[] | null>(null);
@@ -136,7 +137,7 @@
       {/each}
     </div>
   </div>
-  {#if reach.length}<Tech cells={distinct(reach.flatMap((r) => r.detail.map(([k, v]) => [`${r.name}: ${k.toLowerCase()}`, v] as [string, string])))} />{/if}
+  {#if reach.length}<Tech cells={distinct(reach.flatMap((r) => r.detail.map(([k, v]) => [`${r.name}: ${inside(k)}`, v] as [string, string])))} />{/if}
 
   {#if admin}
     {#if reachAsked && !draft}<p class="ax-note">A change of what it reaches is on its way.</p>

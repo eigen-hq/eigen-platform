@@ -146,7 +146,11 @@
       ...(agents.length ? [{ key: "/agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
     ];
   });
-  const groupsLine = (u: User) => u.guest ? `From outside${u.leave ? `, ${untilWords(u)}` : ""}` : [groupNames(u.groups.filter((g) => !isRoleGroup(g))).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
+  const groupsLine = (u: User) => {
+    if (u.guest) return `From outside${u.leave ? `, ${untilWords(u)}` : ""}`;
+    const at = groupNames(u.groups.filter((g) => !isRoleGroup(g))).join(", ") || "no group yet";
+    return admins.has(u.username) ? `${at} · Admin` : at;
+  };
   const pick = (key: string) => onnavigate(itemPath("/team", key));
 
   // The latest thing done to people or groups, from the record.
@@ -184,6 +188,8 @@
 
   const appsMap = $derived(new Map((d?.apps ?? []).map((a) => [a.name, a])));
   const agentOf = (name: string) => d?.agents?.find((a) => a.name === name);
+  // What an agent does, in words.
+  const DOES: Record<string, string> = { diagnose: "diagnose", ask: "ask", request: "request", alert: "alert", round: "round", package: "package" };
 
   // What a rule sees from here: who was left standing at the door, and who has not come back.
   const path = (u: User) => ({ params: { path: { name: u.username } } });
@@ -266,7 +272,7 @@
       {/each}
       {#each agents as a, i (a.key)}
         <button type="button" class="pa" class:off={a.paused} style:--i={people.length + i} onclick={() => pick(`agents/${a.key}`)} aria-label="{a.name}: open">
-          <span class="pa-t"><Mascot mood="neutral" size={44} ring /><span class="pa-n"><b>{a.name}</b><small>{agentOf(a.key)?.kinds.join(", ") || "an agent's account"}</small></span></span>
+          <span class="pa-t"><Mascot mood="neutral" size={44} ring /><span class="pa-n"><b>{a.name}</b><small>{agentOf(a.key)?.kinds.map((k) => DOES[k] ?? k).join(", ") || "an agent's account"}</small></span></span>
           <span class="pa-b"><span class="zs {a.paused ? 'sleep' : ''}"><i></i><span>{a.paused ? "paused" : "works when there is work"}</span></span></span>
         </button>
       {/each}

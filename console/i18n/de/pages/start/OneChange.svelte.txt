@@ -142,11 +142,17 @@ Risk
 ${c.risk} risk
   ${{ low: "niedrig", medium: "mittel", high: "hoch" }[c.risk]}
 
+[cells] Ended
+  Beendet
+
 Backup before
   Backup davor
 
 nothing to back up
   nichts zu sichern
+
+[cells] Restore
+  Zurückholen
 
 Brings back
   Holt zurück
@@ -198,9 +204,3 @@ The proof
 
 [$derived] done
   fertig
-
-[cells] Ended
-  Beendet
-
-[cells] Restore
-  Zurückholen

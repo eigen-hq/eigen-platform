@@ -29,7 +29,7 @@ export const joinOf = (d: Device) => `${d.id} ${d.joined}`;
 export function head(all: Device[], mine: boolean): { title: string; dot: "" | "warn" } {
   const n = (s: Device["state"]) => all.filter((d) => d.state === s).length;
   const one = mine && all.length === 1;
-  const say = (k: number, does: string, do_: string) => (one ? `Your computer ${does}` : `${Word(k)} ${k === 1 ? "computer" : "computers"} ${k === 1 ? does : do_}`);
+  const say = (k: number, does: string, do_: string) => (one ? `Your computer ${does}` : k === 1 ? `One computer ${does}` : `${Word(k)} computers ${do_}`);
   if (!all.length) return { title: mine ? "Your computer is not here yet." : "Is every computer safe?", dot: "" };
   const todo = n("attention") + n("closed");
   if (n("lost")) return { title: `${say(n("lost"), "is", "are")} reported lost.`, dot: todo ? "warn" : "" };

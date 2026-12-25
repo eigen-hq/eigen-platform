@@ -91,7 +91,7 @@
     const [k, g = ""] = a.id.split(/:(.*)/s);
     if (k === "everyone") return { name: "Everyone", icon: "team", people: staff.map(nameOf) };
     if (k === "people") return { name: `Only ${who}`, short: who, icon: "user", people: askers.map(nameFor) };
-    if (k === "join") return { name: `${who} ${askers.length > 1 ? "join" : "joins"} ${g}`, icon: "user", people: askers.map(nameFor) };
+    if (k === "join") return { name: askers.length > 1 ? `${who} join ${g}` : `${who} joins ${g}`, icon: "user", people: askers.map(nameFor) };
     if (k === "group") return { name: groupName(g), icon: "team", people: staff.filter((u) => u.groups.includes(g)).map(nameOf) };
     return { name: a.says, icon: "user", people: [] };
   }

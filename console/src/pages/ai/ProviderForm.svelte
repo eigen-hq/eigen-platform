@@ -237,7 +237,7 @@
             <select bind:value={f.fast} onchange={() => (picked = true)}>
               <option value="">The same one</option>
               {#if f.fast && !list.some((m) => m.name === f.fast)}<option value={f.fast}>{pretty(f.fast)}</option>{/if}
-              {#each list.filter((m) => m.name !== f.model) as m (m.name)}<option value={m.name}>{pretty(m.name)}{m.name === suggested ? " (suggested)" : ""}</option>{/each}
+              {#each list.filter((m) => m.name !== f.model) as m (m.name)}<option value={m.name}>{pretty(m.name)}{#if m.name === suggested}{" "}(suggested){/if}</option>{/each}
             </select>
           {:else}
             <input bind:value={f.fast} placeholder="the same one" autocomplete="off" spellcheck="false" />

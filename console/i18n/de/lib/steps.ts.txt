@@ -1,0 +1,620 @@
+${what} of ${a()}
+  ?
+
+the app catalog
+  ?
+
+${a()} in the catalog
+  ?
+
+the app
+  die App
+
+your changes to the app
+  ?
+
+who may reach what
+  ?
+
+whether ${a()} can be reached
+  ?
+
+whether it can be reached
+  ?
+
+who may open ${a()}
+  ?
+
+who may open what
+  ?
+
+how ${a()} works
+  ?
+
+how the app works
+  ?
+
+the files
+  ?
+
+the data
+  ?
+
+what ${a()} tries to reach
+  ?
+
+what the app tries to reach
+  ?
+
+the documents
+  ?
+
+the company's databases
+  ?
+
+whether I may read the repository
+  ?
+
+the apps being set up
+  ?
+
+the app's source
+  ?
+
+what your apps can do
+  ?
+
+what ${a()} can do
+  ?
+
+what the app can do
+  ?
+
+what is in ${a()}
+  ?
+
+what is in the app
+  ?
+
+what is in ${a()} right now
+  ?
+
+what is in the app right now
+  ?
+
+how your apps work together
+  ?
+
+the parts
+  ?
+
+the log
+  ?
+
+what happened to ${a()}
+  ?
+
+what happened
+  ?
+
+how much ${a()} uses
+  ?
+
+how much it uses
+  ?
+
+how to get into ${a()} the first time
+  ?
+
+how to get in the first time
+  ?
+
+the apps of your own
+  ?
+
+which app fits
+  ?
+
+how safe everything is
+  ?
+
+how you are protected
+  ?
+
+what comes in and goes out
+  ?
+
+the sign-ins
+  ?
+
+who is signed in
+  ?
+
+how everyone signs in
+  ?
+
+the audit log
+  das Protokoll
+
+what a change did
+  ?
+
+the malware check
+  ?
+
+what the malware check held back
+  ?
+
+a file held back
+  ?
+
+known security holes
+  ?
+
+what was noticed
+  ?
+
+who is blocked
+  ?
+
+where your data is kept
+  ?
+
+the evidence
+  ?
+
+your computers
+  deine Computer
+
+apps for your computers
+  ?
+
+the people
+  ?
+
+the groups
+  ?
+
+what goes with the group
+  ?
+
+who helps from outside
+  ?
+
+which services use the sign-in
+  ?
+
+the mail
+  ?
+
+the mail domain
+  ?
+
+the mailboxes
+  die Postfächer
+
+who sends mail
+  ?
+
+old mail passwords
+  ?
+
+the backups of the mail
+  ?
+
+where warnings go
+  ?
+
+the encryption
+  ?
+
+the addresses
+  ?
+
+what is open to the internet
+  ?
+
+the AI models
+  ?
+
+which AI models there are
+  ?
+
+the room for a model
+  ?
+
+the models of your own
+  ?
+
+the keys for the AI models
+  ?
+
+the prices of the AI models
+  ?
+
+the budget for the AI
+  ?
+
+what the AI costs
+  ?
+
+what the AI is used for
+  ?
+
+how the agents' work went
+  ?
+
+the AI for your own apps
+  ?
+
+the databases
+  ?
+
+who reaches the databases
+  ?
+
+the backups
+  Die Backups
+
+all backups
+  ?
+
+the backups there are
+  ?
+
+what changed since the backup
+  ?
+
+gaps in the backups
+  ?
+
+where the backups go
+  ?
+
+how long backups are kept
+  ?
+
+the exports
+  ?
+
+what a move would take
+  ?
+
+how far the move is
+  ?
+
+the move from your old provider
+  ?
+
+how everything is doing
+  ?
+
+what stands out
+  ?
+
+how things develop
+  ?
+
+the machines
+  die Server
+
+how busy ${a("node") || a()} is
+  ?
+
+how busy the machines are
+  ?
+
+the room that is left
+  ?
+
+the extra services
+  ?
+
+your hosting
+  ?
+
+the booked machines
+  ?
+
+the storage
+  ?
+
+what the removal would take along
+  ?
+
+the latest changes
+  ?
+
+the change
+  ?
+
+the updates
+  ?
+
+when updates come
+  ?
+
+what the update brings
+  ?
+
+the update of the platform
+  ?
+
+your company
+  ?
+
+how far the setup is
+  ?
+
+who you are
+  ?
+
+how you like it
+  ?
+
+how you sign in
+  ?
+
+your mail address
+  ?
+
+who helps you here
+  ?
+
+your keys for apps
+  ?
+
+what you asked for
+  ?
+
+what the team asks for
+  ?
+
+what waits for you
+  ?
+
+the open to-dos
+  ?
+
+what I prepared for you
+  ?
+
+what I promised you
+  ?
+
+what the agents promised
+  ?
+
+what I know about you
+  ?
+
+my notes
+  =
+
+what I learned from your decisions
+  ?
+
+my rounds
+  ?
+
+whose assistant comes by
+  ?
+
+the agents' tasks
+  ?
+
+the task
+  ?
+
+the steps of the task
+  ?
+
+the file you sent
+  ?
+
+what the agent can do
+  ?
+
+what the other agent found
+  ?
+
+the agents outside
+  ?
+
+what the agent outside found
+  ?
+
+your assistant
+  ?
+
+your assistants
+  ?
+
+everyone's assistants
+  die Assistenten im Team
+
+the tools outside
+  ?
+
+whether I may search the web
+  ?
+
+the web
+  ?
+
+a page on the web
+  ?
+
+the best way to do it
+  ?
+
+what I know about it
+  ?
+
+what belongs to it
+  ?
+
+how the knowledge hangs together
+  ?
+
+how the knowledge is searched
+  ?
+
+how busy ${a("node")} is
+  ?
+
+Preparing ${it(a)}
+  ?
+
+Prepared ${it(a)}
+  ?
+
+Preparing a change to ${it(a)}
+  ?
+
+Prepared a change to ${it(a)}
+  ?
+
+Preparing to remove ${it(a)}
+  ?
+
+Prepared to remove ${it(a)}
+  ?
+
+Preparing a restart of ${it(a)}
+  ?
+
+Prepared a restart of ${it(a)}
+  ?
+
+Preparing to bring ${it(a)} back
+  ?
+
+Prepared to bring ${it(a)} back
+  ?
+
+Making a copy of ${it(a)} to try it on
+  ?
+
+Made a copy of ${it(a)} to try it on
+  ?
+
+Backing up ${it(a)}
+  ?
+
+Asked for a backup of ${it(a)}
+  ?
+
+Backing up your apps
+  ?
+
+Asked for a backup of your apps
+  ?
+
+Preparing the app
+  ?
+
+Prepared the app
+  ?
+
+Writing down what the app needs
+  ?
+
+Wrote down what the app needs
+  ?
+
+Working through the plan
+  ?
+
+Worked through the plan
+  ?
+
+Working in ${it(a)}
+  ?
+
+Worked in ${it(a)}
+  ?
+
+Using ${a("server") || "a tool outside"}
+  ?
+
+Used ${a("server") || "a tool outside"}
+  ?
+
+Asking another agent
+  ?
+
+Asked another agent
+  ?
+
+Asking an agent outside
+  ?
+
+Asked an agent outside
+  ?
+
+Making a note of it
+  ?
+
+Made a note of it
+  ?
+
+Correcting a note
+  ?
+
+Corrected a note
+  ?
+
+Throwing away an old note
+  ?
+
+Threw away an old note
+  ?
+
+Noting when to come back to you
+  ?
+
+Noted when to come back to you
+  ?
+
+Writing down what only you can do
+  ?
+
+Wrote down what only you can do
+  ?
+
+Checking what you did
+  ?
+
+Checked what you did
+  ?
+
+Asking for a right I lack
+  ?
+
+Asked for a right I lack
+  ?
+
+Bringing in a person
+  ?
+
+Brought in a person
+  ?
+
+Looking at ${at}
+  ?
+
+Looked at ${at}
+  ?
+
+Reading up on ${on}
+  ?
+
+Read up on ${on}
+  ?
+
+Thinking it over
+  ?
+
+Reading what you wrote
+  Ich lese, was du geschrieben hast

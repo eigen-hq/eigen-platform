@@ -67,7 +67,7 @@
         <span class="wr"><Thread state="rest" dashed /><i><Icon name={r.kind === "access" ? "key" : r.kind === "share" ? "team" : "plus"} size={14} /></i><Thread state="rest" dashed /></span>
         {#if r.plan}<AppIcon title={r.plan.title} mark={tile(r)} size={52} />{:else}<span class="q"><Icon name="search" size={20} /></span>{/if}
       </button>
-      <b>{who(r)} {r.kind === "access" ? "into" : r.kind === "share" ? "shares" : r.people.length > 1 ? "want" : "wants"} {r.plan?.title ?? r.title}</b>
+      <b>{r.kind === "access" ? `${who(r)} into ${r.plan?.title ?? r.title}` : r.kind === "share" ? `${who(r)} shares ${r.plan?.title ?? r.title}` : `${who(r)} ${r.people.length > 1 ? "want" : "wants"} ${r.plan?.title ?? r.title}`}</b>
       {#if r.people[0]?.what}<q>{r.people[0].what}</q>{/if}
       {#if r.same[0]}<small class="hint">{r.same[0].title} does this already</small>{/if}
       {#if said[r.id]}

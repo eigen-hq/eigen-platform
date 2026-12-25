@@ -55,7 +55,7 @@
 {#snippet lead(n: FlowNode, side: "from" | "to")}
   {#if side === "from"}
     {@const u = all.find((x) => x.key === n.id)}
-    {#if u}<Face who={u.who} title={u.title} apps={d.apps} />{/if}
+    {#if u}<Face who={u.who} title={u.title} name={u.name} apps={d.apps} />{/if}
   {:else if n.id !== "rest"}
     {#if n.id.startsWith("cell-")}<span class="home"><Icon name="home" size={16} /></span>{:else}<AppIcon title={n.title} mark={mark(modelLogo(bare(n.id)))} size={32} />{/if}
   {/if}

@@ -1,0 +1,845 @@
+back up {on}
+  ?
+
+work in {on}
+  ?
+
+run a command in {on}
+  ?
+
+remove {on}
+  ?
+
+work on the data of {on}
+  ?
+
+give {on} rights over the sign-in
+  ?
+
+install {on}
+  ?
+
+cut {on} off the network
+  ?
+
+take {on} into the cell
+  ?
+
+take {on} out of the cell
+  ?
+
+set a new password for {on}
+  ?
+
+connect {on} to the network again
+  ?
+
+set up {on} anew
+  ?
+
+restart {on}
+  ?
+
+bring {on} back from a backup
+  ?
+
+test the backup of {on}
+  ?
+
+update {on}
+  ?
+
+warn the admins[ about {others}]
+  ?
+
+change {on}
+  ?
+
+copy {on}
+  ?
+
+ask for a copy of the company's data for {on}
+  ?
+
+adapt {on}
+  ?
+
+take {on} back to the original
+  ?
+
+change where {on} comes from
+  ?
+
+let the cell read a Git repository
+  ?
+
+take away the access to a Git repository
+  ?
+
+change the setup of {on}
+  ?
+
+enter credentials for {on}
+  ?
+
+say what {on} is for
+  ?
+
+take back what {on} is for
+  ?
+
+change what {on} may do without an alert
+  ?
+
+add what {on} holds to the knowledge
+  ?
+
+look into the data of {on}
+  ?
+
+change who opens {on}
+  ?
+
+change from where {on} opens
+  ?
+
+change who reaches {on}
+  ?
+
+check who reaches {on}
+  ?
+
+limit how often visitors call {on}
+  ?
+
+limit what {on} sends out
+  ?
+
+switch the protection of {on} against attacks
+  ?
+
+confirm where {on} connects to
+  ?
+
+change which apps {on} works with
+  ?
+
+take back a rule for commands in {on}
+  ?
+
+read how {on} works
+  ?
+
+look through the files of {on}
+  ?
+
+read a file of {on}
+  ?
+
+change a file of {on}
+  ?
+
+query the database of {on}
+  ?
+
+finish the setup of {on}
+  ?
+
+make a new admin password for {on}
+  ?
+
+postpone the update of {on}
+  ?
+
+let the update of {on} go ahead
+  ?
+
+delete the data {on} left behind
+  ?
+
+start to set up {on}
+  ?
+
+upload the files of {on}
+  ?
+
+set up {on}
+  ?
+
+adjust the setup of {on}
+  ?
+
+decide what {on} may reach outside
+  ?
+
+stop setting up {on}
+  ?
+
+decide how {on} gets its updates
+  ?
+
+write down what {on} needs
+  ?
+
+let {on} in despite a finding
+  ?
+
+replace the harmful packages of {on}
+  ?
+
+decide who may start apps of their own
+  ?
+
+change whether computers may join
+  ?
+
+change the settings of the company's computers
+  ?
+
+give the company's computers the Wi-Fi
+  ?
+
+take the Wi-Fi off the company's computers
+  ?
+
+put an app on the company's computers
+  ?
+
+take an app off the company's computers
+  ?
+
+take a computer off the list
+  ?
+
+report a computer as lost
+  ?
+
+unlock a computer that turned up again
+  ?
+
+erase a computer
+  ?
+
+let a computer in although it is not safe
+  ?
+
+start to add a computer
+  ?
+
+take their own computer off the list
+  ?
+
+report their own computer as lost
+  ?
+
+unlock their own computer again
+  ?
+
+add a computer
+  ?
+
+report how a computer is
+  ?
+
+check packages for malware
+  ?
+
+change when files are checked for malware
+  ?
+
+report what stood out
+  ?
+
+judge an alert[ about {on}]
+  ?
+
+decide about an alert[ about {on}]
+  ?
+
+hold back a file with malware
+  ?
+
+delete a file held back for malware
+  ?
+
+release a file held back for malware
+  ?
+
+change how the cell protects itself
+  ?
+
+let {on} back in
+  ?
+
+change the place {on}
+  ?
+
+remove the place {on}
+  ?
+
+make the proof for an audit
+  ?
+
+change how everyone signs in
+  ?
+
+set the mail server
+  ?
+
+change the mail domain
+  ?
+
+bring the mailboxes back from a backup
+  ?
+
+let mail from outside in again
+  ?
+
+hold the mail of {on}
+  ?
+
+let the mail of {on} go out again
+  ?
+
+lock the sender {on}
+  ?
+
+change how much a sender may send
+  ?
+
+let the cell keep the DNS records[ of {on}]
+  ?
+
+stop the cell keeping the DNS records[ of {on}]
+  ?
+
+set DNS records[ of {on}]
+  ?
+
+set the channel for warnings[ {on}]
+  ?
+
+remove the channel for warnings[ {on}]
+  ?
+
+test the channel for warnings[ {on}]
+  ?
+
+make the first account
+  ?
+
+add {on|an account}
+  ?
+
+change the account of {on}
+  ?
+
+make a new app password for {on}
+  ?
+
+invite {on}
+  ?
+
+change what {on} may open
+  ?
+
+set the last day of {on}
+  ?
+
+take back the last day of {on}
+  ?
+
+lock {on}
+  ?
+
+unlock {on}
+  ?
+
+sign {on} out everywhere
+  ?
+
+reset the second factor of {on}
+  ?
+
+make the old password of {on} useless
+  ?
+
+give {on} a mailbox
+  ?
+
+delete the mailbox of {on}
+  ?
+
+make a mail password for {on}
+  ?
+
+end a mail password of {on}
+  ?
+
+turn the mailbox of {on} into a shared one
+  ?
+
+make the shared mailbox[ {mailbox}]
+  ?
+
+delete the shared mailbox[ {mailbox}]
+  ?
+
+let {user} read the shared mailbox[ {mailbox}]
+  ?
+
+take the shared mailbox[ {mailbox}] away from {user}
+  ?
+
+let {app} read the shared mailbox[ {mailbox}]
+  ?
+
+take the shared mailbox[ {mailbox}] away from {app}
+  ?
+
+make {on|a group}
+  ?
+
+change {on|a group}
+  ?
+
+delete {on|a group}
+  ?
+
+change who is in {group|a group}[ ({others})]
+  ?
+
+work through a plan
+  ?
+
+let {on|somebody} in for support
+  ?
+
+end the support access[ of {on}]
+  ?
+
+set up the sign-in for {on|a service}
+  ?
+
+change the sign-in for {on|a service}
+  ?
+
+end the sign-in for {on|a service}
+  ?
+
+change their own settings
+  ?
+
+change their own mail address
+  ?
+
+take their own phone out of the sign-in
+  ?
+
+leave their own key for {on}
+  ?
+
+take back their own key for {on}
+  ?
+
+remove a note about themselves
+  ?
+
+bring back a note about themselves
+  ?
+
+finish a step an assistant prepared
+  ?
+
+ask for {on|software}
+  ?
+
+answer a question about their request
+  ?
+
+withdraw their request
+  ?
+
+prepare a request
+  ?
+
+decide about a request
+  ?
+
+report a problem[ with {on}]
+  ?
+
+give the agents a task[ about {on}]
+  ?
+
+start on a task
+  ?
+
+bring a person into a task
+  ?
+
+finish a task
+  ?
+
+reply to an agent
+  ?
+
+say yes to what an agent proposed
+  ?
+
+stop a task
+  ?
+
+answer what an agent asked them to do
+  ?
+
+ask for a right
+  ?
+
+decide about a right for an agent
+  ?
+
+take back a right of an agent
+  ?
+
+put something off for later
+  ?
+
+leave a person something to do
+  ?
+
+check what a person did
+  ?
+
+write down the steps of a task
+  ?
+
+rate an answer
+  ?
+
+take back a rating
+  ?
+
+report how far a task is
+  ?
+
+read a text aloud
+  ?
+
+write down what was said
+  ?
+
+send the agents a file
+  ?
+
+keep a note
+  ?
+
+correct a note
+  ?
+
+forget a note
+  ?
+
+bring back a note
+  ?
+
+delete a note for good
+  ?
+
+promise to come back later
+  ?
+
+let an agent off a promise
+  ?
+
+hold an agent to a promise again
+  ?
+
+decide when an agent asks first
+  ?
+
+change {agent|an agent}
+  ?
+
+take back a right of {agent|an agent}
+  ?
+
+ask {agent|an agent}
+  ?
+
+connect the outside agent[ {on}]
+  ?
+
+disconnect the outside agent[ {on}]
+  ?
+
+ask the outside agent[ {on}]
+  ?
+
+connect the tool[ {on}]
+  ?
+
+disconnect the tool[ {on}]
+  ?
+
+use the tool[ {on}]
+  ?
+
+change whether agents may search the web
+  ?
+
+switch their assistant on
+  ?
+
+change their assistant
+  ?
+
+remove their assistant
+  ?
+
+sign their assistant in
+  ?
+
+change the rules for assistants
+  ?
+
+sign out all their assistants
+  ?
+
+sign out one of their assistants
+  ?
+
+register an assistant
+  ?
+
+give an assistant its tools
+  ?
+
+use the platform[ for {on}]
+  ?
+
+set up the AI models
+  ?
+
+change which AI model answers
+  ?
+
+disconnect the AI provider[ {on}]
+  ?
+
+set up the cell's own AI model[ {on}]
+  ?
+
+remove the cell's own AI model[ {on}]
+  ?
+
+make a key for the AI models
+  ?
+
+remove a key for the AI models
+  ?
+
+ask an AI provider for its models
+  ?
+
+set the budget for the AI
+  ?
+
+bring the database of {on} back to an earlier minute
+  ?
+
+give a program access to the database of {on}
+  ?
+
+take a program off the database of {on}
+  ?
+
+share something with the team
+  ?
+
+change an entry of the knowledge
+  ?
+
+delete an entry of the knowledge
+  ?
+
+connect two entries of the knowledge
+  ?
+
+separate two entries of the knowledge
+  ?
+
+change how the knowledge is searched
+  ?
+
+say yes to a change[ in {on}]
+  ?
+
+take back a change[ in {on}]
+  ?
+
+say no to a change[ in {on}]
+  ?
+
+describe {on}
+  ?
+
+plan work on {on}
+  ?
+
+end the planned work on {on}
+  ?
+
+keep {on}
+  ?
+
+give up {on} for good
+  ?
+
+start to add a machine
+  ?
+
+check what fits on the machines
+  ?
+
+switch an extra service
+  ?
+
+change how much room files may take
+  ?
+
+book a machine
+  ?
+
+ask for a budget for machines
+  ?
+
+end the budget for machines
+  ?
+
+back up {on|every app}
+  ?
+
+keep a backup[ of {on}] longer
+  ?
+
+stop keeping a backup[ of {on}]
+  ?
+
+compare a backup[ of {on}] with today
+  ?
+
+change where the backups go
+  ?
+
+set up a place for copies of the backups
+  ?
+
+remove a place for copies of the backups
+  ?
+
+change how long backups are kept
+  ?
+
+take the emergency sheet
+  ?
+
+change what the company is called
+  ?
+
+go on with the setup
+  ?
+
+ask which apps fit the company
+  ?
+
+change when updates come
+  ?
+
+change when the platform updates itself
+  ?
+
+change how often an agent makes its rounds
+  ?
+
+let an assistant off its rounds
+  ?
+
+take on work of the IT
+  ?
+
+do a step of the IT's work
+  ?
+
+start an export of everything
+  ?
+
+change how often everything is exported
+  ?
+
+delete an export
+  ?
+
+download an export of everything
+  ?
+
+take the cell's name along
+  ?
+
+start to move in
+  ?
+
+check what a move would bring
+  ?
+
+look for backups
+  ?
+
+invite everyone who moved in
+  ?
+
+start the move from the old provider
+  ?
+
+stop the move from the old provider
+  ?
+
+give the move access to the old provider
+  ?
+
+take the key of the old provider
+  ?
+
+choose who moves along
+  ?
+
+start copying from the old provider
+  ?
+
+switch over from the old provider
+  ?
+
+finish the move from the old provider
+  ?
+
+carry on with the move from the old provider
+  ?
+
+bring over files and calendars
+  ?
+
+[say] said
+  ?
+
+tried to ${phrase}
+  ?
+
+and took it back
+  ?
+
+${n} times
+  ?
+
+${verb} the ${noun}[ of {on}]
+  ?
