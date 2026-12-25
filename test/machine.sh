@@ -21,6 +21,7 @@ fail() {
   kc -n cell-system get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io,objectstores.barmancloud.cnpg.io >&2 || true
   kc get clusters.postgresql.cnpg.io -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{.status.phase}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
   kc get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
+  not_ready >&2 || true
   kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
   kc -n cell-system logs deploy/cell-api --tail=40 >&2 || true
   kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true
@@ -28,6 +29,22 @@ fail() {
   kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
   fail_more >&2 || true
   exit 1
+}
+# not_ready shows the last words of every container that should run and does
+# not, from its run before too.
+not_ready() {
+  local ns pod name
+  kc get pods -A -o json | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["items"]:
+    if p["status"]["phase"] == "Succeeded": continue
+    for c in p["status"].get("initContainerStatuses", []) + p["status"].get("containerStatuses", []):
+        if not c["ready"] and not c["state"].get("terminated", {}).get("reason") == "Completed":
+            print(p["metadata"]["namespace"], p["metadata"]["name"], c["name"])' | head -n 12 | while read -r ns pod name; do
+    echo "--- $ns/$pod $name, before and now"
+    kc -n "$ns" logs "$pod" -c "$name" --previous --tail=25 </dev/null || true
+    kc -n "$ns" logs "$pod" -c "$name" --tail=25 </dev/null || true
+  done
 }
 # within <minutes> <what is wrong> <command...> waits for the command.
 within() {

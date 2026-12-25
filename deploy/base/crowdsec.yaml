@@ -16,6 +16,9 @@ data:
   # machine's syslog). The API logs in as a machine of its own to list
   # bans and lift them (auto-registration from the cell's pods).
   config.yaml.local: |
+    # Empty: the rules made for this version. The start below names one.
+    cscli:
+      hub_branch: $HUB_BRANCH
     crowdsec_service:
       acquisition_path: /etc/cell-crowdsec/traefik.yaml
       acquisition_dir: /etc/cell-crowdsec/appsec
@@ -153,6 +156,11 @@ spec:
             - |
               rm -f /staging/var/lib/crowdsec/data/GeoLite2-*.mmdb
               if [ "$COMMUNITY" = on ]; then export DISABLE_ONLINE_API=false; else export DISABLE_ONLINE_API=true; fi
+              # Its start asks this page which rules fit, even with all of
+              # them here already, and ends without an answer. With the
+              # internet away (a power cut takes the router too) the rules
+              # from before do (E-1058); without any it goes on trying.
+              wget -q -T 10 -O /dev/null https://version.crowdsec.net/latest || export HUB_BRANCH=master
               exec /docker_start.sh
           env:
             - name: COLLECTIONS
@@ -169,6 +177,7 @@ spec:
             # each start; only the image's own items stay at its version.
             - name: NO_HUB_UPGRADE
               value: "true"
+            - {name: HUB_BRANCH, value: ""}
             - name: COMMUNITY
               valueFrom: {configMapKeyRef: {name: cell-protection, key: communityBlocklist, optional: true}}
             - name: BOUNCER_KEY_traefik
