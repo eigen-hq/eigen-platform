@@ -449,11 +449,16 @@ var contract = sync.OnceValues(func() (routers.Router, error) {
 	return legacy.NewRouter(doc)
 })
 
-func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
-	t.Helper()
+func newScheme() *runtime.Scheme {
 	scheme := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(scheme)
 	_ = cellv1.AddToScheme(scheme)
+	return scheme
+}
+
+func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
+	t.Helper()
+	scheme := newScheme()
 	var pods []runtime.Object
 	for _, o := range objs {
 		if p, ok := o.(*corev1.Pod); ok {
