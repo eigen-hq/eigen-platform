@@ -305,6 +305,17 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 				continue
 			}
 		}
+		// Noted before it goes out: while the Secret takes nothing, the way would
+		// get the same message every minute.
+		note := map[string]any{}
+		for _, l := range waiting[key] {
+			l.Tried = now.UTC()
+			note[l.key] = l
+		}
+		if err := remember(ctx, c, note); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", way, err))
+			continue
+		}
 		subject, body := catchUp(ctx, c, waiting[key], now)
 		var err error
 		var again []string
@@ -322,9 +333,8 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 			errs = append(errs, fmt.Errorf("%s: %w", way, err))
 		}
 		// Noted for each way at once: what one has it never gets again.
-		note := map[string]any{}
 		for _, l := range waiting[key] {
-			if l.Tried = now.UTC(); err == nil {
+			if err == nil {
 				l.Nobody = false
 				l.Left = slices.DeleteFunc(l.Left, func(w string) bool { return w == way })
 				for _, a := range again {

@@ -18,6 +18,7 @@ import (
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -107,6 +108,13 @@ func TestTellAndLater(t *testing.T) {
 	retry(30*time.Second, false) // not due yet
 	if len(mails) != 0 {
 		t.Fatalf("tried too soon: %v", mails)
+	}
+	// Kubernetes takes no writes: nothing goes out that would again a minute later.
+	stuck := interceptor.NewClient(c, interceptor.Funcs{Patch: func(context.Context, client.WithWatch, client.Object, client.Patch, ...client.PatchOption) error {
+		return errors.New("no space left")
+	}})
+	if err := Later(ctx, stuck, send, asleep, who, now.Add(30*time.Second)); err == nil || len(mails) != 0 {
+		t.Fatalf("sent without a note: %v %v", err, mails)
 	}
 	retry(30*time.Second, false)
 	retry(time.Hour, false)
