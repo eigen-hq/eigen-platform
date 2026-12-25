@@ -61,8 +61,32 @@ Reading what you wrote
 That turn ended without an answer.
   Darauf kam keine Antwort mehr.
 
+There is AI budget again. I go on in a moment, where I was.
+  Das KI-Budget reicht wieder. Ich mache gleich da weiter, wo ich war.
+
+The AI budget for this month is used up, so this waits. As soon as you raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.
+  Das KI-Budget für diesen Monat ist aufgebraucht, deshalb wartet das hier. Sobald du es erhöhst, mache ich da weiter, wo ich war. Sonst geht es am {dayMonth(t.waits.until)} von selbst weiter.
+
+The AI budget for this month is used up, so this waits. The people who look after your IT know about it: as soon as they raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.
+  Das KI-Budget für diesen Monat ist aufgebraucht, deshalb wartet das hier. Wer sich um eure IT kümmert, weiß Bescheid: Sobald das Budget erhöht ist, mache ich da weiter, wo ich war. Sonst geht es am {dayMonth(t.waits.until)} von selbst weiter.
+
+See the budget
+  Budget ansehen
+
+Stopping
+  Wird gestoppt
+
+Stop
+  Stoppen
+
+raising the budget
+  das Erhöhen des Budgets
+
+stopping the agent
+  das Stoppen des Agenten
+
 I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}
-  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)}` : "Gleich"} versuche ich es von selbst noch einmal und mache dort weiter, wo ich war.{need ? (admin ? "" : " Wer sich um eure IT kümmert, weiß Bescheid.") : " Du musst nichts tun."}
+  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)} Uhr` : "Gleich"} versuche ich es von selbst noch einmal und mache dort weiter, wo ich war.{need ? (admin ? "" : " Wer sich um eure IT kümmert, weiß Bescheid.") : " Du musst nichts tun."}
 
 See the limit
   Limit ansehen
@@ -72,15 +96,6 @@ Try again now
 
 Try now
   Jetzt versuchen
-
-Stopping
-  Wird gestoppt
-
-Stop
-  Stoppen
-
-stopping the agent
-  das Stoppen des Agenten
 
 I could not finish this.
   Das habe ich nicht geschafft.

@@ -1078,6 +1078,7 @@ spec:
                     - busy
                     - limit
                     - platform
+                    - budget
                     - refused
                     - credit
                     - unknown

@@ -3,7 +3,7 @@ import { agentOf, byWhom, personName } from "./who.ts";
 import type { components } from "./api/schema";
 import { what } from "./finding.ts";
 import { said } from "./said.ts";
-import { clock24 } from "./time.ts";
+import { clock24, dayMonth } from "./time.ts";
 
 export type Task = components["schemas"]["Task"];
 type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"]>[number];
@@ -165,6 +165,8 @@ export function asksAgent(t: Task, all: Task[]): boolean {
 export function waitsFor(t: Task): string {
   if (!t.waits) return "";
   const soon = new Date(t.waits.until).getTime() <= Date.now();
+  // The money for AI is used up: more of it, or the next month (E-1037).
+  if (t.waits.reason === "budget") return soon ? "Goes on in a moment" : `Waits for more AI budget, or until ${dayMonth(t.waits.until)}`;
   return `Waits for ${t.waits.for.split(",")[0]}, tries again ${soon ? "in a moment" : `at ${clock24(t.waits.until)}`}`;
 }
 

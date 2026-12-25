@@ -103,7 +103,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// Every model that may answer the call counts: its own, or the
 	// providers' in turn for the cell's, and for a long conversation the
 	// one for long ones (E-280).
-	reached := ""
+	reached, others := "", false
 	if v.Configured || v.Pending {
 		gated := v.Answering(m)
 		// A long call goes to the model for long ones alone.
@@ -118,6 +118,11 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		if reached, err = s.budgetReached(r.Context(), a.Name, requester, gated...); err != nil {
 			return err
 		}
+		if reached != "" && task != "" {
+			if others, err = s.othersMay(r.Context(), a, &t, requester, v); err != nil {
+				return err
+			}
+		}
 	}
 	// A model the cell runs takes far less than a provider's (E-890).
 	room := 0
@@ -129,9 +134,10 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	writeJSON(w, http.StatusOK, struct {
 		cell.ModelsView
 		BudgetReached string `json:"budgetReached" said:"platform"`
+		OthersMay     bool   `json:"othersMay,omitempty"`
 		AgentModel    string `json:"agentModel,omitempty"`
 		Context       int    `json:"context,omitempty"`
-	}{v, reached, m, room})
+	}{v, reached, others, m, room})
 	return nil
 }
 

@@ -7,14 +7,14 @@ AI providers take US dollars, and the cell has no rate for this currency.
 Choose dollars, euros or another of the currencies it knows.
   Wähle Dollar, Euro oder eine andere Währung, die sie kennt.
 
-agent {agent} spent {#agents} of its {#own} {currency} this month{guessed}
-  Agent {agent} hat diesen Monat {agents} von {own} {currency} ausgegeben{guessed}
+agent {name} spent {#spent} of its {#limit} {currency} this month{guessed}
+  Agent {name} hat diesen Monat {spent} von {limit} {currency} ausgegeben{guessed}
 
-the agents spent {#all} of their {#monthly} {currency} this month{guessed}
-  die Agenten haben diesen Monat zusammen {all} von {monthly} {currency} ausgegeben{guessed}
+the tasks of department {name} spent {#spent} of its {#limit} {currency} this month{guessed}
+  für die Aufgaben der Abteilung {name} wurden diesen Monat {spent} von {limit} {currency} ausgegeben{guessed}
 
-the tasks of department {d} spent {#departments} of its {#departments2} {currency} this month{guessed}
-  für die Aufgaben der Abteilung {d} wurden diesen Monat {departments} von {departments2} {currency} ausgegeben{guessed}
+the agents spent {#spent} of their {#limit} {currency} this month{guessed}
+  die Agenten haben diesen Monat zusammen {spent} von {limit} {currency} ausgegeben{guessed}
 
 There is no agent {name}
   Den Agenten {name} gibt es nicht
@@ -65,6 +65,21 @@ The tasks of department {name}
 The search of the knowledge
   Die Suche im Wissen
 
+An AI budget is used up
+  Ein KI-Budget ist aufgebraucht
+
+An AI budget for this month is used up:
+  Ein KI-Budget für diesen Monat ist aufgebraucht:
+
+Agents, apps and tools that use it pause now, and the search of the knowledge finds exact words only. What people ask the agents waits and is not lost. The rest keeps running: your apps, your backups and your updates.
+  Agenten, Apps und Werkzeuge, die es nutzen, machen jetzt Pause, und die Suche im Wissen findet nur noch genaue Wörter. Was Menschen die Agenten fragen, wartet und geht nicht verloren. Alles andere läuft weiter: deine Apps, deine Backups und deine Updates.
+
+At the start of next month everything goes on by itself. If it should go on now, raise the budget: what waits goes on at once.
+  Anfang nächsten Monats geht alles von selbst weiter. Soll es schon jetzt weitergehen, erhöhe das Budget: Dann geht es auch mit dem, was wartet, sofort weiter.
+
+An AI budget is nearly used up
+  Ein KI-Budget ist fast aufgebraucht
+
 An AI budget for this month is nearly used up:
   Ein KI-Budget für diesen Monat ist fast aufgebraucht:
 
@@ -77,9 +92,6 @@ Is that fine for you? Then you do not have to do anything. If they should go on,
 // {unpriced}: any
 I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under "What a model costs".
   Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Der Preis steht auf der Seite deines Anbieters. Trag ihn unter „Was ein Modell kostet“ ein.
-
-An AI budget is nearly used up
-  Ein KI-Budget ist fast aufgebraucht
 
 See what the AI was used for and change the budget
   Ansehen, wofür die KI genutzt wurde, und das Budget ändern

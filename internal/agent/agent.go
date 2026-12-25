@@ -74,6 +74,8 @@ type Agent struct {
 	// them (E-184).
 	mine map[string][2]int
 	wg   sync.WaitGroup
+	// looked is when start looked last at what waits for the budget.
+	looked time.Time
 }
 
 // task is what the agent reads of a task.
@@ -120,10 +122,17 @@ type task struct {
 	// Waits is set on a pending task that something stopped on the way: it
 	// goes on at Until (E-1055). waited is a run that goes on so.
 	Waits *struct {
-		Until time.Time `json:"until"`
+		Reason string    `json:"reason"`
+		Until  time.Time `json:"until"`
 	} `json:"waits"`
 	waited bool
 }
+
+// waits tells whether t goes on later than now.
+func (t task) waits(now time.Time) bool { return t.Waits != nil && now.Before(t.Waits.Until) }
+
+// broke tells whether t waits for the money of the next month (E-1037).
+func (t task) broke() bool { return t.Waits != nil && t.Waits.Reason == cellv1.WaitBudget }
 
 type person struct {
 	Name   string `json:"name"`
@@ -380,7 +389,10 @@ type modelsStatus struct {
 	Pending       bool   `json:"pending"`
 	Model         string `json:"model"`
 	BudgetReached string `json:"budgetReached"`
-	AgentModel    string `json:"agentModel"`
+	// OthersMay: another agent may take the task asked about, and has money
+	// left (E-1037).
+	OthersMay  bool   `json:"othersMay"`
+	AgentModel string `json:"agentModel"`
 	// Context is how many tokens a model the cell runs takes, 0 for a
 	// provider's (E-890).
 	Context int `json:"context"`
@@ -551,16 +563,24 @@ func (a *Agent) Once(ctx context.Context) error {
 // start claims pending tasks, oldest first but for replies to another
 // agent, while fewer than the agent's limit are being worked on, and works
 // on each in a goroutine of its own. It pokes done as each one ends.
-// A task starts only once its model answers and passes the budget (E-280):
-// one at its budget, or on a model still downloading, waits in the queue.
+// A task starts only once its model answers (E-280): one on a model still
+// downloading waits in the queue. One at its budget starts to say so, and
+// waits for the next month (E-1037).
 func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 	var pending []task
 	if err := a.API.JSON(ctx, http.MethodGet, "/v0/tasks?phase=Pending", "", nil, &pending); err != nil {
 		return 0, err
 	}
-	busy := a.busy()
+	busy, now := a.busy(), time.Now()
+	// The API has what waits for the budget go on once somebody raises it.
+	// What else gives a task money again, such as its person's move to
+	// another department, is looked for once an hour.
+	look := now.Sub(a.looked) >= time.Hour
+	if look {
+		a.looked = now
+	}
 	pending = slices.DeleteFunc(pending, func(t task) bool {
-		return busy[t.Name] || t.Assignee != "" && t.Assignee != a.API.Username || t.Waits != nil && time.Now().Before(t.Waits.Until)
+		return busy[t.Name] || t.Assignee != "" && t.Assignee != a.API.Username || t.waits(now) && (!look || !t.broke())
 	})
 	if len(pending) == 0 {
 		return 0, nil
@@ -599,8 +619,8 @@ func (a *Agent) start(ctx context.Context, done chan<- struct{}) (int, error) {
 	return n, nil
 }
 
-// startable tells whether t's first call answers and passes the budget:
-// a long one goes to the model for long ones (E-280).
+// startable tells whether t's first call answers, and passes the budget or
+// has it say that it waits: a long one goes to the model for long ones (E-280).
 func (a *Agent) startable(ctx context.Context, t task) (bool, error) {
 	short, lc, err := a.passes(ctx, t, false)
 	if err != nil || lc == nil {
@@ -614,8 +634,8 @@ func (a *Agent) startable(ctx context.Context, t task) (bool, error) {
 	return over && long || !over && short, err
 }
 
-// passes tells whether t's call answers and passes the budget on the
-// route a short call takes, or with long the one a long call takes.
+// passes is startable on the route a short call takes, or with long on the
+// one a long call takes.
 func (a *Agent) passes(ctx context.Context, t task, long bool) (bool, *longContext, error) {
 	path := "/v0/models?task=" + url.QueryEscape(t.Name)
 	if long {
@@ -629,7 +649,13 @@ func (a *Agent) passes(ctx context.Context, t task, long bool) (bool, *longConte
 	if v.gone(long) {
 		return true, v.LongContext, nil
 	}
-	return v.Configured && !v.Pending && v.BudgetReached == "", v.LongContext, nil
+	if !v.Configured || v.Pending {
+		return false, v.LongContext, nil
+	}
+	if v.BudgetReached != "" {
+		return !v.OthersMay && (!t.broke() || !t.waits(time.Now())), v.LongContext, nil
+	}
+	return true, v.LongContext, nil
 }
 
 // longAtStart tells whether t's first call goes past the window, sized

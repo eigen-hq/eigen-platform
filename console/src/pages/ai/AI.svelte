@@ -193,9 +193,7 @@
       await setBudget(v);
       return { said, undo: () => setBudget(b.monthly) };
     };
-    const lastMonth = d.spend.lastMonth.reduce((s, x) => s + x.agents, 0);
-    // With some air over where the month ends, so it does not stop on its last day.
-    const enough = cover(Math.max(m.end ?? 0, bounded ? 0 : lastMonth, m.now) * 1.1);
+    const enough = b.spent.enough;
     const pace = m.end !== undefined ? (m.end - m.now) / Math.max(1, m.length - m.sofar.length) : 0;
     const until = pace > 0 && first ? dayOf(new Date(Date.parse(first) + (m.sofar.length - 1 + (monthly - m.now) / pace + 0.5) * 864e5).toISOString(), { day: "numeric", month: "long" }) : "";
     const [p] = d.models.providers;

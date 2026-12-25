@@ -26,7 +26,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
-import { ai, awayAI } from "./ai.ts";
+import { ai, awayAI, brokeAI, paidAgain } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
@@ -2292,11 +2292,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET models/budget":
       return c.modelsBudget;
     case "PUT models/budget": {
-      // The mock checks nothing; the spend stays.
-      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, ownApps = 0, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
-      const spent = { ...c.modelsBudget.spent, knowledgeReached: knowledge > 0 && c.modelsBudget.spent.knowledge >= knowledge };
-      c.modelsBudget = { currency, monthly, agents, keys, apps, ownApps, departments, knowledge, prices, spent };
-      return c.modelsBudget;
+      // The mock checks nothing; the spend stays, and so does what the call leaves out.
+      const b = (c.modelsBudget = { ...c.modelsBudget, ...(body as S["ModelsBudget"]) });
+      b.spent = { ...b.spent, reached: b.monthly > 0 && b.spent.all >= b.monthly, knowledgeReached: b.knowledge > 0 && b.spent.knowledge >= b.knowledge };
+      if (!b.spent.reached) for (const t of paidAgain(c)) tell({ type: "MODIFIED", kind: "Task", name: t.name, phase: t.phase });
+      return b;
     }
     case "GET backup-gaps":
       return c.backupGaps;
@@ -3292,7 +3292,8 @@ export function mock(): Plugin {
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
           withoutModel(state);
-          if (process.env.MOCK_MODELS) awayAI(state, process.env.MOCK_MODELS as Parameters<typeof awayAI>[1]);
+          if (process.env.MOCK_MODELS === "budget") brokeAI(state);
+          else if (process.env.MOCK_MODELS) awayAI(state, process.env.MOCK_MODELS as Parameters<typeof awayAI>[1]);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);

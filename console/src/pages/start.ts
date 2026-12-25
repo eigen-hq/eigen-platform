@@ -376,27 +376,7 @@ export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
 }
 
 /** Something that waits for a person and is answered on its own page. */
-export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string; /** Something of the cell stops before long without it. */ soon?: boolean };
-/** What waits: an item of the inbox, or a step that is taken on its page. */
-export type Card = { key: string; i: S["InboxItem"] } | { key: string; w: Wait };
-
-/**
- * All that waits, in the order it is told: an app cut off; what asks for a
- * yes or an answer about the cell, and an app's urgent matter; what stops
- * something before long; the everyday matters of the apps; what has time.
- * A full disk never stands behind a form somebody has to fill in.
- */
-export function inOrder(items: S["InboxItem"][], waits: Wait[]): Card[] {
-  const cut = (w: Wait) => w.key.startsWith("cut/"), everyday = (i: S["InboxItem"]) => i.kind === "app" && i.priority !== 1;
-  const card = { i: (i: S["InboxItem"]): Card => ({ key: i.id, i }), w: (w: Wait): Card => ({ key: w.key, w }) };
-  return [
-    ...waits.filter(cut).map(card.w),
-    ...items.filter((i) => !everyday(i)).map(card.i),
-    ...waits.filter((w) => w.soon).map(card.w),
-    ...items.filter(everyday).map(card.i),
-    ...waits.filter((w) => !w.soon && !cut(w)).map(card.w),
-  ];
-}
+export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string; /** It stops the company soon, or lets something in. */ soon?: boolean };
 
 /** What waits for you and is no item of the inbox: an app cut off, own
  * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
@@ -424,7 +404,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
         key: "malware", lead: { icon: "shield" }, head: "Malware protection",
         question: noRoom ? `${scans(q.scanner)} ${are(q.scanner)} not checked for malware` : q.scanner.old ? "The malware scanner does not know the newest malware" : held.length === 1 ? `${heldName(held[0]!)} is in quarantine` : `${held.length} files with malware are in quarantine`,
         sub: noRoom ? "No machine has the room for the scanner. Add one, start it anyway, or go without it." : q.scanner.old ? "Its signatures do not renew. See why, and have Ops repair it." : `${heldFrom(held[0]!)}. Nobody got it.`,
-        href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do", soon: true,
+        href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do", soon: noRoom || q.scanner.old,
       }]
     : [];
   // The disks fill up: the Storage tile says so, and so does the page's one answer.
@@ -444,6 +424,17 @@ export function waits(d: Data, admin: boolean): Wait[] {
   const gap = !next && sheetGap(d.target?.sheet);
   const sheet: Wait[] = admin && gap ? [{ key: `sheet/${d.target!.sheet!.at ?? ""}`, lead: { icon: "backup" }, head: "For an emergency", question: gap.say, sub: gap.why, href: "/backups", go: gap.yes }] : [];
   return [...cut, ...refuses, ...full, ...scanner, ...misfit, ...move, ...set, ...sheet];
+}
+
+type Item = components["schemas"]["InboxItem"];
+/** A card of the start page: something of the inbox, or something that waits beside it. */
+export type Card = { key: string; i: Item } | { key: string; w: Wait };
+/** The cards in the order a person should meet them, for only the first ones show at once: what is cut off, what the platform's
+ * inbox holds, what stops the company soon, what an app would like to know, and what can wait, such as the setup's next step. */
+export function inOrder(ws: Wait[], items: Item[]): Card[] {
+  const cut = (w: Wait) => w.key.startsWith("cut/"), asks = (i: Item) => i.kind === "app" && i.priority !== 1;
+  const wait = (w: Wait): Card => ({ key: w.key, w }), item = (i: Item): Card => ({ key: i.id, i });
+  return [...ws.filter(cut).map(wait), ...items.filter((i) => !asks(i)).map(item), ...ws.filter((w) => w.soon).map(wait), ...items.filter(asks).map(item), ...ws.filter((w) => !w.soon && !cut(w)).map(wait)];
 }
 
 /** What happened since the person was last here (E-552, the soul): the

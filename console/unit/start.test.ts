@@ -1,7 +1,7 @@
 // Unit checks of the Start page's tiles (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appBadge, inOrder, nights, tiles, waits, type Data, type Wait } from "../src/pages/start.ts";
+import { appBadge, inOrder, nights, tiles, waits, type Data } from "../src/pages/start.ts";
 
 const DAY = 864e5;
 const now = Date.parse("2026-12-14T12:00:00Z");
@@ -92,8 +92,9 @@ test("what waits leads with what is most urgent, and an admin's alone stays an a
   assert.equal(waits(d, true).find((w) => w.key === "misfit/crm")!.href, "/apps/crm#changes");
 });
 
-test("what stops the cell before long stands before the everyday matters of its apps", () => {
-  const item = (id: string, kind: string, priority?: number) => ({ id, kind, priority }) as never, w = (key: string, soon?: boolean) => ({ key, soon }) as Wait;
-  const l = inOrder([item("form", "app", 5), item("change", "change"), item("fire", "app", 1)], [w("cut/wiki"), w("storage", true), w("setup/backups")]);
-  assert.deepEqual(l.map((c) => c.key), ["cut/wiki", "change", "fire", "storage", "form", "setup/backups"]);
+test("what stops the company soon comes before what an app would like to know, and the setup last", () => {
+  const w = (key: string, soon = false) => ({ key, soon }) as never;
+  const i = (id: string, kind: string, priority?: number) => ({ id, kind, priority }) as never;
+  const cards = inOrder([w("cut/wiki"), w("storage", true), w("setup/mail")], [i("urgent", "app", 1), i("change", "change"), i("hr", "app", 5)]);
+  assert.deepEqual(cards.map((c) => c.key), ["cut/wiki", "urgent", "change", "storage", "hr", "setup/mail"]);
 });

@@ -100,6 +100,9 @@ The check is off. Visitors get in as before.
 It stays on for a day. I watch it.
   Sie bleibt noch einen Tag an. Ich behalte es im Blick.
 
+Done. The agents go on where they were.
+  Erledigt. Die Agenten machen da weiter, wo sie waren.
+
 I told ${card.i.appTitle}: ${a.label}.
   Weitergegeben an ${card.i.appTitle}: ${a.label}.
 
@@ -153,6 +156,9 @@ Protection
 
 In an app
   In einer App
+
+The agents wait
+  Die Agenten warten
 
 {v.more} more apps
   {v.more} weitere Apps

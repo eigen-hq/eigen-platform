@@ -122,4 +122,8 @@ test("a task that waits for the AI provider says so, and when it goes on (E-1055
   assert.equal(taskState(t).label, `Waits for the AI provider, tries again at ${new Date(until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`);
   assert.equal(waitsFor({ ...t, waits: { ...t.waits!, until: new Date(Date.now() - 1000).toISOString() } }), "Waits for the AI provider, tries again in a moment");
   assert.equal(waitsFor({ ...t, waits: undefined }), "");
+  // The AI budget is used up (E-1037): a day tells more than a time.
+  const broke = { ...t.waits!, reason: "budget" as const, for: "the next month, because the budget for AI is used up for this one", until: new Date(new Date().getFullYear() + 1, 0, 1).toISOString() };
+  assert.equal(waitsFor({ ...t, waits: broke }), "Waits for more AI budget, or until 1 January");
+  assert.equal(waitsFor({ ...t, waits: { ...broke, until: t.waits!.since.replace(/^\d+/, "2020") } }), "Goes on in a moment");
 });

@@ -2753,6 +2753,7 @@ export function cell(now: number, domain: string): Cell {
         departments: { finance: 31.7 },
         unpriced: [],
         guess: { input: 3, output: 14 },
+        enough: 200,
         reached: false,
         agentsReached: [],
         nearly: false,

@@ -48,6 +48,9 @@ export function onDay(iso: string, now = Date.now()): string {
   return said === d ? `on ${d}` : said;
 }
 
+/** A day within the year, to name it in a sentence: "1 January". */
+export const dayMonth = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+
 /** A moment ahead as people name it: "today 18:00", "tomorrow 18:00", "Fri 26 Dec 18:00", with the year when it is another year. */
 export function whenAt(t: string | number, now = Date.now()): string {
   const d = new Date(t);

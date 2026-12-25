@@ -10,6 +10,9 @@ Reply to let it try again; if this keeps happening, check the model provider on 
 the model did not answer
   das Modell hat nicht geantwortet
 
+An admin can raise it on the AI page, under Models and budgets; then reply to let it go on
+  Admins können es unter „KI“ erhöhen, bei „Modelle und Budgets“. Antworte danach, dann geht es weiter
+
 later
   später
 

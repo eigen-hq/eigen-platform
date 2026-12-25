@@ -19,6 +19,7 @@ var WaitsFor = map[string]string{
 	cellv1.WaitBusy:     "the AI provider, which takes no more requests for now",
 	cellv1.WaitLimit:    "the next hour, because the cell's own limit of tokens per hour is used up; an admin can raise it on the AI page",
 	cellv1.WaitPlatform: "the platform, a part of which does not answer",
+	cellv1.WaitBudget:   "the next month, because the budget for AI is used up for this one; an admin can raise it on the AI page, under Models and budgets",
 	cellv1.WaitRefused:  "a new key for the AI provider, which refuses the one it has",
 	cellv1.WaitCredit:   "credit at the AI provider",
 	cellv1.WaitUnknown:  "another model, because the AI provider does not have the one chosen",
