@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // remove deletes the running parts of an app and its login client but keeps
@@ -321,11 +323,17 @@ func (r *AppReconciler) dropSetupGuard(ctx context.Context, app *cellv1.App) err
 		obj(gvkMiddleware, ns, authMiddle),
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
-		&d,
 	} {
 		if err := r.Delete(ctx, o); err != nil && !apierrors.IsNotFound(err) {
 			return fmt.Errorf("delete %T %s: %w", o, o.GetName(), err)
 		}
 	}
-	return r.Identity.Delete(ctx, setupClient(app))
+	// The Deployment goes last: while it is there, the client may be too.
+	if err := r.Identity.Delete(ctx, setupClient(app)); errors.Is(err, keycloak.ErrAway) {
+		r.calm.by(app.Name, r.now().Add(time.Minute))
+		return nil
+	} else if err != nil {
+		return err
+	}
+	return client.IgnoreNotFound(r.Delete(ctx, &d))
 }
