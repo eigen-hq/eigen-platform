@@ -28,6 +28,9 @@ is not found: it has other words
 means the same, in other words or another language
   meint dasselbe, mit anderen Wörtern oder in einer anderen Sprache
 
+The search does not find everything right now
+  Die Suche findet gerade nicht alles
+
 It finds words, and by meaning only what it has read so far.
   Die Suche findet genaue Wörter, sinngemäß aber nur, was sie schon gelesen hat.
 
@@ -129,3 +132,6 @@ The cell's model
 
 <span>{search.model}</span>, open (MIT), more than 100 languages
   <span>{search.model}</span>, offen (MIT), über 100 Sprachen
+
+What it said
+  Was sie gemeldet hat

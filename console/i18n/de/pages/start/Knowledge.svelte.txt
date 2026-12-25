@@ -19,9 +19,6 @@ matches
 , ${close} similar
   , ${close} ${close === 1 ? "ähnlicher" : "ähnliche"}
 
-The search has a problem
-  Die Suche hat ein Problem
-
 Finds by meaning, too
   Sucht auch sinngemäß
 
@@ -105,6 +102,15 @@ Share something
 
 the search
   die Suche
+
+The search does not find everything right now
+  Die Suche findet gerade nicht alles
+
+It finds your exact words. What says the same in other words may be missing until it works again.
+  Sie findet genau deine Wörter. Was dasselbe mit anderen Worten sagt, kann fehlen, bis sie wieder ganz läuft.
+
+See what helps
+  Ansehen, was hilft
 
 What belongs to {connecting.title}?
   Was gehört zu {connecting.title}?

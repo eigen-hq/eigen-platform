@@ -22,7 +22,7 @@
   let { items, onpick, onpoint, lit = () => true, min = 88 }: { items: Tile[]; onpick: (id: string) => void; /** The pointer or the keyboard is on it, or left. */ onpoint?: (id: string) => void; lit?: (id: string) => boolean; min?: number } = $props();
 </script>
 
-<div class="tls" style:--min="{min}px">
+<div class="tls" style:--min={min / 16}>
   {#each items as t, i (t.id)}
     <button type="button" class:warn={t.warn} class:dim={!lit(t.id)} style:--j={i} title={t.full ?? t.label} onclick={() => onpick(t.id)} onpointerenter={() => onpoint?.(t.id)} onpointerleave={() => onpoint?.("")} onfocus={() => onpoint?.(t.id)} onblur={() => onpoint?.("")}>
       <span class="o">{#if t.people}<svg class="ring" viewBox="0 0 56 56" aria-hidden="true">{#each around(t.people) as p, k}<circle class:v={p.on} cx={p.x.toFixed(1)} cy={p.y.toFixed(1)} r={p.on ? 2.6 : 1.9} style:fill={p.on && theme.level ? theme.ramp(p.k * 0.45) : undefined} />{/each}</svg>{/if}{#if t.mark || !t.icon}<AppIcon title={t.label} mark={t.mark} size={30} />{:else}<Icon name={t.icon} size={19} />{/if}{#if t.badge}<em>{t.badge}</em>{/if}</span>
@@ -34,7 +34,7 @@
 <style>
   .tls {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--min), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--min) * 1rem), 1fr));
     gap: 4px;
   }
   button {
@@ -108,15 +108,14 @@
   }
   small {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
   }
   b {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     max-width: 100%;
     overflow: hidden;
     overflow-wrap: anywhere;

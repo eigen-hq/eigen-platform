@@ -420,7 +420,7 @@
   }
   .ring {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -546,7 +546,7 @@
   }
   .wall {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
     gap: var(--s3) 4px;
     margin-top: var(--s4);
     padding: var(--s4) 8px;

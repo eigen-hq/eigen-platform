@@ -51,7 +51,7 @@
 <style>
   .ds {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
     gap: var(--s3) 4px;
     margin-top: var(--s3);
   }

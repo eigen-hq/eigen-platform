@@ -31,7 +31,7 @@
 <style>
   .wall {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
     gap: 4px;
     padding: 8px;
     border-radius: var(--r-md);
