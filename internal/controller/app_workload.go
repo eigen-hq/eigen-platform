@@ -263,7 +263,7 @@ func (r *AppReconciler) probe(ctx context.Context, url, host string) error {
 	req.Host = host
 	req.Header.Set("X-Forwarded-Proto", "https")
 	// Asked anew each time: a connection kept from the last check still leads
-	// to the pod before, on its way out, and says the new one is well.
+	// to what the pod replaced, and says the new one is well.
 	req.Close = true
 	hc := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := hc.Do(req)
