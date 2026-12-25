@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -308,7 +309,21 @@ func TestParseOpenAPI3(t *testing.T) {
 	}
 	if parseAPIDoc([]byte("<html>")) != nil || parseAPIDoc([]byte(`{"paths":{}}`)) != nil {
 		t.Errorf("not a description")
+	} // A long description is read, one that would fill the memory is not
+	// (E-1075): 2 MB of operations, and of tiny fields.
+	one := `"/repos/%d/comments":{"get":{"tags":["issue"],"summary":"List all comments on an issue in a repository of the company","operationId":"issueGetComments","parameters":[{"type":"string","description":"owner of the repository","name":"owner","in":"path","required":true}],"responses":{"200":{"$ref":"#/responses/CommentList"}}}}`
+	var long []string
+	for i := range 6000 {
+		long = append(long, strings.Replace(one, "%d", strconv.Itoa(i), 1))
 	}
+	if d := parseAPIDoc([]byte(`{"swagger":"2.0","paths":{` + strings.Join(long, ",") + `}}`)); d == nil || len(d.ops) != 6000 {
+		t.Errorf("a long description is not read: %v", d)
+	}
+	tiny := `{"swagger":"2.0","paths":{"/x":{"get":{}}},"x":[` + strings.Repeat(`{"a":1},`, 120_000) + `1]}`
+	if parseAPIDoc([]byte(tiny)) != nil || parseAPIDoc([]byte("# yaml\n"+tiny[:len(tiny)/2]+"1]}")) != nil {
+		t.Error("a description of tiny fields is read")
+	}
+
 }
 
 func toJSON(v any) string {

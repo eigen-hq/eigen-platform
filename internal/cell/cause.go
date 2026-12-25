@@ -18,6 +18,10 @@ const (
 // deploy ends with it: SandboxStops finds it in a change's message.
 const CannotRun = `The app needs something of the machine that own apps do not get, as they run in a sandbox ("%s"). An admin can run this one as a company app`
 
+// chartFence is the rule of the cluster that says what a Helm chart may not do
+// (E-1075); a release it refuses names it.
+const chartFence = "cell-chart-fence"
+
 // CauseDetails parts a cause in plain words from a tool's own text.
 const CauseDetails = " Details: "
 
@@ -42,6 +46,9 @@ func PlainCause(msg string) (why, raw string) {
 		}
 		return CertNotIssued, rest
 	case "workload":
+		if strings.Contains(rest, chartFence) {
+			return "its chart wants something of the cell that no app gets, and its settings have to do without", rest
+		}
 		if why, raw, ok := strings.Cut(rest, CauseDetails); ok {
 			return why, raw
 		}

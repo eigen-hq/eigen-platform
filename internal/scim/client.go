@@ -19,6 +19,9 @@ const (
 	userSchema  = "urn:ietf:params:scim:schemas:core:2.0:User"
 	contentType = "application/scim+json"
 	pageSize    = 200
+	// maxUsers ends a list that never does: an app that was taken over could
+	// keep the operator reading (E-1075).
+	maxUsers = 50_000
 )
 
 // User is a person as the app keeps them: ID is the app's, ExternalID the
@@ -163,6 +166,9 @@ func (c *Client) List(ctx context.Context) ([]User, error) {
 		start += len(l.Resources)
 		if len(l.Resources) == 0 || len(all) >= l.TotalResults {
 			return all, nil
+		}
+		if len(all) >= maxUsers {
+			return nil, fmt.Errorf("the app names more than %d people", maxUsers)
 		}
 	}
 }

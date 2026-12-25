@@ -1139,6 +1139,14 @@ spec:
                     description: Path of the endpoint, e.g. /mcp.
                     pattern: ^/[A-Za-z0-9._~/-]*$
                     type: string
+                  waiting:
+                    description: |-
+                      Waiting names the tool that lists what waits for the person who asks,
+                      as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+                      reads: the platform calls it as each of the app's people and shows
+                      them in one place what waits in all their apps.
+                    pattern: ^[A-Za-z0-9_.-]{1,128}$
+                    type: string
                 required:
                 - path
                 type: object
@@ -3987,6 +3995,9 @@ spec:
         - message: names starting with cell- belong to the platform (its own clients
             in the identity)
           rule: '!self.metadata.name.startsWith(''cell-'')'
+        - message: names of the identity's own clients belong to the platform
+          rule: '!(self.metadata.name in [''account'', ''account-console'', ''admin-cli'',
+            ''broker'', ''realm-management'', ''security-admin-console''])'
         - message: 'access.appTools names other apps: an app calls its own tools directly'
           rule: '!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t,
             t.app != self.metadata.name)'
