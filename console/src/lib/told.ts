@@ -141,6 +141,8 @@ export const TOLD: Record<string, string> = {
   setChannel: "set the channel for warnings[ {on}]",
   removeChannel: "remove the channel for warnings[ {on}]",
   testChannel: "test the channel for warnings[ {on}]",
+  setPingAddress: "set the ping address",
+  removePingAddress: "remove the ping address",
 
   // People.
   makeFirstAccount: "make the first account",

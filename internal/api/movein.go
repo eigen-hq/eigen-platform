@@ -757,7 +757,7 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 			continue
 		}
 		s.moving.flush()
-		err := st.run(ctx, src, p, c)
+		err := cell.Try(ctx, func(ctx context.Context) error { return st.run(ctx, src, p, c) })
 		s.moving.step(st.name, func(m *moveStep) {
 			m.Phase = string(cellv1.RunCompleted)
 			if err != nil {

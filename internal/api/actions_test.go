@@ -24,7 +24,8 @@ import (
 )
 
 // A call whose handler aborts, such as a followed log that broke, still
-// closes its record, as failed, and the abort goes on to the server.
+// closes its record, as failed, and the abort goes on to the server. So does
+// what the platform does by itself; its panic is a failure like any other.
 func TestActionRecordEndsOnAbort(t *testing.T) {
 	h := newHarness(t)
 	mem := &store.Memory{}
@@ -41,9 +42,12 @@ func TestActionRecordEndsOnAbort(t *testing.T) {
 		}()
 		h.server.act(rt, httptest.NewRecorder(), r, &Caller{Username: "sam", Role: RoleSupportLook})
 	}()
+	if err := h.server.asOperator(t.Context(), "endSupport", "user/sam", "", func() error { panic("gone") }); err == nil || !strings.Contains(err.Error(), "gone") {
+		t.Errorf("a panic in what the platform does by itself: %v", err)
+	}
 	as := actionsOf(t, mem)
-	if len(as) != 1 || as[0].Outcome != store.Failed || as[0].EndedAt == nil {
-		t.Errorf("record after an abort: %+v", as)
+	if len(as) != 2 || slices.ContainsFunc(as, func(a store.Action) bool { return a.Outcome != store.Failed || a.EndedAt == nil }) {
+		t.Errorf("records after an abort: %+v", as)
 	}
 }
 
@@ -377,7 +381,7 @@ func (f *fakeIdentity) EnsureDocument(_ context.Context, d keycloak.Document) er
 func (f *fakeIdentity) Discovery(context.Context) (map[string]any, error) {
 	realm := "https://auth.example.test/realms/cell"
 	return map[string]any{"issuer": realm, "authorization_endpoint": realm + "/protocol/openid-connect/auth",
-		"token_endpoint": realm + "/protocol/openid-connect/token", "code_challenge_methods_supported": []string{"S256"}}, nil
+		"token_endpoint": realm + "/protocol/openid-connect/token", "code_challenge_methods_supported": []string{"S256"}}, f.away
 }
 
 // Every account has two assistants: its own name's and ChatGPT; and its

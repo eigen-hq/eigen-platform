@@ -5,8 +5,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -62,6 +64,9 @@ type API struct {
 	Username string
 	Password string
 	HTTP     *http.Client
+	// Patience is how long a call goes on asking while the API is away, as
+	// while an update restarts it (E-1055).
+	Patience time.Duration
 
 	mu      sync.Mutex
 	token   string
@@ -95,7 +100,7 @@ func (c *API) bearer(ctx context.Context) (string, error) {
 		ExpiresIn   int    `json:"expires_in"`
 	}
 	if resp.StatusCode != http.StatusOK || json.Unmarshal(body, &tok) != nil || tok.AccessToken == "" {
-		return "", fmt.Errorf("login as %s: HTTP %d: %s", c.Username, resp.StatusCode, body)
+		return "", &platformError{resp.StatusCode, fmt.Errorf("login as %s: HTTP %d: %s", c.Username, resp.StatusCode, body)}
 	}
 	c.token = tok.AccessToken
 	c.expires = time.Now().Add(time.Duration(tok.ExpiresIn)*time.Second - time.Minute)
@@ -162,7 +167,27 @@ func (c *API) Do(ctx context.Context, method, path, task string, in any) (int, [
 	return code, body, err
 }
 
-// do is Do with the answer's headers.
+// platformError is an answer of the platform other than the one asked for.
+type platformError struct {
+	Code int
+	error
+}
+
+// passing tells whether err is the platform being away, which passes: no
+// connection, one that broke, or a failure of its own (5xx).
+func passing(err error) bool {
+	var said *platformError
+	if errors.As(err, &said) {
+		return said.Code >= http.StatusInternalServerError || said.Code == http.StatusTooManyRequests
+	}
+	var lost *url.Error
+	return !errors.Is(err, context.Canceled) && (errors.As(err, &lost) || errors.Is(err, io.ErrUnexpectedEOF))
+}
+
+// do is Do with the answer's headers. While the platform is away it asks
+// again what may be asked twice (E-1055): a read, and a call of the model's,
+// which has a key the API runs a change once by (E-184). What else changes
+// something is its caller's to send again.
 func (c *API) do(ctx context.Context, method, path, task string, in any) (int, []byte, http.Header, error) {
 	var payload []byte
 	if in != nil {
@@ -171,65 +196,86 @@ func (c *API) do(ctx context.Context, method, path, task string, in any) (int, [
 			return 0, nil, nil, err
 		}
 	}
+	read, tool := method == http.MethodGet, ctx.Value(callKey{}) != nil
+	began := time.Now()
 	for attempt := 0; ; attempt++ {
-		token, err := c.bearer(ctx)
-		if err != nil {
-			return 0, nil, nil, err
+		code, body, head, err := c.once(ctx, method, path, task, payload)
+		wait := pause(attempt)
+		again := false
+		switch {
+		case err != nil:
+			// What takes a tool too long takes it as long again.
+			var slow net.Error
+			tooLong := errors.As(err, &slow) && slow.Timeout()
+			again = passing(err) && (read || tool) && (!tool || !tooLong)
+		case code >= http.StatusInternalServerError:
+			// The model may do without a read that keeps failing.
+			again = read && (!tool || attempt < 2)
 		}
-		req, err := http.NewRequestWithContext(ctx, method, c.URL+path, bytes.NewReader(payload))
-		if err != nil {
-			return 0, nil, nil, err
-		}
-		req.Header.Set("Authorization", "Bearer "+token)
-		if in != nil {
-			req.Header.Set("Content-Type", "application/json")
-		}
-		if a, ok := ctx.Value(attemptKey{}).(string); ok {
-			req.Header.Set(AttemptHeader, a)
-		}
-		if task != "" {
-			req.Header.Set(TaskHeader, task)
-			if k, ok := ctx.Value(callKey{}).(string); ok {
-				req.Header.Set(CallHeader, k)
-			}
-			if q, ok := ctx.Value(askedForKey{}).(string); ok && q != "" {
-				req.Header.Set(AskedForHeader, url.QueryEscape(q))
-			}
-		}
-		resp, err := c.HTTP.Do(req)
-		if err != nil {
-			return 0, nil, nil, err
-		}
-		// The platform's own API bounds what it answers (logs, events); the
-		// tools cap what reaches the model. A cap here would break lists.
-		body, err := io.ReadAll(resp.Body)
-		_ = resp.Body.Close()
-		if err != nil {
-			return 0, nil, nil, err
-		}
+		again = again && time.Since(began)+wait < c.Patience
 		// The API's rate limit (E-437), or what a read needs still starts, such
 		// as the search on the web right after a yes to it (E-943): wait as it
 		// asks, when that is short, rather than spend a step of the task on the
 		// refusal and leave the person with "ask me again in a minute".
-		if (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable && method == http.MethodGet) && attempt < 3 {
-			if wait, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && wait <= 60 {
-				t := time.NewTimer(time.Duration(wait) * time.Second)
-				select {
-				case <-ctx.Done():
-					t.Stop()
-					return 0, nil, nil, ctx.Err()
-				case <-t.C:
-				}
-				continue
+		if (code == http.StatusTooManyRequests || code == http.StatusServiceUnavailable && read) && attempt < 3 {
+			if s, err := strconv.Atoi(head.Get("Retry-After")); err == nil && s <= 60 {
+				again, wait = true, time.Duration(s)*time.Second
 			}
 		}
 		// A token the identity revoked early: log in again, once.
-		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
+		if code == http.StatusUnauthorized && attempt == 0 {
 			c.mu.Lock()
 			c.token = ""
 			c.mu.Unlock()
-			continue
+			again, wait = true, 0
 		}
-		return resp.StatusCode, body, resp.Header, nil
+		if !again {
+			return code, body, head, err
+		}
+		select {
+		case <-ctx.Done():
+			return 0, nil, nil, ctx.Err()
+		case <-time.After(wait):
+		}
 	}
+}
+
+// once makes the call one time.
+func (c *API) once(ctx context.Context, method, path, task string, payload []byte) (int, []byte, http.Header, error) {
+	token, err := c.bearer(ctx)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.URL+path, bytes.NewReader(payload))
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if a, ok := ctx.Value(attemptKey{}).(string); ok {
+		req.Header.Set(AttemptHeader, a)
+	}
+	if task != "" {
+		req.Header.Set(TaskHeader, task)
+		if k, ok := ctx.Value(callKey{}).(string); ok {
+			req.Header.Set(CallHeader, k)
+		}
+		if q, ok := ctx.Value(askedForKey{}).(string); ok && q != "" {
+			req.Header.Set(AskedForHeader, url.QueryEscape(q))
+		}
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	// The platform's own API bounds what it answers (logs, events); the
+	// tools cap what reaches the model. A cap here would break lists.
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	return resp.StatusCode, body, resp.Header, nil
 }

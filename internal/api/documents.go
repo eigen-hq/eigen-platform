@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -46,13 +47,21 @@ type metadata struct {
 	at        time.Time
 }
 
-// realmMetadata reads Keycloak's metadata at most every ten minutes.
+// realmMetadata reads Keycloak's metadata at most every ten minutes; what it
+// read last stands while Keycloak is away.
 func (s *Server) realmMetadata(ctx context.Context) (*metadata, error) {
-	s.metaMu.Lock()
-	defer s.metaMu.Unlock()
-	if s.meta != nil && time.Since(s.meta.at) < documentFresh {
-		return s.meta, nil
+	was := s.meta.Load()
+	if was != nil && time.Since(was.at) < documentFresh {
+		return was, nil
 	}
+	m, err := cell.Together(ctx, &s.asked, "metadata", s.readMetadata)
+	if errors.Is(err, keycloak.ErrAway) && was != nil {
+		return was, nil
+	}
+	return m, err
+}
+
+func (s *Server) readMetadata(ctx context.Context) (*metadata, error) {
 	doc, err := s.Identity.Discovery(ctx)
 	if err != nil {
 		return nil, err
@@ -67,8 +76,9 @@ func (s *Server) realmMetadata(ctx context.Context) (*metadata, error) {
 	doc["registration_endpoint"] = origin + RegistrationPath
 	doc["authorization_endpoint"] = origin + AuthorizePath
 	doc["client_id_metadata_document_supported"] = true
-	s.meta = &metadata{doc: doc, authorize: authorize, at: time.Now()}
-	return s.meta, nil
+	m := &metadata{doc: doc, authorize: authorize, at: time.Now()}
+	s.meta.Store(m)
+	return m, nil
 }
 
 func (s *Server) getMetadata(w http.ResponseWriter, r *http.Request, _ *Caller) error {

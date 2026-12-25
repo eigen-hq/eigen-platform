@@ -2,11 +2,14 @@ package controller
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/shoutrrr/pkg/types"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -15,6 +18,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 // An app whose backup failed again goes to the ops agent's diagnose task,
@@ -77,6 +81,66 @@ func TestBackupWarningGoesToAgent(t *testing.T) {
 	if err := c.List(ctx, &tasks); err != nil || len(tasks.Items) != 1 || len(mails) != 0 {
 		t.Fatalf("after another try: %v, %d tasks, mails %q", err, len(tasks.Items), mails)
 	}
+}
+
+// What lasts comes again (E-1054): a certificate nobody renews once a week,
+// and once more when it ran out, by day and never more often.
+func TestLastingIsToldAgain(t *testing.T) {
+	ctx := context.Background()
+	t0 := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
+	cert := &unstructured.Unstructured{Object: map[string]any{"status": map[string]any{
+		"notBefore": t0.Add(-80 * 24 * time.Hour).Format(time.RFC3339), "notAfter": t0.Add(8*24*time.Hour + 14*time.Hour).Format(time.RFC3339)}}}
+	cert.SetAPIVersion("cert-manager.io/v1")
+	cert.SetKind("Certificate")
+	cert.SetNamespace("app-b")
+	cert.SetName("b-tls")
+	c := fakeClient(healthScheme(), append(healthyCell(),
+		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()}, cert)...)
+	var mails []string
+	check := func(at time.Duration, want ...string) {
+		t.Helper()
+		mails = nil
+		// A checker of its own each time: the operator may have started anew.
+		h := &HealthChecker{Client: c, Reader: c,
+			Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+			Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
+				mails = append(mails, subject+"|"+body)
+				return nil
+			}}
+		if err := h.Check(ctx, t0.Add(at)); err != nil {
+			t.Fatal(err)
+		}
+		if len(want) == 0 && len(mails) == 0 {
+			return
+		}
+		if len(want) == 0 || len(mails) != 1 {
+			t.Fatalf("after %s: %q", at, mails)
+		}
+		for _, w := range want {
+			if !strings.Contains(mails[0], w) {
+				t.Errorf("after %s no %q in %q", at, w, mails[0])
+			}
+		}
+	}
+	const day = 24 * time.Hour
+	check(0)
+	var tasks cellv1.TaskList
+	if err := c.List(ctx, &tasks); err != nil || len(tasks.Items) != 1 {
+		t.Fatalf("tasks: %v %+v", err, tasks.Items)
+	}
+	if err := annotate(ctx, c, &tasks.Items[0], WarnedAnnotation, t0.Add(time.Hour).Format(time.RFC3339)); err != nil {
+		t.Fatal(err)
+	}
+	check(6 * day)
+	check(7*day+2*time.Hour, "Still there: Certificate b-tls is not renewed|", "since 2026-12-01 09:00 UTC. It proves to browsers", "once a week until it is solved", "/agents/"+tasks.Items[0].Name)
+	check(7*day + 3*time.Hour)
+	check(8*day + 15*time.Hour) // it ran out in the evening
+	check(9*day-time.Hour, "It got worse: Certificate b-tls is not renewed|", "since 2026-12-01 09:00 UTC. It has run out by now")
+	check(9 * day)
+	check(15 * day)
+	check(16*day, "Still there: ")
 }
 
 // A default warning goes to the ops agent once per incident (E-260, E-460):
@@ -302,5 +366,51 @@ func TestWarningJoinsTheOutagesTask(t *testing.T) {
 	want := diagnoseTask("a", healthCause(t0.Add(-5*time.Minute)), "", "").Name
 	if len(tasks.Items) != 1 || tasks.Items[0].Name != want {
 		t.Fatalf("tasks: %+v, want %s", tasks.Items, want)
+	}
+}
+
+// Each finished check calls the ping address (E-1054), also when something in
+// it failed, and the next one notes how the call went.
+func TestCheckPings(t *testing.T) {
+	ctx := context.Background()
+	calls, status := 0, http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.WriteHeader(status)
+	}))
+	defer srv.Close()
+	defer func(c types.HTTPClient) { notify.HTTPClient = c }(notify.HTTPClient)
+	notify.HTTPClient = srv.Client()
+	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: notify.PingSecret}, Data: map[string][]byte{notify.PingKey: []byte(srv.URL)}}
+	c := fakeClient(healthScheme(), append(healthyCell(), secret)...)
+	h := &HealthChecker{Client: c, Reader: c}
+	now := time.Now().UTC()
+	noted := func() string {
+		t.Helper()
+		now = now.Add(time.Minute)
+		if err := h.Check(ctx, now); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.Get(ctx, system(health.ConfigMap), &cm); err != nil {
+			t.Fatal(err)
+		}
+		return cm.Data[notify.PingState]
+	}
+	if got := noted(); calls != 1 || got != "" {
+		t.Fatalf("the first check: %d calls, %q", calls, got)
+	}
+	status = http.StatusNotFound
+	if got := noted(); calls != 2 || !strings.HasPrefix(got, `{"host":"127.0.0.1","at":"`) || strings.Contains(got, "error") {
+		t.Fatalf("the second: %d calls, %q", calls, got)
+	}
+	if got := noted(); calls != 3 || !strings.Contains(got, `"error":"it answered 404 Not Found"`) {
+		t.Fatalf("a call nobody took: %d calls, %q", calls, got)
+	}
+	if err := c.Delete(ctx, secret); err != nil {
+		t.Fatal(err)
+	}
+	if noted(); calls != 3 {
+		t.Fatalf("without an address: %d calls", calls)
 	}
 }

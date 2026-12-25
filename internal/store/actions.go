@@ -80,11 +80,16 @@ func scanAction(row pgx.CollectableRow) (Action, error) {
 	return a, err
 }
 
+// clean is s as Postgres takes it: its text holds neither NUL nor broken UTF-8.
+func clean(s string) string {
+	return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", "\uFFFD"), "\uFFFD")
+}
+
 // merge adds the targets of more that targets lacks, in order.
 func merge(targets, more []string) []string {
 	out := append([]string{}, targets...)
 	for _, t := range more {
-		if !slices.Contains(out, t) {
+		if t = clean(t); !slices.Contains(out, t) {
 			out = append(out, t)
 		}
 	}
@@ -108,18 +113,81 @@ func (d *DB) StartAction(ctx context.Context, a Action) (int64, error) {
 	err := d.pool.QueryRow(ctx, `insert into actions (actor_kind, actor, action, targets, task, started_at)
 		values ($1, $2, $3, $4, $5, $6) returning id`,
 		a.ActorKind, a.Actor, a.Action, merge(nil, a.Targets), a.Task, a.StartedAt).Scan(&id)
+	if err == nil {
+		d.running.Store(id, nil)
+	}
 	return id, err
+}
+
+type actionEnd struct {
+	at              time.Time
+	outcome, detail string
+	targets         []string
+}
+
+// cutOff is what is known of an action whose process went while it ran.
+const cutOff = "cut off: the platform restarted while this ran; what it did until then stands"
+
+// silent is how long nobody spoke for an action that was cut off: several
+// times what KeepActions rests between two rounds.
+const silent = "5 minutes"
+
+// KeepActions says for the actions this process runs that they still do, and
+// writes the ends the database did not take when they came. One that was ended
+// as cut off, because the database did not hear this process for a while, runs
+// again. Every API process does so, every minute.
+func (d *DB) KeepActions(ctx context.Context) error {
+	var ids []int64
+	var errs []error
+	for id, end := range d.running.Range {
+		if e, over := end.(actionEnd); !over {
+			ids = append(ids, id.(int64))
+		} else if err := d.EndAction(ctx, id.(int64), e.at, e.outcome, e.detail, e.targets); err != nil && !errors.Is(err, ErrNoAction) {
+			errs = append(errs, err)
+		}
+	}
+	if len(ids) > 0 {
+		_, err := d.pool.Exec(ctx, `update actions set alive_at = now(), ended_at = null, outcome = '', detail = ''
+			where id = any($1) and (ended_at is null or detail = $2)`, ids, cutOff)
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+// EndCutOff ends the actions whose process went while they ran, at its last
+// sign of life. One that does end after all says how (EndAction).
+func (d *DB) EndCutOff(ctx context.Context) error {
+	if err := d.migrate(ctx); err != nil {
+		return err
+	}
+	// This process's own first: after a database that was away they are silent
+	// too. One it cannot write keeps no other from its end.
+	kept := d.KeepActions(ctx)
+	_, err := d.pool.Exec(ctx, `update actions set outcome = $1, detail = $2, ended_at = greatest(started_at, alive_at),
+		targets = case when targets = '{}' then '{cell}' else targets end
+		where ended_at is null and alive_at < now() - $3::interval`, Failed, cutOff, silent)
+	return errors.Join(kept, err)
 }
 
 // EndAction ends the open action id with its outcome and adds the targets
 // it named on the way.
 func (d *DB) EndAction(ctx context.Context, id int64, at time.Time, outcome, detail string, targets []string) error {
+	err := d.endAction(ctx, id, at, outcome, detail, targets)
+	if err == nil || errors.Is(err, ErrNoAction) {
+		d.running.Delete(id)
+	} else {
+		d.running.Store(id, actionEnd{at, outcome, detail, targets})
+	}
+	return err
+}
+
+func (d *DB) endAction(ctx context.Context, id int64, at time.Time, outcome, detail string, targets []string) error {
 	if err := d.migrate(ctx); err != nil {
 		return err
 	}
 	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
 		var have []string
-		err := tx.QueryRow(ctx, "select targets from actions where id = $1 and ended_at is null for update", id).Scan(&have)
+		err := tx.QueryRow(ctx, "select targets from actions where id = $1 and (ended_at is null or detail = $2) for update", id, cutOff).Scan(&have)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("%w: %d", ErrNoAction, id)
 		}
@@ -127,7 +195,7 @@ func (d *DB) EndAction(ctx context.Context, id int64, at time.Time, outcome, det
 			return err
 		}
 		_, err = tx.Exec(ctx, "update actions set ended_at = $2, outcome = $3, detail = $4, targets = $5 where id = $1",
-			id, at, outcome, detail, merge(have, targets))
+			id, at, outcome, clean(detail), merge(have, targets))
 		return err
 	})
 }
@@ -154,7 +222,7 @@ func (d *DB) RecordAction(ctx context.Context, a Action) (bool, error) {
 	}
 	tag, err := d.pool.Exec(ctx, `insert into actions (key, actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at)
 		values (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (key) do nothing`,
-		a.Key, a.ActorKind, a.Actor, a.Action, merge(nil, a.Targets), a.Task, a.Detail, a.Outcome, a.StartedAt, a.EndedAt)
+		a.Key, a.ActorKind, a.Actor, a.Action, merge(nil, a.Targets), a.Task, clean(a.Detail), a.Outcome, a.StartedAt, a.EndedAt)
 	return tag.RowsAffected() == 1, err
 }
 

@@ -3,6 +3,7 @@ package oci
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -34,15 +35,20 @@ const (
 	emptyDigest = "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 )
 
+// Keeper is the registry's account that deletes, and writes nothing.
+const Keeper = "keeper"
+
 // RegistryURL is where the cell's registry answers inside the cluster.
 const RegistryURL = "http://cell-registry.cell-build.svc.cluster.local:5000"
 
-// Registry talks to the cell's own registry as the builder, the one account
-// it has: plain HTTP inside the cluster, basic auth. Nothing a person typed
-// picks the address.
+// Registry talks to the cell's own registry as one of its two accounts: plain
+// HTTP inside the cluster, basic auth. Nothing a person typed picks the
+// address.
 type Registry struct {
 	// URL of the registry; "" for RegistryURL.
-	URL      string
+	URL string
+	// User is Keeper, or "" for the builder, who writes and never deletes.
+	User     string
 	Password string
 	// Client nil: one that gives up when a request stalls.
 	Client *http.Client
@@ -84,7 +90,7 @@ func (r *Registry) do(ctx context.Context, method, u string, body io.Reader, hea
 			return nil, err
 		}
 		maps.Copy(req.Header, header)
-		req.SetBasicAuth("builder", r.Password)
+		req.SetBasicAuth(cmp.Or(r.User, "builder"), r.Password)
 		res, err := c.Do(req)
 		var op *net.OpError
 		if err == nil || body != nil || wait > 32*time.Second || !errors.As(err, &op) || op.Op != "dial" {
@@ -112,7 +118,10 @@ func status(res *http.Response, want int, what string) error {
 	}
 	msg, _ := io.ReadAll(io.LimitReader(res.Body, 512))
 	err := fmt.Errorf("registry: %s: %s %s", what, res.Status, strings.TrimSpace(string(msg)))
-	if res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusBadRequest {
+	switch res.StatusCode {
+	case http.StatusNotFound:
+		return fmt.Errorf("%w: %v", ErrGone, err)
+	case http.StatusBadRequest:
 		return fmt.Errorf("%w: %v", ErrPermanent, err)
 	}
 	return err
@@ -226,6 +235,39 @@ func (r *Registry) PushManifest(ctx context.Context, repo, ref, media string, bo
 	}
 	_ = res.Body.Close()
 	return d, status(res, http.StatusCreated, "manifest "+ref)
+}
+
+// Tags are the tags of repo; none for one the registry does not have.
+func (r *Registry) Tags(ctx context.Context, repo string) ([]string, error) {
+	res, err := r.do(ctx, http.MethodGet, r.url(repo, "tags/list"), nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode == http.StatusNotFound {
+		return nil, nil
+	}
+	if err := status(res, http.StatusOK, "tags of "+repo); err != nil {
+		return nil, err
+	}
+	var l struct {
+		Tags []string `json:"tags"`
+	}
+	return l.Tags, json.NewDecoder(io.LimitReader(res.Body, maxManifest)).Decode(&l)
+}
+
+// Delete takes the tag off its manifest; the registry then frees what no tag
+// leads to. One that is gone already is no error.
+func (r *Registry) Delete(ctx context.Context, repo, tag string) error {
+	res, err := r.do(ctx, http.MethodDelete, r.url(repo, "manifests/"+tag), nil, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	return status(res, http.StatusAccepted, "delete "+repo+":"+tag)
 }
 
 // Manifest reads the manifest digest names and checks it is that one.

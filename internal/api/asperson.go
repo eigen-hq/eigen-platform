@@ -68,7 +68,7 @@ func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh st
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := t.HTTP.Do(req)
 	if err != nil {
-		return "", "", fmt.Errorf("identity unreachable: %w", err)
+		return "", "", fmt.Errorf("%w: %w", keycloak.ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -78,7 +78,7 @@ func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh st
 		Error   string `json:"error_description"`
 	}
 	if json.Unmarshal(body, &tok) != nil || resp.StatusCode != http.StatusOK || tok.Access == "" {
-		why := errNoToken
+		why := keycloak.ErrAway
 		if resp.StatusCode/100 == 4 {
 			why = errNotThem
 		}
@@ -359,9 +359,8 @@ func (s *Server) adminKey(ctx context.Context, app *cellv1.App, p whom) (string,
 	return app.Spec.Access.Auth.AdminKey.Scheme + " " + string(sec.Data[cell.AppAdminKey]), nil
 }
 
-// errNotThem: the identity takes this sign-in no more, or never did;
-// errNoToken: it could not say.
-var errNotThem, errNoToken = errors.New("identity refused"), errors.New("identity gave no token")
+// errNotThem: the identity takes this sign-in no more, or never did.
+var errNotThem = errors.New("identity refused")
 
 // codeNoSignIn: nothing of the person opens the app for the platform.
 const codeNoSignIn = "no-sign-in"
@@ -392,6 +391,9 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (stri
 			return "", noSignIn(app, p.Username, "the platform holds none of "+p.Username+"'s now: it keeps one from their last word to a task while they stay signed in, and they gave none yet")
 		}
 		access, next, err := s.Exchange.Renew(ctx, refresh)
+		if errors.Is(err, keycloak.ErrAway) {
+			return "", err // it says nothing about the sign-in, which stays
+		}
 		if err != nil {
 			if err := s.setSignIn(ctx, p.ID, ""); err != nil {
 				s.log().Warn("an ended sign-in is not dropped", "user", p.Username, "err", err)

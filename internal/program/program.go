@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	_ "github.com/eigen-hq/eigen-platform/internal/memlimit" // every program keeps inside its memory
 )
 
 // Start runs the program named like the running command: /api, a link to

@@ -122,12 +122,8 @@ func (c *Client) SetLimits(ctx context.Context, l Limits) error {
 	if !changed && c.settled {
 		return nil
 	}
-	if err := c.action(ctx, "ReloadSettings"); err != nil {
-		c.settled = false
-		return err
-	}
-	c.settled = true
-	return nil
+	c.settled, err = c.reload(ctx)
+	return err
 }
 
 // syncThrottles creates, changes and removes the platform's throttles of

@@ -289,11 +289,16 @@ rules:
     resources: [secrets]
     resourceNames: [cell-mail-revoke]
     verbs: [patch]
+  # Whom the cell warns, and what has not got through yet (E-1054).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-warnings]
+    verbs: [patch]
   # What people set and a new cell takes back from a lost one's copy
   # (E-872): the ones that are there and empty.
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-dns-zones, cell-reputation, cell-devices]
+    resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-ping, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-dns-zones, cell-reputation, cell-devices]
     verbs: [patch]
   # delete: the platform's pods leave a machine an admin removes (E-352).
   # patch: an annotation tells the model gateway's pod of its new
@@ -711,6 +716,11 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: registry-builder
+                  key: password
+            - name: REGISTRY_KEEPER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: registry-keeper
                   key: password
             # Holds an app's containers back until its network policy holds (E-387).
             - name: GATE_IMAGE

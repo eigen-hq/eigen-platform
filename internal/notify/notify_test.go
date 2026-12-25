@@ -101,7 +101,9 @@ func TestSendPublic(t *testing.T) {
 	port := srv.URL[strings.LastIndex(srv.URL, ":"):]
 	for _, u := range []string{"generic+" + srv.URL + "/in?template=json", "generic+https://localhost" + port + "/in?template=json",
 		"ntfy://127.0.0.1" + port + "/alerts", "gotify://[::1]" + port + "/Abcdefghijklmno"} {
-		if err := Send(context.Background(), u, "t", "m"); err == nil || !strings.Contains(err.Error(), "no public address") {
+		err := Send(context.Background(), u, "t", "m")
+		// A machine without IPv6 fails before the address is looked at.
+		if err == nil || !strings.Contains(err.Error(), "no public address") && !strings.Contains(err.Error(), "address family not supported") {
 			t.Errorf("%s: %v", u, err)
 		}
 	}

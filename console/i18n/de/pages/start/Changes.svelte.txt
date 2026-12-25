@@ -112,9 +112,6 @@ this change
 I cannot find this change.
   Diese Änderung finde ich nicht.
 
-It may be older than the log keeps.
-  Vielleicht ist sie so alt, dass sie nicht mehr im Protokoll steht.
-
 Looking at this change
   Ich sehe mir diese Änderung an
 

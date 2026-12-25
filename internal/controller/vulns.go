@@ -77,15 +77,12 @@ func (c *VulnChecker) now() time.Time {
 }
 
 func (c *VulnChecker) Start(ctx context.Context) error {
-	cell.Every(ctx, func(ctx context.Context) time.Duration {
-		if err := c.Run(ctx); err != nil && ctx.Err() == nil {
-			ctrl.Log.Error(err, "vulnerability scan")
-		}
+	cell.Every(ctx, c.Run, func() time.Duration {
 		if c.busy {
 			return malwareReading
 		}
 		return vulnEvery
-	})
+	}, func(err error) { ctrl.Log.Error(err, "vulnerability scan") })
 	return nil
 }
 

@@ -66,6 +66,15 @@ test("storage says how long it lasts, and turns red when it is nearly full", () 
   assert.deepEqual([...waiting(cap(95e9, 1e9), false), ...waiting(cap(60e9, 40e9 / 300), true)], []);
 });
 
+test("an AI provider that refuses is an admin's to solve, and says what waits (E-1055)", () => {
+  const f = { id: "models/anthropic", layer: "platform", component: "anthropic", severity: "warn", detail: "It has no credit left. The agents wait. What to do: add credit there.", since: "", confirmed: false };
+  const d = { apps: [], changes: [], spend: { thisMonth: [], currency: "EUR" }, findings: { problems: [], warnings: [], all: [f] } } as unknown as Data;
+  assert.deepEqual(waits(d, true).map((w) => [w.question, w.sub, w.href]), [["The AI provider anthropic refuses the cell", "It has no credit left. The agents wait.", "/ai"]]);
+  assert.deepEqual(waits(d, false), []);
+  const tile = tiles(d, true, noMark).find((t) => t.key === "ai")!;
+  assert.deepEqual([tile.state, tile.caption], ["bad", "The AI provider anthropic refuses the cell"]);
+});
+
 test("without a place for backups the tile says so, whatever failed for want of one", () => {
   const steps = (state: string) => ({ steps: [{ id: "backups", state }] }) as never;
   const tile = (state: string, backups: never[]) => tiles({ apps: [app("wiki")], changes: [], backups, setup: steps(state) }, false, noMark).find((t) => t.key === "backup")!;
