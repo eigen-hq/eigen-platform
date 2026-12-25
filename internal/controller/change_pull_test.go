@@ -132,7 +132,7 @@ func TestImagesComeBeforeTheAppStops(t *testing.T) {
 	if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-pulled", Labels: map[string]string{"pod-security.kubernetes.io/enforce": "baseline"}}}); err != nil {
 		t.Fatal(err)
 	}
-	j := pullJob(&cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "u"}}, app, "m1", []string{"x/shop:v2@sha256:" + string(slices.Repeat([]byte("a"), 64)), "x/web:9"})
+	j := pullJob(app, "u", "m1", []string{"x/shop:v2@sha256:" + string(slices.Repeat([]byte("a"), 64)), "x/web:9"})
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-pulled", Name: "p"}, Spec: j.Spec.Template.Spec}
 	if err := k8s.Create(ctx, j); err != nil {
 		t.Error(err)

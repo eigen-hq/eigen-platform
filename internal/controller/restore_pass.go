@@ -21,8 +21,13 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// restoreAgain looks again soon at what a restore waits for.
-var restoreAgain = ctrl.Result{RequeueAfter: 5 * time.Second}
+// restoreAgain looks again at once at what a restore waits for while the app
+// stands still: a pod or a database that goes or comes tells nobody (E-1237).
+// restoreLater is for what tells the restore itself, or may take long.
+var (
+	restoreAgain = ctrl.Result{RequeueAfter: time.Second}
+	restoreLater = ctrl.Result{RequeueAfter: 5 * time.Second}
+)
 
 // restorePass is one look at one restore: the restore, its app and target
 // as the look found them, and how the restore's state is written down.
@@ -115,10 +120,10 @@ func (p *restorePass) next(ctx context.Context, step, msg string) (ctrl.Result, 
 // waits writes down what a restore that has not started waits for.
 func (p *restorePass) waits(ctx context.Context, why string) (ctrl.Result, error) {
 	if p.rs.Status.Phase == cellv1.RunPending && p.rs.Status.Message == why {
-		return restoreAgain, nil
+		return restoreLater, nil
 	}
 	p.rs.Status.Phase, p.rs.Status.Message = cellv1.RunPending, why
-	return restoreAgain, p.Status().Update(ctx, p.rs)
+	return restoreLater, p.Status().Update(ctx, p.rs)
 }
 
 // leave lets a deleted restore go, and holds a new one until it ended.
@@ -679,7 +684,7 @@ func (p *restorePass) filling(ctx context.Context, job *batchv1.Job) (ctrl.Resul
 		}
 		return p.fail(ctx, msg+"; the app stays stopped until a restore succeeds")
 	}
-	return restoreAgain, nil
+	return restoreLater, nil
 }
 
 // bringDatabase brings the database back from its archive.

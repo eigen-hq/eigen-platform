@@ -497,7 +497,23 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if _, long := r.unhealthyTooLong(&app); long && settled {
 		r.calm.sick(app.Name, news, r.now())
 	}
-	return ctrl.Result{RequeueAfter: illEvery, Priority: act.priority()}, nil
+	return ctrl.Result{RequeueAfter: r.lookAgain(&app, msg), Priority: act.priority()}, nil
+}
+
+// lookAgain is how long the operator waits before it looks again after an app
+// that is not well for the reason msg. Most of what an app waits for tells the
+// operator when it is there. A program that has started says to nobody that it
+// answers now: the operator asks a second later, and the longer the program
+// takes, the more time it leaves, up to illEvery (E-1236).
+func (r *AppReconciler) lookAgain(app *cellv1.App, msg string) time.Duration {
+	if msg == signInAway {
+		return signInEvery
+	}
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condWorkload)
+	if c == nil || c.Status != metav1.ConditionTrue {
+		return illEvery
+	}
+	return min(max(r.now().Sub(c.LastTransitionTime.Time)/8, time.Second), illEvery)
 }
 
 func (r *AppReconciler) updateStatus(ctx context.Context, app *cellv1.App, before *cellv1.AppStatus) error {

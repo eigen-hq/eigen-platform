@@ -898,26 +898,33 @@ func TestVolumesWritableByImageUser(t *testing.T) {
 }
 
 // The app's own containers start only once the network gate saw its egress
-// policy hold (E-387); the gate itself runs as nobody.
+// policy hold (E-387) and its own database and cache answer (E-1236); the gate
+// itself runs as nobody. One that has neither keeps the gate it had.
 func TestNetworkGate(t *testing.T) {
 	was := GateImage
 	GateImage = "busybox:gate"
 	t.Cleanup(func() { GateImage = was })
-	app := &cellv1.App{Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 80}}}
-	app.Name = "x"
-	for _, o := range imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil) {
-		d, ok := o.(*appsv1.Deployment)
-		if !ok {
-			continue
-		}
-		init := d.Spec.Template.Spec.InitContainers
+	for name, c := range map[string]struct {
+		needs cellv1.Needs
+		waits []string
+	}{
+		"nothing of its own": {},
+		"PostgreSQL and a cache": {cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}, Cache: &cellv1.Cache{}},
+			[]string{"db-rw.app-x.svc.cluster.local:5432", "cell-cache.app-x.svc.cluster.local:6379"}},
+		"MariaDB": {cellv1.Needs{Database: &cellv1.Database{Engine: "mariadb"}}, []string{"cell-mysql.app-x.svc.cluster.local:3306"}},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}, Spec: cellv1.AppSpec{Access: cellv1.Access{Port: 80}, Needs: c.needs}}
+		objs := imageWorkload(app, cellv1.ImageSource{Repository: "r/x"}, "", nil, nil)
+		i := slices.IndexFunc(objs, func(o client.Object) bool { _, ok := o.(*appsv1.Deployment); return ok })
+		init := objs[i].(*appsv1.Deployment).Spec.Template.Spec.InitContainers
 		if len(init) != 1 || init[0].Image != "busybox:gate" || !strings.Contains(init[0].Command[2], "keycloak.cell-system.svc.cluster.local 8080") ||
 			*init[0].SecurityContext.RunAsUser != 65534 {
-			t.Errorf("gate: %+v", init)
+			t.Errorf("%s: gate %+v", name, init)
 		}
-		return
+		if waits := init[0].Command[min(4, len(init[0].Command)):]; !slices.Equal(waits, c.waits) || strings.Contains(init[0].Command[2], "date") != (c.waits != nil) {
+			t.Errorf("%s: it waits for %v", name, waits)
+		}
 	}
-	t.Fatal("no deployment")
 }
 
 // An own app's database becomes a copy of company data: the old cluster
