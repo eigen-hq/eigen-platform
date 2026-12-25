@@ -129,8 +129,7 @@ func TestStartsQuietly(t *testing.T) {
 		if err := yaml.Unmarshal(data, &app); err != nil {
 			t.Fatal(err)
 		}
-		// Umami's start still has one, which cuts nothing off.
-		if why := setOffBy(app["spec"]); len(why) > 0 != (f == "umami/manifest.yaml") {
+		if why := setOffBy(app["spec"]); why != nil {
 			t.Errorf("%s: the cell's sensor reports its start: %q", f, why)
 		}
 	}
