@@ -82,12 +82,14 @@
     busy = true;
     failed = null;
     try {
-      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, ...(guest ? { guest: true, apps: opens, until: until ? new Date(until).toISOString() : undefined } : { groups: picked, machine: script || undefined }) } }));
+      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, ...(guest ? { guest: true, apps: opens, until: until ? new Date(until).toISOString() : undefined } : { groups: picked, machine: script || undefined }), invite: !script || undefined }, keepalive: true }));
       const path = { params: { path: { name: u.username } } };
       if (script) {
         const t = must(await api.POST("/v0/users/{name}/tokens", path));
         done = { username: u.username, mailed: false, until: "", secret: { label: `App password for ${u.name}`, value: t.token, note: "Shown only now." } };
-      } else {
+      } else if (u.invite) done = { username: u.username, mailed: true, until: day(u.invite.expires) };
+      else {
+        // No mail reaches them: a one-time password to hand over, made now that somebody reads it.
         const inv = must(await api.POST("/v0/users/{name}/invite", path));
         done = { username: u.username, mailed: inv.mailed, until: day(inv.expires), ...(inv.mailed ? {} : { secret: { label: `One-time password for ${first}`, value: inv.password ?? "", note: `Give it only to ${first}, with ${inv.link ?? "the cell's address"}. It works once.` } }) };
       }

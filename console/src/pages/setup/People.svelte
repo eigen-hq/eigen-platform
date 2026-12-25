@@ -3,10 +3,9 @@
   // list. Each one shows up at the door while the person types, and comes in
   // with their invite; what no mail brings is ready to hand over.
   import { tick } from "svelte";
-  import { api, must } from "../../lib/api/client";
   import { signOut } from "../../lib/api/auth";
   import { guests, listed, note, type Guest } from "../../lib/onboard";
-  import { initials } from "../../lib/team";
+  import { initials, staffOf, uninvited } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { say } from "@cell/ui/keyboard";
@@ -19,7 +18,12 @@
   let { on, title = $bindable(), me, door = $bindable(), inside = $bindable(), said, onnext }: { on: Onboard; title?: HTMLElement; me: string; /** Those named so far, and those who are in: the picture shows them. */ door: Guest[]; inside: string[]; said: string; onnext: () => void } = $props();
   const ADMINS = "cell-admins";
 
-  let text = $state("");
+  // svelte-ignore state_referenced_locally
+  let text = $state(on.names);
+  $effect(() => on.name(text));
+  // Back after the page was closed halfway: who has no invite yet is still here.
+  // svelte-ignore state_referenced_locally
+  const back = on.named.length > 0;
   let runs = $state<string[]>([]);
   let sent = $state<Sent[]>([]);
   let busy = $state(false);
@@ -29,6 +33,8 @@
   $effect(() => {
     door = [...sent, ...coming];
   });
+  // An account and no invite: the one-time password was never read, or a script made it.
+  const without = $derived(busy ? [] : staffOf(on.users).filter((u) => uninvited(u) && u.username !== me && !sent.some((s) => s.username === u.username)).map((u): Guest => ({ name: u.name, email: u.email ?? "", username: u.username, here: true })));
   const company = $derived(on.called);
   const called = (g: Guest) => g.name.split(/\s+/)[0] ?? g.name;
   const joined = $derived(sent.filter((s) => !s.failed));
@@ -47,12 +53,7 @@
     for (const g of list) {
       const was = sent.find((s) => s.username === g.username);
       try {
-        // One whose account is there already only lacks the invite.
-        if (!on.users.some((u) => u.username === g.username)) {
-          must(await api.POST("/v0/users", { body: { username: g.username, name: g.name, email: g.email || undefined, groups: runs.includes(g.username) ? [ADMINS] : [] } }));
-          await on.readPeople();
-        }
-        const inv = must(await api.POST("/v0/users/{name}/invite", { params: { path: { name: g.username } } }));
+        const inv = await on.letIn(g, runs.includes(g.username) ? [ADMINS] : []);
         const got: Sent = { ...g, here: false, mailed: inv.mailed, link: inv.link ?? "", password: inv.password ?? "" };
         sent = was ? sent.map((s) => (s === was ? got : s)) : [...sent, got];
         inside = [...inside, g.username];
@@ -115,7 +116,7 @@
   </div>
   {#if !mine}<div class="act"><button class="b big" onclick={() => (skip = true)}>Later</button></div><p class="note">Until then, nobody can tell later who changed what.</p>{/if}
 {:else}
-  <p class="over">{#if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{went}{:else}Nobody is in yet.{/if}</p>
+  <p class="over">{#if back && !sent.length}Where you left off: {listed(on.named.map(called))} {on.named.length === 1 ? "has" : "have"} no invitation yet.{:else if said && !sent.length}<Icon name="check" size={14} />{said}{:else if !sent.length}Now the people.{:else if joined.length}<Icon name="check" size={14} />{went}{:else}Nobody is in yet.{/if}</p>
   <h1 bind:this={title} id="names-who" tabindex="-1">{sent.length && !coming.length ? (!joined.length ? "That did not go through." : joined.length > 3 ? `${joined.length} people can come in.` : `${listed(joined.map(called))} can come in.`) : `Who works at ${company || "your company"}?`}</h1>
   <p class="why" id="names-how">{sent.length ? "Name the next ones, or go on. You add people at any time." : "Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app."}</p>
 
@@ -140,6 +141,12 @@
     {/if}
   </form>
 
+  {#if without.length}
+    <div class="dsec without">
+      <p class="lead"><b>{without.length > 3 ? `${without.length} people have` : `${listed(without.map(called))} ${without.length === 1 ? "has" : "have"}`} an account and no invitation.</b> Until it comes, they do not know of it.</p>
+      <button type="button" class="b" onclick={() => invite(without)}>Invite {without.length === 1 ? called(without[0]!) : without.length === 2 ? "both" : `all ${without.length}`}</button>
+    </div>
+  {/if}
   {#if byMail.length}<p class="done"><Icon name="mail" size={16} /><span>{byMail.length > 3 ? `${byMail.length} invites are in their mail and work` : `${listed(byMail.map(called))}: the invite is in their mail and works`} for seven days.</span></p>{/if}
   {#if hand.length}
     <div class="dsec">
@@ -262,6 +269,12 @@
   }
   .dsec {
     animation: rise 0.45s var(--ease) both;
+  }
+  .without {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    margin-top: var(--s4);
   }
   .lead {
     margin: 0;

@@ -61,7 +61,7 @@
       keys = KEYS.filter((k) => on.steps.some((s) => s.id === k && s.state !== "done"));
       const hash = decodeURIComponent(location.hash.slice(1));
       if (!scene) {
-        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh);
+        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh, on.named.length > 0);
         // An address left behind by a question that is answered now leads on to the next one.
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
         const to = over ? went : (sceneOf(hash) ?? went);

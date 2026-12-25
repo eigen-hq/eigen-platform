@@ -8,7 +8,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
-  import { AGENTS, appsOf, firstName, GUESTS, letsIn, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, untilWords, type User } from "../../lib/team";
+  import { AGENTS, appsOf, firstName, GUESTS, letsIn, marks, nameOf, ROLES, roleOf, swayed, swayWords, teamsOf, uninvited, untilWords, type User } from "../../lib/team";
   import { bytes } from "../../lib/change";
   import { plural } from "../../lib/text";
   import { ago, localTimes, whenAt } from "../../lib/time";
@@ -301,6 +301,9 @@
               {#if !u.lastLogin && !self}<button class="b q sm" disabled={!!busy} onclick={() => (confirm = "withdraw")}>Withdraw</button>{/if}{/if}
           {/snippet}
           {@render key("mail", u.invite!.state === "expired" ? "Invitation ran out" : "Invitation waits", u.invite!.expires ? `${u.invite!.state === "expired" ? "on" : "until"} ${day(u.invite!.expires)}` : `since ${day(u.invite!.sentAt)}`, u.invite!.state === "expired" ? "warn" : "off", inv)}
+        {:else if uninvited(u)}
+          {#snippet send()}{#if admin}<button class="b p sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send the invitation"}</button>{/if}{/snippet}
+          {@render key("mail", "No invitation yet", `${first} does not know of the account`, "warn", send)}
         {:else}
           {#snippet pw()}{#if admin}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send a link"}</button>
             {@render known()}{/if}{/snippet}
