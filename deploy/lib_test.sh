@@ -1146,8 +1146,10 @@ check "a window that is no number" "" "$(planned_work "$WATCHDOG_ROOT" $n '1e9')
 mkdir -p "$WATCHDOG_ROOT/var/lib/dpkg" "$WATCHDOG_ROOT/proc" "$WATCHDOG_ROOT/run/systemd/shutdown"
 touch "$WATCHDOG_ROOT/var/lib/dpkg/lock-frontend" "$WATCHDOG_ROOT/var/lib/dpkg/lock"
 ino=$(ls -di "$WATCHDOG_ROOT/var/lib/dpkg/lock-frontend" | awk '{print $1}')
-locked() { printf '1: POSIX  ADVISORY  WRITE 2342 fd:01:%s 0 EOF\n2: FLOCK  ADVISORY  WRITE 911 00:19:%s 0 EOF\n' "$1" "$((ino + 7))" >"$WATCHDOG_ROOT/proc/locks"; }
-locked 4
+# A number that neither of the two files has.
+other=$(ls -di "$WATCHDOG_ROOT"/var/lib/dpkg/lock* | awk '{n += $1} END {print n + 7}')
+locked() { printf '1: POSIX  ADVISORY  WRITE 2342 fd:01:%s 0 EOF\n2: FLOCK  ADVISORY  WRITE 911 00:19:%s 0 EOF\n' "$1" "$other" >"$WATCHDOG_ROOT/proc/locks"; }
+locked "$((other + 1))"
 check "lock files nobody holds" "" "$(planned_work "$WATCHDOG_ROOT" $n '')"
 locked "$ino"
 check "a package manager holds dpkg's lock" packages "$(planned_work "$WATCHDOG_ROOT" $n '')"
