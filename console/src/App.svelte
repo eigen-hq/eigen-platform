@@ -338,12 +338,12 @@
 </script>
 
 {#if screen.kind === "loading"}
-  <div class="notice" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
+  <div class="notice alone" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
 {:else if screen.kind === "new"}
   {@const { token } = screen}
   <Page of={WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
 {:else if screen.kind === "error"}
-  <div class="notice" role="alert">
+  <div class="notice alone" role="alert">
     <Mascot mood="worry" size={48} />
     <h1>{screen.title ?? "I could not open the console."}</h1>
     <p>{screen.message}</p>
