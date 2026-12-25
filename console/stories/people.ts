@@ -236,8 +236,11 @@ const through = (page: Page, { name }: { name: string }) => expect.poll(async ()
 export const phaseOf = async (page: Page, name: string) => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps")).find((a) => a.name === name)?.phase;
 /** Puts an app of the catalog into the cell for one story, open for everyone. */
 export const addApp = async (page: Page, name: string) => through(page, await ask(page, "POST", "/v0/apps", { catalog: name }));
-/** Takes it out again, with what it kept unless that stays. */
-export const removeApp = async (page: Page, name: string, { stays = false } = {}) => through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
+/** Takes it out again if it is there, with what it kept unless that stays. */
+export const removeApp = async (page: Page, name: string, { stays = false } = {}) => {
+  const here = (await ask<{ name: string }[]>(page, "GET", "/v0/apps")).some((a) => a.name === name);
+  if (here) await through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
+};
 
 /** Does one thing in a product of ours as this person, the way its page does when they press a button. */
 export async function within<T = Record<string, unknown>>(page: Page, name: string, operation: string, input: unknown = {}): Promise<T> {
