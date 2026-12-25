@@ -12,12 +12,22 @@ The console is for you, who look after the cell. Everyone else begins at the sta
 ## What is on it
 
 - Their apps, by what they are for: "Files" instead of a product's name. An app they asked for shows there while it is set up, with who of you decides about it. One you open to them appears within seconds, also while the page is open, and one that is down says so, so nobody has to report it.
-- What waits for them, from all their apps in one place: an invoice before it goes out, a day off to approve, an answer a customer should get. What is pressing stands first, each says until when and what they recommend, and they answer it right there or open it in its app. The number on the page says how many there are; nothing waits, nothing shows.
-- One line. It opens an app, finds what is written in the apps you brought into Knowledge, answers a question and takes a task: "What do we pay for flour?", "Write to the Brandts that 80 tarts are fine". What reaches outside or cannot be undone waits for their yes. Without an AI model the line still opens and finds.
+- What waits for them, from all their apps in one place: an invoice before it goes out, a day off to approve, an answer a customer should get. What is pressing stands first, each says until when and what they recommend, and they answer it right there or open it in its app. The number on the page says how many there are; nothing waits, nothing shows. Once in the morning they hear what is new, by mail or on their phone, unless they turned it off.
+- One line. It opens an app, finds a name or a word in all of their apps at once, as things are there right now, and in what you wrote down in Knowledge. It answers a question and takes a task: "What do we pay for flour?", "Write to the Brandts that 80 tarts are fine". What reaches outside or cannot be undone waits for their yes. Without an AI model the line still opens and finds.
 - Their computer, once your company's computers join the cell: its name, whether all is well, and what to do when it is not. When it is lost they lock it there themselves, from their phone too (Guide: Look after everyone's computers).
-- Themselves, behind their initials: password and phone, the address the cell writes to, quiet hours, what the agent keeps in mind about them, and their own assistant.
+- Themselves, behind their initials: password and phone, the address the cell writes to, quiet hours, what the agent keeps in mind about them, their own assistant, and everything the cell keeps about them in one file to download.
 
 It speaks German and English, each person's own language, and works on a phone.
+
+## On their phone
+
+The page works on a phone like on a computer, and it can say what waits while it is closed: once in the morning, and at once what cannot wait. Everyone connects their own phone; you have nothing to do.
+
+1. On the start page at a computer, they press their initials. Under "When something waits for you" they press "Show the code" and scan it with the phone's camera. Who is on the phone already opens `https://start.{{domain}}/phone` there.
+2. They sign in on the phone and press "Yes, on this phone". The phone asks once whether the page may send notifications; the first message comes right away.
+3. An iPhone or iPad allows this only to pages on its home screen. The page says so and shows the three steps: tap "Share", choose "Add to Home Screen", open the page from there.
+
+Result: the message names what is most pressing, and a tap opens the list. In someone's quiet hours the phone stays quiet. Someone who lost a phone takes it out of the list under their initials, from any other device. The message goes from your cell through the maker of the browser (Apple, Google, Mozilla or Microsoft), who carries it but cannot read it.
 
 ## What you can change
 

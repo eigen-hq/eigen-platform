@@ -1,0 +1,179 @@
+Did somebody get at it, or is it lost?
+  Ist jemand darangekommen, oder ist etwas weg?
+
+Health, bank details, passwords or papers
+  Gesundheit, Bankdaten, Passwörter oder Ausweise
+
+Whose data
+  Wessen Daten
+
+Which data
+  Welche Daten
+
+How many people
+  Wie viele Menschen
+
+When it happened
+  Wann es passiert ist
+
+What you did about it
+  Was ihr dagegen getan habt
+
+Customers
+  Kunden
+
+Names, addresses and what they ordered
+  Namen, Adressen und Bestellungen
+
+On Tuesday around noon
+  Am Dienstag gegen Mittag
+
+We asked the recipient to delete the mail, and they confirmed it.
+  Wir haben den Empfänger gebeten, die Mail zu löschen, und er hat es bestätigt.
+
+I do not know yet
+  Weiß ich noch nicht
+
+Not known yet
+  Noch nicht bekannt
+
+About ${v}
+  Etwa ${v}
+
+Data may have got out
+  Vielleicht eine Datenpanne
+
+Leave it as it is
+  So lassen
+
+Ask me later
+  Frag mich später
+
+this case
+  dieser Fall
+
+reading the case
+  das Lesen des Falls
+
+This case is not on file.
+  Diesen Fall gibt es nicht.
+
+It may be gone after its years, or the link is wrong.
+  Vielleicht ist er nach seinen Jahren gelöscht, oder der Link stimmt nicht.
+
+See all cases
+  Alle Fälle ansehen
+
+Opening the case
+  Ich öffne den Fall
+
+What to do now
+  Was jetzt zu tun ist
+
+Known since {day(b.knownAt)}. The law gives 72 hours from then to tell the authority, if you have to.
+  Bekannt seit {day(b.knownAt)}. Ab da gibt das Gesetz 72 Stunden, um es der Behörde zu melden, falls du musst.
+
+{made} is in your downloads. Copy the answers from it into the form of your authority, or send it to them.
+  {made} liegt in deinen Downloads. Übertrag die Antworten in das Formular deiner Behörde, oder schick ihr die Seite.
+
+making the report
+  das Erstellen der Meldung
+
+Please find out whether somebody got at people's data, whose and how many, and write what you find into the case: ${b!.what}
+  Bitte finde heraus, ob jemand an Daten von Menschen gekommen ist, an wessen und wie viele, und trag in den Fall ein, was du findest: ${b!.what}
+
+Find it out for me
+  Finde es für mich heraus
+
+Download the report
+  Meldung herunterladen
+
+I have sent it
+  Ich habe sie abgeschickt
+
+Please write a short letter to the people this is about, in plain words: what happened, what it can mean for them, what we did and what they can do. The case: ${b!.what}
+  Bitte schreib den Betroffenen einen kurzen Brief in einfachen Worten: was passiert ist, was es für sie bedeuten kann, was wir getan haben und was sie tun können. Der Fall: ${b!.what}
+
+Write the letter for me
+  Schreib mir den Brief
+
+They know
+  Sie wissen Bescheid
+
+Close the case
+  Fall schließen
+
+Open it again
+  Wieder öffnen
+
+Nobody is at risk
+  Für niemanden besteht Gefahr
+
+Why nobody is at risk. It stays on file, the authority may ask later.
+  Warum für niemanden Gefahr besteht. Es bleibt in den Akten, die Behörde kann später fragen.
+
+The recipient is our tax adviser and deleted the mail.
+  Der Empfänger ist unser Steuerberater und hat die Mail gelöscht.
+
+You send it to the authority of the place where your company is based:
+  Du schickst sie an die Behörde des Ortes, an dem deine Firma sitzt:
+
+${b.decidedBy} wrote:
+  ${b.decidedBy} schrieb:
+
+I closed it by myself:
+  Ich habe den Fall selbst geschlossen:
+
+keeping your answer
+  das Speichern deiner Antwort
+
+Only you know this
+  Das weißt nur du
+
+{b!.open.length - 1} more after this
+  danach noch {b!.open.length - 1}
+
+What stands in the report
+  Was in der Meldung steht
+
+What is missing may follow later
+  Was fehlt, darf später folgen
+
+All of it is answered
+  Alles ist beantwortet
+
+from your record, please check
+  aus deinem Verzeichnis, bitte prüfen
+
+What I know and did
+  Was ich weiß und getan habe
+
+On my side
+  Von meiner Seite
+
+Nothing on my side
+  Von meiner Seite nichts
+
+It happened where I cannot see, so your answers count.
+  Es ist passiert, wo ich nicht hinsehen kann. Deshalb zählen deine Antworten.
+
+Open the app
+  App öffnen
+
+Open the computer
+  Computer öffnen
+
+Not sure what to do?
+  Nicht sicher, was zu tun ist?
+
+Ask me anything about it
+  Frag mich alles dazu
+
+Do I really have to report this?
+  Muss ich das wirklich melden?
+
+What do I write to the people?
+  Was schreibe ich den Betroffenen?
+
+How do we keep this from happening again?
+  Wie verhindern wir, dass es wieder passiert?

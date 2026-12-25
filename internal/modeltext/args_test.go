@@ -45,6 +45,9 @@ func TestArgs(t *testing.T) {
 // The words to look for under another of their names (E-1215).
 func TestArgsWords(t *testing.T) {
 	text := map[string]any{"type": "string"}
+	customer := func(required ...any) map[string]any {
+		return map[string]any{"type": "object", "properties": map[string]any{"name": text, "city": text}, "required": required}
+	}
 	for _, c := range []struct {
 		takes      map[string]any
 		args, want string
@@ -56,9 +59,55 @@ func TestArgsWords(t *testing.T) {
 		{map[string]any{"query": text}, `{"q":"Weber","query":"Adler"}`, `{"q":"Weber","query":"Adler"}`},
 		{map[string]any{"text": map[string]any{"type": "boolean"}}, `{"q":"Weber"}`, `{"q":"Weber"}`},
 		{map[string]any{"query": text}, `{"name":"Weber"}`, `{"name":"Weber"}`},
+		// A name alone is the thing, where nothing else has to be known of it.
+		{map[string]any{"customer": customer()}, `{"customer":"Hotel Adler"}`, `{"customer":{"name":"Hotel Adler"}}`},
+		{map[string]any{"customer": customer("name")}, `{"customer":"Hotel Adler"}`, `{"customer":{"name":"Hotel Adler"}}`},
+		{map[string]any{"customer": customer("name", "city")}, `{"customer":"Hotel Adler"}`, `{"customer":"Hotel Adler"}`},
 	} {
 		if got := string(Args(map[string]any{"properties": c.takes}, json.RawMessage(c.args))); got != c.want {
 			t.Errorf("%s: %s, want %s", c.args, got, c.want)
+		}
+	}
+}
+
+// The platform's own tools call the words of a job for.
+func TestOwnArgs(t *testing.T) {
+	job := map[string]any{"for": map[string]any{"type": "string"}, "operation": map[string]any{"type": "string"}}
+	thing := map[string]any{"name": map[string]any{"type": "string", "description": "The app's name"}}
+	for _, c := range []struct {
+		takes      map[string]any
+		args, want string
+	}{
+		{job, `{"query":"send invoices"}`, `{"for":"send invoices"}`},
+		{job, `{"for":"a","query":"b"}`, `{"for":"a","query":"b"}`},
+		{job, `{"operation":"restartApp"}`, `{"operation":"restartApp"}`},
+		{thing, `{"app":"erp"}`, `{"name":"erp"}`},
+		{thing, `{"app":"erp","name":"crm"}`, `{"app":"erp","name":"crm"}`},
+		{thing, `{"reason":"erp"}`, `{"reason":"erp"}`},
+		{map[string]any{"for": map[string]any{"type": "string", "enum": []any{"move", "leave"}}}, `{"q":"move"}`, `{"q":"move"}`},
+		{map[string]any{"for": map[string]any{"type": "string"}, "q": map[string]any{"type": "string"}}, `{"query":"x"}`, `{"q":"x"}`},
+	} {
+		if got := string(OwnArgs(map[string]any{"properties": c.takes}, json.RawMessage(c.args))); got != c.want {
+			t.Errorf("%s: %s, want %s", c.args, got, c.want)
+		}
+	}
+}
+
+// Fields that belong into the one thing a tool needs go in there.
+func TestArgsWrapped(t *testing.T) {
+	var schema map[string]any
+	if err := json.Unmarshal([]byte(`{"required":["change"],"properties":{"id":{"type":"integer"},
+		"change":{"type":"object","properties":{"name":{"type":"string"},"rate":{"type":"number"}}}}}`), &schema); err != nil {
+		t.Fatal(err)
+	}
+	for args, want := range map[string]string{
+		`{"id":3,"name":"Roof","rate":"68"}`:   `{"change":{"name":"Roof","rate":68},"id":3}`,
+		`{"id":3,"title":"Roof","rate":68}`:    `{"id":3,"title":"Roof","rate":68}`, // which of them is title?
+		`{"change":{"name":"Roof"},"rate":68}`: `{"change":{"name":"Roof"},"rate":68}`,
+		`{"id":3}`:                             `{"id":3}`,
+	} {
+		if got := string(Args(schema, json.RawMessage(args))); got != want {
+			t.Errorf("%s: %s, want %s", args, got, want)
 		}
 	}
 }

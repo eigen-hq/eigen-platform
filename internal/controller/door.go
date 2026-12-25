@@ -47,11 +47,13 @@ func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		after, ok2 := e.ObjectNew.(*discoveryv1.EndpointSlice)
 		return ok && ok2 && cell.Taken(before) != cell.Taken(after)
 	}}
-	// An app gets its address, or other ones, or its page has to go.
+	// An app gets its address, or other ones, or its page has to go, or it is
+	// paused: its page stands before its pods go.
 	addressed := predicate.Funcs{UpdateFunc: func(e event.UpdateEvent) bool {
 		before, ok := e.ObjectOld.(*cellv1.App)
 		after, ok2 := e.ObjectNew.(*cellv1.App)
-		return ok && ok2 && (before.Status.URL != after.Status.URL || before.Status.ObservedGeneration != after.Status.ObservedGeneration)
+		return ok && ok2 && (before.Status.URL != after.Status.URL || before.Status.ObservedGeneration != after.Status.ObservedGeneration ||
+			before.Spec.Paused != after.Spec.Paused)
 	}}
 	return ctrl.NewControllerManagedBy(mgr).Named("door").
 		For(&cellv1.App{}, builder.WithPredicates(addressed)).
@@ -76,7 +78,7 @@ func (r *DoorReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 	if err := r.Get(ctx, req.NamespacedName, &app); err != nil || !app.DeletionTimestamp.IsZero() {
 		return ctrl.Result{}, client.IgnoreNotFound(err) // its page goes with it
 	}
-	hosts, own, err := cell.SilentHosts(ctx, r, Namespace(app.Name), app.Name)
+	hosts, own, err := cell.SilentHosts(ctx, r, Namespace(app.Name), &app)
 	if err != nil {
 		return ctrl.Result{}, err
 	}

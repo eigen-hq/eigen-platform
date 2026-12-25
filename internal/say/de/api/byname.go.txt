@@ -1,0 +1,41 @@
+Nobody here is called {name}
+  =
+
+There is no group called {name}
+  =
+
+There is no app called {name}
+  =
+
+There is no computer called {name}
+  =
+
+More than one here is called {name}
+  =
+
+They are {ids}. Nothing was done.
+  =
+
+Take the one the person means, or ask them.
+  =
+
+See what there is, and ask the person before you take another.
+  =
+
+These come close: {near}. Nothing was done.
+  =
+
+The platform cannot read this time
+  =
+
+Write it like {@example}.
+  =
+
+A day alone is not enough here
+  =
+
+It needs the time too. Nothing was done.
+  =
+
+Ask the person for the time if they did not say it, and write it like {@example}.
+  =

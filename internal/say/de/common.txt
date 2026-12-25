@@ -13,9 +13,6 @@
 "{name}" was removed or renamed.
   „{name}“ wurde entfernt oder umbenannt.
 
-"{name}" was renamed or removed.
-  „{name}“ wurde entfernt oder umbenannt.
-
 "{username}" does not work as a username
   „{username}“ geht nicht als Anmeldename
 
@@ -147,6 +144,12 @@ Choose one.
 Cluster
   =
 
+Company
+  Firma
+
+Contact
+  Kontakt
+
 Copy it again, all of it at once.
   Kopier alles noch einmal, in einem Stück.
 
@@ -158,6 +161,9 @@ Copy it from the project's page.
 
 Copy it from your provider's page.
   Kopier den Wert von der Seite deines Anbieters.
+
+Data protection officer
+  Datenschutzbeauftragter
 
 // {detail}: no condition | no log | …
 // {detail}: the copy came up healthy | …
@@ -334,6 +340,13 @@ Nobody is chosen yet
 Nobody opens it in a browser: the apps that use it reach it inside the cell.
   Im Browser öffnet sie niemand. Die Apps, die sie nutzen, erreichen sie innerhalb der Plattform.
 
+None here is called "{name}". It has another name, or was removed.
+  Keine heißt „{name}“. Sie hat einen anderen Namen oder wurde entfernt.
+
+// {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
+None here is called {~group}. It has another name, or was removed.
+  Keine heißt {group}. Sie hat einen anderen Namen oder wurde entfernt.
+
 Nothing changed
   Geändert hat sich nichts
 
@@ -351,6 +364,9 @@ Nothing to do here.
 
 Nothing was changed.
   Geändert hat sich nichts.
+
+Nothing was done.
+  Getan wurde nichts.
 
 Nothing was installed.
   Installiert wurde nichts.
@@ -417,6 +433,9 @@ Reply to let it go on, or ask again
 
 Running
   =
+
+Say it in a few sentences.
+  Sag es in ein paar Sätzen.
 
 Say it shorter.
   Schreib es kürzer.
@@ -779,11 +798,20 @@ Wait until it is done; it shows here.
 Waiting
   =
 
+Where
+  Wo
+
+Which data
+  Welche Daten
+
 Whoever hosts the cell does not allow that
   Dein Hosting lässt das nicht zu
 
 Whoever set up this cell runs its installer once more: it adds what is missing.
   Wer die Plattform eingerichtet hat, startet den Installer noch einmal. Er ergänzt, was fehlt.
+
+Whose data
+  Wessen Daten
 
 Yes
   Ja
@@ -958,6 +986,12 @@ mysql
 none
   =
 
+none, the company does not need one
+  keiner, die Firma braucht keinen
+
+not known
+  nicht bekannt
+
 nothing
   nichts
 
@@ -1045,6 +1079,9 @@ started
 
 starting the direct access
   der direkte Zugriff startet
+
+still open
+  noch offen
 
 still waiting
   wartet noch
@@ -1230,9 +1267,9 @@ warn
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt
 
-// {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
-{~group} was renamed or removed.
-  {group} wurde umbenannt oder entfernt.
+// {deviceName}: …
+{~deviceName} is reported lost
+  {deviceName} ist als verloren gemeldet
 
 // {items}: …
 // {items}: the accounts | the platform itself | …

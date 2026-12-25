@@ -69,6 +69,7 @@ const CALLS: Record<string, (p: Record<string, string>, body: Record<string, unk
   callAppTool: async (p, b) => done(must(await api.POST("/v0/apps/{name}/tools/{tool}", { params: { path: { name: p.name!, tool: p.tool! } }, body: { arguments: b.arguments as Record<string, unknown> } }))),
   answerMyRequest: async (p, b) => must(await api.POST("/v0/me/requests/{id}/messages", { params: { path: { id: p.id! } }, body: { text: String(b.text) } })),
   setModelsBudget: async (_, b) => must(await api.PUT("/v0/models/budget", { body: b as S["ModelsBudget"] })),
+  updateBreach: async (p, b) => must(await api.PATCH("/v0/breaches/{id}", { params: { path: { id: p.id! } }, body: b as { state: "notNeeded" } })),
   setUnderAttack: async (p, b) => must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: p.name! } }, body: b as { on: boolean; minutes?: number } })),
 };
 
@@ -92,6 +93,8 @@ export function whole(i: Item): string {
       return i.url ?? `/apps/${e(i.app ?? "")}`;
     case "attack":
       return i.app ? `/apps/${e(i.app)}` : "/security";
+    case "breach":
+      return `/privacy/cases/${e(i.id.split(":")[1] ?? "")}`;
     case "budget":
       return "/ai";
     default:

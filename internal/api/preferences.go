@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"slices"
@@ -56,6 +57,7 @@ func preferencesOf(u *keycloak.User) cell.Preferences {
 		p = cell.DefaultPreferences
 		p.Language = cell.LanguageOf(u.Preferences.Language)
 	}
+	p.Morning = cmp.Or(p.Morning, cell.MorningOn)
 	return p
 }
 

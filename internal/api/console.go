@@ -187,5 +187,8 @@ func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) 
 	} else {
 		h.Set("Cache-Control", "no-cache")
 	}
+	if path.Ext(name) == ".webmanifest" { // no type Go knows by itself
+		h.Set("Content-Type", "application/manifest+json")
+	}
 	http.ServeFileFS(w, r, files, name)
 }

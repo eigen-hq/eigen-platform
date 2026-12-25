@@ -64,6 +64,7 @@ export const AREAS: (Area | string)[] = [
       { href: "/malware", label: "Malware", icon: "shield", for: admin, words: "virus quarantine scanner sensor" },
       { href: "/audit", label: "Audit log", icon: "log", words: "who did what record" },
       { href: "/evidence", label: "Evidence", icon: "shield", for: admin, words: "audit auditor proof compliance soc iso certification download" },
+      { href: "/privacy", label: "Data protection", icon: "lock", words: "gdpr dsgvo privacy record of processing contracts officer authority personal data" },
     ],
   },
   {

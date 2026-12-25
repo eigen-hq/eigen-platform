@@ -61,6 +61,15 @@ Take along what is kept about someone who left
 Put the audit evidence together
   Die Nachweise für eine Prüfung zusammenstellen
 
+Write the report for the authority
+  Die Meldung für die Behörde schreiben
+
+Make the list of all cases of lost data
+  Die Liste aller Datenpannen erstellen
+
+Make the record of processing
+  Das Verzeichnis der Verarbeitungen erstellen
+
 Connect the mail server the cell sends with
   Den Mailserver für die Mails der Plattform verbinden
 

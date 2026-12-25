@@ -50,6 +50,7 @@ ConfigMap/cell-system/cell-own-apps name
 ConfigMap/cell-system/cell-places name
 ConfigMap/cell-system/cell-platform-updates name
 ConfigMap/cell-system/cell-probes name
+ConfigMap/cell-system/cell-processing name
 ConfigMap/cell-system/cell-protection name
 ConfigMap/cell-system/cell-rounds name
 ConfigMap/cell-system/cell-s3 name
@@ -200,6 +201,7 @@ RoleBinding/longhorn-system/cell-api-disks name
 RuntimeClass/-/cell-sandbox name
 Secret/cell-build/cell-git-access name
 Secret/cell-system/cell-app-keys name
+Secret/cell-system/cell-notices name
 Secret/cell-system/cell-reputation name
 Secret/cell-system/cell-switchover name
 Secret/cell-system/mesh-router-state name

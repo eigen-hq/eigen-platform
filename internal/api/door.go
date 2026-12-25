@@ -214,7 +214,7 @@ func (d *Door) release(ctx context.Context, host string, app *cellv1.App) {
 		}
 		route.SetName(cell.SignInDoor)
 	} else {
-		silent, _, err := cell.SilentHosts(ctx, d.Kube, "app-"+app.Name, app.Name)
+		silent, _, err := cell.SilentHosts(ctx, d.Kube, "app-"+app.Name, app)
 		if err != nil || len(silent) > 0 {
 			d.unseen(host, err)
 			return

@@ -62,7 +62,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/devices": true, "GET /v0/vulnerabilities": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/devices": true, "GET /v0/vulnerabilities": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/processing": true, "GET /v0/breaches": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
 		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true, "GET /v0/certificates": true,
 		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
@@ -297,6 +297,15 @@ type Server struct {
 	// Promises keeps what agents promised to come back to (E-555); nil
 	// answers 503 and wakes nobody.
 	Promises Promises
+	// Notices keeps the browsers people connected to hear what waits for
+	// them (E-1140); nil answers 503 and tells nobody.
+	Notices Notices
+	// Breaches keeps the cases of data that may have got out (E-1263); nil
+	// answers 503 and opens none.
+	Breaches Breaches
+	// lookedAt is what each person saw waiting when they last looked, by their
+	// id: a page that asks again writes nothing.
+	lookedAt sync.Map
 	// Devices keeps people's computers (E-623); nil answers 503.
 	Devices Devices
 	// DeviceDir holds the program for people's computers per system and
@@ -671,6 +680,16 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/evidence", RoleAdmin, s.getEvidence},
 		{"POST", "/v0/evidence", RoleAdmin, s.createEvidence},
 		{"GET", "/v0/boundary", RoleAdmin, s.getBoundary},
+		// The record of processing (E-1262).
+		{"GET", "/v0/processing", RoleAdmin, s.getProcessing},
+		{"PATCH", "/v0/processing", RoleAdmin, s.setProcessing},
+		{"POST", "/v0/processing", RoleAdmin, s.createProcessingRecord},
+		// When people's data may have got out (E-1263).
+		{"GET", "/v0/breaches", RoleAdmin, s.listBreaches},
+		{"POST", "/v0/breaches", RoleNone, s.createBreach},
+		{"POST", "/v0/breaches/register", RoleAdmin, s.createBreachRegister},
+		{"PATCH", "/v0/breaches/{id}", RoleAdmin, s.updateBreach},
+		{"POST", "/v0/breaches/{id}/report", RoleAdmin, s.createBreachReport},
 		{"GET", "/v0/wiring", RoleAgent, s.getWiring},
 		{"GET", "/v0/sign-ins", RoleAgent, s.getSignIns},
 		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},
@@ -809,6 +828,10 @@ func (s *Server) routes() []route {
 		// How a person wants to be spoken to and when (E-554).
 		{"GET", "/v0/me/preferences", RoleNone, s.getMyPreferences},
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
+		{"GET", "/v0/me/notices", RoleNone, s.getMyNotices},
+		{"POST", "/v0/me/notices", RoleNone, s.connectMyNotices},
+		{"DELETE", "/v0/me/notices/{id}", RoleNone, s.disconnectMyNotices},
+		{"POST", "/v0/me/notices/{id}/try", RoleNone, s.tryMyNotices},
 		{"GET", "/v0/me/mail-address", RoleNone, s.getMyMailAddress},
 		{"PUT", "/v0/me/mail-address", RoleNone, s.setMyMailAddress},
 		// Their own password and phones, without an admin (E-933).
@@ -1133,6 +1156,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 // about an app reads and changes that app only. A person's conversation
 // reaches what they reach (E-880).
 func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request, *Caller, error) {
+	r, err := s.callAsSaid(r, c, rt)
+	if err != nil {
+		return r, c, err
+	}
 	a, task := agentOf(r.Context()), taskOf(r.Context())
 	op, err := operationOf(rt)
 	if err != nil {

@@ -1,0 +1,209 @@
+Whose data do ${unknown.length} of your apps hold?
+  Wessen Daten liegen in ${unknown.length} deiner Apps?
+
+, outside Europe
+  , außerhalb Europas
+
+Contract on file
+  Vertrag liegt vor
+
+Contract open
+  Vertrag offen
+
+No contract needed
+  Kein Vertrag nötig
+
+[way] app
+  =
+
+and ${l.length - 1} more ${l.length === 2 ? "app" : "apps"}
+  und ${l.length - 1} weitere ${l.length === 2 ? "App" : "Apps"}
+
+Stays here
+  Bleibt hier
+
+${a.by} said so
+  So gesagt von ${a.by}
+
+An agent wrote this for ${a.by}
+  Ein Agent hat das für ${a.by} geschrieben
+
+What such an app usually holds. Say so if it is different.
+  Was so eine App meist enthält. Sag es, wenn es anders ist.
+
+Nobody has said it yet
+  Das hat noch niemand gesagt
+
+The platform knows this by itself
+  Das weiß die Plattform von selbst
+
+what is kept about people
+  was über Menschen gespeichert ist
+
+putting the record together
+  das Zusammenstellen des Verzeichnisses
+
+Putting your record together
+  Ich stelle dein Verzeichnis zusammen
+
+Data may have got out. One case needs you.
+  Vielleicht eine Datenpanne. Ein Fall braucht dich.
+
+Data may have got out. ${Word(running)} cases need you.
+  Vielleicht Datenpannen. ${Word(running)} Fälle brauchen dich.
+
+Your record is written, one answer is missing.
+  Dein Verzeichnis steht, eine Antwort fehlt.
+
+Your record is written, ${Word(questions.length).toLowerCase()} answers are missing.
+  Dein Verzeichnis steht, ${Word(questions.length).toLowerCase()} Antworten fehlen.
+
+Your record is complete.
+  Dein Verzeichnis ist vollständig.
+
+What your company does with people's data. I keep it up to date from what runs here.
+  Was deine Firma mit den Daten von Menschen macht. Ich halte es aktuell, nach dem, was hier läuft.
+
+Data protection
+  Datenschutz
+
+Only you know this
+  Das weißt nur du
+
+{questions.length - 1} more after this
+  danach noch {questions.length - 1}
+
+{unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` and ${unknown.length - 5} more` : ""}. I look at what each is for and write it down. You read it and change what is wrong.
+  {unknown.slice(0, 5).map(nameOf).join(", ")}{unknown.length > 5 ? ` und ${unknown.length - 5} weitere` : ""}. Ich sehe nach, wofür jede da ist, und schreibe es auf. Du liest es und änderst, was nicht stimmt.
+
+Please find out what these apps are for and whose data they hold, and put it into our record of processing: ${unknown.map(nameOf).join(", ")}.
+  Finde bitte heraus, wofür diese Apps da sind und wessen Daten darin liegen, und trag es in unser Verzeichnis der Verarbeitungen ein: ${unknown.map(nameOf).join(", ")}.
+
+Find it out for me
+  Finde es für mich heraus
+
+I say it myself
+  Ich sage es selbst
+
+Ask me later
+  Frag mich später
+
+keeping your answer
+  das Speichern deiner Antwort
+
+An admin answers it here.
+  Ein Admin beantwortet das hier.
+
+Where people's data goes
+  Wohin die Daten von Menschen gehen
+
+None of it leaves
+  Nichts davon geht nach außen
+
+One company outside gets some of it
+  Eine Firma außerhalb bekommt etwas davon
+
+${Word(out)} companies outside get some of it
+  ${Word(out)} Firmen außerhalb bekommen etwas davon
+
+All of it lies on your machines. Point at a name to follow it.
+  Alles liegt auf deinen Servern. Zeig auf einen Namen, um ihm zu folgen.
+
+What there is
+  Was es gibt
+
+{v.activities.filter((a) => a.app).length} apps, and what I keep myself
+  {v.activities.filter((a) => a.app).length} Apps und was ich selbst speichere
+
+Press one to see whose data it holds, what for and how long.
+  Drück auf eine App und sieh, wessen Daten darin liegen, wofür und wie lange.
+
+not said yet
+  noch nicht gesagt
+
+Who works with it for you
+  Wer für dich damit arbeitet
+
+Each needs a contract about it
+  Mit jedem braucht es einen Vertrag darüber
+
+How it is protected
+  Wie sie geschützt sind
+
+Protected, with something to fix
+  Geschützt, mit etwas zu beheben
+
+Protected
+  Geschützt
+
+{m.fix} to fix
+  {m.fix} zu beheben
+
+Somebody asks for it
+  Jemand fragt danach
+
+One page to hand over
+  Eine Seite zum Weitergeben
+
+A data protection authority may ask for this record at any time. What is still open is marked in it.
+  Die Datenschutzaufsicht kann jederzeit nach diesem Verzeichnis fragen. Was noch offen ist, steht darin.
+
+{made} is in your downloads. Open it and print it, or send it on.
+  {made} liegt in deinen Downloads. Öffne die Seite und druck sie aus oder schick sie weiter.
+
+making the page
+  das Erstellen der Seite
+
+Making the page
+  Wird erstellt
+
+Download the record
+  Verzeichnis herunterladen
+
+What stays how long ›
+  Was wie lange bleibt ›
+
+A question on data protection?
+  Eine Frage zum Datenschutz?
+
+Do we need a data protection officer?
+  Brauchen wir einen Datenschutzbeauftragten?
+
+Which data leaves Europe?
+  Welche Daten verlassen Europa?
+
+What do I do when someone wants their data deleted?
+  Was tue ich, wenn jemand seine Daten gelöscht haben will?
+
+Data protection: {one.title}
+  Datenschutz: {one.title}
+
+What for
+  Wofür
+
+Not said yet
+  Noch nicht gesagt
+
+Whose data
+  Wessen Daten
+
+Which data
+  Welche Daten
+
+Who outside gets it
+  Wer außerhalb sie bekommt
+
+Nobody
+  Niemand
+
+Data protection: {who.name}
+  Datenschutz: {who.name}
+
+What they get
+  Was dort ankommt
+
+Contract
+  Vertrag
+
+Signed on ${new Date(`${who.signed}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "long" })}
+  Unterschrieben am ${new Date(`${who.signed}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "long" })}

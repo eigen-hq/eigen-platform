@@ -26,7 +26,9 @@ It reads the mail you write with customers and keeps everything about them by it
 6. Bring the list you have: drop the Excel file, the export of another CRM or a phone's contacts into the line at the bottom. It shows what will come of it before it takes it in, and one press takes all of it back.
 7. Say "Write to all customers that we are closed from 24 December". You read the text and see who gets it and who does not, and each gets a mail of their own.
 
-In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet.
+In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet. If your website has a form of its own that sends you mails, keep it: what people write there counts as an enquiry too, once the mailbox it goes to is connected.
+
+After a visit, say into the line how it went, for up to an hour, or drop in the recording your phone made. It writes it down and keeps what matters. This needs the cell's speech model.
 
 It is made for a phone too: put it on the home screen, and it opens without a network as well. What you tell it there arrives later.
 
@@ -36,7 +38,7 @@ Once a year it lays out the people nobody has been in contact with for three yea
 
 Everyone who can open it sees the mail with customers, not the rest of anybody's mailbox. Choose who that is (Guide: Choose who can open an app).
 
-With Eigen ERP or Eigen Service in the cell, it knows your quotes and invoices and what customers asked, as the person who uses it. To stop it, take the link away (Guide: Let one app use another app's data).
+With Eigen ERP or Eigen Service in the cell, it knows your quotes and invoices and what customers asked, as the person who uses it. A deal moves along with its quote: once it is sent, and once the customer accepts it. To stop it, take the link away (Guide: Let one app use another app's data).
 
 It needs a model in the cell (Guide: Choose the AI models).
 

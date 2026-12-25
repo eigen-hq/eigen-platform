@@ -108,7 +108,7 @@
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
         "/ai": waits("question", "proposal", "right", "todo", "budget") ? "bad" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "bad" : undefined,
-        "/security": waits("alert", "attack") ? "bad" : undefined,
+        "/security": waits("alert", "attack", "breach") ? "bad" : undefined,
         "/addresses": waits("hold") ? "bad" : waits("pause") ? "warn" : undefined,
       };
       for (const f of h.response.ok ? (h.data?.findings ?? []) : []) {
@@ -302,6 +302,7 @@
     "/in-and-out": { page: new Code(() => import("./pages/security/InAndOut.svelte")), for: oversees },
     "/audit": { page: new Code(() => import("./pages/security/Audit.svelte")), for: oversees },
     "/evidence": { page: new Code(() => import("./pages/security/Evidence.svelte")), for: ["admin"] },
+    "/privacy": { page: new Code(() => import("./pages/security/Privacy.svelte")), for: oversees },
     "/storage": { page: new Code(() => import("./pages/storage/Storage.svelte")) },
     "/databases": { page: new Code(() => import("./pages/storage/Databases.svelte")), for: ["admin"] },
     "/machines": { page: new Code(() => import("./pages/storage/Machines.svelte")) },

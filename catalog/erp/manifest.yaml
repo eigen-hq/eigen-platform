@@ -18,10 +18,10 @@ spec:
     de:
       usedFor: Rechnungen, Ausgaben und Projekte
       description: Schreibt deine Angebote und Rechnungen, liest, was du bezahlen musst, gleicht das Bankkonto ab und gibt jeden Monat fertig an die Steuerberatung. Du schaust drüber und sagst ja.
-  version: '0.5.0'
+  version: '0.7.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.5.0': sha256:4f1c1d16639b6cfcc624c358d0191436016d18969adcbd69d2c638c04d985369
+    '0.7.0': sha256:4df16c6b68e3f499d4ccbcf9c483097273522ab935023de28648f6ed41b7c972
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -114,7 +114,7 @@ spec:
   mcp:
     path: /mcp
     waiting: listWaiting
-    search: [listPartners, listDocuments]
+    search: [search]
   health:
     path: /healthz
     timeoutSeconds: 120

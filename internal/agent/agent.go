@@ -1427,7 +1427,7 @@ func (a *Agent) run(ctx context.Context, tools []tool, c toolCall) string {
 				result <- "ERROR the tool broke, which is a fault of the platform and not of your input. What it was to do may be done: look before you do it again, or take another way"
 			}
 		}()
-		out, err := tools[i].Run(ctx, modeltext.Args(tools[i].Params, c.Args))
+		out, err := tools[i].Run(ctx, modeltext.OwnArgs(tools[i].Params, c.Args))
 		if err != nil {
 			out = "ERROR " + err.Error()
 		}

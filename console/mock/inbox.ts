@@ -7,6 +7,7 @@ import { headline } from "../src/lib/change.ts";
 import { agentName, type Task } from "../src/lib/task.ts";
 import { planSteps, stepSays, stepText, type Proposal } from "../src/ds/talk/proposal.ts";
 import type { Cell } from "./data.ts";
+import { breaches } from "./breaches.ts";
 import { requests } from "./requests.ts";
 
 type S = components["schemas"];
@@ -94,6 +95,12 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       actions: [act("release", "Release, it was wanted", "releaseMailSender", p), act("lock", "Lock the mailbox", "lockMailSender", p)],
     });
   }
+  if (!c.sample) for (const b of breaches().breaches.filter((x) => x.advice.do !== "nothing")) {
+    out.push({
+      id: `breach:${b.id}`, kind: "breach", title: b.advice.title, why: b.what, by: b.by ? { kind: "person", name: b.by } : { kind: "operator", name: "Operator" }, at: b.knownAt, ...(b.state === "open" && { due: b.dueAt }), open: { operation: "listBreaches" },
+      actions: b.advice.do === "close" ? [act("close", "Close it", "updateBreach", { id: b.id }, { state: "notNeeded" })] : [],
+    });
+  }
   const broke = c.tasks.filter((t) => t.waits?.reason === "budget"), money = c.modelsBudget;
   if (broke.length) {
     const more = `${money.spent.enough} ${money.currency}`;
@@ -114,7 +121,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
   return out.sort((x, y) => when(x) - when(y) || y.at.localeCompare(x.at));
 }
 
-const when = (i: Item) => (i.kind === "alert" || i.kind === "attack" || i.priority === 1 ? 0 : (i.priority ?? 5) > 5 ? 2 : 1);
+const when = (i: Item) => (i.kind === "alert" || i.kind === "attack" || i.kind === "breach" || i.priority === 1 ? 0 : (i.priority ?? 5) > 5 ? 2 : 1);
 
 // What two of the apps say waits in them (E-1210); an answer given is gone.
 const settled = new Set<string>();

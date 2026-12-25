@@ -10,5 +10,8 @@ Say a name or a few words of it.
 This is the beginning of each. Read on in the app with its own tools, by the id in data, before you say how things stand.
   =
 
-Nothing holds these words. Search again with the name alone or written another way before you say that there is nothing.
+No app holds these words. If they are a name, search again with it alone or written another way before you say that there is nothing.
+  =
+
+If they ask for a kind of thing, such as which invoices are open or who is on leave, no search has it: one of the app's own tools lists it.
   =

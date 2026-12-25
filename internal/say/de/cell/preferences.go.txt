@@ -16,6 +16,12 @@ This way to reach you is not known
 An emergency comes by mail or by the cell's channels.
   Ein Notfall kommt per Mail oder über die Kanäle der Plattform.
 
+This does not go for the word in the morning
+  Das geht beim Bescheid am Morgen nicht
+
+It is on or off.
+  Er ist an oder aus.
+
 They are whole hours from 0 to 23.
   Möglich sind volle Stunden von 0 bis 23.
 

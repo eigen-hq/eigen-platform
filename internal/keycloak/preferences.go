@@ -1,6 +1,7 @@
 package keycloak
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -28,7 +29,8 @@ func (u kuser) preferences() cell.Preferences {
 }
 
 // SetPreferences keeps p on a person's account; a superuser's too, since
-// preferences hand nothing over. Without a language theirs stays.
+// preferences hand nothing over. What p leaves out stays: the language, the
+// word in the morning.
 func (c *Client) SetPreferences(ctx context.Context, username string, p cell.Preferences) (User, error) {
 	u, err := c.user(ctx, username)
 	if err != nil {
@@ -41,6 +43,7 @@ func (c *Client) SetPreferences(ctx context.Context, username string, p cell.Pre
 	if p.Language != "" {
 		set[localeAttr], p.Language = p.Language, ""
 	}
+	p.Morning = cmp.Or(p.Morning, u.preferences().Morning)
 	raw, err := json.Marshal(p)
 	if err != nil {
 		return User{}, err

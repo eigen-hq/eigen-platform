@@ -279,7 +279,7 @@ var notForPeople = func() map[string]bool {
 	out := map[string]bool{}
 	for _, names := range []string{
 		// Resources of the cell; the API shows them in views of its own.
-		"doc.Object VulnState.Error VulnState.ScanError MalwareState.Error AlertStatus.Reason DeployStatus.Summary DeployStatus.Question ExportStatus.Message RequestStatus.Why",
+		"Breach.Reason doc.Object VulnState.Error VulnState.ScanError MalwareState.Error AlertStatus.Reason DeployStatus.Summary DeployStatus.Question ExportStatus.Message RequestStatus.Why",
 		"ChangeRequestSpec.Reason ChangeRequestSpec.AskedFor TaskSpec.Input TaskStatus.Result TaskStatus.Said TaskStatus.SaidTo TaskRun.Result TaskReply.Text TaskProposal.Outcome",
 		// Agents, ours and others.
 		"answer.Result wireMessage.Content wireMessage.ReasoningContent wireTool.Description wireTool.Parameters item.Output item.Text part.Text",
@@ -289,7 +289,9 @@ var notForPeople = func() map[string]bool {
 		// Programs, IT and files.
 		"rpcError.Message RuleLine.Raw trouble.Raw DeployFit.Evidence zip().Check updateRequest.Reason booking.Why booked.Why SignInValue.Where",
 		// A letter says itself in the language of each who gets it (cell.Letter).
-		"Letter.Subject Letter.Say Letter.Quoted Letter.See Letter.Raw",
+		"Letter.Subject Letter.Say Letter.Quoted Letter.See Letter.About Letter.Raw",
+		// What a phone shows is in its person's language already (noticeOf).
+		"notice.Title notice.Body",
 		// Names, addresses, and the screen of a locked computer, which has the company's language already.
 		"KnownList.Name Step.Operation Step.Link learningOffer.Changes state.Lock",
 	} {

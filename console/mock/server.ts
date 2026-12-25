@@ -32,6 +32,8 @@ import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
+import { breaches, changeBreach, tellBreach } from "./breaches.ts";
+import { processing, said as saidProcessing } from "./processing.ts";
 import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
@@ -2488,10 +2490,33 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // Who gets in and what leaves (E-511); the names marked expected are kept.
     case "GET boundary":
       return boundary(c, Date.now(), expectedHosts);
+    // The record of processing (E-1262).
+    case "GET processing":
+      return processing(c, expectedHosts);
+    case "PATCH processing": {
+      const b = body as Partial<typeof saidProcessing>;
+      if (b.contact !== undefined) saidProcessing.contact = b.contact;
+      if (b.officer !== undefined) saidProcessing.officer = b.officer;
+      Object.assign(saidProcessing.apps, b.apps);
+      Object.assign(saidProcessing.contracts, b.contracts);
+      return processing(c, expectedHosts);
+    }
+    // Data that may have got out (E-1263).
+    case "GET breaches":
+      if (role !== "admin" && role !== "auditor") throw new Refused(403, "Only admins and auditors see the cases");
+      return breaches();
+    case "POST breaches":
+      return tellBreach(String((body as { what: string }).what), me.username);
+    case "PATCH breaches/:name": {
+      const x = changeBreach(b!, body as Record<string, unknown>, me.username);
+      if (x === "why") throw new Refused(409, "Why nobody has to be told is missing | The authority may ask for the reason later, so it stays on file. | Say in a sentence why nobody is at risk (updateBreach)");
+      if (!x) throw new Refused(404, "This case is not on file | It may be gone after its years, or the link is wrong. | See all cases (listBreaches)");
+      return x;
+    }
     // The wiring (E-530): admins, auditors and agents.
     case "GET wiring":
       if (role !== "admin" && role !== "auditor") throw new Refused(403, "only admins and auditors read the wiring");
-      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `There is no such app | ${query.get("app")} was renamed or removed. | See what runs under Apps (listApps)`);
+      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `There is no such app | ${query.get("app")} is no app here. It has another name, or was removed. | See what runs under Apps (listApps)`);
       return wiring(c, Date.now(), query.get("app"), query.get("range") ?? "7d");
     case "PUT apps/:name/expected-hosts": {
       find(c.apps, b!, "app");
@@ -3571,6 +3596,14 @@ export function mock(): Plugin {
           const zip = evidenceZip(folder, sum.sections.map((x) => `${x.title}: ${x.says}`).join("\n"));
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${folder}.zip"`, "X-Evidence-Fingerprint": mockDigest(folder) });
           return void setTimeout(() => res.end(zip), 900);
+        }
+        if (/^\/v0\/breaches\/(register|[^/]+\/report)$/.test(path) && req.method === "POST") {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": 'attachment; filename="data-breach-report.html"' });
+          return void setTimeout(() => res.end("<!doctype html><title>Report</title><p>In a cell this page holds the whole report."), 600);
+        }
+        if (path === "/v0/processing" && req.method === "POST") {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": `attachment; filename="record-of-processing-${new Date().toISOString().slice(0, 10)}.html"` });
+          return void setTimeout(() => res.end("<!doctype html><title>Record of processing</title><p>In a cell this page holds the whole record."), 600);
         }
         // What is kept about someone (E-1261).
         if ((path === "/v0/me/data" || /^\/v0\/users\/[^/]+\/data$/.test(path)) && req.method === "POST") {

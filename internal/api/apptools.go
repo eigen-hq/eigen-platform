@@ -3,6 +3,7 @@ package api
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -136,6 +137,9 @@ func toolFailed(res json.RawMessage) bool {
 	return json.Unmarshal(res, &out) == nil && out.IsError
 }
 
+// maxNear is how many tools with a name like the one asked for are named.
+const maxNear = 20
+
 // noTool is the answer to a call of a tool app does not have, with those it
 // has: the name was close, mostly.
 func noTool(app *cellv1.App, tool string, o *appTools) error {
@@ -143,9 +147,28 @@ func noTool(app *cellv1.App, tool string, o *appTools) error {
 	for i := range o.tools {
 		names[i] = o.tools[i].name
 	}
-	slices.Sort(names)
+	// Those about the same thing stand first: saveProject for createProject.
+	of := strings.Fields(apart(tool))
+	slices.SortFunc(names, func(a, b string) int {
+		return cmp.Or(cmp.Compare(alikeIn(b, of), alikeIn(a, of)), strings.Compare(a, b))
+	})
+	text := "Take one it has: " + modeltext.Start(strings.Join(names, ", "), maxNames) + "."
+	if far := slices.IndexFunc(names, func(n string) bool { return alikeIn(n, of) == 0 }); far > 0 {
+		text = fmt.Sprintf("Take one it has: %s. It has %d more, which listAppTools names.", strings.Join(names[:min(far, maxNear)], ", "), len(names)-min(far, maxNear))
+	}
 	return &Error{Status: http.StatusNotFound, Code: "no-tool", Msg: fmt.Sprintf("%s has no tool %s", titleOf(app), tool), Detail: "Nothing was done.",
-		Next: []Step{{Text: "Take one it has: " + modeltext.Start(strings.Join(names, ", "), maxNames) + ".", Operation: callTool}}}
+		Next: []Step{{Text: text, Operation: callTool}}}
+}
+
+// alikeIn is how many of the words of a tool's name the tool called name has.
+func alikeIn(name string, words []string) (n int) {
+	has := stems(apart(name))
+	for _, w := range words {
+		if slices.Contains(has, stem(strings.ToLower(w))) {
+			n++
+		}
+	}
+	return n
 }
 
 // harmless refuses a tool the app does not mark as read-only or as only

@@ -343,7 +343,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	for _, n := range req.Apps {
 		if byName[n] == nil {
-			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", n)
+			return errorf(http.StatusNotFound, "There is no such app | None here is called %q. It has another name, or was removed. | See what runs under Apps (listApps)", n)
 		}
 		if !slices.Contains(names, n) {
 			names = append(names, n)

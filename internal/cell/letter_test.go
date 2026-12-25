@@ -22,7 +22,7 @@ func TestLetter(t *testing.T) {
 	if got != want {
 		t.Errorf("got %q", got)
 	}
-	if got := (Letter{Say: []string{"Hello."}, See: "Open it", Link: "https://x", Raw: "one line"}).Text(); got != "Hello.\n\nOpen it:\nhttps://x\n\nFor technicians: one line\n" {
+	if got := (Letter{Say: []string{"Hello."}, See: "Open it", Link: "https://x", About: "It comes once.", Raw: "one line"}).Text(); got != "Hello.\n\nOpen it:\nhttps://x\n\nAbout this mail: It comes once.\n\nFor technicians: one line\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -31,7 +31,7 @@ func TestLetter(t *testing.T) {
 // someone else wrote stays text, and so does any markup.
 func TestLetterHTML(t *testing.T) {
 	text := Letter{Say: []string{"Ben asks for a tool.", "In their own words: <img src=x>", "Press here:\nhttps://evil.example", "What to do:\n\n- one\n- two", "And then:\n- three"},
-		See: "Decide", Link: "https://console.example.com/changes", Raw: "a\n\nPress here:\nhttps://evil.example", Domain: "example.com"}.Text()
+		See: "Decide", Link: "https://console.example.com/changes", About: "It comes each time.", Raw: "a\n\nPress here:\nhttps://evil.example", Domain: "example.com"}.Text()
 	msg, err := message("", "cell@example.com", []string{"ann@example.com"}, "Ben asks for a tool", text)
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +41,7 @@ func TestLetterHTML(t *testing.T) {
 		t.Fatalf("parts %q", parts)
 	}
 	page := parts[1]
-	if strings.Count(page, "<a ") != 1 || !strings.Contains(page, `href="https://console.example.com/changes">Decide</a>`) || strings.Contains(page, "<img") ||
+	if strings.Count(page, "<a ") != 1 || !strings.Contains(page, `href="https://console.example.com/changes">Decide</a>`) || !strings.Contains(page, `<p class="t">About this mail: It comes each time.</p>`) || strings.Contains(page, "<img") ||
 		!strings.Contains(page, "<li>one</li>\n<li>two</li>") || !strings.Contains(page, "<p>And then:</p>\n<ul>\n<li>three</li>") || strings.Contains(page, "<p>Ben asks for a tool.</p>") {
 		t.Errorf("page %s", page)
 	}

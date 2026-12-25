@@ -48,6 +48,7 @@ getModelsSpend name
 getModelsTokens name
 getPlatformUpdate name
 getPlatformUpdateNotes name
+getProcessing name
 getProtection name
 getQuarantine name
 getReachRules name
@@ -73,6 +74,7 @@ listBackupGaps name
 listBackups name
 listBans name
 listBookings name
+listBreaches name
 listCatalog name
 listCellModels name
 listCertificates name

@@ -228,10 +228,13 @@ func (op *callable) reads() bool { return op.Method == http.MethodGet || op.Read
 func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 	p := planOperation{Operation: t.op.ID, Path: strs{}, Query: strs{}, Body: map[string]json.RawMessage{}}
 	var args map[string]json.RawMessage
-	if err := json.Unmarshal(modeltext.Args(t.view.InputSchema, raw), &args); len(raw) > 0 && err != nil {
+	if err := json.Unmarshal(modeltext.OwnArgs(t.view.InputSchema, raw), &args); len(raw) > 0 && err != nil {
 		return p, errorf(http.StatusBadRequest, "The arguments cannot be read | Each stands under its name. Nothing was done. | Call it again with that. | raw: %v", err)
 	}
 	needs, _ := t.view.InputSchema["required"].([]string)
+	if t.op.ID == "callOperation" {
+		args = t.inBody(args)
+	}
 	for name, raw := range args {
 		if string(raw) == "null" {
 			continue // an argument it left out, as some models write it
@@ -250,8 +253,12 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 			p.Body[at.name] = raw
 		default:
 			again := "Call it again without it."
-			if i := slices.IndexFunc(needs, func(n string) bool { return args[n] == nil }); i >= 0 {
-				again = fmt.Sprintf("Call it again with %s%s in its place.", needs[i], t.about(needs[i]))
+			switch miss := slices.DeleteFunc(slices.Clone(needs), func(n string) bool { return args[n] != nil }); len(miss) {
+			case 0:
+			case 1:
+				again = fmt.Sprintf("Call it again with %s%s in its place.", miss[0], t.about(miss[0]))
+			default:
+				again = fmt.Sprintf("Call it again without it, and with %s.", strings.Join(miss, " and "))
 			}
 			return p, errorf(http.StatusBadRequest, "This tool has no argument %q | %s takes %s%s. Nothing was done. | %s",
 				name, t.view.Name, cmp.Or(strings.Join(slices.Sorted(maps.Keys(t.in)), ", "), "nothing"), modeltext.Meant(t.view.InputSchema, name), again)
@@ -266,6 +273,32 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 		}
 	}
 	return p, t.op.check(p, nil)
+}
+
+// inBody has the fields of an operation that stand beside its name, as for a
+// tool of its own, in the body of the call. callOperation puts each where it
+// belongs (place).
+func (t assistantTool) inBody(args map[string]json.RawMessage) map[string]json.RawMessage {
+	body := map[string]json.RawMessage{}
+	if raw := args["body"]; raw != nil && json.Unmarshal(raw, &body) != nil || body == nil {
+		return args
+	}
+	out := maps.Clone(args)
+	for name, raw := range args {
+		if _, takes := t.in[name]; !takes && body[name] == nil {
+			body[name] = raw
+			delete(out, name)
+		}
+	}
+	if len(out) == len(args) {
+		return args
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return args
+	}
+	out["body"] = raw
+	return out
 }
 
 // about is what the argument name is, in brackets.
@@ -430,6 +463,9 @@ func (s *Server) serveTools(w http.ResponseWriter, r *http.Request, c *Caller) e
 // callTool makes the call a tool stands for, with every check of a direct one.
 func (s *Server) callTool(r *http.Request, c *Caller, t assistantTool, args json.RawMessage) any {
 	p, err := t.call(args)
+	if err == nil {
+		err = s.asSaid(r.Context(), c, t.op, &p)
+	}
 	if err != nil {
 		return s.refusal(r, err)
 	}

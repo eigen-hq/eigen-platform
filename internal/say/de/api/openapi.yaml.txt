@@ -4,8 +4,8 @@ Makes the account of the person who holds that link: it runs the cell (cell-admi
 Installs an app from the catalog, or from a manifest (an agent packaged it), which is high risk
   Installiert eine App aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat; Letzteres gilt als hohes Risiko
 
-Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}`
-  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}`
+Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}` (`listUpdates` names the newest)
+  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}` (die neueste nennt `listUpdates`)
 
 Proposes to remove the app after a backup
   Schlägt vor, die App nach einem Backup zu entfernen
@@ -153,6 +153,30 @@ Gives the edits that replace the malicious packages of a deploy, once and all to
 
 What the company's apps are for: the fixed list of jobs, which app does which and where that is from, and the overlaps, the jobs more than one app does, each with the app to keep, what to do with the others and the numbers behind it
   Wofür die Apps der Firma da sind: die feste Liste der Aufgaben, welche App welche übernimmt und woher das stammt, dazu die Überschneidungen, also Aufgaben, die mehrere Apps übernehmen, jeweils mit der App, die bleiben sollte, was mit den anderen zu tun ist und den Zahlen dahinter
+
+The company's record of processing, written from what runs on the cell: each app and what the platform keeps itself, with what for, whose data, which and how long; who outside gets some of it and whether a contract is on file; how it is protected; and what is still open
+  Das Verzeichnis der Verarbeitungen der Firma, geschrieben aus dem, was auf der Plattform läuft: jede App und was die Plattform selbst speichert, dazu wofür, wessen Daten, welche und wie lange; wer außerhalb etwas davon bekommt und ob ein Vertrag vorliegt; wie es geschützt ist; und was noch offen ist
+
+Puts into the record of processing what the platform cannot know: how to reach the company about data, who looks after data protection (`none` where the company needs nobody), what an app holds of whom, and since when a contract with a recipient is on file
+  Trägt in das Verzeichnis der Verarbeitungen ein, was die Plattform nicht wissen kann: wie man die Firma zu Daten erreicht, wer sich um den Datenschutz kümmert (`none`, wenn die Firma niemanden braucht), welche Daten von wem eine App enthält und seit wann ein Vertrag mit einem Empfänger vorliegt
+
+The record of processing as one page to print or hand to the data protection authority, in the language of who asks
+  Das Verzeichnis der Verarbeitungen als eine Seite zum Drucken oder für die Datenschutzaufsicht, in der Sprache dessen, der fragt
+
+The cases in which people's data may have got out or got lost, the open ones first: what happened, what the platform knows about it, since when the company knows and when its 72 hours to tell the authority end, whose data it is, what is still open and, in `advice`, the one thing to do now
+  Die Fälle, in denen Daten von Menschen vielleicht nach außen gelangt oder verloren sind, die offenen zuerst: was passiert ist, was die Plattform darüber weiß, seit wann die Firma davon weiß und wann ihre 72 Stunden für die Meldung enden, wessen Daten es sind, was noch offen ist und in `advice` das Eine, was jetzt zu tun ist
+
+Opens a case because somebody noticed that people's data may have got out or got lost: a mail to the wrong address, a lost stick, a folder open to everybody
+  Legt einen Fall an, weil jemand bemerkt hat, dass Daten von Menschen vielleicht nach außen gelangt oder verloren sind: eine Mail an die falsche Adresse, ein verlorener Stick, ein Ordner, den alle sehen
+
+All cases as one page to print or hand to the authority, in the language of who asks: what happened, whose data, what was done and how each ended, with the reason
+  Alle Fälle als eine Seite zum Drucken oder für die Behörde, in der Sprache dessen, der fragt: was passiert ist, wessen Daten, was getan wurde und wie jeder ausging, mit dem Grund
+
+Puts into a case what was found out and what was decided
+  Trägt in einen Fall ein, was herausgefunden und was entschieden wurde
+
+The report on a case as one page, in the language of who asks, with all the law asks for, in the order the authorities' forms ask for it
+  Die Meldung zu einem Fall als eine Seite, in der Sprache dessen, der fragt, mit allem, was das Gesetz verlangt, in der Reihenfolge der Formulare der Behörden
 
 Who gets in and what leaves the cell, where the company's data goes, for admins and auditors
   Wer hereinkommt und was die Plattform verlässt, wohin also die Daten der Firma gehen, für Admins und die Prüfung
@@ -558,6 +582,12 @@ Brings a forgotten note about the caller back
 
 Sets how the caller wants to be spoken to and when, such as in German instead of English
   Legt fest, wie und wann jemand angesprochen werden möchte, zum Beispiel auf Deutsch statt auf Englisch
+
+Takes one of the caller's phones or browsers out: nothing about what waits goes there any more
+  Nimmt eines der eigenen Handys oder einen Browser heraus: Was wartet, wird dort nicht mehr gemeldet
+
+Sends one of the caller's phones or browsers a message that shows how it looks
+  Schickt einem der eigenen Handys oder Browser eine Nachricht, die zeigt, wie es aussieht
 
 Takes one of the caller's own phones out of their sign-in: its codes open nothing any more
   Nimmt eines der eigenen Handys aus der Anmeldung: Seine Codes gelten nicht mehr
