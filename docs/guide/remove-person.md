@@ -78,6 +78,7 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 
 ## Good to know
 
+- They ask what you keep about them? **Download what is kept about** them, at the end of their sheet, makes the file to hand over, until the account is deleted (Guide: Know what is kept about people, and for how long).
 - Is something missing after they left, which only they could open? Bring them back within the 20 days, let them share it, and remove them again.
 - **Still signed in**, on their sheet, shows each place they are signed in at: what it opened and when it was last used. The address it came from is in the sheet's details for technicians. **Sign out everywhere** ends all of them without locking the person.
 - A removed or locked person also loses access to outside services that use the cell's sign-in.

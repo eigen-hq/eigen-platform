@@ -52,6 +52,9 @@ ${first} stays. Nothing closes.
 ${nameOf(u)} is deleted, for good.${later(gone?.mailRevoking)}
   ${nameOf(u)} ist endgültig gelöscht.${later(gone?.mailRevoking)}
 
+${await savePersonData(u.username)} is in your downloads. Hand it to ${first}: what only ${first} may read is not in it.
+  ${await savePersonData(u.username)} liegt in deinen Downloads. Gib die Datei an ${first} weiter. Was nur ${first} lesen darf, steht nicht darin.
+
 ${nameOf(u)} is removed.
   ${nameOf(u)} ist entfernt.
 
@@ -327,6 +330,12 @@ Change name or mail address
 
 {first} is from outside
   {first} ist von außen
+
+Putting it together …
+  Wird zusammengestellt …
+
+Download what is kept about ${first}
+  Herunterladen, was über ${first} gespeichert ist
 
 Username
   Anmeldename
