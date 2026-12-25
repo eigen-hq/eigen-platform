@@ -56,10 +56,15 @@ jobs:
       - name: ${{ matrix.app }} keeps what people put into it
         env:
           APP: ${{ matrix.app }}
-        run: make catalog-test
+        # As root, to whom the files of a machine belong in a cell too: Paperless
+        # runs no start script that is somebody else's.
+        run: sudo -E env "PATH=$PATH" "HOME=$HOME" make catalog-test
       - name: What the cell said
         if: failure()
-        run: tail -n 60 bin/world/logs/* 2>/dev/null || true
+        run: sudo sh -c 'tail -n 60 bin/world/logs/*' 2>/dev/null || true
+      - name: What it wrote is for the next step to read
+        if: failure()
+        run: sudo chmod -R a+rX console/test-results
       - name: What the browser saw
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
