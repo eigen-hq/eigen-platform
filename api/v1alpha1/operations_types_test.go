@@ -30,6 +30,13 @@ func TestMailboxesNeedAPerson(t *testing.T) {
 	if a.CopySpec("office-1", "-copy", "copy").Needs.Mailboxes {
 		t.Error("a copy keeps needs.mailboxes")
 	}
+	a.Spec.Needs.Mail, a.Spec.Needs.Optional = true, []string{"mailboxes", "mail"}
+	if o := a.CopySpec("office-1", "-copy", "copy").Needs.Optional; !reflect.DeepEqual(o, []string{"mail"}) {
+		t.Errorf("a copy's optional needs %v, want those it still declares", o)
+	}
+	if len(a.Spec.Needs.Optional) != 2 {
+		t.Errorf("original changed: %v", a.Spec.Needs.Optional)
+	}
 	install := func(patch string) ChangeRequestSpec {
 		return ChangeRequestSpec{Action: "install", Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}}
 	}
