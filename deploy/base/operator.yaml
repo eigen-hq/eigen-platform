@@ -786,3 +786,81 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
+---
+# What a Helm app's chart may not do (E-1075). Its account, helm-deployer, is
+# admin of the app's namespace (E-191) and can hand that on to the chart's own
+# pods, so this holds for every account of an app's namespace; the operator,
+# the databases' operator and the cluster's own controllers are none. In the
+# namespace it may do as it likes, but not get past what stands around it:
+# - What the platform made there stays as it is.
+# - No network rule and no Ingress: both come from the app's manifest. Rules
+#   add up, so one more opens a way out (E-386) or past the login, and an
+#   Ingress may take a name of the cell or of another app. The operator leaves
+#   those a chart ships out of its release (helmWorkload).
+# - No port of the machine (E-214).
+# - No label the platform's own network rules go by, or are left out by.
+# - No certificate of the cell's authorities, which sign every name.
+# - No release of its own: it would run without all the operator sets for one.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: cell-chart-fence
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - {apiGroups: ["*"], apiVersions: ["*"], operations: [UPDATE, DELETE], resources: ["*"]}
+      - {apiGroups: [""], apiVersions: ["*"], operations: [CREATE], resources: [pods, replicationcontrollers, services]}
+      - {apiGroups: [apps], apiVersions: ["*"], operations: [CREATE], resources: [deployments, statefulsets, daemonsets, replicasets]}
+      - {apiGroups: [batch], apiVersions: ["*"], operations: [CREATE], resources: [jobs, cronjobs]}
+      - {apiGroups: [networking.k8s.io], apiVersions: ["*"], operations: [CREATE], resources: [ingresses, networkpolicies]}
+      - {apiGroups: [cert-manager.io], apiVersions: ["*"], operations: [CREATE], resources: [certificates, certificaterequests, issuers]}
+      - {apiGroups: [helm.toolkit.fluxcd.io, source.toolkit.fluxcd.io], apiVersions: ["*"], operations: [CREATE], resources: ["*"]}
+  matchConditions:
+    - name: from-an-app
+      expression: "request.userInfo.username.startsWith('system:serviceaccount:app-')"
+  variables:
+    - name: writes
+      expression: "request.operation != 'DELETE'"
+    - name: kind
+      expression: "request.resource.group + '/' + request.resource.resource"
+    - name: made
+      expression: >-
+        request.operation != 'CREATE' && has(oldObject.metadata.labels) &&
+        'app.kubernetes.io/managed-by' in oldObject.metadata.labels &&
+        oldObject.metadata.labels['app.kubernetes.io/managed-by'] == 'cell-operator'
+    # The labels of the pods it makes.
+    - name: labels
+      expression: >-
+        !variables.writes ? {} :
+        variables.kind == '/pods' ? (has(object.metadata.labels) ? object.metadata.labels : {}) :
+        variables.kind == 'batch/cronjobs' ? (has(object.spec.jobTemplate.spec.template.metadata) && has(object.spec.jobTemplate.spec.template.metadata.labels) ? object.spec.jobTemplate.spec.template.metadata.labels : {}) :
+        variables.kind in ['/replicationcontrollers', 'apps/deployments', 'apps/statefulsets', 'apps/daemonsets', 'apps/replicasets', 'batch/jobs'] ?
+        (has(object.spec.template) && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels) ? object.spec.template.metadata.labels : {}) : {}
+  validations:
+    - expression: "!variables.made"
+      message: "what the platform made in an app's namespace stays as it is"
+    - expression: "!variables.writes || !(variables.kind in ['networking.k8s.io/networkpolicies', 'networking.k8s.io/ingresses'])"
+      message: "a chart brings no network rule and no Ingress: the app's manifest says where it is reached and what it reaches (access, needs.outbound)"
+    - expression: "!variables.writes || variables.kind != '/services' || !has(object.spec.type) || !(object.spec.type in ['NodePort', 'LoadBalancer'])"
+      message: "a chart opens no port of the machine: name it in the app's access.ports, and the platform opens it"
+    - expression: >-
+        !('cnpg.io/cluster' in variables.labels) && !variables.labels.exists(l, l.startsWith('cell.internal/')) &&
+        (!('app.kubernetes.io/component' in variables.labels) ||
+        !(variables.labels['app.kubernetes.io/component'] in ['cell-backup', 'cell-connector', 'cell-relay', 'login-proxy', 'anubis']))
+      message: "a chart's pods carry no label of the platform's own pods"
+    - expression: >-
+        !variables.writes || request.resource.group != 'cert-manager.io' ||
+        (request.resource.resource == 'issuers' ? has(object.spec.selfSigned) || has(object.spec.ca) :
+        !has(object.spec.issuerRef.kind) || object.spec.issuerRef.kind == 'Issuer')
+      message: "a chart gets no certificate of the cell's authorities, only of one of its own"
+    - expression: "request.operation != 'CREATE' || !(request.resource.group in ['helm.toolkit.fluxcd.io', 'source.toolkit.fluxcd.io'])"
+      message: "a chart brings no release of its own: install the other chart as an app"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: cell-chart-fence
+spec:
+  policyName: cell-chart-fence
+  validationActions: [Deny]

@@ -491,7 +491,7 @@ func TestHelmArchitecture(t *testing.T) {
 			patches = pr[0].(map[string]any)["kustomize"].(map[string]any)["patches"].([]any)
 		}
 	}
-	if len(patches) != 8 {
+	if len(patches) != 10 {
 		t.Fatalf("patches: %v", patches)
 	}
 	// Its pods run where the app may run, joined machines first (E-240, E-350).
@@ -499,11 +499,18 @@ func TestHelmArchitecture(t *testing.T) {
 		!strings.Contains(p, `"key":"node-role.kubernetes.io/control-plane","operator":"DoesNotExist"`) {
 		t.Errorf("deployment patch: %s", p)
 	}
+	// The network rules and addresses a chart ships stay out (E-1075).
+	for i, kind := range []string{"NetworkPolicy", "Ingress"} {
+		p := patches[5+i].(map[string]any)
+		if p["target"].(map[string]any)["kind"] != kind || !strings.HasPrefix(p["patch"].(string), "$patch: delete\n") || !strings.Contains(p["patch"].(string), "kind: "+kind+"\n") {
+			t.Errorf("the chart's %s: %v", kind, p)
+		}
+	}
 	// A credential entered anew restarts the chart's pods.
-	if p := patches[5].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"Deployment"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
+	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"Deployment"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
 		t.Errorf("credentials patch: %s", p)
 	}
-	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"DaemonSet"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
+	if p := patches[9].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"DaemonSet"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
 		t.Errorf("credentials patch of a DaemonSet: %s", p)
 	}
 }

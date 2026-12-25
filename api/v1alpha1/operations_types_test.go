@@ -105,9 +105,11 @@ func TestOpensHosts(t *testing.T) {
 // A service name reads the app's name only: a change, say of the version,
 // cannot move it onto other pods.
 func TestServiceName(t *testing.T) {
-	for tmpl, want := range map[string]string{"": "git", "web": "web", "{{ .app.name }}-http": "git-http", "{{ .app.namespace }}": "app-git", "{{ .app.version }}": ""} {
+	for tmpl, want := range map[string]string{"": "git", "web": "web", "{{ .app.name }}-http": "git-http", "{{ .app.namespace }}": "app-git", "{{ .app.version }}": "",
+		// Nor onto somebody else's: the platform asks at http://<name>.<namespace>.svc (E-1075).
+		"keycloak.cell-system.svc:8080/admin?": "", "cell-api.cell-system.svc#": "", "evil/x": "", "a b": "", "a.b": "", "-a": ""} {
 		got, err := ServiceName(tmpl, "git")
-		if got != want || (err != nil) != (want == "") {
+		if (err != nil) != (want == "") || err == nil && got != want {
 			t.Errorf("%q: %q, %v; want %q", tmpl, got, err, want)
 		}
 	}

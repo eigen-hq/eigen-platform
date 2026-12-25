@@ -814,6 +814,9 @@ func composeNames(text []byte, dir string, secrets, envs map[string]bool) error 
 	if text == nil {
 		return errors.New("is no file the platform can read")
 	}
+	if err := format.TooLarge(text); err != nil {
+		return err
+	}
 	var c struct {
 		Include  any `json:"include"`
 		Services map[string]struct {
@@ -1161,8 +1164,8 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Mode != "personal" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "mode: personal (just me) or company")
 	}
-	if !appName.MatchString(req.Name) || strings.HasPrefix(req.Name, "cell-") {
-		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", req.Name)
+	if err := nameWorks(req.Name); err != nil {
+		return err
 	}
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "This is no port | It is a number between 1 and 65535. | The program's documentation names it.")

@@ -1312,13 +1312,15 @@ func helmWorkload(app *cellv1.App, src cellv1.HelmSource, restart map[string]str
 			"patch":  "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: any\nspec:\n  suspend: true\n",
 		})
 	}
-	// A network rule of the chart's own adds to what the pods may reach, so a
-	// release that is cut off has none (E-463); back on the network, Flux
-	// puts them back.
-	if app.CutOff() {
+	// Where the app is reached and what it reaches say its manifest alone
+	// (E-1075). Network rules add up, so one of the chart's own would open a
+	// way past them, and its own Ingress one past the login: left out here, a
+	// chart that ships them installs all the same. Those made another way the
+	// cluster refuses (cell-chart-fence).
+	for _, kind := range []string{"NetworkPolicy", "Ingress"} {
 		patches = append(patches, map[string]any{
-			"target": map[string]any{"kind": "NetworkPolicy"},
-			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: any\n",
+			"target": map[string]any{"kind": kind},
+			"patch":  "$patch: delete\napiVersion: networking.k8s.io/v1\nkind: " + kind + "\nmetadata:\n  name: any\n",
 		})
 	}
 	// Its pods restart when people enter a credential anew or its
