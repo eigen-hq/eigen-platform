@@ -140,6 +140,21 @@ rolled_out() { kubectl -n cell-system rollout status "$1" --timeout=5m >/dev/nul
 # later <command>... waits now, or at the end on a new cell.
 later() { if [ -n "$new_cell" ]; then waits+=("$(printf '%q ' "$@")"); else "$@"; fi; }
 
+# k3s installs its ingress as soon as it runs. On a new cell its settings are
+# there before, so it comes once, with this release's image (E-1227).
+ingress_settings() {
+  if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+    # The bouncer's key, the same for CrowdSec and the ingress, and the token
+    # the API registers with as CrowdSec's machine (E-541).
+    ensure_secret cell-system cell-crowdsec Opaque bouncer="$(rand)" registration="$(rand)$(rand)"
+    ensure_secret kube-system cell-crowdsec Opaque key="$(secret_value cell-system cell-crowdsec bouncer)"
+    retry apply ingress-address.yaml
+  else
+    retry apply ingress-metrics.yaml
+  fi
+}
+[ -z "$new_cell" ] || ingress_settings
+
 # What Longhorn is made of. It takes longest to come up, so on a new cell it
 # starts first.
 storage_parts() {
@@ -147,7 +162,35 @@ storage_parts() {
   # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
   snapshotter deploy/kubernetes/snapshot-controller |
     pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
+  disk_tools_here
   apply storage-longhorn.yaml
+  # On a new cell Longhorn finds them when it starts for the first time.
+  if [ -n "$new_cell" ]; then
+    retry longhorn_settings storage-longhorn-images.yaml
+    # Longhorn makes its helpers, which every volume waits for, half a minute
+    # later: their images come meanwhile (E-1224).
+    ! command -v k3s >/dev/null || (trap - ERR && longhorn_helpers) </dev/null >/dev/null 2>&1 &
+  fi
+}
+longhorn_helpers() {
+  retry kubectl -n longhorn-system get deployment longhorn-driver-deployer -o 'jsonpath={range .spec.template.spec.containers[0].env[*]}{.name}={.value}{"\n"}{end}' |
+    sed -n 's/^CSI_[A-Z_]*_IMAGE=//p' | xargs -r -n 1 -P 3 k3s crictl pull
+}
+# Its kinds come with the chart. Longhorn wrote the settings of a running cell
+# itself, so they are taken over.
+longhorn_settings() {
+  local f
+  for f in storage-longhorn-settings.yaml "$@"; do render "$f"; echo ---; done | kubectl apply --server-side --force-conflicts --field-manager=cell-bootstrap -f - >/dev/null
+}
+# What the volumes need of a new cell's first machine is still on its way
+# (node.sh). Longhorn would start without it, end and wait.
+disk_tools_here() {
+  local state end=$(($(date +%s) + 600))
+  while state=$(cat /run/cell-node.tools 2>/dev/null); do
+    [ "$state" != failed ] && [ "$(date +%s)" -lt "$end" ] ||
+      die "the packages the storage needs did not install; run the installer again:"$'\n'"$(tail -n 5 /run/cell-node.tools.log 2>/dev/null)"
+    sleep 0.5
+  done
 }
 storage_pid=""
 if [ -n "$new_cell" ] && [ "$CELL_STORAGE" = longhorn ]; then
@@ -189,6 +232,7 @@ case $CELL_STORAGE in
     if [ -z "$storage_pid" ] || ! wait "$storage_pid"; then storage_parts; fi
     longhorn_runs 20
     wait_ready Longhorn longhorn-system 20
+    retry longhorn_settings
     retry apply storage-longhorn-classes.yaml
     # Longhorn is the default StorageClass, also where k3s's own stays (node.sh).
     if [ -n "$(kubectl get storageclass local-path --ignore-not-found -o name)" ]; then
@@ -296,17 +340,12 @@ target_answers() {
 if [ -n "$conf" ]; then target_answers; else later target_answers; fi
 
 step "Ingress"
+[ -n "$new_cell" ] || ingress_settings
 retry apply tls-options.yaml
 if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
-  # The bouncer's key, the same for CrowdSec and the ingress, and the token
-  # the API registers with as CrowdSec's machine (E-541).
-  ensure_secret cell-system cell-crowdsec Opaque bouncer="$(rand)" registration="$(rand)$(rand)"
-  ensure_secret kube-system cell-crowdsec Opaque key="$(secret_value cell-system cell-crowdsec bouncer)"
-  apply ingress-address.yaml
+  apply ingress-guards.yaml
   ingress_on() { [ "$(kubectl -n kube-system get svc traefik -o jsonpath='{.spec.externalIPs[0]}')" = "$CELL_INGRESS_IP" ]; }
   retry ingress_on
-else
-  apply ingress-metrics.yaml
 fi
 
 case $CELL_TLS in
@@ -589,6 +628,18 @@ progress "the cell's data"
 bring_format
 # The step before may have opened the CRDs' schemas: these are what counts.
 kubectl apply --server-side --force-conflicts -f "$here/crd/" >/dev/null
+# Only a cell whose mail leaves from its own public address has its own mail
+# server (E-122): receivers check that address (SPF, PTR). It is the route's
+# source (pod traffic is masqueraded), not always the ingress address.
+src=
+[ "$CELL_INGRESS_IP" = 127.0.0.1 ] || src=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}') || src=
+mail_ip=$(mail_address "$CELL_INGRESS_IP" "$src")
+# The operator reads it at its start to give apps their mail logins (E-341).
+mail_admin=""
+if [ -n "$mail_ip" ] && [ -z "$(kubectl -n cell-system get secret cell-mail-admin --ignore-not-found -o name)" ]; then
+  mail_admin=new
+  ensure_secret cell-system cell-mail-admin Opaque password="$(rand)"
+fi
 apply operator.yaml
 apply host-ports.yaml
 # The object storage the operator starts for the first app with a bucket (E-300).
@@ -643,15 +694,11 @@ kubectl -n cell-system create configmap identity-theme --from-file="$theme" --dr
   kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
 IDENTITY_THEME_SUM=$(cat "$theme"/* | shasum | cut -c1-12)
 rm -rf "$theme"
-export IDENTITY_THEME_SUM
+IDENTITY_STRATEGY=$(identity_strategy)
+export IDENTITY_THEME_SUM IDENTITY_STRATEGY
 retry apply identity.yaml
-# The operator makes the database, and changes it on an update: one that does
-# not come up is the cause, and named as such.
-wait_ready Operator cell-system 10 cell-operator
-progress "starting its database"
-database_serves identity-db "the database of the sign-in"
 
-step "Login page"
+# What needs no sign-in comes up beside it (E-1224).
 cacert=()
 if [ "$CELL_TLS" = selfsigned ]; then
   ca=$(mktemp)
@@ -672,6 +719,69 @@ if [ -n "$new_cell" ] && [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   ensure_secret cell-system mesh-oidc Opaque client_secret="$(rand)"
   apply_stopped mesh.yaml cell-mesh-router
 fi
+
+# Every machine sends its load to the store; nothing dials the machines
+# (E-87). node.sh turns off the metrics server k3s brings.
+step "Metrics (VictoriaMetrics $VICTORIAMETRICS_VERSION)"
+apply metrics.yaml
+later wait_ready Metrics cell-system 10 cell-metrics cell-probes cell-probes-inside
+later rolled_out ds/cell-metrics-collector
+
+# The apps' logs, for the checks on a change (E-317).
+step "Logs (VictoriaLogs $VICTORIALOGS_VERSION)"
+apply logs.yaml
+later wait_ready Logs cell-system 10 cell-logs
+later rolled_out ds/cell-logs-collector
+
+# The TURN server for the apps' calls (E-252), like the mesh only on a cell
+# with an address of its own.
+if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+  step "TURN server (coturn $COTURN_VERSION)"
+  # The apps' secrets, one per app, which the operator adds (E-257).
+  ensure_secret cell-system cell-turn Opaque
+  TURN_EXTERNAL_IP="${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}/$CELL_INGRESS_IP"
+  # On IPv6 too (E-435): its address, and the site around it closed like
+  # the private IPv4 networks, where the company's devices are.
+  TURN_ARGS6=""
+  if [ -n "$CELL_INGRESS_IP6" ]; then
+    site=$(python3 -c 'import ipaddress, sys; n = ipaddress.ip_network(sys.argv[1] + "/48", strict=False); print(f"{n[0]}-{n[-1]}")' "$CELL_INGRESS_IP6")
+    TURN_ARGS6=$(printf '%s\n' "--listening-ip=$CELL_INGRESS_IP6" "--relay-ip=$CELL_INGRESS_IP6" "--allowed-peer-ip=$CELL_INGRESS_IP6" "--denied-peer-ip=$site" |
+      awk 'NR > 1 {printf "\n            "} {printf "- %s", $0}')
+  fi
+  export COTURN_VERSION TURN_EXTERNAL_IP TURN_ARGS6
+  own_cert turn
+  apply_stopped turn.yaml cell-turn
+  later wait_ready "TURN server" cell-system 10 cell-turn
+fi
+
+step "Protection"
+apply web.yaml
+apply scan.yaml
+# The edge's detection (E-541), beside an ingress with an address of its own.
+# CrowdSec reads its configuration only at start.
+if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+  out=$(render crowdsec.yaml | kubectl apply -f -)
+  if configured "$out" configmap/cell-crowdsec; then kubectl -n cell-system rollout restart deployment/cell-crowdsec >/dev/null; fi
+fi
+# The sensor for apps that run (E-515) and the key it posts with.
+ensure_secret cell-system cell-sensor Opaque key="$(rand)"
+out=$(render sensor.yaml | kubectl apply -f -)
+# Falco reads its rules only at start.
+if configured "$out" configmap/cell-sensor-falco; then kubectl -n cell-system rollout restart daemonset/cell-sensor >/dev/null; fi
+# Both run once an admin or an app wants them and there is room (E-700).
+apply_stopped speech.yaml cell-speech cell-tts
+# Runs only while a company moves over from Microsoft or Google (E-960).
+apply_stopped mover.yaml cell-mover
+
+step "Platform database"
+retry apply cell-db.yaml
+
+step "Login page"
+# The operator makes the database, and changes it on an update: one that does
+# not come up is the cause, and named as such.
+wait_ready Operator cell-system 10 cell-operator
+progress "starting its database"
+database_serves identity-db "the database of the sign-in"
 if [ "$CELL_TLS" = selfsigned ]; then
   progress "waiting for the login page"
 else
@@ -687,20 +797,20 @@ login_ready() {
 # the whole installation waits for then (E-604).
 certhost=auth.$CELL_DOMAIN
 [ -z "$wildcard" ] || certhost=$CELL_DOMAIN
-for i in $(seq 300); do
+for i in $(seq 600); do
   login_ready 2>/dev/null && break
   why=""
   # A failed query is tried again with the next round; its error is in the log.
-  [ "$CELL_TLS" = selfsigned ] || why=$(acme_reason "$certhost") || why=""
+  [ "$CELL_TLS" = selfsigned ] || [ $((i % 2)) = 1 ] || why=$(acme_reason "$certhost") || why=""
   case $why in
     invalid:*) cert_failed "${why#invalid: }" ;;
     limit:*) cert_limit "${why#limit: }" ;;
   esac
-  if [ "$i" -eq 300 ]; then
+  if [ "$i" -eq 600 ]; then
     [ -z "$why" ] || cert_failed "${why#*: }"
     login_ready || die "https://auth.$CELL_DOMAIN did not answer within 10 minutes: kubectl -n cell-system get pods,certificates"
   fi
-  sleep 2
+  sleep 1
 done
 wait_ready Keycloak cell-system 10 keycloak
 # Apps give up their own certificates only once the wildcard serves.
@@ -717,12 +827,6 @@ platform_ready() {
 progress "the platform's client"
 retry platform_ready || die "Keycloak does not accept the platform's secret: kubectl -n cell-system logs deployment/keycloak"
 
-# Only a cell whose mail leaves from its own public address has its own mail
-# server (E-122): receivers check that address (SPF, PTR). It is the route's
-# source (pod traffic is masqueraded), not always the ingress address.
-src=
-[ "$CELL_INGRESS_IP" = 127.0.0.1 ] || src=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}') || src=
-mail_ip=$(mail_address "$CELL_INGRESS_IP" "$src")
 if [ -z "$mail_ip" ]; then
   if private_ip "$CELL_INGRESS_IP"; then
     echo "  No public address of its own (behind NAT): the cell sends mail through a server the admin sets." >&2
@@ -735,12 +839,8 @@ else
   # The DKIM key is made once and never leaves the cell; the API shows the
   # DNS records from ConfigMap cell-mail-dns (E-84). The API sets the server
   # up with its recovery admin (E-120).
-  admin_new=0
-  kubectl -n cell-system get secret cell-mail-admin >/dev/null 2>&1 || admin_new=1
-  ensure_secret cell-system cell-mail-admin Opaque password="$(rand)"
-  # The operator reads it at its start to give apps their mail logins
-  # (E-341); on a new cell it started before the password was there.
-  [ "$admin_new" = 0 ] || kubectl -n cell-system rollout restart deployment/cell-operator >/dev/null
+  # An operator that ran before it was there starts again to read it.
+  [ -z "$mail_admin" ] || [ -n "$new_cell" ] || kubectl -n cell-system rollout restart deployment/cell-operator >/dev/null
   if [ -z "$(secret_value cell-system cell-mail-dkim key)" ]; then
     key=$(openssl genrsa 2048 2>/dev/null) && [ -n "$key" ] || die "could not make the mail server's DKIM key"
     kubectl -n cell-system create secret generic cell-mail-dkim --from-file=key=<(printf '%s\n' "$key") >/dev/null
@@ -758,24 +858,10 @@ else
   later wait_ready "Mail server" cell-system 10 mail
 fi
 
-# Every machine sends its load to the store; nothing dials the machines
-# (E-87). node.sh turns off the metrics server k3s brings.
-step "Metrics (VictoriaMetrics $VICTORIAMETRICS_VERSION)"
-apply metrics.yaml
-later wait_ready Metrics cell-system 10 cell-metrics cell-probes cell-probes-inside
-later rolled_out ds/cell-metrics-collector
-
-# The apps' logs, for the checks on a change (E-317).
-step "Logs (VictoriaLogs $VICTORIALOGS_VERSION)"
-apply logs.yaml
-later wait_ready Logs cell-system 10 cell-logs
-later rolled_out ds/cell-logs-collector
-
-step "Platform database"
-retry apply cell-db.yaml
 database_serves cell-db "the platform database"
 
 step "Platform API"
+database_serves cell-db "the platform database"
 apply change-approval.yaml
 # The API makes the mesh's login client at start.
 mesh_new=0
@@ -853,16 +939,9 @@ if [ -n "$names_zone" ]; then
   wait_ready "Naming service" cell-system 10 cell-names-dns ${ns2_node:+cell-names-dns-2} cell-names
 fi
 
-if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
-  step "Mesh (Headscale $HEADSCALE_VERSION)"
-  if [ -n "$(kubectl -n cell-system get deployment cell-mesh-router --ignore-not-found -o name)" ]; then
-    out=$(render mesh.yaml | new_claims | kubectl apply -f -)
-    # Headscale reads its configuration (relay address, policy) only at start.
-    if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
-  else
-    # The router starts once it has its key, below.
-    apply_stopped mesh.yaml cell-mesh-router
-  fi
+# mesh_joins waits for the mesh and brings the cell's router into it.
+mesh_joins() {
+  local router_url id key
   wait_ready Mesh cell-system 10 cell-mesh
   # A cell that moved to another domain (E-151): the router's state names
   # the old mesh address, and once logged in it never takes the new one.
@@ -900,25 +979,18 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
       python3 -c 'import json, sys; sys.exit(not any(sys.argv[1] in (n.get("subnet_routes") or []) for n in json.load(sys.stdin)))' "$CELL_INGRESS_IP/32"
   }
   RETRY_ATTEMPTS=71 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
-
-  # The TURN server for the apps' calls (E-252), like the mesh only on a
-  # cell with an address of its own.
-  step "TURN server (coturn $COTURN_VERSION)"
-  # The apps' secrets, one per app, which the operator adds (E-257).
-  ensure_secret cell-system cell-turn Opaque
-  TURN_EXTERNAL_IP="${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}/$CELL_INGRESS_IP"
-  # On IPv6 too (E-435): its address, and the site around it closed like
-  # the private IPv4 networks, where the company's devices are.
-  TURN_ARGS6=""
-  if [ -n "$CELL_INGRESS_IP6" ]; then
-    site=$(python3 -c 'import ipaddress, sys; n = ipaddress.ip_network(sys.argv[1] + "/48", strict=False); print(f"{n[0]}-{n[-1]}")' "$CELL_INGRESS_IP6")
-    TURN_ARGS6=$(printf '%s\n' "--listening-ip=$CELL_INGRESS_IP6" "--relay-ip=$CELL_INGRESS_IP6" "--allowed-peer-ip=$CELL_INGRESS_IP6" "--denied-peer-ip=$site" |
-      awk 'NR > 1 {printf "\n            "} {printf "- %s", $0}')
+}
+if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
+  step "Mesh (Headscale $HEADSCALE_VERSION)"
+  if [ -n "$(kubectl -n cell-system get deployment cell-mesh-router --ignore-not-found -o name)" ]; then
+    out=$(render mesh.yaml | new_claims | kubectl apply -f -)
+    # Headscale reads its configuration (relay address, policy) only at start.
+    if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
+  else
+    # The router starts once it has its key, below.
+    apply_stopped mesh.yaml cell-mesh-router
   fi
-  export COTURN_VERSION TURN_EXTERNAL_IP TURN_ARGS6
-  own_cert turn
-  apply_stopped turn.yaml cell-turn
-  later wait_ready "TURN server" cell-system 10 cell-turn
+  later mesh_joins
 fi
 
 step "Model gateway and ops agent"
@@ -943,23 +1015,6 @@ if [ -n "${CELL_LLM_API_KEY:-}" ]; then
   fi
 fi
 apply models.yaml
-apply web.yaml
-apply scan.yaml
-# The edge's detection (E-541), beside an ingress with an address of its own.
-# CrowdSec reads its configuration only at start.
-if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
-  out=$(render crowdsec.yaml | kubectl apply -f -)
-  if configured "$out" configmap/cell-crowdsec; then kubectl -n cell-system rollout restart deployment/cell-crowdsec >/dev/null; fi
-fi
-# The sensor for apps that run (E-515) and the key it posts with.
-ensure_secret cell-system cell-sensor Opaque key="$(rand)"
-out=$(render sensor.yaml | kubectl apply -f -)
-# Falco reads its rules only at start.
-if configured "$out" configmap/cell-sensor-falco; then kubectl -n cell-system rollout restart daemonset/cell-sensor >/dev/null; fi
-# Both run once an admin or an app wants them and there is room (E-700).
-apply_stopped speech.yaml cell-speech cell-tts
-# Runs only while a company moves over from Microsoft or Google (E-960).
-apply_stopped mover.yaml cell-mover
 apply agent.yaml
 # Up only once the operator made the agents' accounts and Deployments and
 # the gateway's configuration (Secrets cell-agent-<name>, cell-models), which

@@ -10,6 +10,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -123,6 +124,64 @@ func TestLeanElections(t *testing.T) {
 			}
 			if got := string(d.Spec.Strategy.Type) + " " + strings.Join(d.Spec.Template.Spec.Containers[0].Args, " "); got != c.want {
 				return fmt.Errorf("%s: got %q, want %q", name, got, c.want)
+			}
+			return nil
+		})
+	}
+}
+
+// The building blocks are asked every second until they are ready for the
+// first time, and then as their projects say (E-1226).
+func TestEarlyReady(t *testing.T) {
+	ctx := context.Background()
+	if err := kubectl("apply", "-f", "../../deploy/base/lean.yaml"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := kubectl("delete", "--ignore-not-found", "-f", "../../deploy/base/lean.yaml"); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, ns := range []string{"longhorn-system", "app-lean"} {
+		if err := k8s.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}); err != nil && !apierrors.IsAlreadyExists(err) {
+			t.Fatal(err)
+		}
+	}
+	web := corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/healthz", Port: intstr.FromInt32(9502), Scheme: corev1.URISchemeHTTPS}}
+	seldom := &corev1.Probe{ProbeHandler: web, InitialDelaySeconds: 10, PeriodSeconds: 10, TimeoutSeconds: 5}
+	for name, c := range map[string]struct {
+		ns   string
+		c    corev1.Container
+		want string
+	}{
+		"a building block":       {"longhorn-system", corev1.Container{ReadinessProbe: seldom}, "start 0/1/600 t5 /healthz ready 0/10"},
+		"one with a port only":   {"longhorn-system", corev1.Container{ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromString("x")}}, InitialDelaySeconds: 10, PeriodSeconds: 10}}, "start 0/1/600 t1 x ready 0/10"},
+		"one that asks at start": {"longhorn-system", corev1.Container{ReadinessProbe: seldom, StartupProbe: &corev1.Probe{ProbeHandler: web, PeriodSeconds: 3, FailureThreshold: 9}}, "start 0/3/9 t1 /healthz ready 10/10"},
+		"one that says nothing":  {"longhorn-system", corev1.Container{}, ""},
+		"a command":              {"longhorn-system", corev1.Container{ReadinessProbe: &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"x"}}}, PeriodSeconds: 10}}, "ready 0/10"},
+		"an app":                 {"app-lean", corev1.Container{ReadinessProbe: seldom}, "ready 10/10"},
+	} {
+		eventually(t, func() error {
+			c.c.Name, c.c.Image = "x", "x"
+			p := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: c.ns, Name: "early"}, Spec: corev1.PodSpec{Containers: []corev1.Container{*c.c.DeepCopy(), {Name: "y", Image: "y"}}}}
+			if err := k8s.Create(ctx, p, client.DryRunAll); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			var got []string
+			if s := p.Spec.Containers[0].StartupProbe; s != nil {
+				at := ""
+				if s.HTTPGet != nil && s.HTTPGet.Port.IntValue() == 9502 && s.HTTPGet.Scheme == corev1.URISchemeHTTPS {
+					at = s.HTTPGet.Path
+				} else if s.TCPSocket != nil {
+					at = s.TCPSocket.Port.String()
+				}
+				got = append(got, fmt.Sprintf("start %d/%d/%d t%d %s", s.InitialDelaySeconds, s.PeriodSeconds, s.FailureThreshold, s.TimeoutSeconds, at))
+			}
+			if r := p.Spec.Containers[0].ReadinessProbe; r != nil {
+				got = append(got, fmt.Sprintf("ready %d/%d", r.InitialDelaySeconds, r.PeriodSeconds))
+			}
+			if g := strings.Join(got, " "); g != c.want {
+				return fmt.Errorf("%s: got %q, want %q", name, g, c.want)
 			}
 			return nil
 		})

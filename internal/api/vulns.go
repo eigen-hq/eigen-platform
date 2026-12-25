@@ -77,8 +77,7 @@ func (s *Server) getVulnerabilities(w http.ResponseWriter, r *http.Request, c *C
 	}
 	for i := range apps.Items {
 		a := &apps.Items[i]
-		// A copy and a database on its own run nothing of a stranger's.
-		if only != "" && a.Name != only || a.Spec.CopyOf != nil || a.Block() {
+		if only != "" && a.Name != only || !cell.VulnScanned(a) {
 			continue
 		}
 		v := vulnApp{App: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), TakesUpdates: a.Spec.AutoUpdate, Check: a.Status.Vulnerabilities}
