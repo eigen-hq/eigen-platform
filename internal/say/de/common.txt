@@ -13,9 +13,6 @@
 "{name}" was removed or renamed.
   „{name}“ wurde entfernt oder umbenannt.
 
-"{name}" was renamed or removed.
-  „{name}“ wurde entfernt oder umbenannt.
-
 "{username}" does not work as a username
   „{username}“ geht nicht als Anmeldename
 
@@ -334,6 +331,13 @@ Nobody is chosen yet
 Nobody opens it in a browser: the apps that use it reach it inside the cell.
   Im Browser öffnet sie niemand. Die Apps, die sie nutzen, erreichen sie innerhalb der Plattform.
 
+None here is called "{name}". It has another name, or was removed.
+  Keine heißt „{name}“. Sie hat einen anderen Namen oder wurde entfernt.
+
+// {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
+None here is called {~group}. It has another name, or was removed.
+  Keine heißt {group}. Sie hat einen anderen Namen oder wurde entfernt.
+
 Nothing changed
   Geändert hat sich nichts
 
@@ -351,6 +355,9 @@ Nothing to do here.
 
 Nothing was changed.
   Geändert hat sich nichts.
+
+Nothing was done.
+  Getan wurde nichts.
 
 Nothing was installed.
   Installiert wurde nichts.
@@ -1232,10 +1239,6 @@ warn
 
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt
-
-// {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
-{~group} was renamed or removed.
-  {group} wurde umbenannt oder entfernt.
 
 // {items}: …
 // {items}: the accounts | the platform itself | …

@@ -3851,7 +3851,7 @@ paths:
               additionalProperties: false
               required: [at]
               properties:
-                at: {type: string, format: date-time, description: "When their access closes."}
+                at: {type: string, format: date-time, description: "When their access closes. From an AI also a day alone, such as 2026-12-31: then at its end, in the cell's time zone (E-1219)."}
                 mailbox: {type: string, enum: [stays, goes, shared], default: stays, description: "stays: it is kept with its mail; goes: deleted with the account; shared: `reader` reads it on as a shared mailbox (E-573)."}
                 reader: {type: string, description: "The username of who reads a shared mailbox; only with shared."}
       responses:
@@ -5872,8 +5872,8 @@ paths:
         says: >-
           Hands work to the company's own IT agents, who look inside and repair:
           something is broken or slow, someone cannot sign in, an app should be
-          set up. Send kind ask with the person's words as input, and app when
-          it is about one. The agents work with the person's rights and pass on
+          set up. Send the person's words as input, and app when it is about
+          one. The agents work with the person's rights and pass on
           what those do not reach. getTask shows how far they are and what they
           answered; that takes a minute or more.
       description: |
@@ -13374,7 +13374,7 @@ components:
             invite: {type: boolean}
             guest: {type: boolean, description: "Someone from outside the company, such as a tax adviser or a freelancer: opens only apps, and what a group they are in opens."}
             apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
-            until: {type: string, format: date-time, description: "Their access ends by itself then, if the person said when."}
+            until: {type: string, format: date-time, description: "Their access ends by itself then, if the person said when; a day alone means its end."}
         access:
           type: object
           additionalProperties: false
@@ -15201,9 +15201,9 @@ components:
     UserRequest:
       type: object
       additionalProperties: false
-      required: [username, name]
+      required: [name]
       properties:
-        username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,62}$"}
+        username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,62}$", description: "What they sign in with. Left out, it is made from the name: anna, or anna.weber where anna is taken (E-1219). The answer has it."}
         name: {type: string}
         email: {type: string}
         password: {type: string, x-credential: true, description: Initial password for web logins; not for a machine account.}
@@ -15211,7 +15211,7 @@ components:
         machine: {type: boolean, description: "A machine account for a script: it signs in with an app password (POST /v0/users/{name}/tokens) and no second factor."}
         guest: {type: boolean, description: "Someone from outside the company: a tax adviser, a freelancer, a customer (E-939). They open only `apps` and what `groups` open, nothing else, not even what is open to everyone who works here. Needs email."}
         apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
-        until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`."}
+        until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`; from an AI also a day alone."}
         invite: {type: boolean, description: "Mails their invitation in the same step. Not with password or machine."}
     UserChange:
       type: object
@@ -15866,9 +15866,8 @@ components:
     TaskRequest:
       type: object
       additionalProperties: false
-      required: [kind]
       properties:
-        kind: {type: string, enum: [diagnose, package, ask, round], description: "round looks after the whole cell now, as the agent does by itself in the rhythm of getRounds (E-891); it takes no app and no input, and answers the round under way if there is one."}
+        kind: {type: string, enum: [diagnose, package, ask, round], default: ask, description: "Left out: ask. round looks after the whole cell now, as the agent does by itself in the rhythm of getRounds (E-891); it takes no app and no input, and answers the round under way if there is one."}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) and how each company app runs (containers, logs, events, usage, backups; E-780), but no app's files and not a person's own app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}

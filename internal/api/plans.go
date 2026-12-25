@@ -864,7 +864,7 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 		}
 		i := slices.IndexFunc(groups, func(x keycloak.Group) bool { return x.Name == m.Group })
 		if i < 0 {
-			return errorf(http.StatusNotFound, "There is no such group | %s was renamed or removed. | Pick one from Team (listUsers)", m.Group)
+			return errorf(http.StatusNotFound, "There is no such group | None here is called %s. It has another name, or was removed. | Pick one from Team (listGroups)", m.Group)
 		}
 		has := groups[i].Members
 		add := slices.DeleteFunc(slices.Clone(m.Add), func(u string) bool { return slices.Contains(has, u) })
