@@ -1,10 +1,8 @@
 package controller
 
 import (
-	"bytes"
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -272,16 +270,12 @@ func (p *installPass) fromCell(ctx context.Context) error {
 		return nil
 	}
 	// What the app does not name restarts nothing.
-	spec, err := json.Marshal(p.app.Spec)
-	if err != nil {
-		return err
-	}
 	keep := set
 	keep.Bandwidth = has.Bandwidth
-	if bytes.Contains(spec, []byte(".cell.company")) {
+	if p.app.Spec.Names("company") {
 		keep.Company = has.Company
 	}
-	if bytes.Contains(spec, []byte(".cell.language")) {
+	if p.app.Spec.Names("language") {
 		keep.Language = has.Language
 	}
 	if keep == set {

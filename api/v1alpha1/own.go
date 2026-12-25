@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"fmt"
@@ -25,6 +26,13 @@ func (s *AppSpec) Internet() bool {
 // either, as a question for one can carry data out.
 func (s *AppSpec) Inside() bool {
 	return s.Owner != "" && !s.Internet() && len(s.Needs.Outbound) == 0
+}
+
+// Names tells whether the manifest names a setting for the whole cell, such as
+// "company": its pods carry it, so a new one restarts them (E-1247).
+func (s *AppSpec) Names(setting string) bool {
+	b, err := json.Marshal(s)
+	return err == nil && bytes.Contains(b, []byte(".cell."+setting))
 }
 
 // The wishes of an own app that are no outbound port.

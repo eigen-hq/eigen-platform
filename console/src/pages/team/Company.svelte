@@ -5,6 +5,7 @@
   // window is.
   import { api, must } from "../../lib/api/client";
   import { LANGUAGE, LANGUAGES, type Language } from "../../lib/languages";
+  import { whenAt } from "../../lib/time";
   import { city, clockIn, isUTC } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -28,13 +29,13 @@
   const place = $derived(zone && !isUTC(zone) ? city(zone) : "UTC");
   const at = $derived(clockIn(zone ?? "", new Date(now)));
 
-  async function put(body: { name: string; language?: Language }, done: () => string) {
+  // Apps that run take it on at night: it restarts them (E-1247).
+  async function put(body: { name: string; language?: Language }, done: (from?: string) => string) {
     if (busy) return;
     busy = true;
     failed = null;
     try {
-      must(await api.PUT("/v0/company", { body }));
-      said = done();
+      said = done(must(await api.PUT("/v0/company", { body })).appsFrom);
       moment.show("happy");
       await onchanged();
     } catch (err) {
@@ -47,7 +48,11 @@
     e.preventDefault();
     if (form === null) return;
     const n = form.trim();
-    void put({ name: n }, () => ((form = null), n ? "Your apps show it within a minute." : "Apps show their own name again."));
+    void put({ name: n }, (from) => {
+      form = null;
+      const wait = from && `It starts them anew, so I wait until ${whenAt(from)}, when nobody works in them.`;
+      return n ? (wait ? `Saved. Your apps show it soon. ${wait}` : "Your apps show it within a minute.") : wait ? `Saved. Your apps show their own name again soon. ${wait}` : "Apps show their own name again.";
+    });
   }
   const speak = (l: Language) => void put({ name: name ?? "", language: l }, () => `Done. The next invite is in ${LANGUAGE[l]}.`);
 </script>

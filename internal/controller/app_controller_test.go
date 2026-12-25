@@ -33,6 +33,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
@@ -1293,9 +1294,13 @@ func TestHelmRepositoryChange(t *testing.T) {
 	phase(t, "wiki", cellv1.PhaseReady)
 
 	var a cellv1.App
-	_ = k8s.Get(ctx, client.ObjectKey{Name: "wiki"}, &a)
-	a.Spec.Source.Helm.Repo = "https://mirror.example.org"
-	if err := k8s.Update(ctx, &a); err != nil {
+	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		if err := k8s.Get(ctx, client.ObjectKey{Name: "wiki"}, &a); err != nil {
+			return err
+		}
+		a.Spec.Source.Helm.Repo = "https://mirror.example.org"
+		return k8s.Update(ctx, &a)
+	}); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, func() error {
