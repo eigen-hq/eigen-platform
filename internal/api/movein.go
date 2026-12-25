@@ -1137,9 +1137,10 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	spec := app.Spec
 	// As an install from a manifest: the export is the company's own, and
 	// still the same rules hold.
+	if err := nameWorks(name); err != nil {
+		return err
+	}
 	switch {
-	case !appName.MatchString(name) || strings.HasPrefix(name, "cell-"):
-		return fmt.Errorf("app name %q: lowercase letters, digits and dashes, not starting with cell-", name)
 	case spec.Owner != "" || spec.CopyOf != nil:
 		return errors.New("a personal app or a copy does not move")
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
@@ -1028,6 +1029,14 @@ func Within(scope, groups []string) bool {
 	return len(groups) > 0
 }
 
+// PlatformName tells whether name is the platform's own, so no app takes it:
+// an app signs people in as the client of its name in the identity, which has
+// the platform's clients (cell-*) and its own (the CRD's rule names them, too).
+func PlatformName(name string) bool {
+	return strings.HasPrefix(name, "cell-") ||
+		slices.Contains([]string{"account", "account-console", "admin-cli", "broker", "realm-management", "security-admin-console"}, name)
+}
+
 // ServiceName resolves the service an app's port reaches: the app's own
 // name when tmpl is empty, else tmpl as a template over what no change
 // moves, the app's name and namespace ({{ .app.name }}). A template that
@@ -1044,7 +1053,19 @@ func ServiceName(tmpl, app string) (string, error) {
 	if err := t.Execute(&b, map[string]any{"app": map[string]any{"name": app, "namespace": "app-" + app}}); err != nil {
 		return "", err
 	}
-	return b.String(), nil
+	return b.String(), CheckServiceName(b.String())
+}
+
+var serviceName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// CheckServiceName refuses what is no name of a Service. The platform asks the
+// app at http://<name>.<namespace>.svc, for a person with their token: a : / ?
+// or # in the name would have it ask somebody else (E-1075).
+func CheckServiceName(name string) error {
+	if !serviceName.MatchString(name) {
+		return fmt.Errorf("%q is no name of a service of the app", name)
+	}
+	return nil
 }
 
 // Domains are the app's own names (E-441, E-442): its domain, if it has

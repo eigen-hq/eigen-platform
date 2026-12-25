@@ -657,8 +657,9 @@ func (s *DeployStart) Settle(spec *AppSpec) (left []string) {
 	if s.Owner != "" {
 		// Only its owner reaches it, through the cell login: no ports, no
 		// other names (E-189), and of the cell's services only what Own
-		// leaves it (E-492).
-		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases = nil, nil, nil, "", nil
+		// leaves it (E-492). Nor reach rules: who opens it and where it
+		// connects is its owner's switch alone (E-491).
+		spec.Access.Groups, spec.Access.Ports, spec.Access.Hosts, spec.Access.Domain, spec.Access.Aliases, spec.Rules = nil, nil, nil, "", nil, nil
 		left = spec.Needs.Own()
 		spec.Access.Auth.Mode = "proxy"
 	} else if d := spec.Needs.Database; d != nil && d.CopyOf != nil {

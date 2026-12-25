@@ -61,6 +61,11 @@ func TestSettleOwn(t *testing.T) {
 	if w := s.Wishes(); len(w) != 1 || w[0].Key != WishModels {
 		t.Errorf("it asks for %v", w)
 	}
+	// Its manifest opens it to nobody and lets it out nowhere (E-1075).
+	open := &AppSpec{Rules: []Rule{{Name: "all", Effect: RuleAllow}, {Name: "office", Direction: RuleOut, Effect: RuleAllow}}}
+	if (&DeployStart{Owner: "ada", Name: "tool"}).Settle(open); len(open.Rules) != 0 {
+		t.Errorf("rules of its manifest hold: %v", open.Rules)
+	}
 	// No volume or database of an own app holds more than OwnRoom (E-500).
 	big := &AppSpec{Needs: Needs{Database: &Database{Size: resource.MustParse("50Gi")}, Volumes: []Volume{{Name: "data", Size: resource.MustParse("200Gi")}, {Name: "small", Size: resource.MustParse("1Gi")}}}}
 	left = (&DeployStart{Owner: "ada", Name: "tool"}).Settle(big)

@@ -228,7 +228,11 @@ func serviceName(app *cellv1.App, data map[string]any) (string, error) {
 	if app.Spec.Access.Service == "" {
 		return app.Name, nil
 	}
-	return cell.Render(app.Spec.Access.Service, data)
+	svc, err := cell.Render(app.Spec.Access.Service, data)
+	if err != nil {
+		return "", err
+	}
+	return svc, cellv1.CheckServiceName(svc)
 }
 
 // serviceURL is path on the app's own Service and access.port, as the
