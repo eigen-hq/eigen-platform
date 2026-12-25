@@ -1,21 +1,52 @@
-// Months later. Whoever comes and goes here is somebody of the story's own.
+// The weeks and months after. Who and what comes and goes here is a story's own.
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
-import { anna, api, app, comeIn, expect, fresh, lea, newcomer, shutOut, signIn, tom } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, expect, fill, fresh, host, lea, lever, machine, newcomer, phaseOf, removeApp, shutOut, signIn, tom } from "./people.ts";
 import { story } from "./story.ts";
+
+story("A3", async ({ must, as, undo }) => {
+  const page = await as(anna);
+  // Her next wish on a machine with room for the small one of its two apps.
+  const wish = "Now we want one place for our customers, and to design our own flyers.";
+  const [small, large] = [{ name: "crm", does: "Customers and sales" }, { name: "penpot", does: "Design" }];
+  type Room = { size: { memory: number }; free: { memory: number }; wishes: { name: string; memory: number; fits: string }[] };
+  const room = () => ask<Room>(page, "POST", "/v0/room", { apps: [{ catalog: small.name }, { catalog: large.name }] });
+  const before = await room();
+  undo(async () => {
+    await machine();
+    await Promise.all([small, large].map(({ name }) => removeApp(page, name)));
+  });
+  // Kubernetes and the system keep a gigabyte for themselves.
+  await machine({ memory: before.size.memory + 2 ** 30 - before.free.memory + 2 * before.wishes[0]!.memory });
+  await expect.poll(async () => (await room()).wishes.map((w) => w.fits), { timeout: 60_000 }).toEqual(["yes", "no"]);
+  const main = page.locator("main");
+  await must("It says so before anything starts, and names a way: add a machine, or leave one out.", async () => {
+    await page.goto("/setup#apps");
+    await page.locator("textarea").first().fill(wish);
+    await page.getByRole("button", { name: "Show me my cell" }).click();
+    await expect(main).toContainText(`${large.does} has no room yet.`);
+    await expect(main.getByRole("button", { name: "Add a machine" })).toBeVisible();
+    for (const { does } of [small, large]) await expect(main.getByRole("button", { name: `Leave out ${does}` })).toBeVisible();
+  });
+  await must("What fits is set up all the same.", async () => {
+    await page.getByRole("button", { name: "Set up what fits" }).click();
+    await expect.poll(() => phaseOf(page, small.name), { timeout: 60_000 }).toBe("Ready");
+    expect(await phaseOf(page, large.name)).toBeUndefined();
+  });
+  await must("What waits starts by itself once there is room.", async () => {
+    await machine();
+    await expect.poll(() => phaseOf(page, large.name), { timeout: 90_000 }).toBe("Ready");
+  });
+});
 
 story("C1", async ({ must, as, browser, undo }) => {
   const hers = await as(anna);
-  const ask = async (method: string, path: string, data: unknown = {}) => {
-    const answer = await api(hers, method, path, method === "GET" ? undefined : data);
-    expect(answer.ok(), `${method} ${path}: ${answer.status()} ${await answer.text()}`).toBe(true);
-    return answer;
-  };
   undo(() => api(hers, "DELETE", "/v0/users/lea/mailbox"));
   undo(() => api(hers, "DELETE", "/v0/shared-mailboxes/tom"));
   undo(() => api(hers, "DELETE", "/v0/users/tom?now=true&mailbox=true"));
   newcomer(tom);
-  await ask("POST", "/v0/users", { username: tom.id, name: tom.name, email: tom.mail });
-  for (const what of ["tom/invite", "tom/mailbox", "lea/mailbox"]) await ask("POST", `/v0/users/${what}`);
+  await ask(hers, "POST", "/v0/users", { username: tom.id, name: tom.name, email: tom.mail });
+  for (const what of ["tom/invite", "tom/mailbox", "lea/mailbox"]) await ask(hers, "POST", `/v0/users/${what}`, {});
   const his = await fresh(browser, tom);
   await comeIn(his, tom);
   await his.goto(app("passwords"));
@@ -33,14 +64,14 @@ story("C1", async ({ must, as, browser, undo }) => {
   await sheet.getByRole("button", { name: "Set the date" }).click();
   await sheet.getByRole("button", { name: "Tom stays" }).waitFor();
   // And the day comes.
-  await ask("PUT", "/v0/users/tom/leave", { at: new Date(Date.now() + 2000), mailbox: "shared", reader: lea.id });
+  await ask(hers, "PUT", "/v0/users/tom/leave", { at: new Date(Date.now() + 2000), mailbox: "shared", reader: lea.id });
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
     await expect(assistant.call("cell-api_whoami")).rejects.toThrow("signed-out");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
-    const { shared } = (await (await ask("GET", "/v0/mailboxes")).json()) as { shared: { name: string; people: { username: string }[] }[] };
+    const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");
     expect(shared.find((box) => box.name === tom.id)?.people.map((p) => p.username)).toEqual([lea.id]);
   });
   await must("It can be undone for 20 days.", async () => {
@@ -52,5 +83,84 @@ story("C1", async ({ must, as, browser, undo }) => {
     await his.goto(app("passwords"));
     await signIn(his, tom);
     await expect(his.getByText(`Signed in as ${tom.name}`)).toBeVisible();
+  });
+});
+
+story("C2", async ({ must, as }) => {
+  const page = await as(anna);
+  // What Office keeps, as it lies in its volume.
+  const volumes = `${process.env.WORLD_FILES}/app-office`;
+  const files = `${volumes}/${readdirSync(volumes).find((v) => existsSync(`${volumes}/${v}/Angebote`))}`;
+  const [offers, notes] = [`${files}/Angebote/2026`, `${files}/Notizen.txt`];
+  const offer = readFileSync(`${offers}/Haus Huber.txt`, "utf8");
+  const night = async () => {
+    const { backups } = await ask<{ backups: { name: string }[] }>(page, "POST", "/v0/backups", { apps: ["office"] });
+    const done = async () => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/backups")).find((b) => b.name === backups[0]!.name)?.phase;
+    await expect.poll(done, { timeout: 60_000 }).toBe("Completed");
+  };
+  await night();
+  // Somebody tidies up too much, and everyone works on.
+  rmSync(offers, { recursive: true });
+  writeFileSync(notes, "Kran ab Dienstag\n");
+  await night();
+
+  await must("Anna finds the night before it went and brings back that one folder.", async () => {
+    await page.goto("/backups");
+    const back = page.locator("#back");
+    await back.getByRole("button", { name: /^A file or folder/ }).click();
+    await back.getByRole("button", { name: "Eigen Office" }).click();
+    await back.getByRole("button", { name: "Bring back 2026" }).click({ timeout: 60_000 });
+    await expect(back.getByText("2026 is back.")).toBeVisible({ timeout: 60_000 });
+    expect(readFileSync(`${offers}/Haus Huber.txt`, "utf8")).toBe(offer);
+    expect(readdirSync(offers)).toHaveLength(2);
+  });
+  await must("Nothing else changes, and the app runs on.", async () => {
+    expect(readFileSync(notes, "utf8")).toBe("Kran ab Dienstag\n");
+    expect(readdirSync(`${files}/Angebote`)).toEqual(["2026"]);
+    expect(await phaseOf(page, "office")).toBe("Ready");
+  });
+});
+
+story("C3", async ({ must, as, undo }) => {
+  const page = await as(anna);
+  const vault = "app-vaultwarden";
+  undo(async () => {
+    await Promise.all([machine(), fill(vault, 0), host()]);
+    await api(page, "DELETE", "/v0/leftovers/umami");
+  });
+  await must("It gives an app more room by itself.", async () => {
+    await fill(vault, 90);
+    // The operator looks every five minutes, and when it starts.
+    await lever("break", "cell-system", "cell-operator");
+    await lever("heal", "cell-system", "cell-operator");
+    const grown = async () => (await ask<{ app: string; phase: string; approval: { by: string } }[]>(page, "GET", "/v0/changes")).find((c) => c.approval.by === "policy:room")?.phase;
+    await expect.poll(grown, { timeout: 60_000 }).toBe("Succeeded");
+    await page.goto("/changes");
+    const more = page.getByRole("group", { name: "Give Vaultwarden more room" });
+    await expect(more).toBeVisible();
+    await expect(more.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  });
+
+  // The machine fills up, and an app that went has left what it kept.
+  await addApp(page, "umami");
+  await removeApp(page, "umami", { stays: true });
+  await host({ planName: "Bauer Hosting", planURL: "https://plan.provider.example", machinePrice: "39", machineCurrency: "EUR", machineDisk: "160Gi" });
+  const { disk } = await ask<{ disk: { used: number } }>(page, "GET", "/v0/capacity");
+  await machine({ disk: disk.used + 9 * 2 ** 30 });
+  await must("The cell warns early and says what takes the room and what can go.", async () => {
+    const soon = /full in about \d+ days/;
+    await expect(async () => {
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: /^The storage is full in about \d+ days$/ })).toBeVisible();
+    }).toPass({ timeout: 60_000 });
+    await page.getByRole("button", { name: "See what helps" }).click();
+    await expect(page.getByRole("heading", { name: "Storage is running short." })).toBeVisible();
+    await expect(page.getByText(soon).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Eigen Office, [\d.]+ GB/ })).toBeVisible();
+    await expect(page.getByText(/^Frees \d+ MB: what umami left\.$/)).toBeVisible();
+  });
+  await must("It offers the next machine, with its price.", async () => {
+    await expect(page.getByText("€39.00 a month")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open your plan" })).toHaveAttribute("href", "https://plan.provider.example");
   });
 });

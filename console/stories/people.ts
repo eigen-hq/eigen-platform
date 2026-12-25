@@ -215,17 +215,40 @@ export async function api(page: Page, method: string, path: string, data?: unkno
   return page.request.fetch(consoleURL + path, { method, data, headers: known.headers });
 }
 
+/** What the platform's API answers this person, which has to be a yes. */
+export async function ask<T = Record<string, unknown>>(page: Page, method: string, path: string, data?: unknown): Promise<T> {
+  const answer = await api(page, method, path, data), text = await answer.text();
+  expect(answer.ok(), `${method} ${path}: ${answer.status()} ${text}`).toBe(true);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Waits until a change of an app is through. */
+const through = (page: Page, { name }: { name: string }) => expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/changes/${name}`)).phase, { timeout: 90_000 }).toBe("Succeeded");
+/** How far an app of the cell is, nothing for one that is not there. */
+export const phaseOf = async (page: Page, name: string) => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps")).find((a) => a.name === name)?.phase;
+/** Puts an app of the catalog into the cell for one story, open for everyone. */
+export const addApp = async (page: Page, name: string) => through(page, await ask(page, "POST", "/v0/apps", { catalog: name }));
+/** Takes it out again, with what it kept unless that stays. */
+export const removeApp = async (page: Page, name: string, { stays = false } = {}) => through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
+
 /** Tells the played AI provider what its model says once somebody says something: turn by turn, each a few tool calls or its last words. */
 export async function modelSays(when: string, ...turns: { text?: string; calls?: { tool: string; input: unknown }[] }[]) {
   const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify({ when, turns }) });
   if (!answer.ok) throw new Error(await answer.text());
 }
 
-/** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
-export async function lever(what: "break" | "hold" | "heal", namespace: string, workload = "") {
-  const answer = await fetch(`${process.env.WORLD_CONTROL}/${what}?${new URLSearchParams({ namespace, workload })}`, { method: "POST" });
+const pull = async (path: string, how: Record<string, string>) => {
+  const answer = await fetch(`${process.env.WORLD_CONTROL}/${path}?${new URLSearchParams(how)}`, { method: "POST" });
   if (!answer.ok) throw new Error(await answer.text());
-}
+};
+/** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
+export const lever = (what: "break" | "hold" | "heal", namespace: string, workload = "") => pull(what, { namespace, workload });
+/** Makes the machine one of this size in bytes; without one, the size it has in every other story. */
+export const machine = (size: { memory?: number; disk?: number } = {}) => pull("machine", Object.fromEntries(Object.entries(size).map(([of, n]) => [of, String(Math.round(n))])));
+/** Fills what an app keeps to so many percent of its room; 0 takes it out again. */
+export const fill = (namespace: string, percent: number) => pull("fill", { namespace, percent: String(percent) });
+/** What the cell's host offers (cell.Hosting); without it the company runs the cell on its own. */
+export const host = (offers: Record<string, string> = {}) => pull("host", offers);
 
 export type Mail = { at: string; to: string[]; subject: string; text: string; html: string };
 
