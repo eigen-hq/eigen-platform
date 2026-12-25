@@ -57,6 +57,8 @@ A conversation that ended more than a month ago is there to read, with every ste
 
 To start with something new, press **New conversation**. To see it with every step, press **Open as a page**.
 
+A conversation goes by itself a year after its last word. To have one gone sooner, press the sliders in its box, then **Delete this conversation** (Guide: Know what is kept about people, and for how long).
+
 ## Do what only you can do
 
 Some things no agent reaches: a record at your domain provider, a port on the office router, a key from another service. The agent leaves those as a to-do as a card on Start and on its task, with why it matters and who can do it.
