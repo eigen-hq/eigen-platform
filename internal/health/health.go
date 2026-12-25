@@ -44,11 +44,11 @@ const (
 // DataAtRisk says whether the warning with this finding ID puts the
 // company's data at risk (E-568): a backup or its target failing, the
 // platform's own data not archived, storage or volumes failing, a disk
-// that fills. It is an emergency: it reaches the admins in their quiet hours.
+// that fills or fails. It is an emergency: it reaches the admins in their quiet hours.
 func DataAtRisk(id string) bool {
 	kind, _, _ := strings.Cut(id, "/")
 	switch kind {
-	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk":
+	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk", "disk-failing":
 		return true
 	}
 	return false
@@ -173,6 +173,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
 		out = append(out, checkSystems(nodes.Items, now)...)
+		out = append(out, checkFaults(nodes.Items)...)
 		if cfg.Storage == "longhorn" {
 			growth := diskGrowth(ctx, metrics)
 			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics))

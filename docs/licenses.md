@@ -17,6 +17,7 @@ How to read the columns:
 | Traefik (k3s chart 41.6.1) | 3.7.15 | MIT (LICENSE.md) | yes | none | version check was on: **off** (E-548); usage stats off (set explicitly) |
 | CrowdSec bouncer plugin for Traefik | v1.8.4 | Apache-2.0 (LICENSE) | yes | none | only the cell's CrowdSec (config) |
 | gVisor | 20261207.3 | Apache-2.0 (LICENSE) | yes | none | none known |
+| smartmontools (E-1066) | Ubuntu's own package, 7.4 in 24.04 | GPL-2.0-or-later (debian/copyright) | yes | none: a program of its own, installed from Ubuntu, only on machines with disks of their own | none: its service is off, and only `update-smart-drivedb`, which the cell never runs, fetches anything (read) |
 | cert-manager | v1.21.3 | Apache-2.0 (LICENSE) | yes | none | function: ACME at the chosen CA |
 | CloudNativePG, barman-cloud plugin | 1.30.2, v0.16.0 | Apache-2.0 (LICENSE) | yes | none | function: backups to the admin's target |
 | PostgreSQL operand image | 18.7-minimal-trixie, for apps' databases 18.7-standard-trixie | PostgreSQL License (COPYRIGHT) | yes | none | none known |

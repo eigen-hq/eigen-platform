@@ -104,7 +104,7 @@ type area struct {
 // other kinds.
 var areas = []area{
 	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup", "identity-db-backup"}},
-	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "system-updates", "reboot", "clock", "disk", "system-disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
+	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "system-updates", "reboot", "clock", "disk", "disk-failing", "system-disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
@@ -282,6 +282,8 @@ func Headline(r Result) string {
 		return "Machine " + rest + " waits for a restart"
 	case "clock":
 		return "Nothing sets the clock of machine " + rest
+	case "disk-failing":
+		return "A disk of machine " + rest + " is failing"
 	case "models":
 		return "The AI provider " + rest + " refuses the cell"
 	case "channel":
@@ -386,6 +388,8 @@ func Matters(id string) string {
 		return "Everything runs. But someone could use a known hole in the machine's system to get in."
 	case "clock":
 		return "Everything runs. But once the clock is off, the codes from people's phones no longer fit, and backups may stop."
+	case "disk-failing":
+		return "Disks announce themselves like this days or hours before they stop. Once this one does, everything on it is gone and only the backups are left."
 	case "cert":
 		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
 	case "volume":

@@ -549,6 +549,47 @@ func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 	return out
 }
 
+// checkFaults warns of a machine whose disks fail (E-1066), as its watchdog
+// says (cell.DisksAnnotation): one warning for all of it, the worst first.
+func checkFaults(nodes []corev1.Node) []Result {
+	var out []Result
+	for _, n := range nodes {
+		found := map[string][]string{}
+		for _, f := range strings.Fields(n.Annotations[cell.DisksAnnotation]) {
+			if kind, what, ok := strings.Cut(f, ":"); ok {
+				found[kind] = append(found[kind], what)
+			}
+		}
+		var says []string
+		if len(found["readonly"]) > 0 {
+			says = append(says, "Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Run sudo reboot on it: the check at the start repairs what can be repaired")
+		}
+		if d := found["failing"]; len(d) > 0 {
+			says = append(says, "A disk ("+cell.AndList(d)+") says of itself that it is about to fail")
+		}
+		if len(found["errors"]) > 0 {
+			var parts []string
+			for _, e := range found["errors"] {
+				disk, at, _ := strings.Cut(e, ":")
+				if s, err := strconv.ParseInt(at, 10, 64); err == nil && s > 0 {
+					disk += ", last on " + time.Unix(s, 0).UTC().Format(cell.Stamp)
+				}
+				parts = append(parts, disk)
+			}
+			says = append(says, "Files on a disk were damaged when they were read or written ("+strings.Join(parts, "; ")+")")
+		}
+		if d := found["raid"]; len(d) > 0 {
+			says = append(says, "One of the disks that hold the same data ("+cell.AndList(d)+") failed or is missing. Nothing is lost while the other one works")
+		}
+		if len(says) == 0 {
+			continue
+		}
+		out = append(out, Result{ID: "disk-failing/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn, Notify: true,
+			Detail: strings.Join(says, ". ") + ". Have the disk replaced soon, by your hosting provider or whoever looks after the machine. Until then the backups are what your data hangs on: look on Backups that the last ones worked"})
+	}
+	return out
+}
+
 // checkFiles warns before the files apps keep in the object storage have no
 // room left (E-642): from 90 % of what they may take, cleared under 85 %.
 // Past it apps still read and delete, but save nothing new.
