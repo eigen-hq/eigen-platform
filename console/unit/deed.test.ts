@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deed, deedLine, toDo } from "../src/lib/deed.ts";
+import { deed, deedLine, things, toDo } from "../src/lib/deed.ts";
 
 const a = (action: string, targets: string[], outcome?: "succeeded" | "failed" | "rolledBack" | "accepted") => ({ action, targets, outcome });
 const NAMES: Record<string, string> = { "app/nextcloud": "Nextcloud", "app/wiki": "Wiki", "app/crm": "CRM", "app/chat": "Chat", "user/tom": "Tom Brandt", "group/cell-admins": "Admins" };
@@ -22,6 +22,22 @@ test("the same thing done several times is one", () => {
   assert.equal(deed(back("wiki", "wiki"), word), "backed up Wiki twice");
   assert.equal(deed(back("wiki", "crm", "nextcloud"), word), "backed up Wiki, CRM and Nextcloud");
   assert.equal(deed(back("wiki", "crm", "nextcloud", "chat"), word), "backed up Wiki, CRM and 2 more");
+});
+
+test("what was done in one go is told by what it did", () => {
+  const names: Record<string, string> = { "group/office": "Office", "user/ben": "Ben Krause", "user/clara": "Clara Vogt", "group/sales": "Sales" };
+  const called = (t: string) => names[t] ?? t;
+  const parts = [
+    { action: "createGroup", targets: ["group/office"] },
+    { action: "createUser", targets: ["user/ben"] },
+    { action: "createUser", targets: ["user/clara"] },
+    { action: "joinGroup", targets: ["group/office", "user/ben", "user/clara"] },
+    { action: "leaveGroup", targets: ["group/sales", "user/clara"] },
+  ];
+  assert.deepEqual(things(parts).map((x) => deedLine(x, called)), ["Made Office", "Added Ben Krause and Clara Vogt", "Added Ben Krause and Clara Vogt to Office", "Took Clara Vogt out of Sales"]);
+  assert.equal(deed({ ...a("runPlan", []), parts }, called), "added Ben Krause and Clara Vogt, and 3 more things");
+  assert.equal(deed({ ...a("callOperation", []), parts: parts.slice(3, 4) }, called), "added Ben Krause and Clara Vogt to Office");
+  assert.equal(deed({ ...a("runPlan", [], "failed"), parts }, called), "tried to work through a plan");
 });
 
 test("what only has a number is not named, and what is missing falls away", () => {

@@ -107,6 +107,9 @@ var (
 		"resetSecondFactor": anyOf(`phones? codes? factors? 2fa mfa authenticat\p{L}* passkeys? handys? telefon\p{L}* smartphones? \p{L}*faktor\p{L}*`),
 		// They are out, and what their apps and mail signed in with is gone.
 		"lockUser": shutsOut, "endSessions": shutsOut, "loseDevice": shutsOut, "loseMyDevice": shutsOut,
+		// Beside it stands whom and what it is about, unless it happened in this
+		// very task (undoAsked).
+		"undoAction": asBefore,
 		// Back to the original, which takes nothing away.
 		"removeAdaptation": anyOf(`remove original unchanged undo back changes adaptation entfern\p{L}* original\p{L}* unverändert\p{L}* zurück rückgängig änderungen anpassung\p{L}*`),
 		// Nobody hears any more what goes wrong there.
@@ -140,6 +143,11 @@ var (
 		`(?:sign|log|kick|shut|throw|keep) (?:\S+ ){0,4}out|` +
 		`sperr\p{L}*|aussperr\p{L}*|gesperrt|blockier\p{L}*|deaktivier\p{L}*|abmeld\p{L}*|auslogg\p{L}*|gestohlen|geklaut|verloren|diebstahl|verschwunden|abhanden|vergessen|liegen\p{L}*|gehackt|kompromittiert|` +
 		`(?:melde?|logg?e?|wirf|schmei(?:ß|ss)) (?:\S+ ){0,4}(?:ab|aus|raus)) `)
+	// asBefore asks that what was done is taken back.
+	asBefore = regexp.MustCompile(` (?:undo\p{L}*|undid|revert\p{L}*|revers(?:e|es|ed|ing)|as (?:it|they|everything|things) w(?:as|ere)|as before|` +
+		`(?:take|put|turn|bring|roll|set|change|switch|move|go) (?:\S+ ){0,6}back|` +
+		`r(?:ü|ue)ckg(?:ä|ae)ngig\p{L}*|ungeschehen|widerruf\p{L}*|zur(?:ü|ue)ck(?:nehm|genommen|setz|gesetzt|roll|dreh)\p{L}*|wie (?:es )?(?:vorher|zuvor)|` +
+		`(?:nimm|nehmt|mach|macht|setz\p{L}*|dreh\p{L}*|roll\p{L}*|stell\p{L}*) (?:\S+ ){0,6}zur(?:ü|ue)ck) `)
 	backIn = regexp.MustCompile(` (?:unlock\p{L}*|unblock\p{L}*|unban\p{L}*|releas\p{L}*|reactivat\p{L}*|reinstat\p{L}*|allow\p{L}*|lift\p{L}*|found|turned up|returned|anyway|` +
 		`let (?:\S+ ){1,4}(?:in|send)|(?:is|are|comes?|coming|came|brings?|brought|let|have|has) (?:\S+ ){0,3}back|` +
 		`entsperr\p{L}*|freischalt\p{L}*|frei(?:geb|gegeb)\p{L}*|reaktivier\p{L}*|aufheb\p{L}*|erlaub\p{L}*|ausnahme\p{L}*|trotzdem|gefunden|aufgetaucht|` +

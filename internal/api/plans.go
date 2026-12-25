@@ -9,12 +9,14 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // A plan is the operations work of one job, carried out as one (E-531):
@@ -121,6 +123,9 @@ type stepResult struct {
 
 type planResult struct {
 	Steps []stepResult `json:"steps"`
+	// Undo is the action undoAction takes back, all of the plan in one go
+	// (E-1033); "" when nothing of it has a way back.
+	Undo string `json:"undo,omitempty"`
 }
 
 // maxPlanSteps bounds a plan: a job, not a migration.
@@ -632,6 +637,10 @@ func accessSays(a *planAccess, now []string, groups []keycloak.Group) string {
 // that fails: the steps before it stay done, the rest do not run.
 func (s *Server) runSteps(ctx context.Context, c *Caller, p plan) planResult {
 	res := planResult{Steps: make([]stepResult, len(p.Steps))}
+	note, _ := ctx.Value(actionKey{}).(*actionNote)
+	if note == nil {
+		note = &actionNote{}
+	}
 	failed := false
 	for i, st := range p.Steps {
 		r := &res.Steps[i]
@@ -640,12 +649,54 @@ func (s *Server) runSteps(ctx context.Context, c *Caller, p plan) planResult {
 			r.Outcome = stepSkipped
 			continue
 		}
+		parts, targets := len(note.parts), len(note.targets)
 		if err := s.runStep(ctx, c, st, r); err != nil {
 			failed = true
 			r.Outcome, r.Detail = stepFailed, failureText(err)
+		} else if r.Outcome != stepUnchanged && len(note.parts) == parts {
+			// Nothing takes it back by itself: it stands in the record.
+			did(ctx, nil, st.action(), st.on(note.targets[targets:])...)
 		}
 	}
+	if slices.ContainsFunc(note.parts, func(p store.Part) bool { return len(p.Back) > 0 }) {
+		res.Undo = strconv.FormatInt(note.id, 10)
+	}
 	return res
+}
+
+// action is what a step did, as the record calls it.
+func (st *planStep) action() string {
+	switch {
+	case st.Operation != nil:
+		return st.Operation.Operation
+	case st.Command != nil:
+		return "command"
+	case st.Group != nil:
+		return "deleteGroup"
+	case st.Members != nil:
+		return "changeGroupMembers"
+	}
+	return "call"
+}
+
+// on is what a step acted on: the app it names, else what it noted.
+func (st *planStep) on(noted []string) []string {
+	app := ""
+	switch {
+	case st.Command != nil:
+		app = st.Command.App
+	case st.Tool != nil:
+		app = st.Tool.App
+	case st.Call != nil:
+		app = st.Call.App
+	}
+	if app != "" {
+		return []string{"app/" + app}
+	}
+	if len(noted) == 0 {
+		return []string{"cell"}
+	}
+	return slices.Clone(noted)
 }
 
 // failureText is an error as one line: its headline and its cause.
@@ -751,6 +802,7 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 			return err
 		}
 		r.Outcome, r.Change = stepStarted, ch.Name
+		did(ctx, calling("undoChange", ch.Name, nil), "setAccess", "app/"+app.Name, "change/"+ch.Name)
 		return s.approveAs(ctx, c, ch.Name)
 	}
 	if st.Tool != nil || st.Call != nil {
@@ -876,6 +928,9 @@ func planText(res planResult) string {
 			line += "\n   output: " + r.Output
 		}
 		lines = append(lines, line)
+	}
+	if res.Undo != "" {
+		lines = append(lines, "undoAction with id "+res.Undo+" takes all of it back in one go, if they want that")
 	}
 	if slices.ContainsFunc(res.Steps, func(r stepResult) bool { return r.Outcome == stepFailed }) {
 		lines = append(lines, "The steps before the failed one stay done and the rest did not run: propose a plan for what is left once you know why it failed")

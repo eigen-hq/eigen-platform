@@ -74,6 +74,9 @@ spec:
       replicas: 1
       nodeSelector: {node-role.kubernetes.io/control-plane: "true"}
     csi:
+      # Where k3s keeps it, always. Without it Longhorn starts two pods, one
+      # after the other, to look for it before it serves a volume (E-1120).
+      kubeletRootDir: /var/lib/kubelet
       attacherReplicaCount: 1
       provisionerReplicaCount: 1
       resizerReplicaCount: 1

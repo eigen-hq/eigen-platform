@@ -186,6 +186,7 @@ const it = (a: Name) => a() || "die App";
 const inIt = (a: Name) => a() || "der App";
 export const DOES: Record<string, (a: Name) => [now: string, did: string]> = {
   installApp: (a) => [`Ich bereite ${it(a)} vor`, `${upper(it(a))} vorbereitet`],
+  undoAction: () => ["Ich nehme es zurück", "Zurückgenommen"],
   updateApp: (a) => [`Ich bereite eine Änderung an ${inIt(a)} vor`, `Änderung an ${inIt(a)} vorbereitet`],
   removeApp: (a) => [`Ich bereite vor, ${it(a)} zu entfernen`, `Entfernen von ${inIt(a)} vorbereitet`],
   restartApp: (a) => [`Ich bereite einen Neustart von ${inIt(a)} vor`, `Neustart von ${inIt(a)} vorbereitet`],

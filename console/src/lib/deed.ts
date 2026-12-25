@@ -5,15 +5,16 @@
 // first day.
 import type { components } from "./api/schema";
 import { list } from "./text.ts";
-import { bent, called, done, doneAlone, fromName, times, TOLD, TOOK_BACK, tried, whole } from "./told.ts";
+import { bent, called, done, doneAlone, fromName, more, times, TOLD, TOOK_BACK, tried, whole } from "./told.ts";
 
 type Action = components["schemas"]["Action"];
-type Deed = Pick<Action, "action" | "targets" | "outcome">;
+type Part = components["schemas"]["ActionPart"];
+type Deed = Pick<Action, "action" | "targets" | "outcome" | "parts">;
 
 // A path calls some things otherwise than people do.
 const KIND: Record<string, string> = { "app-key": "app", cell: "model", leftover: "app", people: "user", "shared-mailboxe": "mailbox", update: "app" };
 // What only has a number, or a name nobody knows: the words say what it is.
-const NAMELESS = new Set("alert assistant attachment backup change client command-rule context database-client device device-app export extra git handoff key link model-key name note operation password phone promise quarantine rating request right session task todo tool".split(" "));
+const NAMELESS = new Set("action alert assistant attachment backup change client command-rule context database-client device device-app export extra git handoff key link model-key name note operation password phone promise quarantine rating request right session task todo tool".split(" "));
 // What the pages know a name for; everything else is called by its own.
 const KNOWN = new Set(["agent", "app", "deploy", "group", "node", "user"]);
 // What a target's own name already says: "restarted Nextcloud", not "restarted the app of Nextcloud".
@@ -48,6 +49,17 @@ export function phrase(action: string, on: string[], word: (target: string) => s
   return out;
 }
 
+/** What was done in one go (E-1033), each thing once: people added one by one are one, on all of them. */
+export function things(parts: readonly Part[]): Deed[][] {
+  const by = new Map<string, Deed[]>();
+  for (const p of parts) {
+    // Who came into which group and who left it is told group by group.
+    const key = p.action === "joinGroup" || p.action === "leaveGroup" ? `${p.action} ${p.targets[0]}` : p.action;
+    by.set(key, [...(by.get(key) ?? []), { action: p.action, targets: p.targets }]);
+  }
+  return [...by.values()];
+}
+
 /**
  * What someone did, small at its start and without who: "restarted Nextcloud".
  * The same thing done several times is one, on all it was on. word names a
@@ -55,7 +67,12 @@ export function phrase(action: string, on: string[], word: (target: string) => s
  * own or for the next thing in a row.
  */
 export function deed(a: Deed | Deed[], word: (target: string) => string, alone = false): string {
-  const same = Array.isArray(a) ? a : [a], { action, outcome } = same[0]!;
+  const same = Array.isArray(a) ? a : [a], { action, outcome, parts } = same[0]!;
+  // A plan is told by what it did: the new colleague first, then how much more.
+  if (same.length === 1 && parts?.length && outcome !== "failed") {
+    const all = things(parts), first = all.find(([x]) => x!.action === "createUser") ?? all[0]!;
+    return deed(first, word, alone) + (all.length > 1 ? more(all.length - 1) : "");
+  }
   if (!/^[a-z][A-Za-z]*$/.test(action)) return called(action, outcome === "failed");
   const targets = same.flatMap((x) => x.targets);
   const said = phrase(action, targets, word);

@@ -25,6 +25,7 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
   import Blocks from "./Blocks.svelte";
+  import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
   import { credentialLabel, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
@@ -41,6 +42,7 @@
     text = "",
     at,
     steps: did = [],
+    from,
     took = "",
     onabout,
     onreply,
@@ -53,8 +55,9 @@
     text?: string;
     /** Where in the transcript it stands, to say whether it helped. */
     at?: number;
-    /** What it did for this answer, and how long that took. */
+    /** What it did for this answer, since when, and how long that took. */
     steps?: Step[];
+    from?: string;
     took?: string;
     /** Starts the reply box with these words. */
     onabout: (text: string) => void;
@@ -173,7 +176,10 @@
       reason = "";
     });
 
-  const loose = $derived(looseChanges(t));
+  const changed = $derived(running(t) || !from ? [] : f.didIn(from));
+  // A change that is part of what was done in one go goes back with it.
+  const among = $derived(new Set(f.did.flatMap((a) => a.parts!.flatMap((p) => p.targets))));
+  const loose = $derived(looseChanges(t).filter((n) => !among.has(`change/${n}`)));
   const steps = $derived(t.steps ?? []);
   // The raw record: each call with what it got back, what was said and thought.
   type Raw = { at: string; who: string; text: string } | { at: string; who: "call"; name: string; args: string; output: string | null };
@@ -437,6 +443,8 @@
     {/each}
   </ul>
 {/if}
+
+{#each changed as a (a.id)}<Changed {a} title={f.title} onback={() => f.load()} />{/each}
 
 {#if loose.length && !running(t)}
   <div class="tk-list">

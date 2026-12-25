@@ -485,6 +485,28 @@ check "not while its job has not got through, though the old one is ready" "1:1"
 check "nor while a machine still runs the old one" 1 \
   "$(DS=1.13.0 NODES='a True\nb True\n' PODS='a 1.13.0 True\nb 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | grep -c '1 of 2 machines run it')"
 unset -f longhorn
+
+# Kinds nothing uses go together, or not at all (E-1223).
+dropped() {
+  (
+    kubectl() {
+      case "$*" in
+        "get crd"*) for k in $HAS; do echo "customresourcedefinition.apiextensions.k8s.io/$k"; done ;;
+        "get "*) [ "$2" = "$(tr ' ' , <<<"$HAS")" ] || echo "asked for $2"; printf '%s' "$USED"; return "${FAILS:-0}" ;;
+        *) echo "$*" >&2 ;;
+      esac
+    }
+    drop_kinds a.x b.x c.x 2>&1
+    echo "ends with $?"
+  ) | paste -sd'|' -
+}
+check "a cell without them is left alone" "ends with 0" "$(HAS="" USED="" dropped)"
+check "those that are there go when nothing uses them" "ends with 0|delete crd a.x c.x --wait=false" "$(HAS="a.x c.x" USED="" dropped | tr '|' '\n' | sort -r | paste -sd'|' -)"
+check "one in use keeps them all" "ends with 0" "$(HAS="a.x c.x" USED="a.x/theirs" dropped)"
+check "and nothing goes when the cell does not say what is there" "ends with 1" "$(HAS="a.x" USED="" FAILS=1 dropped)"
+unset -f dropped
+check "a group's kinds stay out of what is applied" "$(printf 'kind: A\n---\nspec:\n  group: y.x\n')" \
+  "$(printf 'kind: A\n---\nspec:\n  group: x\n---\nspec:\n  group: y.x\n' | without_group x)"
 # database_serves waits for a database the operator makes (E-871) and says
 # why it does not, in the operator's words about that one. One that still runs
 # the release before serves too, but not this one (E-1220).
@@ -628,6 +650,23 @@ mkdir "$tmp/kept"
 check "Flux's program is downloaded once a version" \
   "manifest install --version=v$FLUX_VERSION --components=source-controller,helm-controller --export:1:flux-$FLUX_VERSION.yaml" "$(fluxes)"
 unset -f fluxes
+
+# keep_pods (E-1129): what the operator made of them stays, a new one waits.
+kept_pods() { # <pods of the one that is there>
+  (
+    kubectl() {
+      case "$*" in
+        *kustomize*) cat "$2/all.yaml" "$2/kustomization.yaml" ;;
+        *" there "*) printf %s "$have" ;;
+      esac
+    }
+    have=$1
+    echo manifest | keep_pods ns there new | tr '\n' ' '
+  )
+}
+check "Flux keeps the pods it has, and gets none on a new cell" \
+  "manifest resources: [all.yaml] replicas:   - {name: there, count: 1}   - {name: new, count: 0} " "$(kept_pods 1)"
+unset -f kept_pods
 
 # alone (E-1121): the building blocks' three ways to elect a leader, and what
 # must stay as it is.

@@ -50,23 +50,13 @@ type impactTarget struct {
 
 // actionImpact answers the impact of one action on every chart it touched.
 func (s *Server) actionImpact(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	if s.Actions == nil {
-		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
-	}
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id < 1 {
-		return errorf(http.StatusBadRequest, "%q is no action id", r.PathValue("id"))
-	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	found, err := s.Actions.Actions(ctx, store.ActionFilter{ID: id, Limit: 1})
+	a, err := s.actionNamed(ctx, r.PathValue("id"))
 	if err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
+		return err
 	}
-	if len(found) == 0 {
-		return errorf(http.StatusNotFound, "There is no such entry | The record knows nothing under number %d. | Look for it in the audit log.", id)
-	}
-	a := found[0]
+	forReaders(a)
 	out := []impactTarget{}
 	for _, t := range a.Targets {
 		figs, err := s.chartOf(ctx, t)
@@ -76,7 +66,7 @@ func (s *Server) actionImpact(w http.ResponseWriter, r *http.Request, _ *Caller)
 		if figs == nil {
 			continue
 		}
-		it, err := s.impactOn(ctx, a, t, figs)
+		it, err := s.impactOn(ctx, *a, t, figs)
 		if err != nil {
 			return err
 		}

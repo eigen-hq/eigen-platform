@@ -347,8 +347,10 @@ func TestOfficeNames(t *testing.T) {
 func TestServedHostsFile(t *testing.T) {
 	got := ServedHostsFile("10.43.0.10", "example.com", []string{"console.example.com", "wiki.example.com.", "Wiki.example.com",
 		"mail.example.com", "*.example.com", "shop.example.org", "example.com", "notexample.com"})
-	want := "# The hosts the cell serves, at its ingress (E-538); the operator writes this.\n" +
-		"10.43.0.10 console.example.com\n10.43.0.10 example.com\n10.43.0.10 wiki.example.com\n"
+	want := "# The hosts the cell serves, at its ingress (E-538); the operator writes this.\n"
+	for _, h := range []string{"api.", "auth.", "console.", "", "mcp.", "mesh.", "models.", "start.", "wiki."} {
+		want += "10.43.0.10 " + h + "example.com\n"
+	}
 	if got != want {
 		t.Errorf("got\n%s", got)
 	}

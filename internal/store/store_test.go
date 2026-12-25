@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -31,21 +30,11 @@ func TestMemoryNotes(t *testing.T) {
 	})
 }
 
-// CELL_TEST_DATABASE is a Postgres URI for a database the test may wipe,
-// for example of a throwaway container. The test starts from the schema
-// the platform had before versioned migrations.
+// The test starts from the schema the platform had before versioned
+// migrations.
 func TestDBNotes(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	for _, sql := range []string{"drop table if exists history, context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version", migrations[0],
+	db, ctx := testDB(t), t.Context()
+	for _, sql := range []string{migrations[0],
 		"insert into task_items (task, seq, item) values ('t', 0, '{}')"} {
 		if _, err := db.pool.Exec(ctx, sql); err != nil {
 			t.Fatal(err)
@@ -74,7 +63,7 @@ func TestDBNotes(t *testing.T) {
 		if _, err := db.pool.Exec(ctx, "update schema_version set version = 99, usable_from = "+usable); err != nil {
 			t.Fatal(err)
 		}
-		older, _ := Open(ctx, uri)
+		older, _ := Open(ctx, db.pool.Config().ConnString())
 		_, err := older.Notes(ctx, nil, false)
 		older.Close()
 		if (err == nil) != works {

@@ -4253,8 +4253,10 @@ paths:
         known caller (too low a role, outside an agent's task) is in it as
         failed; calls without a valid token are not. It holds no request
         body, so never a password or key. Pages follow on with `before` set
-        to the page's `next`.
+        to the page's `next`. What was done with people and groups can be
+        taken back in one go while `undo` is open (undoAction).
       parameters:
+        - {name: task, in: query, description: "Only what was done in this task, the yes of a person to it included.", schema: {type: string, maxLength: 253}}
         - {name: since, in: query, description: "Actions that started at or after this time.", schema: {type: string, format: date-time}}
         - {name: until, in: query, description: "Actions that started before this time.", schema: {type: string, format: date-time}}
         - {name: before, in: query, description: "The next of the page before.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
@@ -4361,6 +4363,34 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/actions/{id}/undo:
+    parameters: [{name: id, in: path, required: true, schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}]
+    post:
+      operationId: undoAction
+      x-asked: >-
+        undo what you just did; take that back; the new colleague was a mistake; wrong person, make it as
+        before; undo the new team; I did not mean that
+      x-opens: true
+      description: |
+        Takes back what one action did with people, groups and who opens an
+        app, all of it in one go (E-1033): what a plan made goes, who moved
+        moves back, what was changed is as before. The action is one of
+        listActions whose `undo` is open; runPlan and an agent's
+        callOperation answer its number too. It runs as the admin who asks.
+        Nothing is lost: an account somebody has used by now, a group others
+        are in and what somebody has set anew since stay, and the answer
+        (409) says which and what to do instead. A change of an app alone has
+        its own undo (undoChange).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What was taken back and what stays., content: {application/json: {schema: {$ref: "#/components/schemas/ActionUndo"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
   /v0/login-policy:
     get:
@@ -13235,6 +13265,7 @@ components:
               detail: {type: string, description: "Why it failed."}
               change: {type: string}
               output: {type: string}
+        undo: {type: string, description: "The number undoAction takes: it takes all of this back in one go (E-1033). Absent when nothing of it can be taken back so."}
     Access:
       type: object
       additionalProperties: false
@@ -15724,6 +15755,24 @@ components:
         startedAt: {type: string, format: date-time}
         endedAt: {type: string, format: date-time}
         security: {type: string, description: "What the action means for the cell's security (an admin role granted or revoked, a second factor reset); the admins are mailed of it once, which the record shows as an action warnAdmins (E-261)."}
+        parts: {type: array, items: {$ref: "#/components/schemas/ActionPart"}, description: "What a plan or an agent's call did, thing by thing (E-1033)."}
+        undo: {type: string, enum: [open, done], description: "open: undoAction takes it back in one go. done: it was taken back, by the action undoneBy. Absent: it has no undo of this kind."}
+        undoneBy: {type: string, description: The number of the action that took it back.}
+    ActionPart:
+      type: object
+      additionalProperties: false
+      required: [action, targets]
+      properties:
+        action: {type: string, description: "What was done, called as an action: an API operation, joinGroup and leaveGroup for who came into a group and who left it, command or call for work inside an app."}
+        targets: {type: array, items: {type: string}, description: "What it was done to, as kind/name; the first is the thing itself."}
+        stays: {type: boolean, description: "An undo leaves this as it is: nothing takes it back by itself."}
+    ActionUndo:
+      type: object
+      additionalProperties: false
+      required: [tookBack, stays]
+      properties:
+        tookBack: {type: array, items: {$ref: "#/components/schemas/ActionPart"}, description: What is as before again.}
+        stays: {type: array, items: {$ref: "#/components/schemas/ActionPart"}, description: "What nothing takes back by itself, such as a command that ran in an app."}
     ImpactFigures:
       type: object
       additionalProperties: false

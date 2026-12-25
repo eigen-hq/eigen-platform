@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -54,19 +53,7 @@ func TestPassages(t *testing.T) {
 }
 
 func TestDBMeaning(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	if _, err := db.pool.Exec(ctx, "drop table if exists history, context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version; drop extension if exists vector"); err != nil {
-		t.Fatal(err)
-	}
+	db, ctx := testDB(t), t.Context()
 	// The platform's login may not add the extension: everything else runs
 	// without it, and the vectors start once it is there.
 	if err := db.PrepareMeaning(ctx); !errors.Is(err, ErrNoVectors) {
@@ -96,7 +83,7 @@ func TestDBMeaning(t *testing.T) {
 		return titles
 	}
 	doc := ContextEntry{Title: "Doc", Body: "One.", Owner: "a", OwnerID: "a", Readers: []string{"*"}, ExternalID: "1", Kind: "document"}
-	_, err = db.PutAppEntries(ctx, "wiki", []ContextEntry{doc}, nil)
+	_, err := db.PutAppEntries(ctx, "wiki", []ContextEntry{doc}, nil)
 	must(err)
 	es, err := db.ContextToRead(ctx, "m", 1)
 	must(err)
@@ -141,21 +128,8 @@ func TestDBMeaning(t *testing.T) {
 func TestMemoryMeaning(t *testing.T) { testMeaning(t, &Memory{}) }
 
 func TestDBNearest(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	// TestDBMeaning, before it, added the extension.
-	if err := db.PrepareMeaning(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.pool.Exec(ctx, "delete from context_entries"); err != nil {
+	db := testVectors(t)
+	if err := db.PrepareMeaning(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	testNearest(t, db)

@@ -25,6 +25,8 @@ type Actions interface {
 	AddTargets(ctx context.Context, id int64, targets []string) error
 	RecordAction(ctx context.Context, a store.Action) (bool, error)
 	Actions(ctx context.Context, f store.ActionFilter) ([]store.Action, error)
+	KeepParts(ctx context.Context, id int64, parts []store.Part) error
+	TakeBack(ctx context.Context, id, by int64) (bool, error)
 }
 
 // unrecorded are the calls that are not GET and leave no action record: an
@@ -63,6 +65,7 @@ type actionNote struct {
 	targets []string
 	detail  string
 	failed  bool
+	parts   []store.Part
 }
 
 // affects names what a call acts on beyond its path, as kind/name: the
@@ -209,6 +212,11 @@ func (s *Server) act(rt route, w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 		defer cancel()
+		if _, ok := withParts[a.Action]; ok && len(note.parts) > 0 {
+			if err := s.Actions.KeepParts(ctx, id, note.parts); err != nil {
+				s.log().Error("an action keeps no way back", "id", id, "action", a.Action, "error", err)
+			}
+		}
 		if err := s.Actions.EndAction(ctx, id, s.now(), outcome, via(c, detail), note.targets); err != nil {
 			s.log().Error("action record not ended", "id", id, "action", a.Action, "actor", c.Username, "outcome", outcome, "error", err)
 		}
@@ -243,6 +251,13 @@ func (s *Server) actionOf(rt route, r *http.Request, c *Caller) store.Action {
 		Task: taskOf(r.Context()).Name, StartedAt: s.now()}
 	if c.Role == RoleAgent {
 		a.ActorKind = store.ByAgent
+	}
+	// What a person does to a task, such as a yes to its proposal, is part of it.
+	if a.Task == "" && len(a.Targets) > 0 {
+		a.Task, _ = strings.CutPrefix(a.Targets[0], "task/")
+		if a.Task == a.Targets[0] {
+			a.Task = ""
+		}
 	}
 	return a
 }
@@ -325,7 +340,7 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return errorf(http.StatusServiceUnavailable, "The cell's own database is missing | It keeps what agents and people note down. | Ask the Ops agent to check the installation.")
 	}
 	q := r.URL.Query()
-	f := store.ActionFilter{Limit: 200}
+	f := store.ActionFilter{Limit: 200, Task: q.Get("task")}
 	for k, t := range map[string]*time.Time{"since": &f.Since, "until": &f.Until} {
 		if v := q.Get(k); v != "" {
 			at, err := time.Parse(time.RFC3339, v)
@@ -355,7 +370,7 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	for i := range list {
-		list[i].Security = securityEvent(list[i])
+		forReaders(&list[i])
 	}
 	page := actionPage{Actions: list}
 	if len(list) == f.Limit {

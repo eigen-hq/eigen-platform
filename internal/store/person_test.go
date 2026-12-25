@@ -2,30 +2,13 @@ package store
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 )
 
 func TestMemoryForgetsAPerson(t *testing.T) { testForgetPerson(t, &Memory{}) }
 
-func TestDBForgetsAPerson(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	// From scratch, as the other tests here.
-	if _, err := db.pool.Exec(ctx, "drop table if exists context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version"); err != nil {
-		t.Fatal(err)
-	}
-	testForgetPerson(t, db)
-}
+func TestDBForgetsAPerson(t *testing.T) { testForgetPerson(t, testDB(t)) }
 
 // What is kept about a person for them alone goes; what they shared, and
 // what is about others or nobody, stays.

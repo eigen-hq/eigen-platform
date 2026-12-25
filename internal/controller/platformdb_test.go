@@ -62,7 +62,8 @@ func TestPlatformDBEmpty(t *testing.T) {
 	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances"); n != 1 {
 		t.Errorf("instances %d", n)
 	}
-	if _, ok, _ := unstructured.NestedMap(u.Object, "spec", "bootstrap", "initdb"); !ok {
+	// Small log files: a sleeping database hands one over every five minutes (E-1127).
+	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "bootstrap", "initdb", "walSegmentSize"); n != walSegment {
 		t.Errorf("bootstrap %v", u.Object["spec"].(map[string]any)["bootstrap"])
 	}
 	if p, _, _ := unstructured.NestedSlice(u.Object, "spec", "plugins"); len(p) != 0 {
