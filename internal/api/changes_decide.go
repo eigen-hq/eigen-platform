@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -585,8 +586,8 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	var spec cellv1.ChangeRequestSpec
 	switch {
 	case cr.Spec.Action == "restore" && cr.Spec.Path != "":
-		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "A file brought back has no undo",
-			Detail:   "It came back next to the original and overwrote nothing. If it is not needed, delete it in the app.",
+		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "What came back from a backup beside the rest has no undo",
+			Detail:   "It overwrote nothing. If it is not needed, delete it in the app.",
 			Evidence: "/v0/changes/" + cr.Name}
 	case cr.Spec.Action == "restore":
 		if spec, err = s.undoRestore(r.Context(), cr, app); err != nil {
@@ -703,8 +704,12 @@ func (s *Server) grewSince(ctx context.Context, app *cellv1.App, cr *cellv1.Chan
 
 // onlyGrew tells whether cr gave its app more room and did nothing else.
 func onlyGrew(cr *cellv1.ChangeRequest) bool {
+	// Asked of every change in the log, so what names no size is out at once.
+	if p := cr.Spec.Patch; p == nil || cr.Status.PreviousSpec == nil || !bytes.Contains(p.Raw, []byte(`"needs"`)) {
+		return false
+	}
 	var before cellv1.AppSpec
-	return cr.Status.PreviousSpec != nil && json.Unmarshal(cr.Status.PreviousSpec.Raw, &before) == nil && cr.Spec.OnlyGrows(before)
+	return json.Unmarshal(cr.Status.PreviousSpec.Raw, &before) == nil && cr.Spec.OnlyGrows(before)
 }
 
 // undoRestore is the restore that undoes restore cr of app (E-527): it

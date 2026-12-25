@@ -169,8 +169,8 @@ Tom's last day is the 31st.
 
 ### C2 A folder was deleted three weeks ago
 
-- Anna finds the night before it went and brings back that one folder. (real cell)
-- Nothing else changes, and the app runs on. (real cell)
+- Anna finds the night before it went and brings back that one folder.
+- Nothing else changes, and the app runs on.
 
 ### C3 The disk fills up
 
@@ -214,7 +214,7 @@ Anna reads one letter with her coffee.
 Lea's laptop is gone, and she has her phone.
 
 - She locks it from there, and the apps are closed to it at once.
-- The lock reaches the laptop when it is online. (real cell)
+- The lock reaches the laptop when it is online.
 
 ## D. Never
 

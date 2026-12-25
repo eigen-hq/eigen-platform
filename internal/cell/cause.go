@@ -92,7 +92,8 @@ var storageCauses = []struct {
 }
 
 // StorageCause is why a place for backups did not pass, in words a person can
-// act on, then what the tool said as evidence.
+// act on, then what the tool said as evidence: its end, where the reason
+// stands, after a provider's long numbers for the request.
 func StorageCause(said string) string {
 	why := "It answered with something I cannot place. What it said is in the details."
 	for _, c := range storageCauses {
@@ -100,6 +101,9 @@ func StorageCause(said string) string {
 			why = c.why
 			break
 		}
+	}
+	if r := []rune(said); len(r) > 300 {
+		said = "..." + string(r[len(r)-300:])
 	}
 	return why + CauseDetails + said
 }

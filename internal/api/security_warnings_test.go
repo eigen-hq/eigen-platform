@@ -85,7 +85,7 @@ func TestSecurityWarnings(t *testing.T) {
 	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 3 || !strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann") {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
-	who := func(context.Context) ([]string, error) { return h.server.warned(ctx) }
+	who := func(context.Context) ([]string, error) { return h.server.warned(ctx, store.Action{}) }
 	for range 2 {
 		if err := notify.Later(ctx, h.server.Kube, mailed, who, who, now.Add(time.Minute)); err != nil {
 			t.Fatal(err)
@@ -117,13 +117,12 @@ func TestSecurityWarnings(t *testing.T) {
 		t.Fatalf("mails of the identity's changes: %q", sent)
 	}
 
-	// A new admin is not asked about themselves before their invitation came.
+	// Who becomes an admin with their account has their invite, and hears no warning of themselves.
 	sent = nil
-	users := h.server.Identity.(*fakeIdentity).users
-	users["cem"] = keycloak.User{Username: "cem", Email: "cem@example.org", Groups: []string{cell.AdminGroup}, Active: true}
-	record("n", store.ByPerson, "createUser", "", store.Succeeded, time.Second, "user/cem", "group/"+GroupAdmins)
-	if err := h.server.warnSecurity(ctx); err != nil || len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? cem is a new admin") {
-		t.Fatalf("a new admin: %q %v", sent, err)
+	fake.users["cleo"] = keycloak.User{Username: "cleo", Email: "cleo@example.org", Groups: []string{cell.AdminGroup}, Active: true}
+	record("g", store.ByPerson, "createUser", "", store.Succeeded, time.Second, "user/cleo", "group/"+GroupAdmins)
+	if err := h.server.warnSecurity(ctx); err != nil || len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? cleo is a new admin, added by a person|") {
+		t.Fatalf("a new admin: %v %q", err, sent)
 	}
 }
 

@@ -585,6 +585,31 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	}
 }
 
+// A backup that still waits when its app goes is forgotten: the change that
+// removes the app made one, and a failed one is a false alarm (story C3).
+func TestBackupThatWaitsGoesWithItsApp(t *testing.T) {
+	ctx := context.Background()
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\ntype = local\n")}}
+	going := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", DeletionTimestamp: &metav1.Time{Time: time.Now()}, Finalizers: []string{"held"}}}
+	waiting := func(name, app string) *cellv1.Backup {
+		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: app}, Status: cellv1.BackupStatus{Phase: cellv1.RunPending}}
+	}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, going, waiting("quill-1", "quill"), waiting("gone-1", "gone")).WithStatusSubresource(&cellv1.Backup{}).Build()
+	r := &BackupReconciler{Client: c, Reader: c}
+	for _, name := range []string{"quill-1", "gone-1"} {
+		for range 2 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: name}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var b cellv1.Backup
+		if err := c.Get(ctx, client.ObjectKey{Name: name}, &b); !apierrors.IsNotFound(err) {
+			t.Errorf("%s stays: %v %s %q", name, err, b.Status.Phase, b.Status.Message)
+		}
+	}
+}
+
 // A backup does not start while the target switches, holds the gateway's
 // lock while it runs and lets go when it ends.
 func TestBackupWaitsForTargetSwitch(t *testing.T) {

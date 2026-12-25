@@ -402,6 +402,9 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 		if cr.Status.Phase.Ended() {
 			v := viewChangeFor(c, inLog(cr), nil, mine(cr, a), nil)
 			v.Rollback = nil // a question before the change
+			if onlyGrew(cr) {
+				v.Rollback = &rollbackView{Kind: "stays"} // nobody can take it back
+			}
 			out = append(out, v)
 			continue
 		}
