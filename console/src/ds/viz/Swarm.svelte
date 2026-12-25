@@ -86,7 +86,7 @@
   .sw {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
     margin: var(--s3) calc(var(--s3) * -1) 0;
   }
   canvas {

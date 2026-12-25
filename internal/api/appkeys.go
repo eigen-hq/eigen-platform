@@ -33,18 +33,27 @@ type appKeyView struct {
 
 // listMyAppKeys lists the apps the caller gave a key for, without the keys.
 func (s *Server) listMyAppKeys(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	out := []appKeyView{}
-	sec, err := s.appKeys(r.Context())
-	if apierrors.IsNotFound(err) {
-		writeJSON(w, http.StatusOK, map[string]any{"data": out})
-		return nil
-	}
+	out, err := s.appKeysOf(r.Context(), c.ID)
 	if err != nil {
 		return err
 	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": out})
+	return nil
+}
+
+// appKeysOf are the apps the account id gave a key for.
+func (s *Server) appKeysOf(ctx context.Context, id string) ([]appKeyView, error) {
+	out := []appKeyView{}
+	sec, err := s.appKeys(ctx)
+	if apierrors.IsNotFound(err) || id == "" {
+		return out, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	for name, raw := range sec.Data {
-		app, ok := strings.CutSuffix(name, "."+c.ID)
-		if !ok || c.ID == "" {
+		app, ok := strings.CutSuffix(name, "."+id)
+		if !ok {
 			continue
 		}
 		var k cell.AppKey
@@ -52,14 +61,13 @@ func (s *Server) listMyAppKeys(w http.ResponseWriter, r *http.Request, c *Caller
 			continue // not one they gave
 		}
 		v := appKeyView{App: app, Title: app, Scheme: k.Scheme, At: k.At}
-		if a, err := s.app(r.Context(), app); err == nil {
+		if a, err := s.app(ctx, app); err == nil {
 			v.Title = titleOf(a)
 		}
 		out = append(out, v)
 	}
 	slices.SortFunc(out, func(a, b appKeyView) int { return strings.Compare(a.App, b.App) })
-	writeJSON(w, http.StatusOK, map[string]any{"data": out})
-	return nil
+	return out, nil
 }
 
 // setMyAppKey keeps the caller's key for an app with its own sign-in.

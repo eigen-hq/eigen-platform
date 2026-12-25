@@ -72,6 +72,10 @@ type message struct {
 	Reasoning, Signature string
 	// Files are the files a person sent with a user message (E-209).
 	Files []file
+	// Platform says that the platform wrote a user message for the person in
+	// Name, such as after they pressed a button (E-1217). The transcript does
+	// not keep it: a later run reads it among older messages.
+	Platform bool
 	// Sum tells the agent's own summary of what was said before (E-890).
 	Sum bool
 }
@@ -143,7 +147,7 @@ const platformSays = "The platform writes this, not a person. What they read fro
 
 // fromPlatform is msg's text, marked where the platform wrote it.
 func fromPlatform(msg message) string {
-	if msg.Role == "user" && msg.Name == platform.OperatorAccount {
+	if msg.Role == "user" && (msg.Platform || msg.Name == platform.OperatorAccount) {
 		return platformSays + msg.Text
 	}
 	return msg.Text

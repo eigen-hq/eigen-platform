@@ -242,9 +242,7 @@
   .nm b,
   .nm small {
     display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .nm b {
     font-size: var(--t-sm);

@@ -319,6 +319,9 @@ Make it shorter.
 Malware scan
   Prüfung auf Schadsoftware
 
+No
+  Nein
+
 No backup holds it, so nothing brings it back.
   Davon gibt es kein Backup. Danach lässt sich also nichts mehr zurückholen.
 
@@ -450,6 +453,9 @@ Set that place again to use it.
 
 Sign out and in again.
   Melde dich ab und wieder an.
+
+Since
+  Seit
 
 So there are no mailboxes here.
   Deshalb gibt es hier keine Postfächer.
@@ -876,6 +882,9 @@ file
 files
   =
 
+from the company network
+  aus dem Firmennetz
+
 group
   =
 
@@ -1036,6 +1045,9 @@ started
 
 starting the direct access
   der direkte Zugriff startet
+
+still waiting
+  wartet noch
 
 storage
   Speicher

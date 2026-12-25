@@ -281,6 +281,14 @@ export const lever = (what: "break" | "hold" | "heal", namespace: string, worklo
 export const runsForReal = (namespace: string) => pull("real", { namespace });
 /** Gives the apps that update themselves what they would get tonight. */
 export const tonightsUpdates = () => pull("update", {});
+/** Lets the agents' round begin that comes by itself on a Monday morning, and mails its letter once it is written. */
+export async function mondayMorning(page: Page) {
+  const rounds = () => ask<{ running?: string; letter?: { task: string } }>(page, "GET", "/v0/rounds"), before = (await rounds()).letter?.task;
+  await pull("monday", {});
+  await expect.poll(async () => (await rounds()).letter?.task, { timeout: 60_000 }).not.toBe(before);
+  // The operator looks for a letter every five minutes, and as soon as it starts.
+  for (const what of ["break", "heal"] as const) await lever(what, "cell-system", "cell-operator");
+}
 /** Makes the machine one of this size in bytes; without one, the size it has in every other story. */
 export const machine = (size: { memory?: number; disk?: number } = {}) => pull("machine", Object.fromEntries(Object.entries(size).map(([of, n]) => [of, String(Math.round(n))])));
 /** Fills what an app keeps to so many percent of its room; 0 takes it out again. */
@@ -300,7 +308,7 @@ export async function has(browser: Browser, ...names: string[]) {
   for (const name of names) await expect.poll(async () => (await api(page, "GET", `/v0/apps/${name}/tools`)).status(), { timeout: 90_000 }).toBe(200);
 }
 
-export type Mail = { at: string; to: string[]; subject: string; text: string; html: string };
+export type Mail = { at: string; to: string[]; subject: string; text: string; html: string; files: string[] };
 
 /** The mails a person got at their provider, the newest last. */
 export async function mailsTo(who: Pick<Person, "mail">): Promise<Mail[]> {

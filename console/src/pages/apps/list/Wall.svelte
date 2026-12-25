@@ -131,7 +131,7 @@
     margin: 0;
     padding: var(--s5) 0 var(--s2);
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(7.25rem, 44%), 1fr));
     gap: var(--s5) var(--s2);
   }
   .w {
@@ -159,8 +159,8 @@
     line-height: 1.25;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
     overflow-wrap: anywhere;
     text-wrap: balance;
@@ -173,8 +173,8 @@
     color: var(--mute);
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
     overflow-wrap: anywhere;
   }

@@ -29,9 +29,6 @@ removed; {#changes} app changes
 its change did not go through ({~phase})
   die Änderung der App ist nicht durch ({phase|Failed=hat nicht geklappt|Pending=wartet noch|Rejected=abgelehnt|RolledBack=zurückgenommen|Running=läuft noch|Succeeded=erledigt|still waiting=wartet noch|{phase}})
 
-still waiting
-  wartet noch
-
 Look at the change.
   Sieh dir die Änderung an.
 

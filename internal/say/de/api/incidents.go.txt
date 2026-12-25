@@ -48,11 +48,20 @@ Nothing broke in the period, and nothing put data or people at risk.
 Incidents
   Vorfälle
 
+incidents in all
+  Vorfälle insgesamt
+
+outages among them
+  davon Ausfälle
+
 minutes an app was down
   Minuten, in denen eine App ausgefallen war
 
 signs of an attack
   Anzeichen für einen Angriff
+
+warnings among them
+  davon Warnungen
 
 not over yet
   noch nicht vorbei

@@ -917,7 +917,7 @@
   background: var(--bg-page);
 }
 /* On it, a button that is not the main one still looks like a button. */
-:is(.tk-band, .tk-page) .tk-card .b:not(.p, .q) {
+:is(.tk-band, .tk-page) :is(.tk-o, .tk-card) .b:not(.p, .q) {
   background: var(--surface);
 }
 /* A change inside an option is part of that option, not a card of its own. */

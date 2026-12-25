@@ -555,6 +555,314 @@ spec:
                 required:
                 - at
                 type: object
+              letter:
+                description: |-
+                  Letter is what a round had to say to the admins (E-1039). It stays as it
+                  was written when somebody answers it: Answer then holds what the agent
+                  said to that.
+                properties:
+                  answer:
+                    description: TaskAnswer is an agent's answer in the parts a consultant's
+                      has (E-100).
+                    properties:
+                      affected:
+                        description: |-
+                          Affected, Healthy and Unchecked are the scope of the answer: what
+                          the problem touches, what the agent checked and found healthy, and
+                          what it did not check (E-173).
+                        items:
+                          maxLength: 200
+                          minLength: 1
+                          type: string
+                        maxItems: 8
+                        type: array
+                      blocks:
+                        description: |-
+                          Blocks show readings of the task's steps (E-126) and things of the
+                          cell (E-560) with the console's own components.
+                        items:
+                          description: |-
+                            TaskBlock is one component of the answer in the A2UI shape: an id, the
+                            component from the catalog and its properties. An evidence block shows
+                            what one step of the task read; a subject block names a thing of the
+                            cell (E-560). The console reads both with the viewer's rights.
+                          properties:
+                            at:
+                              format: date-time
+                              type: string
+                            call:
+                              description: |-
+                                Call and At are the step's call and when it ran, set by the API as it
+                                accepts the answer: the steps live in the platform database (E-245).
+                              maxLength: 1024
+                              type: string
+                            component:
+                              enum:
+                              - UsageChart
+                              - AppState
+                              - Containers
+                              - LogExcerpt
+                              - Events
+                              - Change
+                              - MailServer
+                              - Guide
+                              - App
+                              - Person
+                              - Password
+                              - People
+                              - Access
+                              - Restore
+                              - Database
+                              - Databases
+                              - Address
+                              - Update
+                              - Storage
+                              - Copies
+                              - Budget
+                              - Changes
+                              - Proof
+                              type: string
+                            container:
+                              description: Container narrows Containers to one container.
+                              maxLength: 63
+                              type: string
+                            figure:
+                              description: Figure is what a UsageChart draws.
+                              enum:
+                              - memory
+                              - cpu
+                              type: string
+                            find:
+                              description: |-
+                                Find marks the lines of a LogExcerpt or the events of Events that
+                                contain it.
+                              maxLength: 200
+                              type: string
+                            group:
+                              maxLength: 253
+                              type: string
+                            id:
+                              pattern: ^[A-Za-z_][A-Za-z0-9_]{0,31}$
+                              type: string
+                            person:
+                              description: Person and Group are who an Access block
+                                is about, one of the two.
+                              maxLength: 253
+                              type: string
+                            step:
+                              description: |-
+                                Step is the number of the step (from 1) whose reading an evidence
+                                block shows; a subject block has none.
+                              format: int32
+                              minimum: 1
+                              type: integer
+                            subject:
+                              description: |-
+                                Subject is the thing a subject block shows: an app, a person's
+                                username, a group, a change, or for Changes the time since when.
+                              maxLength: 253
+                              type: string
+                            title:
+                              maxLength: 120
+                              type: string
+                          required:
+                          - component
+                          - id
+                          type: object
+                        maxItems: 6
+                        type: array
+                      findings:
+                        items:
+                          description: |-
+                            TaskFinding is one thing the agent found, with the steps of the task
+                            whose results show it.
+                          properties:
+                            claim:
+                              maxLength: 1000
+                              minLength: 1
+                              type: string
+                            quote:
+                              description: |-
+                                Quote is the figure or line the claim rests on, word for word from
+                                the result of one of its steps: the API finds it there (E-247).
+                              maxLength: 300
+                              type: string
+                            status:
+                              enum:
+                              - confirmed
+                              - suspected
+                              - ruledOut
+                              type: string
+                            steps:
+                              description: Steps are numbers of the task's steps (from
+                                1).
+                              items:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                              maxItems: 20
+                              type: array
+                          required:
+                          - claim
+                          - status
+                          type: object
+                        maxItems: 12
+                        type: array
+                      followUps:
+                        description: |-
+                          FollowUps are what the person may want next, in their words: each is
+                          one tap in the conversation (E-790).
+                        items:
+                          maxLength: 80
+                          minLength: 1
+                          type: string
+                        maxItems: 3
+                        type: array
+                      healthy:
+                        items:
+                          description: |-
+                            TaskChecked is one thing the agent checked and found healthy, with the
+                            steps of the task whose results show it.
+                          properties:
+                            steps:
+                              items:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                              maxItems: 20
+                              type: array
+                            what:
+                              maxLength: 200
+                              minLength: 1
+                              type: string
+                          required:
+                          - what
+                          type: object
+                        maxItems: 8
+                        type: array
+                      options:
+                        items:
+                          description: |-
+                            TaskOption is one way to go on. At most one option of an answer is
+                            recommended. Options that name changes exclude each other: approving one
+                            closes the others (E-247).
+                          properties:
+                            change:
+                              description: Change is the ChangeRequest the agent proposed
+                                in the task for it.
+                              maxLength: 253
+                              type: string
+                            done:
+                              maxLength: 300
+                              type: string
+                            effort:
+                              maxLength: 200
+                              type: string
+                            recommended:
+                              type: boolean
+                            risk:
+                              description: |-
+                                Risk, Effort and Done let a person weigh options at a glance
+                                (E-220): what can go wrong, what it takes, and the check that says
+                                it worked. Risk is the change's, set by the API (E-247): an option
+                                without a change has none.
+                              enum:
+                              - low
+                              - medium
+                              - high
+                              type: string
+                            title:
+                              maxLength: 200
+                              minLength: 1
+                              type: string
+                            why:
+                              maxLength: 1000
+                              type: string
+                          required:
+                          - title
+                          type: object
+                        maxItems: 4
+                        type: array
+                      receipt:
+                        description: |-
+                          Receipt is the agent's verdict on a change the task proposed, once
+                          the change ended (E-109).
+                        properties:
+                          change:
+                            maxLength: 253
+                            minLength: 1
+                            type: string
+                          outcome:
+                            enum:
+                            - worked
+                            - didNotWork
+                            - unclear
+                            type: string
+                        required:
+                        - change
+                        - outcome
+                        type: object
+                      sources:
+                        description: |-
+                          Sources are the pages on the web the agent read for the answer, for
+                          whoever wants to read on (E-945). The platform fills them.
+                        items:
+                          description: TaskSource is a page on the web an answer rests
+                            on.
+                          properties:
+                            title:
+                              maxLength: 200
+                              type: string
+                            url:
+                              maxLength: 2000
+                              type: string
+                          required:
+                          - title
+                          - url
+                          type: object
+                        maxItems: 3
+                        type: array
+                      summary:
+                        description: Summary is the answer in a few sentences.
+                        maxLength: 2000
+                        minLength: 1
+                        type: string
+                      unchecked:
+                        items:
+                          maxLength: 200
+                          minLength: 1
+                          type: string
+                        maxItems: 8
+                        type: array
+                      understood:
+                        description: Understood is what the agent took the task to
+                          be.
+                        maxLength: 1000
+                        type: string
+                    required:
+                    - summary
+                    type: object
+                  at:
+                    format: date-time
+                    type: string
+                  run:
+                    description: Run is the run of the task that wrote it.
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  taken:
+                    description: Taken are the options somebody said yes to, counted
+                      from 1.
+                    items:
+                      format: int32
+                      type: integer
+                    maxItems: 4
+                    type: array
+                required:
+                - answer
+                - at
+                - run
+                type: object
               phase:
                 description: |-
                   Pending until an agent claims it, Running while it works, then

@@ -1,8 +1,8 @@
-It is open.
-  Das Tor ist offen.
-
 Saved. For this every app starts anew, so I do it in tonight's quiet hours.
   Gespeichert. Dafür startet jede App neu. Das mache ich heute Nacht, wenn niemand darin arbeitet.
+
+It is open.
+  Das Tor ist offen.
 
 Closed, for every app within a minute.
   Das Tor ist zu, in spätestens einer Minute für alle Apps.

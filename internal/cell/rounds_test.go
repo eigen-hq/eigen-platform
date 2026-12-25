@@ -47,21 +47,30 @@ func TestRoundInput(t *testing.T) {
 	if got := RoundInput(nil); !strings.Contains(got, "first round") {
 		t.Errorf("without a letter: %q", got)
 	}
-	last := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{CreationTimestamp: metav1.NewTime(time.Date(2026, 12, 21, 5, 0, 0, 0, time.UTC))},
-		Status: cellv1.TaskStatus{Result: "All is well.\n\nOptions:\n1. Pause the old wiki", Said: []string{"No, we still need it."}}}
+	// Somebody said yes to one thing and turned down the other: the letter is
+	// what the next round starts from, not what the agent said to that (E-1039).
+	letter := cellv1.TaskAnswer{Summary: "All runs.", Findings: []cellv1.TaskFinding{{Claim: "The disk fills.", Status: "confirmed"}},
+		Options: []cellv1.TaskOption{{Title: "Lock Ben's account", Why: "He left."}, {Title: "Pause the old wiki"}, {Title: "Restart the CRM", Change: "crm-1"}}}
+	at := metav1.NewTime(time.Date(2026, 12, 21, 5, 0, 0, 0, time.UTC))
+	last := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{CreationTimestamp: at},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, FinishedAt: &at, Letter: &cellv1.TaskLetter{Run: 1, At: at, Answer: letter, Taken: []int32{1}},
+			Runs: []cellv1.TaskRun{{Number: 1}}, Answer: &cellv1.TaskAnswer{Summary: "Ben's account is locked."}, Said: []string{"Keep the wiki, we still need it."}}}
 	got := RoundInput(last)
-	for _, want := range []string{"2026-12-21 05:00 UTC", "> All is well.\n> \n> Options:", "> No, we still need it."} {
+	for _, want := range []string{"2026-12-21 05:00 UTC", "> All runs.\n> \n> Recommended:\n> 1. Lock Ben's account: He left. (somebody said yes to this)\n> 2. Pause the old wiki\n> 3. Restart the CRM (change crm-1)\n> \n> Found:\n> - [confirmed] The disk fills.",
+		"> Keep the wiki, we still need it.", "> Ben's account is locked."} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%q lacks %q", got, want)
 		}
 	}
 	last.Status.Private = true
-	if got := RoundInput(last); strings.Contains(got, "wiki") || strings.Contains(got, "need it") || !strings.Contains(got, "2026-12-21") {
-		t.Errorf("a letter that became private: %q", got)
+	if got := RoundInput(last); !strings.Contains(got, "Pause the old wiki") || strings.Contains(got, "need it") || strings.Contains(got, "is locked") {
+		t.Errorf("answered in private: %q", got)
 	}
-	last.Status.Private = false
-	last.Status.Result = strings.Repeat("ä", 3*maxLetter)
-	if n := len([]rune(RoundInput(last))); n > maxLetter+500 {
-		t.Errorf("a long letter: %d characters", n)
+	last.Status.Letter.Answer.Findings[0].Claim = strings.Repeat("ä", 3*maxLetter)
+	if got := RoundInput(last); len([]rune(got)) > maxLetter+500 || !strings.Contains(got, "Restart the CRM") {
+		t.Errorf("a long letter: %d characters", len([]rune(got)))
+	}
+	if RoundUnderWay(last) || !RoundUnderWay(&cellv1.Task{Status: cellv1.TaskStatus{Phase: cellv1.RunRunning}}) {
+		t.Error("a round with its letter still looks after things")
 	}
 }

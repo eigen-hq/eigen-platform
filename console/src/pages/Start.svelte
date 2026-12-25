@@ -295,8 +295,10 @@
   // An item in the person's words: the question, why, and who asks.
   function say(i: Item): { q: string; means?: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
-    const a = i.kind === "app" ? d?.apps.find((x) => x.name === i.app) : undefined;
-    const lead: Row["lead"] = i.kind === "app" ? { app: { title: i.appTitle ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
+    // What happens inside an app wears its sign, whoever asks (E-1216).
+    const inApp = i.kind === "app" || i.inApp;
+    const a = inApp ? d?.apps.find((x) => x.name === i.app) : undefined;
+    const lead: Row["lead"] = inApp ? { app: { title: i.appTitle ?? a?.title ?? i.app ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
     if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
@@ -1015,7 +1017,7 @@
   .capps {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
   }
@@ -1056,10 +1058,14 @@
     animation: rise 0.3s var(--ease) both;
     animation-delay: calc(var(--j) * 24ms);
   }
+  /* A name may reach into the gap beside it; a longer one breaks between syllables. */
   .ca span {
     font-size: var(--t-cap);
     color: var(--t2);
-    max-width: 100%;
+    max-width: calc(100% + var(--s2) - 2px);
+    text-align: center;
+    hyphens: auto;
+    hyphenate-limit-chars: 9 4 3;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

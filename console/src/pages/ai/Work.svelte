@@ -152,9 +152,7 @@
     display: block;
     font-size: var(--t-sm);
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .sh small {
     font-size: var(--t-cap);

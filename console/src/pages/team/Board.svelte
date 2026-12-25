@@ -399,7 +399,7 @@
   }
   .as {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
     gap: var(--s3) 4px;
   }
   .ap {
@@ -568,7 +568,7 @@
       bottom: 92px;
     }
     .as {
-      grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(4.125rem, 1fr));
     }
     .ap {
       padding-inline: 0;

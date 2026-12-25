@@ -1,0 +1,20 @@
+Go with option ${i + 1}: ${options[i]!.title}
+  =
+
+My pick
+  Meine Empfehlung
+
+done when ${o.done.charAt(0).toLowerCase()}${o.done.slice(1)}
+  Ziel: ${o.done}
+
+${o.risk} risk
+  ${{ low: "geringes", medium: "mittleres", high: "hohes" }[o.risk] ?? o.risk} Risiko
+
+Agreed
+  Zugestimmt
+
+Sending
+  Versand
+
+Go with this
+  Das nehmen wir

@@ -20,6 +20,8 @@ const JOBS: Record<string, [title: string, button: string]> = {
   replacePassword: ["Make a password someone else may know useless", "Give them a new one"],
   createMailPassword: ["Make a password for a mail program", "Make the password"],
   createDeviceCode: ["Add your computer", "Show me the command"],
+  createMyData: ["Take along what is kept about you", "Download it"],
+  createUserData: ["Take along what is kept about someone who left", "Download it"],
   createEvidence: ["Put the audit evidence together", "Download it"],
   setMail: ["Connect the mail server the cell sends with", "Connect it"],
   setDNSZone: ["Let the cell set its own addresses", "Connect it"],

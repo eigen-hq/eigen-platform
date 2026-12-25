@@ -2,6 +2,7 @@
 // and the package's download, shared by the page and the agent's block.
 import type { IconName } from "@cell/ui/icons";
 import { api, must } from "./api/client";
+import { saveAnswer } from "./save";
 import type { components } from "./api/schema";
 import { Word } from "./layers";
 import { day, dayIn } from "./time";
@@ -62,13 +63,7 @@ export const labelFor = (f: { count: number; label: string }) => (f.count !== 1 
 /** Makes the package and hands it to the browser to save; answers its file name and fingerprint. */
 export async function downloadEvidence(since: string, until?: string): Promise<{ file: string; fingerprint: string }> {
   const r = await api.POST("/v0/evidence", { body: { since, until }, parseAs: "blob" });
-  const blob = must(r) as unknown as Blob;
-  const file = /filename="([^"]+)"/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "evidence.zip";
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = file;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  const file = saveAnswer(r.response, must(r) as unknown as Blob, "evidence.zip");
   return { file, fingerprint: r.response.headers.get("X-Evidence-Fingerprint") ?? "" };
 }
 

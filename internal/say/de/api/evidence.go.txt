@@ -59,14 +59,26 @@ Changes
 {~count} in the period, each with who asked for it, who decided and how it ended; a change to an app runs with a backup first and goes back if the app is not healthy.
   {count} im Zeitraum. Bei jeder steht, wer sie angefragt hat, wer entschieden hat und wie sie ausging. Vor jeder Änderung an einer App läuft ein Backup, und geht es der App danach nicht gut, kommt der alte Stand zurück.
 
+changes in all
+  Änderungen insgesamt
+
 approved by a person
   von einem Menschen freigegeben
 
 decided by a rule
   von einer Regel entschieden
 
+turned down
+  abgelehnt
+
 rolled back
   zurückgenommen
+
+did not work
+  hat nicht geklappt
+
+waiting now
+  warten jetzt
 
 Audit log
   Protokoll
@@ -75,6 +87,9 @@ Audit log
 // {count2}: …
 {~count} recorded in the period: who did what, a person, an agent or the platform, written before it ran; {~count2}.
   {count} im Zeitraum, darunter {count2}. Aufgeschrieben ist, wer was getan hat, ob Mensch, Agent oder Plattform, und zwar jedes Mal, bevor es losging.
+
+actions in all
+  Aktionen insgesamt
 
 by people
   von Menschen
@@ -119,6 +134,9 @@ Backups and restore tests
 apps backed up
   gesicherte Apps
 
+backups made
+  gemachte Backups
+
 backups failed
   Backups, die nicht geklappt haben
 
@@ -151,8 +169,14 @@ Access review
 Who may do what as it stands now: {~count}, {~count2}, the apps each group opens and the sign-in rules; {~count3} to rights in the period.
   Wer gerade was darf: {count}, {count2}, was jede Gruppe öffnen darf und welche Regeln für die Anmeldung gelten. Dazu {count3} an den Rechten im Zeitraum.
 
+people with an account
+  Personen mit Konto
+
 people from outside
   von außen
+
+with admin rights
+  mit Admin-Rechten
 
 service accounts with admin rights
   Dienstkonten mit Admin-Rechten
@@ -185,6 +209,9 @@ Updates
 
 updates applied
   installierte Updates
+
+machines in use
+  Server im Einsatz
 
 {title} has not been scanned yet.
   {title} wurde noch nicht geprüft.
@@ -279,3 +306,78 @@ The machines now: system, kernel and Kubernetes version.
 
 Each app's known vulnerabilities by severity, as the last scan found them.
   Die bekannten Sicherheitslücken jeder App nach Schwere, wie die letzte Prüfung sie gefunden hat.
+
+went through
+  hat geklappt
+
+waiting for a yes
+  wartet auf ein Ja
+
+under way
+  läuft gerade
+
+in good order
+  in Ordnung
+
+no copy yet
+  noch keine Kopie
+
+older than planned
+  älter als geplant
+
+without its keys
+  ohne die Schlüssel
+
+tried again
+  wird wiederholt
+
+from anywhere
+  von überall
+
+from anywhere, signed in
+  von überall, nach der Anmeldung
+
+was down
+  war ausgefallen
+
+sign of an attack
+  Anzeichen für einen Angriff
+
+was at risk
+  war in Gefahr
+
+by rule: the owner's own app
+  nach Regel: eigene App dieser Person
+
+by rule: an unused own app ends after 14 days
+  nach Regel: eine unbenutzte eigene App endet nach 14 Tagen
+
+by rule: an agent's change the platform can undo
+  nach Regel: Änderung eines Agenten, die sich zurücknehmen lässt
+
+by rule: the catalog's update in the update window
+  nach Regel: Update aus dem Katalog im Zeitfenster für Updates
+
+by rule: more room before it ran full
+  nach Regel: mehr Platz, bevor es voll wurde
+
+by rule: a new build of the app's own source
+  nach Regel: neuer Stand aus dem eigenen Code der App
+
+by rule: malware found
+  nach Regel: Schadsoftware gefunden
+
+by rule: the sensor saw an attack
+  nach Regel: der Wächter hat einen Angriff gesehen
+
+by rule: another option was approved
+  nach Regel: ein anderer Vorschlag wurde angenommen
+
+by rule: a revised change replaced it
+  nach Regel: eine überarbeitete Änderung hat sie ersetzt
+
+by rule: the problem it was for is gone
+  nach Regel: das Problem dahinter ist weg
+
+needed no approval
+  brauchte keine Freigabe

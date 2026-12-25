@@ -23,11 +23,13 @@ const PROPOSES: Record<string, string> = {
 };
 
 // As the API (E-1035): a plan of one step is that step, one of several says each.
-function proposes(p: Proposal): Pick<Item, "title" | "means" | "does" | "text"> {
+function proposes(p: Proposal): Pick<Item, "title" | "means" | "does" | "text" | "app" | "inApp"> {
   const steps = planSteps(p).map((s) => ({ says: stepSays({ says: s.says }).replaceAll("`", ""), ...(s.means && { means: s.means }), ...(stepText(s) && { text: stepText(s) }) }));
   const [first, ...more] = steps;
+  const apps = [...new Set(planSteps(p).map((s) => s.call?.app ?? s.tool?.app ?? (s.command as { app?: string } | undefined)?.app))];
+  const inside = apps.length === 1 && apps[0] ? { app: apps[0], inApp: true } : {};
   if (!first) return { title: PROPOSES[p.operation] ?? p.operation };
-  return more.length ? { title: `${first.says}, and ${more.length} more ${more.length === 1 ? "step" : "steps"}`, does: steps } : { title: first.says, means: first.means, text: first.text };
+  return more.length ? { title: `${first.says}, and ${more.length} more ${more.length === 1 ? "step" : "steps"}`, does: steps, ...inside } : { title: first.says, means: first.means, text: first.text, ...inside };
 }
 
 function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Alert"][]): Item[] {
@@ -59,7 +61,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
     if (t.proposal && !t.proposal.sent && !t.proposal.ended && ended) {
       const p = t.proposal;
       out.push({
-        id: `proposal:${t.name}:${p.step}`, kind: "proposal", ...proposes(p), why: says, app, by, at: p.at, open,
+        id: `proposal:${t.name}:${p.step}`, kind: "proposal", app, ...proposes(p), why: says, by, at: p.at, open,
         actions: [act("yes", "Approve", "approveProposal", name, { step: p.step }, p.credentials.length ? ["credentials"] : undefined), act("no", "Decline", "replyTask", name, { text: "Rejected.", proposal: p.step })],
       });
     } else if ((!t.proposal || t.proposal.ended) && t.phase === "WaitingForInput" && !t.parent) {

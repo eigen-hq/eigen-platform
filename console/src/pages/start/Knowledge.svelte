@@ -17,6 +17,7 @@
   import { visit } from "../../lib/visit";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Message from "../../lib/ui/Message.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -153,7 +154,7 @@
   let search = $state<components["schemas"]["KnowledgeSearch"] | null>(null);
   let choosing = $state(location.hash === "#/search");
   const how = $derived(
-    !search ? "" : search.problem ? "The search has a problem" : search.state === "on" ? "Finds by meaning, too" : search.state === "reading" ? `Learning to find by meaning, ${search.read}%` : search.state === "starting" ? "Getting ready to find by meaning" : search.decide ? "Finds words only. Find by meaning, too?" : "Finds words only",
+    !search || search.problem ? "" : search.state === "on" ? "Finds by meaning, too" : search.state === "reading" ? `Learning to find by meaning, ${search.read}%` : search.state === "starting" ? "Getting ready to find by meaning" : search.decide ? "Finds words only. Find by meaning, too?" : "Finds words only",
   );
   // Read again while it learns, so the line shows how far it is.
   $effect(() => {
@@ -286,10 +287,18 @@
     <input type="search" bind:value={q} placeholder="What are you looking for?" aria-label="Search the knowledge" onkeydown={(e) => e.key === "Enter" && hits?.[0] && go(hits[0].id)} />
   </label>
   <button type="button" class="b p share" onclick={() => (form = {})}><Icon name="plus" size={14} />Share something</button>
-  {#if how}<button type="button" class="lk how" class:bad={!!search?.problem} onclick={() => (choosing = true)}>{how}</button>{/if}
+  {#if how}<button type="button" class="lk how" onclick={() => (choosing = true)}>{how}</button>{/if}
 </div>
 
-{#if searchFailed}<div class="dwrap dtop"><Failure error={searchFailed} doing="the search" /></div>{/if}
+{#if searchFailed}<div class="dwrap dtop"><Failure error={searchFailed} doing="the search" /></div>
+{:else if search?.problem}
+  <div class="dwrap dtop">
+    <Message title="The search does not find everything right now" mood="sorry" broke>
+      {#snippet says()}<p>It finds your exact words. What says the same in other words may be missing until it works again.</p>{/snippet}
+      {#snippet way()}<div class="acts"><button type="button" class="b p" onclick={() => (choosing = true)}>See what helps</button></div>{/snippet}
+    </Message>
+  </div>
+{/if}
 
 <div class="dgrid of"><Offers offers={proposals} about="Knowledge" max={1} /></div>
 
@@ -480,9 +489,6 @@
     font-size: var(--t-sm);
     cursor: pointer;
     text-align: left;
-  }
-  .how.bad {
-    color: var(--bad);
   }
   .space {
     margin-top: var(--s3);

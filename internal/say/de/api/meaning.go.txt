@@ -19,6 +19,9 @@ The search needs one that understands German and English alike.
 Name the model yourself, or choose another provider.
   Gib das Modell selbst an oder wähle einen anderen Anbieter.
 
+It has used up its budget for this month. It understands meaning again when the month ends or its budget on the AI page is raised.
+  Ihr Budget für diesen Monat ist aufgebraucht. Sie findet wieder nach dem Sinn, sobald der Monat endet oder ihr Budget auf der Seite KI erhöht wird.
+
 {provider} has no model for the search
   {provider} hat kein Modell für die Suche
 

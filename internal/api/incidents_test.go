@@ -148,7 +148,7 @@ func TestIncidents(t *testing.T) {
 	for _, f := range s.Facts {
 		facts[f.Label] = f.N
 	}
-	if facts["incidents"] != 4 || facts["outages"] != 2 || facts["signs of an attack"] != 2 || facts["minutes an app was down"] != 10 || facts["not over yet"] != 1 ||
+	if facts["incidents in all"] != 4 || facts["outages among them"] != 2 || facts["signs of an attack"] != 2 || facts["minutes an app was down"] != 10 || facts["not over yet"] != 1 ||
 		len(s.Gaps) != 1 || s.Gaps[0].Text != "Not over yet: Shop started a command line, as attackers do. The cell is cutting the app off." || s.Gaps[0].Page != "/malware" {
 		t.Errorf("section: %+v", s)
 	}

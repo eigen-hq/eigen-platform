@@ -3528,7 +3528,7 @@ paths:
         an account with an invitation or no account, also when the caller is
         gone before it ends (E-1136). Where no mail reaches them (the cell
         sends none, they have no address, or their mailbox is in the cell),
-        the account comes without one, the answer has no `invite`, and
+        the account comes without one, `notInvited` says why, and
         inviteUser gives the one-time password to hand over. A
         program's password comes from createUserToken. An app calling for an
         admin takes in people who work here, and nothing more: no groups,
@@ -3616,6 +3616,31 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/users/{name}/data:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: createUserData
+      x-asked: >-
+        someone who left wants their data; gdpr request of a former employee; subject access request; what do we
+        store about a former employee
+      x-for-person: true
+      description: |
+        Everything the platform keeps about somebody who is locked out or
+        removed, as createMyData gives it to people who can sign in, to hand
+        over to them (E-1261, GDPR Art. 15 and 20). What only they may read
+        (private conversations, the agents' notes about them, their own pages
+        in Knowledge) is left out and counted. Each conversation in it shows
+        that the admin opened it. 409 takes-it-themselves while their account
+        is open: they take it in Settings. Admins.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The package., content: {application/zip: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/users/{name}/tokens:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -6594,6 +6619,33 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/data:
+    post:
+      operationId: createMyData
+      x-asked: >-
+        what do you store about me; everything you know about me; gdpr request for my own data; right of access;
+        take my data along; download my data; copy of my personal data
+      x-for-person: true
+      description: |
+        Everything the platform keeps about the caller as one zip (E-1261,
+        GDPR Art. 15 and 20), made now and kept nowhere: your-data.html to
+        read, with how long each thing stays; your-data.json with all of it
+        for a program; a page per conversation with the agents and its files.
+        It holds the account, sign-ins, conversations and who else opened
+        them, the agents' notes about them, what they wrote in Knowledge,
+        requests, computers, what they did and what was done to their
+        account, and how much AI they used. No password or key. What an app
+        holds of them stays in the app; the page names the apps. A source
+        that cannot be read fails the call (503). For the caller alone: an
+        app never gets it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The package., content: {application/zip: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
   /v0/me/notes:
     get:
@@ -14529,7 +14581,7 @@ components:
             task: {type: string}
             at: {type: string, format: date-time}
             summary: {type: string}
-            recommends: {type: integer, minimum: 0, description: "How many things it recommends."}
+            recommends: {type: integer, minimum: 0, description: "How many of the things it recommends nobody decided yet."}
     Duty:
       type: object
       additionalProperties: false
@@ -14763,6 +14815,7 @@ components:
             sentAt: {type: string, format: date-time}
             expires: {type: string, format: date-time, description: "Only for a mailed link: when it stops working. A one-time password has no end."}
             by: {type: string, description: "Who sent it; left out when not known, as for the cell's first person."}
+        notInvited: {type: string, description: "Only in the answer to createUser: why the invitation asked for did not go out. Say this reason, no other; inviteUser gives a one-time password to hand over."}
         guest: {type: boolean, description: "Only true: someone from outside the company, who opens only `apps` and what their groups open (E-939)."}
         apps: {type: array, items: {type: string}, description: "Only for someone from outside: the apps they were let in to by name (`setGuestApps`)."}
         mailRevoking: {type: boolean, description: "Only in the answer to a lock, and only true: see MailLater."}
@@ -15304,6 +15357,7 @@ components:
         does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
         text: {type: string, description: "All the app shows before a yes, word for word, such as the mail that goes out: show it to the person as it stands before they say it."}
         app: {type: string, description: "The app it is about; none for the cell."}
+        inApp: {type: boolean, description: "Whether a yes does something inside that app and nowhere else, such as sending an invoice."}
         appTitle: {type: string, description: "What people call the app; only for kind app."}
         uid: {type: string, description: "The app's own name for it, the same as long as it is the same matter; only for kind app."}
         priority: {type: integer, minimum: 1, maximum: 9, description: "1 is urgent and worth telling at once, 5 is usual, 9 can wait longest; only for kind app."}
@@ -15496,6 +15550,15 @@ components:
           allOf: [{$ref: "#/components/schemas/TaskAnswer"}]
           nullable: true
           description: "The answer in parts, when the agent gave one (E-100)."
+        letter:
+          type: object
+          additionalProperties: false
+          description: "What a round had to say to the admins, once its conversation went on after it (E-1039): answer is then the one to what somebody wrote back. Each thing it recommends stands for itself and stays open until somebody takes it up: reply with \"Go with option 2: \" and the title of the second, word for word. Absent before that, when answer is the letter, and for any other task."
+          required: [at, answer, taken]
+          properties:
+            at: {type: string, format: date-time, description: "When it was written."}
+            answer: {$ref: "#/components/schemas/TaskAnswer"}
+            taken: {type: array, maxItems: 4, items: {type: integer, minimum: 1}, description: "The options somebody said yes to, by their number from 1. One with a change is decided there."}
         reply:
           type: object
           nullable: true
@@ -15508,6 +15571,7 @@ components:
             text: {type: string}
             change: {type: string, description: "The reply is the platform's news of this change: the answer to it carries a receipt for it."}
             attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}, description: "The files the person sent with the reply (E-209)."}
+            platform: {type: boolean, description: "The platform wrote it for the person, such as after they pressed a button: no words of theirs."}
         queued:
           type: array
           description: "People's messages sent while the agent works (E-218), oldest first: the agent reads them before its next model call. A run that ends with messages queued goes on with the first."
@@ -15520,6 +15584,7 @@ components:
               at: {type: string, format: date-time}
               text: {type: string}
               attachments: {type: array, items: {$ref: "#/components/schemas/TaskAttachment"}}
+              platform: {type: boolean, description: "As in reply."}
         proposal:
           allOf: [{$ref: "#/components/schemas/TaskProposal"}]
           nullable: true

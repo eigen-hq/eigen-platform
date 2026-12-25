@@ -156,7 +156,7 @@
   }
   .apps {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
     gap: 4px;
   }
   .apps button {
