@@ -13,15 +13,19 @@ Each stands under its name. Nothing was done.
 Call it again with that.
   Ruf es damit noch einmal auf.
 
+Call it again without it.
+  Ruf es ohne das noch einmal auf.
+
+// {needs}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
+Call it again with {~needs}{about} in its place.
+  Ruf es noch einmal auf, stattdessen mit {needs}{about}.
+
 This tool has no argument "{name}"
   Dieses Werkzeug hat kein Argument „{name}“
 
 // {in}: nothing
-{name} takes {~in}. Nothing was done.
-  {name} nimmt {in}. Getan wurde nichts.
-
-Call it again without it.
-  Ruf es ohne das noch einmal auf.
+{name} takes {~in}{meant}. Nothing was done.
+  {name} nimmt {in|nothing=nichts|{in}}{meant}. Es ist nichts passiert.
 
 The argument {name} does not fit
   Das Argument {name} passt nicht

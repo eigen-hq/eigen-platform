@@ -153,7 +153,7 @@
         <summary>{script ? login : email || (guest ? "Their mail address" : "No mail address: you hand over a password")}</summary>
         <div class="more">
           <label>Name<input bind:value={() => name, (v) => (own.name = v)} required autocomplete="off" /></label>
-          {#if !script}<label>Mail address<input type="email" bind:value={() => email, (v) => (own.email = v)} autocomplete="off" /></label>{/if}
+          {#if !script}<label>Mail address<input type="email" spellcheck="false" bind:value={() => email, (v) => (own.email = v)} autocomplete="off" /></label>{/if}
           <label>Sign-in name<input bind:value={() => login, (v) => (own.login = v)} required pattern={"[a-z0-9][a-z0-9._\\-]{1,62}"} autocomplete="off" spellcheck="false" />{#if taken && own.login !== undefined}<small class="bad">Someone has this one. {free} is free.</small>{/if}</label>
         </div>
       </details>

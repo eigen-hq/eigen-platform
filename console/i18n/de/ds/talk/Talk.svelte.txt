@@ -7,6 +7,9 @@ This is over: ${s.why}.
 Stopped by ${byWhom(s.by)}.
   Gestoppt von ${byWhom(s.by)}.
 
+This waits for you: ${waits.map((x) => plain(x)).join(". ")}
+  Das wartet auf dich: ${waits.map((x) => plain(x)).join(". ")}
+
 ${text}\n\n(Asked about ${place})
   =
 

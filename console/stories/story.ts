@@ -5,6 +5,7 @@
 // does not have.
 import { readFileSync } from "node:fs";
 import { test as base, type Browser, type Page } from "@playwright/test";
+import { byKeys } from "./keys.ts";
 import { open, type Device, type Person } from "./people.ts";
 
 /** One line of a story. later says why no test here proves it: only a real cell can show it, or the product does not keep it yet. */
@@ -27,10 +28,11 @@ export function read(): Map<string, Told> {
   return all;
 }
 
-/** A test after which every browser is closed again: a page left open goes on asking the cell. */
+/** A test after which every browser is closed again: a page left open goes on asking the cell. With KEYS=1 nobody in it has a mouse. */
 export const test = base.extend<{ closing: void }>({
   closing: [
     async ({ browser }, use) => {
+      if (process.env.KEYS) await byKeys(browser);
       await use();
       await Promise.all(browser.contexts().map((c) => c.close()));
     },

@@ -228,7 +228,7 @@
         {/snippet}
       </Row>
       {@render failure(`dl:${latest.folder}`, "downloading the export")}{@render saved(latest.folder)}
-      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", [latest, ...latest.parts, ...latest.apps].filter((x) => x.phase === "Failed" && x.message).map((x) => x.message).join("\n"))} doing="the export" onretry={exportAll} /><p class="hint">{sentenceOf(plainOf(latest.message))}</p></div>{/if}
+      {#if latest.phase === "Failed" && latest.message}<div class="tf"><Failure error={quoted("The last export is not complete.", [latest, ...latest.parts, ...latest.apps].filter((x) => x.phase === "Failed" && x.message).map((x) => x.message).join("\n"))} doing="the export" onretry={exportAll} /></div>{/if}
       {#if strip(latest).length && !live(latest.phase)}
         {@const parts = strip(latest)}
         {@const total = parts.reduce((s, p) => s + p.size, 0)}

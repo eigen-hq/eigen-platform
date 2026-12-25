@@ -4,6 +4,12 @@ Only ${andList([...to.groups.map(groupName), ...to.people.map(called)]) || "nobo
 Who may open it
   Wer sie öffnen darf
 
+person
+  Person
+
+people
+  Personen
+
 {called(u)}, take away
   {called(u)}, wegnehmen
 

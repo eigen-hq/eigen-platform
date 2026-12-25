@@ -4,6 +4,9 @@ Reading …
 Starting …
   Ich lege los …
 
+${on.chosen.length ? "I am setting up the rest. " : ""}${listed(waits)} ${waits.length === 1 ? "starts by itself" : "start by themselves"} once there is room.
+  ${on.chosen.length ? "Den Rest richte ich ein. " : ""}${listed(waits)} ${waits.length === 1 ? "startet" : "starten"} von selbst, sobald Platz ist.
+
 Your old cell is moving in.
   Deine alte Plattform zieht gerade ein.
 

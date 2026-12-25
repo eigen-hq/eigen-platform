@@ -315,6 +315,10 @@ const (
 	helperTakes = 512 << 20
 )
 
+// sandboxOverhead is what the sandbox takes beside a pod's containers, as the
+// cell adds it to each (deploy/base/sandbox.yaml).
+const sandboxOverhead = 32 << 20
+
 // memory asks for asks bytes and lets the container take takes at most.
 func memory(asks, takes int64) corev1.ResourceRequirements {
 	return corev1.ResourceRequirements{
@@ -744,9 +748,26 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	ended := err == nil && slices.ContainsFunc(job.Status.Conditions, func(c batchv1.JobCondition) bool {
 		return c.Status == corev1.ConditionTrue && (c.Type == batchv1.JobComplete || c.Type == batchv1.JobFailed)
 	})
+	platforms, err := cell.MachinePlatforms(ctx, r.Reader)
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	work := r.Builder.buildJob(d, platforms)
+	// Both parts run at once, each in a sandbox, so nothing starts before
+	// there is room for both: the first would hold its memory and wait for
+	// the second, which waits for that memory (E-1240).
+	needs := podMemory(daemon) + podMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
+	building := func() { r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".") }
 	var runs corev1.Pod
 	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs); apierrors.IsNotFound(err) {
 		if !ended {
+			if free, ok, err := r.buildRoom(ctx); err != nil {
+				return ctrl.Result{}, err
+			} else if ok && free < needs {
+				building()
+				d.Status.NeedsMemory = needs
+				return ctrl.Result{}, nil
+			}
 			if err := controllerutil.SetControllerReference(d, daemon, r.Scheme(), controllerutil.WithBlockOwnerDeletion(false)); err != nil {
 				return ctrl.Result{}, err
 			}
@@ -761,18 +782,21 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	// Its Job starts once it has a machine: it would give up on a BuildKit
 	// without one (E-912).
 	if why, _ := unplaced([]corev1.Pod{runs}); !ended && runs.Spec.NodeName == "" && (why == "" || strings.Contains(why, noMemory)) {
-		r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".")
+		building()
 		if why == "" { // the scheduler has not looked at it yet
 			return ctrl.Result{RequeueAfter: 2 * time.Second}, nil
 		}
-		d.Status.NeedsMemory = podMemory(&runs)
+		d.Status.NeedsMemory = needs
 		return ctrl.Result{}, nil
 	}
-	platforms, err := cell.MachinePlatforms(ctx, r.Reader)
-	if err != nil {
-		return ctrl.Result{}, err
+	done, msg, err := r.runJob(ctx, d, work)
+	if !done && err == nil && d.Status.NeedsMemory > 0 {
+		// Something else took the room meanwhile: it gives its own back, and
+		// waits for both again.
+		building()
+		d.Status.NeedsMemory = needs
+		return ctrl.Result{}, r.stopJobs(ctx, d)
 	}
-	done, msg, err := r.runJob(ctx, d, r.Builder.buildJob(d, platforms))
 	if done {
 		// The build's BuildKit has nothing left to do.
 		if err := r.Delete(ctx, daemon); client.IgnoreNotFound(err) != nil {
@@ -924,6 +948,31 @@ func builtVersion(d *cellv1.Deploy, digest string) string {
 		return c[:min(12, len(c))]
 	}
 	return "sha256-" + strings.TrimPrefix(digest, "sha256:")[:12]
+}
+
+// buildRoom is how much memory the scheduler still has to give on the machine
+// builds run on; not ok when none takes pods, which the scheduler says itself.
+func (r *DeployReconciler) buildRoom(ctx context.Context) (free int64, ok bool, err error) {
+	var nodes corev1.NodeList
+	if err := r.Reader.List(ctx, &nodes, client.HasLabels{serverLabel}); err != nil || len(nodes.Items) == 0 {
+		return 0, false, err
+	}
+	var pods corev1.PodList
+	if err := r.Reader.List(ctx, &pods); err != nil {
+		return 0, false, err
+	}
+	for i := range pods.Items {
+		// Another build that began a moment ago has no machine yet.
+		if p := &pods.Items[i]; p.Namespace == buildNamespace && p.Spec.NodeName == "" {
+			p.Spec.NodeName = nodes.Items[0].Name
+		}
+	}
+	for _, m := range machineRoom(nodes.Items, pods.Items) {
+		if m.Open {
+			free, ok = max(free, m.Memory-m.Requested), true
+		}
+	}
+	return free, ok, nil
 }
 
 // stopJobs ends a cancelled deploy's fetch, build and checks.

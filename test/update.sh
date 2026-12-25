@@ -247,5 +247,14 @@ for i in 1 2 3; do
   echo "let in after $took s, refused after $gone s"
 done
 
+log "another model is taken without a restart, which would cut answers off"
+gateway() { kc -n cell-system get pods -l app.kubernetes.io/name=cell-models -o jsonpath='{range .items[*]}{.metadata.uid}{.status.containerStatuses[0].restartCount}{end}'; }
+runs=$(gateway)
+kc -n cell-system create secret generic cell-agent-llm --from-literal=order=anthropic --from-literal=anthropic.apiKey="sk-$(rand)" >/dev/null
+chosen() { kc -n cell-system get configmap cell-models-status -o jsonpath='{.data.models\.json}' | grep -q '"configured":true'; }
+took=$(seconds "the gateway does not take another model" chosen) || exit 1
+[ "$(gateway)" = "$runs" ] || fail "the gateway started again for another model"
+echo "taken after $took s, by the same gateway"
+
 if [ "$mode" = power ]; then log "passed: $base updated itself to $good, though the power went twice"
 else log "passed: $base went back from $bad and updated itself to $good"; fi

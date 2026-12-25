@@ -25,7 +25,7 @@
   import Step from "../../ds/page/Step.svelte";
   import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
-  import { backedUp, broughtAs, copyable, plainOf, quoted, restorable, sentenceOf, when } from "./backups";
+  import { backedUp, broughtAs, copyable, quoted, restorable, when } from "./backups";
   import CopyRoom from "./CopyRoom.svelte";
   import { waits } from "./shared";
 
@@ -227,25 +227,24 @@
   {#if c && FAILED.includes(c.phase)}
     <div class="tf">
       <Failure error={c.phase === "Rejected" ? `${missed(r)} An admin said no to it.` : quoted(`${missed(r)}${r.what === "copy" ? ` ${called(r.app)} itself is as it was.` : ""}`, c.message)} doing={r.what === "copy" ? `opening a copy of ${called(r.app)}` : `bringing ${called(r.app)} back`} />
-      {#if c.phase !== "Rejected" && c.message}<p class="q">{sentenceOf(plainOf(c.message))}</p>{/if}
       <p class="ways">{#if r.what === "copy" && c.phase !== "Rejected"}<a class="lk" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>See or remove the copy ›</a>{/if}<a class="lk" {href}>Open the change ›</a></p>
     </div>
   {:else}<div class="res" role="status">
     {#if c && waits(c)}
-      <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b><small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
+      <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b>{" "}<small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
     {:else if c && waitsForRoom(c)}
-      <Mascot mood="listen" size={32} /><span><b>The copy of {called(r.app)} waits for room.</b><small>It opens by itself as soon as there is some. {called(r.app)} itself runs on as it is.</small></span><a class="b" href="/storage">See what uses the room</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => drop(r)}>Go without it</button>
+      <Mascot mood="listen" size={32} /><span><b>The copy of {called(r.app)} waits for room.</b>{" "}<small>It opens by itself as soon as there is some. {called(r.app)} itself runs on as it is.</small></span><a class="b" href="/storage">See what uses the room</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => drop(r)}>Go without it</button>
     {:else if c?.phase === "Succeeded"}
       <Mascot mood="happy" size={32} />
       {#if r.file}
-        <span><b>{base(r.file.shown)} is back.</b><small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.</small></span>
+        <span><b>{base(r.file.shown)} is back.</b>{" "}<small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.</small></span>
       {:else if r.what === "copy"}
-        <span><b>A copy of {called(r.app)} as it was {r.text} runs beside it.</b><small>Take what you need, then remove the copy on its page.</small></span><a class="b p" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>Open the copy</a>
+        <span><b>A copy of {called(r.app)} as it was {r.text} runs beside it.</b>{" "}<small>Take what you need, then remove the copy on its page.</small></span><a class="b p" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>Open the copy</a>
       {:else}
-        <span><b>{called(r.app)} is back as it was {r.text}.</b><small>What it held before lies in a safety backup.</small></span><a class="b p" href={`/apps/${encodeURIComponent(r.app.name)}`}>Open {called(r.app)}</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => undo(r)}><Icon name="undo" />Undo</button>
+        <span><b>{called(r.app)} is back as it was {r.text}.</b>{" "}<small>What it held before lies in a safety backup.</small></span><a class="b p" href={`/apps/${encodeURIComponent(r.app.name)}`}>Open {called(r.app)}</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => undo(r)}><Icon name="undo" />Undo</button>
       {/if}
     {:else}
-      <Mascot mood="think" size={32} ring /><span><b class="agentv">{r.file ? `${base(r.file.shown)} is coming back …` : r.what === "copy" ? `The copy of ${called(r.app)} is coming up …` : `${called(r.app)} is coming back to ${r.text} …`}</b><small>You can leave this page; I tell you when it is done.</small></span><a class="lk" {href}>Follow it ›</a>
+      <Mascot mood="think" size={32} ring /><span><b class="agentv">{r.file ? `${base(r.file.shown)} is coming back …` : r.what === "copy" ? `The copy of ${called(r.app)} is coming up …` : `${called(r.app)} is coming back to ${r.text} …`}</b>{" "}<small>You can leave this page; I tell you when it is done.</small></span><a class="lk" {href}>Follow it ›</a>
     {/if}
   </div>{/if}
   {@render failure(`undo:${r.change}`)}
@@ -303,7 +302,6 @@
             {@render failure(`again:${app.name}`)}
           {:else if v.state === "failed"}
             <Failure error={quoted("The backups could not be compared.", v.message)} doing={`comparing the backups of ${called(app)}`} onretry={() => readChanges(b.name, true)} />
-            {#if v.message}<p class="q">{sentenceOf(plainOf(v.message))}</p>{/if}
           {:else if !v.files.length}
             <p class="q">No file of {called(app)} was deleted or changed since then. Was it earlier? Go back further on the line.</p>
             {#if hasDb && copyable(b) && !runOf(`copy:${b.name}`) && asking !== `copy:${b.name}`}

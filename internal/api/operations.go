@@ -185,7 +185,8 @@ func near(ops map[string]*callable, id string) string {
 		return "" // an app and its tool
 	}
 	var names []string
-	for _, op := range found(ops, apart(id), nil) {
+	hits, _ := found(ops, apart(id), nil)
+	for _, op := range hits {
 		if len(names) < maxTakes {
 			names = append(names, op.ID)
 		}
@@ -244,9 +245,13 @@ type operationCall struct {
 // enter are the fields the person enters later.
 func (op *callable) check(p planOperation, enter []string) error {
 	misfit := func(format string, args ...any) error {
-		takes, _ := json.Marshal(op.takes)
+		var takes []string
+		for _, in := range slices.Sorted(maps.Keys(op.takes)) {
+			text, _ := modeltext.Shape(op.takes[in].(map[string]any), maxTakesAgain)
+			takes = append(takes, in+" "+text)
+		}
 		return &Error{Status: http.StatusBadRequest, Code: "misfit", Msg: op.ID + ": " + fmt.Sprintf(format, args...),
-			Detail: "It takes: " + begin(string(takes), 4000)}
+			Detail: "It takes: " + cmp.Or(strings.Join(takes, "; "), "nothing")}
 	}
 	switch {
 	case p.File != nil && !op.file:
@@ -268,7 +273,7 @@ func (op *callable) check(p planOperation, enter []string) error {
 				return errorf(http.StatusBadRequest, "%s: only the person enters it; name it in enter, and they get a link", name)
 			}
 			if _, ok := props[name]; !ok && (props != nil || schema == nil) {
-				return misfit("it takes no %s in %s", name, in)
+				return misfit("it takes no %s in %s%s", name, in, meant(schema, name))
 			}
 		}
 		required, _ := schema["required"].([]any)
@@ -1196,18 +1201,29 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 		return &Error{Status: lost.Status, Code: lost.Code, Msg: lost.Msg, Next: out.Next}
 	}
 	if len(names) == 0 {
-		for i, op := range found(ops, job, appNames) {
-			if i < maxTakes {
+		hits, sure := found(ops, job, appNames)
+		if !sure {
+			hits = hits[:min(len(hits), maxTakes)]
+		}
+		for i, op := range hits {
+			if sure && i < maxTakes {
 				out.Found = append(out.Found, view(op, maxSays, maxTaken))
 			} else {
 				out.Found = append(out.Found, view(op, 0, 0))
 			}
 		}
-		if len(out.Found) == 0 {
+		switch {
+		case len(hits) == 0:
 			out.Areas, theirs = areasOf(ops, can), theirs && who.Role == RoleAdmin
-		} else {
+		case sure:
 			// No table knows all words: whoever asks picks from all there is.
 			out.Next = append(out.Next, Step{Text: "Does none of these do it? Ask without words for the names of everything there is.", Operation: "findOperation"})
+		default:
+			out.Next = append(out.Next, Step{Text: "None of these clearly does it. Ask for one by its name for what it takes, or without words for the names of everything there is.", Operation: "findOperation"})
+		}
+		open := slices.ContainsFunc(out.Found, func(f operationFound) bool { return f.Closed == "" })
+		if len(offers) > 0 && c.Via == ViaAssistant && (!sure || !open) {
+			out.Next = append(out.Next, Step{Text: "Is it work inside an app, such as " + titleOf(offers[0].app) + "? Then one of the app's own tools does it: you know them by name.", Operation: callTool})
 		}
 		if len(offers) > 0 && c.Via != ViaAssistant { // an assistant has them already
 			out.Apps = namesOf(offers)

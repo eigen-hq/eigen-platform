@@ -49,9 +49,6 @@ There is nothing to change here. Add credit {#if at?.credit}<a>at {at.title} ↗
 Where do the answers come from?
   Woher kommen die Antworten?
 
-Where the answers come from
-  Woher die Antworten kommen
-
 Another
   Anderer
 

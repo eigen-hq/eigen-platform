@@ -204,8 +204,11 @@ func TestAssistantInManyApps(t *testing.T) {
 	}
 	// What a tool does not take says what it does take, and reaches no app.
 	before := len(played.asked)
-	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "crm", "tool": "createDeal", "arguments": map[string]any{"titel": "Tables"}}); !refused || !strings.Contains(says, "there is no titel") || !strings.Contains(says, "title?: null | string") || len(played.asked) != before {
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "crm", "tool": "createDeal", "arguments": map[string]any{"titel": "Tables"}}); !refused || !strings.Contains(says, "there is no titel (did you mean title?)") || !strings.Contains(says, "title?: null | string") || len(played.asked) != before {
 		t.Errorf("wrong arguments: %s", says)
+	}
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"app": "crm", "tool": "createDeal"}); !refused || !strings.Contains(says, "Call it again with name") {
+		t.Errorf("a wrong name for one it needs: %s", says)
 	}
 	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "erp", "tool": "createDocument"}); !refused || !strings.Contains(says, "callAppTool") {
 		t.Errorf("a look that writes: %s", says)

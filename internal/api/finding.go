@@ -263,27 +263,34 @@ const (
 	// nearBest is how much of the best one's score another needs to be named:
 	// what stood below never was what somebody meant, in 686 jobs.
 	nearBest = 0.3
+	// fits is the least score, times how many of the job's words an operation
+	// here knows at all, of one that does the job: 95 of 100 jobs for the
+	// platform reach it, and 35 of 100 for the work inside an app.
+	fits = 0.43
 )
 
 // found are the operations that do what the words of a job ask for, the best
-// first.
-func found(ops map[string]*callable, job string, names []string) []*callable {
+// first, and whether that one likely does it: words of the work inside an app
+// hit something here too.
+func found(ops map[string]*callable, job string, names []string) ([]*callable, bool) {
 	f, err := finding()
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	// Words no operation knows, such as a name, tell nothing here.
 	var apps []string
 	for _, n := range names {
 		apps = append(apps, strings.Fields(wordsOf(n))...)
 	}
-	means := slices.DeleteFunc(f.meanings(job, apps), func(ways []way) bool { return f.tells(ways) == 0 })
+	means := f.meanings(job, apps)
+	said := float64(len(means))
+	means = slices.DeleteFunc(means, func(ways []way) bool { return f.tells(ways) == 0 })
 	most := 0.0
 	for _, ways := range means {
 		most += f.tells(ways)
 	}
 	if most == 0 {
-		return nil
+		return nil, false
 	}
 	mine := says(job, []string{"my", "i", "me", "mine", "myself"})
 	score := map[*callable]float64{}
@@ -316,12 +323,10 @@ func found(ops map[string]*callable, job string, names []string) []*callable {
 		return cmp.Or(cmp.Compare(score[b], score[a]), strings.Compare(a.ID, b.ID))
 	})
 	hits = hits[:min(len(hits), maxFound)]
-	for i, hit := range hits {
-		if score[hit] < nearBest*score[hits[0]] {
-			return hits[:i]
-		}
+	if i := slices.IndexFunc(hits, func(hit *callable) bool { return score[hit] < nearBest*score[hits[0]] }); i > 0 {
+		hits = hits[:i]
 	}
-	return hits
+	return hits, len(hits) > 0 && score[hits[0]]*float64(len(means)) >= fits*said
 }
 
 // tells is how much a part of a job tells: as much as the word itself, or

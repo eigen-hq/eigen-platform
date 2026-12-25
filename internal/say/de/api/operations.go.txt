@@ -11,8 +11,8 @@ These come close: {names}.
 list or an object
   =
 
-// {begin}: object
-It takes: {~begin}
+// {takes}: any | nothing | object | …
+It takes: {~takes}
   =
 
 it takes no file
@@ -34,8 +34,8 @@ body
   =
 
 // {in}: body | path | query
-it takes no {name} in {~in}
-  =
+it takes no {name} in {~in}{meant}
+  {name} gibt es im Teil {in} nicht{meant}
 
 // {in}: body | path | query
 {name} is missing in {~in}
@@ -71,6 +71,12 @@ Do it from their sheet under Team, which shows it to you once.
 
 Does none of these do it? Ask without words for the names of everything there is.
   Passt keines davon? Frag ohne Suchworte nach den Namen von allem, was es gibt.
+
+None of these clearly does it. Ask for one by its name for what it takes, or without words for the names of everything there is.
+  Nichts davon passt eindeutig. Frag nach einer davon beim Namen, dann steht da, was sie braucht. Oder frag ohne Worte, dann kommen alle Namen, die es gibt.
+
+Is it work inside an app, such as {titleOf}? Then one of the app's own tools does it: you know them by name.
+  Geht es um Arbeit in einer App, etwa in {titleOf}? Dann macht das ein Werkzeug der App selbst: Du kennst sie beim Namen.
 
 Is it work inside an app? Take its tool from apps by the name, and ask with operation, such as "{name} {name2}", what it takes.
   Geht es um Arbeit in einer App? Nimm ihr Werkzeug aus apps beim Namen, und frag mit operation, zum Beispiel „{name} {name2}“, was es braucht.

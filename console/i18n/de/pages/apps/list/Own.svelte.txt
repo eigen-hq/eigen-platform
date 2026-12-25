@@ -19,8 +19,8 @@ Reaches nothing past its own walls
 Everyone may start own apps
   Alle dürfen persönliche Apps starten
 
-Not yet: the cell lacks {view.policy.missing.join('; ')}
-  Noch nicht. Der Plattform fehlt: {view.policy.missing.join('; ')}
+Not yet: {view.policy.missing.join('; ')}
+  Noch nicht: {view.policy.missing.join('; ')}
 
 Each reaches only what its owner allowed
   Jede erreicht nur, was die Person ihr erlaubt hat

@@ -7,6 +7,9 @@ I set up the rest now; ${one ? "this starts by itself" : "these start by themsel
 ${one ? "It starts by itself" : "They start by themselves"} once there is room.
   ${one ? "Das" : "Alles"} startet von selbst, sobald Platz da ist.
 
+There is room for all of it now.
+  Jetzt ist Platz für alles.
+
 One sign-in for all of it
   Eine Anmeldung für alles
 
@@ -48,9 +51,6 @@ How much room it takes shows once it runs.
 
 Leave out {callOf(a)}
   {callOf(a)} weglassen
-
-Leave it out
-  Weglassen
 
 Put back<span> {callOf(a)}</span>
   Doch nehmen<span>: {callOf(a)}</span>

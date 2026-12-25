@@ -56,7 +56,7 @@
 
 <Sheet title={address || "Another sender"} icon="out" mid {onclose}>
   {#if !address}
-    <form class="frm name" onsubmit={(e) => e.preventDefault()}><label>Which address sends?<input type="email" bind:value={named} placeholder="newsletter@example.com" autocomplete="off" /></label></form>
+    <form class="frm name" onsubmit={(e) => e.preventDefault()}><label>Which address sends?<input type="email" spellcheck="false" bind:value={named} placeholder="newsletter@example.com" autocomplete="off" /></label></form>
   {:else}
     <div class="pcard g">
       <div class="big"><b>{sent.toLocaleString("en")}</b><span>{sent === 1 ? "mail" : "mails"} today, usually {usual.toLocaleString("en")}{today?.bounced ? `, ${today.bounced} came back` : ""}</span></div>

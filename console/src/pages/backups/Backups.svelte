@@ -282,7 +282,7 @@
         onapp={(n) => onnavigate(itemPath("/backups", n))}
       />
       {#if placeCheck?.state === "checking"}<p class="small pchk" role="status">Checking {placeCheck.target} before it holds a copy …</p>
-      {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" />{#if admin && placeCheck.message}<p class="small why">{sentenceOf(plainOf(placeCheck.message))}</p>{/if}</div>{/if}
+      {:else if placeCheck}<div class="pchk"><Failure error={checkFailed(placeCheck.target, admin ? placeCheck.message : undefined)} doing="adding a place for the backups" /></div>{/if}
 
       {#if nights.length}
         <div class="nh"><b>{lines.title}</b></div>
@@ -341,7 +341,7 @@
           note={ready ? `from ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}` : ""}
           ready={!!ready}
         />
-        {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /><p class="small why">{sentenceOf(plainOf(exp.exports[0].message))}</p></div>{/if}
+        {#if exp.exports[0]?.phase === "Failed"}<div class="pchk"><Failure error={quoted("The last export is not complete.", exp.exports[0].message)} doing="the export" onretry={startExport} /></div>{/if}
         <div class="pline0 end">
           <span class="cap2">Starts by itself</span>
           <Seg bind:value={() => (exp.every ?? "") as Every, setEvery} options={[["", "By hand"], ["month", "Monthly"], ["quarter", "Quarterly"]]} label="How often an export starts" />
@@ -365,7 +365,7 @@
   <Sheet title={oneApp.title || oneApp.name} icon="backup" page={`/apps/${encodeURIComponent(oneApp.name)}`} onclose={() => onnavigate("/backups")}>
     {#snippet lead()}{@render appLead(oneApp)}{/snippet}
     {#if own.some(running)}<p class="says">It is being backed up right now.</p>
-    {:else if g && g.state !== "incomplete" && g.state !== "new"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} />{#if g.message}<p class="small why">{sentenceOf(plainOf(g.message))}</p>{/if}</div>
+    {:else if g && g.state !== "incomplete" && g.state !== "new"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} /></div>
     {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.` : g?.state === "new" ? "" : "There is no backup of it yet."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
     {#if rt}<Row icon={rt.passed ? "check" : "warn"} title={rt.passed ? "A copy of it came up" : "Its copy did not come up"} note={`I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}`} />{/if}
     {#if admin}
@@ -421,9 +421,6 @@
   }
   .pchk {
     margin-top: var(--s4) !important;
-  }
-  .small.why {
-    margin-top: 8px;
   }
   .nh {
     margin-top: var(--s6);

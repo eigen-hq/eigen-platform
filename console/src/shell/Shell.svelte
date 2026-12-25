@@ -9,6 +9,7 @@
   import { api, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import Icon from "@cell/ui/Icon.svelte";
+  import { skip } from "@cell/ui/keyboard";
   import Mark from "@cell/ui/Mark.svelte";
   import { alive } from "../ds/alive";
   import { strip } from "../ds/more";
@@ -110,6 +111,8 @@
 <svelte:window onkeydown={keys} />
 
 <div class="shell" class:menu>
+  <!-- Past the areas and tabs, which stand before every page. -->
+  <button type="button" class="skip" onclick={skip}>Skip to the content</button>
   <nav class="side" aria-label="Main">
     <div class="glow" aria-hidden="true"><i class="g1"></i><i class="g2"></i></div>
     <a class="brand" href="/" aria-label="Eigen Console, start"><Mark size={24} />Eigen{" "}<span class="sep">Console</span></a>
@@ -168,6 +171,25 @@
 {#if look.open}<Appearance onclose={() => (look.open = false)} />{/if}
 
 <style>
+  .skip {
+    position: fixed;
+    z-index: 60;
+    top: var(--s3);
+    left: var(--s3);
+    min-height: 40px;
+    padding: 0 var(--s4);
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--white);
+    color: var(--chrome);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+  }
+  .skip:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
   .shell {
     display: grid;
     grid-template-columns: var(--nav-w) minmax(0, 1fr);

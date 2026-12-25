@@ -179,9 +179,9 @@
     {@const at = serviceOf(provider)}
     <Notice kind="care">{#if provider.refused.reason === "refused"}Make a new key {#if at}<a class="lk" href={at.keys} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.{:else if provider.refused.reason === "unknown"}It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.{:else}There is nothing to change here. Add credit {#if at?.credit}<a class="lk" href={at.credit} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.{/if}</Notice>
   {/if}
-  <fieldset disabled={!!busy}>
+  <fieldset disabled={!!busy} role="none">
     <legend>Where do the answers come from?</legend>
-    <Kinds bind:value={choice} options={KINDS} label="Where the answers come from" onchange={changeKind} />
+    <Kinds bind:value={choice} options={KINDS} label="Where do the answers come from?" onchange={changeKind} />
   </fieldset>
   {#if choice === "mine"}{@render mine?.()}{:else}
   {#if asks && f.provider === "openai"}<span class="which"><Seg bind:value={service} options={[...AI_SERVICES.map((s): [string, string, string] => [s.id, s.title, s.logo]), ["other", "Another"]]} label="Which provider" /></span>{/if}

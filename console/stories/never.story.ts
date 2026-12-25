@@ -1,7 +1,9 @@
 // What must never happen, whoever asks and however.
 import type { Page } from "@playwright/test";
+import { calm, checker, fits, Found, parts, prepare, walk } from "@cell/ui/a11y";
 import { connectAssistant } from "./assistant.ts";
 import { filled, names, reads, told } from "./everything.ts";
+import { opener, pages } from "./pages.ts";
 import { anna, api, consoleURL, expect, jonas, lea, mira, start } from "./people.ts";
 import { story } from "./story.ts";
 
@@ -80,5 +82,32 @@ story("D1", async ({ must, as, browser, undo }) => {
     const stranger = await (await browser.newContext()).newPage();
     const open = await told((path) => stranger.request.get(consoleURL + path), there, word);
     expect(leaks(open)).toEqual([]);
+  });
+});
+
+story("D4", async ({ must, as }) => {
+  // The console's pages in all their states are looked at on made-up data
+  // (make a11y); here they show what a real cell has.
+  await must("Nothing overflows sideways on a phone, and every button is reached by thumb and by keyboard.", async () => {
+    const todo = [...pages], wrong: string[] = [];
+    const look = async (page: Page, next: () => string | undefined) => {
+      const visit = opener(page);
+      await prepare(page);
+      // The check marks what it looks at with styles of its own.
+      await (await page.context().newCDPSession(page)).send("Page.setBypassCSP", { enabled: true });
+      for (let path = next(); path; path = next()) {
+        await visit(path);
+        await calm(page);
+        const found = new Found(path);
+        await fits(page, found, undefined, "cut-off-narrow");
+        await parts(page, found, undefined, true);
+        await checker(page, found, undefined, "dark", false);
+        await walk(page, found);
+        wrong.push(...found.list());
+      }
+    };
+    const own = [start("/")];
+    await Promise.all([look(await as(anna, "phone"), () => todo.shift()), look(await as(jonas, "phone"), () => todo.shift()), look(await as(lea, "phone"), () => own.shift())]);
+    expect(wrong).toEqual([]);
   });
 });

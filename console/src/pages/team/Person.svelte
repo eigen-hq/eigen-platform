@@ -328,7 +328,7 @@
     {#if admin && edit}
       <form class="edit" use:shown onsubmit={(e) => (e.preventDefault(), save())}>
         <label>Name<input bind:value={edit.name} required autocomplete="off" /></label>
-        <label>Mail address<input type="email" bind:value={edit.email} autocomplete="off" />{#if box && edit.email.trim().toLowerCase() !== box.address.toLowerCase()}{@const to = box.address}<button type="button" class="lk" onclick={() => (edit!.email = to)}>Use {self ? "my" : "their"} mailbox, {to}</button>{:else if !box}<small>Empty takes it away.</small>{/if}</label>
+        <label>Mail address<input type="email" spellcheck="false" bind:value={edit.email} autocomplete="off" />{#if box && edit.email.trim().toLowerCase() !== box.address.toLowerCase()}{@const to = box.address}<button type="button" class="lk" onclick={() => (edit!.email = to)}>Use {self ? "my" : "their"} mailbox, {to}</button>{:else if !box}<small>Empty takes it away.</small>{/if}</label>
         <span><button class="b p sm" disabled={!!busy}>Save</button><button type="button" class="b sm" onclick={() => (edit = null)}>Cancel</button></span>
       </form>
     {/if}

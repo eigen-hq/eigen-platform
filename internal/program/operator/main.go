@@ -228,7 +228,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.WarningReconciler{Client: kube, Reader: live, Recipients: to.awake, Everyone: to.urgent},
 		&controller.TodoReconciler{Client: kube, Reader: live},
 		&controller.ExpiryReconciler{Client: kube, Reader: live, LastUse: identity.LastUse, Email: to.of},
-		&controller.ModelsReconciler{Client: kube, OpenModelImage: os.Getenv("LLM_IMAGE"), PlatformKey: cell.PlatformModelKey(s.secret)},
+		&controller.ModelsReconciler{Client: kube, OpenModelImage: os.Getenv("LLM_IMAGE"), PlatformKey: cell.PlatformModelKey(s.secret), Lists: controller.GatewayModels(cell.PlatformModelKey(s.secret))},
 		&controller.OfferedReconciler{Client: kube},
 		&controller.ModelReconciler{Client: kube, Image: os.Getenv("LLM_IMAGE")},
 		idle,
