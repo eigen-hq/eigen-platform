@@ -60,6 +60,12 @@ func asks(t *cellv1.Task) bool {
 		slices.ContainsFunc(t.Status.Rights, func(x cellv1.TaskRight) bool { return x.State == cellv1.RightOpen })
 }
 
+// removal tells whether o is an app's removal that ended.
+func removal(o client.Object) bool {
+	cr, ok := o.(*cellv1.ChangeRequest)
+	return ok && cr.Spec.Action == actionRemove && finished(cr.Status.Phase)
+}
+
 func (r *TodoReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).Named("todos").
 		For(&cellv1.Task{}, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
@@ -72,10 +78,16 @@ func (r *TodoReconciler) SetupWithManager(mgr ctrl.Manager) error {
 			if ok && cr.Spec.Task != "" && cr.Status.Phase == cellv1.RunWaitingForApproval {
 				return []reconcile.Request{{NamespacedName: client.ObjectKey{Name: cr.Spec.Task}}} // it may settle (E-841)
 			}
-			if !ok || cr.Spec.Action != actionRemove || !finished(cr.Status.Phase) {
+			if !removal(o) {
 				return nil
 			}
 			return r.asking(ctx, cr.Spec.App)
+		}), builder.WithPredicates(predicate.Funcs{
+			// Once, as it ends: asking reads every task from the API server, and a
+			// start waits until all of the cell's history went through here. The
+			// tasks themselves are looked at then.
+			CreateFunc: func(e event.CreateEvent) bool { return !e.IsInInitialList || !removal(e.Object) },
+			UpdateFunc: func(e event.UpdateEvent) bool { return !removal(e.ObjectNew) || !removal(e.ObjectOld) },
 		})).
 		// So may an app that went without one.
 		Watches(&cellv1.App{}, handler.EnqueueRequestsFromMapFunc(func(ctx context.Context, o client.Object) []reconcile.Request {
@@ -112,7 +124,7 @@ func removedAfter(ctx context.Context, c client.Reader, app string, since time.T
 		return nil, err
 	}
 	var changes cellv1.ChangeRequestList
-	if err := c.List(ctx, &changes); err != nil {
+	if err := c.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return nil, err
 	}
 	var at *metav1.Time
@@ -122,7 +134,7 @@ func removedAfter(ctx context.Context, c client.Reader, app string, since time.T
 			at = cr.Status.AppliedAt
 		}
 	}
-	return at, nil
+	return at.DeepCopy(), nil
 }
 
 // proposedFor are the apps a proposal acts on: its own, or those of a
@@ -242,7 +254,7 @@ func (r *TodoReconciler) missing(ctx context.Context, apps []string) (string, er
 // or waits for a person.
 func (r *TodoReconciler) coming(ctx context.Context, app string) (bool, error) {
 	var changes cellv1.ChangeRequestList
-	if err := r.List(ctx, &changes); err != nil {
+	if err := r.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return false, err
 	}
 	for i := range changes.Items {

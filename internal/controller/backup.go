@@ -115,7 +115,7 @@ func appTarget(ctx context.Context, c client.Reader, app *cellv1.App, now time.T
 	}
 	t.KeepDays = days
 	var list cellv1.BackupList
-	if err := c.List(ctx, &list); err != nil {
+	if err := c.List(ctx, &list, client.UnsafeDisableDeepCopy); err != nil {
 		return nil, err
 	}
 	sources, err := restoreSources(ctx, c, app.Name)
@@ -168,7 +168,7 @@ func keptCopies(backups []cellv1.Backup, app string, n int) []*cellv1.Backup {
 // keeps them until the restore read them (E-174).
 func restoreSources(ctx context.Context, c client.Reader, app string) ([]string, error) {
 	var changes cellv1.ChangeRequestList
-	if err := c.List(ctx, &changes); err != nil {
+	if err := c.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return nil, err
 	}
 	var sources []string
