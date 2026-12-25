@@ -4,6 +4,7 @@
   // for them to correct.
   import type { Snippet } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { arrived } from "@cell/ui-next/keyboard";
   import { callOf, listed } from "../../lib/onboard";
   import { movable } from "../../lib/switchover";
   import { city } from "../../lib/zone";
@@ -56,7 +57,7 @@
     <span class="mut">Or tap:</span>
     {#each all ? on.jobs : on.jobs.slice(0, 7) as j (j.id)}
       {@const lit = said.has(j.id)}
-      <button type="button" class="tap" class:lit aria-pressed={on.picked.includes(j.id)} onclick={() => tap(j.id)}>{#if on.picked.includes(j.id)}<Icon name="check" size={12} />{/if}{j.title}</button>
+      <button type="button" class="tap" use:arrived class:lit aria-pressed={on.picked.includes(j.id)} onclick={() => tap(j.id)}>{#if on.picked.includes(j.id)}<Icon name="check" size={12} />{/if}{j.title}</button>
     {/each}
     {#if !all && on.jobs.length > 7}<button type="button" class="tap more" onclick={() => (all = true)}>More<Icon name="caret" size={12} /></button>{/if}
   </div>
@@ -65,7 +66,7 @@
 <h2>What I found out</h2>
 <dl class="facts">
   <div>
-    <dt><Icon name="home" size={16} /></dt>
+    <dt><Icon name="home" size={16} /><span class="vh">Name</span></dt>
     <dd>
       {#if naming || !name}
         <label class="vh" for="company">The company's name</label>
@@ -73,12 +74,12 @@
         <input id="company" bind:value={on.company} maxlength="100" placeholder="Your company's name" autocomplete="organization" autofocus={naming} onblur={() => (naming = false)} oninput={() => ((naming = true), (on.guessed = false))} onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), (naming = false))} />
       {:else}
         <b>{name}</b>{#if on.guessed}<small>from your mail address</small>{/if}
-        <button type="button" class="lk" onclick={() => (naming = true)}>{on.guessed ? "Not quite?" : "Change"}</button>
+        <button type="button" class="lk" use:arrived onclick={() => (naming = true)}>{on.guessed ? "Not quite?" : "Change"}</button>
       {/if}
     </dd>
   </div>
-  {#if mail}<div><dt><Icon name="mail" size={16} /></dt><dd><b>Your mail stays {at}</b><small>{movable(mail?.at) ? "until you want all of it here" : "nothing to move"}</small></dd></div>{/if}
-  {#if on.zone}<div><dt><Icon name="clock" size={16} /></dt><dd><b>{city(on.zone)}</b><small>I work at night there</small></dd></div>{/if}
+  {#if mail}<div><dt><Icon name="mail" size={16} /><span class="vh">Mail</span></dt><dd><b>Your mail stays {at}</b><small>{movable(mail?.at) ? "until you want all of it here" : "nothing to move"}</small></dd></div>{/if}
+  {#if on.zone}<div><dt><Icon name="clock" size={16} /><span class="vh">Time zone</span></dt><dd><b>{city(on.zone)}</b><small>I work at night there</small></dd></div>{/if}
 </dl>
 
 <p class="ways">

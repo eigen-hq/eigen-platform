@@ -12,6 +12,7 @@
   import { Word } from "../../lib/soul";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say } from "@cell/ui-next/keyboard";
   import { ask } from "../../shell/ask.svelte";
   import { setup } from "../../shell/setup.svelte";
   import RelayForm from "../addresses/mail/RelayForm.svelte";
@@ -110,6 +111,7 @@
   $effect(() => () => void (gone = true));
   // Its first start takes minutes: whoever waits goes on from here, and nobody has to.
   async function ownMail() {
+    say("Your own mail server is on its way.");
     const sends = await on.ownMail();
     if (gone || at !== "mail") return;
     if (sends) return go("Your own mail server sends now.", "mail");
@@ -126,7 +128,7 @@
 </script>
 
 {#if at && words && step}
-  <p class="over" role="status">{#if said}<Icon name="check" size={14} />{said}{:else if on.coming.length > on.up.length}I am building. Meanwhile, {left > 1 ? `${Word(left).toLowerCase()} things only you have.` : "one thing only you have."}{:else}{left > 1 ? `${Word(left)} things only you have.` : "One thing only you have."}{/if}</p>
+  <p class="over">{#if said}<Icon name="check" size={14} />{said}{:else if on.coming.length > on.up.length}I am building. Meanwhile, {left > 1 ? `${Word(left).toLowerCase()} things only you have.` : "one thing only you have."}{:else}{left > 1 ? `${Word(left)} things only you have.` : "One thing only you have."}{/if}</p>
   <h1 bind:this={title} tabindex="-1">{words.question}</h1>
   <p class="why">{words.why}</p>
 

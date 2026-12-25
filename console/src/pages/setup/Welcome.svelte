@@ -3,9 +3,10 @@
   // is here first. The cell makes their account and hands its one-time
   // password to the sign-in, which asks for one of their own; from there they
   // are in the setup. The link works until then, so a closed tab costs nothing.
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { moves } from "../../ds/alive";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say, turned } from "@cell/ui-next/keyboard";
   import LivingCell from "../../ds/viz/LivingCell.svelte";
   import { signIn } from "../../lib/api/auth";
   import { ApiError, linked, must } from "../../lib/api/client";
@@ -32,6 +33,7 @@
     if (!(e instanceof ApiError && e.problem.code === "link-over")) return false;
     why = e.problem.detail ?? "";
     kind = "over";
+    void tick().then(() => turned());
     return true;
   };
   async function look() {
@@ -42,6 +44,7 @@
       email = a.email ?? "";
       back = !!a.email;
       kind = "who";
+      void tick().then(() => turned());
     } catch (e) {
       if (!over(e)) failed = e;
     }
@@ -56,6 +59,7 @@
     try {
       const made = must(await api.POST("/v0/first-account", { body: { name, email } }));
       inside = true;
+      say(`Come in, ${first}.`);
       pic?.beat(3);
       // They see themselves come in before the page changes.
       if (moves()) await new Promise((r) => setTimeout(r, 900));
@@ -67,12 +71,13 @@
   }
 </script>
 
+<svelte:head><title>{kind === "over" ? "A link that is over · " : kind === "who" ? (back ? "Welcome back · " : "Who are you? · ") : ""}{cell}</title></svelte:head>
 <Frame>
   {#snippet picture()}<LivingCell bind:this={pic} apps={[]} people={name.trim() && kind === "who" ? [{ id: "you", name: name.trim(), in: inside }] : []} mood={kind === "over" ? "worry" : inside ? "happy" : name ? "listen" : "hello"} label={inside ? `Your cell, with ${first} in it.` : "Your cell, still empty."} />{/snippet}
   {#if kind === "wait"}
     {#if failed}<Failure error={failed} doing="opening the link" onretry={look} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
   {:else if kind === "over"}
-    <section class="scene" role="alert">
+    <section class="scene">
       <p class="over">Nothing is broken.</p>
       <h1>This link does not work any more.</h1>
       <p class="why">{why} If you have an account, sign in with it.</p>

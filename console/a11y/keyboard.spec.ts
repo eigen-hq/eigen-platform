@@ -47,6 +47,26 @@ test("Answering what waits", async ({ page, context, baseURL }, info) => {
   await found.save(info);
 });
 
+test("The first questions of the setup", async ({ page }, info) => {
+  const found = new Found("Setup"), lost = () => page.evaluate(() => document.activeElement === document.body);
+  await visit(page, { name: "Setup", path: "/setup#company" });
+  const first = await page.title();
+  await page.keyboard.type("A bakery that needs a calendar and a place for files.");
+  await page.keyboard.press("Enter");
+  // The new question has the keyboard; what is above it is said.
+  await page.getByRole("status").filter({ hasText: "Here is what I would set up." }).waitFor();
+  if (await lost()) found.say("focus-lost", "after the first answer");
+  if ((await page.title()) === first) found.say("same-title", `"${first}"`, true);
+  for (const name of [/^Leave out/, /^Put back/]) {
+    const button = page.getByRole("button", { name }).first();
+    if (!(await tabTo(page, button))) found.say("not-by-keyboard", String(name));
+    await page.keyboard.press("Enter");
+    await calm(page);
+    if (await lost()) found.say("focus-lost", `after ${name}`);
+  }
+  await found.save(info);
+});
+
 // What opens over a page, not the next scene of one.
 for (const place of OPENED.filter((p) => p.only !== "phone" && p.scope !== "main"))
   test(`By keyboard: ${place.name}`, async ({ page }, info) => {

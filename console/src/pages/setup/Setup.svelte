@@ -4,8 +4,9 @@
   // answer. A sentence about the company becomes the apps that fit it; while
   // they are set up, the cell asks for the few logins only a person has, and
   // for the people. What it can find out or decide by itself is never asked.
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say, turned } from "@cell/ui-next/keyboard";
   import type { Mood } from "@cell/ui/mascot";
   import LivingCell, { type CellApp, type CellPerson } from "../../ds/viz/LivingCell.svelte";
   import { api, must, type Caller } from "../../lib/api/client";
@@ -90,11 +91,19 @@
     show();
     history.replaceState(null, "", to === "keys" && key ? `#${key}` : to === "people" || to === "move" ? `#${to}` : location.pathname);
     if (to === "ready") pic?.beat(3.4);
-    if (first) return;
+    // Loaded like any page: its name is read out, and the keyboard starts at the question.
+    if (first) return void tick().then(() => turned());
     scrollTo({ top: 0 });
     // The new question is read out, and Tab goes on from it.
     requestAnimationFrame(() => document.activeElement?.matches("input, textarea") || title?.focus({ preventScroll: true }));
   }
+  // The line above the question says what came of the last answer; whoever listens starts at the question and hears it after.
+  let asked = "";
+  $effect(() => {
+    const now = scene === "keys" ? `keys/${key}` : scene;
+    if (asked && now !== asked) requestAnimationFrame(() => say(title?.previousElementSibling?.textContent?.trim() ?? ""));
+    asked = now;
+  });
   // The address follows the question, so a page loaded again stands where it stood.
   $effect(() => {
     if (scene === "keys" && key && location.hash !== `#${key}`) history.replaceState(null, "", `#${key}`);
@@ -111,8 +120,9 @@
       busy = false;
     }
   }
-  const show = () => run(async () => (await on.read(), go("plan")));
+  const show = () => run(async () => (say("Reading …"), await on.read(), go("plan")));
   const yes = () => run(async () => {
+    say("Starting …");
     await on.begin();
     pic?.beat(2.8);
     go(missing(on.steps).length ? "keys" : on.steps.find((s) => s.id === "people")?.state === "open" ? "people" : "ready");
@@ -148,6 +158,8 @@
     return () => clearInterval(t);
   });
   const moving = $derived(move?.run?.phase === "Running");
+  const moves = $derived(!move?.run ? "" : moving ? "Your old cell is moving in." : "Your old cell is here.");
+  $effect(() => void (moves && say(moves)));
 
   // What the picture shows.
   let door = $state.raw<Guest[]>([]);
@@ -166,11 +178,15 @@
   ]);
   const has = (id: StepId) => on.steps.find((s) => s.id === id)?.state === "done";
   const mood = $derived<Mood>(on.reading ? "think" : scene === "ready" ? "happy" : scene === "keys" ? "ask" : scene === "hello" ? (on.about ? "listen" : "hello") : scene === "plan" ? "happy" : "neutral");
-  // Each app that comes up is felt; the picture says it, and so does the line under it.
+  // Each app that comes up is felt; the line in the picture says it, and is said.
   let was = 0;
   $effect(() => {
     const n = on.up.length;
-    untrack(() => n > was && pic?.beat(1.2));
+    untrack(() => {
+      if (n <= was) return;
+      pic?.beat(1.2);
+      if (scene) say(line);
+    });
     was = n;
   });
   const line = $derived(
@@ -183,10 +199,12 @@
   const first = $derived(me.username === "admin" || !mine?.name ? "" : firstName(mine));
   const ONE: Record<Key, string> = { models: "Your AI", backups: "Your backups", mail: "Your mail" };
   const stops = $derived(SCENES.filter((s) => s !== "keys" || keys.length));
+  const named = (s: (typeof SCENES)[number]) => (s === "keys" && keys.length === 1 ? ONE[keys[0]!] : TITLES[s]);
   const reached = (s: Scene) => been.includes(s) || (s !== "plan" && !!setup.view?.startedAt && s !== "ready");
 </script>
 
 <svelte:window onhashchange={hashed} />
+<svelte:head><title>{scene === "move" ? "Your old cell · " : scene ? `${named(scene)} · ` : ""}Setup · Console</title></svelte:head>
 
 {#snippet trouble()}{#if failed}<Failure error={failed} doing="the first setup" onretry={scene === "hello" ? show : scene === "plan" ? yes : undefined} />{/if}{/snippet}
 
@@ -198,7 +216,7 @@
           {#each stops as s (s)}
             {@const now = s === scene}
             <li class:now class:past={stops.indexOf(s) < stops.indexOf(scene as (typeof SCENES)[number])}>
-              <button type="button" disabled={!now && !reached(s) || (s === "plan" && !on.plan)} aria-current={now ? "step" : undefined} onclick={() => now || go(s)}><i></i><span>{s === "keys" && keys.length === 1 ? ONE[keys[0]!] : TITLES[s]}</span></button>
+              <button type="button" disabled={!now && !reached(s) || (s === "plan" && !on.plan)} aria-current={now ? "step" : undefined} onclick={() => now || go(s)}><i></i><span>{named(s)}</span></button>
             </li>
           {/each}
         </ol>
@@ -223,7 +241,7 @@
             <Ready {on} bind:title {busy} {grow} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
             <p class="over">{move?.run ? (moving ? "You need not wait for it." : "Everything came along.") : "You have a cell already."}</p>
-            <h1 bind:this={title} tabindex="-1">{move?.run ? (moving ? "Your old cell is moving in." : "Your old cell is here.") : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>
+            <h1 bind:this={title} tabindex="-1">{moves ? moves : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>
             <p class="why">{move?.run ? "Go on here; the move does not need you." : target?.configured ? "I bring its apps, people, mail and knowledge. You see what comes before anything changes." : "Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too."}</p>
             <div class="dsec">
               {#if target?.configured || move?.run}<MoveSheet bring />{:else if target}<TargetSheet {target} admin asks onchanged={async () => {}} />{/if}

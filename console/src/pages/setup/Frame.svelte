@@ -20,7 +20,7 @@
     <div class="pic">{@render picture()}</div>
   </aside>
 
-  <main use:alive>{@render children()}</main>
+  <main use:alive tabindex="-1">{@render children()}</main>
 </div>
 
 <style>
@@ -62,6 +62,7 @@
     align-self: start;
     min-width: 0;
     padding: clamp(var(--s4), 7vh, 64px) 0 calc(var(--s8) * 2);
+    outline: 0; /* has the keyboard only until the first Tab */
   }
   aside {
     grid-area: 2 / 2;
