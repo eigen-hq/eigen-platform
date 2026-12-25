@@ -1,12 +1,16 @@
 package api
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"io/fs"
 	"mime"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -33,7 +37,7 @@ type Console struct {
 	// a person who opens the address lands on the page that connects an
 	// assistant.
 	MCPHost string
-	Files   fs.FS // the built console: index.html and assets/
+	Files   fs.FS // the built console: index.html, index.de.html and assets/
 	// AuthOrigin is the identity's origin; the console exchanges its login
 	// code there.
 	AuthOrigin string
@@ -114,6 +118,23 @@ func (s *Server) serveMCPHost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// pageIn is the page of files in the language of who asks (E-1130), where the
+// build made one of its own: as the cookie says that the platform's pages
+// share once they know the person (console/src/lib/languages.ts), before that
+// as the browser does.
+func pageIn(r *http.Request, files fs.FS) string {
+	reads := cell.LanguageOf(r.Header.Get("Accept-Language"))
+	if c, err := r.Cookie("cell_lang"); err == nil && slices.Contains(cell.Languages, c.Value) {
+		reads = c.Value
+	}
+	if name := "index." + reads + ".html"; reads != "" {
+		if _, err := fs.Stat(files, name); err == nil {
+			return name
+		}
+	}
+	return "index.html"
+}
+
 // servePage serves a file of the console or the start page, or index.html
 // for any other path (both route in the browser).
 func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) {
@@ -133,7 +154,15 @@ func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) 
 			http.NotFound(w, r)
 			return
 		}
-		name = "index.html"
+		name = pageIn(r, files)
+		page, err := fs.ReadFile(files, name)
+		if err != nil {
+			writeError(w, unexpected(err))
+			return
+		}
+		// Not the time of the file alone: a page in another language may be older.
+		h.Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(page)))
+		h.Set("Vary", "Cookie, Accept-Language")
 	}
 	if strings.HasPrefix(name, "assets/") {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable") // file names carry a content hash
