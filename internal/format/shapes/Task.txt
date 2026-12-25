@@ -176,7 +176,7 @@ status.todos[].why string required
 status.waits object
 status.waits.at integer required
 status.waits.cuts integer
-status.waits.reason string enum=away|busy|credit|cut|limit|platform|refused|unknown required
+status.waits.reason string enum=away|budget|busy|credit|cut|limit|platform|refused|unknown required
 status.waits.since string required
 status.waits.tries integer required
 status.waits.until string required

@@ -216,8 +216,11 @@ Anna reads one letter with her coffee.
 
 ### C9 The AI budget is used up
 
+Lea asks the agent something on a day the month's money for AI is gone.
+
 - The agents pause and say so, and everything else goes on.
-- One press raises it.
+- Anna hears of it once, with the budget that would last, and one press raises it.
+- Lea's question was not lost: she gets her answer without asking again.
 
 ### C10 A laptop is stolen
 

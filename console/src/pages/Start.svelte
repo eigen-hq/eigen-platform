@@ -351,6 +351,7 @@
       await give(a);
       // Updates and restores keep a backup from before, so they go back; one file brought back does not (E-221).
       if (c) return { word: a.answer === "yes" ? "yes" : "no", mood: a.answer === "yes" ? "happy" : "neutral", undo: a.answer === "yes" && (c.action === "update" || (c.action === "restore" && !c.path)) };
+      if (card.i.kind === "budget") return { word: "yes", note: "Done. The agents go on where they were." };
       return a.answer === "do" ? { word: "yes", note: `I told ${card.i.appTitle}: ${a.label}.` } : REPLY[a.answer];
     });
   // The answer to a question about something the person asked for themselves.
@@ -399,7 +400,7 @@
   };
   // A person's change names who asks; what an agent proposes is a recommendation (E-589).
   const kind = (i: Item) => (i.actions.some((a) => a.answer === "delete") ? "I would delete its data" : i.kind === "change" && i.by.kind === "person" ? `${nameOf(i.by.name).split(" ")[0]} asks` : i.kind === "app" ? i.appTitle : KIND[i.kind]);
-  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection", app: "In an app" };
+  const KIND: Record<Item["kind"], string> = { change: "I recommend", request: "A request", question: "A question for you", proposal: "I recommend", right: "May I?", todo: "To-Do", alert: "I would cut it off", hold: "Held mail", pause: "Mail waits", attack: "Protection", app: "In an app", budget: "The agents wait" };
   // Of an app's answers the first is what it recommends.
   const primary = (a: Answer, i: Item) => (i.kind === "app" ? a === i.actions[0] : ["yes", "task", "done", "malicious", "delete", "release", "off"].includes(a.answer));
 
@@ -573,7 +574,8 @@
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}
             {/if}
             <button class="b q" disabled={busy === card.key} onclick={() => later(card)}>Later</button>
-            {#if i.kind !== "question" || asking === card.key}{@render askBtn(card.key)}{/if}
+            <!-- Without money no agent answers. -->
+            {#if i.kind !== "budget" && (i.kind !== "question" || asking === card.key)}{@render askBtn(card.key)}{/if}
           </div>
         </div>
       {:else}
