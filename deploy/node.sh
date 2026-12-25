@@ -405,6 +405,7 @@ sandboxes=/usr/local/lib/cell-sandbox
 # someone's app fails.
 install_sandbox() {
   local sum new=$1.new
+  [[ $1 == /*/cell-sandbox/[0-9]* ]] || die "not a release of the sandbox: $1"
   case $(uname -m) in
     x86_64) sum=$GVISOR_SHA256_AMD64 ;;
     aarch64) sum=$GVISOR_SHA256_ARM64 ;;
@@ -434,6 +435,20 @@ sandbox_runtime() {
   printf 'version = 3\n\n[%s]\n  runtime_type = "io.containerd.runsc.v1"\n  runtime_path = "%s/containerd-shim-runsc-v1"\n\n' "$runtime" "$1"
   printf '[%s.options]\n  TypeUrl = "io.containerd.runsc.v1.options"\n  ConfigPath = "%s/runsc.toml"\n' "$runtime" "$1"
 }
+# sweep_sandboxes <folder> <release> takes the releases no pod uses out of the
+# sandboxes' folder, all but the given one. It deletes only what is named like
+# a release there, and nothing while one of the two names is missing or it
+# cannot see what runs (E-1116).
+sweep_sandboxes() {
+  local running old
+  [[ ${1:-} == /*/cell-sandbox && ${2:-} == "$1"/[0-9]* && -d $2 ]] || return 0
+  # ls ends with 1 here: a kernel thread has no program.
+  running=$(ls -l /proc/[0-9]*/exe 2>/dev/null || true)
+  [ -n "$running" ] || return 0
+  for old in "$1"/[0-9]*; do
+    [ "$old" = "$2" ] || grep -qF " $old/" <<<"$running" || rm -rf "$old"
+  done
+}
 sandbox=$sandboxes/$GVISOR_VERSION
 if [ ! -d "$sandbox" ]; then
   progress "downloading the sandbox for own apps"
@@ -448,11 +463,7 @@ if [ "$(cat "$runtimes" 2>/dev/null)" != "$(sandbox_runtime "$sandbox")" ]; then
   sandbox_runtime "$sandbox" >"$runtimes"
   changed=1
 fi
-# ls ends with 1 here: a kernel thread has no program.
-running=$(ls -l /proc/[0-9]*/exe 2>/dev/null || true)
-for old in "$sandboxes"/*; do
-  [ "$old" = "$sandbox" ] || grep -qF " $old/" <<<"$running" || rm -rf "$old"
-done
+sweep_sandboxes "$sandboxes" "$sandbox"
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
 # Both are downloaded and checked first: a failed download leaves the k3s

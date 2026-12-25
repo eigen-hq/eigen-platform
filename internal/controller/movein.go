@@ -93,11 +93,9 @@ func (r *RestoreReconciler) importKey(ctx context.Context, rs *cellv1.Restore, a
 const importScript = `set -eu
 fail() { printf '%s: %s\n' "$1" "$(tail -c 600 /tmp/err)" > /dev/termination-log; exit 1; }
 for c in $CLAIMS; do
-  if rclone lsf --max-depth 1 "gw:files/$c" > /dev/null 2>&1; then
-    rclone sync --links --stats 0 "gw:files/$c" "/data/$c" 2>/tmp/err || fail "volume $c"
-  else
-    find "/data/$c" -mindepth 1 -delete
-  fi
+  # An empty volume leaves no folder in the export, which rclone may say with
+  # exit 3. Any other failure says nothing about the volume: it stays (E-1116).
+  rclone sync --links --stats 0 "gw:files/$c" "/data/$c" 2>/tmp/err || { [ $? = 3 ] && find "/data/$c" -mindepth 1 -delete; } || fail "volume $c"
   rclone copyto --stats 0 "gw:files/$c.owners" /tmp/owners 2>/tmp/err || fail "owners of volume $c"
   # ponytail: one chown and chmod a file whose owner or mode differs from
   # the volume's and rclone's; a volume of many owners takes a while.
