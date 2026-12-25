@@ -11,7 +11,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   // One cell for all: a story may change what the next one meets.
   workers: 1,
-  reporter: [["list"], ["./report.ts"]],
+  reporter: [["list", { printSteps: !!process.env.RUN }], ["./report.ts"]],
   use: {
     baseURL: `https://console.${process.env.WORLD_DOMAIN}`,
     proxy: { server: process.env.WORLD_OUTSIDE ?? "" },

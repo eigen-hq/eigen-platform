@@ -12,7 +12,7 @@ import (
 )
 
 // rightsTTL is how long an answer of the identity about a person's access
-// to an app counts.
+// to an app counts, as long as the app's settings stay as they are.
 const rightsTTL = 30 * time.Second
 
 // rights caches what the identity said about who may use which app.
@@ -25,6 +25,9 @@ type rights struct {
 type rightsEntry struct {
 	ok    bool
 	until time.Time
+	// of is which of the app's settings the identity knew when it answered:
+	// once it knows others, they are asked for anew.
+	of int64
 }
 
 // forget drops what is known of a person's access, after it changed.
@@ -53,7 +56,7 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	s.rights.mu.Lock()
 	e, ok := s.rights.m[key]
 	s.rights.mu.Unlock()
-	if ok && now.Before(e.until) {
+	if ok && now.Before(e.until) && e.of == app.Status.ObservedGeneration {
 		return e.ok, nil
 	}
 	pass, err := s.Identity.CheckAccess(ctx, slug, username)
@@ -64,7 +67,7 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	if s.rights.m == nil {
 		s.rights.m = map[[2]string]rightsEntry{}
 	}
-	s.rights.m[key] = rightsEntry{ok: pass, until: now.Add(rightsTTL)}
+	s.rights.m[key] = rightsEntry{ok: pass, until: now.Add(rightsTTL), of: app.Status.ObservedGeneration}
 	s.rights.mu.Unlock()
 	return pass, nil
 }

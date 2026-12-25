@@ -47,6 +47,8 @@ func run() int {
 		fmt.Printf("The cell is up after %s.\n", time.Since(start).Round(time.Second))
 	} else if len(command) == 0 {
 		return failed(errors.New("a world is up already"))
+	} else if err := world.Renewed(ctx, env); err != nil {
+		return failed(err)
 	}
 	if len(command) == 0 {
 		if err := w.Stay(); err != nil {
@@ -55,7 +57,7 @@ func run() int {
 		for _, e := range env {
 			fmt.Println("export", e)
 		}
-		fmt.Println("make smoke and make stories run in it until you end it with Ctrl-C.")
+		fmt.Println("make smoke and make stories run in it, with what you changed since, until you end it with Ctrl-C.")
 		<-ctx.Done()
 		return 0
 	}
