@@ -83,6 +83,17 @@ func TestVolumesGiveBackWhatIsDeleted(t *testing.T) {
 	}
 }
 
+// What the collectors keep on the machine while their store is away has an end
+// (E-1053): by default it grows until the disk is full.
+func TestCollectorsKeepABoundedBuffer(t *testing.T) {
+	for _, file := range []string{"base/logs.yaml", "base/metrics.yaml"} {
+		s := read(t, file)
+		if n := strings.Count(s, "- -remoteWrite.url="); n == 0 || strings.Count(s, "- -remoteWrite.maxDiskUsagePerURL=") != n {
+			t.Errorf("%s: %d stores written to, each needs a -remoteWrite.maxDiskUsagePerURL", file, n)
+		}
+	}
+}
+
 // Longhorn's controllers ask for memory (E-609). The CSI components' requests
 // are one JSON setting, which Longhorn refuses whole when it does not parse.
 func TestLonghornAsksForMemory(t *testing.T) {
