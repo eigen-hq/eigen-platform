@@ -36,6 +36,18 @@ remove_mounts() {
   findmnt -rn -o TARGET 2>/dev/null | grep -E '^/(var/lib/(kubelet|rancher|longhorn)|run/(k3s|netns/cni-|containerd/runsc))'
 }
 
+# remove_files <path or glob> deletes what it names, but no folder that still
+# has something mounted in it: deleting would go on into that, and it may be
+# someone else's disk or share (E-1116). remove_leftovers names what stayed.
+remove_files() {
+  local p mounts
+  mounts=$(findmnt -rn -o TARGET) || return 0
+  # shellcheck disable=SC2086 # a glob on purpose
+  for p in $1; do
+    awk -v p="$p" '$0 == p || index($0, p "/") == 1 {found = 1} END {exit !found}' <<<"$mounts" || rm -rf "$p"
+  done
+}
+
 # remove_orphan_mount: nfs-common is gone, its mount of /run/rpc_pipefs is
 # not.
 remove_orphan_mount() {
@@ -155,10 +167,7 @@ remove_run() {
   [ ! -s "${REMOVE_USERS_FILE:-/nonexistent}" ] || while read -r u; do userdel "$u" >/dev/null 2>&1; done <"$REMOVE_USERS_FILE"
   # What the sandbox left mounted (its empty network namespace) first.
   remove_mounts | sort -r | while read -r f; do umount -l "$f"; done
-  while read -r f; do
-    # shellcheck disable=SC2086 # a glob on purpose
-    rm -rf $f
-  done < <(remove_paths)
+  while read -r f; do remove_files "$f"; done < <(remove_paths)
   for f in kubectl crictl ctr; do [ ! -L "/usr/local/bin/$f" ] || [ -e "/usr/local/bin/$f" ] || rm -f "/usr/local/bin/$f"; done
   # The sandbox's state folder was the only one there (sensor.yaml).
   rmdir /run/containerd /root/.kube /etc/systemd/system/kubepods.slice.d 2>/dev/null

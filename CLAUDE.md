@@ -210,4 +210,5 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - No migration tools of our own: a company comes over from Microsoft 365 or Google Workspace with finished ones (E-960); nothing else is brought in.
 - No push except to the agreed remote (E-09).
 - No wait loop on `pgrep -f`/`ps | grep` for a process (an install, a test run): the loop's own command line contains the pattern, matches itself and never ends. Wait for an end marker in the output file (`Cell ready`, `error:`) instead.
+- No piece of an installer or cleanup script (`deploy/`, `get.sh`) run on your own machine: cut out of its script it deletes the wrong things (E-1116). Take single functions by name as `deploy/lib_test.sh` does, and try the rest in a throwaway container without shared folders mounted.
 - No branch on the shared test cell (the VPS). Only `main`, after its pull request is merged, is deployed there; a branch is tested locally. Before a deploy, make sure no other install runs on the cell.
