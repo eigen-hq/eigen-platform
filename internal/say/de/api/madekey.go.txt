@@ -23,7 +23,7 @@ The app makes them a key of their own the first time, and that did not work. Not
   Beim ersten Mal erzeugt die App dafür einen eigenen Schlüssel, und das hat nicht geklappt. Dort wurde nichts verändert.
 
 Then read in the app's logs what went wrong.
-  Lies danach im Protokoll der App, was schiefgegangen ist.
+  Lies danach in den Logs der App, was schiefgegangen ist.
 
 Or {username} makes a key in the app's own settings and gives it to the platform once.
   Oder {username} erzeugt in den Einstellungen der App einen Schlüssel und hinterlegt ihn einmal hier.

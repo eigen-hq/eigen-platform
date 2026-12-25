@@ -112,7 +112,7 @@ The cell has the app make a new one when it refuses the old; it refused that one
   Lehnt die App den alten Schlüssel ab, lässt die Plattform einen neuen erzeugen. Auch den hat sie abgelehnt.
 
 Read in the app's logs why it refuses the key.
-  Lies im Protokoll der App, warum sie den Schlüssel ablehnt.
+  Lies in den Logs der App, warum sie den Schlüssel ablehnt.
 
 {titleOf} refused {username}'s key ({#status})
   {titleOf} hat den Schlüssel von {username} abgelehnt ({status})
