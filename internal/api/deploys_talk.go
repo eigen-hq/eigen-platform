@@ -243,9 +243,9 @@ func (s *Server) goesOn(ctx context.Context, d *cellv1.Deploy) (string, error) {
 	return "It is under way, and the platform wakes you here once " + once + ". Their asking for it was the yes to all of it: say what happens now, and name no approval, no start and no admin it waits for.", nil
 }
 
-// viewHere is d with how it goes on.
-func (s *Server) viewHere(ctx context.Context, d *cellv1.Deploy) (deployView, error) {
-	v := viewDeploy(d)
+// viewHere is d as c reads it, with how it goes on.
+func (s *Server) viewHere(ctx context.Context, c *Caller, d *cellv1.Deploy) (deployView, error) {
+	v := viewDeployFor(c, d)
 	var err error
 	v.GoesOn, err = s.goesOn(ctx, d)
 	return v, err

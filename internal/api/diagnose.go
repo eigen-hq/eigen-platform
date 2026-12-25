@@ -359,11 +359,11 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	return s.live(ctx, w, r, stream)
 }
 
-// withholds tells whether c reads logs without their secrets: an agent,
-// whose reads reach the model provider (E-103), and support from outside
-// (E-392).
+// withholds tells whether c reads logs without their secrets: an agent and
+// a person's assistant, whose reads reach a model's provider (E-103), and
+// support from outside (E-392).
 func withholds(c *Caller) bool {
-	return c != nil && (c.Role == RoleAgent || c.Role == RoleSupportLook || c.Role == RoleSupportFix)
+	return c != nil && (c.toModel() || c.Role == RoleSupportLook || c.Role == RoleSupportFix)
 }
 
 // readLog is a log as its reader gets it: the lines that contain contains,

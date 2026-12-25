@@ -692,10 +692,10 @@ func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (boo
 	return f.Fits == room.Yes || f.Fits == room.Unknown && f.Why == "", nil
 }
 
-// changeForAgent is v as c reads it: what an agent reads reaches the model
+// changeForAgent is v as c reads it: what goes on to a model reaches its
 // provider, so a secret's value in the patch stays back (E-103).
 func changeForAgent(c *Caller, v changeView) changeView {
-	if c.Role == RoleAgent {
+	if c.toModel() {
 		v.Patch = cell.WithholdJSON(v.Patch)
 		if v.Replace != nil {
 			v.Replace = cell.WithholdJSON(v.Replace)

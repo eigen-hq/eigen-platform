@@ -134,7 +134,7 @@ Everything you can do in the console, your assistant does for you when you ask: 
 Three things stay with you:
 
 - What cannot be undone or costs money. Your assistant tells you what it does and asks for your yes to exactly that, such as deleting an app's data or booking a machine.
-- Passwords and keys, and files the platform gives out. They never go through an assistant. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
+- Passwords and keys, and files the platform gives out. They never go through an assistant; a log shows it `<withheld>`. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
 - Your sign-in. It cannot sign in as you anywhere, and it never does more than your role allows.
 
 As an admin you can also let it look after the cell by itself, every hour or every morning (Guide: Let your own assistant do the agents' work).
