@@ -336,7 +336,7 @@ func (s *Server) task(ctx context.Context, name string) (*cellv1.Task, error) {
 			} else if old != nil {
 				return nil, errReadOnly(why)
 			}
-			return nil, errorf(http.StatusNotFound, "This conversation is not there any more | It was cleared away, or the link is old. | Ask again in a new one. | raw: %q", name)
+			return nil, errorf(http.StatusNotFound, "This conversation is not there any more | Somebody deleted it, or its time was over: one goes a year after its last word. | Ask again in a new one. | raw: %q", name)
 		}
 		return nil, err
 	}

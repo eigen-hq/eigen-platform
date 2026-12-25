@@ -16,6 +16,9 @@ ${text}\n\n(Asked about ${place})
 [name] voice-input
   =
 
+The conversation is deleted.
+  Das Gespräch ist gelöscht.
+
 ${n.slice(0, -1).join(", ")} and ${n.at(-1)}
   ${n.slice(0, -1).join(", ")} und ${n.at(-1)}
 
@@ -48,6 +51,9 @@ the change to ${f!.title(n.app)}
 
 The agent is thinking
   Der Agent denkt nach
+
+Our conversation is deleted, every word and file of it. What can I do for you now?
+  Unser Gespräch ist gelöscht, mit jedem Wort und jeder Datei. Was kann ich jetzt für dich tun?
 
 I could not take this on.
   Das konnte ich nicht annehmen.
@@ -111,6 +117,15 @@ Answer with one click
 
 reading the conversation
   das Laden des Gesprächs
+
+I could not open our conversation.
+  Ich konnte unser Gespräch nicht öffnen.
+
+Your cell did not send all of it. Nothing that was said is lost.
+  Die Plattform hat nicht alles davon geschickt. Nichts vom Gesagten ist verloren.
+
+opening the conversation
+  das Öffnen des Gesprächs
 
 Reading the conversation
   Das Gespräch wird geladen
@@ -187,6 +202,24 @@ Nobody else can be reached from here yet. Give a second person admin rights unde
 bringing in a person
   das Weitergeben deiner Frage
 
+Delete this conversation
+  Dieses Gespräch löschen
+
+Delete this conversation?
+  Dieses Gespräch löschen?
+
+This deletes the conversation of ${whose} for good: every word, every file and every step in it. Nothing brings it back. What I changed for ${whose} stays as it is.
+  Damit lösche ich das Gespräch von ${whose} für immer: jedes Wort, jede Datei und jeden Schritt darin. Zurückholen lässt es sich nicht. Was ich für ${whose} geändert habe, bleibt, wie es ist.
+
+This deletes our conversation for good: every word, every file and every step in it. Nothing brings it back. What I changed for you stays as it is.
+  Damit lösche ich unser Gespräch für immer: jedes Wort, jede Datei und jeden Schritt darin. Zurückholen lässt es sich nicht. Was ich für dich geändert habe, bleibt, wie es ist.
+
+deleting the conversation
+  das Löschen des Gesprächs
+
+Deleting it …
+  Ich lösche es …
+
 I can help here as soon as I have an AI model to think with.
   Ich kann hier helfen, sobald ich ein KI-Modell zum Denken habe.
 
@@ -258,6 +291,9 @@ Stop listening
 
 Speak
   Sprechen
+
+A file, a person, delete the conversation
+  Datei, Menschen dazuholen, Gespräch löschen
 
 How thoroughly, model, files, a person
   Gründlichkeit, Modell, Dateien, Menschen dazuholen

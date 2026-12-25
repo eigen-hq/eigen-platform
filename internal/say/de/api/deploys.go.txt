@@ -280,7 +280,7 @@ Start it again on the app's page.
 It is too late to change this
   Das lässt sich jetzt nicht mehr ändern
 
-// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
+// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 The install is through: {~summary}.
   So steht es um die Installation: {summary|Cancelled=Sie wurde abgebrochen|{summary}}.
 

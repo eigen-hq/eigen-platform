@@ -464,3 +464,30 @@ func TestStoppedFullIsSaid(t *testing.T) {
 		}
 	}
 }
+
+// What began and does not end is told (E-1243): updates and the tests of the
+// backups wait for it, and nothing else says so.
+func TestRunsWithoutAnEnd(t *testing.T) {
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	s := runtime.NewScheme()
+	if err := cellv1.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	since := func(d time.Duration) *metav1.Time { at := metav1.NewTime(now.Add(-d)); return &at }
+	got := func(phase cellv1.RunPhase, d time.Duration) []Result {
+		return checkRuns(context.Background(), fake.NewClientBuilder().WithScheme(s).WithObjects(
+			&cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wiki-r"}, Spec: cellv1.RestoreSpec{App: "wiki"},
+				Status: cellv1.RestoreStatus{Phase: phase, StartedAt: since(d), Message: "waiting for the app to stop"}}).Build(), now)
+	}
+	if r := got(cellv1.RunRunning, 20*time.Hour); len(r) != 0 {
+		t.Errorf("a long copy: %+v", r)
+	}
+	if r := got(cellv1.RunCompleted, 48*time.Hour); len(r) != 0 {
+		t.Errorf("one that ended: %+v", r)
+	}
+	r := got(cellv1.RunRunning, 48*time.Hour)
+	if len(r) != 1 || !r[0].Notify || !strings.Contains(r[0].Detail, "restore wiki-r of wiki since 2026-12-23 12:00 UTC (waiting for the app to stop)") ||
+		Headline(r[0]) != "Something the cell began does not end" || Matters(r[0].ID) == "" {
+		t.Errorf("a restore without an end: %+v", r)
+	}
+}

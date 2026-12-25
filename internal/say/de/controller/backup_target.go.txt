@@ -1,6 +1,9 @@
 This check was stopped halfway. Try again.
   Diese Prüfung wurde mittendrin abgebrochen. Versuch es noch einmal.
 
+switching once what runs is done: {names}
+  wechselt, sobald fertig ist, was gerade läuft: {names}
+
 This check could not start. Try again.
   Diese Prüfung konnte nicht starten. Versuch es noch einmal.
 
@@ -11,9 +14,6 @@ This bucket {~does}, by a rule of its own. A backup needs files older than that,
 // {msg}: …
 the check passed; {~msg}
   die Prüfung ist bestanden; {msg}
-
-switching once {#live} running backups, restores or changes are done
-  gewechselt wird, sobald {live|1=ein laufendes Backup oder eine laufende Änderung fertig ist|{live} laufende Backups und Änderungen fertig sind}
 
 the backup gateway restarts with the new target
   das Gateway für die Backups startet mit dem neuen Ziel neu

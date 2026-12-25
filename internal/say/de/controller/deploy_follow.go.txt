@@ -14,7 +14,7 @@ An image of manifest {#revision} does not resolve: {err}
 Asking the registry again for the image of manifest {revision}: {error}
   Die Plattform fragt die Registry noch einmal nach dem Image aus Manifest {revision}: {error}
 
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 Change {name} waits to run: {~message}.
   Die Änderung {name} läuft noch nicht: {message}.
 
@@ -34,11 +34,11 @@ Check
 The app starts; the platform checks that it answers.
   Die App startet. Die Plattform prüft, ob sie antwortet.
 
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 An admin rejected change {name}: {~message}.
   Ein Admin hat die Änderung {name} abgelehnt: {message}.
 
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 Change {name}: {~message}
   Änderung {name}: {message}
 

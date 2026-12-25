@@ -32,7 +32,7 @@ Backup target
   Ziel der Backups
 
 The place for the backups deletes them by itself
-  Der Speicherort löscht Backups von selbst
+  Das Ziel der Backups löscht sie von selbst
 
 Health checks
   Prüfungen der Plattform
@@ -69,6 +69,9 @@ Another server holds the cell's name
 
 The platform cannot update itself
   Die Plattform kann sich nicht selbst aktualisieren
+
+Something the cell began does not end
+  Etwas, das die Plattform begonnen hat, endet nicht
 
 An admin gets no mail from the cell
   Ein Admin bekommt keine Mails von der Plattform
@@ -182,7 +185,7 @@ The channel ${name} takes no messages from the cell
   Im Kanal ${name} kommt nichts mehr an
 
 The AI provider ${name} refuses the cell
-  Der KI-Anbieter ${name} lehnt uns ab
+  Der KI-Anbieter ${name} weist die Plattform ab
 
 Backup target failed its check
   Das Ziel der Backups hat die Prüfung nicht bestanden

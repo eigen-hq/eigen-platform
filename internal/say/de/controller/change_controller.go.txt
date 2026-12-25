@@ -34,20 +34,29 @@ the database as of {@utc}
   {what} ist zurück
 
 // {backup}: none
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 {~message}; backup {~backup} restored
   {message}; Backup {backup} ist zurück
+
+app healthy
+  die App läuft wieder richtig
+
+what was there before did not run and could not be copied
+  was vorher da war, lief nicht und ließ sich nicht sichern
 
 no condition
   =
 
-// {restored}: …
-{~restored}, but the app is not healthy after {@timeout}
-  {restored}, aber die App läuft nach {timeout} noch nicht richtig
-
 // {backup}: none
 Backup {~backup} holds the state before the restore
   Backup {backup} enthält den Stand von davor
+
+Its other backups are as they were
+  Die anderen Backups der App sind unverändert
+
+// {restored}: , app healthy | …
+{~restored}, but the app is not healthy after {@timeout}
+  {restored}, aber die App läuft nach {timeout} noch nicht richtig
 
 change {name}: unhealthy again while checked
   =

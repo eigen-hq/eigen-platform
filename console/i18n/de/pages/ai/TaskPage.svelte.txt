@@ -88,14 +88,20 @@ Settled
 by ${byWhom(t.stopped.by)}
   von ${byWhom(t.stopped.by)}
 
+This conversation is deleted.
+  Dieses Gespräch ist gelöscht.
+
+Every word, every file and every step in it is gone. What came of it stays as it is.
+  Jedes Wort, jede Datei und jeder Schritt darin ist weg. Was daraus geworden ist, bleibt, wie es ist.
+
+‹ The agents
+  ‹ Die Agenten
+
 I could not open this task.
   Ich konnte diese Aufgabe nicht öffnen.
 
 reading the task
   das Laden der Aufgabe
-
-‹ The agents
-  ‹ Die Agenten
 
 Opening the conversation …
   Ich öffne das Gespräch …

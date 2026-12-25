@@ -121,6 +121,9 @@ the database dump is not in the backup target
 its manifest is not in the backup target
   ihr Manifest fehlt am Ziel der Backups
 
+complete
+  vollständig
+
 not complete: {failed} failed; the rest is in the folder
   nicht vollständig: Bei {failed} hat es nicht geklappt. Der Rest liegt im Ordner
 

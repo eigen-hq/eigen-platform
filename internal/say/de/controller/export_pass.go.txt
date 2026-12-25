@@ -7,9 +7,6 @@ writing kubernetes.yaml: {error}
 no data of its own: its manifest and how it runs are all it needs
   keine eigenen Daten. Das Manifest und die Einrichtung der App sind alles, was sie braucht
 
-copying
-  wird kopiert
-
 The export of {title}
   Der Export von {title}
 

@@ -724,9 +724,9 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 
 // forget deletes what the platform keeps for the person of this name alone:
 // their keys for apps and the sign-in it kept for agents, which work on
-// without the account, what agents noted about them, knowledge nobody else
-// reads, their ratings. It goes before the account, since nobody could find
-// it after.
+// without the account, what agents noted about them, knowledge and
+// conversations nobody else reads, their ratings. It goes before the account,
+// since nobody could find it after.
 func (s *Server) forget(ctx context.Context, name string) error {
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {
@@ -738,6 +738,9 @@ func (s *Server) forget(ctx context.Context, name string) error {
 	}
 	if err = s.forgetSignIns(ctx, u.UID); err == nil && s.Notes != nil {
 		err = s.Notes.ForgetPerson(ctx, u.UID)
+	}
+	if err == nil {
+		err = s.forgetTalks(ctx, &Caller{Username: operator, Role: RoleAdmin}, u.UID)
 	}
 	if err != nil {
 		return upstream(http.StatusServiceUnavailable, err, "%s is still here, because what the platform kept about them could not be deleted", cmp.Or(u.Name, name))

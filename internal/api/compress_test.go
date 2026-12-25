@@ -28,7 +28,7 @@ func TestCompress(t *testing.T) {
 			writeJSON(w, http.StatusOK, long)
 		}
 	}
-	mux.HandleFunc("/json", answer("Content-Length", "19003"))
+	mux.HandleFunc("/json", answer())
 	mux.HandleFunc("/secret", answer("Cache-Control", "no-store"))
 	mux.HandleFunc("/download", answer("Content-Disposition", "attachment"))
 	mux.HandleFunc("/small", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, "ok") })
@@ -87,6 +87,34 @@ func TestCompress(t *testing.T) {
 		var got string
 		if err := json.NewDecoder(body).Decode(&got); err != nil || got != long {
 			t.Errorf("%s %s (%s): %d characters, %v", c.method, c.path, c.accept, len(got), err)
+		}
+	}
+	// Who has the answer hears so, until it is another one (E-1230).
+	again := func(path, known string) *http.Response {
+		t.Helper()
+		req, err := http.NewRequest("GET", srv.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Accept-Encoding", "gzip")
+		req.Header.Set("If-None-Match", known)
+		res, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = res.Body.Close() })
+		return res
+	}
+	tag := call("GET", "/json", "gzip").Header.Get("ETag")
+	if res := again("/json", tag); tag == "" || res.StatusCode != http.StatusNotModified || res.ContentLength > 0 || res.Header.Get("Content-Encoding") != "" {
+		t.Errorf("asked again with %q: %v %v", tag, res.Status, res.Header)
+	}
+	if res := again("/json", `W/"another"`); res.StatusCode != http.StatusOK || res.Header.Get("ETag") != tag {
+		t.Errorf("asked again with another one: %v %v", res.Status, res.Header)
+	}
+	for _, path := range []string{"/secret", "/download", "/small"} {
+		if res := again(path, tag); res.StatusCode != http.StatusOK || res.Header.Get("ETag") != "" {
+			t.Errorf("%s: %v %v", path, res.Status, res.Header)
 		}
 	}
 	if res := call("GET", "/small", "gzip"); res.Header.Get("Content-Encoding") != "" || res.StatusCode != 200 {

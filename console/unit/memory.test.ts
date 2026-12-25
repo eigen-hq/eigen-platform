@@ -41,6 +41,31 @@ test("after the person's own change nothing from before it shows", async () => {
   assert.equal(await n(remember(get("/v0/groups"), () => {})), 4);
 });
 
+test("asked again, an answer comes only when it is another one", async () => {
+  const mock = globalThis.fetch, bodies: Record<string, string> = { "/v0/tasks": "[1]" }, sent: string[] = [];
+  globalThis.fetch = async (input) => {
+    const r = input as Request, body = bodies[new URL(r.url).pathname]!, tag = `W/"${body}"`;
+    await new Promise((done) => setTimeout(done, 5));
+    if (r.headers.get("If-None-Match") === tag) return (sent.push("the same"), new Response(null, { status: 304 }));
+    sent.push(body);
+    return new Response(body, { headers: { "Content-Type": "application/json", ETag: tag } });
+  };
+  const ask = async () => (changed(), (await read(get("/v0/tasks"))).json());
+  try {
+    assert.deepEqual([await ask(), await ask()], [[1], [1]]);
+    // After the person's own change it does not show, but still need not come again.
+    forget();
+    let old = false;
+    assert.deepEqual(await (await remember(get("/v0/tasks"), () => (old = true))).json(), [1]);
+    assert.equal(old, false, "it was asked, not remembered");
+    bodies["/v0/tasks"] = "[1,2]";
+    assert.deepEqual([await ask(), await ask()], [[1, 2], [1, 2]]);
+    assert.deepEqual(sent, ["[1]", "the same", "the same", "[1,2]", "the same"]);
+  } finally {
+    globalThis.fetch = mock;
+  }
+});
+
 test("the live stream, logs and downloads are never kept, an app's events are", async () => {
   asked = 0;
   for (const p of ["/v0/events", "/v0/apps/wiki/logs?pod=x", "/v0/exports/a/download"]) (await read(get(p)), await read(get(p)));

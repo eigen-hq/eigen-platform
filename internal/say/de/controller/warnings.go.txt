@@ -35,7 +35,7 @@ The AI assistant of {name} looks into it on its next visit and repairs what it c
 Nobody looks into it by themselves, because the cell has no AI. The page shows what is known and what you can do.
   Von selbst sieht niemand nach, weil die Plattform keine KI hat. Auf der Seite unten steht, was bekannt ist und was du tun kannst.
 
-// {oneLine}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+// {oneLine}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 An agent is working on it and has a question for you: {~oneLine}
   Ein Agent arbeitet daran und hat eine Frage an dich: {oneLine}
 

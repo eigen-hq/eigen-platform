@@ -390,7 +390,7 @@ export function people(c: Change): string {
 export function trail(c: Change): { step: string; state: "done" | "failed" | "open" | "skipped" }[] {
   const all = steps(c);
   const last = all.length - 1;
-  // The controller writes backup "none" when there was nothing to back up.
+  // The controller writes backup "none" when there was nothing to back up, or it could not be (E-1243).
   const ran = (step: string) => ({ step, state: (step === BACKUP || step === BACKUP_FIRST) && c.backup === "none" ? ("skipped" as const) : ("done" as const) });
   // A failed check means the health check passed; the checks failed the change.
   const at = all.indexOf(CHECKS);

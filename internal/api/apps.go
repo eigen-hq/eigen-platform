@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -351,6 +352,33 @@ func catalogVersionOf(a *cellv1.App, deploys []cellv1.Deploy, entries []cellv1.A
 	return &catalogVersion{Version: e.Spec.Version, Newer: cell.NewerVersion(e.Spec.Version, a.Spec.Version), Follows: follows[e.Name]}
 }
 
+// specInList is an app's spec without what its files hold: that is most of
+// it, and only the app's own page shows it. Their paths stay, so a spec taken
+// from a list and sent back is refused instead of emptying the files.
+func specInList(raw json.RawMessage) json.RawMessage {
+	if !bytes.Contains(raw, []byte(`"content":`)) {
+		return raw
+	}
+	var spec map[string]any
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if d.Decode(&spec) != nil {
+		return raw
+	}
+	source, _ := spec["source"].(map[string]any)
+	image, _ := source["image"].(map[string]any)
+	files, _ := image["files"].([]any)
+	for _, f := range files {
+		if f, ok := f.(map[string]any); ok {
+			delete(f, "content")
+		}
+	}
+	if b, err := json.Marshal(spec); err == nil {
+		return b
+	}
+	return raw
+}
+
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
 	if err := agentApp(r.Context(), c, &only); err != nil {
@@ -423,6 +451,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
 		v.AppTools, v.UsedBy = s.appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
+		v.Spec = specInList(v.Spec)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

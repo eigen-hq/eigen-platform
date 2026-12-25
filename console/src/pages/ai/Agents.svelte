@@ -228,6 +228,7 @@
       takeRight: "took a right back from an agent",
       setWebAccess: "switched the agents' web access",
       stopTask: "stopped a task",
+      deleteTask: "deleted a conversation",
       replyTask: "answered an agent",
     }),
   );

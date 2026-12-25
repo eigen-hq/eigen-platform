@@ -1,5 +1,5 @@
 // {backup}: none
-// {msg}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {msg}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 stopping backup {~backup} before ending: {~msg}
   zum Schluss wird noch das Backup {backup} gestoppt: {msg}
 
@@ -56,14 +56,33 @@ backing up
 The install did not finish. {app} was removed while it ran.
   Die Installation ist nicht fertig geworden. {app} wurde währenddessen entfernt.
 
+// {subject}: …
+{~subject} did not finish
+  {subject} ist nicht fertig geworden
+
+a part of it has not gone within {@removeWithin}
+  ein Teil davon ist auch nach {removeWithin} noch da
+
+Its data is still there, and the platform keeps trying to remove the rest
+  Die Daten der App sind noch da, und die Plattform versucht weiter, den Rest zu entfernen
+
+Ask an agent what holds it up
+  Frag einen Agenten, was da festhängt
+
 waiting for the app to be removed
   wartet, bis die App entfernt ist
 
 Nothing changed. {name} is just moving away from {machine}, which is gone. Try again once it has arrived.
   Geändert hat sich nichts. {name} zieht gerade auf einen anderen Server um, denn {machine} gibt es nicht mehr. Versuch es noch einmal, sobald der Umzug fertig ist.
 
+no copy of the app as it is could be made; going on without
+  vom jetzigen Stand der App ließ sich keine Kopie machen, es geht ohne sie weiter
+
 the backup before it failed
   das Backup davor hat nicht geklappt
+
+Remove it and keep its data. If you are sure that nobody needs the data, delete it afterwards under Storage
+  Entferne die App und behalte ihre Daten. Bist du sicher, dass niemand sie braucht, lösch sie danach unter Speicher
 
 There is nothing to change in this. Ask for the change again.
   In dieser Änderung steht nicht, was sich ändern soll. Frag die Änderung noch einmal an.

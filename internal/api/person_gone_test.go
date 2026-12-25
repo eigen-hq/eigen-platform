@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -52,6 +54,20 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		// What an agent read for ben alone, one he passed on, and one anybody
+		// who runs the IT reads.
+		for name, how := range map[string]func(*cellv1.Task){"alone": func(x *cellv1.Task) { x.Status.Private = true }, "open": func(*cellv1.Task) {},
+			"passed-on": func(x *cellv1.Task) { x.Status.Private, x.Annotations[shownAnnotation] = true, "admins" }} {
+			talk := askOf(name, "ben", "What do I earn?", cellv1.RunSucceeded)
+			how(talk)
+			if err := h.kube.Create(ctx, talk); err != nil {
+				t.Fatal(err)
+			}
+			if err := mem.Append(ctx, "uid-"+name, 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"What do I earn?"}]}`)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+
 		h.server.Actions = &store.Memory{}
 		if err := h.server.setSignIn(ctx, "uid-ben", "bens-refresh-token"); err != nil {
 			t.Fatal(err)
@@ -78,6 +94,12 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 		mine, err := mem.ContextEntries(ctx, store.ContextQuery{User: "uid-ben", Principals: []string{store.ReadersAll}})
 		if err != nil || len(mine) != 1 || mine[0].Title != "How we ship" {
 			t.Errorf("%s: knowledge kept: %v %v, want only what ben shared", how, mine, err)
+		}
+		for name, want := range map[string]int{"alone": 0, "open": 1, "passed-on": 1} {
+			err := h.kube.Get(ctx, client.ObjectKey{Name: name}, &cellv1.Task{})
+			if n := messagesKept(t, mem, "uid-"+name); n != want || (err == nil) != (want == 1) {
+				t.Errorf("%s: %d messages of the conversation %q stay (%v), want %d", how, n, name, err, want)
+			}
 		}
 		if rated, err := mem.Ratings(ctx, "uid-talk"); err != nil || len(rated) != 0 {
 			t.Errorf("%s: ben's rating stays with his name: %v %v", how, rated, err)

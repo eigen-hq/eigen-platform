@@ -73,6 +73,9 @@ data:
       "eventsExpiration": 10368000,
       "adminEventsEnabled": true,
       "adminEventsDetailsEnabled": true,
+      "attributes": {
+        "adminEventsExpiration": "10368000"
+      },
       "enabledEventTypes": [
         "LOGIN",
         "LOGIN_ERROR",

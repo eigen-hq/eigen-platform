@@ -41,6 +41,7 @@ An auditor may ask whether the file is the one the cell made. In the zip's folde
 ## If it does not work
 
 - "The period has no start", "ends before it starts" or "is longer than a year": pick the period again; one file covers at most 366 days.
+- "The record does not go back that far": the cell keeps its record for this year and the three before it. For the time before, take the zip you downloaded then.
 - The cell could not read one of its sources (the audit log, the people, the apps): nothing is made, and the message says which. Try again in a minute; if it stays, ask the agent.
 
 ## Details

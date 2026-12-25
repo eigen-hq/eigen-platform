@@ -208,6 +208,7 @@ export const TOLD: Record<string, string> = {
   replyTask: "reply to an agent",
   approveProposal: "say yes to what an agent proposed",
   stopTask: "stop a task",
+  deleteTask: "delete a conversation with the agents",
   answerTodo: "answer what an agent asked them to do",
   requestRight: "ask for a right",
   answerRight: "decide about a right for an agent",

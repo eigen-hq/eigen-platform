@@ -15,8 +15,8 @@ this call already ran as step {#n} ({~ran}) before the agent restarted: check wh
 This conversation is not there any more
   Dieses Gespräch gibt es nicht mehr
 
-It was cleared away, or the link is old.
-  Es wurde aufgeräumt, oder der Link ist alt.
+Somebody deleted it, or its time was over: one goes a year after its last word.
+  Jemand hat es gelöscht, oder seine Zeit war um: Ein Gespräch verschwindet ein Jahr nach dem letzten Wort.
 
 Ask again in a new one.
   Frag in einem neuen noch einmal.

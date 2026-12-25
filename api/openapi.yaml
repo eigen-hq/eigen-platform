@@ -24,6 +24,10 @@ info:
     with Retry-After instead of 401: the token may be good, nothing of the
     call was done, and the same call works once the identity is back.
 
+    An answer in JSON that is sent compressed carries an `ETag`. Who asks
+    again with it in `If-None-Match` gets 304 and no body while the answer
+    is the same.
+
     Roles come from identity groups: members of `cell-admins` may do
     everything, members of `cell-agents` work through the tools of their
     Agent (below), members of `cell-viewers` read the state of the cell only:
@@ -297,7 +301,7 @@ paths:
         keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
         whole: getApp
       x-agent: true
-      description: "The cell's apps with phase and conditions."
+      description: "The cell's apps with phase and conditions. Files in an app's `spec` come without their `content`: getApp has it."
       parameters:
         - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job, and every app with those words in its title, its name or what it is for. None found: it may be called otherwise, so look through all before you say it is not there. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
@@ -1717,7 +1721,7 @@ paths:
     get:
       operationId: listDeploys
       x-asked: state of a deploy; what is being deployed; did the installation go through
-      description: "Deploys, newest first: every way an app arrived or is arriving (E-186)."
+      description: "Deploys, newest first: every way an app arrived or is arriving (E-186). Files in a `manifest` come without their `content`: getDeploy has it."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4196,7 +4200,7 @@ paths:
         or backups are controlled, say in a sentence or two what is covered and
         what to fix first, and show the block Proof with the period's start as
         subject: its Download makes the package. Admins, and agents in a task of
-        an admin.
+        an admin. The record goes back to 1 January three years ago.
       parameters:
         - {name: since, in: query, required: true, description: "The period's first moment.", schema: {type: string, format: date-time}}
         - {name: until, in: query, description: "The period's end; now if left out or later.", schema: {type: string, format: date-time}}
@@ -5767,6 +5771,27 @@ paths:
         "200": {description: The task with the changes proposed in it., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteTask
+      x-asked: delete this conversation; delete what I asked the agent; erase our chat; nobody should read this conversation any more
+      x-needs-yes: "deletes the conversation for good"
+      description: |
+        Deletes a conversation with the agents for good (E-1078): every word,
+        step, file and rating, also what its agent asked other agents for. The
+        person it is with deletes it, and an admin where they can read it. One
+        that runs is stopped first. What it changed stays, with the words the
+        change rests on, and the audit log says who deleted it. 409 while a
+        change from it waits or runs. Unless someone does so, it goes by
+        itself a year after its last word.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Deleted.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/tasks/{name}/claim:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:

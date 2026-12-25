@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -130,6 +132,18 @@ func workloadReplicas(ctx context.Context, c client.Reader, ns string) (map[stri
 	return rec, nil
 }
 
+// beside tells whether pod p runs in an app's namespace without being stopped
+// with the app, and never touches its data: the one that answers a check for
+// its certificate, for as long as that takes, and those of a chart that runs
+// one on each machine (E-1243).
+func beside(p *corev1.Pod) bool {
+	if p.Labels["acme.cert-manager.io/http01-solver"] != "" {
+		return true
+	}
+	o := metav1.GetControllerOf(p)
+	return o != nil && o.Kind == "DaemonSet" && !slices.ContainsFunc(p.Spec.Volumes, func(v corev1.Volume) bool { return v.PersistentVolumeClaim != nil })
+}
+
 // runningPods counts the pods in ns that have not ended, a job's aside:
 // a job ends by itself, and a backup's job reads the volumes without the
 // app.
@@ -140,7 +154,7 @@ func runningPods(ctx context.Context, c client.Reader, ns string) (int, error) {
 	}
 	n := 0
 	for _, p := range pods.Items {
-		if p.Labels["job-name"] == "" && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
+		if p.Labels["job-name"] == "" && !beside(&p) && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
 			n++
 		}
 	}

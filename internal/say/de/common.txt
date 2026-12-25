@@ -529,7 +529,7 @@ The cell's own database does not answer
 The cell's own database is missing
   Die Datenbank der Plattform fehlt
 
-// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for under Installs | Cancelled. | Export again, or ask Ops | …
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | Cancelled. | …
 The change: {~reason}
   Die Änderung: {reason}
 
@@ -851,15 +851,18 @@ change
 checking that everything works
   es wird geprüft, ob alles läuft
 
+copying
+  wird kopiert
+
 cut off from the network
   vom Netz abgeschnitten
 
 database
   =
 
-// {export}: backups
-export {~export}
-  Export {export}
+// {name}: backups
+export {~name}
+  Export {name}
 
 fail
   =

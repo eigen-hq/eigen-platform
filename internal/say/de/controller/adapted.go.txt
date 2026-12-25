@@ -91,6 +91,6 @@ The project names security holes it closes: {security}.
 It ran healthy on a copy of the app with the data of backup {backup}.
   An einer Kopie der App ausprobiert, mit den Daten aus Backup {backup}: Das lief gut.
 
-// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 Not tried on a copy: {~message}.
   Nicht an einer Kopie ausprobiert: {message}.

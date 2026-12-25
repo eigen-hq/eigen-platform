@@ -29,7 +29,7 @@ the mail was for {mailDomain} and this cell's mail server is for {domain}: insta
 an app of this name runs here already: it stays as it is
   eine App mit diesem Namen läuft hier schon und bleibt, wie sie ist
 
-// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 its part of the export failed: {~message}
   der Export dieser App hat nicht geklappt: {message}
 

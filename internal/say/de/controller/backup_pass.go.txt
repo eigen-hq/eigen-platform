@@ -1,4 +1,4 @@
-// {msg}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {msg}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 {~msg}; after hook {failed}
   {msg}; der Schritt nach dem Backup hat nicht geklappt: {failed}
 
@@ -59,8 +59,8 @@ database backup {id} is not of the database it was asked of (replaced during the
 the copy of its database failed
   die Kopie der Datenbank hat nicht geklappt
 
-the database did not start its backup within {@startWithin}
-  die Datenbank hat ihr Backup nicht innerhalb von {startWithin} begonnen
+the database did not start its backup within {@patience}
+  die Datenbank hat ihr Backup nicht innerhalb von {patience} begonnen
 
 the backup of the database ran longer than its limit of {@copyLimit}
   das Backup der Datenbank hat länger gedauert als erlaubt ({copyLimit})

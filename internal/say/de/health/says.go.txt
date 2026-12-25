@@ -42,11 +42,11 @@ Planned work on machine {planned} is under way.
 Nothing needs a person.
   Niemand muss etwas tun.
 
-// {needs}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | The mailboxes have no working backup | …
+// {needs}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
 One thing needs a look: {~needs}.
   Eine Sache muss sich jemand ansehen: {needs}.
 
-// {needs2}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | The mailboxes have no working backup | …
+// {needs2}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
 {#needs} things need a look, this one first: {~needs2}.
   {needs} Sachen muss sich jemand ansehen, diese zuerst: {needs2}.
 
@@ -80,6 +80,9 @@ Another server holds the cell's name
 
 The platform cannot update itself
   Die Plattform kann sich nicht selbst aktualisieren
+
+Something the cell began does not end
+  Etwas, das die Plattform begonnen hat, endet nicht
 
 The cell cannot read its measurements
   Die Plattform kann ihre Messwerte nicht lesen
@@ -276,6 +279,9 @@ If something breaks, nobody hears of it by mail, only in a channel, if you have 
 
 Nothing is lost: the senders' servers try again for a few days.
   Verloren geht nichts: Die Server der Absender versuchen es ein paar Tage lang immer wieder.
+
+Your apps keep running. But until it ends, the platform gets no updates and nobody tests whether the backups can be brought back.
+  Deine Apps laufen weiter. Aber bis es endet, bekommt die Plattform keine Updates, und niemand prüft, ob sich die Backups zurückholen lassen.
 
 Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them.
   Deine Apps laufen weiter, aber die Plattform bekommt keine Verbesserungen mehr, auch keine, die eine Sicherheitslücke schließen.

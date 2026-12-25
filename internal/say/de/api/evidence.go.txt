@@ -31,6 +31,12 @@ The period is longer than a year
 It spans {#x} days; a package covers at most {#evidenceMaxDays}. Ask for one year at a time.
   Er umfasst {x} Tage, und in ein Paket passen höchstens {evidenceMaxDays}. Nimm ein Jahr nach dem anderen.
 
+The record does not go back that far
+  So weit zurück reichen die Aufzeichnungen nicht
+
+Who changed what is kept for three whole years and the one under way, then it goes. The first day there is now is {@first}.
+  Wer was geändert hat, bleibt drei volle Jahre und das laufende gespeichert, danach wird es gelöscht. Der erste Tag, den es jetzt noch gibt, ist der {first}.
+
 The cell has no action record
   Hier gibt es kein Protokoll
 

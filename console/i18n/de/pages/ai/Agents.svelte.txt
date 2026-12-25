@@ -112,6 +112,9 @@ switched the agents' web access
 stopped a task
   hat eine Aufgabe gestoppt
 
+deleted a conversation
+  hat ein Gespräch gelöscht
+
 answered an agent
   hat einem Agenten geantwortet
 

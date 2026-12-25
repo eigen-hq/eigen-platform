@@ -29,7 +29,8 @@ Warning: **Remove and delete the data** deletes the app's data in the cell, and 
 ## If it does not work
 
 - The removal is refused: it would hurt another app. A database of the cell (Guide: Reach an app's database from outside) cannot go while apps still use it. Remove those apps first.
-- The app is still there: the removal still runs or failed. Open it under Changes, `https://console.{{domain}}/changes`.
+- **Remove and delete the data** stops because the backup before it failed: nothing was deleted. Choose **Remove, keep the data**, which works for a broken app too. If you are sure that nobody needs the data, delete it afterwards under Storage.
+- The app is still there: the removal still runs or failed. After an hour the change ends and says so, and the cell keeps trying. Open it under Changes, `https://console.{{domain}}/changes`.
 
 ## Details
 

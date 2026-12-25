@@ -56,6 +56,15 @@ Tell them what it does and that it cannot be undone or costs money. Once they sa
 {id}: read
   {id}: gelesen
 
+This is the conversation we are in
+  =
+
+It cannot go while you answer in it.
+  =
+
+Tell them where they delete it themselves: behind the sliders in the box under it, Delete this conversation.
+  =
+
 The answer to this is for you alone
   Die Antwort hierauf ist nur für dich
 

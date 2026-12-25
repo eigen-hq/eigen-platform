@@ -17,7 +17,7 @@ restore {name} is replacing the app's data
   {holding} gelöscht sind
 
 // {deleted}: …
-// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 restore {name} failed while replacing data ({~message}); the app stays stopped until a restore succeeds or {~deleted} deleted
   beim Zurückholen ({name}) ließen sich die Daten nicht ersetzen ({message}), deshalb bleibt die App gestoppt, bis das Zurückholen klappt oder {deleted}
 
@@ -30,7 +30,7 @@ Installing
 Updating
   =
 
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 // {phase}: Failed | Pending | Rejected | Running | Succeeded
 change {name}: {~phase} ({~message})
   die Änderung {name} {phase|Failed=hat nicht geklappt|RolledBack=hat nicht geklappt und wurde zurückgenommen|Rejected=wurde abgelehnt|Succeeded=hat geklappt|Running=läuft noch|Pending=wartet noch|{phase}} ({message})

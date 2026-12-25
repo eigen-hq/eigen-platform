@@ -121,6 +121,26 @@ It is gone for good, also for everyone it is shared with.
 Delete “{title}” from the company's knowledge
   „{title}“ aus dem Wissen der Firma löschen
 
+Delete a conversation with the agents for good
+  Ein Gespräch mit den Agenten endgültig löschen
+
+Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is.
+  Jedes Wort, jede Datei und jeder Schritt darin geht verloren, und nichts bringt es zurück. Was daraus geworden ist, bleibt, wie es ist.
+
+// {said}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
+Delete the conversation of {called} “{~said}” from {@from} for good
+  Das Gespräch von {called} „{said}“ vom {from} endgültig löschen
+
+Delete the conversation of {called} from {@from} for good
+  Das Gespräch von {called} vom {from} endgültig löschen
+
+// {said}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
+Delete the conversation “{~said}” from {@from} for good
+  Das Gespräch „{said}“ vom {from} endgültig löschen
+
+Delete the conversation from {@from} for good
+  Das Gespräch vom {from} endgültig löschen
+
 Take the machine {name} out of the cell
   Den Server {name} herausnehmen
 

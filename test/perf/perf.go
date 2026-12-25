@@ -288,6 +288,8 @@ type Cell struct {
 	Count func() map[string]float64
 
 	http *http.Client
+	// tags are what the last answer of each route is known by.
+	tags sync.Map
 }
 
 // NewCell is the API at base.
@@ -303,12 +305,34 @@ func NewCell(base, token string, runs int) *Cell {
 // and the time to the last byte. Only GET exists here, so a run changes
 // nothing. Anything but 200 is an error: a route that fails is fast.
 func (c *Cell) Get(ctx context.Context, route string) (kB float64, took time.Duration, err error) {
+	return c.get(ctx, route, "")
+}
+
+// Again is how many kB routes take together when they are asked again and
+// nothing changed since: who has an answer gets it once (E-1230).
+func (c *Cell) Again(ctx context.Context, routes []string) (kB float64, err error) {
+	for _, r := range routes {
+		tag, _ := c.tags.Load(r)
+		known, _ := tag.(string)
+		n, _, err := c.get(ctx, r, known)
+		if err != nil {
+			return 0, err
+		}
+		kB += n
+	}
+	return kB, nil
+}
+
+func (c *Cell) get(ctx context.Context, route, known string) (kB float64, took time.Duration, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+route, nil)
 	if err != nil {
 		return 0, 0, fmt.Errorf("GET %s: the address is not one", route)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Accept-Encoding", "gzip")
+	if known != "" {
+		req.Header.Set("If-None-Match", known)
+	}
 	start := time.Now()
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -320,6 +344,10 @@ func (c *Cell) Get(ctx context.Context, route string) (kB float64, took time.Dur
 	if err != nil {
 		return 0, took, fmt.Errorf("GET %s: %s", route, c.nameless(err))
 	}
+	if known != "" && resp.StatusCode == http.StatusNotModified {
+		return 0, took, nil
+	}
+	c.tags.Store(route, resp.Header.Get("ETag"))
 	if resp.StatusCode != http.StatusOK {
 		return 0, took, fmt.Errorf("GET %s answered %d: %.300s", route, resp.StatusCode, body)
 	}
@@ -408,6 +436,11 @@ func (c *Cell) Measure(ctx context.Context, section, name string, routes []strin
 		}
 	}
 	Times(&row, times)
+	kB, err := c.Again(ctx, routes)
+	if err != nil {
+		return row, err
+	}
+	row.Got["again"] = kB
 	if len(routes) > 1 {
 		delete(row.Got, "row") // of routes asked at once, the routes' own say it
 		row.Note = "slowest " + slices.MaxFunc(slices.Sorted(maps.Keys(last)), func(a, b string) int { return cmp.Compare(last[a], last[b]) })
